@@ -171,7 +171,7 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
         else aprons.push({ x0: rtx - 1, y0: rty + rh, x1: rtx + rw + 1, y1: rty + rh + 6 });
     }
     const wells = seeps.map((seep) => seep.seepTile ?? seep);
-    const searchRadius = Math.max(maxRadius, (w >= 3 || h >= 3) ? 13 : maxRadius);
+    const searchRadius = Math.max(maxRadius, (w >= 5 && h >= 5) ? 18 : ((w >= 3 || h >= 3) ? 14 : maxRadius));
 
     for (const center of centers) {
         const cx = Math.floor(center.x / tileSize);

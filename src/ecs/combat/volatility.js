@@ -15,6 +15,7 @@ import { Component, HealthComponent, TransformComponent } from "../Component.js"
 import { TargetGrid } from "./TargetGrid.js";
 import { distanceToEdge } from "./targeting.js";
 import { splashShare } from "./splash.js";
+import { applyExplosionGroundMark, applyFireGroundMark } from "../../map/shelledAndBurntGround.js";
 
 const DEFAULT_TILE_SIZE = 48;
 const MISFIRE_RADIUS_TILES = 1.2;
@@ -54,6 +55,20 @@ function deterministicRoll(world, entity, salt) {
 
 function applyChemicalArea(world, centerX, centerY, radiusTiles, baseDamage, tileSize, excludeId = null) {
     const radiusPx = radiusTiles * tileSize;
+    if (world?.tileMap?.ground) {
+        applyExplosionGroundMark(world.tileMap, centerX, centerY, {
+            damage: baseDamage,
+            radiusTiles,
+            tileSize,
+            world
+        });
+        applyFireGroundMark(world.tileMap, centerX, centerY, {
+            radiusTiles: radiusTiles * 0.9,
+            intensity: 95,
+            tileSize,
+            world
+        });
+    }
     const grid = new TargetGrid(world.entities);
     const affected = [];
     const chainQueue = [];

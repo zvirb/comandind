@@ -7,13 +7,30 @@ import {
 } from "./Component.js";
 import { HarvesterComponent, ResourceNodeComponent } from "./ResourceComponents.js";
 import { DEFAULT_UNLOAD_ANIMATION_MS } from "./economy/RefineryDockQueue.js";
-import { canReach, chooseReachableDropoff, findDock, waitBesideDock } from "./economy/dockAccess.js";
-import { createDockQueue, distanceToEdge, driveTo, isUnderOrders } from "./economy/haulage.js";
+import {
+    CARGO_STEPS,
+    TIP_PHASES,
+    canVehicleTip,
+    computeBackUpApproachPoint,
+    computeFillLevel,
+    computePortionRelease,
+    computeTipState,
+    createCargoProgressState,
+    dockProgressToEmptying,
+    emitCargoPortion,
+    resetUnloadProgress,
+    scaleUnloadDurationMs,
+    transitionCargoStep
+} from "./economy/cargoSteps.js";
+import { beginDockExit, canReach, chooseReachableDropoff, findDock, stepDockExit, waitBesideDock } from "./economy/dockAccess.js";
+import { createDockQueue, distanceToEdge, driveTo, dropoffRank, isUnderOrders } from "./economy/haulage.js";
 import { forgetTrouble, giveUp, isAvoided, watch, withoutAvoided } from "./economy/stuckHaulers.js";
 import { addCredits } from "../game/matchState.js";
 import { deliverAt } from "../game/baseStocks.js";
+import { workLightSpeedMultiplier } from "../game/baseLights.js";
 import { DEFAULT_TILE_SIZE, worldBounds } from "../map/TileMap.js";
 import { isUnitPanicking } from "./emotion/panic.js";
+import { isAutoWorkEnabled } from "./economy/workVehicleRules.js";
 import { sideOf } from "./combat/targeting.js";
 import { SpatialHashGrid } from "../utils/QuadTree.js";
 import { log } from "../utils/logger.js";
@@ -53,6 +70,8 @@ export class HarvesterAISystem extends System {
         this.pathfinding = options.pathfinding || null;
         this.tileSize = options.tileSize ?? tileMap?.tileSize ?? 48;
         this.defaultUnloadDurationMs = options.defaultUnloadDurationMs ?? DEFAULT_UNLOAD_ANIMATION_MS;
+        this.cargoEvents = [];
+        this.onCargoEvent = typeof options.onCargoEvent === "function" ? options.onCargoEvent : null;
 
         /** How much of a field makes one crystal in the stock. A field and a load count in hundreds, prices in ones. */
         this.crystalFieldUnits = options.crystalFieldUnits > 0 ? options.crystalFieldUnits : 1;
@@ -346,6 +365,7 @@ export class HarvesterAISystem extends System {
         const movement = entity.getComponent(MovementComponent);
         const now = this.world?.simTimeMs ?? 0;
 
+        if (stepDockExit(entity, harvester, this.tileSize, now)) return;
         if (!harvester.canSearch(now)) return;
 
         const resourceEntity = this.findNearestResourceNode(entity);
@@ -355,6 +375,12 @@ export class HarvesterAISystem extends System {
                 harvester.targetResourceNode = res;
                 harvester.isAtResource = false;
                 harvester.state = "moving_to_resource";
+                harvester.cargoState ??= createCargoProgressState();
+                transitionCargoStep(this, entity, harvester.cargoState, CARGO_STEPS.ARRIVING, {
+                    cargoType: res.resourceType || harvester.resourceTypes[0] || "crystal",
+                    fillLevel: computeFillLevel(harvester.currentLoad, harvester.maxCapacity),
+                    reversing: false
+                });
 
                 const resTransform = resourceEntity.getComponent(TransformComponent);
                 driveTo(harvester, movement, resTransform.x, resTransform.y, now);
@@ -367,7 +393,10 @@ export class HarvesterAISystem extends System {
             const base = this.findNearestRefinery(entity);
             if (base) {
                 const dock = this.findDock(entity, base) ?? this.dockQueues.get(base.id).geometry;
-                waitBesideDock(entity, harvester, base, dock, this.tileSize, now);
+                waitBesideDock(entity, harvester, base, dock, this.tileSize, now, {
+                    nav: this.pathfinding?.nav,
+                    tileMap: this.pathfinding?.tileMap
+                });
             }
         }
 
@@ -394,9 +423,15 @@ export class HarvesterAISystem extends System {
         const resTransform = resourceEntity.getComponent(TransformComponent);
         const distance = Math.hypot(transform.x - resTransform.x, transform.y - resTransform.y);
         const now = this.world?.simTimeMs ?? 0;
+        harvester.cargoState ??= createCargoProgressState();
         if (distance <= reachOf(harvester.targetResourceNode, movement)) {
             movement.stop();
             forgetTrouble(harvester, resTransform);
+            transitionCargoStep(this, entity, harvester.cargoState, CARGO_STEPS.FILLING, {
+                cargoType: harvester.targetResourceNode.resourceType || harvester.resourceTypes[0] || "crystal",
+                fillLevel: computeFillLevel(harvester.currentLoad, harvester.maxCapacity),
+                reversing: false
+            });
             harvester.startHarvesting(harvester.targetResourceNode);
         } else if (watch(entity, harvester, now)) {
             giveUp(entity, harvester, resTransform, now, SAME_FIELD);
@@ -404,6 +439,13 @@ export class HarvesterAISystem extends System {
             harvester.targetResourceNode = null;
             harvester.state = "seeking";
         } else {
+            if (distance <= reachOf(harvester.targetResourceNode, movement) + this.tileSize * 1.2) {
+                transitionCargoStep(this, entity, harvester.cargoState, CARGO_STEPS.BACKING_UP, {
+                    cargoType: harvester.targetResourceNode.resourceType || harvester.resourceTypes[0] || "crystal",
+                    fillLevel: computeFillLevel(harvester.currentLoad, harvester.maxCapacity),
+                    reversing: true
+                });
+            }
             driveTo(harvester, movement, resTransform.x, resTransform.y, now);
         }
     }
@@ -441,11 +483,19 @@ export class HarvesterAISystem extends System {
         }
 
         const now = this.world?.simTimeMs ?? 0;
+        harvester.cargoState ??= createCargoProgressState();
         if (harvester.state === "harvesting" && harvester.canHarvest(now)) {
             const gathered = harvester.completeHarvest();
             if (gathered > 0) {
                 this.economicStats.totalCreditsHarvested += gathered;
                 this.economicStats.totalHarvestOperations++;
+            }
+            const fill = computeFillLevel(harvester.currentLoad, harvester.maxCapacity);
+            harvester.cargoState.fillLevel = fill;
+            harvester.cargoState.cargoType = harvester.carriedResourceType || harvester.resourceTypes[0] || "crystal";
+            if (harvester.state === "returning") {
+                transitionCargoStep(this, entity, harvester.cargoState, CARGO_STEPS.CLOSING, { fillLevel: fill, reversing: false });
+                transitionCargoStep(this, entity, harvester.cargoState, CARGO_STEPS.DRIVING_LOADED, { fillLevel: fill, reversing: false });
             }
         }
     }
@@ -473,7 +523,7 @@ export class HarvesterAISystem extends System {
             : null;
         // A better kind of drop-off, such as the first refinery, takes over from the headquarters
         if (!this._isValidRefineryFor(entity, refinery)
-            || refinery.getComponent(BuildingComponent).buildingType !== harvester.dropoffTypes[0]
+            || dropoffRank(refinery.getComponent(BuildingComponent), harvester.dropoffTypes) !== 0
             || !this.findDock(entity, refinery)) {
             refinery = this.findNearestRefinery(entity);
             harvester.homeRefineryId = refinery ? refinery.id : null;
@@ -500,16 +550,38 @@ export class HarvesterAISystem extends System {
             const queue = this.dockQueues.get(refinery.id);
             const now = this.world?.simTimeMs ?? 0;
             const resourceType = harvester.carriedResourceType || harvester.resourceTypes[0] || "crystal";
+            const unloadMult = workLightSpeedMultiplier(this.world, this.matchState, refinery, { tileSize: this.tileSize });
+            const unloadDuration = Math.round(scaleUnloadDurationMs(harvester.unloadTime, harvester.currentLoad, harvester.maxCapacity) / unloadMult);
+            harvester.cargoState ??= createCargoProgressState();
+            const stagePt = queue
+                ? computeBackUpApproachPoint(queue.geometry.dockPoint, queue.geometry.approachDir, this.tileSize)
+                : null;
+            if (stagePt) {
+                transitionCargoStep(this, entity, harvester.cargoState, CARGO_STEPS.BACKING_UP, {
+                    cargoType: resourceType,
+                    fillLevel: computeFillLevel(harvester.currentLoad, harvester.maxCapacity),
+                    reversing: true
+                });
+            }
             if (!queue) {
                 harvester.startUnloading();
                 harvester.unloadStartTime = now;
                 harvester.unloadProgress = 0;
                 harvester.unloadPhase = "docking";
                 harvester.dockQueueSlot = -1;
+                harvester.cargoState.unloadInitialLoad = harvester.currentLoad;
+                harvester.cargoState.unloadDelivered = 0;
+                harvester.cargoState.unloadPortionsDelivered = 0;
+                harvester.cargoState.unloadStockDelivered = 0;
+                transitionCargoStep(this, entity, harvester.cargoState, CARGO_STEPS.DOCKING, {
+                    cargoType: resourceType,
+                    fillLevel: computeFillLevel(harvester.currentLoad, harvester.maxCapacity),
+                    reversing: false
+                });
                 return;
             }
             const request = queue.requestDock(entity.id, resourceType, now, {
-                durationMs: harvester.unloadTime
+                durationMs: unloadDuration
             });
             if (request.status === "docked") {
                 harvester.startUnloading();
@@ -517,6 +589,15 @@ export class HarvesterAISystem extends System {
                 harvester.unloadProgress = request.progress;
                 harvester.unloadPhase = request.phase;
                 harvester.dockQueueSlot = -1;
+                harvester.cargoState.unloadInitialLoad = harvester.currentLoad;
+                harvester.cargoState.unloadDelivered = 0;
+                harvester.cargoState.unloadPortionsDelivered = 0;
+                harvester.cargoState.unloadStockDelivered = 0;
+                transitionCargoStep(this, entity, harvester.cargoState, CARGO_STEPS.DOCKING, {
+                    cargoType: resourceType,
+                    fillLevel: computeFillLevel(harvester.currentLoad, harvester.maxCapacity),
+                    reversing: false
+                });
             } else if (request.status === "queued") {
                 harvester.state = "queued_for_dock";
                 harvester.dockQueueSlot = request.slot;
@@ -531,6 +612,12 @@ export class HarvesterAISystem extends System {
             return;
         }
 
+        harvester.cargoState ??= createCargoProgressState();
+        transitionCargoStep(this, entity, harvester.cargoState, CARGO_STEPS.DRIVING_LOADED, {
+            cargoType: harvester.carriedResourceType || harvester.resourceTypes[0] || "crystal",
+            fillLevel: computeFillLevel(harvester.currentLoad, harvester.maxCapacity),
+            reversing: false
+        });
         const { dockPoint } = this.findDock(entity, refinery) ?? this.dockQueues.get(refinery.id).geometry;
         driveTo(harvester, movement, dockPoint.x, dockPoint.y, this.world?.simTimeMs ?? 0);
     }
@@ -581,8 +668,9 @@ export class HarvesterAISystem extends System {
 
         if (position === null) {
             const resourceType = harvester.carriedResourceType || harvester.resourceTypes[0] || "crystal";
+            const unloadMult = workLightSpeedMultiplier(this.world, this.matchState, refinery, { tileSize: this.tileSize });
             const request = queue.requestDock(entity.id, resourceType, now, {
-                durationMs: harvester.unloadTime
+                durationMs: Math.round(scaleUnloadDurationMs(harvester.unloadTime, harvester.currentLoad, harvester.maxCapacity) / unloadMult)
             });
             if (request.status === "docked") {
                 movement.stop();
@@ -614,6 +702,32 @@ export class HarvesterAISystem extends System {
         }
     }
 
+    _deliverPortion(entity, harvester, typeKey, amount) {
+        if (amount <= 0) return;
+        this.economicStats.totalDelivered += amount;
+        this.economicStats.deliveredByType[typeKey] =
+            (this.economicStats.deliveredByType[typeKey] || 0) + amount;
+
+        const faction = this._getFaction(entity);
+        if (this.matchState && faction) {
+            if (typeKey in (this.matchState.resources?.[faction] || {})) {
+                const { x, y } = entity.getComponent(TransformComponent);
+                deliverAt(this.matchState, faction, x, y, typeKey, amount);
+            }
+            if (harvester.creditsPerUnit > 0 && typeKey === "crystal") {
+                addCredits(this.matchState, faction, amount * harvester.creditsPerUnit);
+            }
+        }
+        if (this.economyManager) {
+            if (typeof this.economyManager.addResource === "function" && typeKey !== "crystal") {
+                this.economyManager.addResource(typeKey, amount);
+            }
+            if (typeof this.economyManager.addCredits === "function" && typeKey === "crystal") {
+                this.economyManager.addCredits(amount * harvester.creditsPerUnit);
+            }
+        }
+    }
+
     unloadBehavior(entity) {
         const harvester = entity.getComponent(HarvesterComponent);
         const refinery = harvester.homeRefineryId
@@ -621,24 +735,56 @@ export class HarvesterAISystem extends System {
             : null;
         const queue = refinery ? this.dockQueues.get(refinery.id) : null;
         const now = this.world?.simTimeMs ?? 0;
+        const cs = (harvester.cargoState ??= createCargoProgressState());
+        const typeKey = harvester.carriedResourceType || harvester.resourceTypes[0] || "crystal";
+        const unit = entity.getComponent(UnitComponent);
+        const tips = canVehicleTip(unit?.unitType || "harvester", typeKey, unit?.faction || "factionA");
 
-        // Refinery destroyed mid-unload: keep cargo and reroute
+        // Refinery destroyed mid-unload: base keeps delivered portions, vehicle keeps the rest
         if (!this._isValidRefineryFor(entity, refinery)) {
             if (queue) queue.release(entity.id, now);
             harvester.homeRefineryId = null;
             harvester.dockQueueSlot = -1;
             harvester.unloadProgress = 0;
             harvester.unloadPhase = null;
-            harvester.state = "returning";
+            if (tips && cs.tipAngle > 0) {
+                cs.tipPhase = TIP_PHASES.LOWERING;
+                cs.tipAngle = 0;
+            }
+            resetUnloadProgress(cs, harvester.currentLoad, harvester.maxCapacity);
+            harvester.state = harvester.currentLoad > 0 ? "returning" : "seeking";
+            transitionCargoStep(this, entity, cs, harvester.currentLoad > 0 ? CARGO_STEPS.DRIVING_LOADED : CARGO_STEPS.LEAVING, {
+                cargoType: harvester.carriedResourceType,
+                fillLevel: computeFillLevel(harvester.currentLoad, harvester.maxCapacity),
+                reversing: false
+            });
             return;
         }
 
+        if (cs.unloadInitialLoad === 0 && harvester.currentLoad > 0) {
+            cs.unloadInitialLoad = harvester.currentLoad;
+            cs.unloadDelivered = 0;
+            cs.unloadPortionsDelivered = 0;
+            cs.unloadStockDelivered = 0;
+        }
+
+        const unloadMult = workLightSpeedMultiplier(this.world, this.matchState, refinery, { tileSize: this.tileSize });
+        const effectiveDuration = Math.round(scaleUnloadDurationMs(
+            harvester.unloadTime,
+            cs.unloadInitialLoad || harvester.currentLoad,
+            harvester.maxCapacity
+        ) / unloadMult);
+
+        let progress = 0;
+        let completed = false;
         if (queue) {
             if (!queue.active || queue.active.entityId !== entity.id) {
-                const resourceType = harvester.carriedResourceType || harvester.resourceTypes[0] || "crystal";
-                const req = queue.requestDock(entity.id, resourceType, now, {
-                    durationMs: harvester.unloadTime
-                });
+                const req = queue.requestDock(
+                    entity.id,
+                    typeKey,
+                    Number.isFinite(harvester.unloadStartTime) ? harvester.unloadStartTime : now,
+                    { durationMs: effectiveDuration }
+                );
                 if (req.status === "queued") {
                     harvester.state = "queued_for_dock";
                     harvester.dockQueueSlot = req.slot;
@@ -656,48 +802,86 @@ export class HarvesterAISystem extends System {
             }
             const status = queue.updateUnload(now);
             if (!status) return;
+            progress = status.progress;
+            completed = status.completed;
             harvester.unloadProgress = status.progress;
             harvester.unloadPhase = status.phase;
-            if (!status.completed) return;
         } else {
             const elapsed = Math.max(0, now - harvester.unloadStartTime);
-            const progress = harvester.unloadTime > 0
-                ? Math.min(1, elapsed / harvester.unloadTime)
-                : 1;
+            progress = effectiveDuration > 0 ? Math.min(1, elapsed / effectiveDuration) : 1;
+            completed = elapsed >= effectiveDuration;
             harvester.unloadProgress = progress;
-            if (elapsed < harvester.unloadTime) return;
         }
+
+        // Update step & tipping bed state
+        const emptyFrac = dockProgressToEmptying(progress);
+        const tip = computeTipState(emptyFrac, tips);
+        cs.tipPhase = tip.tipPhase;
+        cs.tipAngle = tip.tipAngle;
+        if (progress < 0.20) {
+            transitionCargoStep(this, entity, cs, CARGO_STEPS.DOCKING, {
+                cargoType: typeKey,
+                fillLevel: computeFillLevel(harvester.currentLoad, harvester.maxCapacity),
+                reversing: false
+            });
+        } else if (progress < 0.85 || !completed) {
+            transitionCargoStep(this, entity, cs, CARGO_STEPS.EMPTYING, {
+                cargoType: typeKey,
+                fillLevel: computeFillLevel(harvester.currentLoad, harvester.maxCapacity),
+                reversing: false
+            });
+        }
+
+        // Deliver load in portions while unloading so base stock rises as vehicle load falls
+        if (cs.unloadInitialLoad > 0) {
+            const step = computePortionRelease({
+                initialLoad: cs.unloadInitialLoad,
+                deliveredSoFar: cs.unloadDelivered,
+                portionsDelivered: cs.unloadPortionsDelivered,
+                progress: completed ? 1 : progress
+            });
+            if (step.releaseAmount > 0) {
+                cs.unloadDelivered = step.nextDeliveredSoFar;
+                cs.unloadPortionsDelivered = step.nextPortionsDelivered;
+                harvester.currentLoad = Math.max(0, cs.unloadInitialLoad - cs.unloadDelivered);
+                const fillLevel = computeFillLevel(harvester.currentLoad, harvester.maxCapacity);
+                cs.fillLevel = fillLevel;
+
+                let stockAmount = step.releaseAmount;
+                if (typeKey === "crystal") {
+                    const totalStock = Math.max(1, Math.round(cs.unloadInitialLoad / this.crystalFieldUnits));
+                    const targetStock = step.nextPortionsDelivered >= 4
+                        ? totalStock
+                        : Math.round((totalStock * step.nextPortionsDelivered) / 4);
+                    stockAmount = Math.max(0, targetStock - (cs.unloadStockDelivered || 0));
+                    cs.unloadStockDelivered = (cs.unloadStockDelivered || 0) + stockAmount;
+                }
+                this._deliverPortion(entity, harvester, typeKey, stockAmount);
+                emitCargoPortion(this, entity, cs, {
+                    cargoType: typeKey,
+                    amount: stockAmount,
+                    remainingLoad: harvester.currentLoad,
+                    fillLevel,
+                    portionIndex: step.nextPortionsDelivered
+                });
+            }
+        }
+
+        if (!completed) return;
 
         forgetTrouble(harvester, refinery.getComponent(TransformComponent));
-        const { resourceType, amount: load } = harvester.completeUnloadingWithType();
-        if (load > 0) {
-            const typeKey = resourceType || harvester.resourceTypes[0] || "crystal";
-            const amount = typeKey === "crystal" ? Math.max(1, Math.round(load / this.crystalFieldUnits)) : load;
-            this.economicStats.totalDelivered += amount;
-            this.economicStats.deliveredByType[typeKey] =
-                (this.economicStats.deliveredByType[typeKey] || 0) + amount;
-
-            const faction = this._getFaction(entity);
-            if (this.matchState && faction) {
-                if (typeKey in (this.matchState.resources?.[faction] || {})) {
-                    const { x, y } = entity.getComponent(TransformComponent);
-                    deliverAt(this.matchState, faction, x, y, typeKey, amount);
-                }
-                if (harvester.creditsPerUnit > 0 && typeKey === "crystal") {
-                    addCredits(this.matchState, faction, amount * harvester.creditsPerUnit);
-                }
-            }
-            if (this.economyManager) {
-                if (typeof this.economyManager.addResource === "function" && typeKey !== "crystal") {
-                    this.economyManager.addResource(typeKey, amount);
-                }
-                if (typeof this.economyManager.addCredits === "function" && typeKey === "crystal") {
-                    this.economyManager.addCredits(amount * harvester.creditsPerUnit);
-                }
-            }
-        }
+        harvester.lastDeliveredType = typeKey;
+        harvester.currentLoad = 0;
+        harvester.carriedResourceType = null;
+        cs.tipPhase = TIP_PHASES.CLOSED;
+        cs.tipAngle = 0;
+        resetUnloadProgress(cs, 0, harvester.maxCapacity);
+        transitionCargoStep(this, entity, cs, CARGO_STEPS.LEAVING, { cargoType: typeKey, fillLevel: 0, reversing: false });
 
         if (queue) {
+            const nextNode = this.findNearestResourceNode(entity);
+            const nextGoal = this.findEntityByResourceComponent(nextNode)?.getComponent(TransformComponent) ?? null;
+            beginDockExit(entity, harvester, refinery, queue, this.pathfinding?.nav, this.tileSize, now, nextGoal);
             queue.release(entity.id, now);
         }
         harvester.unloadProgress = 0;
@@ -708,10 +892,19 @@ export class HarvesterAISystem extends System {
 
     /** The player drives: free what the harvester held, and pick the work up again from where they leave it. */
     dropWork(entity, harvester) {
+        const cs = harvester.cargoState;
+        if (cs) {
+            if (cs.tipAngle > 0) {
+                cs.tipPhase = TIP_PHASES.LOWERING;
+                cs.tipAngle = 0;
+            }
+            resetUnloadProgress(cs, harvester.currentLoad, harvester.maxCapacity);
+        }
         harvester.targetResourceNode?.release(entity.id);
         harvester.targetResourceNode = null;
         harvester.isAtResource = false;
         harvester.driveOrder = null;
+        harvester.leavingDock = null;
         harvester.progress = null;
         for (const queue of this.dockQueues.values()) queue.release(entity.id, this.world.simTimeMs);
         harvester.dockQueueSlot = -1;
@@ -799,7 +992,11 @@ export class HarvesterAISystem extends System {
                 continue;
             }
 
-            if (isUnderOrders(entity, entity.getComponent(MovementComponent))) {
+            if (isUnderOrders(entity, entity.getComponent(MovementComponent)) || !isAutoWorkEnabled(entity, this.matchState)) {
+                if (!harvester.parked && !isAutoWorkEnabled(entity, this.matchState)) {
+                    const u = entity.getComponent(UnitComponent);
+                    if (u) u.waitReason = "auto-off";
+                }
                 this.dropWork(entity, harvester);
                 processedCount++;
                 continue;
@@ -882,6 +1079,27 @@ export class HarvesterAISystem extends System {
         this.performanceStats.pathfindingRequests = 0;
         this.resourceSpatialGrid.resetStats();
         this.refinerySpatialGrid.resetStats();
+    }
+
+    toJSON() {
+        return {
+            lastUpdate: this.lastUpdate,
+            queueIds: this.harvesterUpdateQueue.map((e) => e.id)
+        };
+    }
+
+    restoreFromJSON(snapshot) {
+        if (!snapshot || typeof snapshot !== "object") return;
+        if (Number.isFinite(snapshot.lastUpdate)) {
+            this.lastUpdate = snapshot.lastUpdate;
+        }
+        if (Array.isArray(snapshot.queueIds) && this.world) {
+            this.harvesterUpdateQueue = snapshot.queueIds
+                .map((id) => this.world.getEntityById(id))
+                .filter((e) => e && e.active && !e.destroyed);
+        } else {
+            this.harvesterUpdateQueue = [];
+        }
     }
 
     destroy() {

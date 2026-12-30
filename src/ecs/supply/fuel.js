@@ -29,6 +29,9 @@ export class FuelComponent extends Component {
         this.shotCost = shots > 0 ? range / shots : 0;
         this.tank = tank;
         this.burnScale = burnScale; // < 1 for more efficient engines or synthetic fuel upgrades
+        this.dopedAmount = 0; // EC30: portion of tank filled with crystal-doped diesel
+        this.dopedRangeMultiplier = 1; // EC30: range stretch factor for dopedAmount
+        this.onCrystalBattery = false; // AB19: silent zero-diesel crystal battery drive
         this.stranded = false; // empty: it neither drives nor shoots
         this.supplied = false; // took on fuel in the last step
         this.warned = false; // its owner knows that it is low
@@ -43,7 +46,27 @@ export class FuelComponent extends Component {
     }
 
     burn(tiles) {
-        this.amount = Math.max(0, this.amount - tiles * this.burnScale);
+        if (this.onCrystalBattery || !(tiles > 0)) return;
+        this.dopedAmount = Math.min(Math.max(0, this.dopedAmount || 0), Math.max(0, this.amount));
+        if (this.dopedAmount > 0 && (this.dopedRangeMultiplier || 1) > 1) {
+            const dopedBurnScale = this.burnScale / this.dopedRangeMultiplier;
+            const maxTilesOnDoped = dopedBurnScale > 0 ? this.dopedAmount / dopedBurnScale : Infinity;
+            if (tiles <= maxTilesOnDoped) {
+                const used = tiles * dopedBurnScale;
+                this.dopedAmount = Math.max(0, this.dopedAmount - used);
+                this.amount = Math.max(0, this.amount - used);
+            } else {
+                const usedDoped = this.dopedAmount;
+                const remTiles = tiles - maxTilesOnDoped;
+                const usedPlain = remTiles * this.burnScale;
+                this.dopedAmount = 0;
+                this.amount = Math.max(0, this.amount - usedDoped - usedPlain);
+            }
+            if (this.dopedAmount <= 1e-9) this.dopedAmount = 0;
+        } else {
+            this.dopedAmount = 0;
+            this.amount = Math.max(0, this.amount - tiles * this.burnScale);
+        }
     }
 
     burnShot() {
@@ -84,6 +107,9 @@ export class SupplySourceComponent extends Component {
         this.faction = faction;
         this.expiresAt = expiresAt;
         this.buffer = 0; // part of a unit already taken from the stockpile
+        this.crystalBuffer = 0; // EC30: fractional crystal already taken from stockpile
+        this.dopedStock = 0; // EC30: portion of mobile stock carrying crystal-doped diesel
+        this.dopedRangeMultiplier = 1; // EC30: range stretch factor for dopedStock
         this.post = null; // where a supply truck waits between jobs
     }
 
@@ -96,7 +122,8 @@ export class SupplySourceComponent extends Component {
     }
 }
 
-/** False for a vehicle that ran empty. Everything without a tank always runs. */
+/** False for a vehicle that ran empty. Everything without a tank or on crystal battery always runs. */
 export function hasPower(entity) {
-    return !entity.getComponent(FuelComponent)?.stranded;
+    const fuel = entity.getComponent(FuelComponent);
+    return !fuel || fuel.onCrystalBattery || !fuel.stranded;
 }

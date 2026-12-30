@@ -111,18 +111,18 @@ test("nothing stands open without a selection, and each building shows what it m
     expect(title()).toBe("Barracks");
     expect(shown().map((id) => unitDefs.get(id).class)).toEqual(shown().map(() => "infantry"));
     game.controls.select(factory[0]);
-    expect(shown()).toEqual(expect.arrayContaining(["scout", "main-tank"]));
-    expect(shown()).not.toContain("rifle");
+    expect(shown()).toEqual(expect.arrayContaining(["patrol-car", "line-tank"]));
+    expect(shown()).not.toContain("containment-rifleman");
     game.controls.select(power);
     expect(title()).toBe("Advanced power plant");
     expect(shown()).toEqual([]);
 
     game.controls.select(hq);
-    expect(shown()).toContain("refinery");
-    expect(shown()).not.toContain("turret");
+    expect(shown()).toContain("ore-works");
+    expect(shown()).not.toContain("pillbox");
     expect(find("#pipeline-btn").closest("[hidden]")).toBeNull();
     [...document.querySelectorAll("#card-pages [role=tab]")][1].click();
-    expect(shown()).toEqual(expect.arrayContaining(["turret", "wall"]));
+    expect(shown()).toEqual(expect.arrayContaining(["pillbox", "blast-wall"]));
     expect(shown()).not.toContain("refinery");
     expect(find("#pipeline-btn").closest("[hidden]")).not.toBeNull();
 
@@ -140,7 +140,7 @@ test("a key opens the building used last, the same key the next one, and an orde
     game.key("e");
     game.key("e");
     expect(game.open()).toEqual([all[2].id]);
-    find("[data-unit=rifle]").click();
+    find("[data-unit=containment-rifleman]").click();
     game.run(0.2);
     expect(lines()).toEqual([0, 0, 1, 0]);
 
@@ -171,12 +171,12 @@ test("the strip counts what works, warns of what stands still, and says which bu
     game.run(0.7);
     expect(strip("vehicles").getAttribute("aria-disabled")).toBe("true");
     strip("vehicles").click();
-    expect(game.onNotice).toHaveBeenLastCalledWith("You have no vehicle factory yet.");
+    expect(game.onNotice).toHaveBeenLastCalledWith("You have no uncc tank works yet.");
     expect(title()).toBeNull();
 
     strip("infantry").click();
     expect(game.open()).toEqual([barracks.id]);
-    find("[data-unit=rifle]").click();
+    find("[data-unit=containment-rifleman]").click();
     game.run(0.7);
     expect(strip("infantry").textContent).toBe("1");
     expect(strip("infantry").title).toContain("1 working");
@@ -197,7 +197,7 @@ test("a lost building closes its card, and the pin keeps the last one open", () 
     game.selection.clearSelection();
     game.run(0.7);
     expect(title()).toBe("Barracks");
-    find("[data-unit=rifle]").click();
+    find("[data-unit=containment-rifleman]").click();
     game.run(0.2);
     expect(game.base.unitLineOf("factionA", "build-infantry", barracks[1].id)).toHaveLength(1);
     game.lose(barracks[1]);
@@ -214,7 +214,7 @@ test("a finished building makes the Base icon blink, a click starts placing, and
     const [, second] = twoBases();
     for (const type of ["concrete", "steel"]) deliverAt(game.base.match, "factionA", 64 * T, 12 * T, type, 20);
     game.controls.select(second.hq);
-    find("[data-building=power]").click();
+    find("[data-building=coal-power-station]").click();
     game.run(6);
     game.selection.clearSelection();
     game.run(0.7);
@@ -239,7 +239,7 @@ test("several of a kind take one order, and different kinds are picked by pictur
     expect([...document.querySelectorAll(".base-producer.is-marked")]).toHaveLength(2);
     find(`[data-producer="${barracks[1].id}"]`).click();
     expect(game.open()).toHaveLength(2);
-    find("[data-unit=rifle]").click();
+    find("[data-unit=containment-rifleman]").click();
     game.run(0.2);
     expect(barracks.map(({ id }) => game.base.unitLineOf("factionA", "build-infantry", id).length)).toEqual([0, 1]);
 

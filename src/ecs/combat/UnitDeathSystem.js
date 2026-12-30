@@ -13,6 +13,9 @@
 import { Component, HealthComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { System } from "../System.js";
 import { AIR_STATES, AircraftComponent } from "../air/AirUnits.js";
+import { SinkingShipComponent } from "./navalCombat.js";
+import { detonateVolatile } from "./volatility.js";
+import { applyExplosionGroundMark, applyFireGroundMark } from "../../map/shelledAndBurntGround.js";
 
 export const DEFAULT_WRECK_DURATION_MS = 20000;
 export const DEFAULT_MAX_WRECKS = 60;
@@ -43,7 +46,9 @@ export class WreckComponent extends Component {
         rotation = 0,
         createdAtMs = 0,
         durationMs = DEFAULT_WRECK_DURATION_MS,
-        salvageValue = 1
+        salvageValue = 1,
+        isAir = false,
+        isNaval = false
     } = {}) {
         super();
         this.unitType = unitType;
@@ -55,6 +60,8 @@ export class WreckComponent extends Component {
         this.createdAtMs = createdAtMs;
         this.durationMs = durationMs;
         this.salvageValue = salvageValue;
+        this.isAir = Boolean(isAir);
+        this.isNaval = Boolean(isNaval);
     }
 }
 
@@ -146,22 +153,60 @@ export class UnitDeathSystem extends System {
             if (!unit || !health || !transform || !health.isDead || unit.deathHandled) continue;
 
             unit.deathHandled = true;
-            entity.active = false;
+            const sinking = entity.getComponent(SinkingShipComponent);
+            if (!sinking || sinking.complete) {
+                entity.active = false;
+            }
 
             const air = entity.getComponent(AircraftComponent);
             if (air && (air.state === AIR_STATES.OFF_MAP_PASS || air.state === AIR_STATES.COMPLETE)) {
                 continue;
             }
 
+            // Ensure volatile units (e.g. GEC Volatile Charge Sapper) burst even on non-projectile kills.
+            detonateVolatile(this.world, entity, this.world?.tileMap?.tileSize ?? 48);
+
             const unitDef = lookupDef(this.unitDefs, unit.unitType);
             const info = classifyUnitDeath(unit.unitType, unitDef, health);
+            if ((health.chemSprayCoatedUntilMs ?? 0) > nowMs && info.isInfantry) {
+                this.world?.chemicalResidueSystem?.notifyCoatedOrganicDeath?.(entity, transform.x, transform.y);
+            }
+            if (!info.isInfantry && !info.isAir && unitDef?.movementClass !== "naval") {
+                this.world?.haulageCrateSystem?.onVehicleDestroyed?.(entity, {
+                    x: transform.x,
+                    y: transform.y,
+                    unit,
+                    unitDef,
+                    nowMs
+                });
+            }
             const metalCost = (Number(unitDef?.costs?.steel) || 0) + (Number(unitDef?.costs?.copper) || 0);
             const salvageValue = Math.max(1, Math.floor(metalCost * 0.25));
             let wreckEntity = null;
             if (info.leavesWreck && this.world) {
+                if (this.world.tileMap?.ground) {
+                    const ts = this.world.tileMap.tileSize || 48;
+                    const shellRadius = info.wreckClass === WRECK_CLASSES.HEAVY ? 1.45 : (info.wreckClass === WRECK_CLASSES.MEDIUM ? 1.05 : 0.75);
+                    const shellCenter = info.wreckClass === WRECK_CLASSES.HEAVY ? 78 : (info.wreckClass === WRECK_CLASSES.MEDIUM ? 46 : 24);
+                    const fireRadius = info.wreckClass === WRECK_CLASSES.HEAVY ? 1.6 : (info.wreckClass === WRECK_CLASSES.MEDIUM ? 1.2 : 0.9);
+                    const fireIntensity = info.wreckClass === WRECK_CLASSES.HEAVY ? 185 : (info.wreckClass === WRECK_CLASSES.MEDIUM ? 145 : 105);
+                    applyExplosionGroundMark(this.world.tileMap, transform.x, transform.y, {
+                        radiusTiles: shellRadius,
+                        centerShelled: shellCenter,
+                        edgeDamage: 0.25,
+                        tileSize: ts,
+                        world: this.world
+                    });
+                    applyFireGroundMark(this.world.tileMap, transform.x, transform.y, {
+                        radiusTiles: fireRadius,
+                        intensity: fireIntensity,
+                        tileSize: ts,
+                        world: this.world
+                    });
+                }
                 wreckEntity = this.world.createEntity();
                 wreckEntity.addComponent(new TransformComponent(transform.x, transform.y, transform.rotation));
-                wreckEntity.addComponent(new WreckComponent({
+                const wreckComp = new WreckComponent({
                     unitType: unit.unitType,
                     faction: unit.faction,
                     playerId: unit.playerId ?? unit.faction,
@@ -170,8 +215,12 @@ export class UnitDeathSystem extends System {
                     rotation: transform.rotation,
                     createdAtMs: nowMs,
                     durationMs: this.wreckDurationMs,
-                    salvageValue
-                }));
+                    salvageValue,
+                    isAir: info.isAir,
+                    isNaval: unitDef?.movementClass === "naval"
+                });
+                wreckComp.nextGroundBurnMs = nowMs + 1000;
+                wreckEntity.addComponent(wreckComp);
                 this.world.refreshEntity(wreckEntity);
             }
 
@@ -196,9 +245,23 @@ export class UnitDeathSystem extends System {
             if (!entity || !entity.active) continue;
             const wreck = entity.getComponent(WreckComponent);
             if (!wreck) continue;
-            if (wreck.durationMs > 0 && nowMs - wreck.createdAtMs >= wreck.durationMs) {
+            const ageMs = nowMs - wreck.createdAtMs;
+            if (wreck.durationMs > 0 && ageMs >= wreck.durationMs) {
                 entity.active = false;
                 continue;
+            }
+            const burnEndMs = Math.min(10000, wreck.durationMs > 0 ? wreck.durationMs * 0.5 : 10000);
+            if (this.world.tileMap?.ground && ageMs < burnEndMs && wreck.nextGroundBurnMs !== undefined && nowMs >= wreck.nextGroundBurnMs) {
+                wreck.nextGroundBurnMs = nowMs + 1000;
+                const wtr = entity.getComponent(TransformComponent);
+                if (wtr) {
+                    applyFireGroundMark(this.world.tileMap, wtr.x, wtr.y, {
+                        radiusTiles: 0.85,
+                        intensity: 24,
+                        tileSize: this.world.tileMap.tileSize || 48,
+                        world: this.world
+                    });
+                }
             }
             activeWrecks.push({ entity, wreck });
         }

@@ -1,0 +1,21 @@
+{
+  "stoppedMaterials": "{name}: {missing} missing",
+  "stoppedMaterialsWithEta": "{name}: {missing} missing, {inbound} on the way, {eta} s",
+  "stoppedPower": "Stopped: no power",
+  "onHold": "On hold",
+  "moreCount": "+{count}",
+  "haveNeed": "{have} / {need}",
+  "tabBadgeLabel": "{count} stopped by shortage",
+  "srStopped": "{build} stopped: {detail}",
+  "onTheWay": "{name}: {inbound} on the way, {eta} s",
+  "baseNeedsOwn": "{name}: {base} needs its own",
+  "baseKeepsReserve": "{name}: {base} keeps {reserve}",
+  "noLineToBase": "No line to {target}",
+  "atOtherBaseNoLine": "{name}: at {base}, no line to {target}",
+  "switchedOffOnLine": "{name}: switched off on the line",
+  "lineStopped": "{name}: line from {base} is stopped",
+  "lineTorn": "{name}: line from {base} is torn",
+  "lineWrongWay": "{name}: line runs only to {base}",
+  "noWagonOnLine": "{name}: no wagon for it on the line",
+  "trainFetching": "{name}: train fetching from {base}, {eta} s"
+}

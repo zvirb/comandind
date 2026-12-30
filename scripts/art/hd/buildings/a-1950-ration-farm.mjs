@@ -33,9 +33,11 @@ export function buildBuilding(THREE, materials, { widthTiles = 3, heightTiles = 
     const wheatMat = new THREE.MeshStandardMaterial({ color: "#D4B14A", roughness: 0.90, metalness: 0.02 });
     const barnDoorTrim = materials.createArmorMaterial("#D8D2C4", { seed: 1091, seamCount: 1, rivetDensity: 0.08 });
 
-    const lanternGlow = materials.createEmissiveMaterial("#FFD278", 1.15);
-    const emissiveMats = [lanternGlow];
-    const baseEmissiveIntensities = [1.15];
+    const lanternGlow = materials.createEmissiveMaterial("#FFD278", 1.55);
+    const windowGlow = materials.createEmissiveMaterial("#FFD584", 1.35);
+    const shedLampGlow = materials.createEmissiveMaterial("#FFE1A0", 1.15);
+    const emissiveMats = [lanternGlow, windowGlow, shedLampGlow];
+    const baseEmissiveIntensities = [1.55, 1.35, 1.15];
 
     const root = new THREE.Group();
 
@@ -88,10 +90,35 @@ export function buildBuilding(THREE, materials, { widthTiles = 3, heightTiles = 
     doorSplit.position.set(barnX, 0.48, barnZ + 0.70);
     body.add(doorSplit);
 
-    // Warm barn doorway lantern
+    // Warm gooseneck doorway lantern & soft warm spill over the double barn doors
+    const lanternArm = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 0.14), darkSteel);
+    lanternArm.position.set(barnX + 0.44, 0.80, barnZ + 0.72);
+    body.add(lanternArm);
+    const lanternHood = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.05, 8), darkSteel);
+    lanternHood.position.set(barnX + 0.44, 0.79, barnZ + 0.76);
+    body.add(lanternHood);
     const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), lanternGlow);
-    lantern.position.set(barnX + 0.44, 0.76, barnZ + 0.74);
+    lantern.position.set(barnX + 0.44, 0.75, barnZ + 0.76);
     body.add(lantern);
+
+    // Multi-pane warm lit hayloft & flank barn windows (read clearly at night)
+    const loftFrame = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.06), barnDoorTrim);
+    loftFrame.position.set(barnX, 1.16, barnZ + 0.69);
+    body.add(loftFrame);
+    const loftGlass = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.17, 0.07), windowGlow);
+    loftGlass.position.set(barnX, 1.16, barnZ + 0.695);
+    body.add(loftGlass);
+    const loftMullionV = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.19, 0.08), barnDoorTrim);
+    loftMullionV.position.set(barnX, 1.16, barnZ + 0.70);
+    body.add(loftMullionV);
+    for (const wx of [-0.56, 0.56]) {
+        const sFrame = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.06), barnDoorTrim);
+        sFrame.position.set(barnX + wx, 0.68, barnZ + 0.69);
+        body.add(sFrame);
+        const sGlass = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.07), windowGlow);
+        sGlass.position.set(barnX + wx, 0.68, barnZ + 0.695);
+        body.add(sGlass);
+    }
 
     // --- Tall Cylindrical Grain Elevator / Silo (NW corner) ---
     const siloX = -1.00;
@@ -132,6 +159,9 @@ export function buildBuilding(THREE, materials, { widthTiles = 3, heightTiles = 
     shedRoof.rotation.z = -0.14;
     shedRoof.position.set(shedX, 0.80, shedZ);
     body.add(shedRoof);
+    const shedLamp = new THREE.Mesh(new THREE.SphereGeometry(0.045, 7, 5), shedLampGlow);
+    shedLamp.position.set(shedX - 0.18, 0.70, shedZ + 0.44);
+    body.add(shedLamp);
 
     // Parked vintage olive-green farm tractor inside shed
     const tractor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.24, 0.52), oliveSteel);
@@ -158,27 +188,58 @@ export function buildBuilding(THREE, materials, { widthTiles = 3, heightTiles = 
         body.add(bale);
     }
 
-    // --- Neat Straight Ploughed Earth Crop Rows with Golden Wheat Tufts (south field) ---
-    const fieldPad = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.05, 1.72), soil);
-    fieldPad.position.set(-0.42, 0.11, 1.06);
+    // --- South Yard: Fine Ploughed Crop Drills, Conical Bound Sheaves & Wooden Harvest Crates ---
+    const fieldPad = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.04, 1.72), soil);
+    fieldPad.position.set(-0.42, 0.105, 1.06);
     body.add(fieldPad);
 
+    const wheatDark = new THREE.MeshStandardMaterial({ color: "#9C731C", roughness: 0.92, metalness: 0.02 });
     const wheatRows = [];
-    for (let r = 0; r < 5; r++) {
-        const rz = 0.44 + r * 0.31;
-        const furrow = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.06, 0.16), soil);
-        furrow.position.set(-0.42, 0.13, rz);
+    for (let r = 0; r < 6; r++) {
+        const rz = 0.40 + r * 0.25;
+        const furrow = new THREE.Mesh(new THREE.BoxGeometry(1.80, 0.045, 0.13), soil);
+        furrow.position.set(-0.42, 0.125, rz);
         body.add(furrow);
 
         const rowGroup = new THREE.Group();
-        rowGroup.position.set(-0.42, 0.16, rz);
+        rowGroup.position.set(-0.42, 0.145, rz);
         body.add(rowGroup);
-        for (let x = -0.78; x <= 0.80; x += 0.26) {
-            const tuft = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.09), wheatMat);
-            tuft.position.set(x, 0.09, 0);
-            rowGroup.add(tuft);
+        // Fine slender tilted stalk blades instead of blocky cubes
+        for (let i = 0; i < 15; i++) {
+            const x = -0.84 + i * 0.12 + ((i * 7 + r * 11) % 5 - 2) * 0.012;
+            const bladeH = 0.16 + ((i * 3 + r * 5) % 4) * 0.03;
+            const stalk = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.014, 0.022, bladeH, 5),
+                (i + r) % 2 === 0 ? wheatMat : wheatDark
+            );
+            stalk.position.set(x, bladeH * 0.46, ((i + r) % 3 - 1) * 0.022);
+            stalk.rotation.z = ((i + r) % 5 - 2) * 0.06;
+            rowGroup.add(stalk);
         }
         wheatRows.push(rowGroup);
+    }
+
+    // Two conical bound wheat sheaves resting beside the harvested east margin
+    for (const [sx, sz] of [[0.32, 1.24], [0.16, 1.56]]) {
+        const sheaf = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 9), hayMat);
+        sheaf.position.set(sx, 0.26, sz);
+        body.add(sheaf);
+        const twine = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.014, 5, 10), timber);
+        twine.rotation.x = Math.PI / 2;
+        twine.position.set(sx, 0.27, sz);
+        body.add(twine);
+    }
+
+    // Stacked timber harvest crates beside the tractor shed apron
+    for (const [cx, cy, cz, ry] of [
+        [0.44, 0.20, 0.34, 0.18],
+        [0.48, 0.20, 0.62, -0.22],
+        [0.44, 0.36, 0.46, 0.08]
+    ]) {
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.20), timber);
+        crate.position.set(cx, cy, cz);
+        crate.rotation.y = ry;
+        body.add(crate);
     }
 
     // Scaffold, damage scorches, rubble (3x3 footprint)
@@ -220,9 +281,13 @@ export function buildBuilding(THREE, materials, { widthTiles = 3, heightTiles = 
                             wheatRows[i].rotation.x = sway;
                         }
                         if (mode === "active") {
-                            lanternGlow.emissiveIntensity = f % 2 === 0 ? 1.65 : 1.0;
+                            lanternGlow.emissiveIntensity = f % 2 === 0 ? 1.85 : 1.35;
+                            windowGlow.emissiveIntensity = 1.45;
+                            shedLampGlow.emissiveIntensity = 1.25;
                         } else {
-                            lanternGlow.emissiveIntensity = 1.15;
+                            lanternGlow.emissiveIntensity = 1.55;
+                            windowGlow.emissiveIntensity = 1.35;
+                            shedLampGlow.emissiveIntensity = 1.15;
                         }
                     }
                 },

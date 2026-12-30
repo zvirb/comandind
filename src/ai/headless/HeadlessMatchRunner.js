@@ -32,7 +32,9 @@ import {
 } from "../../data/gameData.js";
 import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../../ecs/Component.js";
 import { BuildingDamageSystem } from "../../ecs/combat/BuildingDamageSystem.js";
+import { InfantrySuppressionSystem } from "../../ecs/combat/InfantrySuppressionSystem.js";
 import { ProjectileSystem } from "../../ecs/combat/ProjectileSystem.js";
+import { SuperweaponSystem } from "../../ecs/combat/SuperweaponSystem.js";
 import { VeterancySystem } from "../../ecs/combat/veterancy.js";
 import { EmotionSystem } from "../../ecs/emotion/EmotionSystem.js";
 import { Entity } from "../../ecs/Entity.js";
@@ -45,9 +47,12 @@ import { BaseBuildingSystem } from "../../ecs/building/BaseBuildingSystem.js";
 import { BuildingProgressSystem } from "../../ecs/building/BuildingProgressSystem.js";
 import { resolveWarheads } from "../../ecs/combat/damage.js";
 import { RepairSystem } from "../../ecs/combat/RepairSystem.js";
+import { SpecialistAndHeroSystem } from "../../ecs/combat/SpecialistAndHeroSystem.js";
+import { MineSystem } from "../../ecs/combat/MineSystem.js";
 import { sideOf } from "../../ecs/combat/targeting.js";
 import { resolveWeapons } from "../../ecs/combat/weapons.js";
 import { DayNightSystem } from "../../ecs/DayNightSystem.js";
+import { StealthSystem } from "../../ecs/StealthSystem.js";
 import { BaseStockSystem } from "../../ecs/economy/BaseStockSystem.js";
 import { MatchEconomy } from "../../ecs/economy/MatchEconomy.js";
 import { PollutionSystem } from "../../ecs/economy/PollutionSystem.js";
@@ -327,6 +332,7 @@ function sumStock(match, faction) {
  */
 export function runHeadlessMatch({
     seed = 1,
+    mapData: providedMapData = null,
     factions = ["factionA", "factionB"],
     maxGameMinutes = 20,
     mapTiles = DEFAULT_MAP_TILES,
@@ -363,7 +369,7 @@ export function runHeadlessMatch({
         buildOrders
     });
     const tileSize = gameData.getTileSize();
-    const mapData = generateHeadlessSkirmishMap({
+    const mapData = providedMapData || generateHeadlessSkirmishMap({
         seed,
         factionCount: factions.length,
         width: tiles,
@@ -395,12 +401,23 @@ export function runHeadlessMatch({
         towns: [],
         factions
     }));
+    world.addSystem(new StealthSystem(world, {
+        tileSize,
+        unitDefs: gameData.units,
+        buildingDefs: gameData.buildings
+    }));
     world.addSystem(new WindSystem(world, {
-        getSeed: () => mapData.metadata.seed,
+        getSeed: () => mapData.metadata?.seed ?? seed,
         match,
         rules: gameData.rules?.wind
     }));
-    world.addSystem(new GroundSystem(world, tileMap.ground));
+    world.addSystem(new GroundSystem(world, tileMap.ground, {
+        tileMap,
+        rules: gameData.rules?.wetGround,
+        battleGroundRules: gameData.rules?.battleGround,
+        crystalGroundRules: gameData.rules?.crystalGround,
+        trackRules: gameData.rules?.tracksAndTrails
+    }));
     world.addSystem(new MovementSystem(world));
     const pathfindingSystem = new PathfindingSystem(world, tileMap);
     pathfindingSystem.prepare(gameData.getAvailableUnits().map((unit) => ({
@@ -422,6 +439,12 @@ export function runHeadlessMatch({
         veterancyRules: gameData.rules.veterancy
     });
     world.addSystem(projectileSystem);
+    world.stealthSystem?.attachProjectileSystem(projectileSystem);
+    world.addSystem(new InfantrySuppressionSystem(world, {
+        tileSize,
+        unitDefs: gameData.units,
+        projectileSystem
+    }));
     const buildingDamageSystem = new BuildingDamageSystem(world);
     world.addSystem(buildingDamageSystem);
     world.addSystem(new AISystem(world));
@@ -441,6 +464,14 @@ export function runHeadlessMatch({
     });
     world.addSystem(new BaseStockSystem(world, { match, tileSize, buildingDefs: gameData.buildings }));
     world.addSystem(powerSystem);
+    world.addSystem(new SuperweaponSystem(world, {
+        match,
+        tileMap,
+        buildingDefs: gameData.buildings,
+        unitDefs: gameData.units,
+        powerSystem,
+        rules: gameData.rules?.superweapons
+    }));
     world.addSystem(new PollutionSystem(world, { match, buildingDefs: gameData.buildings }));
     const progressSystem = new BuildingProgressSystem(world, {
         match,
@@ -450,6 +481,8 @@ export function runHeadlessMatch({
     world.addSystem(progressSystem);
     const repairSystem = new RepairSystem(world, { match, rules: gameData.rules.repair, tileSize });
     world.addSystem(repairSystem);
+    world.addSystem(new SpecialistAndHeroSystem(world, { tileSize }));
+    world.addSystem(new MineSystem(world, { tileMap, tileSize }));
     const baseSystem = new BaseBuildingSystem(world, {
         match,
         tileMap,
@@ -530,7 +563,7 @@ export function runHeadlessMatch({
         startingPositions: mapData.startingPositions,
         players: playerEntries,
         humanPlayerFaction: null,
-        seed: mapData.metadata.seed,
+        seed: mapData.metadata?.seed ?? seed,
         buildOrders: gameData.buildOrders
     });
 
@@ -706,8 +739,9 @@ export function runHeadlessMatch({
 
             const executor = executorByFaction.get(f);
             const completed = completedByFaction.get(f);
-            st.hasHeadquarters = Boolean(completed && (completed.has("hq") || completed.has("headquarters")));
-            if (completed && (completed.has("refinery") || completed.has("dropoff"))) st.refineryBuilt = true;
+            const completedRoles = new Set([...(completed || [])].map((id) => roleOf(id, gameData.buildings, f, "buildings")));
+            st.hasHeadquarters = Boolean(completed && (completedRoles.has("hq") || completed.has("headquarters")));
+            if (completed && (completedRoles.has("refinery") || completed.has("dropoff"))) st.refineryBuilt = true;
             if (st.tier2ReachedAtMs === null && executor && completed && executor.hasReachedTier2(completed)) {
                 st.tier2ReachedAtMs = Math.round(world.simTimeMs);
             }

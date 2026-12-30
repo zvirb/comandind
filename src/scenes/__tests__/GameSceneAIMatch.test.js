@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import * as PIXI from "pixi.js";
 import { Camera } from "../../core/Camera.js";
+import { resolveForFaction } from "../../data/gameData.js";
 import { COMMAND_TYPES } from "../../core/CommandSystem.js";
 import { BuildingComponent, FuelComponent, HealthComponent, UnitComponent } from "../../ecs/index.js";
 import { MobileMineComponent } from "../../ecs/economy/MobileMineSystem.js";
@@ -101,7 +102,7 @@ test.each(SEEDS)("map %i: AI opens, beats idle player within 12m, fuels vehicles
             if (building && (building.playerId ?? building.faction) === aiPlayerId) {
                 counts[building.buildingType] = (counts[building.buildingType] || 0) + 1;
                 if (!LINE_POSTS.has(building.buildingType)) seenKinds.add(building.buildingType);
-                if (building.buildingType === "turret" || building.buildingType === "aa-site") counts.guns++;
+                if (["turret", "aa-site"].some((role) => building.buildingType === (resolveForFaction(role, "buildings", faction, gameData.buildings) || role))) counts.guns++;
                 if (building.buildingType === "hq") counts.yards++;
             }
             if (unit && (unit.playerId ?? unit.faction) === aiPlayerId) {
@@ -121,6 +122,7 @@ test.each(SEEDS)("map %i: AI opens, beats idle player within 12m, fuels vehicles
     let beatenAt = Infinity;
     scene.endMatch = (outcome) => { isBeaten = outcome === "lost"; };
 
+    const factoryId = resolveForFaction("factory", "buildings", faction, gameData.buildings) || "factory";
     let milestoneCounts = null;
     const strandedSeconds = new Map();
     let maxStrandedSeconds = 0;
@@ -129,7 +131,7 @@ test.each(SEEDS)("map %i: AI opens, beats idle player within 12m, fuels vehicles
         for (let i = 0; i < 15; i++) scene.update(STEP);
         if (isBeaten) beatenAt = Math.min(beatenAt, seconds);
         const { counts, strandedIds } = count();
-        if (!milestoneCounts && seconds <= MILESTONE_SECONDS && counts.factory && counts.fighting >= 8 && attacks().length > 0) {
+        if (!milestoneCounts && seconds <= MILESTONE_SECONDS && counts[factoryId] && counts.fighting >= 8 && attacks().length > 0) {
             milestoneCounts = counts;
         }
         for (const [id] of strandedSeconds) {
@@ -192,10 +194,12 @@ test.each(SEEDS)("map %i: AI opens, beats idle player within 12m, fuels vehicles
     }
 
     expect(milestoneCounts).not.toBeNull();
-    expect(milestoneCounts.factory).toBe(1);
+    expect(milestoneCounts[factoryId]).toBe(1);
     expect(milestoneCounts.fighting).toBeGreaterThanOrEqual(8);
     expect(attacks().length).toBeGreaterThan(0);
-    expect(milestoneCounts).toMatchObject({ barracks: 1, refinery: 1 });
+    const barracksId = resolveForFaction("barracks", "buildings", faction, gameData.buildings) || "barracks";
+    const refineryId = resolveForFaction("refinery", "buildings", faction, gameData.buildings) || "refinery";
+    expect(milestoneCounts).toMatchObject({ [barracksId]: 1, [refineryId]: 1 }); // none of them twice
     expect(beatenAt).toBeLessThanOrEqual(BEATEN_SECONDS);
     expect(maxStrandedSeconds).toBeLessThanOrEqual(MAX_STRANDED_SECONDS);
 

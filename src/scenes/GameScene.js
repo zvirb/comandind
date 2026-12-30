@@ -8,7 +8,14 @@ import {
     CombatSystem,
     ProjectileSystem,
     UnitDeathSystem,
+    UnitTransportSystem,
     BuildingDamageSystem,
+    NavalCombatSystem,
+    AirUnitSystem,
+    CarrierSystem,
+    resolveWorkClickAction,
+    BuildingFireSystem,
+    PierSystem,
     AISystem,
     SelectionSystem,
     TransformComponent,
@@ -23,6 +30,10 @@ import {
 import { HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
+import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
+import { OffshoreOilSystem } from "../ecs/economy/OffshoreOilSystem.js";
+import { ContainerQuaySystem } from "../ecs/building/containerQuay.js";
+import { CrystalBatterySystem } from "../ecs/supply/crystalBattery.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
 import { ShortageTracker, playShortageAudio } from "../game/shortageWarnings.js";
@@ -31,21 +42,67 @@ import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
 import { PollutionSystem } from "../ecs/economy/PollutionSystem.js";
 import { TransportSystem } from "../ecs/economy/TransportSystem.js";
+import { BattleViews } from "../ui/BattleViews.js";
 import { RadarContacts } from "../fog/RadarContacts.js";
+import { VisibilityGrid } from "../fog/VisibilityGrid.js";
 import { hasWorkingRadar } from "../ecs/building/radar.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
 import { selectedRallyProducers } from "../ecs/building/rallyPoints.js";
 import { RepairSystem } from "../ecs/combat/RepairSystem.js";
+import { SpecialistAndHeroSystem } from "../ecs/combat/SpecialistAndHeroSystem.js";
+import { MineSystem } from "../ecs/combat/MineSystem.js";
+import { InfantrySuppressionSystem } from "../ecs/combat/InfantrySuppressionSystem.js";
 import { BuildingProgressSystem } from "../ecs/building/BuildingProgressSystem.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
+import { Tutorial } from "../game/Tutorial.js";
 import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
-import { deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
+import { captureFastCheckpoint, deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
+import { placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
+import { initTownResidents, stepTownspeople } from "../game/townspeople.js";
+import { initTownReaction, stepTownReactions } from "../game/townReactions.js";
+import { createCivilianSide, stepCivilianSide } from "../game/civilianSide.js";
+import { initTownPopulation, stepAllTownPopulations } from "../game/townPopulation.js";
+import { initTownWork, stepAllTownWork } from "../game/townWork.js";
+import { initTownServices, stepAllTownServices } from "../game/townServices.js";
+import { initTownMood, stepAllTownMoods } from "../game/townMood.js";
+import { initTownInfluence, stepAllTownInfluence } from "../game/townInfluence.js";
+import { initTownRequests, stepAllTownRequests } from "../game/townRequests.js";
+import { stepTownEconomy } from "../game/townEconomy.js";
+import { initTownIndustry, stepAllTownIndustry } from "../game/townIndustry.js";
+import { initTownBuilder, stepAllTownBuilders } from "../game/townBuilder.js";
+import { initTownGathering, stepAllTownGathering } from "../game/townGathering.js";
+import { initTownMines, stepAllTownMines } from "../game/townMine.js";
+import { initTownTech, stepAllTownTech } from "../game/townTechTree.js";
+import { stepEnergyConversions, stepTradeDeliveries } from "../ecs/supply/tradeDelivery.js";
+import { layoutMatchTowns } from "../mapgen/townLayout.js";
+import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
 import {
     applyCampaignCarryOver,
     captureCampaignCarryOver,
     deserializeCampaignCarryOver
 } from "../campaign/carryOver.js";
+import {
+    normalizeCampaignDifficulty,
+    resolveMissionForDifficulty,
+    resolveStartingResourcesForDifficulty
+} from "../campaign/campaignDifficulty.js";
+import {
+    SAMPLE_TEST_MISSION,
+    applyMissionBaseDamage,
+    buildMissionBriefing,
+    loadMissionFile
+} from "../campaign/missionFile.js";
+import { MissionRuntime, spawnMissionEntities } from "../campaign/missionRuntime.js";
+import {
+    getCampaignDefeatAid,
+    loadCampaignMissionStart,
+    loadCampaignProgress,
+    recordCampaignDefeat,
+    recordCampaignVictory,
+    saveCampaignActiveMatch,
+    saveCampaignMissionStart
+} from "../campaign/campaignStore.js";
 import { getSpeedPreset } from "../core/gameSpeed.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
@@ -54,11 +111,15 @@ import { VehicleLookSystem } from "../rendering/VehicleLookSystem.js";
 import { FarmLookSystem } from "../rendering/FarmLookSystem.js";
 import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
 import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
+import { SuperweaponLookSystem } from "../rendering/SuperweaponLookSystem.js";
+import { SuperweaponSystem } from "../ecs/combat/SuperweaponSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
 import { WreckLookSystem } from "../rendering/WreckLookSystem.js";
+import { HaulageCrateLookSystem } from "../rendering/HaulageCrateLookSystem.js";
 import { StandingLayerSystem } from "../rendering/StandingLayerSystem.js";
 import { NightLookSystem } from "../rendering/NightLookSystem.js";
 import { DayNightSystem } from "../ecs/DayNightSystem.js";
+import { StealthSystem } from "../ecs/StealthSystem.js";
 import { GroundSystem } from "../ecs/GroundSystem.js";
 import { WindSystem } from "../ecs/WindSystem.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
@@ -69,12 +130,13 @@ import { ResourceIncomeTracker, countPlayerArmy, detectActiveIncomeSources } fro
 import { currentTier, ownedBuildings } from "../ecs/building/techTree.js";
 import { Minimap } from "../ui/Minimap.js";
 import { BigMapOverlay } from "../ui/BigMapOverlay.js";
-import { growMap } from "../map/growMap.js";
+import { generateCampaignGround, growMap, growMapAsync } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
-import { oreHint, oreWaitedFor } from "../ui/oreHint.js";
+import { compassOf, nearestFreePit, oreHint, oreWaitedFor } from "../ui/oreHint.js";
 import { shiftBolideCrater, shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
 import { mapDataToTileGrid, normalizeBiome } from "../rendering/terrainChunkMath.js";
-import { DEFAULT_TILE_SIZE, TileMap } from "../map/TileMap.js";
+import { getMorningMistOpacity } from "../map/wetlandRegion.js";
+import { DEFAULT_TILE_SIZE, TERRAIN, TileMap } from "../map/TileMap.js";
 import { applyTheme, prefersReducedMotion } from "../theme/css.js";
 import { effectiveShapeCues, loadSettings, subscribeSettings } from "../ui/settingsStore.js";
 import { SCENES } from "../core/SceneManager.js";
@@ -87,8 +149,19 @@ import { CursorController, edgeScrollCursor, resolveMatchCursor } from "../ui/cu
 import { MatchShortcuts } from "./matchShortcuts.js";
 import { KeyMap, readKeyboardLayout } from "../core/keyMap.js";
 import { openKeyList } from "../ui/KeyList.js";
-import { getLatestSaveMeta, loadMatchSlot, saveMatchSlot } from "../core/saveStore.js";
+import {
+    AUTOSAVE_INTERVAL_MS,
+    deleteMatchSlot,
+    formatPlayTime,
+    listSaveMetas,
+    loadMatchSlot,
+    saveAutosave,
+    saveMatchSlot,
+    saveNamedMatch,
+    stashUnloadAutosave
+} from "../core/saveStore.js";
 import { InGameMenu } from "../ui/InGameMenu.js";
+import { SaveLoadDialog } from "../ui/SaveLoadDialog.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { confirmDialog, hasOpenDialog } from "../ui/kit/dialog.js";
 import { FACTION_IDS, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
@@ -116,12 +189,14 @@ import { getFactionTradeRatio } from "../ecs/economy/trade.js";
 import { DEFAULT_TRADE_RATIO, DIESEL_BURN } from "../game/resources.js";
 import { AIR_DROP_REASONS, FuelComponent, SupplySystem } from "../ecs/supply/index.js";
 import { MatchSounds } from "../audio/MatchSounds.js";
-import { SeepOverlay, seepsForSelection } from "../ui/SeepOverlay.js";
+import { SeepOverlay, seamsForSelection, seepsForSelection } from "../ui/SeepOverlay.js";
 import { SupplyOverlay } from "../ui/SupplyOverlay.js";
 import { ChristmasMode } from "../christmas/ChristmasMode.js";
 import { SkirmishMatchAI } from "../ai/SkirmishMatchAI.js";
 import { SpriteComponent } from "../ecs/Component.js";
 import { animalSpriteId } from "../game/livestock.js";
+import { createAcrossWaterHintTracker, findStartingLandingCraftSpot } from "../game/acrossTheWaterMode.js";
+import { button, el } from "../ui/kit/controls.js";
 import { log } from "../utils/logger.js";
 
 /** How long a message to the player stays on the screen. */
@@ -146,6 +221,7 @@ export class GameScene {
         this.entityFactory = null;
         this.pathfindingSystem = null;
         this.selectionSystem = null;
+        this.suppressionSystem = null;
         this.commandSystem = null;
         this.mapData = null;
         this.mapSeed = null;
@@ -154,7 +230,8 @@ export class GameScene {
         this.terrainRenderer = null;
         this.minimap = null;
         this.contacts = null; // which enemies the radar map may show
-        this.dayNight = null; // deterministic day/night cycle and tile lighting (M16)
+        this.dayNight = null;
+        this.stealthSystem = null; // deterministic day/night cycle and tile lighting (M16)
         this.nightLook = null; // blue night tint and pooled light overlays
         this.windSystem = null; // deterministic map-wide wind (M31)
         this.groundSystem = null; // sparse persistent ground state ticker (M19)
@@ -173,6 +250,7 @@ export class GameScene {
         this._windowCursorCleanup = null;
         this.skirmishAI = null;
         this.unitDeathSystem = null;
+        this.transportSystem = null;
         this.emotionSystem = null;
         this.christmas = null; // only while params.christmas is set
         this.playerId = FACTION_IDS[0];
@@ -250,12 +328,24 @@ export class GameScene {
 
         camera.reset();
 
-        const norm = normalizeMatchPlayers(params.players, {
+        const campaignDifficulty = params.campaign
+            ? normalizeCampaignDifficulty(params.campaign.difficulty || "normal")
+            : null;
+        this.campaignDifficulty = campaignDifficulty;
+
+        const norm = normalizeMatchPlayers(params.players || params.mission?.players, {
             playerFaction: params.playerFaction || params.faction || FACTION_IDS[0],
             playerId: params.playerId || null
         });
         const migratedSave = saved ? migrateSavedMatchToPlayers(saved, norm.players) : null;
-        this.matchPlayers = migratedSave ? migratedSave.players : norm.players;
+        const rawPlayers = migratedSave ? migratedSave.players : norm.players;
+        this.matchPlayers = campaignDifficulty
+            ? rawPlayers.map((p) => (
+                p && p.isHuman === false
+                    ? { ...p, type: campaignDifficulty, aiDifficulty: campaignDifficulty }
+                    : p
+            ))
+            : rawPlayers;
         this.matchStats = new MatchStatsTracker({ players: this.matchPlayers });
         this.oresTold = new Set(); // materials whose pit the player was pointed to
         const localPlayer = this.matchPlayers.find((p) => p.id === norm.playerId) || this.matchPlayers[0];
@@ -272,8 +362,21 @@ export class GameScene {
             players: this.matchPlayers,
             speed: initialSpeed,
             timeOfDay: params.timeOfDay || "cycle",
+            superweapons: params.superweapons !== false,
             online: Boolean(params.online)
         });
+        if (campaignDifficulty && !saved && !carryData && this.match.resources?.[this.playerId]) {
+            const scaledPlayerStart = resolveStartingResourcesForDifficulty({
+                baseStartingResources: params.startingResources ?? gameData.rules.startingResources,
+                mission: params.mission || null,
+                difficulty: campaignDifficulty,
+                rules: gameData.rules
+            });
+            this.match.resources[this.playerId] = {
+                ...this.match.resources[this.playerId],
+                ...scaledPlayerStart
+            };
+        }
         this.winCondition = params.winCondition || "destroy-buildings";
         this.superweaponsEnabled = params.superweapons !== false;
         if (typeof document !== "undefined" && FACTION_IDS.includes(this.playerFaction)) {
@@ -365,6 +468,12 @@ export class GameScene {
             factions: sidesOfMatch(this.match)
         });
         this.world.addSystem(this.dayNight);
+        this.stealthSystem = new StealthSystem(this.world, {
+            tileSize: gameData.getTileSize(),
+            unitDefs: gameData.units,
+            buildingDefs: gameData.buildings
+        });
+        this.world.addSystem(this.stealthSystem);
         this.windSystem = new WindSystem(this.world, {
             getSeed: () => this.mapSeed ?? 1,
             match: this.match,
@@ -372,10 +481,20 @@ export class GameScene {
         });
         this.world.addSystem(this.windSystem);
         this.terrainRenderer?.setWind?.(this.windSystem.wind);
-        this.groundSystem = this.tileMap ? new GroundSystem(this.world, this.tileMap.ground) : null;
+        this.groundSystem = this.tileMap
+            ? new GroundSystem(this.world, this.tileMap.ground, {
+                tileMap: this.tileMap,
+                rules: gameData.rules?.wetGround,
+                battleGroundRules: gameData.rules?.battleGround,
+                crystalGroundRules: gameData.rules?.crystalGround,
+                trackRules: gameData.rules?.tracksAndTrails,
+                onAmbientStepChange: () => this.terrainRenderer?.invalidateAll?.()
+            })
+            : null;
         if (this.groundSystem) this.world.addSystem(this.groundSystem);
         this.world.addSystem(new MovementSystem(this.world));
         this.pathfindingSystem = new PathfindingSystem(this.world, this.tileMap);
+        if (this.groundSystem) this.groundSystem.nav = this.pathfindingSystem.nav;
         this.pathfindingSystem.prepare(gameData.getAvailableUnits().map((unit) => ({
             movementClass: movementClassOf(unit),
             navWidth: navWidthOf(unit)
@@ -408,10 +527,84 @@ export class GameScene {
             veterancyRules: gameData.rules.veterancy
         });
         this.world.addSystem(this.projectileSystem);
+        this.stealthSystem?.attachProjectileSystem(this.projectileSystem);
+        this.suppressionSystem = new InfantrySuppressionSystem(this.world, {
+            tileSize: gameData.getTileSize(),
+            unitDefs: gameData.units,
+            projectileSystem: this.projectileSystem
+        });
+        this.world.addSystem(this.suppressionSystem);
+        this.transportSystem = new UnitTransportSystem(this.world, {
+            unitDefs: gameData.units,
+            getNav: () => this.pathfindingSystem?.nav,
+            tileSize: gameData.getTileSize()
+        });
+        this.world.addSystem(this.transportSystem);
+        this.navalCombatSystem = new NavalCombatSystem(this.world);
+        this.world.addSystem(this.navalCombatSystem);
+        this.airUnitSystem = new AirUnitSystem(this.world, { unitDefs: gameData.units });
+        this.world.addSystem(this.airUnitSystem);
+        this.superweaponSystem = new SuperweaponSystem(this.world, {
+            match: this.match,
+            tileMap: this.tileMap,
+            buildingDefs: gameData.buildings,
+            unitDefs: gameData.units,
+            entityFactory: () => this.entityFactory,
+            visibilityGrid: this.dayNight?.visibilityGrid || this.contacts?.grid || null,
+            rules: gameData.rules?.superweapons,
+            enabled: this.superweaponsEnabled,
+            getRainIntensity: () => this.weather?.rainIntensity ?? 0,
+            onReady: ({ sideId, weaponName, x, y }) => {
+                if (sideId !== this.playerId) return;
+                this.emitAlert({ kind: "superweapon-ready", title: `${weaponName} ready`, x, y });
+                this.showNotice(`${weaponName} ready!`);
+                this.baseControls?.refresh?.();
+            },
+            onLaunch: ({ weaponName, targetX, targetY }) => {
+                this.emitAlert({ kind: "superweapon-launched", title: `Warning: ${weaponName} launched!`, x: targetX, y: targetY });
+                this.showNotice(`WARNING: ${weaponName} launched!`);
+                this.baseControls?.refresh?.();
+            },
+            onIntercepted: ({ weaponId }) => {
+                if (weaponId === "atomic-bomber") {
+                    this.showNotice("Atomic bomber shot down — payload lost!");
+                }
+            },
+            onAborted: ({ weaponName }) => {
+                this.showNotice(`${weaponName || "Crystal Gas Rocket"} aborted — launch site destroyed.`);
+            }
+        });
+        this.world.addSystem(this.superweaponSystem);
+        this.carrierSystem = new CarrierSystem(this.world, {
+            unitDefs: gameData.units,
+            airUnitSystem: this.airUnitSystem
+        });
+        this.world.addSystem(this.carrierSystem);
         this.unitDeathSystem = new UnitDeathSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.unitDeathSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
         this.world.addSystem(this.buildingDamageSystem);
+        this.buildingFireSystem = new BuildingFireSystem(this.world, {
+            tileMap: this.tileMap,
+            buildingDefs: gameData.buildings,
+            rules: gameData.rules?.fire,
+            tileSize: gameData.getTileSize(),
+            getWind: () => (this.windSystem ? this.windSystem.refresh() : null),
+            getRainIntensity: () => this.weather?.rainIntensity ?? 0
+        });
+        this.world.addSystem(this.buildingFireSystem);
+        this.pierSystem = new PierSystem(this.world, {
+            buildingDefs: gameData.buildings,
+            tileSize: gameData.getTileSize()
+        });
+        this.world.addSystem(this.pierSystem);
+        this.containerQuaySystem = new ContainerQuaySystem(this.world, {
+            match: this.match,
+            buildingDefs: gameData.buildings,
+            rules: gameData.rules,
+            tileSize: gameData.getTileSize()
+        });
+        this.world.addSystem(this.containerQuaySystem);
         this.world.addSystem(new AISystem(this.world));
         this.veterancySystem = new VeterancySystem(this.world, { rules: gameData.rules.veterancy });
         this.world.addSystem(this.veterancySystem);
@@ -434,6 +627,7 @@ export class GameScene {
                 match: this.match,
                 rules
             });
+            if (this.superweaponSystem) this.superweaponSystem.powerSystem = this.power;
             this.world.addSystem(new BaseStockSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs }));
             this.world.addSystem(this.power);
             this.pollutionSystem = new PollutionSystem(this.world, {
@@ -451,6 +645,18 @@ export class GameScene {
                 }
             });
             this.world.addSystem(this.repairs);
+            this.specialistsAndHeroes = new SpecialistAndHeroSystem(this.world, {
+                tileSize: this.tileMap.tileSize,
+                onVisualChange: (entity) => {
+                    this.entityFactory?.refreshEntityOwnerVisual(entity);
+                }
+            });
+            this.world.addSystem(this.specialistsAndHeroes);
+            this.mines = new MineSystem(this.world, {
+                tileMap: this.tileMap,
+                tileSize: this.tileMap.tileSize
+            });
+            this.world.addSystem(this.mines);
             this.base = new BaseBuildingSystem(this.world, {
                 match: this.match,
                 tileMap: this.tileMap,
@@ -507,6 +713,8 @@ export class GameScene {
             });
             this.base.onFarmUpgraded = (farm) => this.economy.herds.stock(farm);
             if (!saved && !carryData) this.economy.populate(this.mapData.resources, this.mapBiome);
+            this.world.genevaFieldTech = gameData.rules?.genevaFieldTech ?? null;
+            this.world.addSystem(new CrystalBatterySystem(this.world));
             this.supply = new SupplySystem(this.world, {
                 match: this.match,
                 rules: gameData.rules.supply,
@@ -515,12 +723,19 @@ export class GameScene {
                 onEvent: (event) => this.onSupplyEvent(event)
             });
             this.world.addSystem(this.supply);
+            this.offshoreOilSystem = new OffshoreOilSystem(this.world, {
+                match: this.match,
+                tileSize: this.tileMap.tileSize,
+                rules: gameData.rules
+            });
+            this.world.addSystem(this.offshoreOilSystem);
             this.supplyOverlay = new SupplyOverlay(application, {
                 supply: this.supply, selection: this.selectionSystem, playerFaction: this.playerFaction, playerId: this.playerId
             });
         }
         // Sprites go into the Application's layers for correct z-order
         this.world.addSystem(new RenderingSystem(this.world, application));
+        this.battleViews = new BattleViews(this);
         this.showBattle(application, camera);
         this.startSounds(camera);
 
@@ -540,14 +755,28 @@ export class GameScene {
                 getViewerSides: () => this.getLocalSightMode().viewerSides,
                 seeWholeMap: () => this.getLocalSightMode().wholeMap
             });
+            this.terrainRenderer?.setSightFilter?.({
+                getVisibilityGrid: () => this.contacts?.grid || this.dayNight?.visibilityGrid || null,
+                getViewerSides: () => this.getLocalSightMode().viewerSides,
+                seeWholeMap: () => this.getLocalSightMode().wholeMap,
+                getNowMs: () => this.world?.simTimeMs ?? 0
+            });
             const getSeeps = () => seepsForSelection({
                 selected: this.selectionSystem.selectedEntities,
                 seeps: this.terrainRenderer.grid.dieselSeeps,
                 entities: this.world.entities,
                 isSeen: (entity) => this.contacts?.shows(entity) ?? true
             });
+            const getSeams = () => seamsForSelection({
+                selected: this.selectionSystem.selectedEntities,
+                stripMines: this.terrainRenderer.grid.stripMines,
+                entities: this.world.entities,
+                world: this.world,
+                isSeen: (entity) => this.contacts?.shows(entity) ?? true
+            });
+            const getMapDepositHighlights = () => [...getSeeps(), ...getSeams()];
             const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();
-            this.seepOverlay = new SeepOverlay(application, { getSeeps, tileSize: this.tileMap.tileSize, reducedMotion });
+            this.seepOverlay = new SeepOverlay(application, { getSeeps, getSeams, tileSize: this.tileMap.tileSize, reducedMotion });
             if (!this.panelManager && typeof document !== "undefined") {
                 this.panelManager = new PanelManager({
                     faction: this.playerFaction,
@@ -561,11 +790,13 @@ export class GameScene {
                 selectionSystem: this.selectionSystem,
                 isVisible: hasRadar,
                 contacts: this.contacts,
-                getSeeps,
+                getSeeps: getMapDepositHighlights,
                 reducedMotion,
+                onOpenView: point => this.battleViews.open(point),
                 onOpenBigMap: () => this.openBigMap(),
                 panelManager: this.panelManager,
-                faction: this.playerFaction
+                faction: this.playerFaction,
+                keyMap: this.keyMap
             });
             if (typeof document !== "undefined" && document.body) {
                 this.bigMap = new BigMapOverlay({
@@ -574,8 +805,9 @@ export class GameScene {
                     camera,
                     selectionSystem: this.selectionSystem,
                     contacts: this.contacts,
-                    getSeeps,
+                    getSeeps: getMapDepositHighlights,
                     getAlertPings: () => this.minimap?.alertPings || [],
+                    onOpenView: point => this.battleViews.open(point),
                     isRadarAvailable: hasRadar,
                     onRadarLost: () => this.showNotice("Radar lost — big map closed."),
                     onClose: () => this.focusGame(),
@@ -622,8 +854,8 @@ export class GameScene {
         } else if (params.fromEditor && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
             const tileSize = this.tileMap?.tileSize || DEFAULT_TILE_SIZE;
             const squads = [
-                { faction: FACTION_IDS[0], units: ["builder", "main-tank", "main-tank", "scout"] },
-                { faction: FACTION_IDS[1], units: ["builder", "main-tank", "scout"] }
+                { faction: FACTION_IDS[0], units: ["builder", "mobile-mine", "mine-truck", "main-tank", "scout"] },
+                { faction: FACTION_IDS[1], units: ["builder", "mobile-mine", "mine-truck", "main-tank", "scout"] }
             ];
             for (let i = 0; i < Math.min(squads.length, this.mapData.startingPositions.length); i++) {
                 const start = this.mapData.startingPositions[i];
@@ -640,6 +872,150 @@ export class GameScene {
             }
         } else if (!isSpriteTest() && !params.christmas && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
             this.spawnStartingUnits();
+        }
+        if (!params.christmas && !isSpriteTest() && this.match && (!Array.isArray(this.match.neutralTowns) || this.match.neutralTowns.length === 0)) {
+            const width = this.tileMap?.width || this.mapData?.width || 128;
+            const height = this.tileMap?.height || this.mapData?.height || 128;
+            const seed = this.matchSeed ?? this.mapData?.seed ?? 1;
+            const climate = this.tileMap?.biome || this.mapData?.biome || "temperate";
+            const towns = placeNeutralTowns({
+                width,
+                height,
+                startPositions: this.mapData?.startingPositions || [],
+                seed,
+                climate
+            });
+            const layouts = layoutMatchTowns({ towns, climate, seed, width, height });
+            towns.forEach((t, i) => {
+                t.layout = layouts[i];
+                initTownPopulation(t);
+                initTownWork(t);
+                initTownBuilder(t);
+                initTownServices(t, { climate });
+                initTownMood(t);
+                initTownInfluence(t);
+                initTownIndustry(t);
+                initTownRequests(t);
+                initTownGathering(t);
+                initTownMines(t);
+                initTownTech(t, { match: this.match, startingSize: t.size });
+                initTownResidents(t, { seed });
+                initTownReaction(t);
+            });
+            this.match.neutralTowns = towns;
+            this.match.civilianSide = createCivilianSide({
+                mode: this.match.civilianMode,
+                towns,
+                seed
+            });
+        }
+        if (params.mission) {
+            const loadedMission = loadMissionFile(params.mission, {
+                carryOver: saved ? null : carryData,
+                buildingDefs: gameData?.buildings,
+                unitDefs: gameData?.units,
+                playerSide: this.playerId
+            });
+            this.mission = !saved && campaignDifficulty && loadedMission.resolvedDifficulty !== campaignDifficulty
+                ? resolveMissionForDifficulty(loadedMission, campaignDifficulty, {
+                    rules: gameData?.rules,
+                    playerSide: this.playerId
+                })
+                : loadedMission;
+            if (!saved) {
+                this.missionLosses = applyMissionBaseDamage({
+                    world: this.world,
+                    tileMap: this.tileMap,
+                    mission: this.mission,
+                    playerSide: this.playerId,
+                    entityFactory: this.entityFactory,
+                    buildingDefs: gameData?.buildings,
+                    unitDefs: gameData?.units,
+                    rules: gameData?.rules
+                });
+                this.missionBriefing = buildMissionBriefing(this.mission, this.missionLosses);
+                if (this.mission.grow && this.tileMap) {
+                    const nextGround = this.mission.grow.ground
+                        ?? this.mission.grow.mapFile
+                        ?? generateCampaignGround({
+                            width: this.tileMap.width * 2,
+                            height: this.tileMap.height * 2,
+                            seed: this.mission.grow.seed ?? 1,
+                            biome: this.mission.grow.biome ?? this.mapBiome ?? "temperate",
+                            tileSize: this.tileMap.tileSize
+                        });
+                    this.growMap(this.mission.grow.direction, nextGround);
+                }
+                if (Array.isArray(this.mission.spawns) && this.mission.spawns.length > 0) {
+                    spawnMissionEntities(this.mission.spawns, {
+                        world: this.world,
+                        tileMap: this.tileMap,
+                        entityFactory: this.entityFactory,
+                        defaultOwner: this.playerId,
+                        rules: gameData?.rules
+                    });
+                }
+            } else {
+                this.missionLosses = { destroyed: [], damaged: [] };
+                this.missionBriefing = buildMissionBriefing(this.mission, this.missionLosses);
+            }
+            this._lastMissionSimMs = this.world.simTimeMs ?? 0;
+            this.missionRuntime = new MissionRuntime(this.mission, {
+                world: this.world,
+                match: this.match,
+                tileMap: this.tileMap,
+                entityFactory: this.entityFactory,
+                visibilityGrid: this.dayNight?.visibilityGrid || this.contacts?.grid || null,
+                playerSide: this.playerId,
+                rules: gameData?.rules,
+                difficulty: campaignDifficulty,
+                requireFinishChoice: Boolean(this.mission.confirmBeforeFinish),
+                onMessage: (msg) => this.showNotice?.(`${msg.speaker ? `${msg.speaker}: ` : ""}${msg.text}`, 8000),
+                onIntercept: (msg) => {
+                    const kind = msg.channel === "printer"
+                        ? "ring-load-warning"
+                        : (msg.channel === "teletype" ? "teletype-intercept" : "radio-intercept");
+                    this.emitAlert?.({
+                        kind,
+                        title: msg.speaker || (msg.channel === "printer" ? "RING LOAD ABOVE LIMIT" : "Intercept"),
+                        detail: msg.text,
+                        severity: msg.alertSeverity || undefined
+                    });
+                },
+                onVisualChange: (entity) => this.entityFactory?.refreshEntityOwnerVisual(entity),
+                onAutosave: (info) => { this.triggerAutosave?.(`goal:${info.goalId}`); },
+                onFinishPrompt: () => this.renderMissionFinishPrompt?.()
+            });
+            if (this.match?.diplomacy && this.world) {
+                this.world.diplomacy = this.match.diplomacy;
+            }
+            const savedRt = saved?.meta?.missionRuntime;
+            if (savedRt) {
+                this.missionRuntime.loadFromJSON(savedRt);
+                if (this.missionRuntime.awaitingFinishChoice) {
+                    this.missionRuntime.finishPromptEmitted = true;
+                    this.renderMissionFinishPrompt?.();
+                }
+            }
+            if (!saved && this.missionBriefing.lossSummary) {
+                this.showNotice?.(this.missionBriefing.lossSummary, 10000);
+            }
+        }
+        if (this.params?.campaign && !saved) {
+            try {
+                const startPayload = this.saveMatch();
+                saveCampaignMissionStart({
+                    campaignId: this.params.campaign.campaignId,
+                    missionNumber: this.params.campaign.missionNumber,
+                    savedMatch: startPayload,
+                    carryOver: this.params.carryOver || null,
+                    mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128,
+                    difficulty: campaignDifficulty || "normal",
+                    isAutoSnapshot: true
+                }).catch(() => {});
+            } catch {
+                // Non-fatal in headless test stubs lacking full serializer state.
+            }
         }
         if (!params.christmas && !isSpriteTest()) {
             const initialAssets = collectSideAssets(this.world, {
@@ -674,6 +1050,7 @@ export class GameScene {
                 herds: this.economy.herds,
                 transport: this.transport,
                 supply: this.supply,
+                dayNight: this.dayNight,
                 commandSystem: this.commandSystem,
                 selectionSystem: this.selectionSystem,
                 faction: this.playerFaction,
@@ -685,6 +1062,7 @@ export class GameScene {
                 onNotice: (message) => this.showNotice(message),
                 onFocus: () => this.focusGame(),
                 onTrade: () => this.resourceBar?.openDrawer(),
+                onOpenBigMap: () => this.openBigMap(),
                 onOrder: (orderId) => {
                     if (orderId === "unpack") this.orderUnpack();
                     else if (orderId === "refuel") this.orderRefuel();
@@ -692,10 +1070,17 @@ export class GameScene {
                     else if (orderId === "airDrop") this.orderAirDrop();
                     else this.shortcuts?.run({ id: orderId });
                 },
+                onSendMine: (resourceType, viewOnly = false) => this.orderMineResource(resourceType, viewOnly),
+                getStripMines: () => this.terrainRenderer?.grid?.stripMines || [],
+                getDieselSeeps: () => this.terrainRenderer?.grid?.dieselSeeps || [],
                 onStance: (stance) => this.shortcuts.orderStance(stance),
                 isRadarShown: () => Boolean(this.minimap?.isVisible()),
                 keyMap: this.keyMap
             });
+        }
+        if (params.tutorial) {
+            if (!saved) this.base.markTierResearched(this.playerId, 2);
+            this.tutorial = new Tutorial(camera, params.trainingProgress);
         }
         if (!params.christmas && !isSpriteTest() && this.base && Array.isArray(this.matchPlayers)) {
             const skirmishAI = new SkirmishMatchAI({
@@ -711,8 +1096,8 @@ export class GameScene {
                 dieselSeeps: this.terrainRenderer?.grid?.dieselSeeps || [],
                 startingPositions: this.mapData?.startingPositions || [],
                 players: this.matchPlayers,
-                humanPlayerId: this.playerId,
-                humanPlayerFaction: this.playerFaction,
+                humanPlayerId: this.localPlayer?.isHuman === false ? null : this.playerId,
+                humanPlayerFaction: this.localPlayer?.isHuman === false ? null : this.playerFaction,
                 seed: this.mapSeed ?? 1,
                 buildOrders: gameData.buildOrders || null,
                 applyStartingBonus: !saved
@@ -742,6 +1127,19 @@ export class GameScene {
         this.shortageTracker = new ShortageTracker({ rules: gameData?.rules });
         this.shortageMode = loadSettings().sound.shortageWarnings || "voice";
         this._wasLowPower = false;
+        this.nextAutosaveSimMs = (this.world?.simTimeMs ?? 0) + AUTOSAVE_INTERVAL_MS;
+        this.nextMemoryCheckpointSimMs = (this.world?.simTimeMs ?? 0) + MEMORY_CHECKPOINT_INTERVAL_MS;
+        this.autosaveInFlight = false;
+        this.autosaveQuotaWarned = false;
+        this._closeAutosaveDone = false;
+        this._injectedFault = null;
+        this.saveLoadDialog = null;
+        if (!saved && !params._isCrashRecovery) {
+            this.services.crashRecovery?.resetForNewMatch?.();
+        } else if (params._isCrashRecovery) {
+            this.services.crashRecovery?.notifyResumedOnMatch?.();
+            if (params._recoveryNotice) this.showNotice(params._recoveryNotice);
+        }
         if (typeof document !== "undefined" && document.body) {
             this.alertFeed = new AlertFeed({
                 faction: this.playerFaction,
@@ -751,6 +1149,10 @@ export class GameScene {
                     this.refreshAlertFeed();
                 }
             });
+            if (params.skirmishMode === "across-the-water" && !params.christmas && !isSpriteTest()) {
+                this.acrossWaterHints = createAcrossWaterHintTracker();
+                this.showNextAcrossWaterHint();
+            }
         }
         this.focusGame();
         this.setPerformanceMonitorVisible(this.services.debug);
@@ -783,6 +1185,14 @@ export class GameScene {
             application, textures, camera, getWind, reducedMotion
         });
         this.world.addSystem(wreckLooks);
+        this.world.addSystem(new HaulageCrateLookSystem(this.world, {
+            application, textures, camera, biome: this.mapBiome
+        }));
+        if (this.economy?.haulageCrateSystem) {
+            this.economy.haulageCrateSystem.onConvoyCrateRaided = (convoyId, count) => {
+                this.missionRuntime?.recordConvoyCrateRaided?.(convoyId, count);
+            };
+        }
         this.vehicleLooks = new VehicleLookSystem(this.world, {
             application,
             textures,
@@ -795,7 +1205,18 @@ export class GameScene {
         this.world.addSystem(new AircraftLookSystem(this.world, {
             application, getSunlight: () => this.dayNight?.lighting?.clock?.sunlight ?? 1
         }));
-        if (this.economy) this.world.addSystem(new FarmLookSystem(this.world, { application, textures, herds: this.economy.herds, tileMap: this.tileMap, biome: this.mapBiome }));
+        if (this.economy) {
+            this.world.addSystem(new FarmLookSystem(this.world, {
+                application,
+                textures,
+                herds: this.economy.herds,
+                tileMap: this.tileMap,
+                biome: this.mapBiome,
+                dayNight: this.dayNight,
+                getWind,
+                reducedMotion
+            }));
+        }
         if (this.dayNight) {
             this.nightLook = new NightLookSystem(this.world, {
                 application,
@@ -820,9 +1241,45 @@ export class GameScene {
         });
         this.world.addSystem(effects);
         this.battleEffects = effects;
+        if (this.superweaponSystem) {
+            this.superweaponSystem.visibilityGrid = this.dayNight?.visibilityGrid || this.contacts?.grid || null;
+        }
+        this.superweaponLook = new SuperweaponLookSystem(this.world, {
+            application,
+            camera,
+            superweaponSystem: this.superweaponSystem,
+            selectionSystem: this.selectionSystem,
+            getAimWeaponId: () => this.baseControls?.aimingSuperweaponId ?? this.superweaponSystem?.getSlot(this.playerId)?.weaponId ?? null,
+            getPointerWorld: () => {
+                const st = this.cursorController?.state;
+                return st?.hasPointer && camera?.screenToWorld
+                    ? camera.screenToWorld(st.clientX, st.clientY, application.view)
+                    : null;
+            },
+            getWind,
+            tileSize,
+            reducedMotion
+        });
+        this.world.addSystem(this.superweaponLook);
         this.projectileSystem.onFire = (shot) => {
             effects.shotFired(shot);
             this.sounds?.shotFired(shot);
+        };
+        this.projectileSystem.onWhistle = (warning) => {
+            this.sounds?.shellWhistled(warning);
+            if (warning.attackerSide === this.playerId) return;
+            const alertRadius = (warning.weapon?.splash?.radius ?? 2.5) * this.tileMap.tileSize * 1.5;
+            for (const entity of this.world.entities) {
+                if (!entity.active || entity.destroyed) continue;
+                const owner = entity.getComponent?.(UnitComponent) ?? entity.getComponent?.(BuildingComponent);
+                if ((owner?.playerId ?? owner?.faction) !== this.playerId) continue;
+                const pos = entity.getComponent?.(TransformComponent);
+                if (!pos) continue;
+                if (Math.hypot(pos.x - warning.x, pos.y - warning.y) <= alertRadius) {
+                    this.emitAlert({ kind: "under-long-range-fire", x: warning.x, y: warning.y });
+                    break;
+                }
+            }
         };
         this.projectileSystem.onImpact = (impact) => {
             effects.shotLanded(impact);
@@ -855,6 +1312,7 @@ export class GameScene {
         };
         if (this.unitDeathSystem) {
             this.unitDeathSystem.onUnitDeath = (death) => {
+                this.transportSystem?.handleTransportDeath(death.entity);
                 effects.unitDied(death);
                 this.vehicleLooks?.notifyUnitDeath(death);
                 if (!death.isInfantry) {
@@ -945,18 +1403,25 @@ export class GameScene {
             bolideCraters: grid?.bolideCraters,
             meta: {
                 params: {
+                    ...(this.tutorial ? { tutorial: true, trainingProgress: [...this.tutorial.done] } : {}),
+                    ...(this.params?.campaign ? { campaign: this.params.campaign } : {}),
+                    ...(this.mission || this.params?.mission ? { mission: this.mission || this.params.mission } : {}),
                     playerId,
                     playerFaction,
                     biome: this.mapBiome,
                     mapName: this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome,
                     mapId: this.params?.mapId || null,
+                    skirmishMode: this.params?.skirmishMode || "normal",
+                    acrossWaterKind: this.params?.acrossWaterKind || null,
                     winCondition,
                     superweapons: superweaponsEnabled,
                     players: matchPlayers,
                     timeOfDay: this.match?.timeOfDay || "cycle"
                 },
+                missionRuntime: this.missionRuntime ? this.missionRuntime.toJSON() : null,
                 features: { blossomTrees: grid?.blossomTrees || [] },
                 pathfinding: this.pathfindingSystem?.toJSON?.() ?? null,
+                harvesterAI: this.economy?.harvesterSystem?.toJSON?.() ?? null,
                 view: {
                     x: camera.x + camera.screenWidth / camera.scale / 2,
                     y: camera.y + camera.screenHeight / camera.scale / 2
@@ -995,8 +1460,9 @@ export class GameScene {
     restoreMatch(json) {
         const { match, meta } = deserializeMatch(json, { world: this.world, commandSystem: this.commandSystem });
         Object.assign(this.match, match); // the systems already hold this object
+        if (this.isSinglePlayerMatch()) setMatchPaused(this.match, false);
         if (this.match.players) {
-            for (const key of ["credits", "resources", "emissions", "surrendered", "startingUnits", "bases", "construction", "upgrades", "lineOrders", "airDropReadyAt"]) {
+            for (const key of ["credits", "resources", "emissions", "surrendered", "startingUnits", "bases", "construction", "upgrades", "disabledUpgrades", "lineOrders", "airDropReadyAt"]) {
                 if (this.match[key] && typeof this.match[key] === "object") {
                     attachUniqueFactionAliases(this.match[key], this.match.players);
                 }
@@ -1004,6 +1470,7 @@ export class GameScene {
         }
         for (const entity of [...this.world.entities]) this.entityFactory.addSprite(entity);
         if (meta?.pathfinding) this.pathfindingSystem?.restoreFromJSON?.(meta.pathfinding);
+        if (meta?.harvesterAI) this.economy?.harvesterSystem?.restoreFromJSON?.(meta.harvesterAI);
         this.economy?.restore();
         this.dayNight?.refreshNow();
         if (isSideOut(this.match, this.playerId)) {
@@ -1019,6 +1486,7 @@ export class GameScene {
         // A copy, because Blossom Trees add crystals to the picture
         return {
             ...grid,
+            seed: this.mapSeed ?? grid.seed ?? 1,
             tiles: grid.tiles.slice(),
             stripMines,
             dieselSeeps,
@@ -1067,6 +1535,19 @@ export class GameScene {
                     : this.entityFactory.createUnit(spec.unitId, spec.x, spec.y, sideId);
                 if (entity) spawned.push(entity);
             }
+            if (this.params?.skirmishMode === "across-the-water" && this.tileMap) {
+                const waterSpot = findStartingLandingCraftSpot(this.tileMap, starts[startIdx]);
+                if (waterSpot) {
+                    try {
+                        const craft = sideId === this.playerId
+                            ? this.entityFactory.createPlayerUnit("landing-craft", waterSpot.x, waterSpot.y, sideId)
+                            : this.entityFactory.createUnit("landing-craft", waterSpot.x, waterSpot.y, sideId);
+                        if (craft) spawned.push(craft);
+                    } catch {
+                        // Ignore missing optional unit def in minimal test fixtures
+                    }
+                }
+            }
         }
         return spawned;
     }
@@ -1078,30 +1559,377 @@ export class GameScene {
      */
     growMap(direction, ground = null, stripMines = [], dieselSeeps = [], marineOilSeeps = [], bolideCraters = []) {
         const old = this.terrainRenderer.grid;
-        const shift = growMap(this.tileMap, direction, ground);
+        const shift = growMap(
+            this.tileMap,
+            direction,
+            ground,
+            this.pathfindingSystem?.nav ? { oldNav: this.pathfindingSystem.nav } : null
+        );
+        return this._applyMapShift(shift, old, {
+            stripMines,
+            dieselSeeps,
+            marineOilSeeps,
+            bolideCraters
+        });
+    }
+
+    /** Apply a completed map shift across ECS, camera, renderer, fog, radar, economy, AI, and HUD. */
+    _applyMapShift(shift, old, extraFeatures = {}) {
         this.world.shiftPosition(shift);
         this.commandSystem.shiftPosition(shift);
         this.services.camera.shiftPosition(shift);
+        this.battleViews?.shiftPosition(shift);
         const moved = (list, move) => (list || []).map((item) => move(item, shift));
-        const nextCraters = [...moved(old.bolideCraters, shiftBolideCrater), ...bolideCraters];
+        const nf = shift.newFeatures || {};
+        const nextCraters = [
+            ...moved(old.bolideCraters, shiftBolideCrater),
+            ...(nf.bolideCraters || []),
+            ...(extraFeatures.bolideCraters || [])
+        ];
         this.tileMap.bolideCraters = nextCraters;
         this.terrainRenderer.setMap(this.tileGridWith({
-            stripMines: [...moved(old.stripMines, shiftStripMineSite), ...stripMines],
-            dieselSeeps: [...moved(old.dieselSeeps, shiftDieselSeep), ...dieselSeeps],
-            marineOilSeeps: [...moved(old.marineOilSeeps, shiftMarineOilSeep), ...marineOilSeeps],
+            stripMines: [
+                ...moved(old.stripMines, shiftStripMineSite),
+                ...(nf.stripMines || []),
+                ...(extraFeatures.stripMines || [])
+            ],
+            dieselSeeps: [
+                ...moved(old.dieselSeeps, shiftDieselSeep),
+                ...(nf.dieselSeeps || []),
+                ...(extraFeatures.dieselSeeps || [])
+            ],
+            marineOilSeeps: [
+                ...moved(old.marineOilSeeps, shiftMarineOilSeep),
+                ...(nf.marineOilSeeps || []),
+                ...(extraFeatures.marineOilSeeps || [])
+            ],
             bolideCraters: nextCraters,
-            blossomTrees: moved(old.blossomTrees, (tree) => shift.tile(tree)),
+            blossomTrees: [
+                ...moved(old.blossomTrees, (tree) => shift.tile(tree)),
+                ...(nf.blossomTrees || []),
+                ...(extraFeatures.blossomTrees || [])
+            ],
             startingPositions: moved(old.startingPositions, (pos) => shift.tile(pos))
         }));
         this.contacts?.shiftPosition(shift);
         this.minimap?.setGrid(this.terrainRenderer.grid);
+        this.bigMap?.setGrid(this.terrainRenderer.grid);
         if (this.economy) this.economy.grow(shift);
         this.skirmishAI?.shiftPosition(shift);
         this.skirmishAI?.setSites(this.terrainRenderer.grid);
         if (hasSea(this.terrainRenderer.grid)) this.loadSeaArt();
         if (this.baseControls) this.baseControls.shiftPosition(shift);
         this.shortcuts?.shiftPosition(shift);
+        this.missionRuntime?.shiftPosition?.(shift);
         return shift;
+    }
+
+    /** Mount a compact DS08 progress overlay while a campaign map grows asynchronously (CM02). */
+    _mountMapGrowProgress() {
+        const root = document.createElement("div");
+        root.id = "map-grow-progress";
+        root.setAttribute("role", "progressbar");
+        root.setAttribute("aria-label", "Expanding theater map");
+        root.setAttribute("aria-valuemin", "0");
+        root.setAttribute("aria-valuemax", "100");
+        root.setAttribute("aria-valuenow", "0");
+        root.style.cssText = "position:fixed;inset:0;z-index:540;display:flex;align-items:center;justify-content:center;background:rgba(10,14,18,0.68);pointer-events:auto;";
+        const card = document.createElement("div");
+        card.className = "loading-panel";
+        card.style.cssText = "width:min(28rem,calc(100vw - 2rem));padding:1rem;background:var(--hud-bg,rgba(18,24,30,0.96));border:1px solid var(--hud-border,#4c5a67);color:var(--color-ink,#e6edf3);font-family:var(--font-body,sans-serif);";
+        const labelEl = document.createElement("div");
+        labelEl.textContent = "Expanding theater map...";
+        labelEl.style.cssText = "margin-bottom:0.5rem;font-size:0.875rem;letter-spacing:0.04em;text-transform:uppercase;";
+        const track = document.createElement("div");
+        track.className = "loading-bar";
+        track.style.cssText = "height:8px;background:rgba(255,255,255,0.12);overflow:hidden;";
+        const fill = document.createElement("div");
+        fill.className = "loading-bar__fill";
+        fill.style.cssText = "height:100%;width:0%;background:var(--hud-accent,#d4a84f);transition:width 60ms linear;";
+        track.appendChild(fill);
+        card.appendChild(labelEl);
+        card.appendChild(track);
+        root.appendChild(card);
+        document.body.appendChild(root);
+        return {
+            update(pct, label) {
+                const value = Math.round(Math.max(0, Math.min(1, pct)) * 100);
+                root.setAttribute("aria-valuenow", String(value));
+                fill.style.width = `${value}%`;
+                if (label) labelEl.textContent = label;
+            },
+            remove() {
+                root.remove();
+            }
+        };
+    }
+
+    /**
+     * Time-sliced async map growth with simulation pause and progress bar (CM02).
+     */
+    async growMapAsync(direction, ground = null, {
+        maxSliceMs = 12,
+        onProgress = null,
+        showProgressBar = true,
+        ...extraFeatures
+    } = {}) {
+        if (this._growingMap) return this._growingMap;
+        const wasPaused = Boolean(this.match?.paused);
+        if (this.match && !wasPaused) this.match.paused = true;
+        const progressUi = showProgressBar && typeof document !== "undefined" && document.body
+            ? this._mountMapGrowProgress()
+            : null;
+        const report = (pct, label) => {
+            const clamped = Math.max(0, Math.min(1, Number(pct) || 0));
+            if (progressUi) progressUi.update(clamped, label);
+            onProgress?.(clamped, label);
+        };
+        const run = async () => {
+            try {
+                const old = this.terrainRenderer.grid;
+                const shift = await growMapAsync(this.tileMap, direction, ground, {
+                    oldNav: this.pathfindingSystem?.nav ?? null,
+                    layerKeys: this.pathfindingSystem?.nav ? [...this.pathfindingSystem.nav.layers.keys()] : null,
+                    maxSliceMs,
+                    onProgress: report
+                });
+                this._applyMapShift(shift, old, extraFeatures);
+                return shift;
+            } finally {
+                progressUi?.remove();
+                if (this.match) this.match.paused = wasPaused;
+                this._growingMap = null;
+            }
+        };
+        this._growingMap = run();
+        return this._growingMap;
+    }
+
+    /** Replace the running map with a square generated campaign map and starter base (dev cheat). */
+    setupCampaignMap({ size = 128, seed = 1951, biome = this.tileMap?.biome || "temperate" } = {}) {
+        if (!this.tileMap || !this.terrainRenderer) return null;
+        const generated = generateCampaignGround({
+            width: size,
+            height: size,
+            seed,
+            biome,
+            tileSize: this.tileMap.tileSize
+        });
+        const src = generated.tileMap;
+        for (const entity of [...this.world.entities]) {
+            this.world.removeEntity(entity);
+        }
+        this.world.cleanupEntities?.();
+        this.tileMap.width = src.width;
+        this.tileMap.height = src.height;
+        this.tileMap.biome = src.biome;
+        this.tileMap.terrain = src.terrain;
+        this.tileMap.elevation = src.elevation;
+        this.tileMap.flags = src.flags;
+        this.tileMap.waterDepth = src.waterDepth;
+        this.tileMap.buildingGrid = new Int32Array(src.width * src.height);
+        this.tileMap.buildingFootprints.clear();
+        this.tileMap.reserved.clear();
+        this.tileMap.ground = src.ground;
+        if (this.tileMap.ground) this.tileMap.ground.map = this.tileMap;
+
+        const cx = Math.floor(size / 2);
+        const cy = Math.floor(size / 2);
+        for (let ty = Math.max(0, cy - 12); ty <= Math.min(size - 1, cy + 12); ty++) {
+            for (let tx = Math.max(0, cx - 12); tx <= Math.min(size - 1, cx + 12); tx++) {
+                const idx = this.tileMap.index(tx, ty);
+                this.tileMap.terrain[idx] = TERRAIN.GROUND;
+                this.tileMap.elevation[idx] = 0;
+                this.tileMap.waterDepth[idx] = 0;
+                this.tileMap.flags[idx] = 0;
+            }
+        }
+
+        const opponents = (this.match?.players || []).filter(
+            (p) => p?.id && p.id !== this.playerId && p.type !== "open" && !p.neutral
+        );
+        const opponentCoords = opponents.map((p, idx) => ({
+            player: p,
+            tx: Math.max(10, Math.min(size - 10, size - 16 - idx * 12)),
+            ty: Math.max(10, Math.min(size - 10, 16 + idx * 12))
+        }));
+        for (const { tx: ox, ty: oy } of opponentCoords) {
+            for (let ty = Math.max(0, oy - 4); ty <= Math.min(size - 1, oy + 4); ty++) {
+                for (let tx = Math.max(0, ox - 4); tx <= Math.min(size - 1, ox + 4); tx++) {
+                    const idx = this.tileMap.index(tx, ty);
+                    this.tileMap.terrain[idx] = TERRAIN.GROUND;
+                    this.tileMap.elevation[idx] = 0;
+                    this.tileMap.waterDepth[idx] = 0;
+                    this.tileMap.flags[idx] = 0;
+                }
+            }
+        }
+
+        const clearOfPads = (tx, ty) => {
+            if (!Number.isFinite(tx) || !Number.isFinite(ty)) return true;
+            if (Math.abs(tx - cx) <= 15 && Math.abs(ty - cy) <= 15) return false;
+            return opponentCoords.every(({ tx: ox, ty: oy }) => Math.abs(tx - ox) > 7 || Math.abs(ty - oy) > 7);
+        };
+        const stripMines = (generated.stripMines || []).filter((site) => {
+            const sx = site.x + (site.width || 1) / 2;
+            const sy = site.y + (site.height || 1) / 2;
+            return clearOfPads(sx, sy);
+        });
+        const dieselSeeps = (generated.dieselSeeps || []).filter((seep) => {
+            const pt = seep.seepTile ?? seep;
+            return clearOfPads(pt.x, pt.y);
+        });
+        const blossomTrees = (generated.blossomTrees || []).filter((tree) => clearOfPads(tree.x, tree.y));
+        const bolideCraters = (generated.bolideCraters || []).filter((c) => clearOfPads(c.x, c.y));
+        this.tileMap.bolideCraters = bolideCraters;
+
+        const tileSize = this.tileMap.tileSize;
+        this.pathfindingSystem?.resetMap?.(this.tileMap);
+        this.terrainRenderer.setMap(this.tileGridWith({
+            stripMines,
+            dieselSeeps,
+            marineOilSeeps: generated.marineOilSeeps || [],
+            bolideCraters,
+            blossomTrees,
+            startingPositions: [{ x: cx, y: cy }]
+        }));
+
+        const placeFinishedBuilding = (buildingId, tx, ty, ownerId) => {
+            const wx = (tx + 0.5) * tileSize;
+            const wy = (ty + 0.5) * tileSize;
+            const entity = this.entityFactory.createBuilding(buildingId, wx, wy, ownerId);
+            if (!entity) return;
+            const b = entity.getComponent(BuildingComponent);
+            if (b) {
+                b.constructing = false;
+                b.constructionProgress = 1;
+                if (b.blocksGround !== false) {
+                    const fw = Math.max(1, Math.round((b.footprintWidth || tileSize * 2) / tileSize));
+                    const fh = Math.max(1, Math.round((b.footprintHeight || tileSize * 2) / tileSize));
+                    this.tileMap.setBuildingOccupancy(
+                        entity.id,
+                        Math.round(wx / tileSize - fw / 2),
+                        Math.round(wy / tileSize - fh / 2),
+                        fw,
+                        fh
+                    );
+                }
+            }
+        };
+
+        const placements = [
+            ["hq", 0, -1],
+            ["power-adv", -5, -3],
+            ["power", 5, -3],
+            ["radar", -5, 2],
+            ["refinery", 5, 2],
+            ["factory", 0, 5]
+        ];
+        for (const [buildingId, ox, oy] of placements) {
+            placeFinishedBuilding(buildingId, cx + ox, cy + oy, this.playerId);
+        }
+        for (const { player, tx, ty } of opponentCoords) {
+            placeFinishedBuilding("hq", tx, ty, player.id);
+        }
+
+        if (this.contacts) {
+            const vis = new VisibilityGrid(size, size);
+            vis.getPlayerLayer(this.playerId).revealAll();
+            this.contacts.grid = vis;
+            if (this.dayNight) {
+                this.dayNight.visibilityGrid = vis;
+                this.dayNight.lightBytes = null;
+                this.dayNight.lastLightSig = null;
+                this.dayNight.refreshNow();
+            }
+        }
+        this.services.camera.setBounds(0, 0, size * tileSize, size * tileSize);
+        this.services.camera.centerOn((cx + 0.5) * tileSize, (cy + 0.5) * tileSize);
+        this.services.camera.setPosition(this.services.camera.targetX, this.services.camera.targetY);
+        this.services.camera.updateStagePosition();
+        this.minimap?.setGrid(this.terrainRenderer.grid);
+        this.bigMap?.setGrid(this.terrainRenderer.grid);
+        this.economy?.grow({ dx: 0, dy: 0, oldWidth: 0, oldHeight: 0, newFeatures: generated });
+        this.skirmishAI?.shiftPosition?.({
+            dx: 0,
+            dy: 0,
+            x: 0,
+            y: 0,
+            oldWidth: size,
+            oldHeight: size,
+            width: size,
+            height: size,
+            tileSize
+        });
+        this.skirmishAI?.setSites(this.terrainRenderer.grid);
+        if (hasSea(this.terrainRenderer.grid)) this.loadSeaArt();
+        this.power?.refresh?.();
+        this.baseControls?.refresh?.();
+        return generated;
+    }
+
+    /** Set up the CM03 sample mission base damage (1 rubble, 2 damaged) and loss notice for visual verification. */
+    activateMissionDemo({ completeLastGoal = false } = {}) {
+        this.setupCampaignMap({ size: 128, seed: 1951 });
+        const gameData = this.services.gameData;
+        const mission = loadMissionFile(SAMPLE_TEST_MISSION, {
+            buildingDefs: gameData?.buildings,
+            unitDefs: gameData?.units,
+            playerSide: this.playerId
+        });
+        const losses = applyMissionBaseDamage({
+            world: this.world,
+            tileMap: this.tileMap,
+            mission,
+            playerSide: this.playerId,
+            entityFactory: this.entityFactory,
+            buildingDefs: gameData?.buildings,
+            unitDefs: gameData?.units,
+            rules: gameData?.rules
+        });
+        const briefing = buildMissionBriefing(mission, losses);
+        const enemy = (this.match?.players || []).find((p) => p?.id && p.id !== this.playerId && p.type !== "open" && !p.neutral);
+        const enemySide = enemy?.id || "factionB";
+        const spawnedSpotters = spawnMissionEntities([
+            { kind: "unit", type: "scout", owner: enemySide, tx: 76, ty: 54, tag: "enemy-spotter" }
+        ], {
+            world: this.world,
+            tileMap: this.tileMap,
+            entityFactory: this.entityFactory,
+            defaultOwner: enemySide,
+            rules: gameData?.rules
+        });
+        this.mission = mission;
+        this.missionLosses = losses;
+        this.missionBriefing = briefing;
+        this._lastMissionSimMs = this.world.simTimeMs ?? 0;
+        this.missionRuntime = new MissionRuntime(mission, {
+            world: this.world,
+            match: this.match,
+            tileMap: this.tileMap,
+            entityFactory: this.entityFactory,
+            visibilityGrid: this.dayNight?.visibilityGrid || this.contacts?.grid || null,
+            playerSide: this.playerId,
+            rules: gameData?.rules,
+            requireFinishChoice: Boolean(mission.confirmBeforeFinish),
+            onMessage: null,
+            onAutosave: (info) => { this.triggerAutosave?.(`goal:${info.goalId}`); },
+            onFinishPrompt: () => this.renderMissionFinishPrompt?.()
+        });
+        this.power?.refresh?.();
+        this.baseControls?.refresh?.();
+        if (briefing.lossSummary) {
+            this.showNotice?.(briefing.lossSummary, 20000);
+        }
+        if (completeLastGoal) {
+            for (const spotter of spawnedSpotters) spotter.active = false;
+            this.missionRuntime.update(0.1);
+        }
+        return {
+            destroyed: losses.destroyed.length,
+            damaged: losses.damaged.length,
+            lossSummary: briefing.lossSummary
+        };
     }
 
     /** Ships and docks of the sides in the match, once its map has grown to the sea. */
@@ -1210,13 +2038,35 @@ export class GameScene {
 
         if (typeof window !== "undefined") {
             // Ctrl and W closes the page, and it lies next to the keys for groups
+            const canSaveNow = () => (
+                this.world
+                && this.match
+                && !this.ending
+                && !this.christmas
+                && this.isSinglePlayerMatch()
+                && !isSideOut(this.match, this.playerId)
+            );
+            const saveBeforeClosing = () => {
+                if (this._closeAutosaveDone || !canSaveNow()) return;
+                this._closeAutosaveDone = true;
+                try {
+                    stashUnloadAutosave({ payload: this.saveMatch(), ...this.getSaveMetadata() });
+                } catch (error) {
+                    log.error("Autosave on close failed:", error);
+                }
+            };
             const askBeforeLeaving = (event) => {
                 if (this.ending || isSideOut(this.match, this.playerId)) return;
+                saveBeforeClosing();
                 event.preventDefault();
                 event.returnValue = "";
             };
             window.addEventListener("beforeunload", askBeforeLeaving);
-            this.stopAskingBeforeLeaving = () => window.removeEventListener("beforeunload", askBeforeLeaving);
+            window.addEventListener("pagehide", saveBeforeClosing);
+            this.stopAskingBeforeLeaving = () => {
+                window.removeEventListener("beforeunload", askBeforeLeaving);
+                window.removeEventListener("pagehide", saveBeforeClosing);
+            };
         }
         readKeyboardLayout().then((known) => { if (known && this.world) this.showKeys(); });
 
@@ -1380,6 +2230,10 @@ export class GameScene {
                 : null;
             const canHarvestAt = (pos, target) => {
                 const selected = [...selection.selectedEntities];
+                if (target) {
+                    const work = resolveWorkClickAction(target, selected);
+                    if (work) return true;
+                }
                 const hasHarvester = selected.some((e) => e?.active && e.hasComponent?.(HarvesterComponent));
                 if (!hasHarvester) return false;
                 if (target?.hasComponent?.(ResourceNodeComponent)) {
@@ -1420,6 +2274,7 @@ export class GameScene {
     /** Write the player's keys on the buttons, also after they were changed in the settings. */
     showKeys() {
         this.resourceBar?.showKeys(this.keyMap);
+        this.minimap?.showKeys?.(this.keyMap);
         this.baseControls?.showKeys();
         this.refreshPostDefeatUi();
         this.christmas?.showKeys(this.keyMap);
@@ -1472,6 +2327,102 @@ export class GameScene {
             return;
         }
         this.selectionSystem.issueCommandToSelected("deploy");
+    }
+
+    /** Send selected mobile mine(s) or oil rig(s) to the nearest free deposit of `resourceType` and unpack on arrival (or pan camera when `viewOnly`). */
+    orderMineResource(resourceType, viewOnly = false) {
+        const tileSize = this.tileMap?.tileSize || DEFAULT_TILE_SIZE;
+        const stripMines = this.terrainRenderer?.grid?.stripMines || [];
+        const dieselSeeps = this.terrainRenderer?.grid?.dieselSeeps || [];
+        const selected = [...(this.selectionSystem?.selectedEntities || [])].filter((entity) => {
+            const mine = entity?.active && !entity.destroyed ? entity.getComponent(MobileMineComponent) : null;
+            if (!mine || mine.unpacked) return false;
+            return resourceType === "diesel" ? mine.unitType === "oil-rig" : mine.unitType !== "oil-rig";
+        });
+        const refTransform = selected[0]?.getComponent(TransformComponent);
+        const refTx = refTransform ? refTransform.x / tileSize : (this.mapData?.startingPositions?.[0]?.x ?? 0);
+        const refTy = refTransform ? refTransform.y / tileSize : (this.mapData?.startingPositions?.[0]?.y ?? 0);
+
+        let targetTile = null;
+        let distance = 0;
+        let direction = "north";
+
+        if (resourceType === "diesel") {
+            const freeSeeps = seepsForSelection({
+                selected,
+                seeps: dieselSeeps,
+                entities: this.world.entities,
+                isSeen: () => true
+            });
+            let best = null;
+            for (const seep of freeSeeps) {
+                const st = seep.seepTile ?? seep;
+                const d = Math.hypot(st.x - refTx, st.y - refTy);
+                if (!best || d < best.d) best = { st, d };
+            }
+            if (best) {
+                targetTile = { x: best.st.x, y: best.st.y };
+                distance = best.d;
+                direction = compassOf(best.st.x - refTx, best.st.y - refTy);
+            }
+        } else {
+            const pit = nearestFreePit(this.world, stripMines, resourceType, refTx, refTy);
+            if (pit) {
+                const freeSeams = pit.site.seamTiles.filter((seam) => {
+                    if (!seam) return false;
+                    if (pit.site.finite && (seam.depleted || seam.amount <= 0)) return false;
+                    for (const e of this.world.entities) {
+                        if (!e?.active || e.destroyed) continue;
+                        const m = e.getComponent(MobileMineComponent);
+                        if (m?.unpacked && m.stripMineId === pit.site.id && m.pocketId === seam.pocketId) return false;
+                    }
+                    return true;
+                });
+                if (freeSeams.length > 0) {
+                    const anchor = freeSeams[Math.floor(freeSeams.length / 2)];
+                    targetTile = { x: anchor.x, y: anchor.y };
+                    distance = pit.distance;
+                    direction = compassOf(pit.dx, pit.dy);
+                }
+            }
+        }
+
+        const label = resourceType.charAt(0).toUpperCase() + resourceType.slice(1);
+        if (!targetTile) {
+            this.showNotice(`No free ${resourceType} deposit is available right now.`);
+            return;
+        }
+
+        const wx = (targetTile.x + 0.5) * tileSize;
+        const wy = (targetTile.y + 0.5) * tileSize;
+        const camera = this.services?.camera;
+        if (viewOnly) {
+            if (camera) {
+                camera.centerOn(wx, wy);
+                camera.setPosition(camera.targetX, camera.targetY);
+                if (camera.bounds) camera.applyBounds();
+                camera.updateStagePosition();
+                this.terrainRenderer?.updateViewport?.({
+                    x: camera.x,
+                    y: camera.y,
+                    width: camera.screenWidth / camera.scale,
+                    height: camera.screenHeight / camera.scale
+                });
+            }
+            this.showNotice(`${label} deposit (~${Math.max(1, Math.round(distance))} tiles ${direction}).`);
+            return;
+        }
+
+        if (selected.length === 0) return;
+        const entityIds = [selected[0].id];
+        const tick = (this.world?.tick ?? 0) + 1;
+        this.commandSystem.enqueue(COMMAND_TYPES.MOVE, { entityIds, x: wx, y: wy, queued: false }, { tick });
+        this.commandSystem.enqueue(
+            COMMAND_TYPES.DEPLOY,
+            { entityIds, deployed: true, queued: true, tx: targetTile.x, ty: targetTile.y },
+            { tick: tick + 1 }
+        );
+        this.showNotice(`Sending ${resourceType === "diesel" ? "oil rig" : "mobile mine"} to ${resourceType} seam (~${Math.max(1, Math.round(distance))} tiles ${direction}) to unpack.`);
     }
 
     /** Send the selected vehicles to the nearest base, supply truck or crate with fuel. */
@@ -1623,11 +2574,16 @@ export class GameScene {
         }
     }
 
-    /** The first time a build waits for a metal or stone that the player doesn't dig, say where it lies. */
+    /** The first time a build or tier research waits for a metal or stone that the player doesn't dig, say where it lies. */
     tellWhereToDig() {
         const yard = this.match.construction?.[this.playerId];
-        if (!yard) return;
-        const resourceType = oreWaitedFor([yard.queue, ...Object.values(yard.unitQueues || {})], this.oresTold);
+        const research = this.match.tierResearch?.[this.playerId];
+        const queues = [
+            ...(yard ? [yard.queue, ...Object.values(yard.unitQueues || {})] : []),
+            ...(research ? [{ items: [research] }] : [])
+        ];
+        if (queues.length === 0) return;
+        const resourceType = oreWaitedFor(queues, this.oresTold);
         if (!resourceType) return;
         this.oresTold.add(resourceType);
         const hint = oreHint({
@@ -1707,6 +2663,157 @@ export class GameScene {
         if (this.notice) this.notice.remove();
         this.notice = null;
         this.noticeTimer = null;
+    }
+
+    /** Show the next unseen Across the water hint card (GM41). */
+    showNextAcrossWaterHint() {
+        this.removeAcrossWaterHint();
+        if (!this.acrossWaterHints || typeof document === "undefined" || !document.body) return;
+        const hint = this.acrossWaterHints.getNextHint();
+        if (!hint) return;
+        const remaining = this.acrossWaterHints.getRemainingHints().length;
+        const card = document.createElement("aside");
+        card.id = "across-water-hint";
+        card.setAttribute("role", "status");
+        card.setAttribute("aria-label", hint.title);
+        card.style.cssText = [
+            "position:fixed",
+            "bottom:96px",
+            "right:16px",
+            "max-width:300px",
+            "padding:10px 12px",
+            "background:rgba(15,23,42,0.94)",
+            "border:1px solid #38bdf8",
+            "border-radius:6px",
+            "color:#e2e8f0",
+            "font-family:sans-serif",
+            "font-size:13px",
+            "line-height:1.35",
+            "z-index:902",
+            "box-shadow:0 8px 24px rgba(0,0,0,0.45)"
+        ].join(";");
+
+        const title = document.createElement("div");
+        title.textContent = hint.title;
+        title.style.cssText = "font-weight:700;color:#7dd3fc;margin-bottom:4px;font-size:13px;";
+        const body = document.createElement("div");
+        body.textContent = hint.body;
+        body.style.cssText = "margin-bottom:8px;";
+        const actions = document.createElement("div");
+        actions.style.cssText = "display:flex;gap:8px;justify-content:flex-end;";
+
+        const hideBtn = document.createElement("button");
+        hideBtn.type = "button";
+        hideBtn.textContent = "Hide hints";
+        hideBtn.style.cssText = "padding:3px 8px;border:1px solid #475569;border-radius:4px;background:transparent;color:#cbd5e1;font-size:12px;cursor:pointer;";
+        hideBtn.onclick = () => {
+            this.acrossWaterHints?.setDisabled(true);
+            this.removeAcrossWaterHint();
+        };
+
+        const nextBtn = document.createElement("button");
+        nextBtn.type = "button";
+        nextBtn.textContent = remaining > 1 ? "Next hint" : "Got it";
+        nextBtn.style.cssText = "padding:3px 10px;border:1px solid #38bdf8;border-radius:4px;background:#0369a1;color:#f8fafc;font-size:12px;font-weight:600;cursor:pointer;";
+        nextBtn.onclick = () => {
+            this.acrossWaterHints?.markSeen(hint.id);
+            this.showNextAcrossWaterHint();
+        };
+
+        actions.append(hideBtn, nextBtn);
+        card.append(title, body, actions);
+        document.body.appendChild(card);
+        this.acrossWaterHintEl = card;
+    }
+
+    removeAcrossWaterHint() {
+        if (this.acrossWaterHintEl) this.acrossWaterHintEl.remove();
+        this.acrossWaterHintEl = null;
+    }
+
+    /** Show CM14 Finish now / Look after my base first prompt when all goals are complete. */
+    renderMissionFinishPrompt() {
+        this.removeMissionFinishPrompt();
+        if (!this.missionRuntime?.awaitingFinishChoice || typeof document === "undefined" || !document.body) return;
+        const compact = Boolean(this.missionRuntime.lookingAfterBase);
+        const finishBtn = button({
+            label: "Finish now",
+            kind: "primary",
+            onClick: () => {
+                this.missionRuntime?.finishNow();
+                this.removeMissionFinishPrompt();
+                this.checkMatchOutcome();
+            }
+        });
+        finishBtn.id = "mission-finish-now-btn";
+
+        const baseCareBtn = !compact
+            ? button({
+                label: "Look after my base first",
+                onClick: () => {
+                    this.missionRuntime?.lookAfterBaseFirst();
+                    this.renderMissionFinishPrompt();
+                }
+            })
+            : null;
+        if (baseCareBtn) baseCareBtn.id = "mission-look-after-base-btn";
+
+        const card = el(
+            "aside",
+            {
+                id: "mission-finish-prompt",
+                class: "ui ui-panel",
+                role: "dialog",
+                "aria-label": compact ? "Objectives complete" : "All objectives complete",
+                style: compact
+                    ? [
+                        "position:fixed",
+                        "top:48px",
+                        "right:16px",
+                        "z-index:905",
+                        "display:flex",
+                        "align-items:center",
+                        "gap:10px",
+                        "padding:8px 12px",
+                        "border:1px solid var(--hud-accent,#f59e0b)",
+                        "background:rgba(15,23,42,0.95)",
+                        "color:var(--hud-ink-primary,#f2efe6)",
+                        "box-shadow:0 8px 24px rgba(0,0,0,0.45)"
+                    ].join(";")
+                    : [
+                        "position:fixed",
+                        "top:58px",
+                        "left:50%",
+                        "transform:translateX(-50%)",
+                        "z-index:905",
+                        "max-width:min(34rem,calc(100vw - 2rem))",
+                        "display:flex",
+                        "flex-direction:column",
+                        "gap:10px",
+                        "padding:14px 18px",
+                        "border:1px solid var(--hud-accent,#f59e0b)",
+                        "background:rgba(15,23,42,0.96)",
+                        "color:var(--hud-ink-primary,#f2efe6)",
+                        "box-shadow:0 12px 32px rgba(0,0,0,0.55)"
+                    ].join(";")
+            },
+            compact
+                ? el("span", { style: "font:600 0.8125rem/1.2 var(--font-display,sans-serif);letter-spacing:0.04em;text-transform:uppercase;color:var(--hud-accent,#f59e0b);" }, "Objectives complete")
+                : el(
+                    "div",
+                    { style: "display:flex;flex-direction:column;gap:4px;" },
+                    el("div", { style: "font:700 1rem/1.2 var(--font-display,sans-serif);letter-spacing:0.05em;text-transform:uppercase;color:var(--hud-accent,#f59e0b);" }, "All objectives complete"),
+                    el("div", { style: "font:400 0.8125rem/1.35 var(--font-ui,sans-serif);color:var(--hud-ink-secondary,#cbd5e1);" }, "Your base and ranked veterans carry over to the next mission. Finish now, or take time to repair and gather first.")
+                ),
+            el("div", { style: "display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;" }, baseCareBtn, finishBtn)
+        );
+        document.body.appendChild(card);
+        this.missionFinishPromptEl = card;
+    }
+
+    removeMissionFinishPrompt() {
+        if (this.missionFinishPromptEl) this.missionFinishPromptEl.remove();
+        this.missionFinishPromptEl = null;
     }
 
     /** Place player-controlled units in a block at the centre of the view (optional tile offset). */
@@ -1812,18 +2919,73 @@ export class GameScene {
         });
     }
 
+    getSaveMetadata() {
+        return {
+            mapName: this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome || "Skirmish",
+            biome: this.mapBiome,
+            faction: this.playerFaction,
+            skirmishMode: this.params?.skirmishMode || "normal",
+            acrossWaterKind: this.params?.acrossWaterKind || null,
+            playTimeMs: this.world?.simTimeMs ?? (Date.now() - this.startedAt),
+            tick: this.world?.tick ?? 0
+        };
+    }
+
     /** Save current match into IndexedDB single slot (UI10). */
     async saveToSlot() {
         const payload = this.saveMatch();
+        const saveMeta = this.getSaveMetadata();
         const meta = await saveMatchSlot({
             payload,
-            mapName: this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome,
-            biome: this.mapBiome,
-            faction: this.playerFaction,
-            playTimeMs: this.world?.simTimeMs ?? (Date.now() - this.startedAt),
-            tick: this.world?.tick ?? 0
+            ...saveMeta
         });
+        if (this.params?.campaign) {
+            await saveCampaignActiveMatch({
+                campaignId: this.params.campaign.campaignId,
+                missionNumber: this.params.campaign.missionNumber,
+                payload,
+                playTimeMs: saveMeta.playTimeMs,
+                tick: saveMeta.tick,
+                mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128,
+                difficulty: this.campaignDifficulty || "normal"
+            });
+        }
         return meta;
+    }
+
+    /** Write a rotating autosave without altering simulation state (UI20). */
+    async triggerAutosave(reason = "periodic") {
+        if (this.autosaveInFlight || !this.world || !this.match || this.ending || this.christmas) return null;
+        if (!this.isSinglePlayerMatch() || isSideOut(this.match, this.playerId)) return null;
+        this.autosaveInFlight = true;
+        try {
+            const payload = this.saveMatch();
+            const saveMeta = this.getSaveMetadata();
+            const meta = await saveAutosave({ payload, reason, ...saveMeta });
+            if (this.params?.campaign) {
+                saveCampaignActiveMatch({
+                    campaignId: this.params.campaign.campaignId,
+                    missionNumber: this.params.campaign.missionNumber,
+                    payload,
+                    playTimeMs: saveMeta.playTimeMs,
+                    tick: saveMeta.tick,
+                    mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128,
+                    difficulty: this.campaignDifficulty || "normal"
+                }).catch(() => {});
+            }
+            this.autosaveQuotaWarned = false;
+            this.inGameMenu?.setHasSave(true);
+            return meta;
+        } catch (error) {
+            log.error("Autosave failed:", error);
+            if (!this.autosaveQuotaWarned && (error?.code === "QUOTA_EXCEEDED" || /no room|Quota exceeded/i.test(error?.message || ""))) {
+                this.autosaveQuotaWarned = true;
+                this.showNotice("Autosave failed: browser storage has no room left. Delete an old save in Load game.");
+            }
+            return null;
+        } finally {
+            this.autosaveInFlight = false;
+        }
     }
 
     /** Save without opening the menu. */
@@ -1946,6 +3108,96 @@ export class GameScene {
         else this.focusGame();
     }
 
+    openSaveLoadDialog(mode, trigger = null) {
+        if (this.saveLoadDialog?.isOpen()) return;
+        this.inGameMenu?.setVisible(false);
+        const meta = this.getSaveMetadata();
+        this.saveLoadDialog = new SaveLoadDialog({
+            mode,
+            defaultName: `${meta.mapName} — ${formatPlayTime(meta.playTimeMs)}`,
+            trigger,
+            listSlots: () => listSaveMetas(),
+            onSaveNew: async (name) => {
+                const payload = this.saveMatch();
+                const saveMeta = this.getSaveMetadata();
+                const saved = await saveNamedMatch({
+                    name,
+                    payload,
+                    ...saveMeta
+                });
+                if (this.params?.campaign) {
+                    await saveCampaignActiveMatch({
+                        campaignId: this.params.campaign.campaignId,
+                        missionNumber: this.params.campaign.missionNumber,
+                        payload,
+                        playTimeMs: saveMeta.playTimeMs,
+                        tick: saveMeta.tick,
+                        mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128,
+                        difficulty: this.campaignDifficulty || "normal"
+                    });
+                }
+                this.inGameMenu?.setHasSave(true);
+                this.inGameMenu?.setStatus(`Saved "${saved.name}".`, false);
+                return saved;
+            },
+            onOverwriteSlot: async (slotId, name) => {
+                const payload = this.saveMatch();
+                const saveMeta = this.getSaveMetadata();
+                const saved = await saveNamedMatch({
+                    slotId,
+                    name,
+                    payload,
+                    ...saveMeta
+                });
+                if (this.params?.campaign) {
+                    await saveCampaignActiveMatch({
+                        campaignId: this.params.campaign.campaignId,
+                        missionNumber: this.params.campaign.missionNumber,
+                        payload,
+                        playTimeMs: saveMeta.playTimeMs,
+                        tick: saveMeta.tick,
+                        mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128,
+                        difficulty: this.campaignDifficulty || "normal"
+                    });
+                }
+                this.inGameMenu?.setHasSave(true);
+                this.inGameMenu?.setStatus(`Saved "${saved.name}".`, false);
+                return saved;
+            },
+            onLoadSlot: async (slotId) => {
+                const record = await loadMatchSlot({ slotId });
+                if (!record?.payload) throw new Error("No saved match found.");
+                this.closeSaveLoadDialog(false);
+                this.closeInGameMenu(false);
+                await this.manager.change(SCENES.LOADING, {
+                    savedMatch: record.payload,
+                    biome: record.biome,
+                    playerFaction: record.faction,
+                    mapName: record.mapName
+                });
+            },
+            onDeleteSlot: async (slotId) => {
+                await deleteMatchSlot({ slotId });
+                const remaining = await listSaveMetas();
+                this.inGameMenu?.setHasSave(remaining.length > 0);
+            },
+            onClose: () => this.closeSaveLoadDialog(true)
+        });
+        this.saveLoadDialog.open();
+    }
+
+    closeSaveLoadDialog(restoreMenu = true) {
+        if (this.saveLoadDialog) {
+            const dlg = this.saveLoadDialog;
+            this.saveLoadDialog = null;
+            dlg.destroy();
+        }
+        if (restoreMenu) {
+            if (this.inGameMenu?.isOpen()) this.inGameMenu.setVisible(true);
+            else this.focusGame();
+        }
+    }
+
     openInGameMenu() {
         if (typeof document === "undefined" || !document.body || this.ending) return;
         if (this.inGameMenu?.isOpen()) return;
@@ -1959,8 +3211,11 @@ export class GameScene {
                 online: !this.isSinglePlayerMatch(),
                 christmas: Boolean(this.christmas),
                 hasSave: false,
+                onOpenView: () => this.battleViews.open(),
                 onResume: () => this.closeInGameMenu(),
                 onSave: () => this.saveToSlot(),
+                onOpenSaveDialog: (trigger) => this.openSaveLoadDialog("save", trigger),
+                onOpenLoadDialog: (trigger) => this.openSaveLoadDialog("load", trigger),
                 onLoad: async () => {
                     const record = await loadMatchSlot();
                     if (!record?.payload) throw new Error("No saved match found.");
@@ -1975,6 +3230,13 @@ export class GameScene {
                 onSettings: () => this.openSettings(),
                 onRestart: () => {
                     this.closeInGameMenu(false);
+                    if (this.params?.campaign) {
+                        const { campaignId, missionNumber } = this.params.campaign;
+                        loadCampaignMissionStart({ campaignId, missionNumber })
+                            .then((launch) => this.manager.change(SCENES.LOADING, launch))
+                            .catch((err) => log.error("Campaign restart failed:", err));
+                        return;
+                    }
                     const { savedMatch: _drop, ...restartParams } = this.params || {};
                     this.manager.change(SCENES.LOADING, restartParams).catch((err) => log.error("Restart failed:", err));
                 },
@@ -1997,12 +3259,14 @@ export class GameScene {
             });
         }
         this.inGameMenu.open();
-        getLatestSaveMeta().then((meta) => {
-            this.inGameMenu?.setHasSave(Boolean(meta));
+        this.tutorial?.openedMenu();
+        listSaveMetas().then((metas) => {
+            this.inGameMenu?.setHasSave(metas.length > 0);
         }).catch(() => {});
     }
 
     closeInGameMenu(resumeMatch = true) {
+        if (this.saveLoadDialog) this.closeSaveLoadDialog(false);
         if (this.settingsOverlay) this.closeSettingsOverlay();
         this.inGameMenu?.close(false);
         if (resumeMatch && this.isSinglePlayerMatch() && this.match?.paused) {
@@ -2212,6 +3476,36 @@ export class GameScene {
     /** Evaluate win/lose conditions and end the match once only one team (or none) survives. */
     checkMatchOutcome() {
         if (!this.world || this.ending || this.christmas || isSpriteTest()) return null;
+        if (this.tutorial) {
+            if (this.tutorial.update(this)) this.endMatch("won", { winner: this.playerId, reason: "tutorial" });
+            return null;
+        }
+        if (this.missionRuntime) {
+            const nowMs = this.world.simTimeMs ?? 0;
+            const dtSec = Math.max(0, (nowMs - (this._lastMissionSimMs ?? nowMs)) / 1000);
+            this._lastMissionSimMs = nowMs;
+            const result = this.missionRuntime.update(dtSec);
+            if (result.status === "won") {
+                this.endMatch("won", { winner: this.playerId, reason: result.reason || "mission-goals" });
+                return null;
+            }
+            if (result.status === "lost") {
+                this.endMatch("lost", { winner: null, reason: result.reason || "mission-failed" });
+                return null;
+            }
+            const assets = collectSideAssets(this.world, {
+                buildingDefs: this.services.gameData?.buildings,
+                unitDefs: this.services.gameData?.units
+            }).get(this.playerId) || { vitalBuildings: 0, hqs: 0, mcvs: 0, units: 0 };
+            const defeated = this.missionRuntime.mission.allowNoBase
+                ? (assets.vitalBuildings === 0 && assets.units === 0)
+                : (assets.vitalBuildings === 0 && assets.mcvs === 0);
+            if (defeated) {
+                this.endMatch("lost", { winner: null, reason: "base-lost" });
+                return null;
+            }
+            return null;
+        }
         const verdict = evaluateMatchOutcome({
             world: this.world,
             match: this.match,
@@ -2328,8 +3622,41 @@ export class GameScene {
             battlefieldSnapshot,
             ...summary,
             ...details,
+            ...(this.params?.campaign ? { campaign: this.params.campaign } : {}),
             ...(carryOver ? { carryOver } : {})
         };
+        if (this.params?.campaign) {
+            this.removeMissionFinishPrompt();
+            const { campaignId, missionNumber } = this.params.campaign;
+            if (outcome === "won") {
+                recordCampaignVictory({
+                    campaignId,
+                    missionNumber,
+                    carryOver,
+                    difficulty: this.campaignDifficulty || "normal"
+                }).catch(() => {});
+            } else if (outcome === "lost") {
+                const activeGoalId = this.missionRuntime
+                    ? ([...this.missionRuntime.goalStates.values()].find((s) => !s.goal.optional && !s.done)?.goal.id || details.reason || "mission")
+                    : (details.reason || "mission");
+                const snap = loadCampaignProgress();
+                const entry = snap.campaigns?.[campaignId];
+                if (entry) {
+                    const key = `${missionNumber}:${activeGoalId}`;
+                    entry.lossCountsByPlace = {
+                        ...(entry.lossCountsByPlace || {}),
+                        [key]: (Number(entry.lossCountsByPlace?.[key]) || 0) + 1
+                    };
+                    payload.defeatAid = getCampaignDefeatAid(snap, {
+                        campaignId,
+                        missionNumber,
+                        placeKey: activeGoalId,
+                        mission: this.mission
+                    });
+                }
+                recordCampaignDefeat({ campaignId, missionNumber, placeKey: activeGoalId }).catch(() => {});
+            }
+        }
         this.result = payload;
         if (typeof this.manager?.change === "function") {
             this.manager.change(SCENES.RESULTS, payload).catch((error) => {
@@ -2338,7 +3665,60 @@ export class GameScene {
         }
     }
 
+    captureMemoryCheckpoint() {
+        if (!this.world || !this.match || !this.services.crashRecovery) return null;
+        const { camera } = this.services;
+        const grid = this.terrainRenderer?.grid;
+        const { playerId, playerFaction, winCondition, superweaponsEnabled, matchPlayers } = this;
+        const checkpoint = captureFastCheckpoint({
+            world: this.world,
+            match: this.match,
+            commandSystem: this.commandSystem,
+            seed: this.mapSeed,
+            tileMap: this.tileMap,
+            stripMines: grid?.stripMines,
+            dieselSeeps: grid?.dieselSeeps,
+            marineOilSeeps: grid?.marineOilSeeps,
+            bolideCraters: grid?.bolideCraters,
+            meta: {
+                params: {
+                    ...(this.tutorial ? { tutorial: true, trainingProgress: [...this.tutorial.done] } : {}),
+                    playerId,
+                    playerFaction,
+                    biome: this.mapBiome,
+                    mapName: this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome,
+                    mapId: this.params?.mapId || null,
+                    skirmishMode: this.params?.skirmishMode || "normal",
+                    acrossWaterKind: this.params?.acrossWaterKind || null,
+                    winCondition,
+                    superweapons: superweaponsEnabled,
+                    players: matchPlayers,
+                    timeOfDay: this.match?.timeOfDay || "cycle"
+                },
+                features: { blossomTrees: grid?.blossomTrees || [] },
+                pathfinding: this.pathfindingSystem?.toJSON?.() ?? null,
+                view: {
+                    x: camera.x + camera.screenWidth / camera.scale / 2,
+                    y: camera.y + camera.screenHeight / camera.scale / 2
+                }
+            }
+        });
+        return this.services.crashRecovery.recordMemoryCheckpoint({
+            checkpoint,
+            ...this.getSaveMetadata()
+        });
+    }
+
+    injectFault({ phase = "step", mode = "once", message = "Synthetic test fault" } = {}) {
+        this._injectedFault = { phase, mode, message };
+    }
+
     update(deltaTime) {
+        if (this._injectedFault?.phase === "step") {
+            const fault = this._injectedFault;
+            if (fault.mode === "once") this._injectedFault = null;
+            throw new Error(fault.message);
+        }
         const { camera, performanceMonitor } = this.services;
         camera.update(deltaTime);
         const steps = takeWorldSteps(this.match);
@@ -2355,6 +3735,7 @@ export class GameScene {
                     unitDefs: this.services.gameData?.units,
                     pathfindingSystem: this.pathfindingSystem,
                     supplySystem: this.supply,
+                    tileSize: this.tileMap?.tileSize,
                     sellBuilding: this.progress && ((entity) => this.progress.sell(entity)),
                     onVisualChange: (entity) => this.entityFactory?.refreshEntityOwnerVisual(entity),
                     onPostDefeatChoice: ({ side, role }) => {
@@ -2376,7 +3757,8 @@ export class GameScene {
                             this.showNotice(`${fromLabel} handed over ${parts.join(", ")}.`);
                         }
                     },
-                    onEvent: (event) => this.base?.handleCommand(event)
+                    onEvent: (event) => this.base?.handleCommand(event),
+                    onCommandExecuted: (cmd, res) => this.contacts?.recordOrderCommand?.(cmd, res)
                 });
                 for (const res of results) {
                     if (!res.ok && res.playerId === this.playerId && res.reason === "insufficient_resources") {
@@ -2389,7 +3771,46 @@ export class GameScene {
                 }
             }
             this.world.update(deltaTime);
+            stepNeutralTowns(this.match, deltaTime, {
+                world: this.world,
+                powerSystem: this.power,
+                tileSize: this.tileSize || this.tileMap?.tileSize || 48
+            });
+            stepTownspeople(this.match, deltaTime, {
+                hourOfDay: this.dayNight?.hour ?? 12,
+                weather: "sunny"
+            });
+            stepTownReactions(this.match, deltaTime, {
+                hazards: this.superweaponSystem ? this.superweaponSystem.getGasZonesInTiles() : [],
+                simTimeMs: (this.world?.tick || 0) * 16
+            });
+            stepCivilianSide(this.match, {
+                simSec: (this.world.simTimeMs || 0) / 1000,
+                tick: this.world.tick || 0,
+                commandSystem: this.commandSystem
+            });
+            stepAllTownPopulations(this.match, deltaTime);
+            stepAllTownWork(this.match, deltaTime);
+            stepAllTownServices(this.match, deltaTime);
+            stepAllTownMoods(this.match, deltaTime);
+            stepAllTownInfluence(this.match, deltaTime);
+            stepAllTownRequests(this.match, deltaTime);
+            stepTownEconomy(this.match, deltaTime);
+            stepAllTownIndustry(this.match, deltaTime);
+            stepAllTownBuilders(this.match, deltaTime);
+            stepAllTownGathering(this.match, deltaTime);
+            stepAllTownMines(this.match, deltaTime);
+            stepAllTownTech(this.match, deltaTime);
+            stepTradeDeliveries(this.match, deltaTime);
+            stepEnergyConversions(this.match, deltaTime);
             if (this.christmas) this.christmas.update(deltaTime);
+            if (this.terrainRenderer?.setMistOpacity) {
+                const mistOp = this.mistOverride ?? getMorningMistOpacity(
+                    this.dayNight?.hour ?? 12,
+                    this.tileMap?.biome ?? this.terrainRenderer.biome
+                );
+                this.terrainRenderer.setMistOpacity(mistOp);
+            }
             this.checkMatchOutcome();
         }
         if (!this.world) return;
@@ -2401,6 +3822,38 @@ export class GameScene {
         this.cursorController?.update();
         if (!this.match.paused) this.contacts?.update(deltaTime);
         this.sounds?.update(Boolean(this.match.paused));
+        this._closeAutosaveDone = false;
+        if (
+            this.world
+            && this.match
+            && !this.ending
+            && !this.christmas
+            && this.isSinglePlayerMatch()
+            && !this.match.paused
+            && !isSideOut(this.match, this.playerId)
+            && this.world.simTimeMs >= this.nextAutosaveSimMs
+        ) {
+            this.nextAutosaveSimMs = this.world.simTimeMs + AUTOSAVE_INTERVAL_MS;
+            this.triggerAutosave("periodic");
+        }
+        if (
+            this.world
+            && this.match
+            && !this.ending
+            && !this.christmas
+            && this.isSinglePlayerMatch()
+            && !this.match.paused
+            && !isSideOut(this.match, this.playerId)
+            && this.services.crashRecovery
+            && this.world.simTimeMs >= this.nextMemoryCheckpointSimMs
+        ) {
+            this.nextMemoryCheckpointSimMs = this.world.simTimeMs + MEMORY_CHECKPOINT_INTERVAL_MS;
+            try {
+                this.captureMemoryCheckpoint();
+            } catch (err) {
+                log.warn("In-memory recovery checkpoint failed:", err);
+            }
+        }
         if (this.world && !this.ending && this.matchStats) {
             this.matchStats.sample({
                 simTimeMs: this.world.simTimeMs,
@@ -2425,12 +3878,18 @@ export class GameScene {
     }
 
     render(interpolation) {
+        if (this._injectedFault?.phase === "render") {
+            const fault = this._injectedFault;
+            if (fault.mode === "once") this._injectedFault = null;
+            throw new Error(fault.message);
+        }
         if (this.contextLost || this.services.application?.isContextLost?.()) return;
         if (this.terrainRenderer) {
             if (this.windSystem) this.terrainRenderer.setWind(this.getWind());
             const waterAlpha = stepInterpolation(this.match, interpolation);
             const waterTimeSec = (this.world.simTimeMs + waterAlpha * (1000 / 15)) / 1000;
             this.terrainRenderer.setWaterTime(waterTimeSec);
+            this.battleViews?.prepareTerrain();
             const { camera } = this.services;
             this.terrainRenderer.updateViewport({
                 x: camera.x,
@@ -2443,6 +3902,7 @@ export class GameScene {
         if (this.bigMap?.isOpen()) this.bigMap.render();
         this.renderMapMarks();
         this.world.render(stepInterpolation(this.match, interpolation));
+        this.battleViews?.render();
         this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
         this.seepOverlay?.render(this.world.simTimeMs);
         this.baseControls?.render(stepInterpolation(this.match, interpolation));
@@ -2771,6 +4231,8 @@ export class GameScene {
     }
 
     exit() {
+        this.tutorial?.destroy();
+        this.tutorial = null;
         const { inputHandler, camera } = this.services;
 
         this.cleanupContextListeners?.();
@@ -2780,6 +4242,8 @@ export class GameScene {
 
         this._windowCursorCleanup?.();
         this._windowCursorCleanup = null;
+        this.battleViews?.destroy();
+        this.battleViews = null;
         this.cursorController?.destroy();
         this.cursorController = null;
         this.scrollInput?.destroy();
@@ -2790,6 +4254,7 @@ export class GameScene {
         this.inputBindings = [];
         this.stopAskingBeforeLeaving?.();
         this.stopAskingBeforeLeaving = null;
+        this.closeSaveLoadDialog(false);
         this.keyList?.close();
         this.keyList = null;
         this.shortcuts = null;
@@ -2826,9 +4291,19 @@ export class GameScene {
         this.progress = null;
         this.repairs = null;
         this.battleEffects = null;
+        this.superweaponLook = null;
         this.unitDeathSystem = null;
+        this.transportSystem = null;
+        this.navalCombatSystem = null;
+        this.airUnitSystem = null;
+        this.superweaponSystem = null;
+        this.carrierSystem = null;
+        this.offshoreOilSystem = null;
         this.dayNight = null;
+        this.stealthSystem = null;
         this.nightLook = null;
+        this.buildingFireSystem = null;
+        this.pierSystem = null;
         this.windSystem = null;
         this.groundDebug?.destroy();
         this.groundDebug = null;
@@ -2861,6 +4336,7 @@ export class GameScene {
         this.entityFactory = null;
         this.pathfindingSystem = null;
         this.selectionSystem = null;
+        this.suppressionSystem = null;
 
         this.removeResourceHud();
         this.unsubscribeSettings?.();
@@ -2871,6 +4347,9 @@ export class GameScene {
             this.panelManager = null;
         }
         this.removeNotice();
+        this.removeAcrossWaterHint();
+        this.removeMissionFinishPrompt();
+        this.acrossWaterHints = null;
         this.alertFeed?.destroy();
         this.alertFeed = null;
         this.alertManager?.clear();

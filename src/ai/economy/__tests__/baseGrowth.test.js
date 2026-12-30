@@ -22,7 +22,13 @@ import { findMcvUnpackSpot } from "../../SkirmishMatchAI.js";
 
 const readData = async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(`public${url}`, "utf8")) });
 
+import { resolveForFaction } from "../../../data/gameData.js";
+
 let buildingDefs;
+const buildingId = (role, faction) => resolveForFaction(role, "buildings", faction, buildingDefs) || role;
+const rosterCounts = (counts, faction) => Object.fromEntries(
+    Object.entries(counts).map(([role, count]) => [buildingId(role, faction), count])
+);
 let unitDefs;
 
 beforeAll(async () => {
@@ -181,7 +187,7 @@ describe("BaseEconomist AI41 growth decisions", () => {
             armyCount: 2
         };
         const order = economist.buildingOrder(census, { food: 40, concrete: 50, steel: 50, "dirty-energy": 10 }, {}, 180000, { underAttack: true });
-        expect(order).toEqual({ itemId: "turret", category: "building" });
+        expect(order).toEqual({ itemId: buildingId("turret", faction), category: "building" });
     });
 
     test("builds power-adv, radar, repair, and extra production when unlocked and saturated", () => {
@@ -207,20 +213,22 @@ describe("BaseEconomist AI41 growth decisions", () => {
             turrets: 3,
             armyCount: 10
         };
-        expect(economist.buildingOrder(baseCensus, rich, {}, 650000, { hasAttacked: true })).toEqual({ itemId: "power-adv", category: "building" });
+        baseCensus.owned = rosterCounts(baseCensus.owned, faction);
+        baseCensus.completed = new Set(Object.keys(baseCensus.owned));
+        expect(economist.buildingOrder(baseCensus, rich, {}, 650000, { hasAttacked: true })).toEqual({ itemId: buildingId("power-adv", faction), category: "building" });
 
-        baseCensus.owned["power-adv"] = 1;
-        expect(economist.buildingOrder(baseCensus, rich, {}, 650000, { hasAttacked: true })).toEqual({ itemId: "radar", category: "building" });
+        baseCensus.owned[buildingId("power-adv", faction)] = 1;
+        expect(economist.buildingOrder(baseCensus, rich, {}, 650000, { hasAttacked: true })).toEqual({ itemId: buildingId("radar", faction), category: "building" });
 
-        baseCensus.owned.radar = 1;
-        expect(economist.buildingOrder(baseCensus, rich, {}, 650000, { hasAttacked: true })).toEqual({ itemId: "repair", category: "building" });
+        baseCensus.owned[buildingId("radar", faction)] = 1;
+        expect(economist.buildingOrder(baseCensus, rich, {}, 650000, { hasAttacked: true })).toEqual({ itemId: buildingId("repair", faction), category: "building" });
 
         // Once tech/aa/airfield and core turrets stand, allows 2nd factory and 2nd barracks (fixing old barracks >= 1 cap).
-        Object.assign(baseCensus.owned, { "power-adv": 2, turret: 3, repair: 1, tech: 1, "aa-site": 2, airfield: 1, wall: 10 });
-        expect(economist.buildingOrder(baseCensus, rich, {}, 700000, { hasAttacked: true })).toEqual({ itemId: "factory", category: "building" });
+        Object.assign(baseCensus.owned, rosterCounts({ "power-adv": 2, turret: 3, repair: 1, tech: 1, "aa-site": 2, airfield: 1, wall: 10 }, faction));
+        expect(economist.buildingOrder(baseCensus, rich, {}, 700000, { hasAttacked: true })).toEqual({ itemId: buildingId("factory", faction), category: "building" });
 
-        baseCensus.owned.factory = 2;
-        expect(economist.buildingOrder(baseCensus, rich, {}, 700000, { hasAttacked: true })).toEqual({ itemId: "barracks", category: "building" });
+        baseCensus.owned[buildingId("factory", faction)] = 2;
+        expect(economist.buildingOrder(baseCensus, rich, {}, 700000, { hasAttacked: true })).toEqual({ itemId: buildingId("barracks", faction), category: "building" });
     });
 
     test("pre-stages copper/crystal/diesel from surplus once Tier 2 research reaches 80%", () => {
@@ -318,10 +326,10 @@ describe("BaseEconomist AI41 growth decisions", () => {
         const yard2 = addBuilding(world, "hq", faction, 40, 40);
         match.bases[faction].push({ id: yard2.id, depots: [{ id: yard2.id, x: 42.5 * 48, y: 42.5 * 48 }], goods: { food: 30, concrete: 50, steel: 60, "dirty-energy": 0 } });
         const sec1 = economist.nextSecondaryCommand(yard2, 650000, { hasAttacked: true });
-        expect(sec1).toEqual({ type: "build", payload: { itemId: "refinery", category: "building", buildingId: yard2.id } });
+        expect(sec1).toEqual({ type: "build", payload: { itemId: buildingId("refinery", faction), category: "building", buildingId: yard2.id } });
         addBuilding(world, "refinery", faction, 46, 40);
         const sec2 = economist.nextSecondaryCommand(yard2, 660000, { hasAttacked: true });
-        expect(sec2).toEqual({ type: "build", payload: { itemId: "turret", category: "building", buildingId: yard2.id } });
+        expect(sec2).toEqual({ type: "build", payload: { itemId: buildingId("turret", faction), category: "building", buildingId: yard2.id } });
     });
 });
 

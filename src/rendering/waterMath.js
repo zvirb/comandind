@@ -8,6 +8,7 @@
 
 import { BIOME_COLORS } from "../theme/colors.js";
 import { TERRAIN } from "../map/TileMap.js";
+import { WATER_DEPTH } from "../map/waterDepth.js";
 
 /** Exact tile macro-grid constants matching `scripts/art/terrainTiles.js`. */
 export const WATER_TILE_PX = 48;
@@ -36,22 +37,32 @@ const STATIC_WATER_QUALITIES = new Set(["very-low", "verylow", "very_low", "low"
  */
 export const WATER_BIOME_PALETTES = Object.freeze({
     temperate: Object.freeze({
+        shallow: "#688A83",
         mid: BIOME_COLORS.temperate.water, // #33505A
-        deep: "#243B43",
+        deep: "#1D3139",
         crest: "#527884",
         foam: "#C8DCE0"
     }),
     desert: Object.freeze({
+        shallow: "#7C9787",
         mid: BIOME_COLORS.desert.water, // #3E6468
-        deep: "#2A4A4E",
+        deep: "#223E42",
         crest: "#639094",
         foam: "#DFD7C4"
     }),
     winter: Object.freeze({
+        shallow: "#6D8C9A",
         mid: BIOME_COLORS.winter.water, // #3F5A6B
-        deep: "#2B404E",
+        deep: "#213340",
         crest: "#69899C",
         foam: "#DCE6EE"
+    }),
+    wetland: Object.freeze({
+        shallow: "#6E6545",
+        mid: BIOME_COLORS.wetland.water, // #4A432E
+        deep: "#2C2719",
+        crest: "#6C6447",
+        foam: "#C6C2A8"
     })
 });
 
@@ -71,6 +82,7 @@ export function getWaterPaletteRgb(biome) {
     const key = biome === "arctic" ? "winter" : biome;
     const p = WATER_BIOME_PALETTES[key] || WATER_BIOME_PALETTES.temperate;
     return {
+        shallow: hexToRgbNorm(p.shallow),
         deep: hexToRgbNorm(p.deep),
         mid: hexToRgbNorm(p.mid),
         crest: hexToRgbNorm(p.crest),
@@ -157,7 +169,7 @@ export function computeWaterShoreEraseAlpha(u, v, mask, version = 0) {
  *   R: shore proximity (255 at water/shore boundary, smoothly decaying over ~2.75 tiles)
  *   G: water cadence (255 = sea surf speed, ~97 = slower river/pond flow)
  *   B: smooth spatial phase offset so neighbouring shore tiles never pulse together
- *   A: water mask (255 = water corner, 0 = land corner)
+ *   A: water depth & mask (0 = land, 85 = shallow, 170 = middle, 255 = deep)
  */
 export function classifyWaterBodiesAndShoreField(grid, cornerGrid = null) {
     const mapW = grid?.width || 0;
@@ -335,10 +347,35 @@ export function classifyWaterBodiesAndShoreField(grid, cornerGrid = null) {
             } else {
                 const d = dist[i] >= 0 ? dist[i] : SHORE_FIELD_FALLOFF_TILES;
                 const prox = clamp(1 - (d - 0.35) / SHORE_FIELD_FALLOFF_TILES, 0, 1);
+                // Average depth of touching water tiles when precomputed; else derive O(1) from BFS dist[].
+                let depthByte;
+                const storedDepth = grid.waterDepth;
+                if (storedDepth instanceof Uint8Array && storedDepth.length === mapW * mapH) {
+                    let depthSum = 0;
+                    let depthCount = 0;
+                    for (let dy = -1; dy <= 0; dy++) {
+                        const ny = cy + dy;
+                        if (ny < 0 || ny >= mapH) continue;
+                        for (let dx = -1; dx <= 0; dx++) {
+                            const nx = cx + dx;
+                            if (nx < 0 || nx >= mapW) continue;
+                            const wd = storedDepth[ny * mapW + nx];
+                            if (wd > WATER_DEPTH.NONE) {
+                                depthSum += wd;
+                                depthCount++;
+                            }
+                        }
+                    }
+                    const cornerDepth = depthCount > 0 ? depthSum / depthCount : WATER_DEPTH.SHALLOW;
+                    depthByte = clamp(Math.round((cornerDepth / WATER_DEPTH.DEEP) * 255), 85, 255);
+                } else {
+                    const cornerDepth = d <= 4 ? WATER_DEPTH.SHALLOW : (d <= 8 ? WATER_DEPTH.MIDDLE : WATER_DEPTH.DEEP);
+                    depthByte = Math.round((cornerDepth / WATER_DEPTH.DEEP) * 255);
+                }
                 data[o] = Math.round(prox * 255);
                 data[o + 1] = isSeaBody[bodyId[i]] ? seaByte : riverByte;
                 data[o + 2] = phase;
-                data[o + 3] = 255;
+                data[o + 3] = depthByte;
             }
         }
     }

@@ -19,7 +19,7 @@ jest.mock("pixi.js", () => {
         destroy() {}
     }
     class MockSprite {
-        constructor({ texture }) { this.texture = texture; this.x = 0; this.y = 0; this.visible = true; this.parent = null; this.anchor = { set: () => {} }; this.position = { set: (x, y) => { this.x = x; this.y = y; } }; }
+        constructor({ texture }) { this.texture = texture; this.x = 0; this.y = 0; this.visible = true; this.parent = null; this.anchor = { set: () => {} }; this.scale = { set: () => {} }; this.position = { set: (x, y) => { this.x = x; this.y = y; } }; }
         setSize() {}
         destroy() {}
     }
@@ -114,6 +114,35 @@ describe("terrainChunkMath (M02)", () => {
         const grid2 = mapDataToTileGrid(tileMap);
         expect(grid2.biome).toBe("desert");
         expect(grid2.tiles[1]).toBe(TERRAIN.ROAD);
+
+        // Uint8Array-backed playable mapData (pre-generated & editor maps) forwards economy layers
+        const pregenLike = {
+            width: 8,
+            height: 8,
+            tileSize: 48,
+            biome: "temperate",
+            terrain: new Uint8Array(64).fill(TERRAIN.GROUND),
+            flags: new Uint8Array(64),
+            resources: [[{ x: 3, y: 3, type: "green" }, { x: 4, y: 4, type: "blue", rich: true }]],
+            stripMines: [{ id: "steel-p0", resourceType: "steel", x: 1, y: 1, width: 2, height: 2 }],
+            dieselSeeps: [{ id: "diesel-p0", x: 5, y: 5 }],
+            marineOilSeeps: [{ id: "marine-oil-p0", x: 6, y: 6, width: 2, height: 2, isMarine: true }],
+            wildHerds: [{ id: "herd-p0", x: 2, y: 5, animalCount: 4 }],
+            blossomTrees: [{ id: "blossom-f0", x: 3, y: 3, fieldIndex: 0 }],
+            bolideCraters: [{ id: "bolide-0", centerX: 4, centerY: 4 }],
+            startingPositions: [{ x: 1, y: 6, player: 1, playerId: 0 }]
+        };
+        const grid3 = mapDataToTileGrid(pregenLike, 48);
+        expect(grid3.tiles[3 * 8 + 3]).toBe(TERRAIN.CRYSTAL);
+        expect(grid3.tiles[4 * 8 + 4]).toBe(TERRAIN.CRYSTAL);
+        expect(grid3.richMask[4 * 8 + 4]).toBe(1);
+        expect(grid3.stripMines).toHaveLength(1);
+        expect(grid3.dieselSeeps).toHaveLength(1);
+        expect(grid3.marineOilSeeps).toHaveLength(1);
+        expect(grid3.wildHerds).toHaveLength(1);
+        expect(grid3.blossomTrees).toHaveLength(1);
+        expect(grid3.bolideCraters).toHaveLength(1);
+        expect(grid3.startingPositions).toHaveLength(1);
     });
 
     test("computes chunk dimensions and clamps partial edge rects", () => {
@@ -513,5 +542,45 @@ describe("Drawn terrain tiles in a match", () => {
         terrain.invalidateTile(6, 6);
         terrain.updateViewport({ x: 0, y: 0, width: 700, height: 700 });
         expect(drawn.some((t) => /^n-quarry:seam-steel-floor:[45]$/.test(t))).toBe(true);
+    });
+
+    test("renders craters only at local-maximum shelled peaks to prevent honeycomb grids (M21)", () => {
+        const atlases = new TextureAtlasManager();
+        const cgTextures = new Map();
+        const cgAnims = {};
+        for (const anim of ["scorched", "ash-regrowth", "churned", "crater-small-dry", "crater-small-wet", "crater-large-dry", "crater-large-wet"]) {
+            const frames = [];
+            for (let f = 0; f < 12; f++) {
+                const idx = cgTextures.size;
+                cgTextures.set(idx, `cg:${anim}:${f}`);
+                frames.push(idx);
+            }
+            cgAnims[anim] = { frames: [frames] };
+        }
+        atlases.manifest = { sprites: { "changed-ground-temperate": { size: [64, 64], anchor: [0.5, 0.5], animations: cgAnims } } };
+        atlases.sprites.set("changed-ground-temperate", cgTextures);
+
+        const ground = {
+            blockCount: 1,
+            values: new Map(),
+            getBurnt: () => 0,
+            getCrystal: () => 0,
+            getWorn: () => 0,
+            getWet: () => 0,
+            getShelled(x, y) { return this.values.get(`${x},${y}`) || 0; },
+            hasDirtyTiles: () => false
+        };
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                ground.values.set(`${8 + dx},${8 + dy}`, dx === 0 && dy === 0 ? 190 : 120);
+            }
+        }
+        const grid = { width: 16, height: 16, tileSize: 48, biome: "temperate", tiles: new Uint8Array(16 * 16).fill(TERRAIN.GROUND) };
+        const renderer = { render: () => {} };
+        const terrain = new ChunkedTerrainRenderer(renderer, grid, { tileAtlas: new TerrainTileAtlas(atlases), ground });
+        const overlay = terrain._createBattleGroundOverlay({ x0: 0, y0: 0, width: 16, height: 16 }, 48);
+        const craterSprites = overlay.sprites.filter((s) => typeof s.texture === "string" && s.texture.includes("crater-"));
+        expect(craterSprites).toHaveLength(1);
+        expect(craterSprites[0].texture).toContain("crater-large-dry");
     });
 });

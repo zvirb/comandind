@@ -10,6 +10,7 @@ import { hashSimState } from "../../../core/fixedPoint.js";
 import { ReplayPlayer, ReplayRecorder } from "../../../core/ReplaySystem.js";
 import { deserializeMatch, serializeMatch } from "../../../core/SaveLoad.js";
 import { resolveWeapons } from "../../../data/dataValidation.js";
+import { resolveForFaction } from "../../../data/capabilities.js";
 import { FACTION_IDS, normalizeDefinitions } from "../../../data/gameData.js";
 import { basesOf } from "../../../game/baseStocks.js";
 import { addFactionResource, createMatchState, getFactionResources } from "../../../game/matchState.js";
@@ -270,26 +271,31 @@ describe("B16: unit production in a match", () => {
         const airfield = game.put("airfield", 2, 16);
         game.run(0.5);
 
-        for (const id of ["rifle", "rocket", "engineer"]) {
+        const unitFor = (role) => resolveForFaction(role, "units", faction, baseUnits);
+        const infantry = ["rifle", "rocket", "engineer"].map(unitFor);
+        const vehicles = ["scout", "mine-truck", "mobile-mine", "harvester", "main-tank"].map(unitFor);
+        for (const id of infantry) {
             game.order(COMMAND_TYPES.BUILD, { itemId: id, category: "unit" });
         }
-        for (const id of ["scout", "mine-truck", "mobile-mine", "harvester", "main-tank"]) {
+        for (const id of vehicles) {
             game.order(COMMAND_TYPES.BUILD, { itemId: id, category: "unit" });
         }
-        game.order(COMMAND_TYPES.BUILD, { itemId: "air", category: "unit" });
-        game.order(COMMAND_TYPES.BUILD, { itemId: "bomber", category: "unit" });
+        const airId = unitFor("air");
+        const bomberId = unitFor("bomber");
+        game.order(COMMAND_TYPES.BUILD, { itemId: airId, category: "unit" });
+        game.order(COMMAND_TYPES.BUILD, { itemId: bomberId, category: "unit" });
 
         game.run(70);
 
         expect(game.unitsOf(faction, "harvester")).toHaveLength(2); // one came with the refinery
-        for (const id of ["rifle", "rocket", "engineer", "scout", "mine-truck", "mobile-mine", "main-tank"]) {
+        for (const id of [...infantry, ...vehicles.filter((u) => u !== "harvester")]) {
             expect(game.unitsOf(faction, id)).toHaveLength(1);
         }
         expect(game.unitsOf(faction, "harvester")[0].hasComponent(HarvesterComponent)).toBe(true);
         expect(game.unitsOf(faction, "mine-truck")[0].hasComponent(MetalTruckComponent)).toBe(true);
         expect(game.unitsOf(faction, "mobile-mine")[0].hasComponent(MobileMineComponent)).toBe(true);
 
-        const planes = [...game.unitsOf(faction, "air"), ...game.unitsOf(faction, "bomber")];
+        const planes = [...game.unitsOf(faction, airId), ...game.unitsOf(faction, bomberId)];
         expect(planes).toHaveLength(2);
         const positions = planes.map((p) => p.getComponent(TransformComponent));
         for (const plane of planes) {
@@ -327,30 +333,30 @@ describe("B16: unit production in a match", () => {
 
         // Ten in the line of fac1: there is no longest line
         for (let i = 0; i < 10; i++) {
-            game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: fac1.id });
+            game.order(COMMAND_TYPES.BUILD, { itemId: "patrol-car", category: "unit", buildingId: fac1.id });
         }
         expect(game.refused).toHaveLength(0);
 
-        // Order one scout on the card of fac2, while the map shows the other base
+        // Order one patrol-car on the card of fac2, while the map shows the other base
         game.setView(13, 17);
         game.controls.select(fac2);
-        document.querySelector("[data-unit=scout]").click();
+        document.querySelector("[data-unit=patrol-car]").click();
         game.run(0.2);
         expect(game.base.unitLineOf("factionA", "build-vehicles", fac1.id)).toHaveLength(10);
         expect(game.base.unitLineOf("factionA", "build-vehicles", fac2.id)).toHaveLength(1);
 
-        // After one scout build time, both factories finish exactly 1 scout each (parallel, normal speed)
-        const scoutSec = buildTimeMs(baseUnits.get("scout")) / 1000;
+        // After one patrol-car build time, both factories finish exactly 1 patrol-car each (parallel, normal speed)
+        const scoutSec = buildTimeMs(baseUnits.get("patrol-car")) / 1000;
         game.run(scoutSec + 0.5);
-        expect(game.unitsOf("factionA", "scout")).toHaveLength(2);
+        expect(game.unitsOf("factionA", "patrol-car")).toHaveLength(2);
         expect(basesOf(game.match, "factionA")[1].goods.steel).toBe(8); // base 2 paid its own 12 steel
         expect(game.base.unitLineOf("factionA", "build-vehicles", fac1.id)).toHaveLength(9);
         expect(game.base.unitLineOf("factionA", "build-vehicles", fac2.id)).toHaveLength(0);
 
         // Cancel on the card of fac1 via the visible × button
         game.controls.select(fac1);
-        expect(document.querySelector("[data-cancel=scout]")).not.toBeNull();
-        document.querySelector("[data-cancel=scout]").click();
+        expect(document.querySelector("[data-cancel=patrol-car]")).not.toBeNull();
+        document.querySelector("[data-cancel=patrol-car]").click();
         game.run(0.2);
         expect(game.base.unitLineOf("factionA", "build-vehicles", fac1.id)).toHaveLength(8);
     });
@@ -370,7 +376,7 @@ describe("B16: unit production in a match", () => {
             game.base.unitLineOf("factionA", "build-vehicles", factory.id)
         ];
         const press = ({ hq, barracks, factory }) => {
-            for (const [building, tile] of [[barracks, "[data-unit=rifle]"], [factory, "[data-unit=scout]"], [hq, "[data-building=power]"]]) {
+            for (const [building, tile] of [[barracks, "[data-unit=containment-rifleman]"], [factory, "[data-unit=patrol-car]"], [hq, "[data-building=coal-power-station]"]]) {
                 game.controls.select(building);
                 document.querySelector(tile).click();
             }
@@ -383,13 +389,13 @@ describe("B16: unit production in a match", () => {
         expect(bases.map((base) => linesIn(base).map((line) => line.length))).toEqual([[0, 0, 0], [1, 1, 1]]);
         press(bases[0]);
         for (const base of bases) {
-            expect(linesIn(base).map((line) => line.map(({ itemId }) => itemId))).toEqual([["power"], ["rifle"], ["scout"]]);
+            expect(linesIn(base).map((line) => line.map(({ itemId }) => itemId))).toEqual([["coal-power-station"], ["containment-rifleman"], ["patrol-car"]]);
             for (const [entry] of linesIn(base)) expect(entry.progressMs).toBeGreaterThan(0);
         }
         expect(document.querySelector("[data-unit]")).toBeNull(); // the headquarters makes no units
 
         game.controls.select(bases[1].barracks);
-        document.querySelector("[data-unit=rocket]").dispatchEvent(new MouseEvent("click", { shiftKey: true }));
+        document.querySelector("[data-unit=bazooka-soldier]").dispatchEvent(new MouseEvent("click", { shiftKey: true }));
         game.run(0.2);
         expect(bases.map(({ barracks }) => game.base.unitLineOf("factionA", "build-infantry", barracks.id).length)).toEqual([1, 6]);
     });
@@ -409,7 +415,7 @@ describe("B16: unit production in a match", () => {
         const number = (entity) => document.querySelector(`[data-producer="${entity.id}"]`);
 
         game.controls.select(hqs[1]);
-        document.querySelector("[data-building=power]").click();
+        document.querySelector("[data-building=coal-power-station]").click();
         game.run(0.5);
         expect(hqs.map(({ id }) => game.base.lineOf("factionA", id).length)).toEqual([0, 1]);
         expect(numbers()).toEqual(["1", "> 2 %"]);
@@ -420,10 +426,10 @@ describe("B16: unit production in a match", () => {
         number(far).click();
         expect(numbers()).toEqual(["1", "> 2 !"]);
         expect(game.controls.centre().x).toBe(10 * T); // the map stays
-        document.querySelector("[data-unit=scout]").click();
+        document.querySelector("[data-unit=patrol-car]").click();
         game.run(0.2);
         expect(game.base.unitLineOf("factionA", "build-vehicles", far.id)).toHaveLength(1);
-        expect(status()).toBe(`${baseUnits.get("scout").name}: Paused: no power`);
+        expect(status()).toBe(`${baseUnits.get("patrol-car").name}: Paused: no power`);
         number(far).click();
         number(far).click();
         expect(game.controls.centre().x).toBe(62.5 * T);
@@ -434,13 +440,13 @@ describe("B16: unit production in a match", () => {
         const hq = game.put("hq", 2, 10);
         game.run(0.5);
         game.controls.select(hq);
-        document.querySelector("[data-building=power]").click();
+        document.querySelector("[data-building=coal-power-station]").click();
         game.run(6);
-        expect(game.base.yardOf("factionA").ready).toEqual(["power"]);
-        document.querySelector("[data-another=power]").click();
+        expect(game.base.yardOf("factionA").ready).toEqual(["coal-power-station"]);
+        document.querySelector("[data-another=coal-power-station]").click();
         game.run(0.2);
-        expect(game.base.lineOf("factionA", hq.id).map(({ itemId }) => itemId)).toEqual(["power"]);
-        expect(game.base.yardOf("factionA").ready).toEqual(["power"]);
+        expect(game.base.lineOf("factionA", hq.id).map(({ itemId }) => itemId)).toEqual(["coal-power-station"]);
+        expect(game.base.yardOf("factionA").ready).toEqual(["coal-power-station"]);
     });
 
     test("unpowered factory pauses mid-build without losing progress or spending, and resumes when power returns", () => {
@@ -452,7 +458,7 @@ describe("B16: unit production in a match", () => {
         game.run(0.5);
 
         game.controls.select(fac);
-        game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: fac.id });
+        game.order(COMMAND_TYPES.BUILD, { itemId: "patrol-car", category: "unit", buildingId: fac.id });
         game.run(2);
         const [entry] = game.base.unitLineOf("factionA", "build-vehicles", fac.id);
         expect(entry.progressMs).toBeGreaterThan(0);
@@ -466,18 +472,18 @@ describe("B16: unit production in a match", () => {
         const steelWhileDark = getFactionResources(game.match, "factionA").steel;
         expect(entry.paused).toBe(true);
         expect(entry.pausedMessage).toBe("Paused: no power");
-        expect(document.querySelector("[data-unit=scout]").textContent).toContain("Paused: no power");
+        expect(document.querySelector("[data-unit=patrol-car]").textContent).toContain("Paused: no power");
 
         game.run(5);
         expect(entry.progressMs).toBe(pausedProgress);
         expect(getFactionResources(game.match, "factionA").steel).toBe(steelWhileDark);
-        expect(game.unitsOf("factionA", "scout")).toHaveLength(0);
+        expect(game.unitsOf("factionA", "patrol-car")).toHaveLength(0);
 
         // Restore power -> finishes from saved progress
         game.put("power", 8, 10);
         game.power.dirty = true;
         game.run(5);
-        expect(game.unitsOf("factionA", "scout")).toHaveLength(1);
+        expect(game.unitsOf("factionA", "patrol-car")).toHaveLength(1);
     });
 
     test("missing materials pause only the short factory until resupplied", () => {
@@ -491,7 +497,7 @@ describe("B16: unit production in a match", () => {
         const fac = game.put("factory", 11, 15);
         game.run(0.5);
 
-        game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: fac.id });
+        game.order(COMMAND_TYPES.BUILD, { itemId: "patrol-car", category: "unit", buildingId: fac.id });
         game.run(3);
         const [entry] = game.base.unitLineOf("factionA", "build-vehicles", fac.id);
         expect(entry.paused).toBe(true);
@@ -499,7 +505,7 @@ describe("B16: unit production in a match", () => {
 
         addFactionResource(game.match, "factionA", "steel", 12);
         game.run(6);
-        expect(game.unitsOf("factionA", "scout")).toHaveLength(1);
+        expect(game.unitsOf("factionA", "patrol-car")).toHaveLength(1);
     });
 
     test("blocked factory exit holds finished unit at 100% until freed, then spawns it", () => {
@@ -520,13 +526,13 @@ describe("B16: unit production in a match", () => {
         game.pathfinding.nav.refresh(24, 14, 30, 20);
         game.run(0.5);
 
-        game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: fac.id });
+        game.order(COMMAND_TYPES.BUILD, { itemId: "patrol-car", category: "unit", buildingId: fac.id });
         game.run(8);
         const [entry] = game.base.unitLineOf("factionA", "build-vehicles", fac.id);
         expect(entry.waitingForExit).toBe(true);
         expect(entry.pausedMessage).toBe("Exit blocked");
         expect(entry.progressMs).toBe(entry.buildTimeMs);
-        expect(game.unitsOf("factionA", "scout")).toHaveLength(0);
+        expect(game.unitsOf("factionA", "patrol-car")).toHaveLength(0);
 
         // Save and restore while blocked at 100%
         const saved = serializeMatch({ world: game.world, match: game.match, commandSystem: game.commands });
@@ -544,14 +550,14 @@ describe("B16: unit production in a match", () => {
         expect(restored.base.unitQueueOf("factionA", "build-vehicles").items[0].waitingForExit).toBe(true);
         restored.run(0.5);
         expect(restored.base.unitQueueOf("factionA", "build-vehicles").items[0].waitingForExit).toBe(true);
-        expect(restored.unitsOf("factionA", "scout")).toHaveLength(0);
+        expect(restored.unitsOf("factionA", "patrol-car")).toHaveLength(0);
         restored.cleanup();
 
         // Open the south exit -> unit spawns right away on the next tick
         for (let x = 25; x <= 29; x++) game.tileMap.setTerrain(x, 20, TERRAIN.GROUND);
         game.pathfinding.nav.refresh(25, 20, 29, 20);
         game.run(0.5);
-        expect(game.unitsOf("factionA", "scout")).toHaveLength(1);
+        expect(game.unitsOf("factionA", "patrol-car")).toHaveLength(1);
         expect(game.base.unitLineOf("factionA", "build-vehicles", fac.id)).toHaveLength(0);
     });
 
@@ -565,9 +571,9 @@ describe("B16: unit production in a match", () => {
         game.run(0.5);
 
         const startSteel = getFactionResources(game.match, "factionA").steel;
-        game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: fac1.id });
-        game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: fac1.id });
-        game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: fac2.id });
+        game.order(COMMAND_TYPES.BUILD, { itemId: "patrol-car", category: "unit", buildingId: fac1.id });
+        game.order(COMMAND_TYPES.BUILD, { itemId: "patrol-car", category: "unit", buildingId: fac1.id });
+        game.order(COMMAND_TYPES.BUILD, { itemId: "patrol-car", category: "unit", buildingId: fac2.id });
         game.run(2);
 
         // Destroy fac1
@@ -576,16 +582,16 @@ describe("B16: unit production in a match", () => {
         game.run(0.5);
         expect(game.base.unitQueueOf("factionA", "build-vehicles").items.every((e) => e.payer === fac2.id)).toBe(true);
 
-        // fac2 still finishes its own scout
+        // fac2 still finishes its own patrol-car
         game.run(5);
-        expect(game.unitsOf("factionA", "scout")).toHaveLength(1);
+        expect(game.unitsOf("factionA", "patrol-car")).toHaveLength(1);
         expect(getFactionResources(game.match, "factionA").steel).toBe(startSteel - 12);
 
         // Now sell fac3 while it is training -> refund cancels immediately
         const fac3 = game.put("factory", 11, 22);
         game.run(0.5);
         const steelBeforeFac3 = getFactionResources(game.match, "factionA").steel;
-        game.order(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: fac3.id });
+        game.order(COMMAND_TYPES.BUILD, { itemId: "patrol-car", category: "unit", buildingId: fac3.id });
         game.run(2);
         game.progress.sell(fac3);
         game.run(0.5);
@@ -615,9 +621,9 @@ describe("B16: unit production in a match", () => {
         expect(listed()).toContain("containment-rifleman");
         expect(listed()).not.toContain("line-tank");
         game.controls.select(works);
-        expect(listed()).toContain("scout");
+        expect(listed()).toContain("patrol-car");
         expect(listed()).not.toContain("containment-rifleman");
-        const locked = document.querySelector("[data-unit=heavy-tank]");
+        const locked = document.querySelector("[data-unit=heavy-gun-tank]");
         expect(locked.disabled).toBe(true);
         expect(locked.textContent).toContain("Needs");
     });
@@ -639,13 +645,13 @@ describe("B16: unit production in a match", () => {
             live.run(1 / 15);
         };
 
-        send(COMMAND_TYPES.BUILD, { itemId: "rifle", category: "unit", buildingId: barracks.id });
-        send(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: factory.id });
-        send(COMMAND_TYPES.BUILD, { itemId: "scout", category: "unit", buildingId: factory.id });
+        send(COMMAND_TYPES.BUILD, { itemId: "containment-rifleman", category: "unit", buildingId: barracks.id });
+        send(COMMAND_TYPES.BUILD, { itemId: "patrol-car", category: "unit", buildingId: factory.id });
+        send(COMMAND_TYPES.BUILD, { itemId: "patrol-car", category: "unit", buildingId: factory.id });
         live.run(2);
-        send(COMMAND_TYPES.CANCEL_BUILD, { itemId: "scout", buildingId: factory.id });
+        send(COMMAND_TYPES.CANCEL_BUILD, { itemId: "patrol-car", buildingId: factory.id });
         live.run(6);
-        const [rifle] = live.unitsOf("factionA", "rifle");
+        const [rifle] = live.unitsOf("factionA", "containment-rifleman");
         expect(rifle).toBeDefined();
         send(COMMAND_TYPES.MOVE, { entityIds: [rifle.id], x: 25 * T, y: 12 * T });
         live.run(2);
@@ -669,8 +675,8 @@ describe("B16: unit production in a match", () => {
             onEvent: (event) => playback.base.handleCommand(event)
         });
         expect(result.matchesExpected).toBe(true);
-        expect(playback.unitsOf("factionA", "rifle")).toHaveLength(1);
-        expect(playback.unitsOf("factionA", "scout")).toHaveLength(1);
+        expect(playback.unitsOf("factionA", "containment-rifleman")).toHaveLength(1);
+        expect(playback.unitsOf("factionA", "patrol-car")).toHaveLength(1);
         expect(getFactionResources(playback.match, "factionA")).toEqual(getFactionResources(live.match, "factionA"));
     });
 });

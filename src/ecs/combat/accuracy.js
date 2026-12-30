@@ -5,9 +5,15 @@
  */
 
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
-import { CombatComponent } from "../Component.js";
+import { CombatComponent, TransformComponent } from "../Component.js";
 import { halfSize } from "./targeting.js";
 import { isEntityMoving } from "./turretAndFlank.js";
+import { TRAJECTORIES, weaponTrajectory } from "./weapons.js";
+import {
+    flashBlindAccuracyMultiplier,
+    smokeAccuracyMultiplier,
+    soldierAccuracyBonus
+} from "./soldierTactics.js";
 
 export const DEFAULT_ACCURACY_RULES = Object.freeze({
     accuracyEnabled: true,
@@ -71,11 +77,31 @@ export function computeHitChance({
     }
 
     const speedThresholdPx = combatRules?.movingSpeedThresholdPx ?? 2;
-    if (attacker && isEntityMoving(attacker, speedThresholdPx)) {
+    const attackerMoving = Boolean(attacker && isEntityMoving(attacker, speedThresholdPx));
+    if (attackerMoving) {
         chance *= combat?.stationaryFire?.movingAccuracyMultiplier ?? rules.shooterMoveAccuracy;
     }
     if (target && isEntityMoving(target, speedThresholdPx)) {
         chance *= rules.targetMoveAccuracy;
+    }
+    if (attacker) {
+        const world = attacker.world ?? target?.world ?? null;
+        const nowMs = world?.simTimeMs ?? 0;
+        chance += soldierAccuracyBonus(attacker, target, {
+            world,
+            tileMap: world?.tileMap ?? null,
+            tileSize: ts,
+            nowMs,
+            isMovingNow: attackerMoving
+        });
+        chance *= flashBlindAccuracyMultiplier(attacker, nowMs);
+        if (target && world && weaponTrajectory(weapon) !== TRAJECTORIES.BALLISTIC) {
+            const aPos = attacker.getComponent?.(TransformComponent);
+            const tPos = target.getComponent?.(TransformComponent);
+            if (aPos && tPos) {
+                chance *= smokeAccuracyMultiplier(aPos, tPos, world, nowMs);
+            }
+        }
     }
 
     return Math.max(0.05, Math.min(1, chance));
@@ -92,7 +118,8 @@ export function rollShotScatter({
     projectileType = "instant",
     distancePx = 0,
     accurateRangeTiles = 3,
-    tileSize = DEFAULT_TILE_SIZE
+    tileSize = DEFAULT_TILE_SIZE,
+    scatterScale = 1
 } = {}) {
     if (hitChance >= 1) return { missed: false, dx: 0, dy: 0 };
     if (rng() < hitChance) return { missed: false, dx: 0, dy: 0 };
@@ -104,7 +131,7 @@ export function rollShotScatter({
     const minClearPx = Math.hypot(halfW, halfH) + clearPad;
     const distTiles = Math.max(0, distancePx) / ts;
     const spanPx = (0.3 + 0.55 * Math.min(1.5, distTiles / Math.max(1, accurateRangeTiles))) * ts;
-    const offsetPx = minClearPx + rng() * spanPx;
+    const offsetPx = (minClearPx + rng() * spanPx) * scatterScale;
 
     return {
         missed: true,

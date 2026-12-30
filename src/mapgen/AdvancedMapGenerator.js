@@ -24,7 +24,13 @@ import { START_DISTANCE, expansionFields, skirmishTerrain } from './SkirmishTerr
 import { createRngFn, generateFreshSeed } from '../core/seededRandom.js';
 import { placeStripMineSites } from '../map/stripMines.js';
 import { placeMapFeatures } from '../map/mapFeatures.js';
-import { tileKind, baseTile, TILE_KINDS } from './TileIds.js';
+import { computeWaterDepth } from '../map/waterDepth.js';
+import { connectMapRoads } from '../map/roadNetwork.js';
+import { tileKind, baseTile, TILE_KINDS, isBuildable } from './TileIds.js';
+import { carveCoastSea, carveIslandsSea, normalizeWaterMode } from './SeaMapBuilder.js';
+import { buildOceanIslandsMap, buildTwoShoresMap, normalizeAcrossWaterKind } from './AcrossTheWaterBuilder.js';
+import { buildGreatRiverMap } from './GreatRiverBuilder.js';
+import { planAcrossWaterResources } from './AcrossWaterResources.js';
 
 class AdvancedMapGenerator {
     constructor(options = {}) {
@@ -40,6 +46,7 @@ class AdvancedMapGenerator {
             
             // Environment parameters (Genesis Project inspired)
             climate: 'temperate', // 'desert', 'temperate', 'arctic', 'volcanic'
+            waterMode: 'land', // 'land', 'coast', 'islands' (NV08)
             mountainDensity: 0.1, // 0.0 - 1.0
             waterCoverage: 0.15, // 0.0 - 0.5
             forestDensity: 0.2, // 0.0 - 0.5
@@ -223,6 +230,51 @@ class AdvancedMapGenerator {
         
         // Step 3: Generate starting positions
         const startingPositions = this.generateStartingPositions(config, processedTerrain);
+
+        // Step 3b: Carve shared sea / separate islands / ocean-crossing maps (NV08 / M66)
+        const acrossWaterKind = normalizeAcrossWaterKind(config.acrossWaterKind);
+        const waterMode = normalizeWaterMode(config.waterMode);
+        let beaches = [];
+        let middleIslands = [];
+        let coastOf = null;
+        let bridges = [];
+        let narrows = [];
+        if (acrossWaterKind === 'two-shores') {
+            const res = buildTwoShoresMap(processedTerrain, startingPositions, config.width, config.height, {
+                alliances: config.alliances ?? null,
+                seed: (config.seed ?? 1) + attempt * 997,
+                seaWidthTiles: config.seaWidthTiles ?? null
+            });
+            beaches = res.beaches;
+            middleIslands = res.middleIslands;
+            coastOf = res.coastOf;
+        } else if (acrossWaterKind === 'islands') {
+            const res = buildOceanIslandsMap(processedTerrain, startingPositions, config.width, config.height, {
+                seed: (config.seed ?? 1) + attempt * 997,
+                seaWidthTiles: config.seaWidthTiles ?? null
+            });
+            beaches = res.beaches;
+            middleIslands = res.middleIslands;
+        } else if (acrossWaterKind === 'great-river') {
+            const res = buildGreatRiverMap(processedTerrain, startingPositions, config.width, config.height, {
+                seed: (config.seed ?? 1) + attempt * 997
+            });
+            beaches = res.beaches;
+            middleIslands = res.middleIslands;
+            bridges = res.bridges;
+            narrows = res.narrows;
+        } else if (waterMode === 'coast' || waterMode === 'islands') {
+            const seaRng = createRngFn((config.seed ?? 1) + attempt * 997 + 17);
+            if (waterMode === 'coast') {
+                carveCoastSea(processedTerrain, startingPositions, config.width, config.height, seaRng);
+            } else {
+                carveIslandsSea(processedTerrain, startingPositions, config.width, config.height, seaRng);
+            }
+        }
+        // Step 3c: Wetland & jungle winding river channel, fords, thick woods, and 3-wide builder routes (M37)
+        if (config.climate === 'wetland') {
+            this.applyWetlandEffects(processedTerrain, config, startingPositions);
+        }
         
         // Step 4: Place resources
         const resources = this.generateResources(config, processedTerrain, startingPositions);
@@ -251,13 +303,53 @@ class AdvancedMapGenerator {
                 stripMines
             })
             : { dieselSeeps: [], wildHerds: [], blossomTrees: [], marineOilSeeps: [], bolideCraters: [] };
+        if (config.algorithm === 'skirmish' && waterMode === 'land' && !acrossWaterKind) {
+            connectMapRoads(finalizedMap, {
+                startingPositions,
+                stripMines,
+                towns: features.towns || [],
+                dieselSeeps: features.dieselSeeps || [],
+                wildHerds: features.wildHerds || [],
+                blossomTrees: features.blossomTrees || [],
+                marineOilSeeps: features.marineOilSeeps || [],
+                bolideCraters: features.bolideCraters || [],
+                resources,
+                seed: config.seed ?? 1
+            });
+        }
         this.onProgress(0.8);
+
+        // Compute deterministic per-tile water depth including open-water sandbanks (M46)
+        const flatTerrain = new Uint8Array(config.width * config.height);
+        for (let y = 0; y < config.height; y++) {
+            const row = finalizedMap[y] || [];
+            for (let x = 0; x < config.width; x++) {
+                flatTerrain[y * config.width + x] = tileKind(row[x]) === 'water' ? 0 : 2;
+            }
+        }
+        const waterDepth = computeWaterDepth(flatTerrain, config.width, config.height, {
+            seed: config.seed ?? 1,
+            addSandbanks: true
+        });
         
         // Step 6: Create complete result
+        const acrossWaterResources = acrossWaterKind
+            ? planAcrossWaterResources(
+                { startingPositions, middleIslands, metadata: { width: config.width, height: config.height, acrossWaterKind } },
+                { seed: config.seed ?? 1, shares: config.acrossWaterShares ?? null }
+            )
+            : null;
         return {
             terrain: finalizedMap,
+            waterDepth: waterDepth,
             resources: resources,
             startingPositions: startingPositions,
+            beaches: beaches,
+            middleIslands: middleIslands,
+            bridges: bridges,
+            narrows: narrows,
+            acrossWaterResources: acrossWaterResources,
+            coastOf: coastOf,
             stripMines: stripMines,
             dieselSeeps: features.dieselSeeps,
             wildHerds: features.wildHerds,
@@ -269,6 +361,8 @@ class AdvancedMapGenerator {
                 height: config.height,
                 algorithm: config.algorithm,
                 climate: config.climate,
+                waterMode,
+                acrossWaterKind,
                 playerCount: config.playerCount,
                 seed: config.seed,
                 generationAttempt: attempt,
@@ -673,6 +767,9 @@ class AdvancedMapGenerator {
             case 'winter':
                 this.applyArcticEffects(terrain);
                 break;
+            case 'wetland':
+                this.applyWetlandEffects(terrain, config, this.generateStartingPositions(config, terrain));
+                break;
             case 'volcanic':
                 this.applyVolcanicEffects(terrain, this.createSeededRNG((config.seed ?? 0) + 31));
                 break;
@@ -704,7 +801,10 @@ class AdvancedMapGenerator {
                     if (x >= 0 && x < config.width && y >= 0 && y < config.height) {
                         const distance = Math.sqrt((x - pos.x) ** 2 + (y - pos.y) ** 2);
                         if (distance <= radius) {
-                            terrain[y][x] = 'sand-1'; // Clear, buildable terrain
+                            const cur = terrain[y][x];
+                            if (distance <= 3.5 || !isBuildable(cur)) {
+                                terrain[y][x] = 'sand-1'; // Clear HQ pad and obstacles while keeping incoming roads
+                            }
                         }
                     }
                 }
@@ -915,6 +1015,12 @@ class AdvancedMapGenerator {
                 else if (noise > 0.0) return 'sand-8';
                 else if (noise > -0.3) return 'sand-7';
                 else return 'sand-8';
+
+            case 'wetland':
+                if (noise > 0.35) return 'sand-2';
+                else if (noise > 0.05) return 'dirt-1';
+                else if (noise > -0.25) return 'dirt-2';
+                else return 'sand-2';
                 
             case 'volcanic':
                 if (noise > 0.4) return 'dirt-7';
@@ -1216,6 +1322,143 @@ class AdvancedMapGenerator {
                 } else if (terrain[y][x].startsWith('dirt-')) {
                     terrain[y][x] = 'sand-8'; // Convert dirt to icy terrain
                 }
+            }
+        }
+    }
+
+    /**
+     * Wetland & jungle post-processing (M37):
+     *   - Winding brown river channel navigable far inland by small boats
+     *   - Firm islands around every starting position
+     *   - Thick jungle tree clusters away from bases and roads
+     *   - Shallow fords / bridges and guaranteed 3-tile-wide builder routes between all starts
+     */
+    applyWetlandEffects(terrain, config = {}, startingPositions = []) {
+        const h = terrain.length;
+        const w = h > 0 ? terrain[0].length : 0;
+        if (w < 8 || h < 8) return;
+        const rng = createRngFn((config.seed ?? this.config.seed ?? 1) + 73);
+        const starts = Array.isArray(startingPositions) ? startingPositions : [];
+
+        const distToNearestStart = (x, y) => {
+            let best = Infinity;
+            for (const s of starts) {
+                const d = Math.hypot(x - s.x, y - s.y);
+                if (d < best) best = d;
+            }
+            return best;
+        };
+
+        // 1. Keep firm ground islands (radius 7) around every starting position
+        for (const s of starts) {
+            const sx = Math.round(s.x);
+            const sy = Math.round(s.y);
+            for (let y = Math.max(0, sy - 7); y <= Math.min(h - 1, sy + 7); y++) {
+                for (let x = Math.max(0, sx - 7); x <= Math.min(w - 1, sx + 7); x++) {
+                    const d = Math.hypot(x - sx, y - sy);
+                    if (d <= 6.2) {
+                        const cur = terrain[y][x];
+                        if (cur.startsWith('water-') || cur.startsWith('shore-') || cur.startsWith('rock-') || cur.startsWith('tree-')) {
+                            terrain[y][x] = d <= 3.5 ? 'sand-2' : 'dirt-1';
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Carve a winding navigable brown river channel reaching deep inland for small boats
+        const riverPhase = rng() * Math.PI * 2;
+        const riverHalfWidth = 1.4;
+        const shoreWidth = riverHalfWidth + 0.9;
+        const minX = 2;
+        const maxX = w - 3;
+        for (let y = 0; y < h; y++) {
+            const t = y / Math.max(1, h - 1);
+            const wave = Math.sin(t * Math.PI * 2.5 + riverPhase) * (w * 0.14)
+                + Math.sin(t * Math.PI * 5.0 + riverPhase * 1.7) * (w * 0.04);
+            const cx = Math.max(minX + 2, Math.min(maxX - 2, Math.round(w * 0.5 + wave)));
+            for (let x = Math.max(0, cx - Math.ceil(shoreWidth)); x <= Math.min(w - 1, cx + Math.ceil(shoreWidth)); x++) {
+                if (distToNearestStart(x, y) < 8) continue;
+                const cur = terrain[y][x];
+                if (cur.startsWith('road-') || cur.startsWith('bridge-')) {
+                    if (Math.abs(x - cx) <= riverHalfWidth) terrain[y][x] = 'bridge-1';
+                    continue;
+                }
+                const dist = Math.abs(x - cx);
+                if (dist <= riverHalfWidth) {
+                    terrain[y][x] = 'water-1';
+                } else if (dist <= shoreWidth && !cur.startsWith('water-')) {
+                    terrain[y][x] = 'shore-1';
+                }
+            }
+        }
+
+        // 3. Carve guaranteed shallow fords across the river (every ~16 tiles)
+        const fordStep = Math.max(10, Math.floor(h / 4));
+        for (let y = fordStep; y < h - 4; y += fordStep) {
+            for (let dy = -1; dy <= 1; dy++) {
+                const ry = y + dy;
+                if (ry < 0 || ry >= h) continue;
+                for (let x = 0; x < w; x++) {
+                    if (terrain[ry][x] === 'water-1') {
+                        terrain[ry][x] = 'shore-1';
+                    }
+                }
+            }
+        }
+
+        // 4. Add thick jungle tree clusters away from bases, roads, and rivers
+        const clusters = Math.max(4, Math.min(18, Math.floor((w * h) / 1400)));
+        for (let i = 0; i < clusters; i++) {
+            const cx = Math.floor(4 + rng() * Math.max(1, w - 8));
+            const cy = Math.floor(4 + rng() * Math.max(1, h - 8));
+            const r = 2 + Math.floor(rng() * 3);
+            for (let y = Math.max(1, cy - r); y <= Math.min(h - 2, cy + r); y++) {
+                for (let x = Math.max(1, cx - r); x <= Math.min(w - 2, cx + r); x++) {
+                    if (distToNearestStart(x, y) < 9) continue;
+                    const cur = terrain[y][x];
+                    if (cur.startsWith('water-') || cur.startsWith('shore-') || cur.startsWith('road-') || cur.startsWith('bridge-') || cur.startsWith('rock-')) continue;
+                    if (Math.hypot(x - cx, y - cy) <= r && rng() < 0.62) {
+                        terrain[y][x] = 'tree-1';
+                    }
+                }
+            }
+        }
+
+        // 5. Guarantee a 3-tile-wide firm/road/bridge builder corridor connecting every start to start[0]
+        const carveBuilderCorridor = (a, b) => {
+            let x = Math.max(1, Math.min(w - 2, Math.round(a.x)));
+            let y = Math.max(1, Math.min(h - 2, Math.round(a.y)));
+            const tx = Math.max(1, Math.min(w - 2, Math.round(b.x)));
+            const ty = Math.max(1, Math.min(h - 2, Math.round(b.y)));
+            const stamp = (px, py) => {
+                for (let dy = -1; dy <= 1; dy++) {
+                    for (let dx = -1; dx <= 1; dx++) {
+                        const nx = px + dx;
+                        const ny = py + dy;
+                        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                        const cur = terrain[ny][nx];
+                        if (cur.startsWith('water-')) {
+                            terrain[ny][nx] = 'bridge-1';
+                        } else if (!cur.startsWith('bridge-')) {
+                            terrain[ny][nx] = 'road-1';
+                        }
+                    }
+                }
+            };
+            while (x !== tx) {
+                stamp(x, y);
+                x += x < tx ? 1 : -1;
+            }
+            while (y !== ty) {
+                stamp(x, y);
+                y += y < ty ? 1 : -1;
+            }
+            stamp(tx, ty);
+        };
+        if (starts.length >= 2) {
+            for (let i = 1; i < starts.length; i++) {
+                carveBuilderCorridor(starts[0], starts[i]);
             }
         }
     }

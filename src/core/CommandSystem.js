@@ -11,6 +11,7 @@
  */
 
 import { LINE_MODES } from "../game/lineOrders.js";
+import { setUpgradeEnabled } from "../game/upgrades.js";
 import {
     AIComponent,
     BuildingComponent,
@@ -23,12 +24,14 @@ import {
     VelocityComponent
 } from "../ecs/Component.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
+import { setCrystalBatteryMode } from "../ecs/supply/crystalBattery.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
 import { buildSavedUnitOrder, isUnitPanicking } from "../ecs/emotion/panic.js";
 import { lookupBuildingDef, runningPowerOf } from "../ecs/economy/PowerGrid.js";
 import { getFactionTradeRatio } from "../ecs/economy/trade.js";
 import { COMMODITY_IDS } from "../data/gameData.js";
 import { atBase, basesOf, STORED_IDS } from "../game/baseStocks.js";
+import { VALID_BASE_LIGHT_MODES, setBaseLightMode, setTownLightMode, stepBaseLights } from "../game/baseLights.js";
 import {
     addCredits,
     addFactionResource,
@@ -38,13 +41,17 @@ import {
 } from "../game/matchState.js";
 import {
     getLivingAllies,
-    isEmptyCapturableBuilding,
+    isCapturableBuilding,
     isEngineerEntity,
     isSideOut,
     surrenderSide
 } from "../game/winConditions.js";
 import { resolveSideId } from "../game/players.js";
-import { sideOf } from "../ecs/combat/targeting.js";
+import { CIVILIAN_SIDE_ID, applyCivilianOrder } from "../game/civilianSide.js";
+import { getOwnerTechState, startOrQueuePlan } from "../game/townTechTree.js";
+import { applyTownRequestCommand } from "../game/townRequests.js";
+import { areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
+import { buildPatrolLegs, computeScatterTargets } from "../ecs/orders/unitCommands.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 import {
     STANCES,
@@ -57,6 +64,38 @@ import {
     setStance
 } from "../ecs/combat/stances.js";
 import { clearOutOfReachReaction } from "../ecs/combat/outOfReachReaction.js";
+import { clearInfantryProne } from "../ecs/combat/InfantrySuppressionSystem.js";
+import {
+    SHELL_MODES,
+    isShellModeUnlocked,
+    remanCostOf
+} from "../ecs/combat/indirectDefences.js";
+import { setSoldierAmmoMode, supportsSoldierAmmoModes } from "../ecs/combat/soldierTactics.js";
+import { isMineClearerUnit, isMineEntity, isMineLayerSaboteur } from "../ecs/combat/MineSystem.js";
+import { resolveNavalMoveGoal } from "../pathfinding/navalRouting.js";
+import {
+    clearWorkVehiclePark,
+    setKindAutoWork,
+    setWorkVehicleParked
+} from "../ecs/economy/workVehicleRules.js";
+import { HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
+import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
+import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
+import {
+    DEFAULT_LOAD_RADIUS_TILES,
+    DEFAULT_UNLOAD_RADIUS_TILES,
+    TransportComponent,
+    boardPassenger,
+    canCarryUnit,
+    unloadPassengers
+} from "../ecs/transport/UnitTransportSystem.js";
+import {
+    UNDER_FIRE_POLICIES,
+    WAVE_MODES,
+    clampBombardSeconds,
+    createWaveLandingOperation,
+    cancelWaveLandingOperation
+} from "../ecs/transport/WaveLandingSystem.js";
 
 /** All simulation command types. Selection is local and intentionally excluded. */
 export const COMMAND_TYPES = Object.freeze({
@@ -65,6 +104,7 @@ export const COMMAND_TYPES = Object.freeze({
     STOP: "stop",
     GUARD: "guard",
     PATROL: "patrol",
+    SCATTER: "scatter",
     STANCE: "stance",
     BUILD: "build",
     CANCEL_BUILD: "cancel_build",
@@ -87,9 +127,23 @@ export const COMMAND_TYPES = Object.freeze({
     BURN_COAL: "burn_coal",
     SURRENDER: "surrender",
     CAPTURE: "capture",
+    LAY_MINE: "lay_mine",
+    CLEAR_MINE: "clear_mine",
     POST_DEFEAT_CHOICE: "post_defeat_choice",
     SET_MAP_MARK: "set_map_mark",
-    HAND_OVER_STORES: "hand_over_stores"
+    HAND_OVER_STORES: "hand_over_stores",
+    LOAD_TRANSPORT: "load_transport",
+    UNLOAD_TRANSPORT: "unload_transport",
+    WAVE_LANDING: "wave_landing",
+    CIVILIAN_ORDER: "civilian_order",
+    TOWN_RESEARCH: "town_research",
+    TOWN_REQUEST_ACTION: "town_request_action",
+    CONVERT_VEHICLE: "convert_vehicle",
+    SET_AUTO_WORK: "set_auto_work",
+    DEFENCE_ORDER: "defence_order",
+    SET_BASE_LIGHTS: "set_base_lights",
+    SET_CRYSTAL_BATTERY: "set_crystal_battery",
+    SET_UPGRADE_ENABLED: "set_upgrade_enabled"
 });
 
 export const VALID_POST_DEFEAT_ROLES = Object.freeze(["watching", "helping", "left"]);
@@ -102,7 +156,7 @@ const VALID_ENERGY_MODES = Object.freeze(["dirty"]);
 const VALID_TYPE_SET = new Set(Object.values(COMMAND_TYPES));
 export const VALID_STANCES = STANCE_LIST;
 /** Orders after which a unit no longer holds its position. */
-const ENDS_HOLD = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL]);
+const ENDS_HOLD = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT]);
 export const VALID_BUILD_CATEGORIES = Object.freeze(["unit", "building", "upgrade"]);
 export const DEFAULT_SELL_REFUND_RATE = 0.5;
 
@@ -192,12 +246,31 @@ function sanitizePayload(type, rawPayload = {}) {
     }
     case COMMAND_TYPES.STOP:
     case COMMAND_TYPES.REFUEL:
+    case COMMAND_TYPES.SCATTER:
         return { entityIds: normalizeEntityIds(p.entityIds) };
+    case COMMAND_TYPES.SET_AUTO_WORK: {
+        const out = { enabled: Boolean(p.enabled) };
+        if (Array.isArray(p.entityIds) && p.entityIds.length > 0) out.entityIds = normalizeEntityIds(p.entityIds);
+        if (isNonEmptyString(p.unitType)) out.unitType = p.unitType;
+        if (isNonEmptyString(p.faction)) out.faction = p.faction;
+        return out;
+    }
+    case COMMAND_TYPES.SET_CRYSTAL_BATTERY:
+        return {
+            entityIds: normalizeEntityIds(p.entityIds),
+            enabled: Boolean(p.enabled)
+        };
+    case COMMAND_TYPES.SET_UPGRADE_ENABLED:
+        return {
+            upgradeId: isNonEmptyString(p.upgradeId) ? p.upgradeId : "",
+            enabled: Boolean(p.enabled)
+        };
     case COMMAND_TYPES.GUARD: {
         const out = {
             entityIds: normalizeEntityIds(p.entityIds),
             queued: Boolean(p.queued)
         };
+        if (p.targetId !== undefined && p.targetId !== null) out.targetId = p.targetId;
         if (p.x !== undefined) out.x = p.x;
         if (p.y !== undefined) out.y = p.y;
         return out;
@@ -295,11 +368,18 @@ function sanitizePayload(type, rawPayload = {}) {
         if (p.y !== undefined) out.y = p.y;
         return out;
     }
-    case COMMAND_TYPES.DEPLOY:
-        return {
+    case COMMAND_TYPES.DEPLOY: {
+        const out = {
             entityIds: normalizeEntityIds(p.entityIds),
             deployed: p.deployed === undefined ? true : Boolean(p.deployed)
         };
+        if (p.queued) out.queued = true;
+        if (Number.isInteger(p.tx) && Number.isInteger(p.ty)) {
+            out.tx = p.tx;
+            out.ty = p.ty;
+        }
+        return out;
+    }
     case COMMAND_TYPES.SUPERWEAPON:
         return {
             weaponId: p.weaponId,
@@ -330,11 +410,100 @@ function sanitizePayload(type, rawPayload = {}) {
             targetId: p.targetId,
             queued: Boolean(p.queued)
         };
+    case COMMAND_TYPES.LAY_MINE:
+        return {
+            entityIds: normalizeEntityIds(p.entityIds),
+            x: p.x,
+            y: p.y,
+            queued: Boolean(p.queued)
+        };
+    case COMMAND_TYPES.CLEAR_MINE:
+        return {
+            entityIds: normalizeEntityIds(p.entityIds),
+            targetId: p.targetId,
+            queued: Boolean(p.queued)
+        };
+    case COMMAND_TYPES.LOAD_TRANSPORT:
+        return {
+            entityIds: normalizeEntityIds(p.entityIds),
+            targetId: p.targetId,
+            queued: Boolean(p.queued)
+        };
+    case COMMAND_TYPES.UNLOAD_TRANSPORT: {
+        const out = {
+            entityIds: normalizeEntityIds(p.entityIds),
+            queued: Boolean(p.queued)
+        };
+        if (p.x !== undefined || p.y !== undefined) {
+            out.x = p.x;
+            out.y = p.y;
+        }
+        return out;
+    }
+    case COMMAND_TYPES.WAVE_LANDING: {
+        const mode = Object.values(WAVE_MODES).includes(p.mode) ? p.mode : WAVE_MODES.LAND;
+        const out = { mode };
+        if (isNonEmptyString(p.operationId)) out.operationId = p.operationId;
+        if (mode !== WAVE_MODES.CANCEL) {
+            out.unitIds = normalizeEntityIds(p.unitIds);
+            out.craftIds = normalizeEntityIds(p.craftIds);
+            if (Array.isArray(p.escortIds)) out.escortIds = normalizeEntityIds(p.escortIds);
+            if (Array.isArray(p.helicopterIds)) out.helicopterIds = normalizeEntityIds(p.helicopterIds);
+            if (p.beach && isFiniteNum(p.beach.x) && isFiniteNum(p.beach.y)) out.beach = { x: p.beach.x, y: p.beach.y };
+            if (p.backupBeach && isFiniteNum(p.backupBeach.x) && isFiniteNum(p.backupBeach.y)) out.backupBeach = { x: p.backupBeach.x, y: p.backupBeach.y };
+            if (p.homeShore && isFiniteNum(p.homeShore.x) && isFiniteNum(p.homeShore.y)) out.homeShore = { x: p.homeShore.x, y: p.homeShore.y };
+            if (p.inlandRally && isFiniteNum(p.inlandRally.x) && isFiniteNum(p.inlandRally.y)) out.inlandRally = { x: p.inlandRally.x, y: p.inlandRally.y };
+            if (Array.isArray(p.waves)) out.waves = p.waves;
+            if (p.bombardSeconds !== undefined) out.bombardSeconds = clampBombardSeconds(p.bombardSeconds);
+            if (Object.values(UNDER_FIRE_POLICIES).includes(p.underFirePolicy)) out.underFirePolicy = p.underFirePolicy;
+        }
+        return out;
+    }
     case COMMAND_TYPES.POST_DEFEAT_CHOICE:
         return { role: p.role };
     case COMMAND_TYPES.SET_MAP_MARK: {
         const out = { x: p.x, y: p.y };
         if (typeof p.label === "string" && p.label.length > 0) out.label = p.label.slice(0, 32);
+        return out;
+    }
+    case COMMAND_TYPES.CIVILIAN_ORDER: {
+        const out = { townId: p.townId, action: p.action };
+        if (typeof p.reason === "string" && p.reason.length > 0) out.reason = p.reason.slice(0, 96);
+        if (p.simSec !== undefined && p.simSec !== null) out.simSec = Number(p.simSec);
+        return out;
+    }
+    case COMMAND_TYPES.TOWN_RESEARCH: {
+        const out = { townId: p.townId, planId: p.planId };
+        if (p.queue !== undefined) out.queue = Boolean(p.queue);
+        if (p.switchActive !== undefined) out.switchActive = Boolean(p.switchActive);
+        return out;
+    }
+    case COMMAND_TYPES.TOWN_REQUEST_ACTION: {
+        return { ...p };
+    }
+    case COMMAND_TYPES.CONVERT_VEHICLE: {
+        const out = { entityIds: normalizeEntityIds(p.entityIds) };
+        if (isNonEmptyString(p.kitId)) out.kitId = p.kitId;
+        if (isNonEmptyString(p.ammoMode)) out.ammoMode = p.ammoMode;
+        return out;
+    }
+    case COMMAND_TYPES.DEFENCE_ORDER: {
+        const out = { entityIds: normalizeEntityIds(p.entityIds) };
+        if (isNonEmptyString(p.order)) out.order = p.order;
+        if (isFiniteNum(p.x)) out.x = Math.round(p.x);
+        if (isFiniteNum(p.y)) out.y = Math.round(p.y);
+        if (isNonEmptyString(p.shellMode)) out.shellMode = p.shellMode;
+        return out;
+    }
+    case COMMAND_TYPES.SET_BASE_LIGHTS: {
+        const out = { mode: p.mode };
+        if (isNonEmptyString(p.townId)) {
+            out.townId = p.townId;
+        } else if (p.baseId !== undefined && p.baseId !== null) {
+            out.baseId = p.baseId === "all" ? "all" : p.baseId;
+        } else {
+            out.baseId = "all";
+        }
         return out;
     }
     case COMMAND_TYPES.HAND_OVER_STORES: {
@@ -407,10 +576,28 @@ export function validateCommand(cmd) {
         break;
     case COMMAND_TYPES.STOP:
     case COMMAND_TYPES.REFUEL:
+    case COMMAND_TYPES.SCATTER:
         validateEntityIds(p, errors);
+        break;
+    case COMMAND_TYPES.SET_AUTO_WORK:
+        if (typeof p.enabled !== "boolean") errors.push("enabled must be a boolean");
+        if ((!Array.isArray(p.entityIds) || p.entityIds.length === 0) && !isNonEmptyString(p.unitType)) {
+            errors.push("entityIds or unitType is required");
+        }
+        break;
+    case COMMAND_TYPES.SET_CRYSTAL_BATTERY:
+        validateEntityIds(p, errors);
+        if (typeof p.enabled !== "boolean") errors.push("enabled must be a boolean");
+        break;
+    case COMMAND_TYPES.SET_UPGRADE_ENABLED:
+        if (!isNonEmptyString(p.upgradeId)) errors.push("upgradeId must be a non-empty string");
+        if (typeof p.enabled !== "boolean") errors.push("enabled must be a boolean");
         break;
     case COMMAND_TYPES.GUARD:
         validateEntityIds(p, errors);
+        if (p.targetId !== undefined && p.targetId !== null && !isPosInt(p.targetId)) {
+            errors.push("guard targetId must be a positive integer");
+        }
         if ((p.x !== undefined || p.y !== undefined) && (!isFiniteNum(p.x) || !isFiniteNum(p.y))) {
             errors.push("guard coordinates must both be finite numbers when provided");
         }
@@ -499,6 +686,41 @@ export function validateCommand(cmd) {
         validateEntityIds(p, errors);
         if (!isPosInt(p.targetId)) errors.push("capture requires positive integer targetId");
         break;
+    case COMMAND_TYPES.LAY_MINE:
+        validateEntityIds(p, errors);
+        if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) errors.push("lay_mine requires finite x and y");
+        break;
+    case COMMAND_TYPES.CLEAR_MINE:
+        validateEntityIds(p, errors);
+        if (!isPosInt(p.targetId)) errors.push("clear_mine requires positive integer targetId");
+        break;
+    case COMMAND_TYPES.LOAD_TRANSPORT:
+        validateEntityIds(p, errors);
+        if (!isPosInt(p.targetId)) errors.push("load_transport requires positive integer targetId");
+        break;
+    case COMMAND_TYPES.UNLOAD_TRANSPORT:
+        validateEntityIds(p, errors);
+        if ((p.x !== undefined || p.y !== undefined) && (!isFiniteNum(p.x) || !isFiniteNum(p.y))) {
+            errors.push("unload_transport coordinates must both be finite numbers when provided");
+        }
+        break;
+    case COMMAND_TYPES.WAVE_LANDING:
+        if (!Object.values(WAVE_MODES).includes(p.mode)) {
+            errors.push(`wave_landing mode must be one of: ${Object.values(WAVE_MODES).join(", ")}`);
+        } else if (p.mode === WAVE_MODES.CANCEL) {
+            if (!isNonEmptyString(p.operationId)) errors.push("wave_landing cancel requires non-empty operationId");
+        } else {
+            if (!p.beach || !isFiniteNum(p.beach.x) || !isFiniteNum(p.beach.y)) {
+                errors.push("wave_landing requires beach with finite numeric x and y");
+            }
+            if (!Array.isArray(p.craftIds) || p.craftIds.length === 0) {
+                errors.push("wave_landing requires a non-empty craftIds array");
+            }
+            if (!Array.isArray(p.unitIds) || p.unitIds.length === 0) {
+                errors.push("wave_landing requires a non-empty unitIds array");
+            }
+        }
+        break;
     case COMMAND_TYPES.POST_DEFEAT_CHOICE:
         if (!VALID_POST_DEFEAT_ROLES.includes(p.role)) {
             errors.push(`post_defeat_choice role must be one of: ${VALID_POST_DEFEAT_ROLES.join(", ")}`);
@@ -507,6 +729,48 @@ export function validateCommand(cmd) {
     case COMMAND_TYPES.SET_MAP_MARK:
         if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) {
             errors.push("set_map_mark requires finite numeric x and y");
+        }
+        break;
+    case COMMAND_TYPES.CIVILIAN_ORDER:
+        if (typeof p.townId !== "string" || p.townId.length === 0) {
+            errors.push("civilian_order requires non-empty townId");
+        }
+        if (typeof p.action !== "string" || p.action.length === 0) {
+            errors.push("civilian_order requires non-empty action");
+        }
+        break;
+    case COMMAND_TYPES.TOWN_RESEARCH:
+        if (!isNonEmptyString(p.townId)) errors.push("town_research requires non-empty townId");
+        if (!isNonEmptyString(p.planId)) errors.push("town_research requires non-empty planId");
+        break;
+    case COMMAND_TYPES.TOWN_REQUEST_ACTION:
+        if (!isNonEmptyString(p.townId)) errors.push("town_request_action requires non-empty townId");
+        if (!isNonEmptyString(p.action)) errors.push("town_request_action requires non-empty action");
+        break;
+    case COMMAND_TYPES.CONVERT_VEHICLE:
+        validateEntityIds(p, errors);
+        if (!isNonEmptyString(p.kitId) && !isNonEmptyString(p.ammoMode)) {
+            errors.push("convert_vehicle requires kitId or ammoMode");
+        }
+        break;
+    case COMMAND_TYPES.DEFENCE_ORDER:
+        validateEntityIds(p, errors);
+        if (!["hold_fire", "free_fire", "bombard", "shell_mode", "reman"].includes(p.order)) {
+            errors.push("defence_order requires order: hold_fire | free_fire | bombard | shell_mode | reman");
+        } else if (p.order === "bombard" && (!isFiniteNum(p.x) || !isFiniteNum(p.y))) {
+            errors.push("defence_order bombard requires numeric x and y");
+        } else if (p.order === "shell_mode" && !SHELL_MODES.includes(p.shellMode)) {
+            errors.push(`defence_order shellMode must be one of: ${SHELL_MODES.join(", ")}`);
+        }
+        break;
+    case COMMAND_TYPES.SET_BASE_LIGHTS:
+        if (!VALID_BASE_LIGHT_MODES.includes(p.mode)) {
+            errors.push(`set_base_lights mode must be one of: ${VALID_BASE_LIGHT_MODES.join(", ")}`);
+        }
+        if (p.townId !== undefined) {
+            if (!isNonEmptyString(p.townId)) errors.push("set_base_lights townId must be a non-empty string");
+        } else if (p.baseId !== undefined && p.baseId !== "all" && !isPosInt(p.baseId)) {
+            errors.push("set_base_lights baseId must be a positive integer or \"all\"");
         }
         break;
     case COMMAND_TYPES.HAND_OVER_STORES:
@@ -727,6 +991,7 @@ export function executeCommand(command, context = {}) {
         const role = match.postDefeatRoles?.[commandSide] ?? null;
         const canHelp = role === "helping" && getLivingAllies(match, world, commandSide, { buildingDefs: context.buildingDefs, unitDefs: context.unitDefs }).length > 0;
         const allowed = type === COMMAND_TYPES.POST_DEFEAT_CHOICE
+            || type === COMMAND_TYPES.CIVILIAN_ORDER
             || (canHelp && (type === COMMAND_TYPES.SET_MAP_MARK || type === COMMAND_TYPES.HAND_OVER_STORES));
         if (!allowed) {
             return { ...base, ok: false, affectedIds: [], reason: "side_eliminated" };
@@ -749,19 +1014,58 @@ export function executeCommand(command, context = {}) {
     switch (type) {
     case COMMAND_TYPES.MOVE: {
         const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        for (const e of entities) clearWorkVehiclePark(e);
         const steadyEntities = [];
         const affectedIds = [];
+        const nav = pathfindingSystem?.nav ?? null;
         for (const entity of entities) {
             if (deferOrderIfPanicking(entity, type, payload)) {
                 affectedIds.push(entity.id);
                 continue;
             }
             const ai = entity.getComponent(AIComponent);
-            if (ai) ai.isOnOrders = true;
+            if (ai) {
+                ai.isOnOrders = true;
+                ai.escortTargetId = null;
+                ai.patrolLegs = null;
+            }
             steadyEntities.push(entity);
         }
+        let moveX = payload.x;
+        let moveY = payload.y;
+        const allNaval = nav && steadyEntities.length > 0
+            && steadyEntities.every((e) => e.getComponent(MovementComponent)?.movementClass === "naval");
+        if (allNaval) {
+            const reachable = [];
+            let snapped = false;
+            for (const entity of steadyEntities) {
+                const resolved = resolveNavalMoveGoal(
+                    nav,
+                    entity.getComponent(MovementComponent),
+                    entity.getComponent(TransformComponent),
+                    payload.x,
+                    payload.y
+                );
+                if (resolved.ok) {
+                    reachable.push({ entity, resolved });
+                    if (resolved.snapped) snapped = true;
+                }
+            }
+            if (reachable.length === 0) {
+                return { ...base, ok: false, affectedIds: [], reason: "no_water_route" };
+            }
+            if (steadyEntities.length === 1) {
+                moveX = reachable[0].resolved.x;
+                moveY = reachable[0].resolved.y;
+            } else if (snapped) {
+                moveX = reachable[0].resolved.x;
+                moveY = reachable[0].resolved.y;
+            }
+            steadyEntities.length = 0;
+            for (const { entity } of reachable) steadyEntities.push(entity);
+        }
         if (pathfindingSystem && typeof pathfindingSystem.calculateGroupMovement === "function" && steadyEntities.length > 1) {
-            const layout = pathfindingSystem.calculateGroupMovement(steadyEntities, payload.x, payload.y, {
+            const layout = pathfindingSystem.calculateGroupMovement(steadyEntities, moveX, moveY, {
                 endX: payload.endX,
                 endY: payload.endY,
                 formation: payload.formation,
@@ -775,8 +1079,8 @@ export function executeCommand(command, context = {}) {
                     const slot = slotById.get(entity.id);
                     cmdComp.formation = layout?.formation ?? payload.formation ?? null;
                     cmdComp.issueCommand("move", {
-                        x: slot?.x ?? payload.x,
-                        y: slot?.y ?? payload.y,
+                        x: slot?.x ?? moveX,
+                        y: slot?.y ?? moveY,
                         ...(payload.endX !== undefined && { endX: payload.endX, endY: payload.endY }),
                         ...(payload.formation && { formation: payload.formation }),
                         ...(payload.fast && { fast: true })
@@ -789,8 +1093,8 @@ export function executeCommand(command, context = {}) {
                 const movement = entity.getComponent(MovementComponent);
                 const cmdComp = entity.getComponent(CommandComponent);
                 if (!movement && !cmdComp) continue;
-                if (movement && (!payload.queued || !movement.isMoving)) movement.setTarget(payload.x, payload.y);
-                if (cmdComp) cmdComp.issueCommand("move", { x: payload.x, y: payload.y }, payload.queued);
+                if (movement && (!payload.queued || !movement.isMoving)) movement.setTarget(moveX, moveY);
+                if (cmdComp) cmdComp.issueCommand("move", { x: moveX, y: moveY }, payload.queued);
                 affectedIds.push(entity.id);
             }
         }
@@ -827,6 +1131,8 @@ export function executeCommand(command, context = {}) {
             if (ai) {
                 ai.behaviorType = "attack";
                 ai.isOnOrders = false;
+                ai.escortTargetId = null;
+                ai.patrolLegs = null;
                 if (!targetValid) ai.setPost(payload);
             }
             affectedIds.push(entity.id);
@@ -849,9 +1155,12 @@ export function executeCommand(command, context = {}) {
             if (movement) movement.brake(entity.getComponent(VelocityComponent), entity.getComponent(TransformComponent));
             if (combat) combat.target = null;
             if (cmdComp) cmdComp.clearCommands();
+            setWorkVehicleParked(entity, true);
             if (ai) {
                 ai.behaviorType = "idle";
                 ai.isOnOrders = false;
+                ai.escortTargetId = null;
+                ai.patrolLegs = null;
                 const transform = entity.getComponent(TransformComponent);
                 if (transform) ai.setPost(transform);
             }
@@ -878,6 +1187,21 @@ export function executeCommand(command, context = {}) {
         return { ...base, ok: affectedIds.length > 0, affectedIds };
     }
 
+    case COMMAND_TYPES.SET_CRYSTAL_BATTERY: {
+        const affectedIds = [];
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
+            if (setCrystalBatteryMode(entity, payload.enabled)) {
+                affectedIds.push(entity.id);
+            }
+        }
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.SET_UPGRADE_ENABLED: {
+        const ok = Boolean(match && setUpgradeEnabled(match, commandSide, payload.upgradeId, payload.enabled));
+        return { ...base, ok, affectedIds: [] };
+    }
+
     case COMMAND_TYPES.AIR_DROP: {
         const { ok, reason } = supplySystem?.requestAirDrop(playerId, payload.x, payload.y) ?? { ok: false, reason: "no_supply_system" };
         return { ...base, ok, affectedIds: [], ...(reason ? { reason } : {}) };
@@ -885,6 +1209,16 @@ export function executeCommand(command, context = {}) {
 
     case COMMAND_TYPES.GUARD: {
         const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const escortEntity = isPosInt(payload.targetId) ? world.getEntityById(payload.targetId) : null;
+        const escortHealth = escortEntity?.getComponent?.(HealthComponent);
+        const escortValid = Boolean(
+            escortEntity
+            && escortEntity.active
+            && !escortEntity.destroyed
+            && !escortHealth?.isDead
+            && !areSidesEnemies(commandSide, sideOf(escortEntity), world)
+        );
+        const escortPos = escortValid ? escortEntity.getComponent(TransformComponent) : null;
         const affectedIds = [];
         for (const entity of entities) {
             if (deferOrderIfPanicking(entity, type, payload)) {
@@ -895,19 +1229,33 @@ export function executeCommand(command, context = {}) {
             const cmdComp = entity.getComponent(CommandComponent);
             const movement = entity.getComponent(MovementComponent);
             const transform = entity.getComponent(TransformComponent);
+            const escorting = escortValid && escortEntity.id !== entity.id && escortPos;
             if (ai) {
                 ai.behaviorType = "guard";
                 ai.isOnOrders = false;
-                if (isFiniteNum(payload.x) && isFiniteNum(payload.y)) ai.setPost(payload);
-                else if (transform) ai.setPost(transform);
+                ai.patrolLegs = null;
+                if (escorting) {
+                    ai.escortTargetId = escortEntity.id;
+                    ai.setPost(escortPos);
+                } else {
+                    ai.escortTargetId = null;
+                    if (isFiniteNum(payload.x) && isFiniteNum(payload.y)) ai.setPost(payload);
+                    else if (transform) ai.setPost(transform);
+                }
             }
-            if (movement && isFiniteNum(payload.x) && isFiniteNum(payload.y)) {
-                movement.setTarget(payload.x, payload.y);
+            if (movement) {
+                if (escorting) {
+                    movement.setTarget(escortPos.x, escortPos.y);
+                } else if (isFiniteNum(payload.x) && isFiniteNum(payload.y)) {
+                    movement.setTarget(payload.x, payload.y);
+                }
             }
             if (cmdComp) {
-                const target = isFiniteNum(payload.x) && isFiniteNum(payload.y)
-                    ? { x: payload.x, y: payload.y }
-                    : null;
+                const target = escorting
+                    ? { targetId: escortEntity.id }
+                    : (isFiniteNum(payload.x) && isFiniteNum(payload.y)
+                        ? { x: payload.x, y: payload.y }
+                        : null);
                 cmdComp.issueCommand("guard", target, payload.queued);
             }
             affectedIds.push(entity.id);
@@ -927,13 +1275,63 @@ export function executeCommand(command, context = {}) {
             const movement = entity.getComponent(MovementComponent);
             const cmdComp = entity.getComponent(CommandComponent);
             const transform = entity.getComponent(TransformComponent);
+            const startPos = transform ? { x: transform.x, y: transform.y } : { x: payload.x, y: payload.y };
+            const destPos = { x: payload.x, y: payload.y };
+            const isAppending = Boolean(payload.queued && ai?.behaviorType === "patrol" && Array.isArray(ai.patrolLegs) && ai.patrolLegs.length > 0);
+            const legs = buildPatrolLegs(startPos, destPos, isAppending ? ai.patrolLegs : null, isAppending);
             if (ai) {
                 ai.behaviorType = "patrol";
                 ai.isOnOrders = false;
-                if (transform) ai.setPost(transform);
+                ai.escortTargetId = null;
+                ai.patrolLegs = legs;
+                if (!isAppending) {
+                    ai.patrolIndex = legs.length > 1 ? 1 : 0;
+                    ai.patrolDirection = 1;
+                    ai.setPost(startPos);
+                }
             }
-            if (movement) movement.setTarget(payload.x, payload.y);
-            if (cmdComp) cmdComp.issueCommand("patrol", { x: payload.x, y: payload.y }, payload.queued);
+            if (movement && !isAppending) {
+                movement.setTarget(payload.x, payload.y);
+            }
+            if (cmdComp) {
+                if (isAppending) {
+                    cmdComp.commandQueue.push({ command: "patrol", target: { x: payload.x, y: payload.y } });
+                } else {
+                    cmdComp.issueCommand("patrol", { x: payload.x, y: payload.y }, false);
+                }
+            }
+            affectedIds.push(entity.id);
+        }
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.SCATTER: {
+        const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
+            .filter((e) => e.hasComponent(MovementComponent));
+        const tileMap = pathfindingSystem?.nav?.map ?? pathfindingSystem?.tileMap ?? world?.tileMap ?? null;
+        const targets = computeScatterTargets(world, entities, tileMap);
+        const affectedIds = [];
+        for (const entity of entities) {
+            if (deferOrderIfPanicking(entity, type, payload)) {
+                affectedIds.push(entity.id);
+                continue;
+            }
+            clearInfantryProne(entity);
+            const spot = targets.get(entity.id);
+            if (!spot) continue;
+            const movement = entity.getComponent(MovementComponent);
+            const combat = entity.getComponent(CombatComponent);
+            const cmdComp = entity.getComponent(CommandComponent);
+            const ai = entity.getComponent(AIComponent);
+            if (combat) combat.target = null;
+            if (ai) {
+                ai.isOnOrders = true;
+                ai.escortTargetId = null;
+                ai.patrolLegs = null;
+                ai.trailId = null;
+            }
+            if (movement) movement.setTarget(spot.x, spot.y);
+            if (cmdComp) cmdComp.issueCommand("move", { x: spot.x, y: spot.y }, false);
             affectedIds.push(entity.id);
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
@@ -948,7 +1346,9 @@ export function executeCommand(command, context = {}) {
             setStance(cmdComp, payload.stance);
             clearOutOfReachReaction(entity, { clearHoldSign: payload.stance !== STANCES.HOLD });
             const combat = entity.getComponent(CombatComponent);
-            if (payload.stance === STANCES.RETURN_FIRE && combat?.target && !canAutoTargetInStance(entity, combat.target, world?.simTimeMs ?? 0)) {
+            if ((payload.stance === STANCES.RETURN_FIRE || payload.stance === STANCES.HOLD_FIRE)
+                && combat?.target
+                && !canAutoTargetInStance(entity, combat.target, world?.simTimeMs ?? 0)) {
                 combat.target = null;
             }
             if (!entity.hasComponent(AIComponent)
@@ -1146,18 +1546,72 @@ export function executeCommand(command, context = {}) {
             const ai = entity.getComponent(AIComponent);
             const movement = entity.getComponent(MovementComponent);
             const cmdComp = entity.getComponent(CommandComponent);
+            clearWorkVehiclePark(entity);
+            const unit = entity.getComponent(UnitComponent);
+            const harv = entity.getComponent(HarvesterComponent);
+            const mt = entity.getComponent(MetalTruckComponent);
             if (ai) ai.behaviorType = "harvest";
             if (targetEntity && targetEntity.active) {
                 const tPos = targetEntity.getComponent(TransformComponent);
+                const tBldg = targetEntity.getComponent(BuildingComponent);
+                const tRes = targetEntity.getComponent(ResourceNodeComponent);
+                const isRefinery = Boolean(tBldg && !tBldg.constructing && tBldg.isDropoff);
+                if (isRefinery) {
+                    // Explicit click on a refinery unloads immediately, even if half full!
+                    if (harv) {
+                        harv.homeRefineryId = targetEntity.id;
+                        harv.targetResourceNode = null;
+                        harv.state = "returning";
+                    }
+                    if (mt) {
+                        mt.homeRefineryId = targetEntity.id;
+                        mt.refineryChosen = true;
+                        mt.targetExtractorId = null;
+                        mt.state = "returning";
+                    }
+                    if (unit) unit.workOrder = { mode: "unload", targetId: targetEntity.id };
+                } else if (tRes && harv) {
+                    harv.targetResourceNode = tRes;
+                    harv.state = "moving_to_resource";
+                    if (unit) unit.workOrder = { mode: "harvest", targetId: targetEntity.id };
+                } else if (targetEntity.hasComponent(MobileMineComponent) && mt) {
+                    mt.targetExtractorId = targetEntity.id;
+                    mt.state = "moving_to_mine";
+                    if (unit) unit.workOrder = { mode: "mine", targetId: targetEntity.id };
+                } else if (unit) {
+                    unit.workOrder = { mode: "work", targetId: targetEntity.id };
+                }
                 if (movement && tPos) movement.setTarget(tPos.x, tPos.y);
                 if (cmdComp) cmdComp.issueCommand("harvest", { targetId: targetEntity.id }, payload.queued);
             } else {
+                if (unit) unit.workOrder = { mode: "area", x: payload.x, y: payload.y };
                 if (movement) movement.setTarget(payload.x, payload.y);
                 if (cmdComp) cmdComp.issueCommand("harvest", { x: payload.x, y: payload.y }, payload.queued);
             }
             affectedIds.push(entity.id);
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.SET_AUTO_WORK: {
+        const affectedIds = [];
+        const enabled = Boolean(payload.enabled);
+        if (payload.unitType) {
+            const side = payload.faction || playerId;
+            setKindAutoWork(context?.match, side, payload.unitType, enabled);
+        }
+        if (Array.isArray(payload.entityIds) && payload.entityIds.length > 0) {
+            for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
+                const u = entity.getComponent(UnitComponent);
+                if (u) {
+                    u.autoWorkEnabled = enabled;
+                    if (!enabled) u.waitReason = "auto-off";
+                    else if (u.waitReason === "auto-off") u.waitReason = null;
+                }
+                affectedIds.push(entity.id);
+            }
+        }
+        return { ...base, ok: affectedIds.length > 0 || Boolean(payload.unitType), affectedIds };
     }
 
     case COMMAND_TYPES.DEPLOY: {
@@ -1170,10 +1624,16 @@ export function executeCommand(command, context = {}) {
                 continue;
             }
             const cmdComp = entity.getComponent(CommandComponent);
+            const deployTarget = {
+                deployed: payload.deployed,
+                ...(Number.isInteger(payload.tx) && Number.isInteger(payload.ty) ? { tx: payload.tx, ty: payload.ty } : {})
+            };
             if (cmdComp) {
-                cmdComp.issueCommand("deploy", { deployed: payload.deployed }, false);
+                cmdComp.issueCommand("deploy", deployTarget, Boolean(payload.queued));
             }
-            entity.deployed = payload.deployed;
+            if (!payload.queued) {
+                entity.deployed = payload.deployed;
+            }
             affectedIds.push(entity.id);
             executedIds.push(entity.id);
         }
@@ -1189,6 +1649,24 @@ export function executeCommand(command, context = {}) {
     }
 
     case COMMAND_TYPES.SUPERWEAPON: {
+        const sw = world?.superweaponSystem ?? context.superweaponSystem ?? null;
+        if (sw && typeof sw.fire === "function") {
+            const res = sw.fire(playerId, { weaponId: payload.weaponId, x: payload.x, y: payload.y });
+            if (!res?.ok) {
+                return { ...base, ok: false, affectedIds: [], reason: res?.reason ?? "superweapon_refused" };
+            }
+            const event = {
+                type: COMMAND_TYPES.SUPERWEAPON,
+                tick,
+                playerId,
+                weaponId: res.weaponId ?? payload.weaponId,
+                x: res.targetX ?? payload.x,
+                y: res.targetY ?? payload.y,
+                strikeId: res.strikeId
+            };
+            emit(event);
+            return { ...base, ok: true, affectedIds: [], details: event };
+        }
         const event = {
             type: COMMAND_TYPES.SUPERWEAPON,
             tick,
@@ -1270,11 +1748,12 @@ export function executeCommand(command, context = {}) {
 
     case COMMAND_TYPES.CAPTURE: {
         const target = world.getEntityById(payload.targetId);
-        if (!isEmptyCapturableBuilding(target)) {
-            return { ...base, ok: false, affectedIds: [], reason: "target_not_capturable" };
-        }
         const engineers = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
             .filter((entity) => isEngineerEntity(entity, context.unitDefs) && (!enforceOwnership || sideOf(entity) === commandSide));
+        const captorDesc = engineers[0] ?? { playerId: commandSide, faction: commandSide, team: null };
+        if (!isCapturableBuilding(target, captorDesc)) {
+            return { ...base, ok: false, affectedIds: [], reason: "target_not_capturable" };
+        }
         if (engineers.length === 0) {
             return { ...base, ok: false, affectedIds: [], reason: "no_engineers" };
         }
@@ -1289,6 +1768,169 @@ export function executeCommand(command, context = {}) {
         }
         emit({ type: COMMAND_TYPES.CAPTURE, tick, playerId: commandSide, targetId: target.id, affectedIds });
         return { ...base, ok: true, affectedIds, details: { targetId: target.id } };
+    }
+
+    case COMMAND_TYPES.LAY_MINE: {
+        const layers = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
+            .filter((entity) => isMineLayerSaboteur(entity) && (!enforceOwnership || sideOf(entity) === commandSide));
+        if (layers.length === 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_mine_layers" };
+        }
+        const affectedIds = [];
+        for (const layer of layers) {
+            const cmdComp = layer.getComponent(CommandComponent);
+            const move = layer.getComponent(MovementComponent);
+            if (cmdComp) cmdComp.issueCommand(COMMAND_TYPES.LAY_MINE, { x: payload.x, y: payload.y }, Boolean(payload.queued));
+            if (move) move.setTarget(payload.x, payload.y);
+            affectedIds.push(layer.id);
+        }
+        emit({ type: COMMAND_TYPES.LAY_MINE, tick, playerId: commandSide, x: payload.x, y: payload.y, affectedIds });
+        return { ...base, ok: true, affectedIds, details: { x: payload.x, y: payload.y } };
+    }
+
+    case COMMAND_TYPES.CLEAR_MINE: {
+        const target = world.getEntityById(payload.targetId);
+        if (!isMineEntity(target)) {
+            return { ...base, ok: false, affectedIds: [], reason: "target_not_mine" };
+        }
+        const clearers = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
+            .filter((entity) => isMineClearerUnit(entity) && (!enforceOwnership || sideOf(entity) === commandSide));
+        if (clearers.length === 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_mine_clearers" };
+        }
+        const tPos = target.getComponent(TransformComponent);
+        const affectedIds = [];
+        for (const clearer of clearers) {
+            if (!areSidesEnemies(sideOf(target), sideOf(clearer), world)) continue;
+            const cmdComp = clearer.getComponent(CommandComponent);
+            const move = clearer.getComponent(MovementComponent);
+            if (cmdComp) cmdComp.issueCommand(COMMAND_TYPES.CLEAR_MINE, { targetId: target.id, x: tPos?.x ?? 0, y: tPos?.y ?? 0 }, Boolean(payload.queued));
+            if (move && tPos) move.setTarget(tPos.x, tPos.y);
+            affectedIds.push(clearer.id);
+        }
+        if (affectedIds.length === 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "not_enemy_mine" };
+        }
+        emit({ type: COMMAND_TYPES.CLEAR_MINE, tick, playerId: commandSide, targetId: target.id, affectedIds });
+        return { ...base, ok: true, affectedIds, details: { targetId: target.id } };
+    }
+
+    case COMMAND_TYPES.LOAD_TRANSPORT: {
+        const target = world.getEntityById(payload.targetId);
+        const transport = target?.getComponent?.(TransportComponent);
+        const tHealth = target?.getComponent?.(HealthComponent);
+        const tPos = target?.getComponent?.(TransformComponent);
+        if (!target || !target.active || target.destroyed || !transport || tHealth?.isDead || !tPos) {
+            return { ...base, ok: false, affectedIds: [], reason: "target_not_transport" };
+        }
+        if (enforceOwnership && sideOf(target) !== commandSide) {
+            return { ...base, ok: false, affectedIds: [], reason: "not_owner" };
+        }
+        const candidates = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
+            .filter((entity) => canCarryUnit(target, entity, context.unitDefs, world));
+        if (candidates.length === 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_eligible_passengers" };
+        }
+        const tileSize = context.tileSize ?? DEFAULT_TILE_SIZE;
+        const loadRadiusPx = (transport.loadRadiusTiles || DEFAULT_LOAD_RADIUS_TILES) * tileSize;
+        const affectedIds = [];
+        const boardedIds = [];
+        for (const entity of candidates) {
+            if (deferOrderIfPanicking(entity, type, payload)) {
+                affectedIds.push(entity.id);
+                continue;
+            }
+            const pos = entity.getComponent(TransformComponent);
+            const dist = pos ? Math.hypot(pos.x - tPos.x, pos.y - tPos.y) : Infinity;
+            if (dist <= loadRadiusPx && transport.hasRoom()) {
+                const res = boardPassenger(world, target, entity, { unitDefs: context.unitDefs });
+                if (res.ok) {
+                    boardedIds.push(entity.id);
+                    affectedIds.push(entity.id);
+                    continue;
+                }
+            }
+            const cmdComp = entity.getComponent(CommandComponent);
+            const move = entity.getComponent(MovementComponent);
+            if (cmdComp) cmdComp.issueCommand(COMMAND_TYPES.LOAD_TRANSPORT, { targetId: target.id }, Boolean(payload.queued));
+            if (move) move.setTarget(tPos.x, tPos.y);
+            affectedIds.push(entity.id);
+        }
+        const details = { targetId: target.id, boardedIds };
+        emit({ type: COMMAND_TYPES.LOAD_TRANSPORT, tick, playerId: commandSide, affectedIds, ...details });
+        return { ...base, ok: affectedIds.length > 0, affectedIds, details };
+    }
+
+    case COMMAND_TYPES.UNLOAD_TRANSPORT: {
+        const transports = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
+            .filter((entity) => {
+                const t = entity.getComponent?.(TransportComponent);
+                return Boolean(t && t.passengerIds.length > 0);
+            });
+        if (transports.length === 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_loaded_transports" };
+        }
+        const tileSize = context.tileSize ?? DEFAULT_TILE_SIZE;
+        const hasPoint = isFiniteNum(payload.x) && isFiniteNum(payload.y);
+        const nav = context.pathfindingSystem?.nav ?? null;
+        const affectedIds = [];
+        const unloadedIds = [];
+        for (const entity of transports) {
+            const transport = entity.getComponent(TransportComponent);
+            const tPos = entity.getComponent(TransformComponent);
+            if (!transport || !tPos) continue;
+            const unloadRadiusPx = (transport.unloadRadiusTiles || DEFAULT_UNLOAD_RADIUS_TILES) * tileSize;
+            const dist = hasPoint ? Math.hypot(payload.x - tPos.x, payload.y - tPos.y) : 0;
+            if (!hasPoint || dist <= unloadRadiusPx) {
+                const res = unloadPassengers(world, entity, {
+                    targetX: hasPoint ? payload.x : tPos.x,
+                    targetY: hasPoint ? payload.y : tPos.y,
+                    nav,
+                    tileSize
+                });
+                unloadedIds.push(...res.unloadedIds);
+                affectedIds.push(entity.id);
+            } else {
+                transport.unloadTarget = { x: payload.x, y: payload.y };
+                const cmdComp = entity.getComponent(CommandComponent);
+                const move = entity.getComponent(MovementComponent);
+                if (cmdComp) cmdComp.issueCommand(COMMAND_TYPES.UNLOAD_TRANSPORT, { x: payload.x, y: payload.y }, Boolean(payload.queued));
+                if (move) move.setTarget(payload.x, payload.y);
+                affectedIds.push(entity.id);
+            }
+        }
+        const details = { unloadedIds, ...(hasPoint ? { x: payload.x, y: payload.y } : {}) };
+        emit({ type: COMMAND_TYPES.UNLOAD_TRANSPORT, tick, playerId: commandSide, affectedIds, ...details });
+        return { ...base, ok: affectedIds.length > 0, affectedIds, details };
+    }
+
+    case COMMAND_TYPES.WAVE_LANDING: {
+        const waveSystem = context.waveLandingSystem ?? null;
+        if (payload.mode === WAVE_MODES.CANCEL) {
+            if (waveSystem) {
+                const res = waveSystem.cancelOperation(payload.operationId);
+                return { ...base, ok: res.ok, affectedIds: [], reason: res.reason };
+            }
+            const op = Array.isArray(match?.waveLandings)
+                ? match.waveLandings.find((o) => o.id === payload.operationId)
+                : null;
+            const res = cancelWaveLandingOperation(op);
+            return { ...base, ok: res.ok, affectedIds: [], reason: res.reason };
+        }
+        const op = createWaveLandingOperation(payload, {
+            world,
+            unitDefs: context.unitDefs ?? null,
+            simTimeMs: world?.simTimeMs ?? 0,
+            side: commandSide,
+            id: payload.operationId || `wave_${commandSide}_${tick}_${seq}`
+        });
+        if (waveSystem) {
+            waveSystem.addOperation(op);
+        } else if (match) {
+            if (!Array.isArray(match.waveLandings)) match.waveLandings = [];
+            match.waveLandings.push(op);
+        }
+        return { ...base, ok: true, affectedIds: [...op.craftIds, ...op.unitIds], operationId: op.id };
     }
 
     case COMMAND_TYPES.POST_DEFEAT_CHOICE: {
@@ -1335,6 +1977,198 @@ export function executeCommand(command, context = {}) {
         if (typeof context.onMapMark === "function") context.onMapMark(mark);
         emit({ type: COMMAND_TYPES.SET_MAP_MARK, tick, playerId: commandSide, mark });
         return { ...base, ok: true, affectedIds: [], details: { mark } };
+    }
+    case COMMAND_TYPES.CIVILIAN_ORDER: {
+        if (!match) {
+            return { ...base, ok: false, affectedIds: [], reason: "missing_match" };
+        }
+        const simSec = Number.isFinite(Number(payload.simSec))
+            ? Number(payload.simSec)
+            : (world?.simTimeMs || 0) / 1000;
+        const applied = applyCivilianOrder(match, payload, { simSec });
+        if (!applied.ok) {
+            return { ...base, ok: false, affectedIds: [], reason: applied.reason };
+        }
+        emit({ type: COMMAND_TYPES.CIVILIAN_ORDER, tick, playerId: CIVILIAN_SIDE_ID, ...applied });
+        return { ...base, ok: true, affectedIds: [], details: applied };
+    }
+    case COMMAND_TYPES.TOWN_RESEARCH: {
+        const town = (match?.neutralTowns || []).find((t) => t && t.id === payload.townId);
+        if (!town) {
+            return { ...base, ok: false, affectedIds: [], reason: "town_not_found" };
+        }
+        const techState = getOwnerTechState(match, town);
+        const ownerTowns = town.owner
+            ? (match.neutralTowns || []).filter((t) => t && t.owner === town.owner)
+            : [town];
+        const res = startOrQueuePlan(techState, payload.planId, ownerTowns, {
+            queue: Boolean(payload.queue),
+            switchActive: Boolean(payload.switchActive)
+        });
+        if (!res.ok) {
+            return { ...base, ok: false, affectedIds: [], reason: res.reason, details: res };
+        }
+        emit({ type: COMMAND_TYPES.TOWN_RESEARCH, tick, playerId, townId: town.id, planId: payload.planId, ...res });
+        return { ...base, ok: true, affectedIds: [], details: res };
+    }
+    case COMMAND_TYPES.TOWN_REQUEST_ACTION: {
+        const simSec = (world?.simTimeMs || 0) / 1000;
+        const res = applyTownRequestCommand(match, payload, { playerId, simSec });
+        if (!res.ok) {
+            return { ...base, ok: false, affectedIds: [], reason: res.reason, details: res };
+        }
+        emit({ type: COMMAND_TYPES.TOWN_REQUEST_ACTION, tick, playerId, townId: payload.townId, ...res });
+        return { ...base, ok: true, affectedIds: [], details: res };
+    }
+
+    case COMMAND_TYPES.CONVERT_VEHICLE: {
+        const conv = world?.vehicleConversionSystem;
+        const affectedIds = [];
+        const details = [];
+        let sawSoldierAmmo = false;
+        for (const id of payload.entityIds || []) {
+            const entity = world.getEntityById?.(id);
+            if (!entity || !entity.active || entity.destroyed) continue;
+            if (enforceOwnership && sideOf(entity) !== commandSide) continue;
+            if (payload.ammoMode && supportsSoldierAmmoModes(entity)) {
+                sawSoldierAmmo = true;
+                if (setSoldierAmmoMode(entity, payload.ammoMode)) {
+                    affectedIds.push(id);
+                    details.push({ id, ammoMode: payload.ammoMode });
+                }
+                continue;
+            }
+            if (!conv) continue;
+            if (payload.ammoMode) {
+                const ok = conv.setMortarAmmoMode(entity, payload.ammoMode);
+                if (ok) {
+                    affectedIds.push(id);
+                    details.push({ id, ammoMode: payload.ammoMode });
+                }
+            } else if (payload.kitId) {
+                const res = conv.startConversion(entity, payload.kitId);
+                if (res.ok) {
+                    affectedIds.push(id);
+                    details.push({ id, ...res });
+                }
+            }
+        }
+        if (!conv && !sawSoldierAmmo) {
+            return { ...base, ok: false, affectedIds: [], reason: "missing_conversion_system" };
+        }
+        if (affectedIds.length === 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_eligible_vehicles" };
+        }
+        emit({ type: COMMAND_TYPES.CONVERT_VEHICLE, tick, playerId: commandSide, affectedIds, kitId: payload.kitId, ammoMode: payload.ammoMode });
+        return { ...base, ok: true, affectedIds, details };
+    }
+
+    case COMMAND_TYPES.DEFENCE_ORDER: {
+        const affectedIds = [];
+        const details = [];
+        for (const id of payload.entityIds || []) {
+            const entity = world.getEntityById?.(id);
+            if (!entity || !entity.active || entity.destroyed) continue;
+            if (enforceOwnership && sideOf(entity) !== commandSide) continue;
+            const b = entity.getComponent?.(BuildingComponent);
+            const combat = entity.getComponent?.(CombatComponent);
+            const pos = entity.getComponent?.(TransformComponent);
+            if (!b) continue;
+
+            if (payload.order === "hold_fire") {
+                b.holdFire = true;
+                b.bombardSpot = null;
+                b.salvoRemaining = 0;
+                if (combat) combat.target = null;
+                affectedIds.push(id);
+                details.push({ id, order: "hold_fire" });
+            } else if (payload.order === "free_fire") {
+                b.holdFire = false;
+                b.bombardSpot = null;
+                affectedIds.push(id);
+                details.push({ id, order: "free_fire" });
+            } else if (payload.order === "bombard") {
+                if (!combat || !pos || b.crewEmpty) continue;
+                const halfW = (b.footprintWidth || 0) / 2;
+                const halfH = (b.footprintHeight || 0) / 2;
+                const dx = Math.max(0, Math.abs(payload.x - pos.x) - halfW);
+                const dy = Math.max(0, Math.abs(payload.y - pos.y) - halfH);
+                const dist = Math.hypot(dx, dy);
+                if (dist > combat.range || dist < (combat.minRange || 0)) continue;
+                b.holdFire = false;
+                b.bombardSpot = { x: Math.round(payload.x), y: Math.round(payload.y) };
+                if (combat) combat.target = null;
+                affectedIds.push(id);
+                details.push({ id, order: "bombard", x: b.bombardSpot.x, y: b.bombardSpot.y });
+            } else if (payload.order === "shell_mode") {
+                if (!isShellModeUnlocked(payload.shellMode, b, context.rules ?? world?.rules)) continue;
+                b.shellMode = payload.shellMode;
+                affectedIds.push(id);
+                details.push({ id, order: "shell_mode", shellMode: b.shellMode });
+            } else if (payload.order === "reman") {
+                if (!b.crewEmpty || !(b.crewMaxHealth > 0)) continue;
+                const def = lookupBuildingDef(context.buildingDefs, b.buildingType);
+                const price = remanCostOf(b, def);
+                const owner = sideOf(entity) || commandSide;
+                if (match) {
+                    const useRecipe = Object.keys(price.costs).length > 0 && match.resources?.[owner];
+                    if (useRecipe) {
+                        const pool = getFactionResources(match, owner);
+                        const canAfford = Object.entries(price.costs).every(([res, amt]) => (Number(pool[res]) || 0) >= amt);
+                        if (!canAfford) continue;
+                        for (const [res, amt] of Object.entries(price.costs)) {
+                            addFactionResource(match, owner, res, -amt);
+                        }
+                    } else if (price.credits > 0 && match.credits) {
+                        if ((Number(match.credits[owner]) || 0) < price.credits) continue;
+                        addCredits(match, owner, -price.credits);
+                    }
+                }
+                b.crewEmpty = false;
+                b.crewHealth = b.crewMaxHealth;
+                affectedIds.push(id);
+                details.push({ id, order: "reman", price });
+            }
+        }
+        if (affectedIds.length === 0) {
+            return { ...base, ok: false, affectedIds: [], reason: "no_eligible_defences" };
+        }
+        emit({ type: COMMAND_TYPES.DEFENCE_ORDER, tick, playerId: commandSide, affectedIds, order: payload.order, shellMode: payload.shellMode });
+        return { ...base, ok: true, affectedIds, details };
+    }
+
+    case COMMAND_TYPES.SET_BASE_LIGHTS: {
+        if (!match) {
+            return { ...base, ok: false, affectedIds: [], reason: "missing_match" };
+        }
+        const lightRules = context.rules?.dayNight ?? world?.dayNight?.rules ?? null;
+        const tileSize = context.tileSize ?? world?.dayNight?.tileSize ?? DEFAULT_TILE_SIZE;
+        const res = payload.townId
+            ? setTownLightMode(match, commandSide, {
+                townId: payload.townId,
+                mode: payload.mode,
+                rules: lightRules,
+                world,
+                enforceOwnership
+            })
+            : setBaseLightMode(match, commandSide, {
+                baseId: payload.baseId ?? "all",
+                mode: payload.mode,
+                rules: lightRules
+            });
+        if (!res.ok) {
+            return { ...base, ok: false, affectedIds: [], reason: res.reason };
+        }
+        if (world) {
+            stepBaseLights(world, match, 0, {
+                tileSize,
+                rules: lightRules,
+                towns: world.dayNight?.towns ?? []
+            });
+            world.dayNight?.refreshNow?.();
+        }
+        emit({ type: COMMAND_TYPES.SET_BASE_LIGHTS, tick, playerId: commandSide, ...res });
+        return { ...base, ok: true, affectedIds: [], details: res };
     }
 
     case COMMAND_TYPES.HAND_OVER_STORES: {
@@ -1537,6 +2371,9 @@ export class CommandSystem {
         for (const cmd of due) {
             const result = executeCommand(cmd, execContext);
             results.push(result);
+            if (result?.ok && typeof execContext.onCommandExecuted === "function") {
+                execContext.onCommandExecuted(cmd, result);
+            }
             if (this.recordHistory) {
                 this.history.push(cmd);
             }

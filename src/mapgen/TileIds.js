@@ -16,6 +16,7 @@ export const TILE_KINDS = Object.freeze({
     tree: 9,
     rock: 7,
     road: 1,
+    bridge: 1,
     resource: 3,
     'resource-rich': 3
 });
@@ -67,6 +68,7 @@ export const isWater = (tile) => tileKind(tile) === 'water';
 export const isShore = (tile) => tileKind(tile) === 'shore';
 export const isTree = (tile) => tileKind(tile) === 'tree';
 export const isRock = (tile) => tileKind(tile) === 'rock';
+export const isBridge = (tile) => tileKind(tile) === 'bridge';
 export const isResource = (tile) => {
     const kind = tileKind(tile);
     return kind === 'resource' || kind === 'resource-rich';
@@ -81,6 +83,8 @@ export const TILES = Object.freeze({
     SHORE: 'shore-1',
     TREE: 'tree-1',
     ROCK: 'rock-1',
+    ROAD: 'road-1',
+    BRIDGE: 'bridge-1',
     RESOURCE: 'resource-1',
     RESOURCE_RICH: 'resource-rich-1'
 });
