@@ -10,6 +10,7 @@ import { bodyRadius } from "../../pathfinding/Crowd.js";
 import { sideOf } from "../combat/targeting.js";
 import { navalClassFor } from "../combat/shipWrecks.js";
 import { getFactionResources, spendFactionResources } from "../../game/matchState.js";
+import { WATERLINE_HEALTH_SHARE, getEffectiveSlipwayLength } from "./BuildingParts.js";
 
 export const NAVAL_REPAIR_RADIUS_TILES = 4;
 export const DEFAULT_NAVAL_REPAIR_SECONDS = 25;
@@ -28,6 +29,7 @@ export function findWaterExitSpot({
     tileMap,
     nav = null,
     yardFootprint: { tx, ty, width, height },
+    extraFootprints = [],
     movement = { movementClass: "naval", navWidth: 1 },
     unitType = "",
     unitDefs = null,
@@ -53,11 +55,17 @@ export function findWaterExitSpot({
         occupied.push({ x: p.x, y: p.y, r: bodyRadius(m, tileSize) });
     }
 
+    const footprints = [{ tx, ty, width, height }, ...(Array.isArray(extraFootprints) ? extraFootprints : [])];
+    const minTx = Math.min(...footprints.map((f) => f.tx));
+    const minTy = Math.min(...footprints.map((f) => f.ty));
+    const maxTx = Math.max(...footprints.map((f) => f.tx + f.width));
+    const maxTy = Math.max(...footprints.map((f) => f.ty + f.height));
+
     const candidates = [];
-    for (let ay = ty - maxDistTiles; ay <= ty + height + maxDistTiles - shipW; ay++) {
-        for (let ax = tx - maxDistTiles; ax <= tx + width + maxDistTiles - shipW; ax++) {
-            // Skip tiles wholly inside the yard itself.
-            const overlapsYard = ax < tx + width && ax + shipW > tx && ay < ty + height && ay + shipW > ty;
+    for (let ay = minTy - maxDistTiles; ay <= maxTy + maxDistTiles - shipW; ay++) {
+        for (let ax = minTx - maxDistTiles; ax <= maxTx + maxDistTiles - shipW; ax++) {
+            // Skip tiles wholly inside the yard or its slipway extensions.
+            const overlapsYard = footprints.some((f) => ax < f.tx + f.width && ax + shipW > f.tx && ay < f.ty + f.height && ay + shipW > f.ty);
             if (overlapsYard) continue;
             if (!tileMap.inBounds(ax, ay)) continue;
 
@@ -85,9 +93,10 @@ export function findWaterExitSpot({
             const blockedByShip = occupied.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + radius);
             if (blockedByShip) continue;
 
-            const edgeDx = Math.max(0, tx - (ax + shipW), ax - (tx + width));
-            const edgeDy = Math.max(0, ty - (ay + shipW), ay - (ty + height));
-            const dist = Math.hypot(edgeDx, edgeDy);
+            const dist = Math.min(...footprints.map((f) => Math.hypot(
+                Math.max(0, f.tx - (ax + shipW), ax - (f.tx + f.width)),
+                Math.max(0, f.ty - (ay + shipW), ay - (f.ty + f.height))
+            )));
             candidates.push({ x, y, dist, ay, ax });
         }
     }
@@ -140,6 +149,7 @@ export class NavalRepairQueue {
         match = null,
         rules = null,
         unitDefs = null,
+        buildingDefs = null,
         dt = 0,
         repairRadiusTiles = NAVAL_REPAIR_RADIUS_TILES
     } = {}) {
@@ -211,44 +221,65 @@ export class NavalRepairQueue {
             this.queues.set(yard.id, queue);
 
             if (queue.length === 0) continue;
-            const ship = world.getEntityById(queue[0]);
-            const sh = ship?.getComponent?.(HealthComponent);
-            const su = ship?.getComponent?.(UnitComponent);
-            if (!ship || !sh || !su) continue;
+            const portSummary = getEffectiveSlipwayLength(world, yard, buildingDefs, tileSize);
+            const berths = 1 + (portSummary.extraRepairBerths || 0);
+            const repairMult = portSummary.repairSpeedMultiplier || 1;
+            const hasDryDock = Boolean(portSummary.hasDryDock);
+            let activeCount = 0;
 
-            const maxStepHp = (sh.maxHealth / fullSeconds) * dt;
-            const neededHp = Math.min(maxStepHp, sh.maxHealth - sh.currentHealth);
-            const hpFraction = neededHp / sh.maxHealth;
+            for (let qi = 0; qi < queue.length && activeCount < berths; qi++) {
+                const ship = world.getEntityById(queue[qi]);
+                const sh = ship?.getComponent?.(HealthComponent);
+                const su = ship?.getComponent?.(UnitComponent);
+                if (!ship || !sh || !su) continue;
+                // Below-waterline breaches (<50% HP) require an attached dry-dock (B20/NV12).
+                if (sh.maxHealth > 0 && sh.currentHealth / sh.maxHealth < WATERLINE_HEALTH_SHARE && !hasDryDock) {
+                    b.needsDryDockForBelowWaterline = true;
+                    continue;
+                }
+                activeCount++;
 
-            if (match) {
-                const def = lookupDef(unitDefs, su.unitType);
-                const costs = {};
-                let canPay = true;
-                const pool = getFactionResources(match, yardSide);
-                for (const resId of paidIn) {
-                    const baseAmt = Number(def?.costs?.[resId]) || 0;
-                    const charge = baseAmt * costShare * hpFraction;
-                    if (charge > 0) {
-                        if ((pool[resId] || 0) < charge) {
-                            canPay = false;
-                            break;
+                const maxStepHp = (sh.maxHealth / fullSeconds) * repairMult * dt;
+                const neededHp = Math.min(maxStepHp, sh.maxHealth - sh.currentHealth);
+                const hpFraction = neededHp / sh.maxHealth;
+
+                if (match) {
+                    const def = lookupDef(unitDefs, su.unitType);
+                    const costs = {};
+                    let canPay = true;
+                    const pool = getFactionResources(match, yardSide);
+                    for (const resId of paidIn) {
+                        const baseAmt = Number(def?.costs?.[resId]) || 0;
+                        const charge = baseAmt * costShare * hpFraction;
+                        if (charge > 0) {
+                            if ((pool[resId] || 0) < charge) {
+                                canPay = false;
+                                break;
+                            }
+                            costs[resId] = charge;
                         }
-                        costs[resId] = charge;
+                    }
+                    if (!canPay) continue;
+                    if (Object.keys(costs).length > 0) {
+                        spendFactionResources(match, yardSide, costs);
                     }
                 }
-                if (!canPay) continue;
-                if (Object.keys(costs).length > 0) {
-                    spendFactionResources(match, yardSide, costs);
+
+                const healed = sh.heal(neededHp);
+                if (healed > 0) {
+                    repaired.push({ yardId: yard.id, shipId: ship.id, healed });
                 }
             }
-
-            const healed = sh.heal(neededHp);
-            if (healed > 0) {
-                repaired.push({ yardId: yard.id, shipId: ship.id, healed });
+            if (activeCount === 0 && !hasDryDock && queue.length > 0) {
+                b.needsDryDockForBelowWaterline = true;
+            } else {
+                b.needsDryDockForBelowWaterline = false;
             }
-            if (sh.currentHealth >= sh.maxHealth) {
-                queue.shift();
-            }
+            this.queues.set(yard.id, queue.filter((shipId) => {
+                const s = world.getEntityById(shipId);
+                const sh = s?.getComponent?.(HealthComponent);
+                return Boolean(sh && !sh.isDead && sh.currentHealth < sh.maxHealth);
+            }));
         }
 
         return repaired;

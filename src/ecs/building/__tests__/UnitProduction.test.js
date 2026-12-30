@@ -268,7 +268,9 @@ describe("B16: unit production in a match", () => {
         game.put("radar", 25, 8);
         game.put("tech", 25, 11);
         game.put("repair", 25, 15);
-        const airfield = game.put("airfield", 2, 16);
+        const airfield = game.put("airfield", 2, 24);
+        // Leave a clear strip long enough for the largest bomber, even with no built-in runway.
+        for (let x = 5; x < 29; x += 3) game.put("runway-piece", x, 24);
         game.run(0.5);
 
         const unitFor = (role) => resolveForFaction(role, "units", faction, baseUnits);
@@ -303,8 +305,8 @@ describe("B16: unit production in a match", () => {
             expect(plane.getComponent(UnitComponent).parkedAirfieldId).toBe(airfield.id);
             expect(at.x).toBeGreaterThanOrEqual(2 * T);
             expect(at.x).toBeLessThanOrEqual(5 * T);
-            expect(at.y).toBeGreaterThanOrEqual(16 * T);
-            expect(at.y).toBeLessThanOrEqual(18 * T);
+            expect(at.y).toBeGreaterThanOrEqual(24 * T);
+            expect(at.y).toBeLessThanOrEqual(26 * T);
         }
         expect(Math.hypot(positions[0].x - positions[1].x, positions[0].y - positions[1].y)).toBeGreaterThan(T * 0.45);
     });

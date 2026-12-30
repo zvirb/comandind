@@ -321,6 +321,14 @@ function sanitizePayload(type, rawPayload = {}) {
         if (p.tileY !== undefined) out.tileY = p.tileY;
         if (p.buildingId !== undefined && p.buildingId !== null) out.buildingId = p.buildingId;
         if (p.cost !== undefined) out.cost = p.cost;
+        if (Number.isInteger(p.facing)) out.facing = p.facing;
+        if (Array.isArray(p.placements) && p.placements.length > 0) {
+            out.placements = p.placements.map((item) => ({
+                tileX: item.tileX,
+                tileY: item.tileY,
+                ...(Number.isInteger(item.facing) ? { facing: item.facing } : {})
+            }));
+        }
         return out;
     }
     case COMMAND_TYPES.BUILD_LINE:
@@ -654,6 +662,17 @@ export function validateCommand(cmd) {
         }
         if (p.cost !== undefined && (!isFiniteNum(p.cost) || p.cost < 0)) {
             errors.push("place_building cost must be a non-negative finite number");
+        }
+        if (p.facing !== undefined && (!Number.isInteger(p.facing) || p.facing < 0 || p.facing > 3)) {
+            errors.push("place_building facing must be an integer 0..3");
+        }
+        if (p.placements !== undefined && (!Array.isArray(p.placements) || !p.placements.every((item) => (
+            item && typeof item === "object"
+            && Number.isInteger(item.tileX)
+            && Number.isInteger(item.tileY)
+            && (item.facing === undefined || (Number.isInteger(item.facing) && item.facing >= 0 && item.facing <= 3))
+        )))) {
+            errors.push("place_building placements must be a list of { tileX, tileY, facing? }");
         }
         break;
     case COMMAND_TYPES.BUILD_LINE:
@@ -1498,6 +1517,8 @@ export function executeCommand(command, context = {}) {
             tileX: payload.tileX ?? null,
             tileY: payload.tileY ?? null,
             ...(payload.buildingId !== undefined && { buildingId: payload.buildingId }),
+            ...(payload.facing !== undefined && { facing: payload.facing }),
+            ...(Array.isArray(payload.placements) && payload.placements.length > 0 && { placements: payload.placements }),
             cost: payload.cost ?? 0
         };
         emit(event);

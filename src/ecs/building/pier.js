@@ -16,6 +16,7 @@ import {
 } from "../Component.js";
 import { System } from "../System.js";
 import { halfSize, sideOf } from "../combat/targeting.js";
+import { getPierExpansionSummary } from "./BuildingParts.js";
 
 export const MAX_PIER_BERTHS = 2;
 export const PIER_MOOR_RADIUS_TILES = 3.5;
@@ -80,23 +81,38 @@ export class PierDockComponent extends Component {
 }
 
 /**
- * World-space mooring slots on either long side of a pier.
+ * World-space mooring slots on either long side of a pier (plus attached `pier-berth` extensions).
  */
-export function getPierBerthSpots(pierEntity, tileSize = DEFAULT_TILE_SIZE) {
+export function getPierBerthSpots(pierEntity, tileSize = DEFAULT_TILE_SIZE, world = null, buildingDefs = null) {
     const pos = pierEntity?.getComponent?.(TransformComponent);
     if (!pos) return [];
     const { halfW, halfH } = halfSize(pierEntity);
     const pad = tileSize * 0.6;
-    if (halfW >= halfH) {
-        return [
+    const spots = halfW >= halfH
+        ? [
             { x: pos.x, y: pos.y - halfH - pad, side: "north" },
             { x: pos.x, y: pos.y + halfH + pad, side: "south" }
+        ]
+        : [
+            { x: pos.x - halfW - pad, y: pos.y, side: "west" },
+            { x: pos.x + halfW + pad, y: pos.y, side: "east" }
         ];
+    if (world) {
+        const { berthEntities = [] } = getPierExpansionSummary(world, pierEntity, buildingDefs);
+        for (const ext of berthEntities) {
+            const ep = ext.getComponent?.(TransformComponent);
+            if (!ep) continue;
+            const eh = halfSize(ext);
+            if (eh.halfW >= eh.halfH) {
+                spots.push({ x: ep.x, y: ep.y - eh.halfH - pad, side: "north" });
+                spots.push({ x: ep.x, y: ep.y + eh.halfH + pad, side: "south" });
+            } else {
+                spots.push({ x: ep.x - eh.halfW - pad, y: ep.y, side: "west" });
+                spots.push({ x: ep.x + eh.halfW + pad, y: ep.y, side: "east" });
+            }
+        }
     }
-    return [
-        { x: pos.x - halfW - pad, y: pos.y, side: "west" },
-        { x: pos.x + halfW + pad, y: pos.y, side: "east" }
-    ];
+    return spots;
 }
 
 function getOrCreateDock(pierEntity, world = null) {
@@ -136,8 +152,13 @@ export class PierSystem extends System {
         dock.lastOwnerSide = currentSide;
     }
 
+    _maxBerthsOf(pierEntity) {
+        return Math.max(MAX_PIER_BERTHS, getPierExpansionSummary(this.world, pierEntity, this.buildingDefs).maxBerths || MAX_PIER_BERTHS);
+    }
+
     _pruneAndPromote(pierEntity, dock) {
         const pierSide = sideOf(pierEntity);
+        const cap = this._maxBerthsOf(pierEntity);
         const keep = (id) => {
             const ship = this.world?.getEntityById?.(id);
             if (!ship || !ship.active || ship.destroyed) return false;
@@ -147,7 +168,7 @@ export class PierSystem extends System {
         };
         dock.berths = dock.berths.filter(keep);
         dock.queue = dock.queue.filter((id) => !dock.berths.includes(id) && keep(id));
-        while (dock.berths.length < MAX_PIER_BERTHS && dock.queue.length > 0) {
+        while (dock.berths.length < cap && dock.queue.length > 0) {
             dock.berths.push(dock.queue.shift());
         }
     }
@@ -178,7 +199,8 @@ export class PierSystem extends System {
         if (existingBerth >= 0) {
             return { status: "moored", berthIndex: existingBerth };
         }
-        if (dock.berths.length < MAX_PIER_BERTHS) {
+        const cap = this._maxBerthsOf(pierEntity);
+        if (dock.berths.length < cap) {
             dock.queue = dock.queue.filter((id) => id !== shipEntity.id);
             dock.berths.push(shipEntity.id);
             return { status: "moored", berthIndex: dock.berths.length - 1 };
@@ -213,11 +235,15 @@ export class PierSystem extends System {
     }
 
     getBoardingSpeedMultiplier(world, transportEntity) {
-        return this.isShipMooredAtPier(world, transportEntity) ? PIER_BOARD_SPEED_MULTIPLIER : 1;
+        const pier = this.isShipMooredAtPier(world, transportEntity);
+        if (!pier) return 1;
+        const mult = getPierExpansionSummary(world, pier, this.buildingDefs).boardSpeedMultiplier || 1;
+        return PIER_BOARD_SPEED_MULTIPLIER * mult;
     }
 
     boardDurationFor(world, transportEntity) {
-        return this.isShipMooredAtPier(world, transportEntity) ? PIER_BOARD_SECONDS : BEACH_BOARD_SECONDS;
+        const mult = this.getBoardingSpeedMultiplier(world, transportEntity);
+        return mult > 1 ? BEACH_BOARD_SECONDS / mult : BEACH_BOARD_SECONDS;
     }
 
     handlePierDestroyed(world, pierEntity) {
