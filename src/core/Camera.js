@@ -122,9 +122,11 @@ export class Camera {
             this.updateFollow();
         }
 
-        // Apply smooth movement
-        this.x += (this.targetX - this.x) * this.smoothing;
-        this.y += (this.targetY - this.y) * this.smoothing;
+        // Apply frame-rate-independent smooth movement (matches `this.smoothing` per 60 Hz frame)
+        const dtFrames = Number.isFinite(deltaTime) && deltaTime > 0 ? deltaTime * 60 : 1;
+        const lerpFactor = this.reducedMotion ? 1 : (1 - Math.pow(1 - this.smoothing, dtFrames));
+        this.x += (this.targetX - this.x) * lerpFactor;
+        this.y += (this.targetY - this.y) * lerpFactor;
 
         // Apply bounds if set
         if (this.bounds) {

@@ -39,9 +39,10 @@ export function seepsForSelection({ selected, seeps = [], entities, isSeen = () 
     if (!choosing) return [];
     const taken = new Set();
     for (const entity of entities) {
-        if (!entity.active || !isOilRigEntity(entity) || !isSeen(entity)) continue;
-        const { unpacked, stripMineId } = entity.getComponent(MobileMineComponent);
-        if (unpacked) taken.add(stripMineId);
+        if (!entity.active) continue;
+        const mine = entity.getComponent?.(MobileMineComponent);
+        if (!mine?.unpacked || !isOilRigEntity(entity) || !isSeen(entity)) continue;
+        taken.add(mine.stripMineId);
     }
     return seeps.filter((seep) => !taken.has(seep.id) && !(seep.finite && seep.amount <= 0));
 }
@@ -61,17 +62,16 @@ export function seamsForSelection({ selected, stripMines = [], entities, world =
     if (!choosing) return [];
 
     const worldLike = world || { entities };
-    const seenOccupied = (siteId, pocketId) => {
-        if (!entities) return isSeamPocketOccupied(worldLike, siteId, pocketId);
+    let occupied = null;
+    if (entities) {
+        occupied = new Set();
         for (const entity of entities) {
-            if (!entity || !entity.active || entity.destroyed || !isSeen(entity)) continue;
+            if (!entity || !entity.active || entity.destroyed) continue;
             const mine = entity.getComponent?.(MobileMineComponent);
-            if (mine && mine.unpacked && mine.stripMineId === siteId && mine.pocketId === pocketId) {
-                return true;
-            }
+            if (!mine || !mine.unpacked || !isSeen(entity)) continue;
+            occupied.add(`${mine.stripMineId}:${mine.pocketId}`);
         }
-        return false;
-    };
+    }
 
     const markers = [];
     for (const site of stripMines || []) {
@@ -85,7 +85,10 @@ export function seamsForSelection({ selected, stripMines = [], entities, world =
             byPocket.get(pid).push(seam);
         }
         for (const [pocketId, tiles] of byPocket.entries()) {
-            if (seenOccupied(site.id, pocketId)) continue;
+            const isTaken = occupied
+                ? occupied.has(`${site.id}:${pocketId}`)
+                : isSeamPocketOccupied(worldLike, site.id, pocketId);
+            if (isTaken) continue;
             const anchor = tiles[Math.floor(tiles.length / 2)];
             const resourceType = anchor.resourceType || site.resourceType || "steel";
             markers.push({
@@ -120,6 +123,7 @@ export class SeepOverlay {
         this.labelPool = new Map();
         this.container.addChild(this.graphics, this.labelsLayer);
         application.addToLayer(this.container, "effects");
+        this._wasEmpty = false;
     }
 
     _syncLabels(seams) {
@@ -159,11 +163,21 @@ export class SeepOverlay {
     }
 
     render(simTimeMs) {
+        const seeps = this.getSeeps();
+        const seams = this.getSeams ? this.getSeams() : [];
+        if (seeps.length === 0 && seams.length === 0) {
+            if (this._wasEmpty) return;
+            this.graphics.clear();
+            this._syncLabels(seams);
+            this._wasEmpty = true;
+            return;
+        }
+        this._wasEmpty = false;
         const g = this.graphics;
         g.clear();
         const swing = this.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin((simTimeMs / PULSE_MS) * Math.PI * 2);
         const { color: seepColor } = PIXI_COLORS["signal-move"];
-        for (const seep of this.getSeeps()) {
+        for (const seep of seeps) {
             const { x: tx, y: ty } = seep.seepTile ?? seep;
             const x = (tx + 0.5) * this.tileSize;
             const y = (ty + 0.5) * this.tileSize;
@@ -172,7 +186,6 @@ export class SeepOverlay {
             g.circle(x, y, radius).stroke({ width: 3, color: seepColor, alpha: 0.95 });
         }
 
-        const seams = this.getSeams ? this.getSeams() : [];
         for (const seam of seams) {
             const ringColor = seam.color ?? seepColor;
             const x = (seam.x + 0.5) * this.tileSize;

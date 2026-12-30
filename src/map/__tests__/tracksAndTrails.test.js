@@ -459,4 +459,24 @@ describe("M23: Vehicle tracks, footprints and worn trails", () => {
         }
         expect(actualHashes).toEqual(expectedHashes);
     });
+
+    test("GroundSightMemory.sync skips dirtying untouched clean tiles on first reveal, but dirties tracked tiles", () => {
+        const map = makeMap(24, "temperate");
+        const vis = new VisibilityGrid(24, 24);
+        const sight = new GroundSightMemory(24, 24);
+
+        // Reveal clean ground with zero worn/track pieces -> must NOT dirty GroundState
+        vis.addSource("scout-1", "factionA", 6, 6, 3);
+        const dirtyClean = sight.sync(map, vis, ["factionA"], 1000);
+        expect(dirtyClean).toBe(false);
+        expect(map.ground.hasDirtyTiles()).toBe(false);
+
+        // Enemy leaves tracks on an unrevealed tile -> revealing it MUST dirty GroundState
+        map.ground.setWorn(18, 18, 80);
+        map.ground.consumeDirtyTiles(() => {});
+        vis.addSource("scout-2", "factionA", 18, 18, 2);
+        const dirtyTracked = sight.sync(map, vis, ["factionA"], 1500);
+        expect(dirtyTracked).toBe(true);
+        expect(map.ground.hasDirtyTiles()).toBe(true);
+    });
 });

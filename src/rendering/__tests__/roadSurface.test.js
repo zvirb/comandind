@@ -3,6 +3,8 @@ import { TERRAIN, TileMap } from "../../map/TileMap.js";
 import { createCompetitiveGenerator } from "../../mapgen/index.js";
 import { isBridge, isBuildable, isTileId, TILES } from "../../mapgen/TileIds.js";
 import { tileToMaterialIndex } from "../../mapgen/AutoTiler.js";
+import { mapDataToTileGrid } from "../terrainChunkMath.js";
+import crypto from "node:crypto";
 import {
     ROAD_CLIMATE_PALETTES,
     ROAD_MARGIN_TILES,
@@ -343,5 +345,38 @@ describe("deterministic road network and unchanged movement costs (M30)", () => 
         expect(map.getMovementCost(2, 2, "wheeled")).toBeLessThan(map.getMovementCost(4, 2, "wheeled"));
         expect(map.getMovementCost(3, 2, "wheeled")).toBe(1.0);
         expect(map.getMovementCost(2, 2, "infantry")).toBeLessThanOrEqual(map.getMovementCost(4, 2, "infantry"));
+    });
+
+    test("64x64 generated competitive map matches exact road/bridge pixel digests across chunks", async () => {
+        const gen = createCompetitiveGenerator(2, { width: 64, height: 64, seed: 7, biome: "temperate", climate: "temperate" });
+        const mapData = await gen.generateMap({ seed: 7, biome: "temperate", climate: "temperate" });
+        const grid = mapDataToTileGrid(mapData, 48);
+
+        const expected = new Map([
+            ["0,1", { g: "13cd20e2b8a608fe", b: "33eb54ace229b496" }],
+            ["1,1", { g: "41334fed1da385c4", b: "none" }],
+            ["2,1", { g: "ece98bf94c01e852", b: "none" }],
+            ["3,1", { g: "55625505364e504e", b: "none" }],
+            ["0,2", { g: "9951a58785c11174", b: "c2dc294c406d97ba" }],
+            ["1,2", { g: "166c52eaa0153a27", b: "none" }],
+            ["2,2", { g: "efe4fcdf4fbcce47", b: "none" }],
+            ["3,2", { g: "e9995116b82a9a1c", b: "none" }]
+        ]);
+
+        const digest = (buf) => crypto.createHash("sha256").update(buf).digest("hex").slice(0, 16);
+        for (let cy = 0; cy < 4; cy++) {
+            for (let cx = 0; cx < 4; cx++) {
+                const out = renderRoadChunk(grid, { x0: cx * 16, y0: cy * 16, width: 16, height: 16 }, { biome: "temperate", tileSize: 48 });
+                const key = `${cx},${cy}`;
+                const exp = expected.get(key);
+                if (!exp) {
+                    expect(out).toBeNull();
+                    continue;
+                }
+                expect(out).not.toBeNull();
+                expect(out.hasGround ? digest(out.groundPixels) : "none").toBe(exp.g);
+                expect(out.hasBridge ? digest(out.bridgePixels) : "none").toBe(exp.b);
+            }
+        }
     });
 });

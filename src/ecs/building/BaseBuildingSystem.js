@@ -306,7 +306,21 @@ export class BaseBuildingSystem extends System {
     /** Whether the match map has a sea large enough for ships and docks (Q75). Defaults to true when no TileMap is attached. */
     hasMapSea() {
         if (!this.tileMap?.terrain || !this.tileMap?.width) return true;
-        return hasSea({ tiles: this.tileMap.terrain, width: this.tileMap.width });
+        const version = typeof this.tileMap._terrainVersion === "number" ? this.tileMap._terrainVersion : null;
+        if (
+            version !== null
+            && this._seaCache
+            && this._seaCache.terrain === this.tileMap.terrain
+            && this._seaCache.width === this.tileMap.width
+            && this._seaCache.version === version
+        ) {
+            return this._seaCache.value;
+        }
+        const value = hasSea({ tiles: this.tileMap.terrain, width: this.tileMap.width });
+        if (version !== null) {
+            this._seaCache = { terrain: this.tileMap.terrain, width: this.tileMap.width, version, value };
+        }
+        return value;
     }
 
     /** What the side can build, with what is missing for the rest. Parts only appear when a matching parent stands. */
