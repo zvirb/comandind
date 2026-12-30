@@ -15,7 +15,7 @@ import { loadMapFile, saveMapFile } from "../map/mapFormat.js";
 import { START_CRYSTAL_CLEAR_RADIUS } from "../mapgen/ResourcePlacer.js";
 import { resolveAutotileGrid } from "../mapgen/AutoTiler.js";
 
-export const EDITOR_BIOMES = Object.freeze(["temperate", "desert", "winter"]);
+export const EDITOR_BIOMES = Object.freeze(["temperate", "desert", "winter", "wetland"]);
 export const BRUSH_SIZES = Object.freeze([1, 2, 3, 5]);
 export const MAX_UNDO_DEPTH = 30;
 

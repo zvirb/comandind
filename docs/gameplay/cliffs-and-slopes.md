@@ -4,6 +4,8 @@ Cliffs stop everything on the ground. You go up or down on a ramp, and vehicles 
 
 **Markus, 28 Dec 2026:** "vehicles need to show when they are going up and down a slope, unless the strip mine walls should be stopping vehicles from being able to drive directly over the cliff edges (are those cliffs? if so they don't look like cliffs -> please look at how the original command and conquer games made them and update the methodology for the tiles and add to the queue the fix)".
 
+**Markus, 30 Dec 2026 (`Q89`, `Q90`, `U67`):** Terrain uses a unified signed per-tile `terrainHeight` layer (combining `waterDepth.js` discrete depth levels with `flightHeight.js` vertical screen lift and shadow offsets): up to **10 land height levels maximum** (`-3..+6`: `-1..-3` quarry benches and deep pit floors, `0` base plain, `+1..+6` stepped plateaus and mountains; water tiles keep `waterDepth` `1..3` below `0`), with the **maximum height span determined by map size** (`<= 96`: 4 levels `-2..+1`; `128–192`: 6 levels `-2..+3`; `256–384`: 8 levels `-3..+4`; `512–1024`: all 10 levels `-3..+6`). Base buildings and defences require uniform-height flat ground at `h >= 0` clear of downward cliff/pit rims (except walls and watchtowers/turrets on plateau rims), while negative pit levels (`h < 0`) stay reserved for mobile mines and haul trucks. Mapgen and the Map Editor build terrain by raising and lowering height levels so cliffs and ramps form automatically at `Δh !== 0` boundaries instead of standalone 1-tile rock strips. Airborne planes look ahead and climb smoothly to clear taller plateaus and mountains (`U67`), and crashing aircraft impact tall terrain at its ground height (`C27`).
+
 This page is the plan. The walls of strip mines are meant to be cliffs, but nothing in the game says so yet.
 
 ## What is wrong today
@@ -11,10 +13,24 @@ This page is the plan. The walls of strip mines are meant to be cliffs, but noth
 | What you see | Why | Row |
 |---|---|---|
 | Vehicles drive over pit walls | A pit tile knows its depth, but the map never turns it into height. On two test maps 0 of 1,068 wall edges stop anything | `M51` |
+| Ground and units look flat regardless of height | Terrain has no vertical screen lift or height-scaled cast shadows like `flightHeight.js` | `M69` |
+| Planes fly at fixed heights above level `0` | `flightHeight.js` uses fixed pixel lifts (`110/140/170 px`) and would clip through tall `+2..+6` plateaus | `U67`, `C27` |
 | Vehicles look the same on a ramp as on flat ground | Nothing draws a lean | `U44` |
+| Building rules ignore plateau rims and pit floors | `elevation` stays `0` everywhere, so builders sit across pit edges and there are no raised buildable plateaus | `B39` |
 | Pit walls look like a flat stain | Each tile has its own small rounded piece, a third of a tile high | `M52`, `GV68` |
-| Cliffs look like brown pipes | One small lump per tile, the same on both sides, so there is no high and low side | `M52`, `GV68` |
-| No high ground | Generated maps have cliffs but nothing on top of them | `M52` |
+| Cliffs look like brown pipes | One small lump per tile, the same on both sides, so there is no high and low side | `M52`, `M70`, `GV68` |
+| No high ground or height brushes | Generated maps lay 1-tile rock strips with level `0` on both sides, and the editor paints 1-tile cliff blobs instead of raising/lowering height | `M70`, `M71` |
+
+## Unified terrain height and screen lift (`Q89`, `Q90`)
+
+| Map size (longest side) | Max land levels | Height range | Notes |
+|---|---|---|---|
+| `<= 96` tiles | 4 | `-2..+1` | Pits (`-1` bench, `-2` floor), plain (`0`), low plateau (`+1`) |
+| `128–192` tiles | 6 | `-2..+3` | Adds stepped hills/mesas (`+2`, `+3`) |
+| `256–384` tiles | 8 | `-3..+4` | Adds deeper shafts/pits (`-3`) and high ridges (`+4`) |
+| `512–1024` tiles | 10 | `-3..+6` | Full 10-level span including alpine plateaus (`+5`, `+6`) |
+
+Water keeps `waterDepth` (`1` shallow, `2` middle, `3` deep) below `0`. Simulation coordinates stay deterministic on the flat 2D grid; the renderer applies `groundLiftAt(tileMap, worldX, worldY)` (`M69`) for visual Y offset and shadows, while aircraft add lookahead terrain clearance (`U67`) so planes rise over tall ridges, operate from plateau airfields, and compress cast shadows over high ground.
 
 ## How the original games did it, and what we take
 

@@ -16,7 +16,7 @@ import { BuildingComponent, TransformComponent } from "../ecs/Component.js";
 import { linesOf } from "../ecs/economy/NetworkLines.js";
 import { STRIP_MINE_DEFAULTS } from "../map/stripMines.js";
 import { button, el } from "./kit/controls.js";
-import { drawMark, drawPing, drawSeep, marksFor } from "./minimapMarks.js";
+import { drawLitGlow, drawMark, drawPing, drawRadioIntercept, drawSeep, marksFor, rivalLitGlowsFor } from "./minimapMarks.js";
 import { rasterizeTerrainToRGBA } from "./minimapMath.js";
 import {
     BIG_MAP_DRAG_THRESHOLD_PX,
@@ -56,6 +56,7 @@ export class BigMapOverlay {
         getSeeps = () => [],
         getAlertPings = () => [],
         isRadarAvailable = () => true,
+        onOpenView = null,
         onRadarLost = () => {},
         onClose = () => {},
         reducedMotion = false,
@@ -72,6 +73,7 @@ export class BigMapOverlay {
             getSeeps,
             getAlertPings,
             isRadarAvailable,
+            onOpenView,
             onRadarLost,
             onClose,
             reducedMotion,
@@ -299,6 +301,11 @@ export class BigMapOverlay {
                 pt.x, pt.y, this.view, this.canvasW, this.canvasH,
                 this.grid.width, this.grid.height, this.grid.tileSize
             );
+            if (event.ctrlKey && this.onOpenView) {
+                this.onOpenView(worldPos);
+                this.close();
+                return;
+            }
             this.camera.centerOn(worldPos.x, worldPos.y);
             this.camera.setPosition(this.camera.targetX, this.camera.targetY);
             if (this.camera.bounds) this.camera.applyBounds();
@@ -401,6 +408,17 @@ export class BigMapOverlay {
             }
         }
 
+        // Rival lit-base and town glow at night (B12), visible even outside direct ground sight
+        if (this.world?.dayNight?.lighting) {
+            const viewerSides = this.contacts?._activeViewerSides?.() ?? [this.contacts?.faction ?? this.faction].filter(Boolean);
+            const mapWorldW = Math.max(1, this.grid.width * this.grid.tileSize);
+            const pxPerWorld = (w * v.zoom) / mapWorldW;
+            for (const glow of rivalLitGlowsFor(this.world, { viewerSides })) {
+                const at = place(glow.x, glow.y);
+                drawLitGlow(ctx, glow, at.x, at.y, Math.max(10, glow.radiusPx * pxPerWorld));
+            }
+        }
+
         // Optional units/buildings obeying the exact same RadarContacts rule as Minimap
         if (this.layers.units && this.world?.entities) {
             const locate = this.contacts
@@ -430,6 +448,12 @@ export class BigMapOverlay {
                 ctx.fillStyle = "#F2EFE6";
                 ctx.fillText(label, at.x, at.y - 11);
             }
+        }
+
+        // Radio-order intercepts from NALF Listening Post (B08)
+        for (const intercept of this.contacts?.activeIntercepts?.() ?? []) {
+            const at = place(intercept.x, intercept.y);
+            drawRadioIntercept(ctx, at.x, at.y);
         }
 
         // Pings (radar contacts + UI05 alert pings)

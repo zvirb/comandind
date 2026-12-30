@@ -10,6 +10,7 @@
 import * as PIXI from "pixi.js";
 import { BuildingComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { AnimalComponent } from "../ecs/ResourceComponents.js";
+import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { System } from "../ecs/System.js";
 
 /** The layer of all that stands. Flat buildings, rubble, fields and tracks lie in "buildings" below it. */
@@ -31,6 +32,14 @@ export function footOf(entity) {
     const { y } = entity.getComponent(TransformComponent);
     const building = entity.getComponent(BuildingComponent);
     if (building) return y + (building.footprintHeight || 0) / 2;
+    const trainCar = entity.getComponent(TrainComponent) ?? entity.getComponent(TrainCarComponent);
+    if (trainCar) {
+        const groundY = y + UNIT_FOOT;
+        if (trainCar.underRoof && Number.isFinite(trainCar.roofStationFootY)) {
+            return Math.min(groundY, trainCar.roofStationFootY - 2);
+        }
+        return groundY;
+    }
     const movement = entity.getComponent(MovementComponent);
     const isShot = !movement && !entity.hasComponent(AnimalComponent);
     if (isShot || movement?.movementClass === "air") return FLYING + y;

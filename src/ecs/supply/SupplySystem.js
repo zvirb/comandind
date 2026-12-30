@@ -40,6 +40,8 @@ const CHECK_MS = 1000;
 /** A supply truck drives this far, in tiles, to a vehicle that is low, and to one that is empty. */
 const SERVE_LOW_TILES = 12;
 const SERVE_EMPTY_TILES = 40;
+/** Max distance a stranded vehicle auto-calls a supply truck so distant rescues can use air drops. */
+const CALL_EMPTY_TILES = 50;
 /** It serves vehicles below the first share of a tank until they reach the second. */
 const SERVE_BELOW = 0.5;
 const SERVE_UNTIL = 0.95;
@@ -252,10 +254,18 @@ export class SupplySystem extends System {
     standOrGo(entity, fuel) {
         const movement = entity.getComponent(MovementComponent);
         const unit = entity.getComponent(UnitComponent);
+        if (fuel.onCrystalBattery) {
+            if (fuel.stranded) {
+                fuel.stranded = false;
+                if (unit) unit.canMove = true;
+            }
+            return;
+        }
         if (!fuel.stranded && fuel.amount <= 0) {
             fuel.stranded = fuel.warned = true; // no "low" after "empty", while it fills up again
             unit.canMove = false; // others drive round it instead of asking it aside (Crowd)
             this.report("fuel:empty", entity);
+            this.callSupplyTruck(entity);
         } else if (fuel.stranded && fuel.amount > 0 && (!fuel.supplied || fuel.level() >= RESTART_FUEL)) {
             fuel.stranded = false;
             unit.canMove = true;
@@ -271,6 +281,64 @@ export class SupplySystem extends System {
         }
         const velocity = entity.getComponent(VelocityComponent);
         velocity.vx = velocity.vy = 0;
+    }
+
+    /**
+     * Dispatch the nearest idle friendly supply truck with fuel and stock to a stranded vehicle
+     * within CALL_EMPTY_TILES (U45). Returns the assigned (or already-dispatched) truck, or null.
+     */
+    callSupplyTruck(strandedEntity) {
+        if (!strandedEntity || !strandedEntity.active || strandedEntity.destroyed) return null;
+        const fuel = strandedEntity.getComponent(FuelComponent);
+        const at = strandedEntity.getComponent(TransformComponent);
+        if (!fuel?.stranded || !at || fuel.supplied) return null;
+        const side = sideOf(strandedEntity);
+        if (side === null) return null;
+
+        for (const other of this.entities) {
+            if (!other || !other.active || other.destroyed) continue;
+            const orders = other.getComponent(CommandComponent);
+            if (orders?.currentCommand === SERVE_COMMAND && orders.commandTarget?.targetId === strandedEntity.id) {
+                return other;
+            }
+        }
+
+        const maxCallDistPx = CALL_EMPTY_TILES * this.tileSize;
+        const maxCallDistSq = maxCallDistPx * maxCallDistPx;
+        let best = null;
+        let bestDistSq = Infinity;
+        for (const truck of this.entities) {
+            if (!truck || truck === strandedEntity || !truck.active || truck.destroyed) continue;
+            if (sideOf(truck) !== side) continue;
+            const load = truck.getComponent(SupplySourceComponent);
+            const truckFuel = truck.getComponent(FuelComponent);
+            const orders = truck.getComponent(CommandComponent);
+            if (!load || load.fromStockpile || load.stock < load.capacity * RELOAD_BELOW || !truckFuel || truckFuel.stranded || !orders) continue;
+            if (orders.currentCommand === SERVE_COMMAND || orders.currentCommand === REFUEL_COMMAND) continue;
+            if (orders.currentCommand !== null) continue;
+            if (truckFuel.level() < 0.25 || load.stock < load.capacity * 0.15) continue;
+            const tt = truck.getComponent(TransformComponent);
+            if (!tt) continue;
+            const dx = tt.x - at.x;
+            const dy = tt.y - at.y;
+            const distSq = dx * dx + dy * dy;
+            if (distSq > maxCallDistSq) continue;
+            const distTiles = Math.sqrt(distSq) / this.tileSize;
+            const remainingTiles = truckFuel.amount / Math.max(0.1, truckFuel.burnScale || 1);
+            if (remainingTiles < distTiles * DETOUR + LOW_FUEL * 0.5 * truckFuel.capacity) continue;
+            if (distSq < bestDistSq || (distSq === bestDistSq && truck.id < best.id)) {
+                best = truck;
+                bestDistSq = distSq;
+            }
+        }
+        if (!best) return null;
+        const bestLoad = best.getComponent(SupplySourceComponent);
+        const bestFuel = best.getComponent(FuelComponent);
+        const bestOrders = best.getComponent(CommandComponent);
+        bestLoad.post ??= this.placeOf(best);
+        bestFuel.driveOrder = null;
+        bestOrders.issueCommand(SERVE_COMMAND, { targetId: strandedEntity.id });
+        return best;
     }
 
     report(type, entity) {

@@ -13,6 +13,7 @@ import { BuildingComponent, HealthComponent, TransformComponent } from "../Compo
 import { System } from "../System.js";
 import { atBase, baseAt } from "../../game/baseStocks.js";
 import { addFactionResource } from "../../game/matchState.js";
+import { workLightSpeedMultiplier } from "../../game/baseLights.js";
 import { buildingMotion } from "../../theme/motion.js";
 
 export const REFUND_SHARE = 0.5;
@@ -70,7 +71,8 @@ export class BuildingProgressSystem extends System {
                 building.constructionProgress = Math.max(0, building.constructionProgress - deltaTime * 1000 / sell);
                 if (building.constructionProgress === 0) this.finishSale(entity, building);
             } else {
-                building.constructionProgress = Math.min(1, building.constructionProgress + deltaTime * 1000 / raise);
+                const lightMult = workLightSpeedMultiplier(this.world, this.match, entity, { tileSize: this.tileSize });
+                building.constructionProgress = Math.min(1, building.constructionProgress + (deltaTime * 1000 * lightMult) / raise);
                 if (building.constructionProgress === 1) building.constructing = false;
             }
         }

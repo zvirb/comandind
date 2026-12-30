@@ -18,7 +18,7 @@ import {
     rasterizeTerrainToRGBA,
     worldToMinimapPoint
 } from "./minimapMath.js";
-import { drawMark, drawPing, drawSeep, drawSpottedLabel, marksFor } from "./minimapMarks.js";
+import { drawLitGlow, drawMark, drawPing, drawRadioIntercept, drawSeep, drawSpottedLabel, marksFor, pingLabelFor, rivalLitGlowsFor } from "./minimapMarks.js";
 import { createPanelFrame } from "./kit/panelFrame.js";
 
 const EXPAND_LABEL = "Expand radar to full-screen map";
@@ -39,10 +39,11 @@ function createExpandIcon(doc = document) {
 }
 
 export class Minimap {
-    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, getSeeps = () => [], reducedMotion = false, shapeCues = true, onOpenBigMap = null, panelManager = null, faction = "factionA", keyMap = null } = {}) {
+    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, getSeeps = () => [], reducedMotion = false, shapeCues = true, onOpenBigMap = null, onOpenView = null, panelManager = null, faction = "factionA", keyMap = null } = {}) {
         this.grid = grid;
         this.world = world;
         this.camera = camera;
+        this.onOpenView = onOpenView;
         this.selectionSystem = selectionSystem;
         this.parent = parent || (typeof document !== "undefined" ? document.body : null);
         this.isVisible = isVisible;
@@ -283,6 +284,10 @@ export class Minimap {
             return;
         }
         if (event.button === 0) {
+            if (event.ctrlKey && this.onOpenView) {
+                this.onOpenView(minimapPointToWorld(pt.x, pt.y, this.fit, this.grid.width, this.grid.height, this.grid.tileSize));
+                return;
+            }
             this.dragging = true;
             this._moveCameraToPoint(pt);
         }
@@ -322,9 +327,13 @@ export class Minimap {
                 return;
             }
         }
-        const ctx = this.ctx;
+        this.drawRadar(this.ctx, this.camera, this.pixelRatio);
+    }
+
+    // A second camera has its own viewport box even if the host panel is closed.
+    drawRadar(ctx, camera, pixelRatio) {
         const size = this.boxSize;
-        ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
+        ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 
         // Letterbox background for non-square maps
         ctx.fillStyle = "#0B0D10";
@@ -337,13 +346,13 @@ export class Minimap {
         }
 
         // Crisp camera viewport box
-        if (this.camera) {
+        if (camera) {
             const box = computeCameraBox(
                 {
-                    x: this.camera.x,
-                    y: this.camera.y,
-                    width: this.camera.screenWidth / this.camera.scale,
-                    height: this.camera.screenHeight / this.camera.scale
+                    x: camera.x,
+                    y: camera.y,
+                    width: camera.screenWidth / camera.scale,
+                    height: camera.screenHeight / camera.scale
                 },
                 this.fit,
                 this.grid.width,
@@ -361,6 +370,15 @@ export class Minimap {
         }
 
         const place = (x, y) => worldToMinimapPoint(x, y, this.fit, this.grid.width, this.grid.height, this.grid.tileSize);
+        if (this.world?.dayNight?.lighting) {
+            const viewerSides = this.contacts?._activeViewerSides?.() ?? [this.contacts?.faction].filter(Boolean);
+            const mapWorldW = Math.max(1, this.grid.width * this.grid.tileSize);
+            const pxPerWorld = this.fit.drawWidth / mapWorldW;
+            for (const glow of rivalLitGlowsFor(this.world, { viewerSides })) {
+                const at = place(glow.x, glow.y);
+                drawLitGlow(ctx, glow, at.x, at.y, Math.max(7, glow.radiusPx * pxPerWorld));
+            }
+        }
         if (this.world?.entities) {
             const locate = this.contacts
                 ? (entity, at) => this.contacts.blipPosition(entity, at)
@@ -377,12 +395,17 @@ export class Minimap {
             drawSeep(ctx, at.x, at.y);
         }
 
+        for (const intercept of this.contacts?.activeIntercepts?.() ?? []) {
+            const at = place(intercept.x, intercept.y);
+            drawRadioIntercept(ctx, at.x, at.y);
+        }
+
         const pings = this.contacts?.pings ?? [];
         for (const ping of pings) {
             const at = place(ping.x, ping.y);
             drawPing(ctx, at.x, at.y, this.contacts.time - ping.time, this.reducedMotion);
         }
-        if (pings.length > 0) drawSpottedLabel(ctx, size);
+        if (pings.length > 0) drawSpottedLabel(ctx, size, pingLabelFor(pings));
 
         // Alert pings (base/harvester under attack, lost unit/building) (UI05)
         const nowSec = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;

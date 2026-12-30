@@ -173,7 +173,8 @@ test("a train brings first what the other base builds with, then evens out", () 
     game.run(450);
     const [home, out] = goods(game);
     expect(Math.abs(home.steel - out.steel)).toBeLessThanOrEqual(12);
-    expect(out.diesel).toBe(0);
+    // EC56: diesel joins railway transport in tank wagons when no pipeline runs between the bases
+    expect(out.diesel).toBeGreaterThan(0);
 });
 
 test("a stopped material stays off the train", () => {
@@ -326,7 +327,7 @@ function withEmptyTank(diesel) {
 test("a train fills its tank wagon at the base and goes out to an empty vehicle", () => {
     const { game, fuel } = withEmptyTank(40);
     const [track] = linesOf(game.world, "factionA");
-    const stopped = ["steel", "copper", "concrete", "food", "crystal"];
+    const stopped = ["steel", "copper", "concrete", "food", "crystal", "diesel", "plastics", "helium"];
     game.order(COMMAND_TYPES.SET_LINE, { kind: "railway", fromId: track.from, toId: track.to, mode: "auto", stopped });
     game.run(90);
     expect(fuel.stranded).toBe(false);

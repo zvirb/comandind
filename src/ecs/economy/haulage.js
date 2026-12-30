@@ -3,7 +3,7 @@
  * close is close enough, and when the player is driving them.
  */
 
-import { BuildingComponent, CommandComponent, TransformComponent } from "../Component.js";
+import { BuildingComponent, CommandComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { ResourceNodeComponent } from "../ResourceComponents.js";
 import { REFUEL_COMMAND } from "../supply/fuel.js";
 import { RefineryDockQueue } from "./RefineryDockQueue.js";
@@ -64,20 +64,27 @@ function pickCrystalApproachDir(entity, x, y, tileSize) {
     return dy >= 0 ? "south" : "north";
 }
 
+/** Resolve the cardinal dock approach side of a drop-off building without mutating it. */
+export function resolveDockApproachDir(entity, tileSize = 48) {
+    const building = entity?.getComponent?.(BuildingComponent);
+    if (!building) return "south";
+    if (building.dockApproachDir != null) return building.dockApproachDir;
+    const isHq = building.buildingType === "hq" || building.isHeadquarters;
+    const at = entity.getComponent?.(TransformComponent);
+    if (!isHq && at) {
+        const detected = pickCrystalApproachDir(entity, at.x, at.y, tileSize);
+        if (detected) return detected;
+    }
+    return "south";
+}
+
 /** A dock that lies in front of the building, however large that is. */
 export function createDockQueue(entity, { tileSize, unloadDurationMs }) {
     const { x, y } = entity.getComponent(TransformComponent);
     const building = entity.getComponent(BuildingComponent);
-    let approachDir = building.dockApproachDir;
-    if (approachDir == null) {
-        const isHq = building.buildingType === "hq" || building.isHeadquarters;
-        const detected = !isHq ? pickCrystalApproachDir(entity, x, y, tileSize) : null;
-        if (detected) {
-            approachDir = detected;
-            building.dockApproachDir = detected;
-        } else {
-            approachDir = "south";
-        }
+    const approachDir = resolveDockApproachDir(entity, tileSize);
+    if (building.dockApproachDir == null) {
+        building.dockApproachDir = approachDir;
     }
     const depth = approachDir === "east" || approachDir === "west" ? building.footprintWidth : building.footprintHeight;
     return new RefineryDockQueue(entity.id, {
@@ -141,12 +148,20 @@ export function driveTo(vehicle, movement, x, y, now) {
 
 /**
  * True while the player's own order counts: the vehicle first goes where it was
- * sent and then picks its work up again.
+ * sent and then picks its work up again. `Stop` sets `parked = true` so the
+ * vehicle stays parked until the player issues a new order (U30).
  */
 export function isUnderOrders(entity, movement) {
+    const unit = entity.getComponent?.(UnitComponent);
+    if (unit?.parked || unit?.autoWorkEnabled === false) return true;
+    const harv = entity.getComponent?.("HarvesterComponent");
+    if (harv?.parked) return true;
+    const mt = entity.getComponent?.("MetalTruckComponent");
+    if (mt?.parked) return true;
     const orders = entity.getComponent(CommandComponent);
     if (!orders?.currentCommand) return false;
     if (orders.currentCommand === REFUEL_COMMAND) return true; // it ends by itself, once the tank is full
+    if (orders.currentCommand === "harvest") return false; // handled directly by Harvester/MetalTruck systems
     if (movement.isMoving) return true;
     orders.clearCommands();
     return false;

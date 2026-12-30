@@ -24,7 +24,8 @@ const AUTO = Object.freeze({
     mode: "auto",
     stopped: Object.freeze([]),
     targets: Object.freeze({}),
-    power: null
+    power: null,
+    fixedWagons: null
 });
 
 export const lineKey = ({ kind, from, to }) => `${kind}:${from}:${to}`;
@@ -57,16 +58,27 @@ export function lineOrder(match, faction, line) {
         mode: saved.mode ?? "auto",
         stopped: Array.isArray(saved.stopped) ? saved.stopped : [],
         targets: saved.targets && typeof saved.targets === "object" ? saved.targets : {},
-        power: saved.power && typeof saved.power === "object" ? saved.power : null
+        power: saved.power && typeof saved.power === "object" ? saved.power : null,
+        fixedWagons: Array.isArray(saved.fixedWagons) ? [...saved.fixedWagons] : null
     };
 }
 
-export function setLineOrder(match, faction, line, { mode, stopped = [], targets, power }) {
+export function setLineOrder(match, faction, line, { mode, stopped = [], targets, power, fixedWagons }) {
     const entry = ensureLineOrderBucket(match, faction, line);
     entry.mode = mode;
     entry.stopped = [...stopped];
     if (targets !== undefined) entry.targets = { ...targets };
     if (power !== undefined) entry.power = power ? { ...power } : null;
+    if (fixedWagons !== undefined) {
+        entry.fixedWagons = Array.isArray(fixedWagons) && fixedWagons.length > 0 ? [...fixedWagons] : null;
+    }
+}
+
+/** Fix the wagon kinds for a railway consist (EC56), or pass null/[] to restore automatic assembly. */
+export function setLineFixedWagons(match, faction, line, fixedWagons) {
+    const entry = ensureLineOrderBucket(match, faction, line);
+    entry.fixedWagons = Array.isArray(fixedWagons) && fixedWagons.length > 0 ? [...fixedWagons] : null;
+    return entry.fixedWagons;
 }
 
 /** Set a keep-ready material target on a line while preserving its mode/stopped state. */

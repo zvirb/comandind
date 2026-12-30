@@ -60,7 +60,7 @@
     "eligibility": {
         "classes": ["infantry", "vehicle", "air", "naval"],
         "neverPanicCapabilities": ["commando", "hero"],
-        "neverPanicUnitIds": ["commando"],
+        "neverPanicUnitIds": ["commando", "wall-commander", "raid-leader", "alpine-marksman"],
         "excludedUnitIds": ["landmine", "sea-mine"],
         "pauseInTransport": true,
         "excludeUnpackedRigs": true
@@ -75,5 +75,11 @@
         "hqLostDelta": -80,
         "zeroFoodIntervalMs": 10000,
         "zeroFoodDelta": -15
+    },
+    "councilTent": {
+        "buildingIds": ["council-tent"],
+        "radiusTiles": 8,
+        "fearFadeBonus": 10,
+        "panicLineBonus": 45
     }
 }

@@ -13,6 +13,7 @@ import { RubbleComponent } from "./BuildingDamageSystem.js";
 import { OilFireComponent } from "./OilFireSystem.js";
 import { splashShare } from "./splash.js";
 import { distanceToEdge, halfSize } from "./targeting.js";
+import { applyExplosionGroundMark, applyFireGroundMark } from "../../map/shelledAndBurntGround.js";
 
 export const FLAMMABILITY = Object.freeze({
     NONE: "none",
@@ -585,6 +586,16 @@ export class BuildingFireSystem extends System {
                 const dmg = health.maxHealth * rules.burnDamagePerSecondShare * dt;
                 health.takeDamage(dmg, "fire");
             }
+            if (this.tileMap?.ground && (fire.nextGroundBurnMs === undefined || nowMs >= fire.nextGroundBurnMs)) {
+                fire.nextGroundBurnMs = nowMs + 1000;
+                const burnR = Math.max(0.75, Math.max(rec.halfW, rec.halfH) / Math.max(1, tileSize) + 0.25);
+                applyFireGroundMark(this.tileMap, rec.x, rec.y, {
+                    radiusTiles: burnR,
+                    intensity: 22,
+                    tileSize,
+                    world: this.world
+                });
+            }
 
             if (flam === FLAMMABILITY.FUEL && !fire.fuelDetonated) {
                 if (fire.fuelAlarmAtMs == null) {
@@ -603,6 +614,20 @@ export class BuildingFireSystem extends System {
         for (const rec of fuelDetonations) {
             const { entity, x, y } = rec;
             const blastPx = rules.fuelExplosionRadiusTiles * tileSize;
+            if (this.tileMap?.ground) {
+                applyExplosionGroundMark(this.tileMap, x, y, {
+                    damage: rules.fuelExplosionDamage,
+                    radiusTiles: rules.fuelExplosionRadiusTiles,
+                    tileSize,
+                    world: this.world
+                });
+                applyFireGroundMark(this.tileMap, x, y, {
+                    radiusTiles: rules.fuelExplosionRadiusTiles * 1.15,
+                    intensity: 225,
+                    tileSize,
+                    world: this.world
+                });
+            }
             const area = { radius: blastPx, edgeDamage: 0.25 };
             for (const targetRec of burnables) {
                 if (targetRec.entity === entity || !targetRec.entity.active) continue;

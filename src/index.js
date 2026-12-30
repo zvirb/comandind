@@ -13,7 +13,7 @@ import { GameDataLoader } from './rendering/GameDataLoader.js';
 import { TextureAtlasManager } from './rendering/TextureAtlasManager.js';
 import { UIUpdateManager } from './core/UIUpdateManager.js';
 import { SceneManager, SCENES, DEFAULT_TRANSITIONS } from './core/SceneManager.js';
-import { MainMenuScene, MapEditorScene, SkirmishSetupScene, LoadingScene, ResultsScene } from './scenes/menuScenes.js';
+import { MainMenuScene, CampaignScene, MapEditorScene, SkirmishSetupScene, LoadingScene, ResultsScene } from './scenes/menuScenes.js';
 import { GameScene } from './scenes/GameScene.js';
 import { GameAudio } from "./audio/GameAudio.js";
 import { CrashRecoveryController } from "./core/crashRecovery.js";
@@ -172,6 +172,7 @@ class CommandAndIndependentThought {
         const services = {
             application: this.application,
             camera: this.camera,
+            gameLoop: this.gameLoop,
             inputHandler: this.inputHandler,
             gameData: this.gameData,
             textureAtlasManager: this.textureAtlasManager,
@@ -189,6 +190,7 @@ class CommandAndIndependentThought {
         const manager = new SceneManager({ transitions: DEFAULT_TRANSITIONS });
         manager
             .register(SCENES.MENU, (m) => new MainMenuScene(m, services))
+            .register(SCENES.CAMPAIGN, (m) => new CampaignScene(m, services))
             .register(SCENES.SETUP, (m) => new SkirmishSetupScene(m, services))
             .register(SCENES.EDITOR, (m) => new MapEditorScene(m, services))
             .register(SCENES.LOADING, (m) => new LoadingScene(m, services))

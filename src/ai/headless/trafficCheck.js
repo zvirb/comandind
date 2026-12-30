@@ -53,6 +53,8 @@ import { BuildingProgressSystem } from "../../ecs/building/BuildingProgressSyste
 import { BuildingDamageSystem } from "../../ecs/combat/BuildingDamageSystem.js";
 import { ProjectileSystem } from "../../ecs/combat/ProjectileSystem.js";
 import { RepairSystem } from "../../ecs/combat/RepairSystem.js";
+import { SpecialistAndHeroSystem } from "../../ecs/combat/SpecialistAndHeroSystem.js";
+import { MineSystem } from "../../ecs/combat/MineSystem.js";
 import { UnitDeathSystem } from "../../ecs/combat/UnitDeathSystem.js";
 import { VeterancySystem } from "../../ecs/combat/veterancy.js";
 import { resolveWarheads } from "../../ecs/combat/damage.js";
@@ -64,7 +66,7 @@ import { MetalTruckComponent } from "../../ecs/economy/MetalTruckSystem.js";
 import { MobileMineComponent } from "../../ecs/economy/MobileMineSystem.js";
 import { PollutionSystem } from "../../ecs/economy/PollutionSystem.js";
 import { PowerSystem } from "../../ecs/economy/PowerSystem.js";
-import { TrainComponent, TransportSystem } from "../../ecs/economy/TransportSystem.js";
+import { TrainCarComponent, TrainComponent, TransportSystem } from "../../ecs/economy/TransportSystem.js";
 import { distanceToEdge } from "../../ecs/economy/haulage.js";
 import { EmotionSystem } from "../../ecs/emotion/EmotionSystem.js";
 import { SupplySystem } from "../../ecs/supply/SupplySystem.js";
@@ -198,7 +200,7 @@ function isMobileGroundUnit(entity) {
     if (!unit || !move || !pos) return false;
     if (unit.canMove === false || entity.deployed) return false;
     if (move.movementClass === "air" || entity.getComponent(AircraftComponent)) return false;
-    if (entity.getComponent(TrainComponent)) return false;
+    if (entity.getComponent(TrainComponent) || entity.getComponent(TrainCarComponent)) return false;
     if (move.speed <= 0) return false;
     const mine = entity.getComponent(MobileMineComponent);
     if (mine?.unpacked) return false;
@@ -885,6 +887,8 @@ export async function runTrafficMatch({
     world.addSystem(progressSystem);
     const repairSystem = new RepairSystem(world, { match, rules: gameData.rules.repair, tileSize });
     world.addSystem(repairSystem);
+    world.addSystem(new SpecialistAndHeroSystem(world, { tileSize }));
+    world.addSystem(new MineSystem(world, { tileMap, tileSize }));
     const baseSystem = new BaseBuildingSystem(world, {
         match,
         tileMap,

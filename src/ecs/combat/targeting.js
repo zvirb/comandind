@@ -2,16 +2,16 @@ import {
     BuildingComponent,
     CombatComponent,
     HealthComponent,
-    MovementComponent,
     TransformComponent,
     UnitComponent
 } from "../Component.js";
 import { NEUTRAL_FACTION } from "../../data/gameData.js";
-import { teamOfSide } from "../../game/players.js";
+import { getDiplomacyRelation, teamOfSide } from "../../game/players.js";
 import { damageAgainst } from "./damage.js";
 import { TRAJECTORIES, weaponTrajectory } from "./weapons.js";
 import { isAirEntity, tileElevationOf, traceDirectFireObstacle } from "./lineOfFire.js";
-import { stationaryRangeBonusPx } from "./turretAndFlank.js";
+import { rangefinderRangeBonusPx } from "./rangefinderFireControl.js";
+import { soldierRangeBonusPx, soldierTargetDamageMultiplier } from "./soldierTactics.js";
 
 /**
  * Who a unit or building may shoot, and who it shoots first.
@@ -21,6 +21,37 @@ import { stationaryRangeBonusPx } from "./turretAndFlank.js";
 
 /** How urgent a target is. A higher one is always shot first. */
 export const THREAT = Object.freeze({ BUILDING: 0, UNIT: 1, DANGER: 2 });
+
+/** Closed vehicle, air, hover, drone and naval armour classes immune to chemical sprayers (AB33 / Q87). */
+export const CLOSED_VEHICLE_ARMOURS = Object.freeze(new Set(["light", "heavy", "hover", "drone", "aircraft", "naval"]));
+
+/** Sealed hazmat unit ids immune to chemical sprayers (AB33 / Q87). */
+export const SEALED_HAZMAT_UNIT_IDS = Object.freeze(new Set(["hazmat-trooper", "bio-crystal-seeder"]));
+
+/** Stream flame weapons that bypass C13 wall cover and C14 prone reduction (AB33 / Q87). */
+export const FLAME_STREAM_WEAPON_IDS = Object.freeze(new Set(["flamethrower", "tank-flamethrower", "purge-flamethrower"]));
+
+/** Cherenkovite chemical sprayer weapons (AB33 / Q87). */
+export const CHEM_SPRAYER_WEAPON_IDS = Object.freeze(new Set([
+    "chem-sprayer-lance",
+    "chem-sprayer-jet",
+    "bio-crystal-sprayer",
+    "auto-chem-sprayer"
+]));
+
+/** True iff `weapon` is a UN stream flamethrower that burns crystal and bypasses cover. */
+export function isFlameStreamWeapon(weapon) {
+    if (!weapon) return false;
+    return weapon.burnsCrystal === true || FLAME_STREAM_WEAPON_IDS.has(weapon.id);
+}
+
+/** True iff `weapon` is a Geneva Cherenkovite chemical sprayer (0 closed-vehicle damage). */
+export function isChemicalSprayerWeapon(weapon) {
+    if (!weapon) return false;
+    return weapon.seedsCrystal === true
+        || CHEM_SPRAYER_WEAPON_IDS.has(weapon.id)
+        || weapon.warhead === "chem";
+}
 
 /** The player/side id something belongs to, or null for crystals, herds and neutral things. */
 export function sideOf(entity) {
@@ -55,17 +86,37 @@ export function teamKeyOf(entity) {
     return teamKeyForSide(side, entity?.world, owner?.team);
 }
 
-/** True iff two sides belong to opposing teams (or distinct FFA slots). */
+/** True iff two sides are hostile under pair-wise diplomacy overrides or opposing teams. */
 export function areSidesEnemies(sideA, sideB, worldOrMatch = null, teamA = null, teamB = null) {
+    if (!sideA || !sideB || sideA === sideB || sideA === NEUTRAL_FACTION || sideB === NEUTRAL_FACTION) {
+        return false;
+    }
+    const rel = getDiplomacyRelation(worldOrMatch, sideA, sideB);
+    if (rel === "hostile") return true;
+    if (rel === "allied" || rel === "neutral") return false;
     const keyA = teamKeyForSide(sideA, worldOrMatch, teamA);
     const keyB = teamKeyForSide(sideB, worldOrMatch, teamB);
     return keyA !== null && keyB !== null && keyA !== keyB;
 }
 
+/** True iff two sides are allied under pair-wise diplomacy overrides or shared team membership. */
+export function areSidesAllied(sideA, sideB, worldOrMatch = null, teamA = null, teamB = null) {
+    if (!sideA || !sideB || sideA === NEUTRAL_FACTION || sideB === NEUTRAL_FACTION) {
+        return false;
+    }
+    if (sideA === sideB) return true;
+    const rel = getDiplomacyRelation(worldOrMatch, sideA, sideB);
+    if (rel === "allied") return true;
+    if (rel === "neutral" || rel === "hostile") return false;
+    const keyA = teamKeyForSide(sideA, worldOrMatch, teamA);
+    const keyB = teamKeyForSide(sideB, worldOrMatch, teamB);
+    return keyA !== null && keyA === keyB;
+}
+
 export function areEnemies(a, b) {
-    const keyA = teamKeyOf(a);
-    const keyB = teamKeyOf(b);
-    return keyA !== null && keyB !== null && keyA !== keyB;
+    const ownerA = a?.getComponent?.(UnitComponent) ?? a?.getComponent?.(BuildingComponent);
+    const ownerB = b?.getComponent?.(UnitComponent) ?? b?.getComponent?.(BuildingComponent);
+    return areSidesEnemies(sideOf(a), sideOf(b), a?.world ?? b?.world ?? null, ownerA?.team, ownerB?.team);
 }
 
 /**
@@ -82,6 +133,7 @@ export function isAirTarget(entity) {
 /** True iff `combat` can damage airborne aircraft (C09 / Q12). */
 export function canWeaponHitAir(combat) {
     if (!combat) return false;
+    if (combat.weapon?.wireGuided === true || combat.weapon?.id === "wire-atgm") return false;
     if (combat.weapon && Array.isArray(combat.weapon.targets)) {
         return combat.weapon.targets.includes("air") && combat.canAttackAir !== false;
     }
@@ -106,14 +158,42 @@ export function canReach(combat, entity) {
  * Health one shot takes off a target; 0 when the weapon cannot hurt it.
  * `share` is the part of the weapon's damage that arrives (area damage).
  */
-export function hitOn(combat, target, share = 1) {
+export function hitOn(combat, target, share = 1, attacker = null) {
     const health = target.getComponent(HealthComponent);
     if (!health || health.isDead || !canReach(combat, target)) return 0;
     if (target.getComponent(BuildingComponent)?.buried) return 0;
-    if (combat.weapon) return damageAgainst(combat.weapon, health.armorType, share);
-    if (share === 1) return combat.damage;
-    const damage = combat.damage * share;
-    return damage > 0 ? Math.max(1, Math.round(damage)) : 0;
+    const unit = target.getComponent?.(UnitComponent) ?? null;
+    const isChem = isChemicalSprayerWeapon(combat.weapon);
+    let damage;
+    if (isChem) {
+        if (unit && (unit.crystalImmune === true || SEALED_HAZMAT_UNIT_IDS.has(unit.unitType))) {
+            return 0;
+        }
+        if (CLOSED_VEHICLE_ARMOURS.has(health.armorType) && unit?.openTop !== true) {
+            return 0;
+        }
+        const effectiveArmour = unit?.openTop === true ? "none" : health.armorType;
+        damage = combat.weapon
+            ? damageAgainst(combat.weapon, effectiveArmour, share)
+            : (share === 1 ? combat.damage : (combat.damage * share > 0 ? Math.max(1, Math.round(combat.damage * share)) : 0));
+    } else if (combat.weapon) {
+        damage = damageAgainst(combat.weapon, health.armorType, share);
+    } else if (share === 1) {
+        damage = combat.damage;
+    } else {
+        const raw = combat.damage * share;
+        damage = raw > 0 ? Math.max(1, Math.round(raw)) : 0;
+    }
+    if (damage > 0 && unit?.isProne === true && !isFlameStreamWeapon(combat.weapon) && !isChemicalSprayerWeapon(combat.weapon)) {
+        const proneMult = Number.isFinite(unit.proneDamageMultiplier) ? unit.proneDamageMultiplier : 0.6;
+        damage = Math.max(1, Math.round(damage * proneMult));
+    }
+    const resolvedAttacker = attacker ?? combat.attacker ?? null;
+    if (damage > 0 && resolvedAttacker) {
+        const mult = soldierTargetDamageMultiplier(resolvedAttacker, target);
+        if (mult !== 1) damage = Math.max(1, Math.round(damage * mult));
+    }
+    return damage;
 }
 
 /** Half the width and height of the ground something covers; units count as a point. */
@@ -188,7 +268,17 @@ export function isInRange(attacker, target, tileMap = null, rimRangeBonusTiles =
     const distance = distanceToEdge(x, y, { x: at.x, y: at.y, ...halfSize(target) });
     const tileSize = tileMap?.tileSize || 48;
     const bonus = elevationRangeBonus(attacker, target, tileMap, rimRangeBonusTiles)
-        + stationaryRangeBonusPx(attacker, tileSize, speedThresholdPx);
+        + rangefinderRangeBonusPx(attacker, target, {
+            world: attacker?.world,
+            tileMap,
+            tileSize,
+            speedThresholdPx
+        })
+        + soldierRangeBonusPx(attacker, target, {
+            world: attacker?.world,
+            tileMap,
+            tileSize
+        });
     return distance <= range + bonus && distance >= minRange;
 }
 

@@ -1,0 +1,22 @@
+{
+    "_note": "TW27 — Garden prop probabilities and regional fence types (docs/gameplay/parks-and-plots.md).",
+    "fenceByClimate": {
+        "temperate": ["wood", "hedge"],
+        "desert": ["mud-wall"],
+        "winter": ["rail"],
+        "mountain": ["rail"],
+        "town": ["brick"]
+    },
+    "gardenProps": [
+        { "id": "vegetables", "chancePercent": 45 },
+        { "id": "fruit-trees", "chancePercent": 35 },
+        { "id": "shed", "chancePercent": 30 },
+        { "id": "washing-line", "chancePercent": 40 },
+        { "id": "chicken-run", "chancePercent": 20 },
+        { "id": "kennel", "chancePercent": 25 },
+        { "id": "garage-car", "chancePercent": 15 },
+        { "id": "swing", "chancePercent": 15 },
+        { "id": "greenhouse", "chancePercent": 12 },
+        { "id": "beehives", "chancePercent": 10 }
+    ]
+}

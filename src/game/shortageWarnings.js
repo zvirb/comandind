@@ -32,6 +32,7 @@ import { BASE_REACH_TILES, baseAt, basesOf } from "./baseStocks.js";
 import { FEED_REACH_TILES } from "./livestock.js";
 import { getFactionResources } from "./matchState.js";
 import { factionOfSide, sidesOfMatch } from "./players.js";
+import { explainResourceSupplyToBase } from "./supplyReasons.js";
 
 export const SHORTAGE_WARNING_IDS = Object.freeze([
     "low-food",
@@ -340,7 +341,7 @@ function entityIsDefence(entity, buildingDefs) {
     if (!building) return false;
     const def = buildingDefs?.get?.(building.buildingType);
     if (def && isDefence(def, buildingDefs)) return true;
-    return /^(turret|aa-site|pillbox|flak-pit|mortar-nest|dug-in-gun)/.test(building.buildingType || "");
+    return /^(turret|aa-site|pillbox|flak-pit|mortar-nest|dug-in-gun|guard-tower|scaffold-guard-tower|alpine-guard-tower)/.test(building.buildingType || "");
 }
 
 function isEntityAlive(entity) {
@@ -890,6 +891,18 @@ export class ShortageTracker {
                         counts: group.counts,
                         isPowerFuel: group.isPowerFuel
                     });
+                    const supplyInfo = explainResourceSupplyToBase({
+                        world,
+                        match,
+                        side,
+                        targetBase: baseObj,
+                        resource: group.resource,
+                        rules: this.rules,
+                        baseSystem,
+                        tileSize
+                    });
+                    const supplyReason = supplyInfo?.text || null;
+                    const help = supplyReason || whatHelpsForShortage(group.resource, { warningId });
                     if (!ep) {
                         ep = {
                             key,
@@ -900,7 +913,8 @@ export class ShortageTracker {
                             iconId: iconIdForShortage(group.resource),
                             title,
                             detail,
-                            help: whatHelpsForShortage(group.resource, { warningId }),
+                            help,
+                            supplyReason,
                             x: group.x,
                             y: group.y,
                             entityIds: [...group.entityIds],
@@ -924,7 +938,8 @@ export class ShortageTracker {
                         ep.iconId = iconIdForShortage(group.resource);
                         ep.title = title;
                         ep.detail = detail;
-                        ep.help = whatHelpsForShortage(group.resource, { warningId });
+                        ep.help = help;
+                        ep.supplyReason = supplyReason;
                         ep.x = group.x ?? ep.x;
                         ep.y = group.y ?? ep.y;
                         ep.entityIds = [...group.entityIds];
@@ -1024,6 +1039,7 @@ export class ShortageTracker {
                     title,
                     detail: chosen.detail,
                     help: chosen.help,
+                    reason: chosen.supplyReason ?? null,
                     x: chosen.x,
                     y: chosen.y,
                     entityIds: [...chosen.entityIds],
@@ -1054,6 +1070,7 @@ export class ShortageTracker {
                 title: ep.title,
                 detail: ep.detail,
                 help: ep.help,
+                reason: ep.supplyReason ?? null,
                 x: ep.x,
                 y: ep.y,
                 entityIds: [...ep.entityIds],

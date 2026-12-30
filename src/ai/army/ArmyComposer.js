@@ -213,6 +213,7 @@ export function computeDesiredComposition({
         const def = lookupDef(unitDefs, unitId);
         if (unitDefs && !def) return false;
         if (def && !isAvailableToFaction(def, faction)) return false;
+        if (def && !def.weapon) return false;
         if (factionRosterIds && !factionRosterIds.has(unitId)) return false;
         const producer = getProducerForUnit(unitId, unitDefs, buildingDefs, faction);
         if (completedBuildings) {
@@ -360,6 +361,37 @@ export function chooseNextCounterUnit({
                 currentShare,
                 deficit
             };
+        }
+    }
+
+    if (!best && typeof canAffordUnit === "function" && unitDefs) {
+        const enoughSet = isSaving && scouts >= MAX_SCOUTS ? new Set([scoutId]) : null;
+        for (const def of rosterForFaction(unitDefs, faction, "units")) {
+            const unitId = def?.id;
+            if (!unitId || !def.weapon || enoughSet?.has(unitId)) continue;
+            if (
+                completedBuildings
+                && !arePrerequisitesMet(unitId, completedBuildings, buildingDefs, unitDefs, techTiers, faction, researchedTiers)
+            ) {
+                continue;
+            }
+            if (!canAffordUnit(unitId)) continue;
+            const currentCount = readCount(ownedUnits, unitId) + readCount(queuedUnits, unitId);
+            const currentShare = totalArmy > 0 ? currentCount / totalArmy : 0;
+            const deficit = -currentShare;
+            if (
+                !best
+                || deficit > best.deficit + 1e-9
+                || (Math.abs(deficit - best.deficit) <= 1e-9 && unitId < best.itemId)
+            ) {
+                best = {
+                    itemId: unitId,
+                    producer: getProducerForUnit(unitId, unitDefs, buildingDefs, faction),
+                    targetShare: 0,
+                    currentShare,
+                    deficit
+                };
+            }
         }
     }
 

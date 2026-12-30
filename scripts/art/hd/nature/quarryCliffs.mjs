@@ -633,9 +633,9 @@ export function buildQuarryTileFrame(THREE, { climate, animation, frame, seed })
             const across = horiz ? v : u;
             const along = horiz ? u : v;
             const inward = (frame === 0 || frame === 2) ? along : 1 - along; // 0=meets ramp toe, 1=pit floor fade
-            const rut = Math.exp(-(((Math.abs(across - 0.5) - 0.23) / 0.104) ** 2));
+            const rut = Math.exp(-(((Math.abs(across - 0.5) - 0.16) / 0.09) ** 2));
             const rgb = mixRgb(pal.deepFloor, pal.track, 0.72 * rut);
-            const a = rut * 0.44 * (1 - smoothstep(0.0, 0.90, inward));
+            const a = rut * 0.30 * smoothstep(0.0, 0.18, inward) * (1 - smoothstep(0.28, 0.90, inward));
             return { rgb, h: -rut * 0.012 * (1 - inward), a };
         }
 
@@ -649,13 +649,17 @@ export function buildQuarryTileFrame(THREE, { climate, animation, frame, seed })
             const lane = frame % 4;              // 0..3 across the 4-tile ramp
             const xAcross = (lane + across) / 4; // continuous [0..1] across entire 4-tile ramp!
 
-            // Two truck lanes centered cleanly inside lane 1 [0.25..0.50] and lane 2 [0.50..0.75]
+            // Two 2x-truck lanes centered at xAcross=0.25 and 0.75 with 0.68-tile wheel spacing (0.085 in xAcross)
             // so all three inter-lane seams (0.25, 0.50, 0.75) sit on flat zero-slope gravel!
-            const rutA = Math.exp(-(((Math.abs(xAcross - 0.375) - 0.0575) / 0.026) ** 2));
-            const rutB = Math.exp(-(((Math.abs(xAcross - 0.625) - 0.0575) / 0.026) ** 2));
-            const ruts = Math.max(rutA, rutB);
-            const bermOuter = smoothstep(0.17, 0.09, Math.min(xAcross, 1 - xAcross));
-            const bermAlpha = smoothstep(0.03, 0.11, Math.min(xAcross, 1 - xAcross));
+            const rutL = Math.exp(-(((Math.abs(xAcross - 0.25) - 0.085) / 0.022) ** 2));
+            const rutR = Math.exp(-(((Math.abs(xAcross - 0.75) - 0.085) / 0.022) ** 2));
+            const ruts = Math.max(rutL, rutR);
+            const bermOuter = smoothstep(0.14, 0.04, Math.min(xAcross, 1 - xAcross));
+            const bermAlpha = smoothstep(0.02, 0.09, Math.min(xAcross, 1 - xAcross));
+            const corridorMask = Math.max(
+                Math.exp(-(((xAcross - 0.25) / 0.17) ** 2)),
+                Math.exp(-(((xAcross - 0.75) / 0.17) ** 2))
+            );
 
             // Longitudinal grade pinned to canonical midGrade=0.50 at stage 1 borders so
             // 0, 1, 2, or 3 stacked middle rows match mouth (0) and toe (2) with 0.0 seam!
@@ -664,17 +668,18 @@ export function buildQuarryTileFrame(THREE, { climate, animation, frame, seed })
             let bermEff = bermOuter;
             if (stage === 0) {
                 grade = lerp(0.0, 0.50, bevelCurve(0.0, 1.0, inward));
-                bermEff = bermOuter * smoothstep(0.18, 0.90, inward);
-                a = bermAlpha * smoothstep(0.12, 0.96, inward);
+                const cornerFade = smoothstep(0.42, 0.98, inward);
+                const trackFade = corridorMask * smoothstep(0.06, 0.88, inward);
+                bermEff = bermOuter * cornerFade;
+                a = bermAlpha * Math.max(cornerFade, trackFade);
             } else if (stage === 1) {
                 grade = 0.50 + (inward - 0.5) * 0.08 * pinEdge(inward);
                 a = bermAlpha;
             } else {
                 grade = lerp(0.50, 1.0, bevelCurve(0.0, 1.0, inward));
-                const roadAlpha = 1 - smoothstep(0.06, 0.86, inward);
-                const rutTail = (lane === 1 || lane === 2) ? ruts * 0.52 * (1 - smoothstep(0.85, 1.0, inward) * 0.15) : 0;
+                const roadAlpha = 1 - smoothstep(0.08, 0.94, inward);
                 bermEff = bermOuter * roadAlpha;
-                a = bermAlpha * Math.max(roadAlpha, rutTail);
+                a = bermAlpha * roadAlpha;
             }
 
             // Stage 0 blends smoothly from climate ground -> road -> deepFloor
@@ -682,12 +687,11 @@ export function buildQuarryTileFrame(THREE, { climate, animation, frame, seed })
             let rgb = grade <= 0.5
                 ? mixRgb(startRgb, pal.road, grade * 2)
                 : mixRgb(pal.road, pal.deepFloor, (grade - 0.5) * 2);
-            rgb = mixRgb(rgb, pal.track, ruts * 0.72 * (1 - bermEff));
-            rgb = mixRgb(rgb, pal.berm, bermEff * 0.70);
-            rgb = mixRgb(rgb, pal.rockDark, bermEff * smoothstep(0.65, 0.98, bermEff) * 0.35);
+            rgb = mixRgb(rgb, pal.track, ruts * 0.26 * (0.76 + 0.24 * hi) * (1 - bermEff));
+            rgb = mixRgb(rgb, pal.berm, bermEff * 0.22);
             rgb = mixRgb(rgb, pal.lipLit, (hi - 0.5) * 0.10);
 
-            const h = lerp(0.10, -0.04, grade) + bermEff * 0.09 - ruts * 0.018 + (hi - 0.5) * 0.012 * pinEdge(across);
+            const h = lerp(0.10, -0.04, grade) + bermEff * 0.05 - ruts * 0.010 + (hi - 0.5) * 0.012 * pinEdge(across);
             return { rgb, h, a };
         }
 

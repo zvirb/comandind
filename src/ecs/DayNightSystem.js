@@ -25,6 +25,7 @@ import {
     syncNightVisibility,
     vehicleSpeedMultiplier
 } from "../game/dayNight.js";
+import { stepBaseLights, workLightSpeedMultiplier } from "../game/baseLights.js";
 
 function sourcesSignature(sources, ambientByte) {
     let sig = `${ambientByte}|${sources.length}`;
@@ -99,6 +100,7 @@ export class DayNightSystem extends System {
         world.dayNight = this;
         world.getTileLight = (tx, ty) => this.getTileLight(tx, ty);
         world.getSpeedMultiplier = (entity, movement, transform) => this.getSpeedMultiplier(entity, movement, transform);
+        world.getWorkSpeedMultiplier = (target, opts) => workLightSpeedMultiplier(this.world, this.match, target, { rules: this.rules, tileSize: this.tileSize, ...opts });
         world.canSeeEntity = (faction, target) => this.canSeeEntity(faction, target);
     }
 
@@ -171,8 +173,10 @@ export class DayNightSystem extends System {
         const tr = transform ?? entity?.getComponent(TransformComponent);
         if (!tr) return 1;
         const convMult = this.world?.vehicleConversionSystem?.getVehicleSpeedMultiplier?.(entity, this.tileMap) ?? 1;
+        const proneMult = this.world?.suppressionSystem?.getSpeedMultiplier?.(entity)
+            ?? (entity?.getComponent?.(UnitComponent)?.isProne === true ? 0.45 : 1);
         const clock = this.lighting?.clock;
-        if (!clock || clock.sunlight >= 1) return convMult;
+        if (!clock || clock.sunlight >= 1) return convMult * proneMult;
         const tx = Math.floor(tr.x / this.tileSize);
         const ty = Math.floor(tr.y / this.tileSize);
         const terrain = this.tileMap ? this.tileMap.getTerrain(tx, ty) : TERRAIN.GROUND;
@@ -183,7 +187,7 @@ export class DayNightSystem extends System {
             tileLight,
             clock,
             rules: this.rules
-        }) * convMult;
+        }) * convMult * proneMult;
     }
 
     rebuildObservers() {
@@ -219,6 +223,40 @@ export class DayNightSystem extends System {
         });
     }
 
+    combinedTowns() {
+        const out = [];
+        const seen = new Set();
+        for (const t of this.towns || []) {
+            if (!t) continue;
+            const key = t.id ?? `${t.tx ?? t.x},${t.ty ?? t.y}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            out.push({
+                ...t,
+                lightsOn: t.lit !== false && t.lightsOn !== false,
+                intensity: Number.isFinite(t.intensity)
+                    ? t.intensity
+                    : 0.9 * (Number.isFinite(t.lightFade) ? t.lightFade : 1)
+            });
+        }
+        for (const t of this.match?.neutralTowns || []) {
+            if (!t) continue;
+            const key = t.id ?? `${t.x},${t.y}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            out.push({
+                id: t.id,
+                tx: t.x,
+                ty: t.y,
+                radius: t.radius ?? (this.rules?.townLightMarginTiles ?? 4) + 2,
+                faction: t.owner || t.faction || NEUTRAL_FACTION,
+                lightsOn: t.lit !== false && t.lightsOn !== false,
+                intensity: 0.9 * (Number.isFinite(t.lightFade) ? t.lightFade : 1)
+            });
+        }
+        return out;
+    }
+
     refreshLights() {
         const clock = getDayNightClock(this.currentStep(), {
             mode: this.currentMode(),
@@ -242,10 +280,11 @@ export class DayNightSystem extends System {
             return;
         }
 
+        const towns = this.combinedTowns();
         const sources = collectLightSources(this.entities, {
             tileSize: this.tileSize,
             rules: this.rules,
-            towns: this.towns,
+            towns,
             extraLights: this.extraLights
         });
         const ambientByte = Math.round(clock.ambientLight * 255);
@@ -269,7 +308,7 @@ export class DayNightSystem extends System {
             rules: this.rules,
             overcast: this.overcast,
             moon: this.moon,
-            towns: this.towns,
+            towns,
             extraLights: this.extraLights,
             reuseBytes: this.lightBytes
         });
@@ -279,6 +318,13 @@ export class DayNightSystem extends System {
 
     refreshNow() {
         this.lastLightSig = null;
+        if (this.match) {
+            stepBaseLights(this.world, this.match, 0, {
+                tileSize: this.tileSize,
+                rules: this.rules,
+                towns: this.towns
+            });
+        }
         this.pruneExtraLights();
         this.rebuildObservers();
         this.refreshLights();
@@ -291,8 +337,15 @@ export class DayNightSystem extends System {
         }
     }
 
-    update() {
+    update(deltaTime = 0) {
         if (this.destroyed) return;
+        if (this.match) {
+            stepBaseLights(this.world, this.match, deltaTime, {
+                tileSize: this.tileSize,
+                rules: this.rules,
+                towns: this.towns
+            });
+        }
         if (this.pruneExtraLights()) this.lastLightSig = null;
         this.rebuildObservers();
         this.refreshLights();
@@ -329,6 +382,7 @@ export class DayNightSystem extends System {
             delete this.world.dayNight;
             delete this.world.getTileLight;
             delete this.world.getSpeedMultiplier;
+            delete this.world.getWorkSpeedMultiplier;
             delete this.world.canSeeEntity;
         }
         this.observersByFaction.clear();

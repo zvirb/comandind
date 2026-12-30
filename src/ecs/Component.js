@@ -265,6 +265,39 @@ export class HealthComponent extends Component {
         this.killedBy = null; // the side whose shot it was
         this.armor = 0;
         this.armorType = armorType;
+        this.crystalSickHp = 0; // AB20: max HP blocked from ordinary healing until cured
+        this.crystalSickCarryMilli = 0; // AB20: fractional cure accumulator
+    }
+    
+    /** Effective max HP after subtracting active Cherenkovite sickness (AB20). */
+    getEffectiveMaxHealth() {
+        const sick = Math.max(0, Number(this.crystalSickHp) || 0);
+        return Math.max(1, this.maxHealth - sick);
+    }
+
+    /** Record crystal sickness ceiling damage (cannot exceed maxFraction of maxHealth or drop below 1 effective HP). */
+    addCrystalSickness(amount, maxFraction = 0.6) {
+        if (this.isDead) return 0;
+        const add = Math.max(0, Number(amount) || 0);
+        if (add <= 0) return 0;
+        const clampedFrac = Math.min(0.95, Math.max(0, maxFraction));
+        const maxSick = Math.max(0, Math.min(this.maxHealth - 1, Math.floor(this.maxHealth * clampedFrac)));
+        const prev = Math.max(0, Number(this.crystalSickHp) || 0);
+        this.crystalSickHp = Math.min(maxSick, prev + add);
+        const cap = this.getEffectiveMaxHealth();
+        if (this.currentHealth > cap) this.currentHealth = cap;
+        return this.crystalSickHp - prev;
+    }
+
+    /** Remove crystal sickness ceiling damage so health can recover normally again. */
+    cureCrystalSickness(amount) {
+        if (this.isDead) return 0;
+        const cure = Math.max(0, Number(amount) || 0);
+        if (cure <= 0) return 0;
+        const prev = Math.max(0, Number(this.crystalSickHp) || 0);
+        this.crystalSickHp = Math.max(0, prev - cure);
+        if (this.crystalSickHp === 0) this.crystalSickCarryMilli = 0;
+        return prev - this.crystalSickHp;
     }
     
     /**
@@ -290,9 +323,10 @@ export class HealthComponent extends Component {
      */
     heal(amount) {
         if (this.isDead) return 0;
-        
+        const cap = this.getEffectiveMaxHealth();
+        if (this.currentHealth >= cap) return 0;
         const oldHealth = this.currentHealth;
-        this.currentHealth = Math.min(this.maxHealth, this.currentHealth + amount);
+        this.currentHealth = Math.min(cap, this.currentHealth + Math.max(0, amount));
         return this.currentHealth - oldHealth;
     }
     
@@ -327,15 +361,40 @@ export class UnitComponent extends Component {
         this.canAttack = true;
         this.canMove = true;
         this.sight = 4; // vision range
+        this.justBuiltAtMs = null; // ground vehicle freshly spawned from a producer (U45)
+        this.idleInKeepClearSinceMs = null;
+        this.assignedPost = null; // { x, y } explicit stand/guard post inside a keep-clear zone
+        this.yieldReturnPost = null; // { x, y } post to return to after making room
+        this.yieldClearAtMs = 0;
+        this.resumeMoveAfterClear = null; // { x, y } move destination paused to clear an enemy
+        this.jamCheck = null; // { x, y, sinceMs, targetX, targetY, rerouted, notified }
         this.outOfReachReaction = null; // active U63 reaction state
         this.holdSignUntilMs = 0; // overhead Hold sign expiry (U63)
         this.embarkedInId = null; // transport entity id while carried (U09)
         this.inCrystalHazard = false; // EC09: standing on live Cherenkovite (blocks healing)
         this.crystalLastTileX = null; // EC09: previous integer tile X for traversal damage
         this.crystalLastTileY = null; // EC09: previous integer tile Y for traversal damage
+        this.medicalHealCarryMilli = 0; // AB20: fractional doctor/hospital HP heal accumulator
+        this.treatingTargetId = null; // AB20: current single patient entity id for UN Doctor
+        this.abilities = null; // AB32: cloned structured abilities from units.json
+        this.stationarySinceMs = null; // AB32: tripod HMG brace timer
+        this.flashBlindedUntilMs = 0; // AB32: Facility Shock Guard flash-smoke accuracy debuff
+        this.nextFlashCanisterAtMs = 0; // AB32: Facility Shock Guard canister cooldown
+        this.onRoof = false; // U39/AB32: soldier standing on flat roof
+        this.garrisonedInBuildingType = null; // AB26/AB32: garrisoned building id (e.g. garrison-blockhouse)
     }
 
     shiftPosition(shift) {
+        if (this.assignedPost) this.assignedPost = shift.point(this.assignedPost);
+        if (this.yieldReturnPost) this.yieldReturnPost = shift.point(this.yieldReturnPost);
+        if (this.resumeMoveAfterClear) this.resumeMoveAfterClear = shift.point(this.resumeMoveAfterClear);
+        if (this.jamCheck) {
+            const p = shift.point({ x: this.jamCheck.x, y: this.jamCheck.y });
+            const t = this.jamCheck.targetX !== null && this.jamCheck.targetY !== null
+                ? shift.point({ x: this.jamCheck.targetX, y: this.jamCheck.targetY })
+                : { x: null, y: null };
+            this.jamCheck = { ...this.jamCheck, x: p.x, y: p.y, targetX: t.x, targetY: t.y };
+        }
         const r = this.outOfReachReaction;
         if (!r) return;
         if (Number.isFinite(r.goalX)) r.goalX += shift.x;
@@ -367,6 +426,7 @@ export class BuildingComponent extends Component {
         this.sellable = true;
         this.powered = true;
         this.flat = false; // true for landing pads / repair bays that shots clear
+        this.coastalFacing = null; // 0=N, 1=E, 2=S, 3=W toward water for coastal buildings (NV03/NV17)
         this.blocksGround = true; // false for tracks and pipes, which vehicles drive over
         this.buried = false; // no enemy sees or hits it // set by PowerSystem; false while it needs power and gets none
         this.unitToBring = null; // the free unit it still owes its owner, see BaseBuildingSystem
@@ -374,6 +434,18 @@ export class BuildingComponent extends Component {
         this.cleanEnergyCarryMs = 0; // the same for a clean plant and its next clean energy
         this.dirtyTrickleSimMs = null; // last simTimeMs at which PowerSystem looked at this plant, dirty or clean (EC39)
         this.burnsDirtyCoal = false; // the player's switch on a coal power plant: more energy, more smoke
+        this.holdFire = false; // C29: player ordered this defence to hold fire
+        this.bombardSpot = null; // C29: { x, y } ground target ordered for shelling
+        this.shellMode = "explosive"; // C29: mortar shell type ("explosive" | "smoke" | "light")
+        this.smokeUnlocked = false; // AB04 unlock hook for smoke shells
+        this.lightUnlocked = false; // AB18 unlock hook for star/light shells
+        this.crewMaxHealth = 0; // C29: open-crew pit max HP (0 = enclosed/standard)
+        this.crewHealth = 0; // C29: current open-crew HP
+        this.crewEmpty = false; // C29: pit survives crew loss and can be re-manned
+        this.salvoRemaining = 0; // C29: rockets/shells left in the active salvo
+        this.salvoNextShotMs = 0; // C29: simTimeMs for next shot in active salvo
+        this.salvoCenterX = 0; // C29: active salvo patch center X
+        this.salvoCenterY = 0; // C29: active salvo patch center Y
     }
 }
 
@@ -512,6 +584,7 @@ export class CombatComponent extends Component {
         this.fTurretRotation = 0;
         this.turrets = null;
         this.stationaryFire = null;
+        this.autoloaderShotsFired = 0;
         this.repositioning = false;
         this.nextRepositionTime = 0;
         this.lastAttackerId = null;

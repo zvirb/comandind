@@ -117,6 +117,9 @@ export function clampPanelResize(id, rawWidth, rawHeight, vw = 1280, vh = 720) {
 /** Default rect for each HUD panel using DS09 `hudLayout`. */
 export function defaultPanelRect(id, vw = 1280, vh = 720, scale = 1) {
     const layout = hudLayout(vw, vh, scale);
+    if (id.startsWith("battlefield-")) {
+        return clampRectToViewport({ x: 40, y: 80, width: 480, height: 320 }, vw, vh);
+    }
     switch (id) {
     case "resource-bar": {
         const width = Math.min(640, vw - VIEWPORT_MARGIN_PX * 2);
