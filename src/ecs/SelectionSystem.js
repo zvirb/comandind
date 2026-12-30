@@ -1,17 +1,22 @@
 import * as PIXI from "pixi.js";
 import { System } from "./System.js";
-import { BuildingComponent, CommandComponent, HealthComponent, MovementComponent, SelectableComponent, TransformComponent, UnitComponent } from "./Component.js";
+import { BuildingComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, SelectableComponent, TransformComponent, UnitComponent } from "./Component.js";
 import { liftOf } from "./air/flightHeight.js";
 import { areEnemies } from "./combat/targeting.js";
+import { canCrushInfantry } from "./combat/infantryCrush.js";
 import { hasHoldSign } from "./combat/outOfReachReaction.js";
 import { getEntityVeterancyRank } from "./combat/veterancy.js";
 import { formatEntityAccuracyTooltip } from "./combat/accuracy.js";
 import { drawRankPips } from "../ui/kit/worldOverlays.js";
 import { canHunt, isHunter } from "./economy/HerdSystem.js";
+import { countsAsArmyUnit } from "./economy/VehicleConversionSystem.js";
 import { MobileMineComponent } from "./economy/MobileMineSystem.js";
 import { canTakeDeployOrder } from "./economy/MatchEconomy.js";
 import { isPointOnBuilding, selectedRallyProducers } from "./building/rallyPoints.js";
-import { isEmptyCapturableBuilding, isEngineerEntity } from "../game/winConditions.js";
+import { isCapturableBuilding, isEmptyCapturableBuilding, isEngineerEntity } from "../game/winConditions.js";
+import { canHijackEnemyVehicle, isNalfVehicleThief, isSabotageableBuilding, isSaboteurEntity } from "./combat/specialistsAndHeroes.js";
+import { isMineClearerUnit, isMineEntity } from "./combat/MineSystem.js";
+import { TransportComponent, canCarryUnit } from "./transport/UnitTransportSystem.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { teamColorEntryOfSide } from "../game/players.js";
 import { barAlpha } from "../theme/art.js";
@@ -487,6 +492,7 @@ export class SelectionSystem extends System {
     resolveRightClickOrder({
         worldPos,
         shiftKey = false,
+        altKey = false,
         isExplored = null,
         isPassable = null,
         isTargetVisible = null,
@@ -515,6 +521,47 @@ export class SelectionSystem extends System {
                 return { kind: "capture", target, engineerIds };
             }
         }
+        if (target && isMineEntity(target) && this.selectedEntities.size > 0) {
+            const selectedArr = [...this.selectedEntities];
+            const clearerIds = selectedArr
+                .filter((entity) => isMineClearerUnit(entity) && areEnemies(entity, target))
+                .map((entity) => entity.id);
+            if (clearerIds.length > 0 && (typeof isTargetVisible === "function" ? isTargetVisible(target) : (this.world?.stealthSystem?.canSideSeeTarget?.(this.playerFaction, target) ?? true))) {
+                return { kind: "clear_mine", target, clearerIds };
+            }
+        }
+        if (target && target.hasComponent?.(BuildingComponent) && this.selectedEntities.size > 0) {
+            const selectedArr = [...this.selectedEntities];
+            const engineerIds = selectedArr.filter((entity) => isEngineerEntity(entity)).map((entity) => entity.id);
+            if (engineerIds.length > 0 && engineerIds.length === selectedArr.length && isCapturableBuilding(target, selectedArr[0])) {
+                return { kind: "capture", target, engineerIds };
+            }
+            const saboteurIds = selectedArr.filter((entity) => isSaboteurEntity(entity)).map((entity) => entity.id);
+            if (saboteurIds.length > 0 && saboteurIds.length === selectedArr.length && isSabotageableBuilding(target, selectedArr[0], this.world)) {
+                return { kind: "capture", target, engineerIds: saboteurIds };
+            }
+        }
+        if (target && target.hasComponent?.(UnitComponent) && this.selectedEntities.size > 0) {
+            const selectedArr = [...this.selectedEntities];
+            const thiefIds = selectedArr.filter((entity) => isNalfVehicleThief(entity)).map((entity) => entity.id);
+            if (thiefIds.length > 0 && thiefIds.length === selectedArr.length
+                && selectedArr.some((entity) => canHijackEnemyVehicle(target, entity, { world: this.world }).ok)) {
+                return { kind: "capture", target, engineerIds: thiefIds };
+            }
+        }
+        if (target?.hasComponent?.(TransportComponent)) {
+            const passengerIds = [...this.selectedEntities]
+                .filter((entity) => canCarryUnit(target, entity))
+                .map((entity) => entity.id);
+            if (passengerIds.length > 0) {
+                return { kind: "load_transport", target, passengerIds };
+            }
+        }
+        const canSelectedCrush = target && [...this.selectedEntities].some((entity) => canCrushInfantry(entity, target, this.world));
+        const hasArmedAttacker = target && [...this.selectedEntities].some((entity) => entity.hasComponent?.(CombatComponent) && areEnemies(entity, target, this.world));
+        if (canSelectedCrush && (altKey || !hasArmedAttacker)) {
+            return { kind: shiftKey ? "waypoint" : "move", target: null };
+        }
         if (target && [...this.selectedEntities].some((entity) => areEnemies(entity, target))) {
             return { kind: "attack", target, hunt: false };
         }
@@ -537,16 +584,21 @@ export class SelectionSystem extends System {
      * Handle right mouse button down: immediate attack/hunt on target, or begin
      * click-move / right-drag oriented formation preview over ground (U04 / Q43).
      */
-    handleRightMouseDown(event) {
+    handleRightMouseDown(event, camera = this.camera, canvas = this.canvasElement, visibility = {}) {
         if (this.onPointPicked) {
             this.onPointPicked = null; // changed their mind
             this.pointPickMode = null;
             return;
         }
         if (this.commandsDisabled) return;
-        const worldPos = this.camera.screenToWorld(event.clientX, event.clientY, this.canvasElement);
+        const worldPos = camera.screenToWorld(event.clientX, event.clientY, canvas);
 
-        const order = SelectionSystem.prototype.resolveRightClickOrder.call(this, { worldPos, shiftKey: Boolean(event.shiftKey) });
+        const order = SelectionSystem.prototype.resolveRightClickOrder.call(this, {
+            worldPos,
+            shiftKey: Boolean(event.shiftKey),
+            altKey: Boolean(event.altKey),
+            ...visibility
+        });
         if (!order) return;
         if (order.kind === "rally") {
             const entityIds = order.producers.map((entity) => entity.id);
@@ -567,8 +619,18 @@ export class SelectionSystem extends System {
             }
             return;
         }
+        if (order.kind === "clear_mine") {
+            this.issueCommandToSelected("clear_mine", { entityIds: order.clearerIds, targetId: order.target.id }, event.shiftKey);
+            this.showCommandMarker(worldPos.x, worldPos.y, "move");
+            return;
+        }
         if (order.kind === "capture") {
             this.issueCommandToSelected("capture", { entityIds: order.engineerIds, targetId: order.target.id }, event.shiftKey);
+            this.showCommandMarker(worldPos.x, worldPos.y, "move");
+            return;
+        }
+        if (order.kind === "load_transport") {
+            this.issueCommandToSelected("load_transport", { entityIds: order.passengerIds, targetId: order.target.id }, event.shiftKey);
             this.showCommandMarker(worldPos.x, worldPos.y, "move");
             return;
         }
@@ -620,7 +682,7 @@ export class SelectionSystem extends System {
     }
 
     /** Commit either a single click-move or a dragged oriented line formation (U04 / Q43). */
-    handleRightMouseUp(event) {
+    handleRightMouseUp(event, camera = this.camera, canvas = this.canvasElement) {
         if (!this.isFormationDragging) return;
         const startScreen = this.formationDragStart;
         const endScreen = { x: event.clientX, y: event.clientY };
@@ -629,12 +691,12 @@ export class SelectionSystem extends System {
         this.cancelFormationDrag();
 
         if (this.selectedEntities.size === 0) return;
-        const startWorld = this.camera.screenToWorld(startScreen.x, startScreen.y, this.canvasElement);
+        const startWorld = camera.screenToWorld(startScreen.x, startScreen.y, canvas);
         const dragDist = Math.hypot(endScreen.x - startScreen.x, endScreen.y - startScreen.y);
 
         if (dragDist >= FORMATION_DRAG_THRESHOLD_PX && this.selectedEntities.size > 1) {
             this.lastRightClick = { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 };
-            const endWorld = this.camera.screenToWorld(endScreen.x, endScreen.y, this.canvasElement);
+            const endWorld = camera.screenToWorld(endScreen.x, endScreen.y, canvas);
             this.issueCommandToSelected(
                 "move",
                 { x: startWorld.x, y: startWorld.y, endX: endWorld.x, endY: endWorld.y, formation: "line" },
@@ -914,9 +976,9 @@ export class SelectionSystem extends System {
         return this.selectOnly(again ? units : seen);
     }
 
-    /** Every own unit with a gun. */
+    /** Every own unit with a gun (excludes empty unmodified civilian-bodied vehicles). */
     selectArmy() {
-        return this.selectOnly(this.ownUnits().filter(isHunter));
+        return this.selectOnly(this.ownUnits().filter((entity) => isHunter(entity) && countsAsArmyUnit(entity)));
     }
 
     /**
@@ -1070,6 +1132,24 @@ export class SelectionSystem extends System {
                 if (captureIds.length > 0) {
                     this.commandSystem.enqueue(COMMAND_TYPES.CAPTURE, { entityIds: captureIds, targetId: target.targetId, queued }, { tick });
                 }
+                return;
+            }
+            if (command === "load_transport" && target?.targetId) {
+                const loadIds = Array.isArray(target.entityIds) && target.entityIds.length > 0
+                    ? target.entityIds
+                    : entityIds;
+                if (loadIds.length > 0) {
+                    this.commandSystem.enqueue(COMMAND_TYPES.LOAD_TRANSPORT, { entityIds: loadIds, targetId: target.targetId, queued }, { tick });
+                }
+                return;
+            }
+            if (command === "unload_transport") {
+                const payload = { entityIds, queued };
+                if (Number.isFinite(target?.x) && Number.isFinite(target?.y)) {
+                    payload.x = target.x;
+                    payload.y = target.y;
+                }
+                this.commandSystem.enqueue(COMMAND_TYPES.UNLOAD_TRANSPORT, payload, { tick });
                 return;
             }
             if (command === "move" && target) {

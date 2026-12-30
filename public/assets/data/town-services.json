@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "climateWellYield": {
+    "temperate": 1.0,
+    "winter": 0.9,
+    "desert": 0.65
+  },
+  "droughtMultiplier": 0.55,
+  "droughtFloor": 0.35,
+  "dirtContaminationThreshold": 40,
+  "services": {
+    "well": {
+      "reach": 6,
+      "capacity": 40,
+      "piped": false,
+      "buildingTypes": ["covered-well", "street-tap", "shaduf-well", "well", "cistern"]
+    },
+    "water-tower": {
+      "reach": 40,
+      "capacity": 300,
+      "piped": true,
+      "buildingTypes": ["water-tower", "waterworks", "small-water-works", "pumping-station", "water-reservoir"]
+    },
+    "drains": {
+      "reach": 30,
+      "capacity": 400,
+      "piped": false,
+      "buildingTypes": ["sewage-works", "waste-works", "drains", "dust-cart-depot"]
+    },
+    "school": {
+      "reach": 12,
+      "capacity": 120,
+      "piped": false,
+      "buildingTypes": ["school", "primary-school", "college", "university"]
+    },
+    "doctor": {
+      "reach": 14,
+      "capacity": 120,
+      "piped": false,
+      "buildingTypes": ["clinic", "doctors-house", "hospital"],
+      "typeOverrides": {
+        "hospital": { "reach": 24, "capacity": 400 }
+      }
+    },
+    "police": {
+      "reach": 16,
+      "capacity": 200,
+      "piped": false,
+      "buildingTypes": ["police-station", "police-fort"]
+    },
+    "fire": {
+      "reach": 18,
+      "capacity": 250,
+      "piped": false,
+      "buildingTypes": ["fire-station", "fire-pump"]
+    },
+    "park": {
+      "reach": 10,
+      "capacity": 150,
+      "piped": false,
+      "buildingTypes": ["park", "town-park", "garden-square", "fountain-square"]
+    },
+    "shop": {
+      "reach": 10,
+      "capacity": 100,
+      "piped": false,
+      "buildingTypes": ["shop", "grocer", "bakery", "market", "village-shop", "covered-market-hall"]
+    }
+  }
+}

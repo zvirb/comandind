@@ -27,3 +27,12 @@ export {
     evaluateBuildingPlacement,
     extractFriendlyBuildingFootprints
 } from "./placementRules.js";
+export {
+    UNPOWERED_BASE_DEFENCE_IDS,
+    RADAR_PREDICTED_DEFENCE_IDS,
+    HIDDEN_UNTIL_FIRING_DEFENCE_IDS,
+    effectiveBuildingPowerRequired,
+    doesDefenceRequireBasePower,
+    isHiddenAmbushDefence,
+    resolveDefenceTargeting
+} from "./baseDefences.js";

@@ -248,16 +248,8 @@ export class InputHandler {
      * Handle wheel events with trackpad support
      */
     handleWheel(e) {
-        // Only prevent default for game-related wheel events, not navigation
-        const shouldPreventDefault = (e.ctrlKey || e.metaKey) || // Zoom gestures
-                                   (this.inputConfig.isTrackpad && this.inputConfig.config.camera.twoFingerPanEnabled);
-        
-        if (shouldPreventDefault) {
-            e.preventDefault();
-        } else {
-            // Allow normal browser scrolling for page navigation
-            log.debug("🔄 Allowing browser scroll event");
-        }
+        // Prevent browser scroll/zoom for wheel events handled by the game canvas
+        e.preventDefault();
         
         // Update trackpad detection
         this.wheelEventCount++;
@@ -266,6 +258,7 @@ export class InputHandler {
         }
         
         const config = this.inputConfig.config.camera;
+        const hasDelta = Math.abs(e.deltaX) > 0 || Math.abs(e.deltaY) > 0;
         
         // Detect pinch-to-zoom (Ctrl+wheel or gesture)
         if (e.ctrlKey || e.metaKey) {
@@ -277,9 +270,11 @@ export class InputHandler {
                 clientY: e.clientY
             });
         } 
-        // Two-finger pan on trackpad (horizontal or vertical scroll without modifiers)
-        else if (config.trackpadEnabled && (Math.abs(e.deltaX) > 0 || Math.abs(e.deltaY) > 0)) {
-            const isTrackpadPan = this.inputConfig.isTrackpad && config.twoFingerPanEnabled;
+        // Regular mouse wheel zoom (or optional two-finger trackpad pan when enabled)
+        else if (hasDelta) {
+            const isTrackpadPan = config.trackpadEnabled
+                && this.inputConfig.isTrackpad
+                && config.twoFingerPanEnabled;
             
             if (isTrackpadPan) {
                 // Two-finger trackpad pan
@@ -290,7 +285,7 @@ export class InputHandler {
                     deltaX: config.trackpadPanInverted ? -panX : panX,
                     deltaY: config.trackpadPanInverted ? -panY : panY
                 });
-            } else {
+            } else if (Math.abs(e.deltaY) > 0) {
                 // Regular mouse wheel zoom
                 const zoomDelta = -e.deltaY * config.wheelZoomSpeed;
                 this.emit("wheelzoom", {

@@ -471,11 +471,35 @@ export class MobileMineSystem extends System {
         }
     }
 
+    /** Find the nearest free seam tile inside the pit that contains `(tx, ty)`, or null if outside all pits. */
+    findFreeSeamInCurrentPit(entity, tx, ty) {
+        for (const site of this.stripMines || []) {
+            if (!site || !Array.isArray(site.seamTiles)) continue;
+            const inPit = (Array.isArray(site.pitTiles) && site.pitTiles.some((pt) => pt.x === tx && pt.y === ty))
+                || (Array.isArray(site.rampTiles) && site.rampTiles.some((rt) => rt.x === tx && rt.y === ty));
+            if (!inPit) continue;
+            let best = null;
+            let bestDist = Infinity;
+            for (const seam of site.seamTiles) {
+                if (!seam) continue;
+                if (isFiniteStripMineSite(site, seam) && (seam.depleted || seam.amount <= 0)) continue;
+                if (isSeamPocketOccupied(this.world, site.id, seam.pocketId, entity.id)) continue;
+                const d = Math.hypot(seam.x - tx, seam.y - ty);
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = seam;
+                }
+            }
+            return best;
+        }
+        return null;
+    }
+
     /** Unpack when told to. Once unpacked, the mine refuses every order: choosing a seam is final. */
     takeOrders(entity, mine, now) {
         const orders = entity.getComponent(CommandComponent);
         const movement = entity.getComponent(MovementComponent);
-        const command = orders?.currentCommand ?? null;
+        let command = orders?.currentCommand ?? null;
 
         if (mine.unpacked) {
             if (!command && !movement?.isMoving) return;
@@ -488,6 +512,23 @@ export class MobileMineSystem extends System {
             this.refuse(entity, command === "deploy" ? already : stays);
             return;
         }
+
+        // Advance queued `move -> deploy` order automatically once the mine reaches the seam or stops
+        if (command === "move" && orders?.commandQueue?.[0]?.command === "deploy") {
+            const sites = { stripMines: this.stripMines, dieselSeeps: this.dieselSeeps };
+            const queuedTarget = orders.commandQueue[0].target || {};
+            const near = findUnpackTile({ entity, world: this.world, ...sites, tileSize: this.tileSize });
+            const matchesTarget = near?.valid && (
+                !Number.isInteger(queuedTarget.tx)
+                || Math.hypot(near.tx - queuedTarget.tx, near.ty - queuedTarget.ty) <= 2
+            );
+            if (matchesTarget || !movement?.isMoving) {
+                movement?.stop();
+                orders.nextCommand();
+                command = orders.currentCommand;
+            }
+        }
+
         if (command !== "deploy") return;
 
         const target = orders.commandTarget || {};
@@ -495,9 +536,25 @@ export class MobileMineSystem extends System {
         entity.deployed = false;
         if (target.deployed === false) return;
         const sites = { stripMines: this.stripMines, dieselSeeps: this.dieselSeeps };
-        const { tx, ty } = Number.isInteger(target.tx) && Number.isInteger(target.ty)
-            ? target
+        const hasExplicitTile = Number.isInteger(target.tx) && Number.isInteger(target.ty);
+        const pick = hasExplicitTile
+            ? canUnpackMobileMine({ entity, world: this.world, ...sites, tx: target.tx, ty: target.ty, tileSize: this.tileSize })
             : findUnpackTile({ entity, world: this.world, ...sites, tileSize: this.tileSize });
+
+        // If the player clicked Unpack while standing on a pit floor/ramp away from the wall seam, drive onto that pit's free seam
+        if (!hasExplicitTile && !pick?.valid && pick?.reason === MOBILE_MINE_REASONS.NOT_A_SEAM && !isOilRig(mine) && movement) {
+            const pitSeam = this.findFreeSeamInCurrentPit(entity, pick.tx, pick.ty);
+            if (pitSeam) {
+                const gx = (pitSeam.x + 0.5) * this.tileSize;
+                const gy = (pitSeam.y + 0.5) * this.tileSize;
+                movement.setTarget(gx, gy);
+                orders.issueCommand("move", { x: gx, y: gy }, false);
+                orders.issueCommand("deploy", { deployed: true, tx: pitSeam.x, ty: pitSeam.y }, true);
+                return;
+            }
+        }
+
+        const { tx, ty } = hasExplicitTile ? target : pick;
         unpackMobileMine({
             entity, world: this.world, ...sites, tx, ty, tileSize: this.tileSize, now, onEvent: this.onEvent
         });

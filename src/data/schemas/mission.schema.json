@@ -1,0 +1,615 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Campaign Mission File",
+  "description": "Schema for campaign mission data (CM03): briefing, map growth, inter-mission base damage, spawns, goals, and scripted events.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "faction", "missionNumber", "briefing", "goals"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z][A-Za-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "campaignId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "era": {
+      "enum": ["1950", "2050"]
+    },
+    "faction": {
+      "enum": ["factionA", "factionB", "factionC"]
+    },
+    "missionNumber": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "allowNoBase": {
+      "type": "boolean"
+    },
+    "introduces": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "autosaveOnGoal": {
+      "type": "boolean"
+    },
+    "confirmBeforeFinish": {
+      "type": "boolean"
+    },
+    "allowSaveAnytime": {
+      "type": "boolean"
+    },
+    "practiceWindowSeconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "hint": {
+      "type": "string"
+    },
+    "timeLimitSeconds": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "difficultyOverrides": {
+      "type": "object",
+      "propertyNames": {
+        "enum": ["easy", "normal", "hard", "brutal"]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "attackSizeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+          "attackTimeMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+          "timeLimitMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+          "timeLimitSeconds": { "type": "number", "exclusiveMinimum": 0 },
+          "startingResourcesMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+          "startingResources": {
+            "type": "object",
+            "additionalProperties": { "type": "number", "minimum": 0 }
+          },
+          "events": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "atSeconds": { "type": "number", "minimum": 0 },
+                "count": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "players": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "faction"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "faction": { "enum": ["factionA", "factionB", "factionC"] },
+          "isHuman": { "type": "boolean" },
+          "type": { "type": "string", "minLength": 1 },
+          "aiDifficulty": { "enum": ["easy", "normal", "hard", "brutal"] },
+          "team": { "type": "string", "minLength": 1 },
+          "colorIndex": { "type": "integer", "minimum": 0, "maximum": 7 },
+          "startIndex": { "type": "integer", "minimum": 0, "maximum": 7 }
+        }
+      }
+    },
+    "diplomacy": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sideA", "sideB", "relation"],
+        "properties": {
+          "sideA": { "type": "string", "minLength": 1 },
+          "sideB": { "type": "string", "minLength": 1 },
+          "relation": { "enum": ["allied", "neutral", "hostile"] },
+          "stripPaintVariant": { "type": "boolean" }
+        }
+      }
+    },
+    "convoys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "owner", "unitType", "spawn", "waypoints"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "owner": { "type": "string", "minLength": 1 },
+          "unitType": { "type": "string", "minLength": 1 },
+          "count": { "type": "integer", "minimum": 1 },
+          "spawnAtSeconds": { "type": "number", "minimum": 0 },
+          "intervalSeconds": { "type": "number", "minimum": 0 },
+          "spawn": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tx", "ty"],
+            "properties": {
+              "tx": { "type": "integer", "minimum": 0 },
+              "ty": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "waypoints": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["tx", "ty"],
+              "properties": {
+                "tx": { "type": "integer", "minimum": 0 },
+                "ty": { "type": "integer", "minimum": 0 }
+              }
+            }
+          },
+          "arrivalRadiusTiles": { "type": "number", "exclusiveMinimum": 0 },
+          "cratesPerTruck": { "type": "integer", "minimum": 0 },
+          "crateResource": { "type": "string", "minLength": 1 },
+          "paintVariant": { "enum": ["un-band"] },
+          "tag": { "type": "string", "minLength": 1 },
+          "despawnOnArrival": { "type": "boolean" }
+        }
+      }
+    },
+    "powerRingFinale": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["perspective"],
+      "properties": {
+        "perspective": { "enum": ["geneva", "un", "front"] },
+        "genevaSide": { "type": "string", "minLength": 1 },
+        "unSide": { "type": "string", "minLength": 1 },
+        "frontSide": { "type": "string", "minLength": 1 },
+        "stationOneTag": { "type": "string", "minLength": 1 },
+        "towerTags": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "minOperationalTowers": { "type": "integer", "minimum": 1 },
+        "coolingStationTags": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "railwayGunTag": { "type": "string", "minLength": 1 },
+        "fullLoadAtSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "holdWarningAtSeconds": { "type": "number", "minimum": 0 },
+        "valleysLightOffsetSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "detonationOffsetSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "domeVentDelaySeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "shellFlightSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "autoArmFrontCharges": { "type": "boolean" }
+      }
+    },
+    "briefing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary"],
+      "properties": {
+        "title": { "type": "string" },
+        "location": { "type": "string" },
+        "date": { "type": "string" },
+        "speaker": { "type": "string" },
+        "summary": { "type": "string", "minLength": 1 },
+        "paragraphs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "lossIntro": { "type": "string" },
+        "storyboardId": { "type": "string" },
+        "channels": {
+          "type": "array",
+          "items": { "type": "object" }
+        }
+      }
+    },
+    "map": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": { "type": "integer", "minimum": 32, "maximum": 2048 },
+        "width": { "type": "integer", "minimum": 32, "maximum": 2048 },
+        "height": { "type": "integer", "minimum": 32, "maximum": 2048 },
+        "seed": { "type": "integer", "minimum": 0 },
+        "biome": { "enum": ["temperate", "desert", "winter"] },
+        "mapFile": { "type": "string", "minLength": 1 },
+        "startingUnits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type"],
+            "properties": {
+              "type": { "type": "string", "minLength": 1 },
+              "count": { "type": "integer", "minimum": 1 },
+              "tx": { "type": "integer", "minimum": 0 },
+              "ty": { "type": "integer", "minimum": 0 },
+              "rank": { "type": "integer", "minimum": 0, "maximum": 5 },
+              "tag": { "type": "string", "minLength": 1 },
+              "paintVariant": { "enum": ["un-band"] }
+            }
+          }
+        },
+        "startingBuildings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type"],
+            "properties": {
+              "type": { "type": "string", "minLength": 1 },
+              "tx": { "type": "integer", "minimum": 0 },
+              "ty": { "type": "integer", "minimum": 0 },
+              "facing": { "type": "integer", "minimum": 0, "maximum": 3 },
+              "healthShare": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+              "tag": { "type": "string", "minLength": 1 },
+              "neverSmokes": { "type": "boolean" },
+              "setpieceAnimation": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "startingResources": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "grow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["direction"],
+      "properties": {
+        "direction": {
+          "enum": ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"]
+        },
+        "seed": { "type": "integer", "minimum": 0 },
+        "biome": { "enum": ["temperate", "desert", "winter"] },
+        "mapFile": { "type": "string", "minLength": 1 },
+        "ground": { "type": ["object", "string", "null"] },
+        "openSeam": { "type": "boolean" },
+        "join": { "enum": ["land", "water"] }
+      }
+    },
+    "baseDamage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "seed": { "type": "integer", "minimum": 0 },
+        "cause": { "type": "string" },
+        "destroyed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": ["integer", "string"] },
+              "buildingType": { "type": "string", "minLength": 1 },
+              "types": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "area": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["x", "y", "width", "height"],
+                "properties": {
+                  "x": { "type": "integer", "minimum": 0 },
+                  "y": { "type": "integer", "minimum": 0 },
+                  "width": { "type": "integer", "minimum": 1 },
+                  "height": { "type": "integer", "minimum": 1 }
+                }
+              },
+              "count": { "type": "integer", "minimum": 1 },
+              "seed": { "type": "integer", "minimum": 0 },
+              "owner": { "type": "string", "minLength": 1 },
+              "reason": { "type": "string" }
+            }
+          }
+        },
+        "damaged": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["healthShare"],
+            "properties": {
+              "id": { "type": ["integer", "string"] },
+              "buildingType": { "type": "string", "minLength": 1 },
+              "types": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "area": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["x", "y", "width", "height"],
+                "properties": {
+                  "x": { "type": "integer", "minimum": 0 },
+                  "y": { "type": "integer", "minimum": 0 },
+                  "width": { "type": "integer", "minimum": 1 },
+                  "height": { "type": "integer", "minimum": 1 }
+                }
+              },
+              "count": { "type": "integer", "minimum": 1 },
+              "seed": { "type": "integer", "minimum": 0 },
+              "owner": { "type": "string", "minLength": 1 },
+              "reason": { "type": "string" },
+              "healthShare": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 }
+            }
+          }
+        },
+        "replacements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "type"],
+            "properties": {
+              "kind": { "enum": ["unit", "building"] },
+              "type": { "type": "string", "minLength": 1 },
+              "count": { "type": "integer", "minimum": 1 },
+              "tx": { "type": "integer", "minimum": 0 },
+              "ty": { "type": "integer", "minimum": 0 },
+              "owner": { "type": "string", "minLength": 1 },
+              "tag": { "type": "string", "minLength": 1 },
+              "facing": { "type": "integer", "minimum": 0, "maximum": 3 },
+              "paintVariant": { "enum": ["un-band"] },
+              "neverSmokes": { "type": "boolean" },
+              "setpieceAnimation": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "spawns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "type", "owner", "tx", "ty"],
+        "properties": {
+          "kind": { "enum": ["unit", "building"] },
+          "type": { "type": "string", "minLength": 1 },
+          "owner": { "type": "string", "minLength": 1 },
+          "tx": { "type": "integer", "minimum": 0 },
+          "ty": { "type": "integer", "minimum": 0 },
+          "count": { "type": "integer", "minimum": 1 },
+          "healthShare": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+          "tag": { "type": "string", "minLength": 1 },
+          "rank": { "type": "integer", "minimum": 0, "maximum": 5 },
+          "facing": { "type": "integer", "minimum": 0, "maximum": 3 },
+          "paintVariant": { "enum": ["un-band"] },
+          "neverSmokes": { "type": "boolean" },
+          "setpieceAnimation": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "towns": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "goals": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type", "title"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "type": {
+            "enum": [
+              "destroy",
+              "hold",
+              "capture",
+              "gather",
+              "bring",
+              "convoy-escort",
+              "convoy-ambush",
+              "power-ring-finale"
+            ]
+          },
+          "title": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" },
+          "what": { "type": "string" },
+          "where": { "type": "string" },
+          "why": { "type": "string" },
+          "approaches": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "hint": { "type": "string" },
+          "optional": { "type": "boolean" },
+          "hidden": { "type": "boolean" },
+          "targetTag": { "type": "string", "minLength": 1 },
+          "targetType": { "type": "string", "minLength": 1 },
+          "targetSide": { "type": "string", "minLength": 1 },
+          "count": { "type": "integer", "minimum": 1 },
+          "area": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["x", "y", "width", "height"],
+            "properties": {
+              "x": { "type": "integer", "minimum": 0 },
+              "y": { "type": "integer", "minimum": 0 },
+              "width": { "type": "integer", "minimum": 1 },
+              "height": { "type": "integer", "minimum": 1 }
+            }
+          },
+          "durationSeconds": { "type": "number", "exclusiveMinimum": 0 },
+          "resetOnLoss": { "type": "boolean" },
+          "allowContested": { "type": "boolean" },
+          "resource": { "type": "string", "minLength": 1 },
+          "amount": { "type": "integer", "minimum": 1 },
+          "gatherMode": { "enum": ["earned", "stockpile"] },
+          "mustStandTag": { "type": "string", "minLength": 1 },
+          "mustStandType": { "type": "string", "minLength": 1 },
+          "mustStandCount": { "type": "integer", "minimum": 1 },
+          "convoyId": { "type": "string", "minLength": 1 },
+          "minArrived": { "type": "integer", "minimum": 1 },
+          "maxLost": { "type": "integer", "minimum": 0 },
+          "minDestroyed": { "type": "integer", "minimum": 0 },
+          "minRaidedCrates": { "type": "integer", "minimum": 0 },
+          "perspective": { "enum": ["geneva", "un", "front"] }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "trigger", "actions"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "once": { "type": "boolean" },
+          "warningSeconds": { "type": "number", "minimum": 0 },
+          "warningMessage": { "type": "string" },
+          "delayAfterWarning": { "type": "boolean" },
+          "unlocks": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "trigger": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type"],
+            "properties": {
+              "type": { "enum": ["timer", "enter-area", "goal-done"] },
+              "atSeconds": { "type": "number", "minimum": 0 },
+              "area": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["x", "y", "width", "height"],
+                "properties": {
+                  "x": { "type": "integer", "minimum": 0 },
+                  "y": { "type": "integer", "minimum": 0 },
+                  "width": { "type": "integer", "minimum": 1 },
+                  "height": { "type": "integer", "minimum": 1 }
+                }
+              },
+              "side": { "type": "string", "minLength": 1 },
+              "unitType": { "type": "string", "minLength": 1 },
+              "tag": { "type": "string", "minLength": 1 },
+              "goalId": { "type": "string", "minLength": 1 }
+            }
+          },
+          "actions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type"],
+              "properties": {
+                "type": {
+                  "enum": [
+                    "message",
+                    "intercept",
+                    "spawn",
+                    "reveal-area",
+                    "reveal-goal",
+                    "add-resources",
+                    "attack-move",
+                    "set-diplomacy",
+                    "strip-paint-variant",
+                    "override-ring-load",
+                    "detonate-cooling-charges",
+                    "fire-railway-gun",
+                    "win",
+                    "lose"
+                  ]
+                },
+                "speaker": { "type": "string" },
+                "text": { "type": "string" },
+                "channel": { "type": "string" },
+                "frequency": { "type": "string" },
+                "classification": { "type": "string" },
+                "alertSeverity": { "enum": ["info", "warn", "critical"] },
+                "sideA": { "type": "string", "minLength": 1 },
+                "sideB": { "type": "string", "minLength": 1 },
+                "relation": { "enum": ["allied", "neutral", "hostile"] },
+                "stripPaintVariant": { "type": "boolean" },
+                "paintVariant": { "enum": ["un-band"] },
+                "spawns": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["kind", "type", "owner", "tx", "ty"],
+                    "properties": {
+                      "kind": { "enum": ["unit", "building"] },
+                      "type": { "type": "string", "minLength": 1 },
+                      "owner": { "type": "string", "minLength": 1 },
+                      "tx": { "type": "integer", "minimum": 0 },
+                      "ty": { "type": "integer", "minimum": 0 },
+                      "count": { "type": "integer", "minimum": 1 },
+                      "healthShare": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+                      "tag": { "type": "string", "minLength": 1 },
+                      "rank": { "type": "integer", "minimum": 0, "maximum": 5 },
+                      "facing": { "type": "integer", "minimum": 0, "maximum": 3 },
+                      "paintVariant": { "enum": ["un-band"] },
+                      "neverSmokes": { "type": "boolean" },
+                      "setpieceAnimation": { "type": "string", "minLength": 1 }
+                    }
+                  }
+                },
+                "area": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["x", "y", "width", "height"],
+                  "properties": {
+                    "x": { "type": "integer", "minimum": 0 },
+                    "y": { "type": "integer", "minimum": 0 },
+                    "width": { "type": "integer", "minimum": 1 },
+                    "height": { "type": "integer", "minimum": 1 }
+                  }
+                },
+                "side": { "type": "string", "minLength": 1 },
+                "goalId": { "type": "string", "minLength": 1 },
+                "resources": {
+                  "type": "object",
+                  "additionalProperties": { "type": "number" }
+                },
+                "target": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["tx", "ty"],
+                  "properties": {
+                    "tx": { "type": "integer", "minimum": 0 },
+                    "ty": { "type": "integer", "minimum": 0 }
+                  }
+                },
+                "tag": { "type": "string", "minLength": 1 },
+                "reason": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

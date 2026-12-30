@@ -9,10 +9,24 @@
 
 import { MapShift } from "./MapShift.js";
 import { GroundState } from "./GroundState.js";
+import {
+    climateInitialWetState,
+    getSoftGroundSpeedMultiplier,
+    getWetStepAt,
+    normalizeWetState,
+    stepWeatherMoisture
+} from "./wetGround.js";
+import { getJungleMovementCost } from "./wetlandRegion.js";
+import { getBurnStage, getShellStage, isCraterWaterFilled } from "./shelledAndBurntGround.js";
+import { getCrystalGroundStage } from "./crystalGround.js";
+import { TRAIL_WORN_MIN, getTileTrackInfo } from "./tracksAndTrails.js";
+import { WATER_DEPTH, computeWaterDepth, waterDepthAt } from "./waterDepth.js";
+
+export { WATER_DEPTH, computeWaterDepth, waterDepthAt };
 
 export const DEFAULT_TILE_SIZE = 48;
 
-export const BIOMES = Object.freeze(["temperate", "desert", "winter"]);
+export const BIOMES = Object.freeze(["temperate", "desert", "winter", "wetland"]);
 
 export const TERRAIN = Object.freeze({
     WATER: 0,
@@ -39,7 +53,8 @@ export const TILE_FLAGS = Object.freeze({
     RAMP: 1,
     IMPASSABLE: 2,
     UNBUILDABLE: 4,
-    RESOURCE_RICH: 8
+    RESOURCE_RICH: 8,
+    DECK: 16
 });
 
 /** Ways a map can grow, as [x, y]: 1 adds the new ground east or south, -1 west or north, 0 on both sides alike. */
@@ -117,6 +132,17 @@ export const TERRAIN_COST = Object.freeze({
         [TERRAIN.TREES]: Infinity,
         [TERRAIN.CRYSTAL]: Infinity,
         [TERRAIN.BRIDGE]: Infinity
+    }),
+    amphibious: Object.freeze({
+        [TERRAIN.WATER]: 1.1,
+        [TERRAIN.SHORE]: 1.05,
+        [TERRAIN.GROUND]: 1.0,
+        [TERRAIN.EARTH]: 1.05,
+        [TERRAIN.ROAD]: 0.9,
+        [TERRAIN.CLIFF]: Infinity,
+        [TERRAIN.TREES]: Infinity,
+        [TERRAIN.CRYSTAL]: 1.15,
+        [TERRAIN.BRIDGE]: 1.0
     })
 });
 
@@ -176,12 +202,59 @@ export class TileMap {
         this.terrain.fill(baseTerrain);
         this.elevation = new Uint8Array(total);
         this.flags = new Uint8Array(total);
+        this.waterDepth = new Uint8Array(total);
 
         this.buildingGrid = new Int32Array(total);
         this.buildingFootprints = new Map();
 
         this.reserved = new Map(); // owner -> Map of key -> site, see reserveSites()
         this.ground = new GroundState(this);
+        this.wetState = climateInitialWetState(this.biome);
+    }
+
+    /** Current wet-ground step (0..4) at `(tx, ty)` (M20). */
+    getWetStep(tx, ty) {
+        return getWetStepAt(this, tx, ty, this.wetState);
+    }
+
+    /** Movement speed multiplier for `movementClass` at `(tx, ty)` from wet/muddy ground (M20). */
+    getGroundSpeedMultiplier(tx, ty, movementClass, rules = undefined) {
+        return getSoftGroundSpeedMultiplier(this, tx, ty, movementClass, rules);
+    }
+
+    /** Advance moisture from weather rain (M15 -> M20 single hook). */
+    applyWeather(rainAmount, deltaSeconds, rules = undefined) {
+        return stepWeatherMoisture(this, rainAmount, deltaSeconds, rules);
+    }
+
+    /** Shell crater stage (0=none, 1=churned, 2=small crater, 3=large crater) at `(tx, ty)` (M21). */
+    getShellStage(tx, ty) {
+        return getShellStage(this.ground ? this.ground.getShelled(tx, ty) : 0);
+    }
+
+    /** Burn/regrowth stage (0=none, 1=patchy green, 2=grey ash, 3=black char) at `(tx, ty)` (M21). */
+    getBurnStage(tx, ty) {
+        return getBurnStage(this.ground ? this.ground.getBurnt(tx, ty) : 0);
+    }
+
+    /** True when `(tx, ty)` is a shell crater holding standing rainwater (M21). */
+    isCraterWet(tx, ty, { rainAmount = 0 } = {}) {
+        return isCraterWaterFilled(this, tx, ty, { rainAmount });
+    }
+
+    /** Crystal-touched ground stage (0=none, 1=grey brittle, 2=faint veins, 3=deep blueglass) at `(tx, ty)` (M22). */
+    getCrystalGroundStage(tx, ty) {
+        return getCrystalGroundStage(this.ground ? this.ground.getCrystal(tx, ty) : 0);
+    }
+
+    /** Per-tile track/footprint/trail metadata for rules and U26 vigilance checks (M23). */
+    getTrackInfo(tx, ty) {
+        return getTileTrackInfo(this, tx, ty);
+    }
+
+    /** True when `(tx, ty)` has been worn into a bare trail (`worn >= TRAIL_WORN_MIN`, M23). */
+    isWornTrail(tx, ty) {
+        return Boolean(this.ground && this.ground.getWorn(tx, ty) >= TRAIL_WORN_MIN);
     }
 
     inBounds(tx, ty) {
@@ -215,9 +288,37 @@ export class TileMap {
 
     setTerrain(tx, ty, terrainId) {
         if (!this.inBounds(tx, ty)) return false;
-        this.terrain[this.index(tx, ty)] = resolveTerrainId(terrainId);
+        const id = resolveTerrainId(terrainId);
+        const idx = this.index(tx, ty);
+        this.terrain[idx] = id;
+        if (id !== TERRAIN.WATER) {
+            this.waterDepth[idx] = WATER_DEPTH.NONE;
+        } else if (this.waterDepth[idx] === WATER_DEPTH.NONE) {
+            this.waterDepth[idx] = WATER_DEPTH.SHALLOW;
+        }
         this.ground?.sanitizeTile(tx, ty);
         return true;
+    }
+
+    getWaterDepth(tx, ty) {
+        return waterDepthAt(this, tx, ty);
+    }
+
+    setWaterDepth(tx, ty, depth) {
+        if (!this.inBounds(tx, ty)) return false;
+        const idx = this.index(tx, ty);
+        if (this.terrain[idx] !== TERRAIN.WATER) {
+            this.waterDepth[idx] = WATER_DEPTH.NONE;
+            return false;
+        }
+        const clamped = Math.max(WATER_DEPTH.SHALLOW, Math.min(WATER_DEPTH.DEEP, Math.trunc(depth)));
+        this.waterDepth[idx] = clamped;
+        return true;
+    }
+
+    recomputeWaterDepth(options = {}) {
+        this.waterDepth = computeWaterDepth(this.terrain, this.width, this.height, options);
+        return this.waterDepth;
     }
 
     getElevation(tx, ty) {
@@ -343,6 +444,8 @@ export class TileMap {
             return Infinity;
         }
         const terrainId = this.terrain[idx];
+        const jungleCost = getJungleMovementCost(terrainId, movementClass, this.biome);
+        if (jungleCost !== null) return jungleCost;
         return TERRAIN_COST[movementClass][terrainId];
     }
 
@@ -454,7 +557,7 @@ export class TileMap {
             height
         });
 
-        for (const name of ["terrain", "elevation", "flags"]) this[name] = shift.tiles(this[name], ground[name]);
+        for (const name of ["terrain", "elevation", "flags", "waterDepth"]) this[name] = shift.tiles(this[name], ground[name]);
         this.buildingGrid = shift.tiles(this.buildingGrid);
         for (const cells of this.buildingFootprints.values()) {
             for (const cell of cells) {
@@ -476,6 +579,15 @@ export class TileMap {
     }
 
     toJSON() {
+        const defWet = climateInitialWetState(this.biome);
+        const hasCustomWet = Boolean(
+            this.wetState && (
+                Math.round(this.wetState.ambient) !== defWet.ambient
+                || Boolean(this.wetState.frozen) !== defWet.frozen
+                || (this.wetState.mudDryCarry || 0) !== 0
+                || (this.wetState.churnCarry || 0) !== 0
+            )
+        );
         return {
             version: 1,
             width: this.width,
@@ -484,7 +596,16 @@ export class TileMap {
             biome: this.biome,
             terrain: Array.from(this.terrain),
             elevation: Array.from(this.elevation),
-            flags: Array.from(this.flags)
+            flags: Array.from(this.flags),
+            waterDepth: Array.from(this.waterDepth),
+            ...(hasCustomWet ? {
+                wetState: {
+                    ambient: this.wetState.ambient,
+                    frozen: Boolean(this.wetState.frozen),
+                    mudDryCarry: this.wetState.mudDryCarry || 0,
+                    churnCarry: this.wetState.churnCarry || 0
+                }
+            } : {})
         };
     }
 
@@ -506,13 +627,26 @@ export class TileMap {
         if (Array.isArray(data.flags) && data.flags.length === total) {
             map.flags.set(data.flags);
         }
+        if (Array.isArray(data.waterDepth) && data.waterDepth.length === total) {
+            map.waterDepth.set(data.waterDepth);
+        } else {
+            map.recomputeWaterDepth({ addSandbanks: false });
+        }
+        if (data.wetState) {
+            map.wetState = normalizeWetState(data.wetState, map.biome);
+        }
         return map;
     }
 
-    /** Build a map from the renderer's grid ({ width, height, tileSize, biome, tiles, richMask, stripMines, bolideCraters }). */
-    static fromTileGrid({ width, height, tileSize, biome, tiles, richMask, stripMines, bolideCraters }) {
+    /** Build a map from the renderer's grid ({ width, height, tileSize, biome, tiles, richMask, waterDepth, stripMines, bolideCraters }). */
+    static fromTileGrid({ width, height, tileSize, biome, tiles, richMask, waterDepth, stripMines, bolideCraters }) {
         const map = new TileMap({ width, height, tileSize, biome });
         map.terrain.set(tiles);
+        if (waterDepth instanceof Uint8Array && waterDepth.length === map.waterDepth.length) {
+            map.waterDepth.set(waterDepth);
+        } else {
+            map.recomputeWaterDepth({ addSandbanks: false });
+        }
         if (richMask) {
             for (let i = 0; i < richMask.length; i++) {
                 if (richMask[i]) map.flags[i] |= TILE_FLAGS.RESOURCE_RICH;
@@ -596,10 +730,15 @@ export class TileMap {
             mix(this.terrain[i]);
             mix(this.elevation[i]);
             mix(this.flags[i]);
+            mix(this.waterDepth[i]);
             mix(this.buildingGrid[i]);
         }
         if (this.ground && this.ground.blockCount > 0) {
             mixStr(`ground:${this.ground.hash()};`);
+        }
+        const defWet = climateInitialWetState(this.biome);
+        if (this.wetState && (Math.round(this.wetState.ambient) !== defWet.ambient || Boolean(this.wetState.frozen) !== defWet.frozen)) {
+            mixStr(`wet:${Math.round(this.wetState.ambient)}:${this.wetState.frozen ? 1 : 0};`);
         }
         return (h >>> 0).toString(16).padStart(8, "0");
     }

@@ -8,9 +8,10 @@
 import townRulesSchema from "../data/schemas/town-rules.schema.json";
 import { validateSchema } from "../data/schemaValidator.js";
 import { DataValidationError, townRulesCrossFieldErrors } from "../data/dataValidation.js";
+import { checkOldQuarter } from "./oldQuarterLayout.js";
 
 export const TOWN_SIZES = Object.freeze(["village", "small-town", "big-town", "major-city"]);
-export const TOWN_CLIMATES = Object.freeze(["temperate", "desert", "winter"]);
+export const TOWN_CLIMATES = Object.freeze(["temperate", "desert", "winter", "wetland"]);
 export const TOWN_ERAS = Object.freeze(["1950", "2050"]);
 export const TOWN_CONDITIONS = Object.freeze(["normal", "hungry", "dark", "shot-at", "abandoned"]);
 export const TOWN_CATEGORIES = Object.freeze([
@@ -890,6 +891,19 @@ export function checkTown(town, rules) {
                             message: `${b.id} (${b.role}) sits upwind of town centre`
                         });
                     }
+                }
+            }
+        }
+        if (Array.isArray(town.oldQuarters)) {
+            for (const q of town.oldQuarters) {
+                const res = checkOldQuarter(q);
+                for (const issue of res.issues) {
+                    placementViolations.push({
+                        code: issue.code,
+                        buildingId: q.id || "old-quarter",
+                        role: "old-quarter",
+                        message: issue.message
+                    });
                 }
             }
         }

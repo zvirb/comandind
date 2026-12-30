@@ -70,7 +70,7 @@ describe("ArmyComposer (AI04)", () => {
             intel,
             decisions: 10
         });
-        expect((ownedCounts.aa || 0) / 10).toBeGreaterThanOrEqual(0.6);
+        expect(((ownedCounts["twin-flak-tank"] || 0) + (ownedCounts.aa || 0)) / 10).toBeGreaterThanOrEqual(0.6);
     });
 
     test("builds anti-armour counters against scouted heavy tanks", () => {
@@ -82,7 +82,7 @@ describe("ArmyComposer (AI04)", () => {
             intel,
             decisions: 10
         });
-        const antiArmour = (ownedCounts["heavy-tank"] || 0) + (ownedCounts["main-tank"] || 0) + (ownedCounts.rocket || 0);
+        const antiArmour = (ownedCounts["heavy-gun-tank"] || 0) + (ownedCounts["heavy-tank"] || 0) + (ownedCounts["line-tank"] || 0) + (ownedCounts["main-tank"] || 0) + (ownedCounts["bazooka-soldier"] || 0) + (ownedCounts.rocket || 0);
         expect(antiArmour / 10).toBeGreaterThanOrEqual(0.7);
     });
 
@@ -92,21 +92,21 @@ describe("ArmyComposer (AI04)", () => {
 
         const base = { faction: "factionB", completedBuildings: ["hq", "power", "refinery", "barracks", "factory"], intel };
         // Scouts at first, and the next best against infantry once there are enough of those (AI42)
-        expect(runCompositionSim({ ...base, decisions: 3 }).ownedCounts.scout).toBeGreaterThanOrEqual(2);
+        expect(runCompositionSim({ ...base, decisions: 3 }).ownedCounts["wedge-raider-car"]).toBeGreaterThanOrEqual(2);
         const { ownedCounts } = runCompositionSim({ ...base, decisions: 10 });
-        expect(ownedCounts.scout).toBe(MAX_SCOUTS);
-        expect((ownedCounts.scout + (ownedCounts.apc || 0)) / 10).toBeGreaterThanOrEqual(0.6);
+        expect(ownedCounts["wedge-raider-car"]).toBe(MAX_SCOUTS);
+        expect((ownedCounts["wedge-raider-car"] + (ownedCounts["militia-fighter"] || 0)) / 10).toBeGreaterThanOrEqual(0.6);
     });
 
     test("scouts are the army until tanks are researched, and after that only when it can't save (AI42)", () => {
         const next = (researchedTiers, canAffordUnit = null) => chooseNextCounterUnit({
-            faction: "factionB", seenEnemies: { rifle: 8 }, ownedUnits: { scout: MAX_SCOUTS, rifle: 6 },
+            faction: "factionB", seenEnemies: { rifle: 8 }, ownedUnits: { "wedge-raider-car": MAX_SCOUTS, "militia-fighter": 6 },
             completedBuildings: new Set(["hq", "power", "refinery", "barracks", "factory"]),
             unitDefs: UNITS, buildingDefs: BUILDINGS, researchedTiers, canAffordUnit
         }).itemId;
-        expect(next([1])).toBe("scout");
-        expect(next([1, 2])).not.toBe("scout");
-        expect(next([1, 2], (id) => id === "scout" || id === "rocket")).toBe("scout");
+        expect(next([1])).toBe("wedge-raider-car");
+        expect(next([1, 2])).not.toBe("wedge-raider-car");
+        expect(next([1, 2], (id) => id === "wedge-raider-car" || id === "recoilless-gunner")).toBe("wedge-raider-car");
     });
 
     test("respects fog of war: ignores unseen air until reported to ScoutIntel", () => {
@@ -118,7 +118,7 @@ describe("ArmyComposer (AI04)", () => {
             intel,
             decisions: 6
         });
-        expect(before.ownedCounts.aa || 0).toBe(0);
+        expect((before.ownedCounts["twin-flak-tank"] || 0) + (before.ownedCounts.aa || 0)).toBe(0);
 
         // Once enemy bombers are sighted, AI immediately pivots to AA counters.
         for (let i = 1; i <= 4; i++) intel.recordSighting(`e-bomber-${i}`, "bomber", 10000);
@@ -128,7 +128,7 @@ describe("ArmyComposer (AI04)", () => {
             intel,
             decisions: 6
         });
-        expect(after.ownedCounts.aa || 0).toBeGreaterThanOrEqual(4);
+        expect((after.ownedCounts["twin-flak-tank"] || 0) + (after.ownedCounts.aa || 0)).toBeGreaterThanOrEqual(4);
     });
 
     test("falls back to unlocked Tier 1 rocket infantry before factory exists", () => {
@@ -142,8 +142,8 @@ describe("ArmyComposer (AI04)", () => {
             buildingDefs: BUILDINGS
         });
         expect(choice).not.toBeNull();
-        expect(choice.itemId).toBe("rocket");
-        expect(choice.producer).toBe(getProducerForUnit("rocket", UNITS));
+        expect(choice.itemId).toBe("bazooka-soldier");
+        expect(choice.producer).toBe(getProducerForUnit("bazooka-soldier", UNITS, BUILDINGS, "factionA"));
         expect(choice.reason).toBe("counter:heavy-armour");
     });
 
@@ -157,8 +157,8 @@ describe("ArmyComposer (AI04)", () => {
             unitDefs: UNITS,
             buildingDefs: BUILDINGS
         });
-        expect(tier2Only.itemId).not.toBe("heavy-tank");
-        expect(["main-tank", "rocket"]).toContain(tier2Only.itemId);
+        expect(tier2Only.itemId).not.toBe("heavy-gun-tank");
+        expect(["line-tank", "bazooka-soldier"]).toContain(tier2Only.itemId);
 
         const tier4Ready = chooseNextCounterUnit({
             faction: "factionA",
@@ -169,7 +169,23 @@ describe("ArmyComposer (AI04)", () => {
             unitDefs: UNITS,
             buildingDefs: BUILDINGS
         });
-        expect(tier4Ready.itemId).toBe("heavy-tank");
+        expect(tier4Ready.itemId).toBe("heavy-gun-tank");
+    });
+
+    test("falls back to standalone faction roster units when canAffordUnit filters out role-mapped units", () => {
+        const choice = chooseNextCounterUnit({
+            faction: "factionB",
+            seenEnemies: {},
+            ownedUnits: {},
+            queuedUnits: {},
+            completedBuildings: new Set(["hq", "power", "refinery", "barracks", "factory"]),
+            researchedTiers: [1, 2],
+            unitDefs: UNITS,
+            buildingDefs: BUILDINGS,
+            canAffordUnit: (id) => (UNITS[id]?.costs?.["clean-energy"] || 0) > 0
+        });
+        expect(choice).not.toBeNull();
+        expect(choice.itemId).toBe("mortar-gunner");
     });
 
     test("expires stale enemy sightings after maxAgeMs", () => {

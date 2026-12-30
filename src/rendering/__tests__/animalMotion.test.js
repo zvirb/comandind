@@ -1,4 +1,4 @@
-import { advanceAnimalMotion, animalMotionPicture, startAnimalMotion } from "../animalMotion.js";
+import { advanceAnimalMotion, animalFallAnimation, animalMotionPicture, startAnimalMotion } from "../animalMotion.js";
 
 const count = (name) => ({ graze: 4, idle: 2, walk: 6, run: 6, death: 4 }[name] ?? 0);
 
@@ -42,5 +42,19 @@ describe("animalMotion", () => {
             seen.add(animalMotionPicture(m, count).animation);
         }
         expect(seen).toEqual(new Set(["graze", "idle"]));
+    });
+
+    test("falls back from graze to eat and from death to fall for GV* sheets", () => {
+        const gvCount = (name) => ({ eat: 2, idle: 2, walk: 4, run: 4, fall: 3 }[name] ?? 0);
+        const m = startAnimalMotion({ x: 0, y: 0, heading: 0, now: 0, seed: 0 });
+        const seen = new Set();
+        for (let t = 0; t <= 11000; t += 500) {
+            advanceAnimalMotion(m, { x: 0, y: 0, now: t, moving: false });
+            seen.add(animalMotionPicture(m, gvCount).animation);
+        }
+        expect(seen).toEqual(new Set(["eat", "idle"]));
+        expect(animalFallAnimation(count)).toBe("death");
+        expect(animalFallAnimation(gvCount)).toBe("fall");
+        expect(animalFallAnimation(() => 0)).toBeNull();
     });
 });

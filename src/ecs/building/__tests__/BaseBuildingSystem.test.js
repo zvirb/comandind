@@ -78,16 +78,16 @@ function twoBases(game = setUp()) {
 
 test("a building is paid for while it is built, then waits to be put down near the base", () => {
     const game = setUp();
-    game.order(COMMAND_TYPES.BUILD, { itemId: "power", category: "building" });
+    game.order(COMMAND_TYPES.BUILD, { itemId: "coal-power-station", category: "building" });
     expect(game.refused).toEqual(["Unpack your builder into a headquarters first."]);
     game.put("hq", 2, 10);
-    game.order(COMMAND_TYPES.BUILD, { itemId: "refinery", category: "building" });
-    expect(game.refused[1]).toBe("Build first: Power plant.");
-    game.order(COMMAND_TYPES.BUILD, { itemId: "power", category: "building" });
+    game.order(COMMAND_TYPES.BUILD, { itemId: "ore-works", category: "building" });
+    expect(game.refused[1]).toBe("Build first: UNCC Coal Power Station.");
+    game.order(COMMAND_TYPES.BUILD, { itemId: "coal-power-station", category: "building" });
     game.run(5);
-    expect(game.base.yardOf("factionA").ready).toEqual(["power"]);
+    expect(game.base.yardOf("factionA").ready).toEqual(["coal-power-station"]);
     expect(getFactionResources(game.match, "factionA")).toMatchObject({ steel: 87, concrete: 87 });
-    const place = (tileX, tileY) => game.order(COMMAND_TYPES.PLACE_BUILDING, { buildingType: "power", x: 0, y: 0, tileX, tileY });
+    const place = (tileX, tileY) => game.order(COMMAND_TYPES.PLACE_BUILDING, { buildingType: "coal-power-station", x: 0, y: 0, tileX, tileY });
     place(40, 10);
     expect(game.refused[2]).toBe("Too far from your base.");
     place(9, 10);
@@ -162,7 +162,7 @@ test("a line can't be ordered without the means, and falls with its substation",
 test("a saved match keeps its lines and what is being built", () => {
     const game = twoBases();
     game.order(COMMAND_TYPES.BUILD_LINE, game.link);
-    game.order(COMMAND_TYPES.BUILD, { itemId: "power", category: "building" });
+    game.order(COMMAND_TYPES.BUILD, { itemId: "coal-power-station", category: "building" });
     game.run(1);
     const json = serializeMatch({ world: game.world, match: game.match, commandSystem: game.commands });
     const match = createMatchState();
@@ -170,7 +170,7 @@ test("a saved match keeps its lines and what is being built", () => {
     Object.assign(match, deserializeMatch(json, { world: copy.world, commandSystem: copy.commands }).match);
     copy.run(5);
     expect(line(copy).stands).toBe(true);
-    expect(copy.base.yardOf("factionA").ready).toEqual(["power"]);
+    expect(copy.base.yardOf("factionA").ready).toEqual(["coal-power-station"]);
 });
 
 function setUpWithStocks(startingResources = { food: 20, concrete: 50, steel: 50, "dirty-energy": 1, "clean-energy": 6 }) {
@@ -207,21 +207,21 @@ test("B15: cancelling ready building refunds full cost including substituted cle
     game.run(0.2);
 
     // Build refinery (requires 4 dirty-energy -> pays 1 dirty + 3 clean)
-    game.order(COMMAND_TYPES.BUILD, { itemId: "refinery", category: "building", buildingId: hq.id });
+    game.order(COMMAND_TYPES.BUILD, { itemId: "ore-works", category: "building", buildingId: hq.id });
     game.run(26);
-    expect(game.base.yardOf("factionA").ready).toEqual(["refinery"]);
+    expect(game.base.yardOf("factionA").ready).toEqual(["ore-works"]);
     expect(getFactionResources(game.match, "factionA")).toMatchObject({
         food: 16, concrete: 34, steel: 32, "dirty-energy": 0, "clean-energy": 3
     });
 
-    game.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "refinery", buildingId: hq.id });
+    game.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "ore-works", buildingId: hq.id });
     expect(game.base.yardOf("factionA").ready).toEqual([]);
     expect(getFactionResources(game.match, "factionA")).toMatchObject({
         food: 20, concrete: 50, steel: 50, "dirty-energy": 1, "clean-energy": 6
     });
 
     // A building already standing on the map is never removed by CANCEL_BUILD
-    game.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "power", buildingId: hq.id });
+    game.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "coal-power-station", buildingId: hq.id });
     expect(existingPower.active).toBe(true);
 });
 
@@ -238,10 +238,10 @@ test("B15: two headquarters keep ready refunds scoped to payer across save/load 
     game.match.resources.factionA.concrete += 20;
     game.match.resources.factionA.steel += 20;
 
-    game.order(COMMAND_TYPES.BUILD, { itemId: "power", category: "building", buildingId: hq1.id });
-    game.order(COMMAND_TYPES.BUILD, { itemId: "power", category: "building", buildingId: hq2.id });
+    game.order(COMMAND_TYPES.BUILD, { itemId: "coal-power-station", category: "building", buildingId: hq1.id });
+    game.order(COMMAND_TYPES.BUILD, { itemId: "coal-power-station", category: "building", buildingId: hq2.id });
     game.run(5);
-    expect(game.base.yardOf("factionA").ready).toEqual(["power", "power"]);
+    expect(game.base.yardOf("factionA").ready).toEqual(["coal-power-station", "coal-power-station"]);
     expect(basesOf(game.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[38, 38], [8, 8]]);
 
     // Save and reload before cancelling
@@ -251,12 +251,12 @@ test("B15: two headquarters keep ready refunds scoped to payer across save/load 
     copy.run(0.2);
 
     // Cancel at HQ2 -> cancels HQ2's ready power and refunds HQ2 only
-    copy.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "power", buildingId: hq2.id });
-    expect(copy.base.yardOf("factionA").ready).toEqual(["power"]);
+    copy.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "coal-power-station", buildingId: hq2.id });
+    expect(copy.base.yardOf("factionA").ready).toEqual(["coal-power-station"]);
     expect(basesOf(copy.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[38, 38], [20, 20]]);
 
     // Cancel while naming HQ2 again -> falls back to HQ1's remaining ready power, still refunding HQ1
-    copy.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "power", buildingId: hq2.id });
+    copy.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "coal-power-station", buildingId: hq2.id });
     expect(copy.base.yardOf("factionA").ready).toEqual([]);
     expect(basesOf(copy.match, "factionA").map((b) => [b.goods.concrete, b.goods.steel])).toEqual([[50, 50], [20, 20]]);
 });
@@ -335,28 +335,28 @@ test("a headquarters builds in its own base only, except for what stands out in 
     game.world.addSystem(new BaseStockSystem(game.world, { match: game.match, tileSize: T, buildingDefs }));
     const first = game.put("hq", 2, 10);
     game.run(0.2);
-    for (const itemId of ["power", "power"]) game.order(COMMAND_TYPES.BUILD, { itemId, category: "building", buildingId: first.id });
+    for (const itemId of ["coal-power-station", "coal-power-station"]) game.order(COMMAND_TYPES.BUILD, { itemId, category: "building", buildingId: first.id });
     game.run(10);
     const second = game.put("hq", 50, 10);
     const outpost = game.put("refinery", 25, 20); // without a headquarters it is part of the nearest base with one
     outpost.getComponent(BuildingComponent).unitToBring = null;
     game.run(0.2);
     const reason = (type, yard, tx, ty = 10) => game.base.evaluate("factionA", type, tx, ty, yard.id).reason;
-    expect(reason("power", first, 9)).toBe("ok");
-    expect(reason("power", first, 57)).toBe("other-base");
-    expect(reason("power", first, 38)).toBe("too-far-from-base");
-    expect(reason("power", second, 57)).toBe("ok");
-    expect(reason("power", second, 9)).toBe("other-base");
-    expect(reason("power", first, 30, 20)).toBe("ok");
+    expect(reason("coal-power-station", first, 9)).toBe("ok");
+    expect(reason("coal-power-station", first, 57)).toBe("other-base");
+    expect(reason("coal-power-station", first, 38)).toBe("too-far-from-base");
+    expect(reason("coal-power-station", second, 57)).toBe("ok");
+    expect(reason("coal-power-station", second, 9)).toBe("other-base");
+    expect(reason("coal-power-station", first, 30, 20)).toBe("ok");
     expect(reason("farm", first, 36)).toBe("ok");
     for (const type of ["substation", "rail-station"]) expect(reason(type, first, 57)).toBe("ok");
 
-    const place = (tileX, buildingId) => game.order(COMMAND_TYPES.PLACE_BUILDING, { buildingType: "power", x: 0, y: 0, tileX, tileY: 10, ...(buildingId && { buildingId }) });
+    const place = (tileX, buildingId) => game.order(COMMAND_TYPES.PLACE_BUILDING, { buildingType: "coal-power-station", x: 0, y: 0, tileX, tileY: 10, ...(buildingId && { buildingId }) });
     place(57, first.id);
     place(57);
     expect(game.refused).toEqual(Array(2).fill("This was built at another base. Place it there, or order one at the headquarters of this base."));
     place(9, second.id); // that one has nothing ready
-    expect(game.base.yardOf("factionA").ready).toEqual(["power", "power"]);
+    expect(game.base.yardOf("factionA").ready).toEqual(["coal-power-station", "coal-power-station"]);
     place(9, first.id);
     expect(game.tileMap.getBuildingAt(9, 10)).toBeGreaterThan(0);
 
@@ -366,4 +366,29 @@ test("a headquarters builds in its own base only, except for what stands out in 
     game.run(0.2);
     place(57);
     expect(game.tileMap.getBuildingAt(57, 10)).toBeGreaterThan(0);
+});
+
+test("ships and naval yards are only offered on maps with a sea, and Tier 1 ships need no building above Tier 1 (NV01 / Q75)", () => {
+    const unitDefs = resolveWeapons(normalizeDefinitions(read("units")), normalizeDefinitions(read("weapons")));
+    const game = setUp();
+    game.base.unitDefs = unitDefs;
+    game.put("hq", 10, 10);
+
+    // Land-only map: neither naval-yard nor ships appear
+    expect(game.base.optionsOf("factionA").some((o) => o.id === "naval-yard")).toBe(false);
+    expect(game.base.unitOptionsOf("factionA").some((o) => o.id === "gunboat" || o.id === "landing-craft")).toBe(false);
+
+    // Carve a sea (>= 5% connected water: 6 columns x 40 rows = 240 / 3600 = 6.7%)
+    for (let y = 0; y < 40; y++) {
+        for (let x = 0; x < 6; x++) {
+            game.tileMap.setTerrain(x, y, TERRAIN.WATER);
+        }
+    }
+    const yardOpt = game.base.optionsOf("factionA").find((o) => o.id === "naval-yard");
+    expect(yardOpt).toMatchObject({ id: "naval-yard", tier: 1, unlocked: true, missing: [] });
+
+    game.put("naval-yard", 6, 10);
+    const units = game.base.unitOptionsOf("factionA");
+    expect(units.find((o) => o.id === "gunboat")).toMatchObject({ id: "gunboat", tier: 1, unlocked: true, missing: [] });
+    expect(units.find((o) => o.id === "landing-craft")).toMatchObject({ id: "landing-craft", tier: 1, unlocked: true, missing: [] });
 });

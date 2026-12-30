@@ -51,11 +51,13 @@ Auto-hide is off until the player turns it on. A hidden panel leaves a tab of at
 
 ## 5. More browser windows
 
-One window runs the match, the others are views of it with their own camera. Selection and orders are shared. See `UI26`.
+Choose **Open battlefield window** in the match menu or Ctrl-click the radar or big map to watch that spot. Open up to three extra views. If the browser blocks a popup, the view opens in a movable, resizable panel.
+
+Drag with the middle button or use the arrow keys to pan. Roll the wheel to zoom. Press **M** for radar when available. Use **Panels** to move live controls into a battlefield window. Choose **Panels** again or close the window to return them. Each camera moves independently. Selection, orders and pause belong to one match. Closing a view leaves the match running. Leaving the match closes all views. See `UI26`.
 
 ## 6. Big map
 
-A click on the radar, or `M`, opens it over most of the window; the match goes on. Left click goes to a place and closes it, right click sends units. It shows what the radar may show, and resource sites, lines and names besides. See `UI27`.
+An **Expand** button on the radar panel's header, or `M`, opens it over most of the window (clicking or dragging on the radar map itself always moves the camera at once so quick navigation is never interrupted; Markus, 29 December 2026, `UI68`); the match goes on. Left click on the big map goes to a place and closes it, right click sends units. It shows what the radar may show, and resource sites, lines and names besides. See `UI27`, `UI68`.
 
 ## 7. Menu
 

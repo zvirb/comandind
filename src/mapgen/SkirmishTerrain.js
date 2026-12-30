@@ -134,7 +134,8 @@ export function expansionFields(width, height, playerCount) {
 const CLIMATES = {
     temperate: { ground: "sand-2", earth: "dirt-1", water: 0.42, trees: 0.4 },
     desert: { ground: "sand-5", earth: "dirt-5", water: 0.62, trees: 0.65 },
-    arctic: { ground: "sand-7", earth: "sand-8", water: 0.42, trees: 0.45 }
+    arctic: { ground: "sand-7", earth: "sand-8", water: 0.42, trees: 0.45 },
+    wetland: { ground: "sand-2", earth: "dirt-1", water: 0.42, trees: 0.36 }
 };
 
 /**

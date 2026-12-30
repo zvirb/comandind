@@ -959,14 +959,17 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
 
         // One copper pit near every start where the ring above is a long way off: past the steel, towards the centre
         if (minDim >= 192) {
+            const nearCopperDist = Number.isFinite(options.nearCopperTiles) && options.nearCopperTiles > 0
+                ? options.nearCopperTiles
+                : NEAR_COPPER_TILES;
             startingPositions.forEach((pos, i) => {
                 const away = (site) => Math.hypot(site.centerX - pos.x, site.centerY - pos.y);
-                if (sites.some((site) => site.resourceType === "copper" && away(site) <= NEAR_COPPER_TILES * 1.25)) return;
+                if (sites.some((site) => site.resourceType === "copper" && away(site) <= nearCopperDist * 1.25)) return;
                 const outwards = Math.atan2(pos.y - centerY, pos.x - centerX);
                 const angle = outwards + NEAR_COPPER_TURN;
                 tryPlace(
-                    pos.x + symRound(Math.cos(angle) * NEAR_COPPER_TILES),
-                    pos.y + symRound(Math.sin(angle) * NEAR_COPPER_TILES),
+                    pos.x + symRound(Math.cos(angle) * nearCopperDist),
+                    pos.y + symRound(Math.sin(angle) * nearCopperDist),
                     "copper",
                     "copper-near",
                     { id: `copper-near-${i}`, expansion: true, rampTargetX: pos.x, rampTargetY: pos.y }
@@ -1107,3 +1110,68 @@ export function getVisibleStripMineSites(sites = [], exploredMask, mapWidth) {
     }
     return out;
 }
+
+/**
+ * Classify every tile of a site's haul ramps into deterministic step stages
+ * (`0 = mouth` strictly on the outermost step `stepIdx === 0`, `1 = grade` on
+ * every intermediate step, `2 = toe` on the innermost step when `stepCount >= 2`)
+ * plus structured ramp geometry for procedural surface rendering (M59).
+ */
+export function planStripMineRampSteps(site) {
+    const rampByKey = new Map();
+    const haulQueue = new Map();
+    const rampGeom = [];
+    const ramps = Array.isArray(site?.ramps) && site.ramps.length > 0
+        ? site.ramps
+        : [{ direction: site?.rampDirection || "south", tiles: site?.rampTiles || [] }];
+
+    for (const ramp of ramps) {
+        const tiles = Array.isArray(ramp?.tiles) ? ramp.tiles : [];
+        if (tiles.length === 0) continue;
+        const dir = CARDINAL_DIRS.includes(ramp.direction) ? ramp.direction : "south";
+        const horiz = dir === "east" || dir === "west";
+        const stepAsc = dir === "north" || dir === "west";
+        const inX = dir === "west" ? 1 : dir === "east" ? -1 : 0;
+        const inY = dir === "north" ? 1 : dir === "south" ? -1 : 0;
+        const laneCoords = [...new Set(tiles.map((t) => (horiz ? t.y : t.x)))].sort((a, b) => a - b);
+        const stepCoords = [...new Set(tiles.map((t) => (horiz ? t.x : t.y)))].sort((a, b) => (stepAsc ? a - b : b - a));
+        const stepCount = stepCoords.length;
+        if (stepCount > 0 && laneCoords.length > 0) {
+            rampGeom.push({ direction: dir, inX, inY, laneCoords, stepCoords, stepCount });
+        }
+        for (const t of tiles) {
+            const lane = Math.max(0, Math.min(3, laneCoords.indexOf(horiz ? t.y : t.x)));
+            const stepIdx = Math.max(0, stepCoords.indexOf(horiz ? t.x : t.y));
+            const stage = stepIdx === 0
+                ? 0
+                : (stepCount >= 2 && stepIdx === stepCount - 1 ? 2 : 1);
+            const depthT = stepCount > 1 ? stepIdx / (stepCount - 1) : 0;
+            const k = keyOf(t.x, t.y);
+            const prev = rampByKey.get(k);
+            if (!prev || stepIdx >= prev.stepIdx) {
+                rampByKey.set(k, {
+                    tx: t.x,
+                    ty: t.y,
+                    direction: dir,
+                    lane,
+                    laneCount: laneCoords.length,
+                    stepIdx,
+                    stepCount,
+                    stage,
+                    depthT,
+                    inX,
+                    inY
+                });
+            }
+            if (stepIdx === stepCount - 1 && (lane === 1 || lane === 2)) {
+                const hx = t.x + inX;
+                const hy = t.y + inY;
+                const haulFrame = dir === "north" ? 0 : dir === "south" ? 1 : dir === "west" ? 2 : 3;
+                haulQueue.set(keyOf(hx, hy), { tx: hx, ty: hy, frame: haulFrame });
+            }
+        }
+    }
+
+    return { rampByKey, haulQueue, rampGeom };
+}
+

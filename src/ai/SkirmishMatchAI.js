@@ -368,6 +368,7 @@ export class SkirmishMatchAI {
                 rally: null, // { x, y, atMs }: where new units wait
                 wreckers: new Set(), // units of the wave that shoot at its building and nothing else
                 waveAim: null, // { id, direct }: what the wave was sent to, and whether it was in sight then
+                flankCleared: false,
                 economist: new BaseEconomist({ world, match, baseSystem, powerSystem, faction, playerId, executor, difficulty }),
                 finder: new EnemyFinder({
                     starts: startingPositions,
@@ -430,6 +431,7 @@ export class SkirmishMatchAI {
         for (const ctrl of this.controllers) {
             ctrl.finder.shiftPosition(shift);
             ctrl.waves.shiftPosition(shift.dx * this.tileMap.tileSize, shift.dy * this.tileMap.tileSize);
+            ctrl.ownVisibilityGrid?.resize(this.tileMap.width, this.tileMap.height, shift.dx || 0, shift.dy || 0);
             ctrl.rally = null;
             ctrl.seamOf.clear();
             ctrl.mcvSites.clear();
@@ -784,6 +786,14 @@ export class SkirmishMatchAI {
                 }, tick);
                 return;
             }
+            ctrl.economist.noteUnplaceableBuilding?.(buildingType, simTimeMs);
+            ctrl.lastPlaceOrderMs = simTimeMs;
+            this._enqueue(ctrl, COMMAND_TYPES.CANCEL_BUILD, {
+                itemId: buildingType,
+                category: "building",
+                ...(payer !== null && { buildingId: payer })
+            }, tick);
+            return;
         }
 
         if (simTimeMs - ctrl.lastBuildOrderMs < ctrl.cadence.buildMs) return;
@@ -830,6 +840,13 @@ export class SkirmishMatchAI {
         ctrl.finder.remember(snap.enemyTargets, seesTile, simTimeMs);
 
         // Fuel & supply logistics (AI30): keep attack waves escorted, return before empty, rescue safe wrecks.
+        const committedIds = new Set();
+        if (ctrl.waves.state === WAVE_STATES.ATTACKING) {
+            for (const id of ctrl.waves.waveIds) committedIds.add(id);
+        }
+        if (ctrl.finder.scoutId !== null && ctrl.finder.buildings.size === 0) {
+            committedIds.add(ctrl.finder.scoutId);
+        }
         const fuelRes = ctrl.fuelSupply.update({
             world: this.world,
             match: this.match,
@@ -840,6 +857,7 @@ export class SkirmishMatchAI {
             waveState: ctrl.waves.state,
             // The supply truck stays with those at the front, not halfway to the ones who are catching up
             waveIds: new Set([...ctrl.waves.waveIds].filter((id) => !ctrl.waves.followers.has(id))),
+            committedIds,
             enemyUnits: snap.enemyUnits,
             enemyTargets: snap.enemyTargets
         });
@@ -882,25 +900,6 @@ export class SkirmishMatchAI {
             }
         }
 
-        // Unit-level micro tactics (AI09) on active non-retreating combat units
-        const microUnits = ctrl.waves.state === WAVE_STATES.RETREATING
-            ? activeUnits.filter((u) => !ctrl.waves.waveIds.has(u.id))
-            : activeUnits;
-        if (microUnits.length > 0 && snap.enemyTargets.length > 0) {
-            const microRes = ctrl.micro.update({
-                simTimeMs,
-                friendlyUnits: microUnits,
-                enemyUnits: snap.enemyUnits,
-                enemyTargets: snap.enemyTargets,
-                retreatPoint: this._pullBackPoint(ctrl, activeUnits, rallyPoint),
-                tileMap: this.tileMap,
-                ownTargetIds: ctrl.wreckers
-            });
-            for (const cmd of microRes.commands) {
-                this._enqueue(ctrl, cmd.type, cmd.payload, tick);
-            }
-        }
-
         // An order stays with a unit after it has arrived, or after its target has fallen
         const isIdle = ({ currentCommand, currentTargetId, entity }) => !currentCommand || currentCommand === "guard" || currentCommand === "stop"
             || (!entity.getComponent(MovementComponent)?.isMoving && !isAlive(this.world.getEntityById(currentTargetId)));
@@ -915,18 +914,41 @@ export class SkirmishMatchAI {
         });
         if (scout) this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [scout.id], x: scout.x, y: scout.y }, tick);
 
+        const runMicro = () => {
+            const microUnits = ctrl.waves.state === WAVE_STATES.RETREATING
+                ? activeUnits.filter((u) => !ctrl.waves.waveIds.has(u.id))
+                : activeUnits;
+            if (microUnits.length === 0 || snap.enemyTargets.length === 0) return;
+            const microRes = ctrl.micro.update({
+                simTimeMs,
+                friendlyUnits: microUnits,
+                enemyUnits: snap.enemyUnits,
+                enemyTargets: snap.enemyTargets,
+                retreatPoint: this._pullBackPoint(ctrl, activeUnits, rallyPoint),
+                tileMap: this.tileMap,
+                ownTargetIds: ctrl.wreckers
+            });
+            for (const cmd of microRes.commands) {
+                this._enqueue(ctrl, cmd.type, cmd.payload, tick);
+            }
+        };
+
         // Attack waves (AI05): who is under way stays in the wave, and only idle units join a new one
         const { waves } = ctrl;
         const available = free.filter((unit) => unit.id !== ctrl.finder.scoutId && (waves.waveIds.has(unit.id) || isIdle(unit)));
-        if (available.length === 0 && waves.waveIds.size === 0) return;
+        if (available.length === 0 && waves.waveIds.size === 0) {
+            ctrl.wreckers.clear();
+            runMicro();
+            return;
+        }
         const canStand = (tx, ty) => this.tileMap.isPassable(tx, ty, "tracked");
         let targets = ctrl.finder.targets(snap.enemyTargets, hasSeenTile, simTimeMs);
         if (waves.state === WAVE_STATES.ATTACKING && !targets.some(({ id }) => !String(id).startsWith("near-"))) {
             // Nothing left to see: look around before going home
-            const place = ctrl.finder.searchPlace(seesTile, canStand, simTimeMs);
+            const place = ctrl.finder.searchPlace(seesTile, canStand, simTimeMs, this.tileMap);
             targets = place ? [place] : [];
         }
-        const { state, launched, target, unitIds, command } = waves.update({
+        const { state, action, launched, target, unitIds, command } = waves.update({
             simTimeMs,
             availableUnits: available,
             enemyTargets: targets,
@@ -935,30 +957,99 @@ export class SkirmishMatchAI {
             retreatPoint: rallyPoint
         });
         ctrl.wreckers.clear();
-        if (launched) waves.minWaveSize = Math.min(ctrl.cadence.maxWave, waves.minWaveSize + ctrl.cadence.waveGrowth);
+        if (launched) {
+            waves.minWaveSize = Math.min(ctrl.cadence.maxWave, waves.minWaveSize + ctrl.cadence.waveGrowth);
+            ctrl.flankCleared = false;
+        }
         if (state !== WAVE_STATES.ATTACKING || !target) {
             ctrl.waveAim = null;
+            ctrl.flankCleared = false;
+            runMicro();
             if (command) this._enqueue(ctrl, command.type, command.payload, tick);
             return;
         }
         const late = available.filter(({ id, x, y }) => !waves.waveIds.has(id) && dist(x, y, rallyPoint.x, rallyPoint.y) > waves.retreatArrivalDist);
         if (late.length > 0) this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: late.map(({ id }) => id), x: rallyPoint.x, y: rallyPoint.y }, tick);
 
-        // A building that is only remembered can't be aimed at: go there, and aim once it is in sight
+        // A building that is only remembered can't be aimed at: go there, and aim once it is in sight.
+        // Update wreckers before micro so focus-fire does not pull building-breakers away for a tick.
         const direct = visibleEnemyIds.has(target.id);
-        const aimChanged = ctrl.waveAim?.id !== target.id || ctrl.waveAim.direct !== direct;
-        const hasArrived = ({ x, y }) => !direct && dist(x, y, target.x, target.y) <= GATHERED_TILES * this.tileMap.tileSize;
+        const wavePool = activeUnits.filter(({ id }) => unitIds.includes(id));
+        const isVitalTarget = Boolean(target.isBuilding || target.type === "builder" || target.itemId === "builder");
+        if (direct && isVitalTarget) this._chooseWreckers(ctrl, wavePool, target, snap.enemyTargets);
+        runMicro();
+
         const pullsBack = (id) => ctrl.micro.retreatingIds.has(id);
-        const waveUnits = activeUnits.filter(({ id }) => unitIds.includes(id) && !pullsBack(id));
-        if (direct && target.isBuilding) this._chooseWreckers(ctrl, waveUnits, target, snap.enemyTargets);
+        const waveUnits = wavePool.filter(({ id }) => !pullsBack(id));
+        const dest = (!direct && action === "march")
+            ? this._marchWaypoint(ctrl, waveUnits, rallyPoint, target)
+            : { x: target.x, y: target.y };
+        const hasArrived = ({ x, y }) => !direct && dist(x, y, dest.x, dest.y) <= GATHERED_TILES * this.tileMap.tileSize;
+        const wx = Math.round(dest.x / this.tileMap.tileSize);
+        const wy = Math.round(dest.y / this.tileMap.tileSize);
+        const aimChanged = ctrl.waveAim?.id !== target.id
+            || ctrl.waveAim.direct !== direct
+            || (!direct && (Math.abs((ctrl.waveAim.wx ?? wx) - wx) > 3 || Math.abs((ctrl.waveAim.wy ?? wy) - wy) > 3));
         const waiting = waveUnits
             .filter((unit) => (ctrl.wreckers.has(unit.id) ? unit.currentTargetId !== target.id : isIdle(unit) && !hasArrived(unit)))
             .map(({ id }) => id);
         const entityIds = command || aimChanged ? waveUnits.map(({ id }) => id) : waiting;
         if (entityIds.length === 0) return;
-        ctrl.waveAim = { id: target.id, direct };
+        ctrl.waveAim = { id: target.id, direct, wx, wy };
         const order = command?.type === COMMAND_TYPES.MOVE ? COMMAND_TYPES.MOVE : COMMAND_TYPES.ATTACK;
-        this._enqueue(ctrl, order, { entityIds, ...(direct ? { targetId: target.id } : { x: target.x, y: target.y }) }, tick);
+        this._enqueue(ctrl, order, { entityIds, ...(direct ? { targetId: target.id } : { x: dest.x, y: dest.y }) }, tick);
+    }
+
+    /** Deterministic fog-honest flank waypoint during long marches so armies avoid head-on highway stalemates. */
+    _marchWaypoint(ctrl, waveUnits, rallyPoint, target) {
+        if (ctrl.flankCleared) return { x: target.x, y: target.y };
+        const { tileSize, width, height } = this.tileMap;
+        const core = waveUnits.filter(({ id }) => !ctrl.waves.followers.has(id));
+        const group = core.length > 0 ? core : waveUnits;
+        if (group.length === 0) return { x: target.x, y: target.y };
+        const cx = group.reduce((sum, u) => sum + u.x, 0) / group.length;
+        const cy = group.reduce((sum, u) => sum + u.y, 0) / group.length;
+        if (dist(cx, cy, target.x, target.y) <= 48 * tileSize) return { x: target.x, y: target.y };
+
+        const dx = target.x - rallyPoint.x;
+        const dy = target.y - rallyPoint.y;
+        const totalLen = Math.hypot(dx, dy);
+        if (totalLen < 64 * tileSize) return { x: target.x, y: target.y };
+
+        const nx = dx / totalLen;
+        const ny = dy / totalLen;
+        const anchorDist = totalLen * 0.55;
+        const progress = (cx - rallyPoint.x) * nx + (cy - rallyPoint.y) * ny;
+        if (progress >= anchorDist) {
+            ctrl.flankCleared = true;
+            return { x: target.x, y: target.y };
+        }
+
+        // Clockwise perpendicular: opposing sides naturally take opposite flanks around the centre road.
+        const px = -ny;
+        const py = nx;
+        const nav = this._getNav();
+        const layer = nav?.layer?.("tracked", 1) ?? null;
+        const startAnchor = layer?.nearestFit?.(Math.floor(cx / tileSize), Math.floor(cy / tileSize), -1, 1) ?? -1;
+        const startComp = startAnchor >= 0 ? layer.componentOf(startAnchor) : -1;
+
+        for (const offsetTiles of [26, 16]) {
+            const wx = rallyPoint.x + nx * anchorDist + px * offsetTiles * tileSize;
+            const wy = rallyPoint.y + ny * anchorDist + py * offsetTiles * tileSize;
+            const tx = Math.floor(wx / tileSize);
+            const ty = Math.floor(wy / tileSize);
+            if (tx < 2 || ty < 2 || tx >= width - 2 || ty >= height - 2) continue;
+            if (!this.tileMap.isPassable(tx, ty, "tracked")) continue;
+            if (startComp >= 0 && (!layer.fits(tx, ty) || layer.componentOf(ty * width + tx) !== startComp)) continue;
+            const cxDest = (tx + 0.5) * tileSize;
+            const cyDest = (ty + 0.5) * tileSize;
+            if (dist(cx, cy, cxDest, cyDest) <= GATHERED_TILES * tileSize) {
+                ctrl.flankCleared = true;
+                return { x: target.x, y: target.y };
+            }
+            return { x: cxDest, y: cyDest };
+        }
+        return { x: target.x, y: target.y };
     }
 
     /** Behind the wave on its way home, or home itself once that is near. */

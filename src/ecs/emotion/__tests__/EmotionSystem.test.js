@@ -1,6 +1,7 @@
 import { Entity } from "../../Entity.js";
 import { World } from "../../World.js";
 import {
+    BuildingComponent,
     CombatComponent,
     HealthComponent,
     TransformComponent,
@@ -245,5 +246,146 @@ describe("EM02 EmotionSystem", () => {
         expect(lines).toHaveLength(2);
         expect(lines[0]).toBe(`#${u1.id} rifle: F:320 A:0 P:200 L:600`);
         expect(lines[1]).toBe(`#${u2.id} main-tank: F:0 A:0 P:610 L:600`);
+    });
+});
+
+function spawnCouncilTent(world, faction, x, y, { constructing = false, selling = false, hp = 400 } = {}) {
+    const entity = world.createEntity();
+    entity.addComponent(new TransformComponent(x, y));
+    entity.addComponent(new HealthComponent(hp, "structure"));
+    const b = new BuildingComponent("council-tent", 2, 2, faction);
+    b.constructing = constructing;
+    b.selling = selling;
+    entity.addComponent(b);
+    world.refreshEntity(entity);
+    return entity;
+}
+
+describe("AB21 Council Tent emotion aura", () => {
+    const T = 48;
+
+    test("inside vs outside circle steadies NALF soldiers and vehicle crews, ignores enemies and unfinished tents", () => {
+        // Fear fade comparison with an active tent (soldier + vehicle crew inside vs outside).
+        // Start above shakenFear (400) so units do not count each other as calm friends.
+        const { world } = buildBattleWorld(false);
+        spawnCouncilTent(world, "factionB", 0, 0);
+        const insideInf = spawnUnit(world, "factionB", 6 * T, 0, { unitType: "militia-fighter", unitClass: "infantry", damage: 0 });
+        const insideCrew = spawnUnit(world, "factionB", 8 * T, 0, { unitType: "technical", unitClass: "vehicle", damage: 0 });
+        const outsideInf = spawnUnit(world, "factionB", 9 * T, 0, { unitType: "militia-fighter", unitClass: "infantry", damage: 0 });
+        for (const u of [insideInf, insideCrew, outsideInf]) {
+            u.getComponent(EmotionComponent).fear = 500;
+            u.getComponent(EmotionComponent).nextThinkTimeMs = 0;
+        }
+        world.stepFixedTick(0.05);
+        // Clear fade = 30, tent bonus = 10 -> inside drops to 460, outside drops to 470.
+        expect(insideInf.getComponent(EmotionComponent).fear).toBe(460);
+        expect(insideCrew.getComponent(EmotionComponent).fear).toBe(460);
+        expect(outsideInf.getComponent(EmotionComponent).fear).toBe(470);
+
+        // Enemy soldier inside a NALF Council Tent circle receives no fear-fade bonus
+        // (same result as standing beside any other enemy building of equal HP).
+        const eSim = buildBattleWorld(false);
+        spawnCouncilTent(eSim.world, "factionB", 0, 0, { hp: 400 });
+        const enemyInside = spawnUnit(eSim.world, "factionA", 2 * T, 0, { unitType: "rifle", unitClass: "infantry", damage: 0 });
+        enemyInside.getComponent(EmotionComponent).fear = 500;
+        enemyInside.getComponent(EmotionComponent).nextThinkTimeMs = 0;
+
+        const bSim = buildBattleWorld(false);
+        const otherBuilding = bSim.world.createEntity();
+        otherBuilding.addComponent(new TransformComponent(0, 0));
+        otherBuilding.addComponent(new HealthComponent(400, "structure"));
+        otherBuilding.addComponent(new BuildingComponent("barracks", 2, 2, "factionB"));
+        bSim.world.refreshEntity(otherBuilding);
+        const enemyBase = spawnUnit(bSim.world, "factionA", 2 * T, 0, { unitType: "rifle", unitClass: "infantry", damage: 0 });
+        enemyBase.getComponent(EmotionComponent).fear = 500;
+        enemyBase.getComponent(EmotionComponent).nextThinkTimeMs = 0;
+
+        eSim.world.stepFixedTick(0.05);
+        bSim.world.stepFixedTick(0.05);
+        expect(enemyInside.getComponent(EmotionComponent).fear).toBe(enemyBase.getComponent(EmotionComponent).fear);
+
+        // Panic line check: fear 850 (above 830, below 875) holds inside the circle and panics outside.
+        const pSim = buildBattleWorld(false);
+        spawnCouncilTent(pSim.world, "factionB", 0, 0);
+        const calmInside = spawnUnit(pSim.world, "factionB", 5 * T, 0, { unitType: "militia-fighter", unitClass: "infantry", damage: 0 });
+        const crewInside = spawnUnit(pSim.world, "factionB", 6 * T, 0, { unitType: "technical", unitClass: "vehicle", damage: 0 });
+        const panicOutside = spawnUnit(pSim.world, "factionB", 9 * T, 0, { unitType: "militia-fighter", unitClass: "infantry", damage: 0 });
+        const enemyNearTent = spawnUnit(pSim.world, "factionA", 3 * T, 0, { unitType: "rifle", unitClass: "infantry", damage: 0 });
+        for (const u of [calmInside, crewInside, panicOutside, enemyNearTent]) {
+            const em = u.getComponent(EmotionComponent);
+            em.fear = 850;
+            em.loyalty = 600;
+            em.nextThinkTimeMs = 10000;
+        }
+        pSim.world.stepFixedTick(0.05);
+        expect(calmInside.getComponent(EmotionComponent).panickingUntilMs).toBe(0);
+        expect(crewInside.getComponent(EmotionComponent).panickingUntilMs).toBe(0);
+        expect(panicOutside.getComponent(EmotionComponent).panickingUntilMs).toBeGreaterThan(0);
+        expect(enemyNearTent.getComponent(EmotionComponent).panickingUntilMs).toBeGreaterThan(0);
+
+        // Constructing and selling tents give no bonus.
+        const uSim = buildBattleWorld(false);
+        spawnCouncilTent(uSim.world, "factionB", 0, 0, { constructing: true });
+        spawnCouncilTent(uSim.world, "factionB", 2 * T, 0, { selling: true });
+        const u = spawnUnit(uSim.world, "factionB", T, 0, { unitType: "militia-fighter", unitClass: "infantry", damage: 0 });
+        u.getComponent(EmotionComponent).fear = 300;
+        u.getComponent(EmotionComponent).nextThinkTimeMs = 0;
+        uSim.world.stepFixedTick(0.05);
+        expect(u.getComponent(EmotionComponent).fear).toBe(270);
+    });
+
+    test("two overlapping Council Tents do not stack fade bonus or panic line bonus", () => {
+        const oneSim = buildBattleWorld(false);
+        spawnCouncilTent(oneSim.world, "factionB", 0, 0);
+        const nearOne = spawnUnit(oneSim.world, "factionB", 2 * T, 0, { unitType: "militia-fighter", unitClass: "infantry", damage: 0 });
+        nearOne.getComponent(EmotionComponent).fear = 300;
+        nearOne.getComponent(EmotionComponent).nextThinkTimeMs = 0;
+
+        const twoSim = buildBattleWorld(false);
+        spawnCouncilTent(twoSim.world, "factionB", 0, 0);
+        spawnCouncilTent(twoSim.world, "factionB", 3 * T, 0);
+        const nearTwo = spawnUnit(twoSim.world, "factionB", 2 * T, 0, { unitType: "militia-fighter", unitClass: "infantry", damage: 0 });
+        nearTwo.getComponent(EmotionComponent).fear = 300;
+        nearTwo.getComponent(EmotionComponent).nextThinkTimeMs = 0;
+
+        oneSim.world.stepFixedTick(0.05);
+        twoSim.world.stepFixedTick(0.05);
+        expect(nearOne.getComponent(EmotionComponent).fear).toBe(260);
+        expect(nearTwo.getComponent(EmotionComponent).fear).toBe(nearOne.getComponent(EmotionComponent).fear);
+
+        // At fear 880 (> 875 single-tent line, < 920 hypothetical double-tent line), unit near two tents still panics.
+        const emTwo = nearTwo.getComponent(EmotionComponent);
+        emTwo.fear = 880;
+        emTwo.loyalty = 600;
+        emTwo.nextThinkTimeMs = 10000;
+        twoSim.world.stepFixedTick(0.05);
+        expect(emTwo.panickingUntilMs).toBeGreaterThan(0);
+    });
+
+    test("destroyed Council Tent stops granting fear fade and panic line bonuses immediately", () => {
+        const { world } = buildBattleWorld(false);
+        const tent = spawnCouncilTent(world, "factionB", 0, 0, { hp: 400 });
+        const fighter = spawnUnit(world, "factionB", 2 * T, 0, { unitType: "militia-fighter", unitClass: "infantry", damage: 0 });
+        const em = fighter.getComponent(EmotionComponent);
+        em.fear = 850;
+        em.loyalty = 600;
+        em.nextThinkTimeMs = 10000;
+
+        // With tent intact, fighter holds steady at fear 850.
+        world.stepFixedTick(0.05);
+        expect(em.panickingUntilMs).toBe(0);
+
+        // Once the tent reaches 0 HP (even before cleanup removes it), bonus ends immediately.
+        tent.getComponent(HealthComponent).takeDamage(400);
+        expect(tent.getComponent(HealthComponent).isDead).toBe(true);
+        em.fear = 300;
+        em.nextThinkTimeMs = 0;
+        world.stepFixedTick(0.05);
+        expect(em.fear).toBe(270);
+
+        em.fear = 850;
+        em.nextThinkTimeMs = 10000;
+        world.stepFixedTick(0.05);
+        expect(em.panickingUntilMs).toBeGreaterThan(0);
     });
 });

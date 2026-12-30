@@ -17,6 +17,7 @@ export class World {
         this.tick = 0;
         this.simTimeMs = 0;
         this.creationTime = 0;
+        this._entityVersion = 0;
         this._seed = normalizeRngSeed(seed);
         this.rng = createSeededRng(this._seed);
         this.entityPool = new ObjectPool(() => new Entity(), {
@@ -55,6 +56,7 @@ export class World {
         entity.creationTime = this.simTimeMs;
         entity.lastAccessTime = this.simTimeMs;
         this.entities.add(entity);
+        this._entityVersion++;
         
         // Notify all systems about the new entity
         for (const system of this.systems) {
@@ -70,8 +72,13 @@ export class World {
      * offers them before any component exists.
      */
     refreshEntity(entity) {
+        this._entityVersion++;
         for (const system of this.systems) {
             const has = system.entities.has(entity);
+            if (!entity.active) {
+                if (has) system.removeEntity(entity);
+                continue;
+            }
             if (!has) {
                 system.addEntity(entity);
             } else if (!system.matchesEntity(entity)) {
@@ -88,6 +95,7 @@ export class World {
         if (this.entities.has(entity)) {
             // Mark for removal (deferred to avoid issues during iteration)
             this.entitiesToRemove.add(entity);
+            this._entityVersion++;
         }
     }
     
@@ -95,6 +103,7 @@ export class World {
      * Actually remove entities marked for removal
      */
     cleanupEntities() {
+        if (this.entitiesToRemove.size > 0) this._entityVersion++;
         for (const entity of this.entitiesToRemove) {
             if (this.entities.has(entity)) {
                 try {
@@ -179,9 +188,9 @@ export class World {
             system.update(deltaTime);
         }
         
-        // Remove entities marked for destruction
+        // Remove entities marked for destruction (keep embarked transport passengers alive in world.entities)
         for (const entity of this.entities) {
-            if (!entity.active) {
+            if (!entity.active && !entity.components?.get?.("UnitComponent")?.embarkedInId) {
                 this.removeEntity(entity);
             }
         }

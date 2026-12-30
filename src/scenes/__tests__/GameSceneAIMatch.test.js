@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import * as PIXI from "pixi.js";
 import { Camera } from "../../core/Camera.js";
+import { resolveForFaction } from "../../data/gameData.js";
 import { BuildingComponent, FuelComponent, UnitComponent } from "../../ecs/index.js";
 import { createCompetitiveGenerator } from "../../mapgen/index.js";
 import { GameDataLoader } from "../../rendering/GameDataLoader.js";
@@ -17,7 +18,7 @@ const STEP = 1 / 15;
 const MILESTONE_SECONDS = 600;
 const LIMIT_SECONDS = 900;
 const BEATEN_SECONDS = 720;
-const MAX_STRANDED_SECONDS = 120;
+const MAX_STRANDED_SECONDS = 150; // Covers a ~200-tile supply-truck transit across a 256x256 map (~141s) while catching stalled fuel rescues
 const FACTIONS = ["factionA", "factionB", "factionC"];
 const SEEDS = (process.env.AI_SEEDS || "5").split(",").map(Number);
 
@@ -81,6 +82,7 @@ test.each(SEEDS)("map %i: the computer player builds, attacks within 10 minutes,
     let beatenAt = Infinity;
     scene.endMatch = (outcome) => { isBeaten = outcome === "lost"; };
 
+    const factoryId = resolveForFaction("factory", "buildings", faction, gameData.buildings) || "factory";
     let milestoneCounts = null;
     const strandedSeconds = new Map();
     let maxStrandedSeconds = 0;
@@ -89,7 +91,7 @@ test.each(SEEDS)("map %i: the computer player builds, attacks within 10 minutes,
         for (let i = 0; i < 15; i++) scene.update(STEP);
         if (isBeaten) beatenAt = Math.min(beatenAt, seconds);
         const { counts, strandedIds } = count();
-        if (!milestoneCounts && seconds <= MILESTONE_SECONDS && counts.factory && counts.fighting >= 8 && attacks().length > 0) {
+        if (!milestoneCounts && seconds <= MILESTONE_SECONDS && counts[factoryId] && counts.fighting >= 8 && attacks().length > 0) {
             milestoneCounts = counts;
         }
         for (const [id] of strandedSeconds) {
@@ -105,10 +107,12 @@ test.each(SEEDS)("map %i: the computer player builds, attacks within 10 minutes,
     }
 
     expect(milestoneCounts).not.toBeNull();
-    expect(milestoneCounts.factory).toBe(1);
+    expect(milestoneCounts[factoryId]).toBe(1);
     expect(milestoneCounts.fighting).toBeGreaterThanOrEqual(8);
     expect(attacks().length).toBeGreaterThan(0);
-    expect(milestoneCounts).toMatchObject({ barracks: 1, refinery: 1 }); // none of them twice
+    const barracksId = resolveForFaction("barracks", "buildings", faction, gameData.buildings) || "barracks";
+    const refineryId = resolveForFaction("refinery", "buildings", faction, gameData.buildings) || "refinery";
+    expect(milestoneCounts).toMatchObject({ [barracksId]: 1, [refineryId]: 1 }); // none of them twice
     expect(beatenAt).toBeLessThanOrEqual(BEATEN_SECONDS);
     expect(maxStrandedSeconds).toBeLessThanOrEqual(MAX_STRANDED_SECONDS);
 }, 240000);

@@ -20,6 +20,7 @@
 
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 import { deliverAt } from "../../game/baseStocks.js";
+import { workLightSpeedMultiplier } from "../../game/baseLights.js";
 import { SPECIES, foodOf, grownShare } from "../../game/livestock.js";
 import {
     BuildingComponent,
@@ -34,7 +35,7 @@ import { System } from "../System.js";
 import { isUnitPanicking } from "../emotion/panic.js";
 import { sideOf } from "../combat/targeting.js";
 import { DEFAULT_UNLOAD_ANIMATION_MS } from "./RefineryDockQueue.js";
-import { canReach, chooseReachableDropoff, findDock, waitBesideDock } from "./dockAccess.js";
+import { beginDockExit, canReach, chooseReachableDropoff, findDock, stepDockExit, waitBesideDock } from "./dockAccess.js";
 import {
     DEFAULT_DROPOFF_RADIUS,
     DEFAULT_DROPOFF_TYPES,
@@ -59,7 +60,7 @@ export { DEFAULT_DROPOFF_RADIUS };
 const WHEAT_PREFERENCE_TILES = 2;
 
 /** Food it got stuck on the way to: what lies or grazes this near, in tiles, is no better. */
-const SAME_PASTURE = 4;
+const SAME_PASTURE = 6;
 
 const byId = (a, b) => a.id - b.id;
 
@@ -101,6 +102,7 @@ export class FoodHarvesterComponent extends Component {
             ? [...options.dropoffTypes]
             : [...DEFAULT_DROPOFF_TYPES];
         this.driveOrder = null;
+        this.leavingDock = null;
         Object.assign(this, noTrouble());
         this.state = options.state ?? "seeking";
     }
@@ -137,6 +139,11 @@ export class FoodHarvesterComponent extends Component {
     shiftPosition(shift) {
         this.driveOrder = shift.point(this.driveOrder);
         this.targetSpot = shift.point(this.targetSpot);
+        if (this.leavingDock) {
+            const p = shift.point({ x: this.leavingDock.x, y: this.leavingDock.y });
+            const d = shift.point({ x: this.leavingDock.dockX, y: this.leavingDock.dockY });
+            this.leavingDock = { ...this.leavingDock, x: p.x, y: p.y, dockX: d.x, dockY: d.y };
+        }
         shiftTrouble(this, shift);
     }
 }
@@ -649,6 +656,7 @@ export class FoodHarvesterSystem extends System {
             this._releaseHarvesterFromQueues(entity.id, now);
             harvester.clearTarget();
             harvester.driveOrder = null;
+            harvester.leavingDock = null;
             harvester.progress = null;
             harvester.dockQueueSlot = -1;
             harvester.unloadProgress = 0;
@@ -660,6 +668,7 @@ export class FoodHarvesterSystem extends System {
         switch (harvester.state) {
         case "seeking":
         case "waiting_for_food": {
+            if (stepDockExit(entity, harvester, this.tileSize, now)) break;
             const target = this.findBestFoodTarget(entity);
             if (target) {
                 harvester.targetKind = target.kind;
@@ -686,7 +695,10 @@ export class FoodHarvesterSystem extends System {
                 const base = this.findNearestRefinery(entity);
                 if (base) {
                     const dock = this._findDock(entity, base) ?? this._getDockQueue(base).geometry;
-                    waitBesideDock(entity, harvester, base, dock, this.tileSize, now);
+                    waitBesideDock(entity, harvester, base, dock, this.tileSize, now, {
+                        nav: this.pathfinding?.nav,
+                        tileMap: this.pathfinding?.tileMap
+                    });
                 } else {
                     move.stop();
                 }
@@ -820,7 +832,7 @@ export class FoodHarvesterSystem extends System {
         case "waiting_for_refinery": {
             let refinery = harvester.homeRefineryId ? this.world.getEntityById(harvester.homeRefineryId) : null;
             if (!this._isValidRefinery(entity, refinery)
-                || refinery.getComponent(BuildingComponent).buildingType !== harvester.dropoffTypes[0]
+                || dropoffRank(refinery.getComponent(BuildingComponent), harvester.dropoffTypes) !== 0
                 || !this._findDock(entity, refinery)) {
                 refinery = this.findNearestRefinery(entity);
                 harvester.homeRefineryId = refinery ? refinery.id : null;
@@ -839,8 +851,9 @@ export class FoodHarvesterSystem extends System {
                     break;
                 }
                 const queue = this._getDockQueue(refinery);
+                const unloadMult = workLightSpeedMultiplier(this.world, this.matchState, refinery, { tileSize: this.tileSize });
                 const req = queue.requestDock(entity.id, "food", now, {
-                    durationMs: harvester.unloadTime
+                    durationMs: Math.round(harvester.unloadTime / unloadMult)
                 });
                 if (req.status === "docked") {
                     harvester.state = "unloading";
@@ -920,6 +933,7 @@ export class FoodHarvesterSystem extends System {
 
             this._deliverCargo(entity, harvester);
             forgetTrouble(harvester, refinery.getComponent(TransformComponent));
+            beginDockExit(entity, harvester, refinery, queue, this.pathfinding?.nav, this.tileSize, now);
             queue.release(entity.id, now);
             harvester.unloadProgress = 0;
             harvester.unloadPhase = null;

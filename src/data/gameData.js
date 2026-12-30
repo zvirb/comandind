@@ -62,6 +62,21 @@ export function definitionsForFaction(defs, factionId) {
     return out;
 }
 
+/** Merge `def.factionOverrides[factionId]` over a shared definition without mutating it. */
+export function definitionForFaction(def, factionId) {
+    if (!def || typeof def !== "object") return def ?? null;
+    const { factionOverrides, ...base } = def;
+    const override = factionId ? factionOverrides?.[factionId] : null;
+    if (!override || typeof override !== "object") return base;
+    return {
+        ...base,
+        ...override,
+        ...(base.costs || override.costs ? { costs: { ...(base.costs || {}), ...(override.costs || {}) } } : {}),
+        ...(base.effects || override.effects ? { effects: { ...(base.effects || {}), ...(override.effects || {}) } } : {}),
+        ...(base.tooltip || override.tooltip ? { tooltip: { ...(base.tooltip || {}), ...(override.tooltip || {}) } } : {})
+    };
+}
+
 /** `#rrggbb` (or a number) to a PIXI-style 0xRRGGBB number. */
 export function parseColor(value, fallback = FALLBACK_COLOR) {
     if (typeof value === "number" && Number.isFinite(value)) return value;

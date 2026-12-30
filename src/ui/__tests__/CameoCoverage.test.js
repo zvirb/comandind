@@ -107,7 +107,7 @@ test("BaseControls renders thumbnail cameo tiles with canvas art and resource-ic
     selectionSystem.selectedEntities.add(base.putUp("hq", "factionA", { tx: 2, ty: 10, width: 5, height: 5 }));
     controls.refresh();
 
-    const powerTile = document.querySelector("[data-building=power]");
+    const powerTile = document.querySelector("[data-building=coal-power-station]");
     expect(powerTile).not.toBeNull();
     expect(powerTile.classList.contains("ui-cameo")).toBe(true);
     expect(powerTile.querySelector("canvas.ui-cameo__art")).not.toBeNull();
@@ -163,12 +163,12 @@ test("BaseControls tooltips show other-base stock and refresh when local deliver
     selectionSystem.selectedEntities.add(hq1);
     controls.refresh();
 
-    const powerTile = document.querySelector("[data-building=power]");
+    const powerTile = document.querySelector("[data-building=coal-power-station]");
     expect(powerTile.getAttribute("aria-description")).toContain("Steel 0 of 12, 238 in other bases");
     expect(powerTile.querySelector("[data-resource=steel]").classList.contains("is-missing")).toBe(true);
     expect(powerTile.textContent).not.toContain("!");
 
-    const refineryTile = document.querySelector("[data-building=refinery]");
+    const refineryTile = document.querySelector("[data-building=ore-works]");
     expect(refineryTile).not.toBeNull();
     expect(refineryTile.getAttribute("aria-description")).toContain("Dirty energy 0 of 4");
     expect(refineryTile.getAttribute("aria-description")).not.toMatch(/Dirty energy[^\n]*in other bases/);
@@ -176,7 +176,7 @@ test("BaseControls tooltips show other-base stock and refresh when local deliver
     deliverAt(match, "factionA", 4 * T, 12 * T, "steel", 12);
     controls.refresh();
 
-    const powerTileAfter = document.querySelector("[data-building=power]");
+    const powerTileAfter = document.querySelector("[data-building=coal-power-station]");
     expect(powerTileAfter.querySelector("[data-resource=steel]").classList.contains("is-missing")).toBe(false);
     expect(powerTileAfter.getAttribute("aria-description")).toContain("Steel 12 of 12, 238 in other bases");
 

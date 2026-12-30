@@ -6,7 +6,7 @@
 
 import { CommandComponent, MovementComponent, TransformComponent } from "../ecs/Component.js";
 import { isBuildingEntity } from "../ecs/selectionMath.js";
-import { sideOf } from "../ecs/combat/targeting.js";
+import { areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
@@ -14,6 +14,7 @@ import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { HarvesterComponent } from "../ecs/ResourceComponents.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { basesOf } from "../game/baseStocks.js";
+import { nextAllBasesLightMode } from "../game/baseLights.js";
 import { STANCE_WORDS } from "../ui/cardKinds.js";
 import { SCROLL_AXES } from "./gameInput.js";
 
@@ -67,10 +68,14 @@ export class MatchShortcuts {
             stanceAggressive: () => this.orderStance("aggressive"),
             stanceGuard: () => this.orderStance("guard"),
             stanceReturnFire: () => this.orderStance("return_fire"),
+            holdFire: () => this.orderStance("hold_fire"),
+            patrol: () => this.orderPatrol(),
+            scatter: () => this.orderScatter(),
             unpack: () => scene.orderUnpack(),
             refuel: () => scene.orderRefuel(),
             hunt: () => scene.orderHunt(),
             airDrop: () => scene.orderAirDrop(),
+            baseLights: () => this.cycleBaseLights(),
             pause: () => scene.togglePause(),
             quickSave: () => scene.quickSave(),
             keyList: () => scene.openKeyList(),
@@ -290,7 +295,31 @@ export class MatchShortcuts {
 
     orderGuard() {
         const entityIds = this.armed();
-        if (entityIds) this.choosePlace("Click the place to guard.", (place) => this.send(COMMAND_TYPES.GUARD, { entityIds, ...place }), "guard");
+        if (!entityIds) return;
+        this.choosePlace("Click a place to guard or a friendly unit to escort.", (place) => {
+            const hit = this.selection.getEntityAtPosition?.(place.x, place.y);
+            const mySide = this.scene.playerId;
+            const isFriendly = hit
+                && hit.active
+                && !isBuildingEntity(hit)
+                && !entityIds.includes(hit.id)
+                && !areSidesEnemies(mySide, sideOf(hit), this.scene.world);
+            if (isFriendly) {
+                this.send(COMMAND_TYPES.GUARD, { entityIds, targetId: hit.id });
+            } else {
+                this.send(COMMAND_TYPES.GUARD, { entityIds, ...place });
+            }
+        }, "guard");
+    }
+
+    orderPatrol() {
+        const entityIds = this.ids((entity) => entity.hasComponent(MovementComponent), "Pick the units to patrol first.");
+        if (entityIds) this.choosePlace("Click where to patrol to.", (place) => this.send(COMMAND_TYPES.PATROL, { entityIds, ...place }), "patrol");
+    }
+
+    orderScatter() {
+        const entityIds = this.ids((entity) => entity.hasComponent(MovementComponent), "Pick the units to scatter first.");
+        if (entityIds) this.send(COMMAND_TYPES.SCATTER, { entityIds });
     }
 
     orderStop() {
@@ -316,5 +345,19 @@ export class MatchShortcuts {
         if (!entityIds) return;
         this.send(COMMAND_TYPES.STANCE, { entityIds, stance });
         this.say(STANCE_WORDS[stance].text);
+    }
+
+    /** Cycle lights across all of the player's bases: on -> auto -> off -> on (B12). */
+    cycleBaseLights() {
+        const { match, playerId } = this.scene;
+        if (!match) return;
+        const mode = nextAllBasesLightMode(match, playerId);
+        this.send(COMMAND_TYPES.SET_BASE_LIGHTS, { baseId: "all", mode });
+        const messages = {
+            on: "All bases: lights on.",
+            auto: "All bases: lights off when enemy aircraft approach.",
+            off: "All bases: going dark (5s)."
+        };
+        this.say(messages[mode]);
     }
 }

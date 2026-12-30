@@ -2,12 +2,17 @@ import { log } from "../utils/logger.js";
 
 /** Default fixed simulation tick rate (Hz), decoupled from 60 FPS rendering (E01). */
 export const DEFAULT_SIM_TICK_HZ = 15;
+/** Consecutive failed draw frames before escalating to a step-level crash stop (E12). */
+export const MAX_CONSECUTIVE_RENDER_ERRORS = 30;
 
 export class GameLoop {
-    constructor(updateCallback, renderCallback, targetFPS = 60) {
+    constructor(updateCallback, renderCallback, targetFPS = 60, { onError = null, maxRenderErrors = MAX_CONSECUTIVE_RENDER_ERRORS } = {}) {
         this.updateCallback = updateCallback;
         this.renderCallback = renderCallback;
         this.targetFPS = targetFPS;
+        this.onError = onError;
+        this.maxRenderErrors = Math.max(1, Math.trunc(Number(maxRenderErrors) || MAX_CONSECUTIVE_RENDER_ERRORS));
+        this.consecutiveRenderErrors = 0;
         
         // Fixed timestep configuration
         this.fixedDeltaTime = 1000 / targetFPS; // In milliseconds
@@ -42,6 +47,7 @@ export class GameLoop {
         }
         
         this.isRunning = true;
+        this.consecutiveRenderErrors = 0;
         this.lastTime = performance.now();
         this.lastFPSUpdate = this.lastTime;
         this.accumulator = 0;
@@ -65,9 +71,18 @@ export class GameLoop {
         log.debug("Game loop stopped");
     }
     
+    // A visible child or the online clock can wake a throttled host.
+    // Replace its outstanding callback so there is still just one tick stream.
+    wake(timestamp = performance.now()) {
+        if (!this.isRunning || timestamp - this.lastTime < 15) return;
+        cancelAnimationFrame(this.rafId);
+        this.loop(timestamp);
+    }
+
     loop(timestamp) {
         if (!this.isRunning) return;
-        
+        timestamp = Math.max(timestamp, this.lastTime);
+
         try {
             // Calculate delta time
             const deltaTime = Math.min(timestamp - this.lastTime, 250); // Cap at 250ms to prevent huge jumps
@@ -86,8 +101,14 @@ export class GameLoop {
                     this.stepTick();
                 } catch (updateError) {
                     log.error("Error in update callback:", updateError);
-                    log.error("Stack trace:", updateError.stack);
-                    this.stop();
+                    log.error("Stack trace:", updateError?.stack);
+                    this._reportFatalError(updateError, {
+                        phase: "step",
+                        countAsStep: true,
+                        consecutiveRenderErrors: 0,
+                        tick: this.tickCount,
+                        frame: this.frameCount
+                    });
                     return;
                 }
                 
@@ -108,10 +129,23 @@ export class GameLoop {
             try {
                 // Render with interpolation
                 this.renderCallback(interpolation);
+                this.consecutiveRenderErrors = 0;
             } catch (renderError) {
-                log.error("Error in render callback:", renderError);
-                log.error("Stack trace:", renderError.stack);
-                this.stop();
+                this.consecutiveRenderErrors += 1;
+                log.error(`Error in render callback (${this.consecutiveRenderErrors}/${this.maxRenderErrors}):`, renderError);
+                if (this.consecutiveRenderErrors >= this.maxRenderErrors) {
+                    log.error("Stack trace:", renderError?.stack);
+                    this._reportFatalError(renderError, {
+                        phase: "render",
+                        countAsStep: true,
+                        consecutiveRenderErrors: this.consecutiveRenderErrors,
+                        tick: this.tickCount,
+                        frame: this.frameCount
+                    });
+                    return;
+                }
+                // Skip this broken frame and carry on
+                this.rafId = requestAnimationFrame(this.loop);
                 return;
             }
             
@@ -153,6 +187,18 @@ export class GameLoop {
         return this.frameTime;
     }
     
+    _reportFatalError(error, info) {
+        this.accumulator = 0;
+        this.stop();
+        if (typeof this.onError === "function") {
+            try {
+                this.onError(error, info);
+            } catch (handlerError) {
+                log.error("Error in GameLoop onError handler:", handlerError);
+            }
+        }
+    }
+
     /** Execute exactly one fixed simulation tick and advance deterministic counters. */
     stepTick() {
         const dtSeconds = this.fixedDeltaTime / 1000;

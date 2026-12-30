@@ -22,6 +22,7 @@ import {
     applyCombatModifierPermille,
     doesUnitFeel,
     canUnitPanic,
+    isCouncilTentBuildingType,
     exportUnitLoyaltyState,
     restoreUnitLoyaltyState
 } from "./emotionDefaults.js";
@@ -40,6 +41,7 @@ export {
     applyCombatModifierPermille,
     doesUnitFeel,
     canUnitPanic,
+    isCouncilTentBuildingType,
     exportUnitLoyaltyState,
     restoreUnitLoyaltyState
 };

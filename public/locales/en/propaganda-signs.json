@@ -1,0 +1,55 @@
+{
+  "uncc": {
+    "label": "UNCC",
+    "posters": [
+      { "headline": "CLEAN WATER", "subline": "TAP OPEN 06:00" },
+      { "headline": "CLINIC OPEN", "subline": "FREE CARE TODAY" },
+      { "headline": "FOOD CONVOY", "subline": "MARKET AT NOON" },
+      { "headline": "SAFE STREET", "subline": "KEEP LANES CLEAR" },
+      { "headline": "SCHOOL HOURS", "subline": "CLASSES 08:30" },
+      { "headline": "REBUILD", "subline": "TOGETHER" },
+      { "headline": "TOWN COUNCIL", "subline": "OPEN MEETING" },
+      { "headline": "QUIET HARVEST", "subline": "RATION STAMPS" }
+    ],
+    "banner": "ORDER & RELIEF",
+    "slogan": "SAFE ZONE",
+    "leaflet": "NOTICE"
+  },
+  "nalf": {
+    "label": "NALF",
+    "posters": [
+      { "headline": "OUR TOWN", "subline": "OUR CHOICE" },
+      { "headline": "STAND FIRM", "subline": "DO NOT YIELD" },
+      { "headline": "NO", "subline": "OCCUPATION" },
+      { "headline": "OPEN ROAD", "subline": "LET US PASS" },
+      { "headline": "WHO PROFITS?", "subline": "ASK TODAY" },
+      { "headline": "FREE", "subline": "MARKETS" },
+      { "headline": "SPEAK OUT", "subline": "SQUARE AT 18:00" },
+      { "headline": "HOLD THE", "subline": "SQUARE" }
+    ],
+    "banner": "OUR LAND, OUR SAY",
+    "slogan": "NO FOREIGN RULE",
+    "leaflet": "READ & PASS ON"
+  },
+  "gec": {
+    "label": "GEC",
+    "posters": [
+      { "headline": "BRIGHT HOMES", "subline": "220V STEADY" },
+      { "headline": "STEADY", "subline": "CURRENT" },
+      { "headline": "COOK BY WIRE", "subline": "NO SMOKE" },
+      { "headline": "RADIO", "subline": "EVERY NIGHT" },
+      { "headline": "POWER", "subline": "CONTRACT" },
+      { "headline": "CLEAN LIGHT", "subline": "ALL HOURS" },
+      { "headline": "WORKSHOP", "subline": "MOTOR DRIVE" },
+      { "headline": "GENEVA GRID", "subline": "MODERN TOWN" }
+    ],
+    "banner": "MODERN POWER",
+    "slogan": "WIRE THE SQUARE",
+    "leaflet": "POWER SHOW",
+    "enamelSigns": [
+      "ELECTRIC LIGHT",
+      "GENEVA POWER"
+    ],
+    "roofAd": "GEC POWER"
+  }
+}
