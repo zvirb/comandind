@@ -9210,7 +9210,7 @@ _Queue position 300 · size M · area src/ecs/building, src/ecs/economy, src/ui,
 
 **Gate:** Tests: places, no free place, in and out, repair, no materials, hangar destroyed with planes inside, a row of burning planes, store explodes, saves and replays. GIF of a raid on open stands and on hangars.
 
-**Starts after:** B20, U22, FU02
+**Starts after:** B20, U22
 
 _Queue position 306 · size M · area src/ecs/building, src/ecs/air_
 

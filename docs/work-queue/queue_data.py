@@ -1230,7 +1230,7 @@ J("U37", "The length of a runway decides which planes can use it", "Unit behavio
       "The same numbers hold for civilian airports: the gravel runway of CV14 (16 tiles) takes light and cargo planes, the concrete one of CV24 (24 tiles) takes all.",
       "By night a runway without lamps slows landings, and lamps can be seen (B12)."],
   gate="Tests: every plane at every length, a hole in the middle, at the end and mended, waiting line, diverting, mud, night, two runways, saves and replays. GIF: a jet that can't land after a raid flies to a town's airport.")
-J("B21", "Hangars, open stands and the bomb store", "Base building", "src/ecs/building, src/ecs/air", "M", ["B20", "U22", "FU02"],
+J("B21", "Hangars, open stands and the bomb store", "Base building", "src/ecs/building, src/ecs/air", "M", ["B20", "U22"],
   read=[CARDS, PARTS, "src/ecs/air/AirUnits.js"],
   goal="More hangars store and repair more planes (Markus, 28 Dec 2026).",
   do=["The airfield building has 2 places, each hangar 2 more, each open stand 1, each helipad 1 for a helicopter. A plane keeps its place while it is in the air. Without a free place none can be ordered, and the menu says so. There is no other limit on aircraft.",
