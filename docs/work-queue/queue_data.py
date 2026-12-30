@@ -11176,3 +11176,8 @@ RUN_CHOICES.append({
     "instead_of": ["Allow arbitrary dimensions"],
     "why": "The existing presets preserve the larger water maps and keep the previous default for every player count.",
 })
+
+J("GV116A", "Load the detailed herd sprites on every skirmish biome", "Graphics: shared", "src/data/matchArt.js", "S",
+  goal="Prevent wild animals falling back to cartoon livestock in matches.",
+  do=["Keep sprite loading consistent with wild herd spawning and respawning."],
+  gate="Verify detailed deer on a wetland map and climate filtering tests.")

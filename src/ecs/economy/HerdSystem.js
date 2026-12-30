@@ -17,7 +17,7 @@ import { isRunningSilentBattery } from "../supply/crystalBattery.js";
 import { System } from "../System.js";
 import { deliverAt } from "../../game/baseStocks.js";
 import {
-    FEED_REACH_TILES, GROW_SECONDS, HARVEST_SECONDS, SPECIES, WILD_BIRTH_SECONDS, WILD_ROOM, WILD_SPECIES, YOUNG_SIZE, foodOf, grownShare
+    FEED_REACH_TILES, GROW_SECONDS, HARVEST_SECONDS, SPECIES, WILD_BIRTH_SECONDS, WILD_ROOM, wildSpeciesForBiome, YOUNG_SIZE, foodOf, grownShare
 } from "../../game/livestock.js";
 import { FARM_TIERS, getSmogTier } from "../../game/resources.js";
 import { TERRAIN } from "../../map/TileMap.js";
@@ -87,7 +87,7 @@ export class HerdSystem extends System {
 
     /** Put the map's wild herds into a new match. */
     populate(herds, biome) {
-        const species = WILD_SPECIES[biome] ?? WILD_SPECIES.temperate;
+        const species = wildSpeciesForBiome(biome);
         const { tileSize } = this.tileMap;
         registerWildHerds(this.match, herds, biome, tileSize);
         herds.forEach((herd, h) => {
