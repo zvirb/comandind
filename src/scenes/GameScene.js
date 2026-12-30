@@ -1462,7 +1462,7 @@ export class GameScene {
         Object.assign(this.match, match); // the systems already hold this object
         if (this.isSinglePlayerMatch()) setMatchPaused(this.match, false);
         if (this.match.players) {
-            for (const key of ["credits", "resources", "emissions", "surrendered", "startingUnits", "bases", "construction", "upgrades", "lineOrders", "airDropReadyAt"]) {
+            for (const key of ["credits", "resources", "emissions", "surrendered", "startingUnits", "bases", "construction", "upgrades", "disabledUpgrades", "lineOrders", "airDropReadyAt"]) {
                 if (this.match[key] && typeof this.match[key] === "object") {
                     attachUniqueFactionAliases(this.match[key], this.match.players);
                 }

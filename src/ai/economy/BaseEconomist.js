@@ -348,11 +348,9 @@ export class BaseEconomist {
         }
         const research = this.researchOrder(yard, stock, simTimeMs);
         if (research) return research;
-        if (!activeResearch && this.currentTier() >= 3 && (simTimeMs === 0 || simTimeMs - this.lastPreTradeMs >= 4500)) {
+        if (this.currentTier() >= 2 && (simTimeMs === 0 || simTimeMs - this.lastPreTradeMs >= 4500)) {
             const ratio = getFactionTradeRatio(this.world, this.playerId, { buildingDefs: this.baseSystem.buildingDefs });
-            const capFor = (type) => (type === "crystal"
-                ? (this.currentTier() >= 4 ? 2 : 3) * HIGH_WATER.crystal
-                : 2 * HIGH_WATER[type]);
+            const capFor = (type) => 2 * HIGH_WATER[type];
             const [giveType] = REBALANCE_GOODS
                 .filter((type) => (stock[type] || 0) - ratio >= capFor(type))
                 .sort((a, b) => (stock[b] || 0) / capFor(b) - (stock[a] || 0) / capFor(a));
@@ -361,8 +359,13 @@ export class BaseEconomist {
                     if (simTimeMs > 0) this.lastPreTradeMs = simTimeMs;
                     return { type: COMMAND_TYPES.CONVERT_ENERGY, payload: { mode: "dirty", baseId: yard.id } };
                 }
-                const [receiveType] = ["food", "concrete", "steel", "diesel", "copper"]
-                    .filter((type) => type !== giveType && (stock[type] || 0) < HIGH_WATER[type] * 1.25)
+                let candidates = ["food", "concrete", "steel", "diesel", "copper"]
+                    .filter((type) => type !== giveType && (stock[type] || 0) < HIGH_WATER[type] * 1.25);
+                if (candidates.length === 0 && (stock[giveType] || 0) >= capFor(giveType) * 1.25) {
+                    candidates = ["food", "concrete", "steel", "diesel", "copper"]
+                        .filter((type) => type !== giveType && (stock[type] || 0) < capFor(type));
+                }
+                const [receiveType] = candidates
                     .sort((a, b) => (stock[a] || 0) / (REBALANCE_TARGET[a] ?? 32) - (stock[b] || 0) / (REBALANCE_TARGET[b] ?? 32));
                 if (receiveType) {
                     if (simTimeMs > 0) this.lastPreTradeMs = simTimeMs;
