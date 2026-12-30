@@ -18,6 +18,7 @@ import path from "node:path";
 import { createNoise2D } from "simplex-noise";
 import { COMMAND_TYPES, CommandSystem } from "../../core/CommandSystem.js";
 import { createRngFn } from "../../core/seededRandom.js";
+import { resolveForFaction, roleOf } from "../../data/capabilities.js";
 import {
     NEUTRAL_FACTION,
     RESOURCE_IDS,
@@ -43,6 +44,7 @@ import { BaseBuildingSystem } from "../building/BaseBuildingSystem.js";
 import { BuildingProgressSystem } from "../building/BuildingProgressSystem.js";
 import { tierSpec } from "../building/techTree.js";
 import { PathfindingSystem } from "../PathfindingSystem.js";
+import { blocksHaulRamp, overlappingRefineryDock } from "../keepClearZones.js";
 import { BaseStockSystem } from "./BaseStockSystem.js";
 import { MatchEconomy } from "./MatchEconomy.js";
 import { PollutionSystem } from "./PollutionSystem.js";
@@ -344,13 +346,11 @@ function findFreeBuildSpot(world, tileMap, buildingDefs, type, originTx, originT
                 const x1 = tx + w + 1;
                 const y1 = ty + h + 1;
                 if (occupied.some((o) => x0 < o.x1 && x1 > o.x0 && y0 < o.y1 && y1 > o.y0)) continue;
-                let clear = true;
-                for (let py = ty; py < ty + h && clear; py++) {
-                    for (let px = tx; px < tx + w && clear; px++) {
-                        if (!tileMap.isPassable(px, py, "wheeled")) clear = false;
-                    }
-                }
-                if (!clear) continue;
+                // A driveable pit or haul ramp is not a legal building site.
+                // Keep the two-tile truck approach clear when forcing a tier open.
+                if (!tileMap.isBuildable(tx, ty, w, h)) continue;
+                if (overlappingRefineryDock({ tx, ty, width: w, height: h }, world.entities, tileMap.tileSize)) continue;
+                if (blocksHaulRamp(tileMap, tx, ty, w, h)) continue;
                 return {
                     x: (tx + w / 2) * tileMap.tileSize,
                     y: (ty + h / 2) * tileMap.tileSize
@@ -375,6 +375,7 @@ export function runBalanceSimulation({
     biome = "temperate",
     enableAttrition = true,
     tickHz = DEFAULT_TICK_HZ,
+    onSample = null,
     overrides = {}
 } = {}) {
     Entity.nextId = 1;
@@ -601,24 +602,26 @@ export function runBalanceSimulation({
             if (!entity.active || entity.destroyed) continue;
             const b = entity.getComponent(BuildingComponent);
             if (!b || (b.playerId ?? b.faction) !== faction) continue;
-            owned.add(b.buildingType);
-            if (b.buildingType === "hq") {
+            const role = roleOf(b.buildingType, gameData.buildings, faction, "buildings");
+            owned.add(role);
+            if (role === "hq") {
                 const tr = entity.getComponent(TransformComponent);
                 origin = { tx: Math.floor(tr.x / tileSize), ty: Math.floor(tr.y / tileSize) };
             }
         }
         const needed = TIER_GATEWAY_BUILDINGS[tier] || [];
-        for (const bType of needed) {
-            if (owned.has(bType)) continue;
+        for (const role of needed) {
+            if (owned.has(role)) continue;
+            const bType = resolveForFaction(role, "buildings", faction, gameData.buildings) ?? role;
             const spot = findFreeBuildSpot(world, tileMap, gameData.buildings, bType, origin.tx, origin.ty);
             if (!spot) continue;
             const created = entityFactory.createBuilding(bType, spot.x, spot.y, faction);
             if (created) {
                 const bc = created.getComponent(BuildingComponent);
                 if (bc) bc.constructing = false;
-                if (bType === "farm") economy.herds.stock(created);
+                if (role === "farm") economy.herds.stock(created);
                 currentForcedBuildings.push(bType);
-                owned.add(bType);
+                owned.add(role);
             }
         }
         baseSystem.markTierResearched(faction, tier);
@@ -774,6 +777,7 @@ export function runBalanceSimulation({
 
         if (tick % sampleTicks === 0) {
             const bucket = buckets[currentTierIdx];
+            onSample?.({ world, tileMap, economy, pathfindingSystem, tier: bucket.tier });
             bucket.samples++;
             const yard = baseSystem.yardOf(faction);
             const blockedSet = new Set();
