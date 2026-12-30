@@ -73,6 +73,8 @@ import {
 import { setSoldierAmmoMode, supportsSoldierAmmoModes } from "../ecs/combat/soldierTactics.js";
 import { isMineClearerUnit, isMineEntity, isMineLayerSaboteur } from "../ecs/combat/MineSystem.js";
 import { resolveNavalMoveGoal } from "../pathfinding/navalRouting.js";
+import { SinkingShipComponent } from "../ecs/combat/navalCombat.js";
+import { pickSinkingStyle, sinkDurationForShip } from "../ecs/combat/shipWrecks.js";
 import {
     clearWorkVehiclePark,
     setKindAutoWork,
@@ -143,6 +145,7 @@ export const COMMAND_TYPES = Object.freeze({
     DEFENCE_ORDER: "defence_order",
     SET_BASE_LIGHTS: "set_base_lights",
     SET_CRYSTAL_BATTERY: "set_crystal_battery",
+    SCUTTLE_SHIP: "scuttle_ship",
     SET_UPGRADE_ENABLED: "set_upgrade_enabled"
 });
 
@@ -259,6 +262,11 @@ function sanitizePayload(type, rawPayload = {}) {
         return {
             entityIds: normalizeEntityIds(p.entityIds),
             enabled: Boolean(p.enabled)
+        };
+    case COMMAND_TYPES.SCUTTLE_SHIP:
+        return {
+            entityIds: normalizeEntityIds(p.entityIds),
+            confirmed: Boolean(p.confirmed)
         };
     case COMMAND_TYPES.SET_UPGRADE_ENABLED:
         return {
@@ -588,6 +596,12 @@ export function validateCommand(cmd) {
     case COMMAND_TYPES.SET_CRYSTAL_BATTERY:
         validateEntityIds(p, errors);
         if (typeof p.enabled !== "boolean") errors.push("enabled must be a boolean");
+        break;
+    case COMMAND_TYPES.SCUTTLE_SHIP:
+        validateEntityIds(p, errors);
+        if (p.confirmed !== undefined && typeof p.confirmed !== "boolean") {
+            errors.push("confirmed must be a boolean");
+        }
         break;
     case COMMAND_TYPES.SET_UPGRADE_ENABLED:
         if (!isNonEmptyString(p.upgradeId)) errors.push("upgradeId must be a non-empty string");
@@ -953,7 +967,8 @@ export function executeCommand(command, context = {}) {
         sellBuilding = null,
         enforceOwnership = false,
         pathfindingSystem = null,
-        supplySystem = null
+        supplySystem = null,
+        unitDefs = null
     } = context;
 
     if (!world) {
@@ -1038,20 +1053,36 @@ export function executeCommand(command, context = {}) {
         if (allNaval) {
             const reachable = [];
             let snapped = false;
+            let firstBlocked = null;
             for (const entity of steadyEntities) {
+                const u = entity.getComponent(UnitComponent);
                 const resolved = resolveNavalMoveGoal(
                     nav,
                     entity.getComponent(MovementComponent),
                     entity.getComponent(TransformComponent),
                     payload.x,
-                    payload.y
+                    payload.y,
+                    { unitType: u?.unitType ?? "", unitDefs, world }
                 );
                 if (resolved.ok) {
                     reachable.push({ entity, resolved });
                     if (resolved.snapped) snapped = true;
+                } else if (!firstBlocked) {
+                    firstBlocked = resolved;
                 }
             }
             if (reachable.length === 0) {
+                if (firstBlocked?.reason === "channel_blocked_by_wreck") {
+                    return {
+                        ...base,
+                        ok: false,
+                        affectedIds: [],
+                        reason: "channel_blocked_by_wreck",
+                        wreckId: firstBlocked.wreckId,
+                        wreckPos: firstBlocked.wreckPos,
+                        message: firstBlocked.message
+                    };
+                }
                 return { ...base, ok: false, affectedIds: [], reason: "no_water_route" };
             }
             if (steadyEntities.length === 1) {
@@ -1195,6 +1226,41 @@ export function executeCommand(command, context = {}) {
             }
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.SCUTTLE_SHIP: {
+        if (payload.confirmed !== true) {
+            return { ...base, ok: false, affectedIds: [], reason: "confirmation_required" };
+        }
+        const affectedIds = [];
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
+            const mov = entity.getComponent(MovementComponent);
+            const health = entity.getComponent(HealthComponent);
+            const unit = entity.getComponent(UnitComponent);
+            const pos = entity.getComponent(TransformComponent);
+            if (!mov || mov.movementClass !== "naval" || !health) continue;
+            if (entity.getComponent(SinkingShipComponent)) continue;
+            const shipType = unit?.unitType || "gunboat";
+            health.currentHealth = 0;
+            health.isDead = true;
+            mov.stop?.();
+            if (unit) unit.canMove = false;
+            entity.addComponent(new SinkingShipComponent({
+                durationSeconds: sinkDurationForShip(shipType, unitDefs),
+                sinkStyle: pickSinkingStyle({
+                    unitType: shipType,
+                    scuttled: true,
+                    seed: (Math.abs(entity.id) * 97 + Math.round((world.simTimeMs ?? 0) / 100)) || 1
+                }),
+                scuttled: true,
+                initialRotation: pos?.rotation ?? 0,
+                shipType,
+                faction: unit?.faction ?? null
+            }));
+            world.refreshEntity?.(entity);
+            affectedIds.push(entity.id);
+        }
+        return { ...base, ok: affectedIds.length > 0, affectedIds, ...(affectedIds.length === 0 ? { reason: "no_eligible_ship" } : {}) };
     }
 
     case COMMAND_TYPES.SET_UPGRADE_ENABLED: {

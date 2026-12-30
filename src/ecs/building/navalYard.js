@@ -8,6 +8,7 @@ import { BuildingComponent, HealthComponent, MovementComponent, TransformCompone
 import { TERRAIN, DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 import { bodyRadius } from "../../pathfinding/Crowd.js";
 import { sideOf } from "../combat/targeting.js";
+import { navalClassFor } from "../combat/shipWrecks.js";
 import { getFactionResources, spendFactionResources } from "../../game/matchState.js";
 
 export const NAVAL_REPAIR_RADIUS_TILES = 4;
@@ -28,13 +29,17 @@ export function findWaterExitSpot({
     nav = null,
     yardFootprint: { tx, ty, width, height },
     movement = { movementClass: "naval", navWidth: 1 },
+    unitType = "",
+    unitDefs = null,
     entities = [],
     maxDistTiles = 3
 } = {}) {
     if (!tileMap) return null;
     const tileSize = tileMap.tileSize || DEFAULT_TILE_SIZE;
     const shipW = Math.max(1, Math.ceil(movement?.navWidth || 1));
-    const layer = nav ? nav.layer("naval", shipW) : null;
+    const navClass = navalClassFor(unitType, movement, unitDefs);
+    const isCapital = navClass === "naval-capital";
+    const layer = nav ? nav.layer(navClass, shipW) : null;
     const radius = bodyRadius(movement, tileSize);
 
     const occupied = [];
@@ -43,7 +48,8 @@ export function findWaterExitSpot({
         const m = e.getComponent?.(MovementComponent);
         const p = e.getComponent?.(TransformComponent);
         const h = e.getComponent?.(HealthComponent);
-        if (!m || !p || h?.isDead || m.movementClass !== "naval") continue;
+        const sinking = e.getComponent?.("SinkingShipComponent");
+        if (!m || !p || (h?.isDead && !sinking) || m.movementClass !== "naval") continue;
         occupied.push({ x: p.x, y: p.y, r: bodyRadius(m, tileSize) });
     }
 
@@ -58,9 +64,14 @@ export function findWaterExitSpot({
             let waterOk = true;
             for (let dy = 0; dy < shipW && waterOk; dy++) {
                 for (let dx = 0; dx < shipW; dx++) {
-                    if (!tileMap.inBounds(ax + dx, ay + dy)
-                        || tileMap.getTerrain(ax + dx, ay + dy) !== TERRAIN.WATER
-                        || tileMap.getBuildingAt(ax + dx, ay + dy) !== 0) {
+                    const cx = ax + dx;
+                    const cy = ay + dy;
+                    const wBlk = typeof tileMap.getShipWreckBlock === "function" ? tileMap.getShipWreckBlock(cx, cy) : 0;
+                    const wreckBlocked = isCapital ? wBlk >= 1 : wBlk === 1;
+                    if (!tileMap.inBounds(cx, cy)
+                        || tileMap.getTerrain(cx, cy) !== TERRAIN.WATER
+                        || tileMap.getBuildingAt(cx, cy) !== 0
+                        || wreckBlocked) {
                         waterOk = false;
                         break;
                     }
