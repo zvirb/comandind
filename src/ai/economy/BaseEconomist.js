@@ -1494,7 +1494,9 @@ export class BaseEconomist {
         const superweaponId = resolveForFaction("superweapon", "buildings", faction, buildingDefs);
         const hasSuperweapon = completed.has(superweaponId);
         const researchedTiers = baseSystem.researchedTiersOf?.(this.playerId) ?? [1];
-        const cleanCeiling = hasSuperweapon ? 3 : 4;
+        // A single plant can take several minutes to replace two clean energy.
+        // Spend that surplus on a vehicle while retaining the emergency reserve.
+        const cleanCeiling = CLEAN_RESERVE + (hasSuperweapon ? 1 : 2);
         // When clean energy piles up, steer production toward an affordable clean-energy combat unit,
         // and save steel instead of dumping it into rifles/scouts while waiting for that unit.
         if ((stock["clean-energy"] || 0) >= cleanCeiling) {
