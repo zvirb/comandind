@@ -1192,12 +1192,13 @@ export class BaseBuildingSystem extends System {
             }
             if (targetParentId !== null && targetParentId !== undefined) comp.attachedToId = targetParentId;
             if (def.bringsUnit) comp.unitToBring = def.bringsUnit;
-            if (def.deck || buildingType === "pier" || buildingType === "pier-berth" || buildingType === "container-quay") {
+            const isDeck = def.deck || hasBuildingCapability(buildingType, "pier", this.buildingDefs) || buildingType === "pier-berth" || buildingType === "container-quay";
+            if (isDeck) {
                 markPierDeck(this.tileMap, entity.id, { tx, ty, width, height });
             } else if (isCoastalBuilding(def) || buildingType === "slipway-piece") {
                 this.tileMap?.setBuildingOccupancy?.(entity.id, tx, ty, width, height);
             }
-            if (this.tileMap && (isCoastalBuilding(def) || buildingType === "slipway-piece" || def.deck)) {
+            if (this.tileMap && (isCoastalBuilding(def) || buildingType === "slipway-piece" || isDeck)) {
                 const rect = { x0: tx, y0: ty, x1: tx + width - 1, y1: ty + height - 1 };
                 this.pathfinding?.footprints?.set?.(entity.id, rect);
                 this.pathfinding?.groundChanged?.(rect);
@@ -1219,7 +1220,7 @@ export class BaseBuildingSystem extends System {
         const height = Math.max(1, Math.round((b.footprintHeight || tileSize) / tileSize));
         const tx = Math.round(t.x / tileSize - width / 2);
         const ty = Math.round(t.y / tileSize - height / 2);
-        if (def.deck || b.buildingType === "pier" || b.buildingType === "pier-berth" || b.buildingType === "container-quay" || isCoastalBuilding(def) || b.buildingType === "slipway-piece") {
+        if (def.deck || hasBuildingCapability(b.buildingType, "pier", this.buildingDefs) || b.buildingType === "pier-berth" || b.buildingType === "container-quay" || isCoastalBuilding(def) || b.buildingType === "slipway-piece") {
             clearCoastalStructure(this.tileMap, entity.id, { tx, ty, width, height });
         }
         recomputeBuildingPartGroups(this.world, this.buildingDefs, tileSize);

@@ -158,6 +158,14 @@ describe("Naval yard and pier placement on skirmish maps", () => {
         expect(base.placeBuilding("factionA", "pier", 14, 20, hq.id)).toBe(true);
         expect(map.hasFlag(18, 20, TILE_FLAGS.DECK)).toBe(true);
         expect(pierDef.width).toBe(2);
+
+        const alias = "test-pier";
+        buildingDefs.set(alias, { ...pierDef, id: alias, capabilities: ["pier"] });
+        const aliasPier = base.putUp(alias, "factionA", { tx: 20, ty: 25, width: 2, height: 2 });
+        expect(map.hasFlag(20, 25, TILE_FLAGS.DECK)).toBe(true);
+        base.clearPartFootprint(aliasPier);
+        expect(map.hasFlag(20, 25, TILE_FLAGS.DECK)).toBe(false);
+        buildingDefs.delete(alias);
     });
 
     test.each([
