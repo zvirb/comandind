@@ -20,11 +20,15 @@ import {
     UnitComponent
 } from "../ecs/Component.js";
 import {
+    LIGHT_KIND_IDS,
     entityTintAt,
+    isBlockingLightCliffStep,
     isShadedLampVehicle,
     multiplyTint,
+    terrainHeightLevelAt,
     terrainTintAt
 } from "../game/dayNight.js";
+import { traceGridRay } from "../ecs/combat/lineOfFire.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
 import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSystem.js";
 
@@ -41,6 +45,58 @@ const LIGHT_COLORS = Object.freeze({
     flare: 0xffe099,
     headlamp: 0xffe6a8
 });
+
+const KIND_ID_COLORS = Object.freeze({
+    [LIGHT_KIND_IDS.base]: LIGHT_COLORS.base,
+    [LIGHT_KIND_IDS.town]: LIGHT_COLORS.town,
+    [LIGHT_KIND_IDS.fire]: LIGHT_COLORS.fire,
+    [LIGHT_KIND_IDS.searchlight]: LIGHT_COLORS.searchlight,
+    [LIGHT_KIND_IDS.flare]: LIGHT_COLORS.flare
+});
+
+/**
+ * Compute top-of-tower lamp coordinates and slanting beam geometry targeting
+ * the ray-clipped ground endpoint at `(angle, groundReachPx)`.
+ */
+export function resolveSourceLampGeometry(src, angle, groundReachPx, tileSize = 48) {
+    const lampX = src.x + (Number.isFinite(src.lampDx) ? src.lampDx : 0);
+    const lampY = src.y + (Number.isFinite(src.lampDy) ? src.lampDy : 0);
+    const isElevatedLamp = (lampY - src.y) < -tileSize * 0.25;
+    const groundEndX = src.x + Math.cos(angle) * groundReachPx;
+    const groundEndY = src.y + Math.sin(angle) * groundReachPx;
+    const beamDx = groundEndX - lampX;
+    const beamDy = groundEndY - lampY;
+    const beamLenPx = Math.max(tileSize * 0.4, Math.hypot(beamDx, beamDy));
+    const beamAngle = Math.atan2(beamDy, beamDx);
+    return { lampX, lampY, isElevatedLamp, groundEndX, groundEndY, beamLenPx, beamAngle };
+}
+
+/**
+ * Ray-clip a headlamp or searchlight beam in tiles so it stops cleanly against
+ * higher cliff faces, pit walls, or steep terrain ahead of the beam.
+ */
+export function computeClippedConeReachTiles(tileMap, originX, originY, originElev, angle, maxReachTiles, tileSize = 48) {
+    if (!tileMap || maxReachTiles <= 0) return Math.max(0, maxReachTiles);
+    const gx0 = originX / tileSize;
+    const gy0 = originY / tileSize;
+    const gx1 = gx0 + Math.cos(angle) * maxReachTiles;
+    const gy1 = gy0 + Math.sin(angle) * maxReachTiles;
+    const hitT = traceGridRay(gx0, gy0, gx1, gy1, (px, py, nx, ny, tCross) => {
+        if (nx < 0 || ny < 0 || nx >= tileMap.width || ny >= tileMap.height) {
+            return Math.max(0, tCross);
+        }
+        const nLevel = terrainHeightLevelAt(tileMap, nx, ny);
+        if (nLevel > originElev && isBlockingLightCliffStep(tileMap, px, py, nx, ny)) {
+            return Math.max(0, tCross);
+        }
+        if (nLevel > originElev + 0.6) {
+            return Math.max(0, tCross);
+        }
+        return null;
+    });
+    if (hitT === null) return maxReachTiles;
+    return Math.max(0.35, Math.min(maxReachTiles, hitT * maxReachTiles));
+}
 
 /** Build one shared 128x64 canvas texture (left: radial pool, right: hooded headlamp cone). */
 function createLightTextures(fallbackTextures) {
@@ -122,6 +178,167 @@ export class NightLookSystem extends System {
         this.sprites = [];
         this.used = 0;
         this.lastTerrainTint = -1;
+
+        this.lightMapRawCanvas = null;
+        this.lightMapRawCtx = null;
+        this.lightMapCanvas = null;
+        this.lightMapCtx = null;
+        this.lightMapImageData = null;
+        this.lightMapSource = null;
+        this.lightMapTexture = null;
+        this.lightMapSprite = null;
+        this.lightMapUnavailable = false;
+        this.lastLightMapKey = null;
+    }
+
+    updateLightMapTexture(lighting, darkness) {
+        if (this.lightMapUnavailable) return false;
+        const { width, height, lightBytes, lightKindBytes, clock, tileMap } = lighting || {};
+        if (!tileMap || !lightBytes || width <= 0 || height <= 0 || !clock) {
+            if (this.lightMapSprite) this.lightMapSprite.visible = false;
+            return false;
+        }
+        const scaledW = width * 2;
+        const scaledH = height * 2;
+        if (!this.lightMapSprite) {
+            if (typeof document === "undefined") {
+                this.lightMapUnavailable = true;
+                return false;
+            }
+            const rawCanvas = document.createElement("canvas");
+            rawCanvas.width = width;
+            rawCanvas.height = height;
+            const canvas = document.createElement("canvas");
+            canvas.width = scaledW;
+            canvas.height = scaledH;
+            let rawCtx = null;
+            let ctx = null;
+            try {
+                rawCtx = rawCanvas.getContext("2d");
+                ctx = canvas.getContext("2d");
+            } catch {
+                rawCtx = null;
+                ctx = null;
+            }
+            if (!rawCtx || !ctx || typeof rawCtx.createImageData !== "function" || typeof rawCtx.putImageData !== "function" || typeof ctx.drawImage !== "function") {
+                this.lightMapUnavailable = true;
+                return false;
+            }
+            this.lightMapRawCanvas = rawCanvas;
+            this.lightMapRawCtx = rawCtx;
+            this.lightMapCanvas = canvas;
+            this.lightMapCtx = ctx;
+            this.lightMapImageData = rawCtx.createImageData(width, height);
+            this.lightMapSource = new PIXI.CanvasSource({ resource: canvas, scaleMode: "linear" });
+            this.lightMapTexture = new PIXI.Texture({ source: this.lightMapSource });
+            this.lightMapSprite = new PIXI.Sprite(this.lightMapTexture);
+            this.lightMapSprite.blendMode = "add";
+            this.lightMapSprite.eventMode = "none";
+            this.container.addChildAt(this.lightMapSprite, 0);
+        } else if (this.lightMapRawCanvas.width !== width || this.lightMapRawCanvas.height !== height) {
+            this.lightMapRawCanvas.width = width;
+            this.lightMapRawCanvas.height = height;
+            this.lightMapCanvas.width = scaledW;
+            this.lightMapCanvas.height = scaledH;
+            this.lightMapImageData = this.lightMapRawCtx.createImageData(width, height);
+            this.lastLightMapKey = null;
+        }
+
+        const sigKey = `${width}x${height}:${this.dayNight?.lastLightSig ?? ""}`;
+        if (sigKey !== this.lastLightMapKey) {
+            const data = this.lightMapImageData.data;
+            const ambientByte = Math.round(clock.ambientLight * 255);
+            const denom = Math.max(25, 255 - ambientByte);
+            const total = width * height;
+            // Raw normalized intensity per tile (height-aware smoothing keeps cliff edges sharp while feathering open ground).
+            const rawExcess = new Float32Array(total);
+            for (let i = 0; i < total; i++) {
+                const raw = lightBytes[i];
+                if (raw > ambientByte) rawExcess[i] = (raw - ambientByte) / denom;
+            }
+            for (let y = 0; y < height; y++) {
+                const rowBase = y * width;
+                for (let x = 0; x < width; x++) {
+                    const i = rowBase + x;
+                    const own = rawExcess[i];
+                    const o = i * 4;
+                    let kindId = lightKindBytes ? lightKindBytes[i] : LIGHT_KIND_IDS.base;
+                    const myH = terrainHeightLevelAt(tileMap, x, y);
+                    let sum = own * 4;
+                    let wSum = 4;
+                    let bestN = own;
+                    if (x > 0 && terrainHeightLevelAt(tileMap, x - 1, y) === myH) {
+                        const v = rawExcess[i - 1];
+                        sum += v; wSum += 1;
+                        if (v > bestN && kindId === LIGHT_KIND_IDS.none && lightKindBytes) { bestN = v; kindId = lightKindBytes[i - 1]; }
+                    }
+                    if (x + 1 < width && terrainHeightLevelAt(tileMap, x + 1, y) === myH) {
+                        const v = rawExcess[i + 1];
+                        sum += v; wSum += 1;
+                        if (v > bestN && kindId === LIGHT_KIND_IDS.none && lightKindBytes) { bestN = v; kindId = lightKindBytes[i + 1]; }
+                    }
+                    if (y > 0 && terrainHeightLevelAt(tileMap, x, y - 1) === myH) {
+                        const v = rawExcess[i - width];
+                        sum += v; wSum += 1;
+                        if (v > bestN && kindId === LIGHT_KIND_IDS.none && lightKindBytes) { bestN = v; kindId = lightKindBytes[i - width]; }
+                    }
+                    if (y + 1 < height && terrainHeightLevelAt(tileMap, x, y + 1) === myH) {
+                        const v = rawExcess[i + width];
+                        sum += v; wSum += 1;
+                        if (v > bestN && kindId === LIGHT_KIND_IDS.none && lightKindBytes) { bestN = v; kindId = lightKindBytes[i + width]; }
+                    }
+                    const smooth = sum / wSum;
+                    if (smooth <= 0.008) {
+                        data[o] = 0;
+                        data[o + 1] = 0;
+                        data[o + 2] = 0;
+                        data[o + 3] = 0;
+                        continue;
+                    }
+                    const color = KIND_ID_COLORS[kindId] ?? LIGHT_COLORS.base;
+                    data[o] = (color >> 16) & 255;
+                    data[o + 1] = (color >> 8) & 255;
+                    data[o + 2] = color & 255;
+                    data[o + 3] = Math.min(255, Math.round(Math.pow(smooth, 1.15) * 86));
+                }
+            }
+            this.lightMapRawCtx.putImageData(this.lightMapImageData, 0, 0);
+            this.lightMapCtx.clearRect(0, 0, scaledW, scaledH);
+            this.lightMapCtx.imageSmoothingEnabled = true;
+            try { this.lightMapCtx.filter = "blur(1.35px)"; } catch { /* ignore */ }
+            this.lightMapCtx.drawImage(this.lightMapRawCanvas, 0, 0, scaledW, scaledH);
+            try { this.lightMapCtx.filter = "none"; } catch { /* ignore */ }
+
+            // Re-mask elevated dark rims so sub-tile blur never bleeds across pit walls or cliff rims.
+            const sources = lighting.sources || [];
+            for (let s = 0; s < sources.length; s++) {
+                const src = sources[s];
+                const srcElev = src.elevation ?? 0;
+                const pad = Math.ceil((src.radius || 0) + 6) + 2;
+                const minY = Math.max(0, src.ty - pad);
+                const maxY = Math.min(height - 1, src.ty + pad);
+                const minX = Math.max(0, src.tx - pad);
+                const maxX = Math.min(width - 1, src.tx + pad);
+                for (let y = minY; y <= maxY; y++) {
+                    const rowBase = y * width;
+                    for (let x = minX; x <= maxX; x++) {
+                        if (lightBytes[rowBase + x] <= ambientByte && terrainHeightLevelAt(tileMap, x, y) > srcElev) {
+                            this.lightMapCtx.clearRect(x * 2, y * 2, 2, 2);
+                        }
+                    }
+                }
+            }
+
+            this.lightMapSource.update();
+            this.lastLightMapKey = sigKey;
+        }
+
+        this.lightMapSprite.position.set(0, 0);
+        this.lightMapSprite.width = width * this.tileSize;
+        this.lightMapSprite.height = height * this.tileSize;
+        this.lightMapSprite.alpha = darkness;
+        this.lightMapSprite.visible = true;
+        return true;
     }
 
     matchesEntity(entity) {
@@ -178,6 +395,11 @@ export class NightLookSystem extends System {
 
         const isDark = clock.sunlight < 1;
         const darkness = 1 - clock.sunlight;
+        const tileMap = lighting?.tileMap ?? this.dayNight?.tileMap ?? null;
+        const lightMapActive = isDark
+            ? this.updateLightMapTexture({ ...lighting, tileMap }, darkness)
+            : false;
+        if (!isDark && this.lightMapSprite) this.lightMapSprite.visible = false;
         this.used = 0;
 
         for (const entity of this.entities) {
@@ -262,12 +484,16 @@ export class NightLookSystem extends System {
                 const carHalfPx = this.tileSize * (isMultiCar ? ((meta.lengthTiles || 1.42) * 0.5) : 0.92);
 
                 if (showHeadlamp) {
+                    const lx = pos.x + Math.cos(travelAngle) * carHalfPx;
+                    const ly = pos.y + Math.sin(travelAngle) * carHalfPx;
+                    const originElev = tileMap ? terrainHeightLevelAt(tileMap, Math.floor(pos.x / this.tileSize), Math.floor(pos.y / this.tileSize)) : 0;
+                    const coneTiles = computeClippedConeReachTiles(tileMap, lx, ly, originElev, travelAngle, 2.1, this.tileSize);
                     // Warm white locomotive headlamp cone ahead in direction of travel
                     this.nextSprite(
                         this.coneTexture,
-                        pos.x + Math.cos(travelAngle) * carHalfPx,
-                        pos.y + Math.sin(travelAngle) * carHalfPx,
-                        this.tileSize * 2.1,
+                        lx,
+                        ly,
+                        this.tileSize * coneTiles,
                         this.tileSize * 0.85,
                         {
                             rotation: travelAngle,
@@ -300,11 +526,14 @@ export class NightLookSystem extends System {
                 const noseDist = navWidth * this.tileSize * 0.36;
                 const lx = pos.x + Math.cos(heading) * noseDist;
                 const ly = pos.y + Math.sin(heading) * noseDist;
+                const originElev = tileMap ? terrainHeightLevelAt(tileMap, Math.floor(pos.x / this.tileSize), Math.floor(pos.y / this.tileSize)) : 0;
+                const maxConeTiles = 1.25 + navWidth * 0.25;
+                const coneTiles = computeClippedConeReachTiles(tileMap, lx, ly, originElev, heading, maxConeTiles, this.tileSize);
                 this.nextSprite(
                     this.coneTexture,
                     lx,
                     ly,
-                    this.tileSize * (1.25 + navWidth * 0.25),
+                    this.tileSize * coneTiles,
                     this.tileSize * (0.58 + navWidth * 0.14),
                     {
                         rotation: heading,
@@ -325,6 +554,9 @@ export class NightLookSystem extends System {
                 if (!this.isOnScreen(src.x, src.y, radiusPx)) continue;
 
                 const tint = LIGHT_COLORS[src.kind] ?? LIGHT_COLORS.base;
+                const lampX = src.x + (Number.isFinite(src.lampDx) ? src.lampDx : 0);
+                const lampY = src.y + (Number.isFinite(src.lampDy) ? src.lampDy : 0);
+                const isElevatedLamp = (lampY - src.y) < -this.tileSize * 0.25;
                 let alpha = 0.24 * darkness;
                 if (src.kind === "fire") {
                     const flicker = this.reducedMotion ? 1 : 0.86 + 0.14 * Math.sin(simMs * 0.013 + (src.entityId || i) * 2.1);
@@ -336,30 +568,82 @@ export class NightLookSystem extends System {
                 } else if (src.kind === "searchlight") {
                     alpha = 0.26 * darkness;
                     const angle = this.reducedMotion ? -0.6 : (simMs / 1600 + (src.entityId || i));
+                    const srcElev = Number.isFinite(src.elevation)
+                        ? src.elevation
+                        : (tileMap ? terrainHeightLevelAt(tileMap, src.tx, src.ty) : 0);
+                    const coneMaxTiles = src.radius * 1.15;
+                    const coneTiles = computeClippedConeReachTiles(tileMap, src.x, src.y, srcElev, angle, coneMaxTiles, this.tileSize);
+                    const geom = resolveSourceLampGeometry(src, angle, coneTiles * this.tileSize, this.tileSize);
                     this.nextSprite(
                         this.coneTexture,
-                        src.x,
-                        src.y,
-                        radiusPx * 1.15,
-                        radiusPx * 0.55,
+                        geom.lampX,
+                        geom.lampY,
+                        geom.beamLenPx,
+                        Math.min(radiusPx * 0.5, geom.beamLenPx * 0.52),
                         {
-                            rotation: angle,
+                            rotation: geom.beamAngle,
                             tint,
                             alpha: 0.34 * darkness,
-                            anchorX: 0.05,
+                            anchorX: 0.03,
                             anchorY: 0.5
                         }
                     );
+                    if (geom.isElevatedLamp && coneTiles >= 1.4) {
+                        const poolDist = coneTiles * this.tileSize * 0.62;
+                        this.nextSprite(
+                            this.glowTexture,
+                            src.x + Math.cos(angle) * poolDist,
+                            src.y + Math.sin(angle) * poolDist,
+                            this.tileSize * 2.5,
+                            this.tileSize * 1.9,
+                            { tint, alpha: 0.14 * darkness }
+                        );
+                    }
                 }
 
-                this.nextSprite(
-                    this.glowTexture,
-                    src.x,
-                    src.y,
-                    radiusPx * 1.85,
-                    radiusPx * 1.35,
-                    { tint, alpha }
-                );
+                if (lightMapActive) {
+                    if (isElevatedLamp) {
+                        const lensPx = this.tileSize * 0.58;
+                        this.nextSprite(
+                            this.glowTexture,
+                            lampX,
+                            lampY,
+                            lensPx,
+                            lensPx,
+                            { tint: 0xf4f9ff, alpha: 0.52 * darkness }
+                        );
+                    } else {
+                        const hotspotPx = Math.min(this.tileSize * 2.2, radiusPx * 0.5);
+                        this.nextSprite(
+                            this.glowTexture,
+                            src.x,
+                            src.y,
+                            hotspotPx,
+                            hotspotPx * 0.85,
+                            { tint, alpha: alpha * 0.65 }
+                        );
+                    }
+                } else {
+                    this.nextSprite(
+                        this.glowTexture,
+                        src.x,
+                        src.y,
+                        radiusPx * 1.85,
+                        radiusPx * 1.35,
+                        { tint, alpha }
+                    );
+                    if (isElevatedLamp) {
+                        const lensPx = this.tileSize * 0.58;
+                        this.nextSprite(
+                            this.glowTexture,
+                            lampX,
+                            lampY,
+                            lensPx,
+                            lensPx,
+                            { tint: 0xf4f9ff, alpha: 0.52 * darkness }
+                        );
+                    }
+                }
             }
         }
 
@@ -382,6 +666,24 @@ export class NightLookSystem extends System {
             this.ownedSource.destroy();
             this.ownedSource = null;
         }
+        if (this.lightMapSprite) {
+            this.lightMapSprite.destroy();
+            this.lightMapSprite = null;
+        }
+        if (this.lightMapTexture) {
+            this.lightMapTexture.destroy(false);
+            this.lightMapTexture = null;
+        }
+        if (this.lightMapSource) {
+            this.lightMapSource.destroy();
+            this.lightMapSource = null;
+        }
+        this.lightMapRawCanvas = null;
+        this.lightMapRawCtx = null;
+        this.lightMapCanvas = null;
+        this.lightMapCtx = null;
+        this.lightMapImageData = null;
+        this.lastLightMapKey = null;
         super.destroy();
     }
 }

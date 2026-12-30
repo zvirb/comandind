@@ -687,6 +687,7 @@ export class TileMap {
             }
         }
         if (Array.isArray(stripMines)) {
+            map.stripMines = stripMines;
             for (const site of stripMines) {
                 if (!site) continue;
                 if (Array.isArray(site.pitTiles) && site.pitTiles.length > 0) {

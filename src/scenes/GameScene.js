@@ -1620,13 +1620,15 @@ export class GameScene {
             ...(nf.bolideCraters || []),
             ...(extraFeatures.bolideCraters || [])
         ];
+        const nextStripMines = [
+            ...moved(old.stripMines, shiftStripMineSite),
+            ...(nf.stripMines || []),
+            ...(extraFeatures.stripMines || [])
+        ];
+        this.tileMap.stripMines = nextStripMines;
         this.tileMap.bolideCraters = nextCraters;
         this.terrainRenderer.setMap(this.tileGridWith({
-            stripMines: [
-                ...moved(old.stripMines, shiftStripMineSite),
-                ...(nf.stripMines || []),
-                ...(extraFeatures.stripMines || [])
-            ],
+            stripMines: nextStripMines,
             dieselSeeps: [
                 ...moved(old.dieselSeeps, shiftDieselSeep),
                 ...(nf.dieselSeeps || []),
@@ -1816,6 +1818,7 @@ export class GameScene {
         });
         const blossomTrees = (generated.blossomTrees || []).filter((tree) => clearOfPads(tree.x, tree.y));
         const bolideCraters = (generated.bolideCraters || []).filter((c) => clearOfPads(c.x, c.y));
+        this.tileMap.stripMines = stripMines;
         this.tileMap.bolideCraters = bolideCraters;
 
         const tileSize = this.tileMap.tileSize;
