@@ -475,10 +475,10 @@ function sourceMountLevels(kind, entity, light, cfg) {
  * ground footprint anchor, expressed in tiles (at 48 px/tile, displayScale 1).
  */
 export const TOWER_LAMP_OFFSETS_TILES = Object.freeze({
-    "guard-tower": Object.freeze({ dx: 2 / 48, dy: -71 / 48 }),
+    "guard-tower": Object.freeze({ dx: 3 / 48, dy: -81 / 48 }),
     "searchlight-tower": Object.freeze({ dx: 0, dy: -47 / 48 }),
-    "scaffold-guard-tower": Object.freeze({ dx: 8 / 48, dy: -66 / 48 }),
-    "alpine-guard-tower": Object.freeze({ dx: 6 / 48, dy: -81 / 48 })
+    "scaffold-guard-tower": Object.freeze({ dx: 11 / 48, dy: -73 / 48 }),
+    "alpine-guard-tower": Object.freeze({ dx: 5 / 48, dy: -80 / 48 })
 });
 
 function sourceLampOffsetPx(source, entity, light, tileSize = 48) {
