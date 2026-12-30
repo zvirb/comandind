@@ -5,6 +5,7 @@
 
 import { generateFarmFieldRing } from "../../game/resources.js";
 import { TERRAIN } from "../../map/TileMap.js";
+import { blocksHaulRamp } from "../../ecs/keepClearZones.js";
 
 const MIN_TILES = 8;
 const MAX_TILES = 24;
@@ -30,6 +31,7 @@ export function findFarmSpot(baseSystem, side, buildingType, from, yardId = null
             const tx = Math.floor(cx + dx - width / 2);
             const ty = Math.floor(cy + dy - height / 2);
             if (!tileMap.isBuildable(tx, ty, width, height)) continue;
+            if (blocksHaulRamp(tileMap, tx, ty, width, height)) continue;
             const level = tileMap.getElevation(tx, ty);
             const fields = generateFarmFieldRing(tx, ty, 1, width, height).filter(({ x, y }) => tileMap.inBounds(x, y)
                 && FIELD_TERRAIN.has(tileMap.getTerrain(x, y)) && tileMap.getElevation(x, y) === level && !tileMap.getBuildingAt(x, y)).length;

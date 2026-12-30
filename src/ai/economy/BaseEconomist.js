@@ -348,10 +348,15 @@ function haulWayTiles(site, seam, dropoff, tileMap) {
             if (tileMap && typeof tileMap.isPassable === "function") {
                 const steps = Math.max(1, Math.ceil(Math.hypot(dropoff.tx - exit.x, dropoff.ty - exit.y)));
                 let blocked = 0;
+                let prevX = exit.x;
+                let prevY = exit.y;
                 for (let s = 1; s < steps; s++) {
                     const sx = Math.floor(exit.x + ((dropoff.tx - exit.x) * s) / steps);
                     const sy = Math.floor(exit.y + ((dropoff.ty - exit.y) * s) / steps);
-                    if (!tileMap.isPassable(sx, sy, "wheeled")) blocked++;
+                    // Both sides of a pit wall may be driveable, but a truck must detour to a ramp.
+                    if (!tileMap.isPassable(sx, sy, "wheeled") || tileMap.isCliffEdge?.(prevX, prevY, sx, sy)) blocked++;
+                    prevX = sx;
+                    prevY = sy;
                 }
                 len += blocked * 2;
             }
