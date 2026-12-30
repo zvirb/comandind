@@ -197,6 +197,20 @@ describe("GM41 SkirmishSetupScreen mode UI", () => {
         document.body.replaceChildren();
     });
 
+    test.each([["normal", 512], ["across-the-water", 768]])("chooses a seeded %s map size", (skirmishMode, tiles) => {
+        const setup = makeSetupWithPlayerCount(2, { skirmishMode });
+        const options = { factions: SAMPLE_FACTIONS, mapSizes: NORMAL_MAP_SIZES };
+        const screen = new SkirmishSetupScreen(setup, options);
+        screen.show();
+        screen.sizeWrap.querySelector("button").click();
+        screen.sizeWrap.querySelector("li:last-child").click();
+        const dims = { width: tiles, height: tiles };
+        expect(getPreviewMapDimensions(setup, NORMAL_MAP_SIZES)).toEqual(dims);
+        expect(buildMatchLaunchParams(setup, options).mapSize).toEqual(dims);
+        expect(screen.subtitleEl.textContent).toContain(`${tiles}x${tiles}`);
+        screen.destroy();
+    });
+
     test("shows Mode summary and Sea map choices when Across the water is selected", () => {
         const setup = createDefaultSkirmishSetup({
             skirmishMode: "across-the-water",

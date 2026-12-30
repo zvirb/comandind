@@ -258,6 +258,7 @@ export function createDefaultSkirmishSetup({
     skirmishMode = DEFAULT_SKIRMISH_MODE,
     acrossWaterKind = DEFAULT_ACROSS_WATER_KIND,
     mapId = RANDOM_MAP_ID,
+    mapTiles = null,
     seed,
     biome,
     waterMode = DEFAULT_WATER_MODE,
@@ -308,6 +309,7 @@ export function createDefaultSkirmishSetup({
         skirmishMode: validSkirmishMode,
         acrossWaterKind: validAcrossWaterKind,
         mapId: mapEntry.id,
+        mapTiles,
         seed: seed === undefined || seed === null ? randomSeed() : normalizeSeed(seed),
         biome: validBiome,
         waterMode: validWaterMode,
@@ -472,7 +474,7 @@ export function getPreviewMapDimensions(setup, mapSizes = [], acrossTheWaterMapS
     const activeCount = Math.max(2, getActiveSlots(setup).length);
     const effectiveSizes = getEffectiveMapSizes(setup, mapSizes, acrossTheWaterMapSizes);
     if (Array.isArray(effectiveSizes) && effectiveSizes.length > 0) {
-        const size = getMapSizeForPlayers(activeCount, effectiveSizes);
+        const size = getMapSizeForPlayers(activeCount, effectiveSizes, setup?.mapTiles);
         if (size?.width > 0 && size?.height > 0) {
             return { width: size.width, height: size.height };
         }
@@ -625,7 +627,7 @@ export function buildMatchLaunchParams(setup, {
     const mapSize = isHandmade
         ? { width: mapEntry.width, height: mapEntry.height }
         : (Array.isArray(effectiveMapSizes) && effectiveMapSizes.length > 0
-            ? getMapSizeForPlayers(players.length, effectiveMapSizes)
+            ? getPreviewMapDimensions(setup, mapSizes, acrossTheWaterMapSizes)
             : null);
     const biome = isHandmade
         ? mapEntry.biome

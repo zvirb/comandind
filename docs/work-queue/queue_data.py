@@ -11138,3 +11138,15 @@ CLOSED = {
     "UI02": "the PR \"UI02: Click a building to build from it, and build only in your own base\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }
+
+J("GM44", "Choose map size for random and Across the water skirmishes", "Game modes", "src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js", "S",
+  goal="Let players choose a generated map size in skirmish setup.",
+  do=["Offer mode-specific sizes and automatic sizing. Keep handmade dimensions fixed."],
+  gate="Check preview and launch dimensions in both modes.")
+
+RUN_CHOICES.append({
+    "date": "2026-12-30", "job": "GM44", "question": "Which sizes can players choose?",
+    "chose": "Offer the three configured sizes per mode and default to Auto by player count. Switching modes restores Auto.",
+    "instead_of": ["Allow arbitrary dimensions"],
+    "why": "The existing presets preserve the larger water maps and keep the previous default for every player count.",
+})
