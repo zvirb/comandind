@@ -108,7 +108,7 @@ async function setup({ withProjectiles = false } = {}) {
 
 describe("stance helpers and validation (U07)", () => {
     test("exports the four stances and normalizes space-separated return fire", () => {
-        expect(VALID_STANCES).toEqual(["aggressive", "guard", "hold", "return_fire"]);
+        expect(VALID_STANCES).toEqual(["aggressive", "guard", "hold", "return_fire", "hold_fire"]);
         expect(normalizeStance("return fire")).toBe(STANCES.RETURN_FIRE);
         expect(isValidStance("return fire")).toBe(true);
         expect(isValidStance("aggressive")).toBe(true);

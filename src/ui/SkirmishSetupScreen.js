@@ -8,8 +8,18 @@
 
 import { SPEED_PRESETS, formatSpeedLabel } from "../core/gameSpeed.js";
 import { createSeededRng } from "../core/seededRandom.js";
-import { BIOME_LABELS, SKIRMISH_BIOMES, getMapSizeForPlayers, normalizeSeed, randomSeed } from "../mapgen/index.js";
-import { getMapPickerOptions, getMapPoolEntry } from "../map/mapPool.js";
+import {
+    BIOME_LABELS,
+    DEFAULT_WATER_MODE,
+    SKIRMISH_BIOMES,
+    WATER_MODES,
+    WATER_MODE_LABELS,
+    getMapSizeForPlayers,
+    normalizeSeed,
+    normalizeWaterMode,
+    randomSeed
+} from "../mapgen/index.js";
+import { getHandmadePreviewDeposits, getMapPickerOptions, getMapPoolEntry } from "../map/mapPool.js";
 import {
     BIOME_COLORS,
     FACTION_SKINS,
@@ -22,9 +32,12 @@ import { effectiveShapeCues, loadSettings } from "./settingsStore.js";
 import { openDialog } from "./kit/dialog.js";
 import { button, dropdown, el, panel, toggle } from "./kit/controls.js";
 import {
+    ACROSS_WATER_KIND_OPTIONS,
     AI_SLOT_TYPES,
     DEFAULT_TIME_OF_DAY,
+    FALLBACK_ACROSS_WATER_MAP_SIZES,
     RANDOM_FACTION_ID,
+    SKIRMISH_MODES,
     STARTING_MATERIALS_OPTIONS,
     TEAM_OPTIONS,
     TIME_OF_DAY_OPTIONS,
@@ -35,10 +48,14 @@ import {
     createDefaultSkirmishSetup,
     cyclePlayerColor,
     getActiveSlots,
+    getEffectiveMapSizes,
     getFactionCard,
     getFactionOptions,
     getPreviewMapDimensions,
     getPreviewStartPoints,
+    getSkirmishModeEntry,
+    normalizeAcrossWaterKind,
+    normalizeSkirmishMode,
     validateSkirmishSetup
 } from "./skirmishSetupModel.js";
 
@@ -254,7 +271,7 @@ const SETUP_CSS = `
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: 0.25rem;
     padding-right: 0.25rem;
 }
 .skirmish-preview-wrap {
@@ -267,7 +284,7 @@ const SETUP_CSS = `
     width: auto;
     max-width: 100%;
     height: auto;
-    max-height: ${PREVIEW_MAX_H}px;
+    max-height: 118px;
     display: block;
     cursor: pointer;
     border: var(--border-hairline) solid var(--hud-border);
@@ -295,12 +312,22 @@ const SETUP_CSS = `
     display: grid;
     grid-template-columns: 5.25rem minmax(0, 1fr);
     align-items: center;
-    gap: 0.25rem var(--space-2);
+    gap: 0.1875rem var(--space-2);
 }
 .skirmish-fields label,
 .skirmish-field-label {
     color: var(--hud-ink-secondary);
     font-size: 0.8125rem;
+}
+.skirmish-mode-summary {
+    grid-column: 1 / -1;
+    margin: -0.0625rem 0 0.0625rem;
+    font-size: 0.7rem;
+    line-height: 1.25;
+    color: var(--hud-ink-secondary);
+}
+.skirmish-fields [hidden] {
+    display: none !important;
 }
 .skirmish-fields .ui-dropdown {
     min-width: 0;
@@ -339,9 +366,11 @@ const SETUP_CSS = `
 .skirmish-toggles {
     display: flex;
     flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0.25rem var(--space-3);
+    flex-wrap: nowrap;
+    gap: 0.25rem 0.625rem;
     padding-top: 0.125rem;
+    font-size: 0.75rem;
+    white-space: nowrap;
 }
 .skirmish-footer {
     flex: 0 0 auto;
@@ -427,8 +456,14 @@ function drawBackdrop(canvas) {
  * Draw aspect-accurate live map preview for either a hand-made pool map or
  * seeded random map, with clickable numbered start positions.
  */
-export function drawSkirmishPreview(canvas, setup, mapSizes, selectedSlotIndex = 0) {
-    const dims = setup?.previewMapSize || getPreviewMapDimensions(setup, mapSizes);
+export function drawSkirmishPreview(
+    canvas,
+    setup,
+    mapSizes,
+    selectedSlotIndex = 0,
+    acrossTheWaterMapSizes = FALLBACK_ACROSS_WATER_MAP_SIZES
+) {
+    const dims = setup?.previewMapSize || getPreviewMapDimensions(setup, mapSizes, acrossTheWaterMapSizes);
     const { width: pw, height: ph } = computePreviewSize(dims.width, dims.height, PREVIEW_MAX_W, PREVIEW_MAX_H);
     canvas.width = pw;
     canvas.height = ph;
@@ -436,15 +471,82 @@ export function drawSkirmishPreview(canvas, setup, mapSizes, selectedSlotIndex =
     const ctx = getSafeContext(canvas);
     if (!ctx) return { width: pw, height: ph };
 
+    const isAcrossWater = normalizeSkirmishMode(setup?.skirmishMode) === "across-the-water";
     const mapEntry = getMapPoolEntry(setup.mapId);
-    const isHandmade = mapEntry.kind === "handmade";
+    const isHandmade = !isAcrossWater && mapEntry.kind === "handmade";
     const activeBiome = isHandmade ? mapEntry.biome : setup.biome;
     const biomePalette = BIOME_COLORS[activeBiome] || BIOME_COLORS.temperate;
     ctx.fillStyle = setup.christmas ? "#344c3c" : biomePalette.ground;
     ctx.fillRect(0, 0, pw, ph);
 
     const active = getActiveSlots(setup);
-    if (isHandmade && mapEntry.preview) {
+    if (isAcrossWater) {
+        const kind = normalizeAcrossWaterKind(setup?.acrossWaterKind);
+        const cx = pw / 2;
+        const cy = ph / 2;
+        if (kind === "two-shores") {
+            ctx.fillStyle = biomePalette.water;
+            ctx.fillRect(pw * 0.28, 0, pw * 0.44, ph);
+            ctx.fillStyle = biomePalette.ground;
+            for (const [ix, iy, r] of [[0.5, 0.28, 0.08], [0.5, 0.72, 0.08], [0.5, 0.5, 0.06]]) {
+                ctx.beginPath();
+                ctx.ellipse(pw * ix, ph * iy, pw * r, ph * r * 0.85, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = WORLD_COLORS["resource-rich"];
+                ctx.beginPath();
+                ctx.arc(pw * ix, ph * iy, 3.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = biomePalette.ground;
+            }
+        } else if (kind === "islands") {
+            ctx.fillStyle = biomePalette.water;
+            ctx.fillRect(0, 0, pw, ph);
+            const markerCount = Math.max(2, active.length);
+            const ringRx = pw * 0.34;
+            const ringRy = ph * 0.34;
+            ctx.fillStyle = biomePalette.ground;
+            for (let i = 0; i < markerCount; i++) {
+                const angle = (i / markerCount) * Math.PI * 2 - Math.PI * 0.75;
+                const ix = cx + Math.cos(angle) * ringRx;
+                const iy = cy + Math.sin(angle) * ringRy;
+                ctx.beginPath();
+                ctx.ellipse(ix, iy, pw * 0.13, ph * 0.12, angle, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.fillStyle = biomePalette.ground;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, pw * 0.09, ph * 0.09, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = WORLD_COLORS["resource-rich"];
+            ctx.beginPath();
+            ctx.arc(cx, cy, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            ctx.strokeStyle = biomePalette.water;
+            ctx.lineWidth = Math.max(20, pw * 0.2);
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(pw * 0.54, -10);
+            ctx.bezierCurveTo(pw * 0.36, ph * 0.35, pw * 0.64, ph * 0.65, pw * 0.46, ph + 10);
+            ctx.stroke();
+            ctx.fillStyle = biomePalette.ground;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, pw * 0.06, ph * 0.09, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = biomePalette.road;
+            ctx.lineWidth = 3;
+            for (const by of [0.22, 0.5, 0.78]) {
+                ctx.beginPath();
+                ctx.moveTo(pw * 0.28, ph * by);
+                ctx.lineTo(pw * 0.72, ph * by);
+                ctx.stroke();
+            }
+            ctx.fillStyle = WORLD_COLORS["resource-rich"];
+            ctx.beginPath();
+            ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    } else if (isHandmade && mapEntry.preview) {
         const { water, cliffs, roads, crystals } = mapEntry.preview;
         ctx.fillStyle = biomePalette.water;
         for (const lake of water) {
@@ -475,6 +577,32 @@ export function drawSkirmishPreview(canvas, setup, mapSizes, selectedSlotIndex =
             ctx.beginPath();
             ctx.arc(crystal.x * pw, crystal.y * ph, Math.max(3, crystal.r * Math.min(pw, ph) * 0.72), 0, Math.PI * 2);
             ctx.fill();
+        }
+        // Show exact Catan board quarry, seep, and herd markers from the map builder
+        const DEPOSIT_COLORS = {
+            steel: "#6e9bb8",
+            concrete: "#94a3b8",
+            copper: "#f97316",
+            diesel: "#d97706",
+            food: "#eab308"
+        };
+        for (const dep of getHandmadePreviewDeposits(mapEntry.id)) {
+            const px = Math.max(3, Math.min(pw - 3, dep.x * pw));
+            const py = Math.max(3, Math.min(ph - 3, dep.y * ph));
+            ctx.fillStyle = DEPOSIT_COLORS[dep.resourceType] || "#94a3b8";
+            ctx.strokeStyle = "#0B0D10";
+            ctx.lineWidth = 1;
+            if (dep.resourceType === "diesel" || dep.resourceType === "food") {
+                ctx.beginPath();
+                ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            } else {
+                ctx.beginPath();
+                ctx.rect(px - 2.5, py - 2.5, 5, 5);
+                ctx.fill();
+                ctx.stroke();
+            }
         }
     } else {
         const rng = createSeededRng(normalizeSeed(setup.seed));
@@ -570,6 +698,7 @@ export class SkirmishSetupScreen {
     constructor(setup, {
         factions,
         mapSizes = [],
+        acrossTheWaterMapSizes = FALLBACK_ACROSS_WATER_MAP_SIZES,
         onChange = () => {},
         onStart = () => {},
         onBack = () => {},
@@ -579,6 +708,7 @@ export class SkirmishSetupScreen {
         this.setup = setup || createDefaultSkirmishSetup();
         this.factions = factions;
         this.mapSizes = mapSizes;
+        this.acrossTheWaterMapSizes = acrossTheWaterMapSizes;
         this.onChange = onChange;
         this.onStart = onStart;
         this.onBack = onBack;
@@ -594,7 +724,14 @@ export class SkirmishSetupScreen {
         this.playerRowsBody = null;
         this.seedInput = null;
         this.rerollBtn = null;
+        this.modeSummaryEl = null;
+        this.mapLabelEl = null;
+        this.mapWrap = null;
+        this.seaMapLabelEl = null;
+        this.seaMapWrap = null;
         this.biomeWrap = null;
+        this.waterLabelEl = null;
+        this.waterWrap = null;
         this.selectedSlotIndex = 0;
         this.lastConcreteFaction = "factionA";
 
@@ -692,27 +829,11 @@ export class SkirmishSetupScreen {
             }
         });
 
-        this.biomeWrap = el("div", {});
-        const renderBiomeDropdown = () => {
-            const mapEntry = getMapPoolEntry(this.setup.mapId);
-            const isHandmade = mapEntry.kind === "handmade";
-            this.biomeWrap.replaceChildren(dropdown({
-                label: "Biome",
-                options: SKIRMISH_BIOMES.map((id) => ({ id, label: BIOME_LABELS[id] })),
-                selected: isHandmade ? mapEntry.biome : this.setup.biome,
-                disabled: isHandmade,
-                onSelect: (id) => {
-                    this.setup.biome = id;
-                    this.notifyChange();
-                }
-            }));
-        };
-        this.renderBiomeDropdown = renderBiomeDropdown;
-
-        const fields = el(
+        this.modeSummaryEl = el("p", { class: "skirmish-mode-summary" });
+        this.mapLabelEl = el("span", { class: "skirmish-field-label" }, "Map");
+        this.mapWrap = el(
             "div",
-            { class: "skirmish-fields" },
-            el("span", { class: "skirmish-field-label" }, "Map"),
+            {},
             dropdown({
                 label: "Map",
                 options: getMapPickerOptions(),
@@ -728,11 +849,90 @@ export class SkirmishSetupScreen {
                         : Math.max(2, getActiveSlots(this.setup).length);
                     clampStartPositions(this.setup, totalStarts);
                     this.renderBiomeDropdown();
+                    this.renderWaterDropdown();
+                    this.notifyChange();
+                }
+            })
+        );
+        this.seaMapLabelEl = el("span", { class: "skirmish-field-label" }, "Sea map");
+        this.seaMapWrap = el(
+            "div",
+            {},
+            dropdown({
+                label: "Sea map",
+                options: ACROSS_WATER_KIND_OPTIONS.map((opt) => ({ id: opt.id, label: opt.label })),
+                selected: normalizeAcrossWaterKind(this.setup.acrossWaterKind),
+                onSelect: (id) => {
+                    this.setup.acrossWaterKind = normalizeAcrossWaterKind(id);
+                    this.notifyChange();
+                }
+            })
+        );
+        this.waterLabelEl = el("span", { class: "skirmish-field-label" }, "Water");
+
+        this.biomeWrap = el("div", {});
+        const renderBiomeDropdown = () => {
+            const isAcrossWater = normalizeSkirmishMode(this.setup.skirmishMode) === "across-the-water";
+            const mapEntry = getMapPoolEntry(this.setup.mapId);
+            const isHandmade = !isAcrossWater && mapEntry.kind === "handmade";
+            this.biomeWrap.replaceChildren(dropdown({
+                label: "Biome",
+                options: SKIRMISH_BIOMES.map((id) => ({ id, label: BIOME_LABELS[id] })),
+                selected: isHandmade ? mapEntry.biome : this.setup.biome,
+                disabled: isHandmade,
+                onSelect: (id) => {
+                    this.setup.biome = id;
+                    this.notifyChange();
+                }
+            }));
+        };
+        this.renderBiomeDropdown = renderBiomeDropdown;
+
+        this.waterWrap = el("div", {});
+        const renderWaterDropdown = () => {
+            const isAcrossWater = normalizeSkirmishMode(this.setup.skirmishMode) === "across-the-water";
+            const mapEntry = getMapPoolEntry(this.setup.mapId);
+            const isHandmade = !isAcrossWater && mapEntry.kind === "handmade";
+            this.waterWrap.replaceChildren(dropdown({
+                label: "Water",
+                options: WATER_MODES.map((id) => ({ id, label: WATER_MODE_LABELS[id] })),
+                selected: isHandmade ? DEFAULT_WATER_MODE : normalizeWaterMode(this.setup.waterMode),
+                disabled: isHandmade || isAcrossWater,
+                onSelect: (id) => {
+                    this.setup.waterMode = normalizeWaterMode(id);
+                    this.notifyChange();
+                }
+            }));
+        };
+        this.renderWaterDropdown = renderWaterDropdown;
+
+        const fields = el(
+            "div",
+            { class: "skirmish-fields" },
+            el("span", { class: "skirmish-field-label" }, "Mode"),
+            dropdown({
+                label: "Mode",
+                options: SKIRMISH_MODES.map((mode) => ({ id: mode.id, label: mode.label })),
+                selected: normalizeSkirmishMode(this.setup.skirmishMode),
+                onSelect: (id) => {
+                    this.setup.skirmishMode = normalizeSkirmishMode(id);
+                    if (this.setup.skirmishMode === "across-the-water") {
+                        this.setup.acrossWaterKind = normalizeAcrossWaterKind(this.setup.acrossWaterKind);
+                    }
+                    this.renderBiomeDropdown();
+                    this.renderWaterDropdown();
                     this.notifyChange();
                 }
             }),
+            this.modeSummaryEl,
+            this.seaMapLabelEl,
+            this.seaMapWrap,
+            this.mapLabelEl,
+            this.mapWrap,
             el("span", { class: "skirmish-field-label" }, "Biome"),
             this.biomeWrap,
+            this.waterLabelEl,
+            this.waterWrap,
             el("span", { class: "skirmish-field-label" }, "Seed"),
             el("div", { class: "skirmish-seed-row" }, this.seedInput, this.rerollBtn),
             el("span", { class: "skirmish-field-label" }, "Materials"),
@@ -845,6 +1045,7 @@ export class SkirmishSetupScreen {
         );
 
         this.renderBiomeDropdown();
+        this.renderWaterDropdown();
         this.renderPlayerRows();
         this.doc.body.appendChild(this.root);
     }
@@ -1045,31 +1246,57 @@ export class SkirmishSetupScreen {
     refreshValidation() {
         const check = validateSkirmishSetup(this.setup);
         this.startBtn.disabled = !check.canStart;
-        this.errorEl.textContent = check.canStart ? "" : check.reason;
+        if (check.canStart) {
+            this.startBtn.removeAttribute("aria-disabled");
+            this.startBtn.removeAttribute("data-disabled-reason");
+            this.startBtn.removeAttribute("title");
+            this.errorEl.textContent = "";
+        } else {
+            this.startBtn.setAttribute("aria-disabled", "true");
+            this.startBtn.setAttribute("data-disabled-reason", check.reason);
+            this.startBtn.title = check.reason;
+            this.errorEl.textContent = check.reason;
+        }
     }
 
     refreshDynamic() {
         const activeCount = getActiveSlots(this.setup).length;
+        const modeEntry = getSkirmishModeEntry(this.setup.skirmishMode);
+        const isAcrossWater = modeEntry.id === "across-the-water";
+        const kindEntry = ACROSS_WATER_KIND_OPTIONS.find(
+            (opt) => opt.id === normalizeAcrossWaterKind(this.setup.acrossWaterKind)
+        ) || ACROSS_WATER_KIND_OPTIONS[0];
+
+        if (this.modeSummaryEl) this.modeSummaryEl.textContent = modeEntry.summary;
+        if (this.seaMapLabelEl) this.seaMapLabelEl.hidden = !isAcrossWater;
+        if (this.seaMapWrap) this.seaMapWrap.hidden = !isAcrossWater;
+        if (this.mapLabelEl) this.mapLabelEl.hidden = isAcrossWater;
+        if (this.mapWrap) this.mapWrap.hidden = isAcrossWater;
+        if (this.waterLabelEl) this.waterLabelEl.hidden = isAcrossWater;
+        if (this.waterWrap) this.waterWrap.hidden = isAcrossWater;
+
         const mapEntry = getMapPoolEntry(this.setup.mapId);
-        const isHandmade = mapEntry.kind === "handmade";
+        const isHandmade = !isAcrossWater && mapEntry.kind === "handmade";
         if (this.seedInput) this.seedInput.disabled = isHandmade;
         if (this.rerollBtn) this.rerollBtn.disabled = isHandmade;
 
+        const effectiveSizes = getEffectiveMapSizes(this.setup, this.mapSizes, this.acrossTheWaterMapSizes);
         const sizeText = isHandmade
             ? `${mapEntry.width}x${mapEntry.height}`
-            : (Array.isArray(this.mapSizes) && this.mapSizes.length > 0
+            : (Array.isArray(effectiveSizes) && effectiveSizes.length > 0
                 ? (() => {
-                    const s = getMapSizeForPlayers(Math.max(2, activeCount), this.mapSizes);
+                    const s = getMapSizeForPlayers(Math.max(2, activeCount), effectiveSizes);
                     return `${s.width}x${s.height}`;
                 })()
                 : "");
         const biomeLabel = isHandmade
             ? (BIOME_LABELS[mapEntry.biome] || mapEntry.biome)
             : (BIOME_LABELS[this.setup.biome] || this.setup.biome);
+        const titleLabel = isAcrossWater ? `Across the water — ${kindEntry.label}` : mapEntry.name;
         this.subtitleEl.textContent = this.setup.christmas
             ? "Aussie Xmas  |  3-minute present rush"
-            : `${mapEntry.name}  |  ${activeCount} / ${mapEntry.maxPlayers} players  |  ${biomeLabel}${sizeText ? `  |  ${sizeText}` : ""}`;
-        drawSkirmishPreview(this.previewCanvas, this.setup, this.mapSizes, this.selectedSlotIndex);
+            : `${titleLabel}  |  ${activeCount} / ${mapEntry.maxPlayers} players  |  ${biomeLabel}${sizeText ? `  |  ${sizeText}` : ""}`;
+        drawSkirmishPreview(this.previewCanvas, this.setup, this.mapSizes, this.selectedSlotIndex, this.acrossTheWaterMapSizes);
         this.renderFactionCard();
         this.refreshStartHint();
         this.refreshValidation();
@@ -1098,7 +1325,7 @@ export class SkirmishSetupScreen {
 
     resize() {
         if (this.previewCanvas) {
-            drawSkirmishPreview(this.previewCanvas, this.setup, this.mapSizes, this.selectedSlotIndex);
+            drawSkirmishPreview(this.previewCanvas, this.setup, this.mapSizes, this.selectedSlotIndex, this.acrossTheWaterMapSizes);
         }
         this.adjustOpenDropdowns();
     }

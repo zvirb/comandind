@@ -123,7 +123,7 @@ export const ARCTIC_ANIMAL_SPECS = Object.freeze([
     spec("n-arctic-fox-brown", [72, 72], TERRESTRIAL_ANIMS, { anchor: [0.5, 0.66] }),
     spec("n-arctic-hare-white", [60, 60], TERRESTRIAL_ANIMS, { anchor: [0.5, 0.64] }),
     spec("n-arctic-hare-brown", [60, 60], TERRESTRIAL_ANIMS, { anchor: [0.5, 0.64] }),
-    spec("n-arctic-snowy-owl", [80, 80], SNOWY_OWL_ANIMS, {
+    spec("n-arctic-snowy-owl", [68, 68], SNOWY_OWL_ANIMS, {
         anchor: [0.5, 0.58],
         shadowAnims: ["idle", "rest", "alarm", "eat", "fall"]
     }),
@@ -131,7 +131,7 @@ export const ARCTIC_ANIMAL_SPECS = Object.freeze([
         anchor: [0.5, 0.58],
         shadowAnims: ["idle", "rest", "walk", "eat", "alarm", "fall"]
     }),
-    spec("n-arctic-gull", [76, 76], ARCTIC_GULL_ANIMS, {
+    spec("n-arctic-gull", [64, 64], ARCTIC_GULL_ANIMS, {
         anchor: [0.5, 0.58],
         shadowAnims: ["idle", "rest", "walk", "eat", "alarm", "fall"]
     }),
@@ -141,11 +141,11 @@ export const ARCTIC_ANIMAL_SPECS = Object.freeze([
         castShadow: false,
         contourWidth: 1
     }),
-    spec("n-arctic-beluga", [112, 112], ARCTIC_WHALE_ANIMS, {
+    spec("n-arctic-beluga", [148, 148], ARCTIC_WHALE_ANIMS, {
         anchor: [0.5, 0.50],
         castShadow: false
     }),
-    spec("n-arctic-narwhal", [120, 120], ARCTIC_WHALE_ANIMS, {
+    spec("n-arctic-narwhal", [164, 164], ARCTIC_WHALE_ANIMS, {
         anchor: [0.5, 0.50],
         castShadow: false
     })
@@ -231,7 +231,7 @@ function createFurMat(THREE, baseHex, { seed = 1, streakHex = null, rings = null
         cctx.fillStyle = mottling.color;
         for (let i = 0; i < mottling.count; i++) {
             cctx.beginPath();
-            cctx.ellipse(rng() * size, rng() * size, 8 + rng() * 22, 6 + rng() * 14, rng() * Math.PI, 0, Math.PI * 2);
+            cctx.ellipse(rng() * size, rng() * size, 3 + rng() * 4, 6 + rng() * 6, (rng() - 0.5) * 0.4, 0, Math.PI * 2);
             cctx.fill();
         }
     }
@@ -370,14 +370,38 @@ function addEyes(THREE, parent, sepX, y, z, r, irisHex = "#111216") {
     }
 }
 
+function perturbArc(geo, seedOffset = 0) {
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const r = Math.hypot(x, y);
+        if (r > 0.001) {
+            const a = Math.atan2(y, x) + seedOffset;
+            const k = 1 + 0.07 * Math.sin(a * 5) + 0.04 * Math.cos(a * 3);
+            pos.setXY(i, x * k, y * k);
+        }
+    }
+    pos.needsUpdate = true;
+    return geo;
+}
+
 function makeWaterRingGroup(THREE, innerR, outerR, hex = "#D6EAF5", opacity = 0.24) {
     const g = new THREE.Group();
-    const m = new THREE.Mesh(
-        new THREE.RingGeometry(innerR, outerR, 24).rotateX(-Math.PI / 2),
-        createOverlayMat(THREE, hex, opacity)
-    );
-    m.userData.noShadow = true;
-    g.add(m);
+    const mat = createOverlayMat(THREE, hex, opacity);
+    const arcs = [
+        [0.14, 1.34],
+        [1.86, 1.42],
+        [3.64, 1.22],
+        [5.16, 0.92]
+    ];
+    arcs.forEach(([start, len], idx) => {
+        const geo = perturbArc(new THREE.RingGeometry(innerR, outerR, 14, 1, start, len), idx * 1.3);
+        geo.rotateX(-Math.PI / 2);
+        const m = new THREE.Mesh(geo, mat);
+        m.userData.noShadow = true;
+        g.add(m);
+    });
     return g;
 }
 
@@ -409,22 +433,37 @@ function buildRingedSeal(THREE) {
     const belly = createFurMat(THREE, "#CCD5DC", { seed: 2102, streakHex: "#9EAAB5", roughness: 0.48 });
     const dark = createSolidMat(THREE, "#2B3138", 0.40);
     const holeWaterMat = createSolidMat(THREE, "#182A38", 0.18, 0.10);
-    const iceLipMat = createSolidMat(THREE, "#DCE8F0", 0.65);
+    const iceLipMat = createSolidMat(THREE, "#D6E2EB", 0.72);
+    const iceShadowMat = createSolidMat(THREE, "#BCCDD9", 0.76);
 
     const root = new THREE.Group();
 
-    // Ice breathing hole prop (shown in `slip` & `water`)
+    // Irregular ice breathing hole built from 7 overlapping snow/ice rim slabs (shown in `slip` & `water`)
     const holeGroup = new THREE.Group();
-    const lip = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.72, 20).rotateX(-Math.PI / 2), iceLipMat);
-    lip.position.set(0, 0.015, -0.58);
-    lip.userData.noShadow = true;
-    holeGroup.add(lip);
-    const water = new THREE.Mesh(new THREE.CircleGeometry(0.48, 20).rotateX(-Math.PI / 2), holeWaterMat);
+    const slabSpecs = [
+        [0.00, 0.56, 0.24, 0.045, 0.17, 0.18],
+        [0.92, 0.58, 0.21, 0.040, 0.16, -0.35],
+        [1.82, 0.55, 0.25, 0.050, 0.18, 0.42],
+        [2.72, 0.57, 0.22, 0.038, 0.15, -0.22],
+        [3.64, 0.56, 0.26, 0.046, 0.19, 0.28],
+        [4.56, 0.58, 0.20, 0.042, 0.15, -0.40],
+        [5.44, 0.55, 0.23, 0.048, 0.17, 0.14]
+    ];
+    slabSpecs.forEach(([ang, rad, sx, sy, sz, rot], idx) => {
+        const slab = makeEllipsoid(THREE, sx, sy, sz, idx % 2 === 0 ? iceLipMat : iceShadowMat, 8, 5);
+        slab.position.set(Math.cos(ang) * rad, 0.02 + (idx % 3) * 0.006, -0.58 + Math.sin(ang) * rad * 0.94);
+        slab.rotation.y = ang + rot;
+        slab.userData.noShadow = true;
+        holeGroup.add(slab);
+    });
+    const waterGeo = perturbArc(new THREE.CircleGeometry(0.49, 18), 0.7);
+    waterGeo.rotateX(-Math.PI / 2);
+    const water = new THREE.Mesh(waterGeo, holeWaterMat);
     water.position.set(0, 0.012, -0.58);
     water.userData.noShadow = true;
     holeGroup.add(water);
-    const splashRing = makeWaterRingGroup(THREE, 0.40, 0.64, "#D6ECF7", 0.24);
-    splashRing.position.set(0, 0.03, -0.58);
+    const splashRing = makeWaterRingGroup(THREE, 0.36, 0.54, "#D6ECF7", 0.24);
+    splashRing.position.set(0, 0.032, -0.58);
     holeGroup.add(splashRing);
     holeGroup.visible = false;
     root.add(holeGroup);
@@ -485,7 +524,7 @@ function buildRingedSeal(THREE) {
 
 function makeMuskOxActor(THREE, scale = 1.0, isCalf = false, seed = 2201) {
     const skirtMat = createFurMat(THREE, isCalf ? "#543D2C" : "#3E2C20", { seed, streakHex: "#241912", variation: 18, count: 1400 });
-    const saddleMat = createFurMat(THREE, isCalf ? "#82644B" : "#C8B899", { seed: seed + 1, streakHex: isCalf ? "#5C4532" : "#9E8D6F", variation: 14 });
+    const saddleMat = createFurMat(THREE, isCalf ? "#755C46" : "#8A7D68", { seed: seed + 1, streakHex: isCalf ? "#4F3B2B" : "#4A3828", variation: 16, count: 1600 });
     const hornMat = createSolidMat(THREE, "#DFD2B4", 0.50);
     const hoofMat = createSolidMat(THREE, "#1E1A18", 0.60);
 
@@ -500,8 +539,8 @@ function makeMuskOxActor(THREE, scale = 1.0, isCalf = false, seed = 2201) {
     const hump = makeEllipsoid(THREE, 0.46, 0.34, 0.46, skirtMat, 12, 9);
     hump.position.set(0, 0.34, -0.36);
     bodyPivot.add(hump);
-    const saddle = makeEllipsoid(THREE, 0.42, 0.20, 0.48, saddleMat, 11, 7);
-    saddle.position.set(0, 0.38, 0.08);
+    const saddle = makeEllipsoid(THREE, 0.35, 0.11, 0.38, saddleMat, 11, 7);
+    saddle.position.set(0, 0.33, 0.10);
     bodyPivot.add(saddle);
     // Shaggy coat skirt hanging low over legs
     const skirt = makeEllipsoid(THREE, 0.54, 0.36, 0.78, skirtMat, 12, 8);
@@ -808,6 +847,7 @@ function buildSnowyOwl(THREE) {
         outerLen: 0.62, outerChord: 0.22, outerMat: snow
     });
 
+    root.scale.setScalar(0.82);
     return { kind: "snowy-owl", root, stone, bodyPivot, headPivot, wings, restY: 0.82 };
 }
 
@@ -865,6 +905,7 @@ function buildArcticBird(THREE, species) {
         legs.push(lp);
     }
 
+    if (!isAuk) root.scale.setScalar(0.82);
     return { kind: "arctic-bird", species, root, bodyPivot, headPivot, wings, legs, restY: isAuk ? 0.38 : 0.52 };
 }
 
@@ -939,11 +980,11 @@ function buildArcticWhale(THREE, isNarwhal) {
     bodyPivot.add(ridge);
 
     const tailPivot = new THREE.Group();
-    tailPivot.position.set(0, 0.0, 1.38);
-    const stock = makeTube(THREE, [[0, 0, 0], [0, -0.02, 0.68]], (t) => 0.28 * (1 - 0.65 * t), skinMat, 8, 7);
+    tailPivot.position.set(0, -0.04, 1.38);
+    const stock = makeTube(THREE, [[0, 0, 0], [0, -0.18, 0.36], [0, -0.32, 0.72]], (t) => 0.28 * (1 - 0.65 * t), skinMat, 8, 7);
     tailPivot.add(stock);
     const fluke = makeEllipsoid(THREE, 0.72, 0.055, 0.26, skinMat, 10, 5);
-    fluke.position.set(0, -0.02, 0.76);
+    fluke.position.set(0, -0.34, 0.80);
     tailPivot.add(fluke);
     bodyPivot.add(tailPivot);
 
@@ -971,6 +1012,7 @@ function buildArcticWhale(THREE, isNarwhal) {
     const spout = makeBreathPuffs(THREE, 4, "#F0F7FC");
     for (const p of spout) root.add(p);
 
+    root.scale.setScalar(1.30);
     return { kind: "whale", root, bodyPivot, tailPivot, ring1, ring2, spout, waterClipConstant: 0 };
 }
 
@@ -1002,6 +1044,7 @@ function poseMuskOx(actor, anim, frameIdx, totalFrames) {
     const t = totalFrames > 0 ? frameIdx / totalFrames : 0;
     const p = totalFrames > 1 ? frameIdx / (totalFrames - 1) : 0;
     const angle = t * Math.PI * 2;
+    const wave = totalFrames === 2 ? Math.cos(angle) : Math.sin(angle);
     actor.bodyPivot.position.set(0, actor.restY, 0);
     actor.bodyPivot.rotation.set(0, 0, 0);
     actor.neckPivot.rotation.set(0, 0, 0);
@@ -1010,17 +1053,21 @@ function poseMuskOx(actor, anim, frameIdx, totalFrames) {
     for (const pf of actor.snortPuffs) pf.visible = false;
 
     if (anim === "idle") {
-        actor.bodyPivot.position.y = actor.restY + Math.sin(angle) * 0.025;
-        actor.neckPivot.rotation.y = frameIdx === 0 ? -0.10 : 0.10;
+        actor.bodyPivot.position.y = actor.restY + wave * 0.028;
+        actor.neckPivot.rotation.y = wave * 0.12;
+        actor.tailPivot.rotation.z = wave * 0.10;
     } else if (anim === "walk" || anim === "run") {
         const amp = anim === "run" ? 0.45 : 0.28;
         const phases = [0, 0.5, 0.25, 0.75];
         for (let i = 0; i < 4; i++) actor.legs[i].rotation.x = Math.sin((t + phases[i]) * Math.PI * 2) * amp;
         actor.bodyPivot.position.y = actor.restY + Math.abs(Math.sin(angle * 2)) * (anim === "run" ? 0.09 : 0.03);
     } else if (anim === "eat") {
-        actor.neckPivot.rotation.x = -0.52 + Math.sin(angle) * 0.08;
+        actor.neckPivot.rotation.x = -0.52 + wave * 0.14;
+        actor.bodyPivot.position.y = actor.restY - 0.02 + wave * 0.02;
     } else if (anim === "rest") {
-        actor.bodyPivot.position.y = actor.restY - 0.28;
+        actor.bodyPivot.position.y = actor.restY - 0.28 + wave * 0.03;
+        actor.neckPivot.rotation.x = -0.10 + wave * 0.07;
+        actor.tailPivot.rotation.z = wave * 0.08;
         for (const l of actor.legs) l.rotation.x = 0.85;
     } else if (anim === "alarm" || anim === "snort") {
         actor.neckPivot.rotation.x = -0.34;
@@ -1042,6 +1089,7 @@ export function applyArcticPose(rig, id, anim, frameIdx, totalFrames) {
     const t = totalFrames > 0 ? frameIdx / totalFrames : 0;
     const p = totalFrames > 1 ? frameIdx / (totalFrames - 1) : 0;
     const angle = t * Math.PI * 2;
+    const wave = totalFrames === 2 ? Math.cos(angle) : Math.sin(angle);
     rig.waterClipConstant = 50;
 
     if (rig.kind === "ringed-seal") {
@@ -1054,8 +1102,8 @@ export function applyArcticPose(rig, id, anim, frameIdx, totalFrames) {
         for (const f of rig.flippers) f.group.rotation.set(0, 0, 0);
 
         if (anim === "idle" || anim === "rest") {
-            rig.bodyPivot.position.y = 0.28 + (anim === "idle" ? Math.sin(angle) * 0.015 : -0.04);
-            rig.neckPivot.rotation.x = anim === "rest" ? -0.08 : 0.10;
+            rig.bodyPivot.position.y = 0.28 + (anim === "rest" ? -0.04 : 0) + wave * 0.022;
+            rig.neckPivot.rotation.set((anim === "rest" ? -0.08 : 0.10) + wave * 0.06, wave * 0.10, 0);
         } else if (anim === "look") {
             rig.neckPivot.rotation.set(0.46, Math.sin(angle) * 0.35, 0);
         } else if (anim === "alarm") {
@@ -1067,7 +1115,8 @@ export function applyArcticPose(rig, id, anim, frameIdx, totalFrames) {
             rig.bodyPivot.rotation.x = Math.cos(angle) * 0.12;
             for (const f of rig.flippers) f.group.rotation.y = f.side * Math.sin(angle) * 0.35;
         } else if (anim === "eat") {
-            rig.neckPivot.rotation.x = -0.18 + Math.sin(angle) * 0.10;
+            rig.neckPivot.rotation.x = -0.18 + wave * 0.16;
+            rig.bodyPivot.position.y = 0.28 + wave * 0.018;
         } else if (anim === "slip") {
             // Diving nose-first into the ice breathing hole
             rig.waterClipConstant = 0;
@@ -1077,9 +1126,9 @@ export function applyArcticPose(rig, id, anim, frameIdx, totalFrames) {
         } else if (anim === "water") {
             // Head bobbing inside breathing hole
             rig.waterClipConstant = 0;
-            rig.bodyPivot.position.set(0, -0.58 + Math.sin(angle) * 0.05, 0.18);
+            rig.bodyPivot.position.set(0, -0.58 + wave * 0.055, 0.18);
             rig.bodyPivot.rotation.x = -1.10;
-            rig.neckPivot.rotation.x = 0.72;
+            rig.neckPivot.rotation.set(0.72 + wave * 0.08, wave * 0.14, 0);
         } else if (anim === "fall") {
             rig.bodyPivot.rotation.z = p * (Math.PI * 0.45);
         }
@@ -1113,24 +1162,27 @@ export function applyArcticPose(rig, id, anim, frameIdx, totalFrames) {
         for (const l of rig.legs) l.rotation.set(0, 0, 0);
 
         if (anim === "idle") {
-            rig.neckPivot.rotation.y = frameIdx === 0 ? -0.18 : 0.18;
-            rig.tailPivot.rotation.y = Math.sin(angle) * 0.22;
+            rig.neckPivot.rotation.y = wave * 0.18;
+            rig.tailPivot.rotation.y = wave * 0.24;
         } else if (anim === "walk" || anim === "run") {
             const amp = anim === "run" ? 0.56 : 0.34;
             const phases = [0, 0.5, 0.25, 0.75];
             for (let i = 0; i < 4; i++) rig.legs[i].rotation.x = Math.sin((t + phases[i]) * Math.PI * 2) * amp;
             rig.bodyPivot.position.y = rig.restY + Math.abs(Math.sin(angle * 2)) * (anim === "run" ? 0.12 : 0.03);
         } else if (anim === "eat") {
-            rig.neckPivot.rotation.x = -0.62 + Math.sin(angle) * 0.12;
+            rig.neckPivot.rotation.x = -0.62 + wave * 0.16;
+            rig.tailPivot.rotation.y = wave * 0.12;
         } else if (anim === "rest") {
             // Curled into a warm tail-wrapped ball
-            rig.bodyPivot.position.y = 0.24;
-            rig.neckPivot.rotation.set(-0.12, 0.85, 0);
-            rig.tailPivot.rotation.y = 1.25;
+            rig.bodyPivot.position.y = 0.24 + wave * 0.025;
+            rig.neckPivot.rotation.set(-0.12 + wave * 0.06, 0.85, 0);
+            rig.tailPivot.rotation.y = 1.25 + wave * 0.08;
             for (const l of rig.legs) l.rotation.x = 1.05;
         } else if (anim === "alarm") {
-            rig.neckPivot.rotation.x = 0.28;
-            rig.tailPivot.rotation.x = 0.35;
+            const hop = frameIdx === 1 ? 0.07 : 0;
+            rig.bodyPivot.position.y = rig.restY + hop;
+            rig.neckPivot.rotation.set(0.28 + (frameIdx === 1 ? 0.12 : 0), (frameIdx % 2 === 0 ? -1 : 1) * 0.16, 0);
+            rig.tailPivot.rotation.x = 0.35 + (frameIdx === 1 ? 0.18 : 0);
         } else if (anim === "fall") {
             rig.bodyPivot.rotation.z = p * (Math.PI * 0.48);
             rig.bodyPivot.position.y = rig.restY - p * 0.34;
@@ -1146,10 +1198,11 @@ export function applyArcticPose(rig, id, anim, frameIdx, totalFrames) {
         for (const h of rig.hindLegs) h.rotation.set(0, 0, 0);
 
         if (anim === "idle" || anim === "rest") {
-            rig.bodyPivot.position.y = anim === "rest" ? 0.32 : rig.restY + Math.sin(angle) * 0.02;
-            rig.headPivot.rotation.y = frameIdx === 0 ? -0.18 : 0.18;
+            rig.bodyPivot.position.y = (anim === "rest" ? 0.32 : rig.restY) + wave * 0.022;
+            rig.headPivot.rotation.y = wave * 0.18;
         } else if (anim === "eat") {
-            rig.headPivot.rotation.x = -0.45 + Math.sin(angle) * 0.10;
+            rig.headPivot.rotation.x = -0.45 + wave * 0.14;
+            rig.bodyPivot.position.y = rig.restY + wave * 0.016;
         } else if (anim === "walk" || anim === "run") {
             const lift = Math.max(0, Math.sin(angle));
             rig.bodyPivot.position.y = rig.restY + lift * (anim === "run" ? 0.38 : 0.16);
@@ -1158,9 +1211,9 @@ export function applyArcticPose(rig, id, anim, frameIdx, totalFrames) {
             for (const h of rig.hindLegs) h.rotation.x = -lift * 0.65;
         } else if (anim === "alarm") {
             // Upright sentry pose on hind legs
-            rig.bodyPivot.position.y = rig.restY + 0.22;
+            rig.bodyPivot.position.y = rig.restY + 0.22 + (frameIdx === 1 ? 0.05 : 0);
             rig.bodyPivot.rotation.x = 0.66;
-            rig.headPivot.rotation.x = -0.58;
+            rig.headPivot.rotation.set(-0.58, (frameIdx % 2 === 0 ? -1 : 1) * 0.22, 0);
         } else if (anim === "fall") {
             rig.bodyPivot.rotation.z = p * (Math.PI * 0.48);
             rig.bodyPivot.position.y = rig.restY - p * 0.20;
@@ -1175,8 +1228,9 @@ export function applyArcticPose(rig, id, anim, frameIdx, totalFrames) {
         rig.bodyPivot.rotation.set(0, 0, 0);
         rig.headPivot.rotation.set(0, 0, 0);
         if (perched) {
-            rig.headPivot.rotation.y = anim === "alarm" ? Math.sin(angle) * 0.72 : (frameIdx === 0 ? -0.28 : 0.28);
-            if (anim === "eat") rig.headPivot.rotation.x = -0.45;
+            rig.bodyPivot.position.y = rig.restY + wave * 0.02;
+            rig.headPivot.rotation.y = anim === "alarm" ? Math.sin(angle) * 0.72 : wave * 0.28;
+            if (anim === "eat") rig.headPivot.rotation.x = -0.45 + wave * 0.14;
             const fold = anim === "alarm" ? -0.42 : -0.96;
             for (const w of rig.wings) {
                 w.shoulder.rotation.set(0.12, w.side * -0.22, w.side * fold);
@@ -1197,7 +1251,7 @@ export function applyArcticPose(rig, id, anim, frameIdx, totalFrames) {
                 w.wrist.rotation.set(0, 0, w.side * (Math.cos(angle) * 0.28));
             }
         } else if (anim === "glide") {
-            rig.bodyPivot.rotation.z = frameIdx === 0 ? 0.06 : -0.06;
+            rig.bodyPivot.rotation.z = wave * 0.07;
             for (const w of rig.wings) {
                 w.shoulder.rotation.set(0, w.side * -0.08, w.side * 0.12);
                 w.wrist.rotation.set(0, 0, w.side * -0.06);
@@ -1216,15 +1270,16 @@ export function applyArcticPose(rig, id, anim, frameIdx, totalFrames) {
         for (const l of rig.legs) l.rotation.set(0, 0, 0);
 
         if (anim === "fly" || anim === "glide") {
-            const s = anim === "glide" ? 0.18 : Math.sin(angle);
-            rig.bodyPivot.position.y = rig.restY + 0.34 - (anim === "glide" ? 0 : s * 0.08);
+            const s = anim === "glide" ? 0.18 + wave * 0.06 : Math.sin(angle);
+            rig.bodyPivot.position.y = rig.restY + 0.34 - (anim === "glide" ? wave * 0.03 : s * 0.08);
+            rig.bodyPivot.rotation.z = anim === "glide" ? wave * 0.07 : 0;
             for (const w of rig.wings) {
                 w.shoulder.rotation.set(0.05, w.side * -0.10, w.side * (s * 0.76));
                 w.wrist.rotation.set(0, 0, w.side * (anim === "glide" ? -0.18 : Math.cos(angle) * 0.30));
             }
             for (const l of rig.legs) l.rotation.x = 1.24;
         } else {
-            const fold = anim === "alarm" ? -0.45 : -0.96;
+            const fold = anim === "alarm" ? -0.45 - (frameIdx % 2) * 0.18 : -0.96;
             for (const w of rig.wings) {
                 w.shoulder.rotation.set(0.12, w.side * -0.24, w.side * fold);
                 w.wrist.rotation.set(0, 0, w.side * -0.22);
@@ -1233,9 +1288,16 @@ export function applyArcticPose(rig, id, anim, frameIdx, totalFrames) {
                 rig.legs[0].rotation.x = Math.sin(angle) * 0.38;
                 rig.legs[1].rotation.x = -Math.sin(angle) * 0.38;
             } else if (anim === "eat") {
-                rig.bodyPivot.rotation.x = -0.42;
+                rig.bodyPivot.rotation.x = -0.42 + wave * 0.14;
+                rig.headPivot.rotation.x = wave * 0.12;
+            } else if (anim === "alarm") {
+                rig.bodyPivot.position.y = rig.restY + (frameIdx === 1 ? 0.05 : 0);
+                rig.headPivot.rotation.y = (frameIdx % 2 === 0 ? -1 : 1) * 0.28;
             } else if (anim === "fall") {
                 rig.bodyPivot.rotation.z = p * (Math.PI * 0.48);
+            } else {
+                rig.bodyPivot.position.y = rig.restY + wave * 0.02;
+                rig.headPivot.rotation.y = wave * 0.22;
             }
         }
         return;
@@ -1248,7 +1310,7 @@ export function applyArcticPose(rig, id, anim, frameIdx, totalFrames) {
             const item = rig.birds[i];
             if (perched) {
                 item.rig.root.position.set(item.px, item.py, item.pz);
-                applyArcticPose(item.rig, item.rig.species, anim, frameIdx, totalFrames);
+                applyArcticPose(item.rig, item.rig.species, anim, (frameIdx + i) % totalFrames, totalFrames);
             } else if (anim === "alarm") {
                 item.rig.root.position.set(item.px * (1 + 0.14 * t), item.py + 0.28 + Math.sin(angle + i) * 0.22, item.pz);
                 applyArcticPose(item.rig, item.rig.species, "fly", (frameIdx + i) % totalFrames, totalFrames);
@@ -1270,17 +1332,19 @@ export function applyArcticPose(rig, id, anim, frameIdx, totalFrames) {
         rig.tailPivot.rotation.set(0, 0, 0);
         for (const pf of rig.spout) pf.visible = false;
 
-        rig.ring1.scale.setScalar(0.85 + Math.sin(angle) * 0.08);
+        rig.ring1.scale.setScalar(0.85 + wave * 0.08);
         rig.ring2.scale.setScalar(0.95 + Math.cos(angle) * 0.08);
 
         if (anim === "idle" || anim === "rest") {
-            rig.bodyPivot.position.y = (anim === "rest" ? -0.22 : -0.14) + Math.sin(angle) * 0.04;
+            rig.bodyPivot.position.y = (anim === "rest" ? -0.22 : -0.14) + wave * 0.04;
+            rig.tailPivot.rotation.x = -0.12 + wave * 0.05;
         } else if (anim === "swim") {
             rig.bodyPivot.position.y = -0.10 + Math.sin(angle) * 0.08;
             rig.bodyPivot.rotation.x = Math.cos(angle) * 0.08;
-            rig.tailPivot.rotation.x = Math.sin(angle) * 0.28;
+            rig.tailPivot.rotation.x = -0.12 + Math.sin(angle) * 0.16;
         } else if (anim === "breathe") {
             rig.bodyPivot.position.y = -0.02 + Math.sin(p * Math.PI) * 0.14;
+            rig.tailPivot.rotation.x = -0.18;
             for (let i = 0; i < rig.spout.length; i++) {
                 const pf = rig.spout[i];
                 pf.visible = true;
@@ -1290,7 +1354,7 @@ export function applyArcticPose(rig, id, anim, frameIdx, totalFrames) {
         } else if (anim === "alarm") {
             rig.bodyPivot.position.y = -0.24 - Math.sin(angle) * 0.12;
             rig.bodyPivot.rotation.x = -0.22;
-            rig.tailPivot.rotation.x = Math.sin(angle * 2) * 0.36;
+            rig.tailPivot.rotation.x = 0.28 + Math.sin(angle * 2) * 0.26;
         } else if (anim === "fall") {
             rig.bodyPivot.position.y = -0.20 - p * 0.26;
             rig.bodyPivot.rotation.z = p * 0.55;

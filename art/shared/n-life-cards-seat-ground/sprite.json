@@ -1,0 +1,44 @@
+{
+  "size": [
+    48,
+    48
+  ],
+  "anchor": [
+    0.5,
+    0.56
+  ],
+  "facings": 8,
+  "team": false,
+  "animations": {
+    "deal": {
+      "frames": 2,
+      "fps": 5,
+      "loop": true
+    },
+    "hold": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "slap": {
+      "frames": 2,
+      "fps": 7,
+      "loop": false
+    },
+    "win": {
+      "frames": 2,
+      "fps": 4,
+      "loop": true
+    },
+    "lose": {
+      "frames": 2,
+      "fps": 3,
+      "loop": true
+    },
+    "throw": {
+      "frames": 2,
+      "fps": 6,
+      "loop": false
+    }
+  }
+}

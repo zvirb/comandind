@@ -57,8 +57,8 @@ describe("automatic targets", () => {
         const far = unit("harvester", -5.1, "factionB");
         run(4);
         expect(targetOf(tank)).toBe(near);
-        expect(healthOf(near)).toBeLessThan(700);
-        expect(healthOf(far)).toBe(700);
+        expect(healthOf(near)).toBeLessThan(near.getComponent(HealthComponent).maxHealth);
+        expect(healthOf(far)).toBe(far.getComponent(HealthComponent).maxHealth);
     });
 
     test("own units, crystals and wild herds are left alone", () => {
@@ -123,9 +123,10 @@ describe("automatic targets", () => {
         const artillery = unit("artillery", 0);
         const close = unit("harvester", 2, "factionB");
         const further = unit("harvester", 7, "factionB");
+        for (const target of [close, further]) target.getComponent(MovementComponent).speed = 0;
         run(4);
         expect(targetOf(artillery)).toBe(further);
-        expect(healthOf(close)).toBe(700);
+        expect(healthOf(close)).toBe(close.getComponent(HealthComponent).maxHealth);
     });
 
     test("walls are not shot without an order", () => {
@@ -177,8 +178,8 @@ describe("attack orders", () => {
         attack(tank, target);
         run(9);
         expect(targetOf(tank)).toBe(target);
-        expect(healthOf(target)).toBeLessThan(700);
-        expect(healthOf(other)).toBe(700);
+        expect(healthOf(target)).toBeLessThan(target.getComponent(HealthComponent).maxHealth);
+        expect(healthOf(other)).toBe(other.getComponent(HealthComponent).maxHealth);
         expect(tank.getComponent(MovementComponent).isMoving).toBe(false);
         expect(tileX(target) - tileX(tank)).toBeCloseTo(5, 0);
     });

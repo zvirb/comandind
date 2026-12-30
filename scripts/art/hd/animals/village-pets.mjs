@@ -105,7 +105,7 @@ export const VILLAGE_PET_SPECS = Object.freeze([
     // Town birds
     spec("n-pet-pigeon", [56, 56], TOWN_BIRD_ANIMS, { anchor: [0.5, 0.62] }),
     spec("n-pet-sparrow", [48, 48], TOWN_BIRD_ANIMS, { anchor: [0.5, 0.62] }),
-    spec("n-pet-cage-bird", [56, 56], CAGE_BIRD_ANIMS, { anchor: [0.5, 0.60], facings: 4 }),
+    spec("n-pet-cage-bird", [48, 48], CAGE_BIRD_ANIMS, { anchor: [0.5, 0.60], facings: 4 }),
     // Village poultry
     spec("n-pet-hen-chicks", [68, 68], HEN_CHICKS_ANIMS, { anchor: [0.5, 0.62] }),
     spec("n-pet-cockerel", [64, 64], COCKEREL_ANIMS),
@@ -261,28 +261,29 @@ function createSolidMat(THREE, hex, roughness = 0.6, metalness = 0.04) {
     return new THREE.MeshStandardMaterial({ color: hex, roughness, metalness });
 }
 
-function createWaterRippleMat(THREE, tintHex = "#346475") {
+function createWaterRippleMat(THREE, tintHex = "#D8EFF5") {
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 256;
     const ctx = c.getContext("2d");
     const [r, g, b] = hexToRgb(tintHex);
-    const grad = ctx.createRadialGradient(128, 128, 16, 128, 128, 120);
-    grad.addColorStop(0, `rgba(${r},${g},${b},0.88)`);
-    grad.addColorStop(0.62, `rgba(${r + 18},${g + 26},${b + 28},0.64)`);
-    grad.addColorStop(1, `rgba(${r + 36},${g + 46},${b + 48},0.0)`);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = "rgba(220,238,244,0.6)";
-    ctx.lineWidth = 4;
-    for (const rad of [64, 90, 110]) {
+    ctx.lineCap = "round";
+    ctx.strokeStyle = `rgba(${r},${g},${b},0.72)`;
+    ctx.lineWidth = 6;
+    for (const [rx, ry, a0, a1] of [
+        [64, 84, 0.2, 1.8],
+        [68, 88, 2.3, 3.6],
+        [62, 82, 4.1, 5.7],
+        [88, 108, 0.9, 2.2],
+        [86, 106, 3.8, 5.1]
+    ]) {
         ctx.beginPath();
-        ctx.arc(128, 128, rad, 0, Math.PI * 2);
+        ctx.ellipse(128, 128, rx, ry, 0, a0, a1);
         ctx.stroke();
     }
     const map = new THREE.CanvasTexture(c);
     if (THREE.SRGBColorSpace) map.colorSpace = THREE.SRGBColorSpace;
-    return new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0.92 });
+    return new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0.30, side: THREE.DoubleSide });
 }
 
 // ---------------------------------------------------------------------------
@@ -609,6 +610,7 @@ function buildCageBird(THREE) {
     tail.rotation.x = -0.35;
     birdPivot.add(tail);
     root.add(birdPivot);
+    root.scale.setScalar(0.68);
     return { kind: "cage-bird", root, birdPivot, headPivot };
 }
 
@@ -733,7 +735,7 @@ function buildPoultry(THREE, kind) {
         const geo = new THREE.PlaneGeometry(1.3, 1.5);
         geo.rotateX(-Math.PI / 2);
         waterDisc = new THREE.Mesh(geo, createWaterRippleMat(THREE));
-        waterDisc.position.y = 0.02;
+        waterDisc.position.y = 0.025;
         waterDisc.visible = false;
         waterDisc.userData.noShadow = true;
         root.add(waterDisc);
@@ -759,9 +761,9 @@ export function buildPet(THREE, id) {
         case "n-pet-cat-tuxedo":
             return makeCat(THREE, { coatHex: "#24262A", streakHex: "#151618", bellyHex: "#F2F0EC", eyeHex: "#66C24E", seed: 49 });
         case "n-pet-pigeon":
-            return makeSmallBird(THREE, { bodyHex: "#8C939B", accentHex: "#5E646C", headHex: "#47695E", scale: 0.92, seed: 81 });
+            return makeSmallBird(THREE, { bodyHex: "#8C939B", accentHex: "#5E646C", headHex: "#47695E", scale: 1.05, seed: 81 });
         case "n-pet-sparrow":
-            return makeSmallBird(THREE, { bodyHex: "#9E7852", accentHex: "#5C4026", headHex: "#6E3F24", beakHex: "#262320", legHex: "#7A6252", scale: 0.68, seed: 85 });
+            return makeSmallBird(THREE, { bodyHex: "#9E7852", accentHex: "#5C4026", headHex: "#6E3F24", beakHex: "#262320", legHex: "#7A6252", scale: 0.79, seed: 85 });
         case "n-pet-cage-bird":
             return buildCageBird(THREE);
         case "n-pet-hen-chicks":
@@ -898,6 +900,7 @@ export function applyPetPose(rig, id, anim, frameIdx, totalFrames) {
     resetRig(rig);
     const t = totalFrames > 0 ? frameIdx / totalFrames : 0;
     const angle = t * Math.PI * 2;
+    const wave = totalFrames === 2 ? Math.cos(angle) : Math.sin(angle);
 
     if (rig.kind === "cage-bird") {
         if (anim === "idle") {
@@ -906,8 +909,8 @@ export function applyPetPose(rig, id, anim, frameIdx, totalFrames) {
         } else if (anim === "eat") {
             rig.headPivot.rotation.x = frameIdx === 1 ? -0.55 : -0.15;
         } else if (anim === "sleep") {
-            rig.birdPivot.position.y = 0.68;
-            rig.headPivot.rotation.y = 1.05;
+            rig.birdPivot.position.y = 0.68 + wave * 0.025;
+            rig.headPivot.rotation.y = 1.05 + wave * 0.08;
         } else if (anim === "sing") {
             rig.birdPivot.position.y = 0.75 + Math.abs(Math.sin(angle)) * 0.05;
             rig.headPivot.rotation.x = 0.35 + Math.sin(angle) * 0.2;
@@ -924,18 +927,21 @@ export function applyPetPose(rig, id, anim, frameIdx, totalFrames) {
             rig.wings[1].rotation.z = 0.25 + Math.sin(angle) * 0.55;
         } else if (anim === "walk" || anim === "run") {
             const hop = Math.abs(Math.sin(angle));
+            const stride = Math.sin(angle);
             rig.bodyPivot.position.y = rig.restHipY + hop * (anim === "run" ? 0.12 : 0.06);
-            rig.wings[0].rotation.z = 1.05;
-            rig.wings[1].rotation.z = -1.05;
+            rig.bodyPivot.rotation.x = stride * (anim === "run" ? 0.18 : 0.10);
+            rig.headPivot.rotation.x = -stride * (anim === "run" ? 0.24 : 0.14);
+            rig.wings[0].rotation.z = 1.05 - Math.max(0, stride) * 0.10;
+            rig.wings[1].rotation.z = -1.05 + Math.max(0, stride) * 0.10;
         } else if (anim === "eat") {
             rig.bodyPivot.rotation.x = frameIdx === 1 ? -0.45 : -0.10;
             rig.wings[0].rotation.z = 1.05;
             rig.wings[1].rotation.z = -1.05;
         } else if (anim === "sleep") {
-            rig.bodyPivot.position.y = 0.20;
-            rig.headPivot.rotation.y = 0.85;
-            rig.wings[0].rotation.z = 1.1;
-            rig.wings[1].rotation.z = -1.1;
+            rig.bodyPivot.position.y = 0.20 + wave * 0.022;
+            rig.headPivot.rotation.y = 0.85 + wave * 0.08;
+            rig.wings[0].rotation.z = 1.1 + wave * 0.06;
+            rig.wings[1].rotation.z = -1.1 - wave * 0.06;
         } else if (anim === "fall") {
             const k = (frameIdx + 1) / totalFrames;
             rig.root.rotation.z = k * (Math.PI / 2);
@@ -953,8 +959,10 @@ export function applyPetPose(rig, id, anim, frameIdx, totalFrames) {
     if (rig.kind === "poultry") {
         if (anim === "water" && rig.waterDisc) {
             rig.waterDisc.visible = true;
+            rig.waterDisc.scale.setScalar(0.95 + wave * 0.07);
             rig.root.traverse((o) => { if (o.userData?.submergedHide) o.visible = false; });
-            rig.bodyPivot.position.y = 0.12 + Math.sin(angle) * 0.015;
+            rig.bodyPivot.position.y = 0.08 + wave * 0.025;
+            rig.headPivot.rotation.y = wave * 0.16;
             rig.wings[0].rotation.z = 0.95;
             rig.wings[1].rotation.z = -0.95;
         } else if (anim === "flutter") {
@@ -986,13 +994,13 @@ export function applyPetPose(rig, id, anim, frameIdx, totalFrames) {
             rig.wings[0].rotation.z = 0.95;
             rig.wings[1].rotation.z = -0.95;
         } else if (anim === "sleep") {
-            rig.bodyPivot.position.y = rig.restHipY * 0.55;
-            rig.headPivot.rotation.y = 0.85;
-            rig.wings[0].rotation.z = 0.82;
-            rig.wings[1].rotation.z = -0.82;
+            rig.bodyPivot.position.y = rig.restHipY * 0.55 + wave * 0.022;
+            rig.headPivot.rotation.y = 0.85 + wave * 0.08;
+            rig.wings[0].rotation.z = 0.82 + wave * 0.06;
+            rig.wings[1].rotation.z = -0.82 - wave * 0.06;
             for (const cg of rig.chicks) {
                 const [bx, bz] = cg.userData.base;
-                cg.position.set(bx * 0.65, 0.10, bz * 0.65);
+                cg.position.set(bx * 0.65, 0.10 + wave * 0.014, bz * 0.65);
             }
         } else if (anim === "fall") {
             const k = (frameIdx + 1) / totalFrames;
@@ -1034,9 +1042,10 @@ export function applyPetPose(rig, id, anim, frameIdx, totalFrames) {
         rig.headPivot.rotation.x = 0.30;
         rig.jawPivot.rotation.x = frameIdx === 1 ? -0.18 : 0;
     } else if (anim === "sleep") {
-        rig.bodyPivot.position.y = rig.restHipY * 0.42;
-        rig.neckPivot.rotation.x = -0.32;
-        rig.headPivot.rotation.y = 0.45;
+        rig.bodyPivot.position.y = rig.restHipY * 0.42 + wave * 0.028;
+        rig.neckPivot.rotation.x = -0.32 + wave * 0.04;
+        rig.headPivot.rotation.y = 0.45 + wave * 0.06;
+        rig.tailPivot.rotation.z = wave * 0.08;
         for (const l of rig.legs) {
             l.hip.rotation.x = -0.68;
             l.knee.rotation.x = 0.92;

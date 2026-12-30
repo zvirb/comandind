@@ -72,16 +72,16 @@ test("build a power plant with the mouse: the dark barracks lights up and the ba
     emit("mouseup", at(base.x + 7, base.y + 1));
     expect(find("#base-panel h2").textContent).toBe("Barracks");
     expect(find("#card-status").textContent).toBe("No power");
-    expect(find("[data-unit=rifle]")).not.toBeNull();
-    expect(find("[data-building=power]")).toBeNull();
+    expect(find("[data-unit=containment-rifleman]")).not.toBeNull();
+    expect(find("[data-building=coal-power-station]")).toBeNull();
     emit("mousedown", at(base.x + 2.5, base.y + 2.5));
     emit("mouseup", at(base.x + 2.5, base.y + 2.5));
     expect(find("#base-panel h2").textContent).toBe("Headquarters");
     expect(find("[data-unit]")).toBeNull();
 
-    find("[data-building=power]").click();
+    find("[data-building=coal-power-station]").click();
     run(90);
-    find("[data-building=power]").click();
+    find("[data-building=coal-power-station]").click();
     emit("mousemove", at(base.x + 10, base.y + 1));
     expect(scene.baseControls.rangeShown).toBe(true);
     emit("mousedown", at(base.x + 10, base.y + 1));

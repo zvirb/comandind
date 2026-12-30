@@ -167,8 +167,8 @@ export const JUNGLE_ANIMAL_SPECS = Object.freeze([
         anchor: [0.5, 0.66],
         shadowAnims: LAND_SHADOW_ANIMS
     }),
-    spec("n-jungle-buffalo-cart", [128, 128], BUFFALO_CART_ANIMS, { anchor: [0.5, 0.62] }),
-    spec("n-jungle-buffalo-plough", [124, 124], BUFFALO_PLOUGH_ANIMS, {
+    spec("n-jungle-buffalo-cart", [160, 160], BUFFALO_CART_ANIMS, { anchor: [0.5, 0.62] }),
+    spec("n-jungle-buffalo-plough", [148, 148], BUFFALO_PLOUGH_ANIMS, {
         anchor: [0.5, 0.62],
         shadowAnims: ["idle", "walk", "run", "rest", "alarm", "fall"]
     }),
@@ -391,14 +391,38 @@ function addEyes(THREE, parent, sepX, y, z, r, irisHex = "#141214") {
     }
 }
 
+function perturbArc(geo, seedOffset = 0) {
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const r = Math.hypot(x, y);
+        if (r > 0.001) {
+            const a = Math.atan2(y, x) + seedOffset;
+            const k = 1 + 0.07 * Math.sin(a * 5) + 0.04 * Math.cos(a * 3);
+            pos.setXY(i, x * k, y * k);
+        }
+    }
+    pos.needsUpdate = true;
+    return geo;
+}
+
 function makeWaterRingGroup(THREE, innerR, outerR, hex = "#CBE3DE", opacity = 0.24) {
     const g = new THREE.Group();
-    const m = new THREE.Mesh(
-        new THREE.RingGeometry(innerR, outerR, 24).rotateX(-Math.PI / 2),
-        createOverlayMat(THREE, hex, opacity)
-    );
-    m.userData.noShadow = true;
-    g.add(m);
+    const mat = createOverlayMat(THREE, hex, opacity);
+    const arcs = [
+        [0.18, 1.32],
+        [1.90, 1.44],
+        [3.68, 1.18],
+        [5.18, 0.90]
+    ];
+    arcs.forEach(([start, len], idx) => {
+        const geo = perturbArc(new THREE.RingGeometry(innerR, outerR, 14, 1, start, len), idx * 1.3);
+        geo.rotateX(-Math.PI / 2);
+        const m = new THREE.Mesh(geo, mat);
+        m.userData.noShadow = true;
+        g.add(m);
+    });
     g.visible = false;
     return g;
 }
@@ -406,14 +430,22 @@ function makeWaterRingGroup(THREE, innerR, outerR, hex = "#CBE3DE", opacity = 0.
 function makeBranch(THREE, len = 1.6, moss = true) {
     const g = new THREE.Group();
     const bark = createBarkMat(THREE, 3111);
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.11, len, 8), bark);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.105, len, 8), bark);
     bar.rotation.z = Math.PI / 2;
+    bar.userData.noShadow = true;
     g.add(bar);
+    const leafMat = createSolidMat(THREE, "#507834", 0.72);
+    for (const side of [-1, 1]) {
+        const tuft = makeEllipsoid(THREE, 0.16, 0.08, 0.14, leafMat, 7, 5);
+        tuft.position.set(side * (len * 0.48), 0.04, side * 0.04);
+        tuft.userData.noShadow = true;
+        g.add(tuft);
+    }
     if (moss) {
-        const leafMat = createSolidMat(THREE, "#507834", 0.72);
-        for (const dx of [-len * 0.34, len * 0.22]) {
+        for (const dx of [-len * 0.30, len * 0.20]) {
             const clump = makeEllipsoid(THREE, 0.18, 0.07, 0.12, leafMat, 7, 5);
             clump.position.set(dx, 0.08, 0.03);
+            clump.userData.noShadow = true;
             g.add(clump);
         }
     }
@@ -764,6 +796,7 @@ function buildBuffaloCart(THREE) {
         wheels.push(w);
     }
     root.add(cart);
+    root.scale.setScalar(1.22);
     return { kind: "buffalo-cart", root, ox, cart, wheels };
 }
 
@@ -795,6 +828,7 @@ function buildBuffaloPlough(THREE) {
     wake.position.set(0, 0.03, 0.55);
     root.add(wake);
 
+    root.scale.setScalar(1.22);
     return { kind: "buffalo-plough", root, ox, plough, wake };
 }
 
@@ -1218,6 +1252,7 @@ function poseQuadruped(actor, anim, frameIdx, totalFrames) {
     const t = totalFrames > 0 ? frameIdx / totalFrames : 0;
     const p = totalFrames > 1 ? frameIdx / (totalFrames - 1) : 0;
     const angle = t * Math.PI * 2;
+    const wave = totalFrames === 2 ? Math.cos(angle) : Math.sin(angle);
     actor.bodyPivot.position.set(0, actor.restY, 0);
     actor.bodyPivot.rotation.set(0, 0, 0);
     actor.neckPivot.rotation.set(0, 0, 0);
@@ -1226,24 +1261,30 @@ function poseQuadruped(actor, anim, frameIdx, totalFrames) {
     if (actor.ring) actor.ring.visible = anim === "wade";
 
     if (anim === "idle") {
-        actor.bodyPivot.position.y = actor.restY + Math.sin(angle) * 0.025;
-        actor.neckPivot.rotation.y = frameIdx === 0 ? -0.10 : 0.10;
+        actor.bodyPivot.position.y = actor.restY + wave * 0.025;
+        actor.neckPivot.rotation.y = wave * 0.12;
+        actor.tailPivot.rotation.z = wave * 0.10;
     } else if (anim === "walk" || anim === "run") {
         const amp = anim === "run" ? 0.45 : 0.30;
         const phases = [0, 0.5, 0.25, 0.75];
         for (let i = 0; i < 4; i++) actor.legs[i].rotation.x = Math.sin((t + phases[i]) * Math.PI * 2) * amp;
         actor.bodyPivot.position.y = actor.restY + Math.abs(Math.sin(angle * 2)) * (anim === "run" ? 0.09 : 0.03);
     } else if (anim === "eat") {
-        actor.neckPivot.rotation.x = -0.52 + Math.sin(angle) * 0.08;
+        actor.neckPivot.rotation.x = -0.52 + wave * 0.12;
+        actor.bodyPivot.position.y = actor.restY - 0.03 + wave * 0.02;
     } else if (anim === "rest") {
-        actor.bodyPivot.position.y = actor.restY - 0.28;
+        actor.bodyPivot.position.y = actor.restY - 0.28 + wave * 0.03;
+        actor.neckPivot.rotation.x = -0.10 + wave * 0.06;
+        actor.tailPivot.rotation.z = wave * 0.08;
         for (const l of actor.legs) l.rotation.x = 0.85;
     } else if (anim === "alarm") {
-        actor.neckPivot.rotation.x = 0.22;
-        actor.tailPivot.rotation.x = 0.25;
+        const toss = totalFrames === 3 ? [0.18, 0.36, 0.08][frameIdx % 3] : wave * 0.22;
+        actor.neckPivot.rotation.set(0.22 + toss * 0.5, (frameIdx % 2 === 0 ? -1 : 1) * 0.14, 0);
+        actor.tailPivot.rotation.x = 0.25 + toss * 0.4;
+        actor.bodyPivot.position.y = actor.restY + (frameIdx === 1 ? 0.05 : 0);
     } else if (anim === "wade") {
-        actor.bodyPivot.position.y = actor.restY + (actor.wadeDepth ?? -0.32) + Math.sin(angle) * 0.04;
-        actor.ring.scale.setScalar(0.92 + Math.sin(angle) * 0.08);
+        actor.bodyPivot.position.y = actor.restY + (actor.wadeDepth ?? -0.32) + wave * 0.04;
+        actor.ring.scale.setScalar(0.92 + wave * 0.08);
     } else if (anim === "fall") {
         actor.bodyPivot.rotation.z = p * (Math.PI * 0.46);
         actor.bodyPivot.position.y = actor.restY - p * 0.34;
@@ -1254,6 +1295,7 @@ export function applyJunglePose(rig, id, anim, frameIdx, totalFrames) {
     const t = totalFrames > 0 ? frameIdx / totalFrames : 0;
     const p = totalFrames > 1 ? frameIdx / (totalFrames - 1) : 0;
     const angle = t * Math.PI * 2;
+    const wave = totalFrames === 2 ? Math.cos(angle) : Math.sin(angle);
     rig.waterClipConstant = 50;
 
     if (rig.kind === "monkey") {
@@ -1266,8 +1308,8 @@ export function applyJunglePose(rig, id, anim, frameIdx, totalFrames) {
         for (const l of rig.legs) l.rotation.set(0, 0, 0);
 
         if (anim === "idle" || anim === "sit") {
-            rig.bodyPivot.position.y = rig.restY - (anim === "sit" ? 0.14 : 0);
-            rig.headPivot.rotation.y = frameIdx === 0 ? -0.22 : 0.22;
+            rig.bodyPivot.position.y = rig.restY - (anim === "sit" ? 0.14 : 0) + wave * 0.02;
+            rig.headPivot.rotation.y = wave * 0.22;
         } else if (anim === "walk" || anim === "run" || anim === "steal") {
             const amp = anim === "walk" ? 0.35 : 0.56;
             rig.arms[0].rotation.x = Math.sin(angle) * amp;
@@ -1282,19 +1324,28 @@ export function applyJunglePose(rig, id, anim, frameIdx, totalFrames) {
             rig.legs[0].rotation.x = -0.5 + s * 0.4;
             rig.legs[1].rotation.x = -0.5 - s * 0.4;
         } else if (anim === "leap") {
-            rig.bodyPivot.position.y = rig.restY + Math.sin(p * Math.PI) * 0.65;
-            rig.bodyPivot.rotation.x = 0.38;
-            for (const a of rig.arms) a.rotation.x = -1.35;
+            const arc = Math.sin(p * Math.PI);
+            const prog = p - 0.5;
+            rig.bodyPivot.position.y = rig.restY + arc * 0.65;
+            rig.bodyPivot.rotation.x = 0.24 - prog * 0.52;
+            rig.arms[0].rotation.x = -1.25 - prog * 0.45;
+            rig.arms[1].rotation.x = -1.35 + prog * 0.25;
+            rig.legs[0].rotation.x = -0.35 + prog * 0.65;
+            rig.legs[1].rotation.x = -0.35 + prog * 0.55;
         } else if (anim === "shout") {
-            for (const a of rig.arms) a.rotation.x = -1.6 + Math.sin(angle * 2) * 0.35;
-            rig.headPivot.rotation.x = 0.24;
+            for (const a of rig.arms) a.rotation.x = -1.6 + (frameIdx % 2 === 0 ? 0.32 : -0.28);
+            rig.headPivot.rotation.x = 0.24 + (frameIdx % 2 === 0 ? 0.10 : -0.06);
         } else if (anim === "eat") {
-            rig.arms[0].rotation.x = -1.15 + Math.sin(angle) * 0.16;
+            rig.arms[0].rotation.x = -1.15 + wave * 0.22;
+            rig.headPivot.rotation.x = -0.10 + wave * 0.08;
         } else if (anim === "rest") {
-            rig.bodyPivot.position.y = rig.restY - 0.24;
+            rig.bodyPivot.position.y = rig.restY - 0.24 + wave * 0.03;
+            rig.headPivot.rotation.y = wave * 0.14;
         } else if (anim === "alarm") {
-            rig.bodyPivot.position.y = rig.restY + 0.14;
-            for (const a of rig.arms) a.rotation.z = 0.6;
+            const hop = frameIdx === 1 ? 0.24 : frameIdx === 2 ? 0.10 : 0.14;
+            rig.bodyPivot.position.y = rig.restY + hop;
+            rig.headPivot.rotation.y = (frameIdx === 1 ? 0.28 : frameIdx === 2 ? -0.24 : 0);
+            for (const a of rig.arms) a.rotation.z = 0.55 + (frameIdx === 1 ? 0.32 : 0);
         } else if (anim === "fall") {
             rig.bodyPivot.rotation.z = p * (Math.PI * 0.48);
         }
@@ -1306,13 +1357,14 @@ export function applyJunglePose(rig, id, anim, frameIdx, totalFrames) {
         rig.branch.visible = perched;
         for (let i = 0; i < rig.birds.length; i++) {
             const b = rig.birds[i];
+            const bw = totalFrames === 2 ? Math.cos(angle + i * 0.8) : Math.sin(angle + i * 0.8);
             if (perched) {
-                b.rig.root.position.set(b.px, b.py, b.pz);
-                const fold = anim === "alarm" ? -0.35 : -0.94;
+                b.rig.root.position.set(b.px, b.py + bw * 0.015, b.pz);
+                const fold = anim === "alarm" ? -0.35 - (frameIdx % 2) * 0.18 : -0.94;
                 for (const w of b.rig.wings) w.shoulder.rotation.set(0.12, w.side * -0.22, w.side * fold);
-                b.rig.headPivot.rotation.y = frameIdx === 0 ? -0.20 : 0.20;
+                b.rig.headPivot.rotation.y = bw * 0.22;
             } else if (anim === "fly" || anim === "glide") {
-                const s = anim === "glide" ? 0.18 : Math.sin(angle + i * 1.1);
+                const s = anim === "glide" ? 0.18 + bw * 0.08 : Math.sin(angle + i * 1.1);
                 const spreadZ = rig.birds.length > 2 ? Math.sin(i * 1.9 + angle * 0.5) * 0.55 : 0;
                 const spreadY = rig.birds.length > 2 ? Math.cos(i * 1.5) * 0.30 : 0;
                 b.rig.root.position.set(b.px + b.ox * 0.30, b.py + 0.34 + b.oy + spreadY - s * 0.08, b.pz + spreadZ);
@@ -1348,15 +1400,39 @@ export function applyJunglePose(rig, id, anim, frameIdx, totalFrames) {
     if (rig.kind === "capy-family") {
         if (anim === "wade") rig.waterClipConstant = 0;
         rig.ring.visible = anim === "wade";
-        for (const m of rig.members) {
-            m.bodyPivot.position.y = anim === "wade" ? 0.16 : m.restY;
-            for (const l of m.legs) l.rotation.x = (anim === "walk" || anim === "run") ? Math.sin(angle) * 0.32 : 0;
-        }
+        if (anim === "wade") rig.ring.scale.setScalar(0.92 + wave * 0.10);
+        rig.members.forEach((m, idx) => {
+            const mw = totalFrames === 2 ? Math.cos(angle + idx * 0.9) : Math.sin(angle + idx * 0.9);
+            m.bodyPivot.rotation.set(0, 0, 0);
+            m.neckPivot.rotation.set(0, 0, 0);
+            if (anim === "wade") {
+                m.bodyPivot.position.y = 0.16 + mw * 0.04;
+                m.neckPivot.rotation.x = 0.14 + mw * 0.08;
+            } else if (anim === "walk" || anim === "run") {
+                m.bodyPivot.position.y = m.restY + Math.abs(Math.sin(angle + idx)) * 0.04;
+            } else if (anim === "eat") {
+                m.bodyPivot.position.y = m.restY - 0.02 + mw * 0.02;
+                m.neckPivot.rotation.x = -0.42 + mw * 0.14;
+            } else if (anim === "rest") {
+                m.bodyPivot.position.y = m.restY - 0.16 + mw * 0.025;
+                m.neckPivot.rotation.y = mw * 0.10;
+            } else if (anim === "alarm") {
+                m.bodyPivot.position.y = m.restY + (frameIdx === 1 ? 0.08 : 0.02);
+                m.neckPivot.rotation.set(0.20, (frameIdx % 2 === 0 ? -1 : 1) * 0.18, 0);
+            } else if (anim === "fall") {
+                m.bodyPivot.rotation.z = p * (Math.PI * 0.45);
+                m.bodyPivot.position.y = m.restY - p * 0.22;
+            } else {
+                m.bodyPivot.position.y = m.restY + mw * 0.025;
+                m.neckPivot.rotation.y = mw * 0.14;
+            }
+            for (const l of m.legs) l.rotation.x = (anim === "walk" || anim === "run") ? Math.sin(angle + idx * 0.6) * 0.32 : (anim === "rest" ? 0.65 : 0);
+        });
         return;
     }
 
     if (rig.kind === "sloth") {
-        rig.bodyPivot.position.y = 0.68 + Math.sin(angle) * 0.02;
+        rig.bodyPivot.position.y = 0.68 + wave * 0.03;
         rig.headPivot.rotation.y = frameIdx === 0 ? -0.18 : 0.18;
         if (anim === "walk" || anim === "run") {
             rig.limbs[0].rotation.x = Math.sin(angle) * 0.18;
@@ -1379,14 +1455,26 @@ export function applyJunglePose(rig, id, anim, frameIdx, totalFrames) {
             for (const w of rig.wings) w.group.rotation.z = w.side * (s * 0.65);
             for (const l of rig.legs) l.rotation.x = 1.48;
         } else {
-            for (const w of rig.wings) w.group.rotation.z = w.side * -0.96;
+            for (const w of rig.wings) w.group.rotation.z = w.side * (anim === "alarm" ? -0.58 - (frameIdx % 2) * 0.18 : -0.96);
             if (anim === "walk" || anim === "run") {
                 rig.legs[0].rotation.x = Math.sin(angle) * 0.36;
                 rig.legs[1].rotation.x = -Math.sin(angle) * 0.36;
             } else if (anim === "eat") {
-                rig.neckPivot.rotation.x = -0.85 * Math.sin(p * Math.PI);
+                // Distinct strike/dip depth on every frame (sin(p*pi) was 0 at both endpoints)
+                rig.neckPivot.rotation.x = -0.20 - 0.72 * (frameIdx % 2 === 1 ? 1 : p * 0.5);
+                rig.bodyPivot.position.y = rig.restY - 0.03 * (frameIdx % 2);
+            } else if (anim === "rest") {
+                rig.bodyPivot.position.y = rig.restY - 0.04 + wave * 0.025;
+                rig.neckPivot.rotation.x = 0.22 + wave * 0.08;
+                rig.legs[1].rotation.x = 0.36;
+            } else if (anim === "alarm") {
+                rig.bodyPivot.position.y = rig.restY + (frameIdx === 1 ? 0.08 : 0.0);
+                rig.neckPivot.rotation.set(0.28, (frameIdx % 2 === 0 ? -1 : 1) * 0.22, 0);
             } else if (anim === "fall") {
                 rig.bodyPivot.rotation.z = p * (Math.PI * 0.45);
+            } else {
+                rig.bodyPivot.position.y = rig.restY + wave * 0.022;
+                rig.neckPivot.rotation.y = wave * 0.16;
             }
         }
         return;
@@ -1400,7 +1488,20 @@ export function applyJunglePose(rig, id, anim, frameIdx, totalFrames) {
         rig.bodyPivot.position.set(0, 0.62, 0);
         rig.bodyPivot.rotation.set(0, 0, 0);
         if (perched) {
-            for (const w of rig.wings) w.group.rotation.z = w.side * (anim === "alarm" ? -0.35 : -0.96);
+            if (anim === "alarm") {
+                rig.bodyPivot.position.y = 0.62 + (frameIdx === 1 ? 0.06 : 0.0);
+                rig.bodyPivot.rotation.y = (frameIdx % 2 === 0 ? -1 : 1) * 0.22;
+                rig.reed.rotation.z = (frameIdx % 2 === 0 ? -1 : 1) * 0.06;
+            } else if (anim === "eat") {
+                rig.bodyPivot.position.y = 0.62 + wave * 0.025;
+                rig.bodyPivot.rotation.x = -0.06 + wave * 0.14;
+                rig.reed.rotation.z = wave * 0.03;
+            } else {
+                rig.bodyPivot.position.y = 0.62 + wave * 0.022;
+                rig.bodyPivot.rotation.y = wave * 0.18;
+                rig.reed.rotation.z = wave * 0.025;
+            }
+            for (const w of rig.wings) w.group.rotation.z = w.side * (anim === "alarm" ? -0.35 - (frameIdx % 2) * 0.18 : -0.96);
         } else if (anim === "fly") {
             const s = Math.sin(angle);
             rig.bodyPivot.position.y = 0.72 - s * 0.06;
@@ -1421,14 +1522,35 @@ export function applyJunglePose(rig, id, anim, frameIdx, totalFrames) {
         rig.ring.visible = anim === "dive";
         for (let i = 0; i < rig.turtles.length; i++) {
             const tr = rig.turtles[i];
+            const tw = totalFrames === 2 ? Math.cos(angle + i * 0.8) : Math.sin(angle + i * 0.8);
             if (anim === "dive") {
                 rig.waterClipConstant = 0;
                 tr.group.position.set(tr.bx, 0.50 - p * 0.56, tr.bz - p * 0.92);
                 tr.group.rotation.x = -0.55 * p;
-            } else {
+            } else if (anim === "eat") {
                 tr.group.position.set(tr.bx, 0.50, tr.bz);
+                tr.group.rotation.x = 0.06 * tw;
+                tr.head.visible = true;
+                tr.head.position.set(0, 0.02 * tw, -0.34 - tw * 0.07);
+            } else if (anim === "rest") {
+                tr.group.position.set(tr.bx, 0.49 + tw * 0.012, tr.bz);
                 tr.group.rotation.x = 0;
-                tr.head.visible = anim !== "fall";
+                tr.head.visible = true;
+                tr.head.position.set(0, -0.01, -0.25 + tw * 0.04);
+            } else if (anim === "alarm") {
+                tr.group.position.set(tr.bx, 0.50 + (frameIdx === 1 ? 0.02 : 0), tr.bz);
+                tr.group.rotation.set(0.08 * (frameIdx === 1 ? 1 : 0), (frameIdx % 2 === 0 ? -1 : 1) * 0.14, 0);
+                tr.head.visible = true;
+                tr.head.position.set((frameIdx % 2 === 0 ? -1 : 1) * 0.03, 0.05, -0.35);
+            } else if (anim === "fall") {
+                tr.group.position.set(tr.bx, 0.50 - p * 0.04, tr.bz);
+                tr.group.rotation.set(0, 0, p * 0.35 * (i % 2 === 0 ? 1 : -1));
+                tr.head.visible = frameIdx === 0;
+            } else {
+                tr.group.position.set(tr.bx, 0.50 + tw * 0.01, tr.bz);
+                tr.group.rotation.set(0, tw * 0.10, 0);
+                tr.head.visible = true;
+                tr.head.position.set(tw * 0.03, 0.03 + tw * 0.02, -0.32 - Math.abs(tw) * 0.03);
             }
         }
         if (anim === "dive") rig.ring.scale.setScalar(0.6 + p * 0.7);

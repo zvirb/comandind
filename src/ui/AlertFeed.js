@@ -6,7 +6,7 @@
  * propagation so clicks never issue orders on the battlefield beneath.
  */
 
-import { el } from "./kit/controls.js";
+import { el, icon } from "./kit/controls.js";
 
 function stopProp(event) {
     event.stopPropagation();
@@ -40,32 +40,44 @@ export class AlertFeed {
 
     render(alerts = []) {
         if (!this.root) return;
-        const key = alerts.map((a) => `${a.id}:${a.count}:${a.detail}`).join("|");
+        const key = alerts.map((a) => `${a.id}:${a.count}:${a.title}:${a.detail}:${a.help || ""}:${a.iconId || ""}`).join("|");
         if (key === this.lastKey) return;
         this.lastKey = key;
 
         const nodes = alerts.map((alert) => {
             const hasLoc = Number.isFinite(alert.x) && Number.isFinite(alert.y);
+            const hasEntities = Array.isArray(alert.entityIds) && alert.entityIds.length > 0;
+            let iconNode = null;
+            if (alert.iconId) {
+                try {
+                    iconNode = icon(alert.iconId);
+                    iconNode.classList.add("alert-toast__icon");
+                } catch {
+                    iconNode = null;
+                }
+            }
             const jumpBtn = el(
                 "button",
                 {
                     type: "button",
                     class: "alert-toast__main",
-                    title: hasLoc ? "Jump to location" : alert.title,
+                    title: hasLoc || hasEntities ? "Jump to location and select" : alert.title,
                     onmousedown: stopProp,
                     onpointerdown: stopProp,
                     onclick: (event) => {
                         stopProp(event);
-                        if (hasLoc) this.onJump?.({ x: alert.x, y: alert.y }, alert);
+                        if (hasLoc || hasEntities) this.onJump?.({ x: alert.x, y: alert.y }, alert);
                     }
                 },
                 el(
                     "span",
                     { class: "alert-toast__head" },
+                    iconNode,
                     el("span", { class: "alert-toast__title" }, alert.title),
                     alert.count > 1 ? el("span", { class: "alert-toast__count" }, `×${alert.count}`) : null
                 ),
-                alert.detail ? el("span", { class: "alert-toast__detail" }, alert.detail) : null
+                alert.detail ? el("span", { class: "alert-toast__detail" }, alert.detail) : null,
+                alert.help ? el("span", { class: "alert-toast__help" }, alert.help) : null
             );
 
             const closeBtn = el(

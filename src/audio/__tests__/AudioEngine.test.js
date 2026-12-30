@@ -43,22 +43,26 @@ function createMockHowl(initialOpts = {}) {
 }
 
 describe("audioSettings (AU01, DS18)", () => {
-    test("defines all 5 buses with DS18 default levels", () => {
-        expect(AUDIO_BUSES).toEqual(["master", "music", "effects", "voice", "ui"]);
+    test("defines all 6 buses with DS18 default levels", () => {
+        expect(AUDIO_BUSES).toEqual(["master", "music", "effects", "nature", "voice", "ui"]);
         expect(DEFAULT_BUS_VOLUMES.master).toBe(0.8);
         expect(DEFAULT_BUS_VOLUMES.voice).toBe(1.0);
         expect(DEFAULT_BUS_VOLUMES.effects).toBeCloseTo(dbToGain(-3), 2);
+        expect(DEFAULT_BUS_VOLUMES.nature).toBeCloseTo(dbToGain(-9), 2);
         expect(DEFAULT_BUS_VOLUMES.ui).toBeCloseTo(dbToGain(-6), 2);
         expect(DEFAULT_BUS_VOLUMES.music).toBeCloseTo(dbToGain(-12), 2);
     });
 
-    test("applies DS18 ducking to music and effects while never ducking UI", () => {
-        const volumes = { master: 1, music: 1, effects: 1, voice: 1, ui: 1 };
+    test("applies DS18 ducking to music, nature, and effects while never ducking UI", () => {
+        const volumes = { master: 1, music: 1, effects: 1, nature: 1, voice: 1, ui: 1 };
         expect(computeEffectiveBusGain("music", volumes, false, { voiceActive: true })).toBeCloseTo(dbToGain(-6), 3);
+        expect(computeEffectiveBusGain("nature", volumes, false, { voiceActive: true })).toBeCloseTo(dbToGain(-6), 3);
+        expect(computeEffectiveBusGain("nature", volumes, false, { alertActive: true })).toBeCloseTo(dbToGain(-6), 3);
         expect(computeEffectiveBusGain("effects", volumes, false, { voiceActive: true })).toBeCloseTo(dbToGain(-3), 3);
         expect(computeEffectiveBusGain("effects", volumes, false, { alertActive: true })).toBeCloseTo(dbToGain(-4), 3);
         expect(computeEffectiveBusGain("ui", volumes, false, { voiceActive: true, alertActive: true })).toBe(1);
         expect(computeEffectiveBusGain("music", volumes, true, {})).toBe(0);
+        expect(computeEffectiveBusGain("nature", volumes, true, {})).toBe(0);
     });
 
     test("recovers cleanly from corrupt storage JSON", () => {

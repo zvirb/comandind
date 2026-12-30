@@ -42,6 +42,7 @@ flowchart TD
 | **Trade league** (`GM33`) | Keep enough supply contracts running for 20 minutes | Sink, rob or undersell | Side or alliance |
 | **The cure** (`GM34`) | Find a remedy for crystal sickness and bring it to two thirds of the towns | Be faster, steal it, block the trucks | One side, or partners |
 | **Set end time** (`GM35`) | Most points when the clock stops | Take points back | Side or alliance |
+| **The far shore** (`GM42`) | Hold a supplied base on a rival's home land for 15 minutes, on maps parted by water ([page](across-the-water.md)) | Sink the supply ships, or throw it back into the sea | Side or alliance |
 | **Secret aims** (`GM36`) | Be first to reach the aim on your card | Guess it | One side |
 | **Hold out** (`GM37`) | Survive together until help comes | Only the computer plays against you | All players |
 

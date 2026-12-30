@@ -11,11 +11,12 @@
  */
 
 import { BuildingComponent, Component, TransformComponent } from "../Component.js";
-import { canEndLine } from "../../data/capabilities.js";
+import { canEndLine, hasBuildingCapability } from "../../data/capabilities.js";
 import { PLACEMENT_REASONS, evaluateTileBuildability } from "../building/placementRules.js";
-import { TERRAIN } from "../../map/TileMap.js";
+import { TERRAIN, TILE_FLAGS } from "../../map/TileMap.js";
 import { sideOf } from "../combat/targeting.js";
 import { MobileMineComponent } from "./MobileMineSystem.js";
+import { getWorldEntityPools } from "../worldPools.js";
 
 /** From a point to the nearest place between two others. */
 export const distanceToSegment = (p, a, b) => {
@@ -76,7 +77,7 @@ export const isPumpingRig = (entity, rule) => {
  */
 export function linesOf(world, faction) {
     const lines = new Map();
-    for (const entity of world.entities) {
+    for (const entity of getWorldEntityPools(world)?.linePosts ?? world.entities) {
         if (!isAlive(entity)) continue;
         const post = entity.getComponent(LinePostComponent);
         const owner = entity.getComponent(BuildingComponent);
@@ -235,10 +236,21 @@ export function crosses(p, q, hits) {
 /**
  * The ground a kind of line stands on, with the answers kept for as long as one plan is made.
  * Tracks and pipes lie on it, so other buildings than the two ends are in their way; wires hang over them.
+ * Friendly perimeter walls do not block friendly ground corridors, and ground-corridor posts
+ * (`blocksGround: false`, e.g. rail/pipe) may stand on ramps and bridges (B38).
  */
-function groundOf(tileMap, rule, ends, reusablePostIds, isHeld) {
+function groundOf(tileMap, rule, ends, reusablePostIds, isHeld, { world = null, faction = null, buildingDefs = null } = {}) {
     const seen = new Map();
     const isReusable = (building) => reusablePostIds !== null && reusablePostIds.has(building);
+    const isFriendlyWall = (buildingId) => {
+        if (!world || !faction || !buildingId) return false;
+        const entity = world.getEntityById(buildingId);
+        const b = entity?.getComponent(BuildingComponent);
+        if (!b || !entity.active || entity.destroyed) return false;
+        if ((b.playerId ?? b.faction) !== faction) return false;
+        return hasBuildingCapability(b.buildingType, "wall", buildingDefs);
+    };
+    const isCorridorPost = Boolean(buildingDefs?.get?.(rule.post)?.blocksGround === false);
     const check = rule.ground === "water"
         ? (tx, ty) => {
             if (!tileMap.inBounds(tx, ty) || tileMap.getTerrain(tx, ty) !== TERRAIN.WATER) return false;
@@ -248,14 +260,30 @@ function groundOf(tileMap, rule, ends, reusablePostIds, isHeld) {
         : (tx, ty) => {
             const res = evaluateTileBuildability(tileMap, tx, ty);
             if (res.free) return true;
-            return reusablePostIds !== null
+            if (reusablePostIds !== null
                 && res.reason === PLACEMENT_REASONS.OCCUPIED_BUILDING
-                && isReusable(tileMap.getBuildingAt(tx, ty));
+                && isReusable(tileMap.getBuildingAt(tx, ty))) {
+                return true;
+            }
+            if (isCorridorPost
+                && res.reason === PLACEMENT_REASONS.BLOCKED_TERRAIN
+                && tileMap.inBounds(tx, ty)
+                && !tileMap.hasFlag(tx, ty, TILE_FLAGS.IMPASSABLE | TILE_FLAGS.UNBUILDABLE)
+                && tileMap.getBuildingAt(tx, ty) === 0
+                && !tileMap.isReserved(tx, ty)) {
+                const terrain = tileMap.getTerrain(tx, ty);
+                if (terrain === TERRAIN.BRIDGE || tileMap.hasFlag(tx, ty, TILE_FLAGS.RAMP)) {
+                    return true;
+                }
+            }
+            return false;
         };
     return {
         walled(tx, ty) {
             const building = rule.carries && tileMap.inBounds(tx, ty) ? tileMap.getBuildingAt(tx, ty) : 0;
-            return building !== 0 && !ends.includes(building) && !isReusable(building);
+            if (building === 0 || ends.includes(building) || isReusable(building)) return false;
+            if (isFriendlyWall(building)) return false;
+            return true;
         },
         free(tx, ty) {
             const key = ty * 65536 + tx;
@@ -303,6 +331,26 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
         const { x, y } = end.getComponent(TransformComponent);
         return { x: x / tileSize, y: y / tileSize };
     };
+    const anchorOf = (end, toward = null) => {
+        const m = middle(end);
+        const bldg = end.getComponent(BuildingComponent);
+        if (kind === "railway" && bldg?.buildingType === "container-quay") {
+            const fw = (bldg.footprintWidth || 8 * tileSize) / tileSize;
+            const fh = (bldg.footprintHeight || 5 * tileSize) / tileSize;
+            const f = Number.isInteger(bldg.coastalFacing) ? bldg.coastalFacing : 2;
+            if (f === 0 || f === 2) {
+                const landDirY = f === 2 ? -1 : 1;
+                const spurY = m.y + landDirY * (fh / 2 - 0.8);
+                const dirX = toward && toward.x < m.x ? -1 : 1;
+                return { x: m.x + dirX * (fw / 2 - 0.5), y: spurY };
+            }
+            const landDirX = f === 1 ? -1 : 1;
+            const spurX = m.x + landDirX * (fw / 2 - 0.8);
+            const dirY = toward && toward.y < m.y ? -1 : 1;
+            return { x: spurX, y: m.y + dirY * (fh / 2 - 0.5) };
+        }
+        return m;
+    };
     const fail = (reason, points = []) => ({ ok: false, reason, points });
     if (!a || !b || a.id === b.id) return fail(LINE_REASONS.SAME_END);
     if ([a, b].every((end) => isPumpingRig(end, rule))) return fail(LINE_REASONS.TWO_RIGS);
@@ -321,7 +369,7 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
 
     const rerouting = Boolean(old && via.length > 0);
     const reusablePostIds = rerouting ? new Set(Array.from(old.posts.values(), (entity) => entity.id)) : null;
-    const ground = groundOf(tileMap, rule, [a.id, b.id], reusablePostIds, isHeld);
+    const ground = groundOf(tileMap, rule, [a.id, b.id], reusablePostIds, isHeld, { world, faction, buildingDefs });
     const maxTiles = rule.maxTiles * length;
     const taken = new Set();
     const claim = (point) => {
@@ -358,7 +406,7 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
         }
     } else {
         const pins = via.map(([tx, ty]) => ({ x: tx + 0.5, y: ty + 0.5, pinned: true }));
-        const anchors = [middle(a), ...pins, middle(b)];
+        const anchors = [anchorOf(a, pins[0] ?? middle(b)), ...pins, anchorOf(b, pins[pins.length - 1] ?? middle(a))];
         tiles = [];
         for (let i = 1; i < anchors.length; i++) {
             const [p, q] = [anchors[i - 1], anchors[i]];
@@ -395,7 +443,9 @@ export function planLine({ world, tileMap, kind, rule, a, b, faction, via = [], 
     }
 
     const [first, last] = a.id < b.id ? [a, b] : [b, a];
-    const points = [middle(first), ...tiles.map(([tx, ty]) => ({ x: tx + 0.5, y: ty + 0.5 })), middle(last)];
+    const firstHint = tiles.length > 0 ? { x: tiles[0][0] + 0.5, y: tiles[0][1] + 0.5 } : middle(last);
+    const lastHint = tiles.length > 0 ? { x: tiles[tiles.length - 1][0] + 0.5, y: tiles[tiles.length - 1][1] + 0.5 } : middle(first);
+    const points = [anchorOf(first, firstHint), ...tiles.map(([tx, ty]) => ({ x: tx + 0.5, y: ty + 0.5 })), anchorOf(last, lastHint)];
     const spans = points.slice(1).map((point, i) => Math.hypot(point.x - points[i].x, point.y - points[i].y));
     if (spans.reduce((sum, span) => sum + span, 0) > maxTiles) return fail(LINE_REASONS.TOO_LONG, points);
     if (tiles.length === 0) return fail(LINE_REASONS.BLOCKED, points);

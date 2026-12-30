@@ -29,7 +29,12 @@ export const ROSTER_1950 = {
             "wall-commander": { "name": "Wall Commander", "like": "rifle", "covers": null },
             "un-doctor": { "name": "UN Doctor", "like": "engineer", "covers": null },
             "liaison-officer": { "name": "Liaison Officer", "like": "engineer", "covers": null },
-            "wreck-cutter": { "name": "Wreck Cutter", "like": "apc", "covers": null }
+            "wreck-cutter": { "name": "Wreck Cutter", "like": "apc", "covers": null },
+            "machine-gunner": { "name": "Heavy Machine-Gun Crew", "like": "rifle", "covers": null },
+            "rifle-grenadier": { "name": "Rifle Grenadier", "like": "rocket", "covers": null },
+            "trench-mortar": { "name": "Trench Mortar Soldier", "like": "rocket", "covers": null },
+            "radio-spotter": { "name": "Radio Spotter", "like": "rifle", "covers": null },
+            "flame-tank": { "name": "Flame Tank", "like": "main-tank", "covers": null }
         },
         "buildings": {
             "command-post": { "name": "Sector Command Post", "width": 5, "height": 5, "headroomTiles": 3.0, "facings": 1, "covers": "hq" },
@@ -51,9 +56,9 @@ export const ROSTER_1950 = {
             "crystal-vault": { "name": "Lead-Lined Vault", "width": 2, "height": 2, "headroomTiles": 1.0, "facings": 1, "covers": null },
             "atomic-bomber-field": { "name": "Atomic Bomber Field", "width": 6, "height": 4, "headroomTiles": 2.4, "facings": 1, "covers": null },
             "ration-farm": { "name": "Ration Farm", "width": 3, "height": 3, "headroomTiles": 2.0, "facings": 1, "covers": "farm" },
-            "oil-refinery": { "name": "Oil Refinery", "width": 3, "height": 3, "headroomTiles": 2.8, "facings": 1, "covers": null },
-            "naval-yard": { "name": "Naval Dockyard", "width": 6, "height": 4, "headroomTiles": 2.2, "facings": 4, "covers": null },
-            "pier": { "name": "Concrete Pier", "width": 2, "height": 6, "headroomTiles": 1.6, "facings": 4, "covers": null },
+            "oil-refinery": { "name": "Oil Refinery", "width": 3, "height": 3, "headroomTiles": 2.8, "facings": 1, "covers": "petrochem" },
+            "naval-yard": { "name": "Naval Dockyard", "width": 6, "height": 4, "headroomTiles": 2.2, "facings": 4, "covers": "naval-yard" },
+            "pier": { "name": "Concrete Pier", "width": 2, "height": 6, "headroomTiles": 1.6, "facings": 4, "covers": "pier" },
             "railway-siege-gun": { "name": "Stratospheric Railway Gun", "width": 5, "height": 3, "headroomTiles": 2.6, "facings": 1, "covers": null },
             "field-hospital": { "name": "Field Hospital", "width": 3, "height": 2, "headroomTiles": 1.4, "facings": 1, "covers": null },
             "civil-affairs-office": { "name": "Civil Affairs Office", "width": 2, "height": 2, "headroomTiles": 1.4, "facings": 1, "covers": null },
@@ -64,7 +69,8 @@ export const ROSTER_1950 = {
             "counter-battery-post": { "name": "Counter-Battery Post", "width": 3, "height": 2, "headroomTiles": 2.0, "facings": 1, "covers": null },
             "air-defence-missile-site": { "name": "Air Defence Missile Site", "width": 3, "height": 3, "headroomTiles": 2.6, "facings": 1, "covers": null },
             "battleship-turret": { "name": "Battleship Turret", "width": 3, "height": 3, "headroomTiles": 1.6, "facings": 1, "covers": null },
-            "dragons-teeth": { "name": "Dragon's Teeth", "width": 1, "height": 1, "headroomTiles": 0.5, "facings": 1, "covers": null }
+            "dragons-teeth": { "name": "Dragon's Teeth", "width": 1, "height": 1, "headroomTiles": 0.5, "facings": 1, "covers": null },
+            "guard-tower": { "name": "Guard Tower", "width": 1, "height": 1, "headroomTiles": 2.6, "facings": 1, "covers": null }
         }
     },
     "b": {
@@ -92,7 +98,16 @@ export const ROSTER_1950 = {
             "cargo-plane": { "name": "Propeller Cargo Plane", "like": "bomber", "covers": "bomber" },
             "raid-leader": { "name": "Raid Leader", "like": "rifle", "covers": null },
             "street-speaker": { "name": "Street Speaker", "like": "engineer", "covers": null },
-            "scrap-truck": { "name": "Scrap Truck", "like": "scout", "covers": null }
+            "scrap-truck": { "name": "Scrap Truck", "like": "scout", "covers": null },
+            "smg-raider": { "name": "Submachine-Gun Raider", "like": "rifle", "covers": null },
+            "petrol-bomber": { "name": "Petrol-Bomb Fighter", "like": "rocket", "covers": null },
+            "wadi-runner": { "name": "Wadi Runner", "like": "rifle", "covers": null },
+            "lmg-gunner": { "name": "Light Machine-Gunner", "like": "rifle", "covers": null },
+            "wadi-sharpshooter": { "name": "Wadi Sharpshooter", "like": "rifle", "covers": null },
+            "aa-gunner": { "name": "Heavy Anti-Air Gunner", "like": "rocket", "covers": null },
+            "road-car": { "name": "Road Car", "like": "scout", "covers": null },
+            "panel-van": { "name": "Panel Van", "like": "apc", "covers": null },
+            "pickup-truck": { "name": "Flatbed Pickup", "like": "apc", "covers": null }
         },
         "buildings": {
             "command-trailer": { "name": "Mobile Command Trailers", "width": 5, "height": 5, "headroomTiles": 1.8, "facings": 1, "covers": "hq" },
@@ -114,9 +129,9 @@ export const ROSTER_1950 = {
             "buried-cache": { "name": "Buried Cache", "width": 2, "height": 2, "headroomTiles": 0.6, "facings": 1, "covers": null },
             "gas-rocket-site": { "name": "Crystal Gas Rocket Site", "width": 5, "height": 3, "headroomTiles": 3.0, "facings": 1, "covers": null },
             "oasis-farm": { "name": "Oasis Farm", "width": 3, "height": 3, "headroomTiles": 1.4, "facings": 1, "covers": "farm" },
-            "oil-still": { "name": "Oil Still", "width": 3, "height": 3, "headroomTiles": 2.0, "facings": 1, "covers": null },
-            "boat-slip": { "name": "Hidden Boatyard", "width": 6, "height": 4, "headroomTiles": 1.8, "facings": 4, "covers": null },
-            "jetty": { "name": "Wooden Jetty", "width": 2, "height": 6, "headroomTiles": 1.2, "facings": 4, "covers": null },
+            "oil-still": { "name": "Oil Still", "width": 3, "height": 3, "headroomTiles": 2.0, "facings": 1, "covers": "petrochem" },
+            "boat-slip": { "name": "Hidden Boatyard", "width": 6, "height": 4, "headroomTiles": 1.8, "facings": 4, "covers": "naval-yard" },
+            "jetty": { "name": "Wooden Jetty", "width": 2, "height": 6, "headroomTiles": 1.2, "facings": 4, "covers": "pier" },
             "council-tent": { "name": "Council Tent", "width": 2, "height": 2, "headroomTiles": 1.0, "facings": 1, "covers": null },
             "print-shop": { "name": "Hidden Print Shop", "width": 2, "height": 2, "headroomTiles": 1.2, "facings": 1, "covers": null },
             "wind-charger": { "name": "Wind Charger", "width": 1, "height": 1, "headroomTiles": 1.8, "facings": 1, "covers": null },
@@ -126,7 +141,8 @@ export const ROSTER_1950 = {
             "crate-rockets": { "name": "Crate Rockets", "width": 1, "height": 1, "headroomTiles": 0.6, "facings": 1, "covers": null },
             "fuel-drum-trap": { "name": "Fuel Drum Trap", "width": 1, "height": 1, "headroomTiles": 0.2, "facings": 1, "covers": null },
             "torpedo-boathouse": { "name": "Torpedo Boathouse", "width": 2, "height": 3, "headroomTiles": 1.3, "facings": 4, "covers": null },
-            "buried-tank": { "name": "Buried Tank", "width": 2, "height": 2, "headroomTiles": 0.8, "facings": 1, "covers": null }
+            "buried-tank": { "name": "Buried Tank", "width": 2, "height": 2, "headroomTiles": 0.8, "facings": 1, "covers": null },
+            "scaffold-guard-tower": { "name": "Scaffold Guard Tower", "width": 1, "height": 1, "headroomTiles": 2.5, "facings": 1, "covers": null }
         }
     },
     "c": {
@@ -157,7 +173,11 @@ export const ROSTER_1950 = {
             "sales-representative": { "name": "Sales Representative", "like": "engineer", "covers": null },
             "alloy-reclaimer": { "name": "Alloy Reclaimer", "like": "apc", "covers": null },
             "light-helicopter": { "name": "Light Mountain Helicopter", "like": "air", "covers": null },
-            "four-rotor-lifter": { "name": "Four-Rotor Lifter", "like": "air", "covers": null }
+            "four-rotor-lifter": { "name": "Four-Rotor Lifter", "like": "air", "covers": null },
+            "automatic-guard": { "name": "Fortress Automatic Rifleman", "like": "rifle", "covers": null },
+            "rangefinder-spotter": { "name": "Optical Rangefinder Soldier", "like": "engineer", "covers": null },
+            "wire-missile-operator": { "name": "Wire-Guided Anti-Tank Operator", "like": "rocket", "covers": null },
+            "facility-shock-guard": { "name": "Facility Shock Guard", "like": "rifle", "covers": null }
         },
         "buildings": {
             "assay-institute": { "name": "Central Assay Institute", "width": 5, "height": 5, "headroomTiles": 3.0, "facings": 1, "covers": "hq" },
@@ -178,9 +198,9 @@ export const ROSTER_1950 = {
             "hypergolic-casemate": { "name": "Heavy Hypergolic Casemate", "width": 2, "height": 2, "headroomTiles": 1.8, "facings": 1, "covers": null },
             "splinter-missile-site": { "name": "Splinter Missile Site", "width": 3, "height": 3, "headroomTiles": 4.0, "facings": 1, "covers": "superweapon" },
             "alpine-greenhouse": { "name": "Terraced Greenhouses", "width": 3, "height": 3, "headroomTiles": 1.6, "facings": 1, "covers": "farm" },
-            "chemistry-works": { "name": "Basel Petrochemical & Propellant Works", "width": 3, "height": 3, "headroomTiles": 2.6, "facings": 1, "covers": null },
-            "marine-slipway": { "name": "Marine Test Slipway", "width": 6, "height": 4, "headroomTiles": 2.2, "facings": 4, "covers": null },
-            "research-pier": { "name": "Precision Loading Quay", "width": 2, "height": 6, "headroomTiles": 1.6, "facings": 4, "covers": null },
+            "chemistry-works": { "name": "Basel Petrochemical & Propellant Works", "width": 3, "height": 3, "headroomTiles": 2.6, "facings": 1, "covers": "petrochem" },
+            "marine-slipway": { "name": "Marine Test Slipway", "width": 6, "height": 4, "headroomTiles": 2.2, "facings": 4, "covers": "naval-yard" },
+            "research-pier": { "name": "Precision Loading Quay", "width": 2, "height": 6, "headroomTiles": 1.6, "facings": 4, "covers": "pier" },
             "power-tower": { "name": "Crystal Power Tower", "width": 3, "height": 3, "headroomTiles": 4.0, "facings": 1, "covers": null },
             "exhibition-pavilion": { "name": "Exhibition Pavilion", "width": 2, "height": 2, "headroomTiles": 1.6, "facings": 1, "covers": null },
             "mountain-station": { "name": "Mountain Water Power Station", "width": 3, "height": 3, "headroomTiles": 2.2, "facings": 1, "covers": null },
@@ -190,7 +210,8 @@ export const ROSTER_1950 = {
             "wire-guided-post": { "name": "Wire-Guided Missile Post", "width": 1, "height": 1, "headroomTiles": 1.0, "facings": 1, "covers": null },
             "upright-missile-battery": { "name": "Upright Missile Battery", "width": 2, "height": 2, "headroomTiles": 1.6, "facings": 1, "covers": null },
             "harbour-mine-station": { "name": "Harbour Mine Station", "width": 2, "height": 2, "headroomTiles": 1.2, "facings": 1, "covers": null },
-            "rising-turret": { "name": "Rising Turret", "width": 2, "height": 2, "headroomTiles": 0.8, "facings": 1, "covers": null }
+            "rising-turret": { "name": "Rising Turret", "width": 2, "height": 2, "headroomTiles": 0.8, "facings": 1, "covers": null },
+            "alpine-guard-tower": { "name": "Alpine Guard Tower", "width": 1, "height": 1, "headroomTiles": 2.7, "facings": 1, "covers": null }
         }
     }
 };

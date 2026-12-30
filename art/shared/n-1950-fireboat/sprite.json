@@ -1,0 +1,39 @@
+{
+  "size": [
+    128,
+    128
+  ],
+  "anchor": [
+    0.5,
+    0.58
+  ],
+  "facings": 16,
+  "team": false,
+  "animations": {
+    "moored": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "sailing": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "lit": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "damaged": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "sinking": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    }
+  }
+}

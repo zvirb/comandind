@@ -24,6 +24,7 @@ const LOWER_AFTER_MS = 700;
 /** The pictures of one shot: the kick, and the weapon coming back. The last picture holds the aim. */
 const SHOT_MS = 170;
 const BREATH_MS = 2600;
+const PRONE_SHIFT_MS = 900;
 export const FALL_MS = 620;
 
 const TURN = Math.PI * 2;
@@ -35,7 +36,7 @@ const pick = (share, count) => Math.min(count - 1, Math.floor(share * count));
 /** Where a soldier is in their movement. `seed` keeps a squad from breathing and stepping as one. */
 export function startMotion({ x, y, heading, now, seed = 0 }) {
     const offset = (seed * 0.618034) % 1;
-    return { x, y, now, heading, course: heading, wanted: heading, phase: offset, offset, movedAt: -Infinity, seenAt: -Infinity, shotAt: -Infinity, aim: 0 };
+    return { x, y, now, heading, course: heading, wanted: heading, phase: offset, offset, movedAt: -Infinity, seenAt: -Infinity, shotAt: -Infinity, aim: 0, prone: false };
 }
 
 /**
@@ -48,11 +49,11 @@ export function startMotion({ x, y, heading, now, seed = 0 }) {
  * @param {number|null} state.aimAt the direction of their target, or null
  * @param {number} state.shotAt match time of their last shot
  */
-export function advanceMotion(motion, { x, y, now, course, aimAt = null, shotAt = -Infinity }) {
+export function advanceMotion(motion, { x, y, now, course, aimAt = null, shotAt = -Infinity, prone = false }) {
     const ms = Math.max(0, now - motion.now);
     const [dx, dy] = [x - motion.x, y - motion.y];
     const running = now - motion.movedAt < STOP_MS;
-    Object.assign(motion, { x, y, now });
+    Object.assign(motion, { x, y, now, prone: Boolean(prone) });
     if (ms === 0) return motion;
 
     const speed = Math.hypot(dx, dy) / ms * 1000;
@@ -83,7 +84,11 @@ export function advanceMotion(motion, { x, y, now, course, aimAt = null, shotAt 
  * @param {object} motion
  * @param {(animation: string) => number} count how many pictures the sheet has of an animation, 0 for none
  */
-export function motionPicture({ now, movedAt, shotAt, phase, aim, offset }, count) {
+export function motionPicture({ now, movedAt, shotAt, phase, aim, offset, prone = false }, count) {
+    if (prone && count("prone") > 0) {
+        const shift = ((now / PRONE_SHIFT_MS) + phase + offset) % 1;
+        return { animation: "prone", frame: pick(shift, count("prone")) };
+    }
     if (now - movedAt < STOP_MS && count("move")) return { animation: "move", frame: pick(phase, count("move")) };
     const shot = now - shotAt;
     if (aim > 0 && count("fire")) {

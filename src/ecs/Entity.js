@@ -1,5 +1,19 @@
 import { log } from "../utils/logger.js";
 
+function componentNameOf(ComponentType) {
+    if (typeof ComponentType === "string") return ComponentType;
+    let name = ComponentType._cname;
+    if (!name) {
+        name = ComponentType.name;
+        try {
+            ComponentType._cname = name;
+        } catch {
+            // Frozen constructor; fall back to name without caching.
+        }
+    }
+    return name;
+}
+
 /**
  * Entity - Unique identifier for game objects
  * Entities are lightweight containers that hold components
@@ -35,7 +49,7 @@ export class Entity {
             return this;
         }
         
-        const componentName = component.constructor.name;
+        const componentName = componentNameOf(component.constructor);
         
         // Check for duplicate components
         if (this.components.has(componentName)) {
@@ -57,6 +71,7 @@ export class Entity {
         });
         
         this.lastAccessTime = this.simNow();
+        if (this.world) this.world._entityVersion = (this.world._entityVersion || 0) + 1;
         return this;
     }
     
@@ -65,10 +80,7 @@ export class Entity {
      */
     getComponent(ComponentType) {
         // Handle both class and string inputs
-        const componentName = typeof ComponentType === "string" 
-            ? ComponentType 
-            : ComponentType.name;
-        return this.components.get(componentName) || null;
+        return this.components.get(componentNameOf(ComponentType)) || null;
     }
     
     /**
@@ -76,10 +88,7 @@ export class Entity {
      */
     hasComponent(ComponentType) {
         // Handle both class and string inputs
-        const componentName = typeof ComponentType === "string" 
-            ? ComponentType 
-            : ComponentType.name;
-        return this.components.has(componentName);
+        return this.components.has(componentNameOf(ComponentType));
     }
     
     /**
@@ -92,9 +101,7 @@ export class Entity {
         }
         
         // Handle both class and string inputs
-        const componentName = typeof ComponentType === "string" 
-            ? ComponentType 
-            : ComponentType.name;
+        const componentName = componentNameOf(ComponentType);
         const component = this.components.get(componentName);
         if (component) {
             // Properly cleanup component
@@ -107,6 +114,7 @@ export class Entity {
             
             this.components.delete(componentName);
             this.lastAccessTime = this.simNow();
+            if (this.world) this.world._entityVersion = (this.world._entityVersion || 0) + 1;
         }
         return this;
     }

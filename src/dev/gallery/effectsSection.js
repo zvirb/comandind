@@ -1,6 +1,7 @@
 import { EXPLOSIONS, WEAPON_EFFECTS } from "../../theme/index.js";
 import { el } from "../../ui/kit/controls.js";
 import { drawBuildingDamageState, drawDamageSmoke, drawExplosion, drawFireLoop, drawShot } from "./effectsArt.js";
+import { drawFlameBurnoff, drawGroundSeedStage, drawOrganicBloom, drawSprayCone } from "../../../scripts/art/fxCherenkoviteSpray.js";
 import { drawGround } from "./terrainArt.js";
 import { animate, art, figure, row } from "./helpers.js";
 
@@ -73,7 +74,40 @@ function effects(body, { reducedMotion }) {
         return figure(canvas, label);
     });
 
+    // GV113: Cherenkovite sprayer mist, rapid organic-to-crystal bloom, ground seeding & flame burn-off (Q87, zero neon green)
+    const sprayCards = ["temperate", "desert", "winter"].map((biome) => {
+        const paint = (ctx, t) => {
+            const frame = Math.floor(t * 8) % 8;
+            ground(ctx, 168, 128, biome);
+            drawSprayCone(ctx, { animation: "spray-lance", frame, originX: 12, originY: 32 });
+            drawSprayCone(ctx, { animation: "spray-jet", frame, originX: 10, originY: 92 });
+        };
+        const canvas = art(168, 128, (ctx) => paint(ctx, 0.25));
+        live.push([canvas.getContext("2d"), paint, 667]);
+        return figure(canvas, `Sprayer cones (${biome}): lance / jet`);
+    });
+    const bloomLabels = ["Soldier silhouette", "Animal silhouette", "Felled tree", "Crop patch"];
+    const bloomStrips = [1, 2, 3, 4].map((variant) => figure(art(64 * 8, 64, (ctx, w, h) => {
+        ground(ctx, w, h, "temperate");
+        for (let f = 0; f < 8; f++) {
+            drawOrganicBloom(ctx, { variant, frame: f, cx: f * 64 + 32, cy: 46 });
+        }
+    }), `Organic bloom v${variant} (${bloomLabels[variant - 1]}): 8 frames`));
+    const seedStrip = figure(art(64 * 4, 64, (ctx, w, h) => {
+        ground(ctx, w, h, "desert");
+        for (let s = 0; s < 4; s++) {
+            drawGroundSeedStage(ctx, { stage: s, cx: s * 64 + 32, cy: 32 });
+        }
+    }), "Ground seeding (30–45 s): wet sheen -> frost needles -> budding splinters -> live stage-1 crystal");
+    const burnoffStrip = figure(art(64 * 6, 64, (ctx, w, h) => {
+        ground(ctx, w, h, "temperate");
+        for (let f = 0; f < 6; f++) {
+            drawFlameBurnoff(ctx, { frame: f, cx: f * 64 + 32, cy: 46 });
+        }
+    }), "UN flame burn-off: crystal -> flame -> steam (<=60% opacity) -> scorched ash");
+
     const gv04Heading = el("h3", { id: "gv04-damage-effects", class: "font-heading" }, "Smoke, fire and building damage (GV04)");
+    const gv113Heading = el("h3", { id: "gv113-cherenkovite-spray", class: "font-heading" }, "Cherenkovite sprayer mist, organic bloom and seeding (GV113 / Q87)");
     body.append(
         el("h3", { class: "font-heading" }, "Weapons"),
         row(...shots),
@@ -82,7 +116,12 @@ function effects(body, { reducedMotion }) {
         gv04Heading,
         row(...smokeCards),
         row(...fireCards),
-        row(...damageCards)
+        row(...damageCards),
+        gv113Heading,
+        row(...sprayCards),
+        ...bloomStrips,
+        seedStrip,
+        burnoffStrip
     );
     if (reducedMotion) return undefined;
     return animate((now) => live.forEach(([ctx, paint, loop], i) => paint(ctx, ((now + i * 130) % loop) / loop)));

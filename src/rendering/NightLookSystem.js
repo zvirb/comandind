@@ -25,6 +25,8 @@ import {
     multiplyTint,
     terrainTintAt
 } from "../game/dayNight.js";
+import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
+import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSystem.js";
 
 const LIGHT_TEX_W = 128;
 const LIGHT_TEX_H = 64;
@@ -125,7 +127,7 @@ export class NightLookSystem extends System {
     matchesEntity(entity) {
         return entity.hasComponent(TransformComponent)
             && entity.hasComponent(SpriteComponent)
-            && (entity.hasComponent(UnitComponent) || entity.hasComponent(BuildingComponent));
+            && (entity.hasComponent(UnitComponent) || entity.hasComponent(BuildingComponent) || entity.hasComponent(AnimalComponent));
     }
 
     isOnScreen(x, y, extraMargin = 0) {
@@ -195,7 +197,66 @@ export class NightLookSystem extends System {
             const tileLight = this.dayNight.getTileLight(tx, ty);
             spriteComp.tint = multiplyTint(baseTint, entityTintAt(clock, tileLight));
 
-            if (isShadedLampVehicle(entity)) {
+            // Warm homestead hearth/lantern glow tightly around active finished farmsteads (RA13)
+            if (building && entity.hasComponent(FarmComponent) && !building.constructing && !building.selling && building.lightsOn !== false && this.isOnScreen(transform.x, transform.y, this.tileSize * 2)) {
+                const fw = building.footprintWidth || this.tileSize * 3;
+                const fh = building.footprintHeight || this.tileSize * 3;
+                this.nextSprite(
+                    this.glowTexture,
+                    transform.x,
+                    transform.y - fh * 0.06,
+                    fw * 1.95,
+                    fh * 1.65,
+                    { tint: 0xffb962, alpha: 0.22 * darkness }
+                );
+            }
+
+            const trainComp = entity.getComponent(TrainComponent);
+            const carComp = entity.getComponent(TrainCarComponent);
+            if (trainComp || carComp) {
+                const pos = transform.getInterpolated(interpolation);
+                if (!this.isOnScreen(pos.x, pos.y)) continue;
+                const isMultiCar = Boolean(carComp) || (Array.isArray(trainComp?.carriageIds) && trainComp.carriageIds.length > 0);
+                const meta = trainComp ?? carComp;
+                const travelAngle = Number.isFinite(meta.travelAngle) && isMultiCar
+                    ? meta.travelAngle
+                    : (Number.isFinite(pos.rotation) ? pos.rotation : (spriteComp.heading ?? 0));
+                const showHeadlamp = !isMultiCar || Boolean(meta.isLeading);
+                const showTailLamp = !isMultiCar || Boolean(meta.isTrailing);
+                const carHalfPx = this.tileSize * (isMultiCar ? ((meta.lengthTiles || 1.42) * 0.5) : 0.92);
+
+                if (showHeadlamp) {
+                    // Warm white locomotive headlamp cone ahead in direction of travel
+                    this.nextSprite(
+                        this.coneTexture,
+                        pos.x + Math.cos(travelAngle) * carHalfPx,
+                        pos.y + Math.sin(travelAngle) * carHalfPx,
+                        this.tileSize * 2.1,
+                        this.tileSize * 0.85,
+                        {
+                            rotation: travelAngle,
+                            tint: LIGHT_COLORS.headlamp,
+                            alpha: 0.42 * darkness,
+                            anchorX: 0.05,
+                            anchorY: 0.5
+                        }
+                    );
+                }
+                if (showTailLamp) {
+                    // Red tail-lamp glow behind the active trailing car
+                    this.nextSprite(
+                        this.glowTexture,
+                        pos.x - Math.cos(travelAngle) * (isMultiCar ? carHalfPx : this.tileSize * 0.95),
+                        pos.y - Math.sin(travelAngle) * (isMultiCar ? carHalfPx : this.tileSize * 0.95),
+                        this.tileSize * 0.34,
+                        this.tileSize * 0.34,
+                        {
+                            tint: 0xff4a36,
+                            alpha: 0.30 * darkness
+                        }
+                    );
+                }
+            } else if (isShadedLampVehicle(entity)) {
                 const pos = transform.getInterpolated(interpolation);
                 if (!this.isOnScreen(pos.x, pos.y)) continue;
                 const heading = spriteComp.heading ?? pos.rotation ?? 0;

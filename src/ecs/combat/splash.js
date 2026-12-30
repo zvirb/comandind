@@ -1,4 +1,5 @@
 import { areSidesEnemies, distanceToEdge, hitOn, sideOf } from "./targeting.js";
+import { adjustSquashHeadSplashDamage } from "./squashHeadAndWireMissile.js";
 
 /**
  * Area damage: what an explosion does to everything around it.
@@ -33,7 +34,7 @@ export function splashShare({ radius, edgeDamage }, distance) {
  * @param {boolean} options.friendlyFire - false spares the shooter's own side
  * @returns {{target: Entity, damage: number}[]} oldest target first
  */
-export function splashHits(shot, grid, { tileSize, friendlyFire }) {
+export function splashHits(shot, grid, { tileSize, friendlyFire, directTarget = null }) {
     const { radius, edgeDamage } = shot.weapon.splash;
     const splash = { radius: radius * tileSize, edgeDamage };
     const hits = [];
@@ -43,7 +44,8 @@ export function splashHits(shot, grid, { tileSize, friendlyFire }) {
         const targetSide = sideOf(entity);
         if (!friendlyFire && shot.attackerSide !== null && targetSide !== null && !areSidesEnemies(targetSide, shot.attackerSide, shot.attacker?.world)) continue;
         const distance = distanceToEdge(shot.x, shot.y, { x, y, halfW, halfH });
-        const damage = hitOn(shot, entity, splashShare(splash, distance));
+        const rawDamage = hitOn(shot, entity, splashShare(splash, distance));
+        const damage = adjustSquashHeadSplashDamage(shot, entity, rawDamage, directTarget);
         if (damage > 0) hits.push({ target: entity, damage });
     }
     return hits;

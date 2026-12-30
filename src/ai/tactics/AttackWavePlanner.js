@@ -260,14 +260,15 @@ export class AttackWavePlanner {
             if (!this.stage.isLast) this.stage = null;
             // The last stop before the enemy's base: worth waiting for those behind when the enemy is strong
             else if (this.followers.size === 0 || (waitedMs >= LAST_STOP_MS && core.length * 2 >= waveUnits.length) || waitedMs >= LAST_STOP_MS * 2
-                || (waitedMs >= FORM_UP_MS && this._guardsOf(target, enemyDefenders) === 0) // nobody seems to be home
+                || this._guardsOf(target, enemyDefenders) === 0 // nobody seems to be home
                 || mayRush
-                || (core.length >= this.launchSize && this._isStrongEnough(core, target, enemyDefenders))) return null;
+                || (core.length * 2 >= this.launchSize && this._isStrongEnough(core, target, enemyDefenders))) return null;
         }
         if (!this.stage) {
             const ways = core.map((unit) => ({ unit, way: distance(unit.x, unit.y, target.x, target.y) })).sort((a, b) => a.way - b.way || a.unit.id - b.unit.id);
             const [first] = ways;
-            const isLast = first.way <= this.stageDistance;
+            const isLast = Boolean(target.isBuilding) && first.way <= this.stageDistance;
+            if (!target.isBuilding && first.way <= this.stageDistance) return null;
             const isStrungOut = !mayRush && ways[Math.ceil(ways.length * FORMED_SHARE) - 1].way - first.way > STRUNG_OUT_PX;
             if (!isLast && !isStrungOut) {
                 // Not at the target itself, even when it is in sight: nobody runs in alone
@@ -358,7 +359,8 @@ export class AttackWavePlanner {
                 steadyEnough &&
                 simTimeMs - this.lastRetreatMs >= this.regroupCooldownMs &&
                 enemyTargets.length > 0;
-            const picked = mayLaunch ? selectWeakPointTarget(enemyTargets, {
+            const launchBuildings = this.stageDistance > 0 ? enemyTargets.filter(({ isBuilding }) => isBuilding) : [];
+            const picked = mayLaunch ? selectWeakPointTarget(launchBuildings.length > 0 ? launchBuildings : enemyTargets, {
                 enemyDefenders,
                 rallyPoint,
                 defenseRadius: this.defenseRadius,

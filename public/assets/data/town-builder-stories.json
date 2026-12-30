@@ -1,0 +1,187 @@
+{
+    "_note": "Town builder medals and six 1950s stories for GM40 (docs/gameplay/play-as-civilians.md).",
+    "medals": {
+        "people": {
+            "label": "People",
+            "tiers": [
+                { "id": "bronze", "target": 60 },
+                { "id": "silver", "target": 200 },
+                { "id": "gold", "target": 500 }
+            ]
+        },
+        "living": {
+            "label": "How well they live",
+            "tiers": [
+                { "id": "bronze", "target": 55 },
+                { "id": "silver", "target": 75 },
+                { "id": "gold", "target": 90 }
+            ]
+        },
+        "saved": {
+            "label": "What was saved",
+            "tiers": [
+                { "id": "bronze", "target": 40 },
+                { "id": "silver", "target": 70 },
+                { "id": "gold", "target": 92 }
+            ]
+        }
+    },
+    "stories": [
+        {
+            "id": "five-carts",
+            "title": "Five carts",
+            "era": "1950",
+            "mapId": "green-valley-1950",
+            "requiresGM18": false,
+            "summary": "20 refugees in a green valley — build a small town before the first winter.",
+            "start": {
+                "people": 20,
+                "buildings": 2,
+                "homes": 1,
+                "water": 100,
+                "food": 40,
+                "airQuality": 92,
+                "jobs": 8,
+                "cash": 120,
+                "rubble": 0
+            },
+            "timeLimitMin": 90,
+            "goal": { "metric": "buildings", "bronze": 12, "silver": 16, "gold": 22 },
+            "twist": {
+                "id": "early-frost",
+                "triggerMin": 45,
+                "description": "An early frost halves open-field harvests until granaries and stoves are ready."
+            }
+        },
+        {
+            "id": "stones-and-bricks",
+            "title": "Stones and bricks",
+            "era": "1950",
+            "mapId": "ruined-quarter-1950",
+            "requiresGM18": false,
+            "summary": "A big town in ruins with no money — roofs for 200 built from rubble.",
+            "start": {
+                "people": 120,
+                "buildings": 4,
+                "homes": 2,
+                "water": 70,
+                "food": 65,
+                "airQuality": 74,
+                "jobs": 25,
+                "cash": 0,
+                "rubble": 320
+            },
+            "timeLimitMin": 120,
+            "goal": { "metric": "roofedPeople", "bronze": 200, "silver": 240, "gold": 280 },
+            "twist": {
+                "id": "no-money-double-rubble",
+                "triggerMin": 1,
+                "description": "Cash starts at zero; clearing rubble yields twice the usable brick and timber."
+            }
+        },
+        {
+            "id": "the-dry-town",
+            "title": "The dry town",
+            "era": "1950",
+            "mapId": "arid-wells-1950",
+            "requiresGM18": false,
+            "summary": "Desert, three wells — grow a big town that never runs dry.",
+            "start": {
+                "people": 80,
+                "buildings": 8,
+                "homes": 5,
+                "water": 60,
+                "food": 55,
+                "airQuality": 88,
+                "jobs": 35,
+                "cash": 180,
+                "rubble": 0
+            },
+            "timeLimitMin": 110,
+            "goal": { "metric": "waterSecureBuildings", "bronze": 20, "silver": 26, "gold": 32 },
+            "twist": {
+                "id": "summer-heatwave",
+                "triggerMin": 30,
+                "description": "A dry wind doubles well evaporation until shaded cisterns are dug."
+            }
+        },
+        {
+            "id": "between-two-armies",
+            "title": "Between two armies",
+            "era": "1950",
+            "mapId": "frontline-crossroads-1950",
+            "requiresGM18": true,
+            "summary": "A village on the front — bring 100 people through two hours.",
+            "start": {
+                "people": 100,
+                "buildings": 10,
+                "homes": 6,
+                "water": 80,
+                "food": 70,
+                "airQuality": 76,
+                "jobs": 40,
+                "cash": 150,
+                "rubble": 20
+            },
+            "timeLimitMin": 120,
+            "goal": { "metric": "survivors", "bronze": 100, "silver": 115, "gold": 130 },
+            "twist": {
+                "id": "shelling-waves",
+                "triggerMin": 20,
+                "description": "Passing patrols and night barrages test shelters and nerves every 25 minutes."
+            }
+        },
+        {
+            "id": "when-the-mine-closes",
+            "title": "When the mine closes",
+            "era": "1950",
+            "mapId": "flooded-pit-1950",
+            "requiresGM18": false,
+            "summary": "A mining town whose galleries are drowned — build a new living before half have left.",
+            "start": {
+                "people": 160,
+                "buildings": 14,
+                "homes": 9,
+                "water": 90,
+                "food": 60,
+                "airQuality": 70,
+                "jobs": 90,
+                "cash": 200,
+                "rubble": 0
+            },
+            "timeLimitMin": 100,
+            "goal": { "metric": "newLivingJobs", "bronze": 80, "silver": 110, "gold": 140 },
+            "twist": {
+                "id": "galleries-flooded",
+                "triggerMin": 5,
+                "description": "Pit pumps fail early; coal wages fall to zero until farms, workshops and trade replace them."
+            }
+        },
+        {
+            "id": "smoke-over-the-city",
+            "title": "Smoke over the city",
+            "era": "1950",
+            "mapId": "ironworks-basin-1950",
+            "requiresGM18": false,
+            "summary": "A city of 500 under smog — clean the air without losing jobs.",
+            "start": {
+                "people": 500,
+                "buildings": 48,
+                "homes": 26,
+                "water": 85,
+                "food": 80,
+                "airQuality": 28,
+                "jobs": 240,
+                "cash": 340,
+                "rubble": 0
+            },
+            "timeLimitMin": 120,
+            "goal": { "metric": "cleanAirWithJobs", "bronze": 75, "silver": 85, "gold": 95 },
+            "twist": {
+                "id": "smokestack-lock",
+                "triggerMin": 15,
+                "description": "Shutting furnaces before clean replacements are built triggers layoffs and unrest."
+            }
+        }
+    ]
+}

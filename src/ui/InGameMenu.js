@@ -13,9 +13,12 @@ export class InGameMenu {
         online = false,
         christmas = false,
         hasSave = false,
+        onOpenView = null,
         onResume = () => {},
         onSave = null,
         onLoad = null,
+        onOpenSaveDialog = null,
+        onOpenLoadDialog = null,
         onSettings = () => {},
         onRestart = () => {},
         onSurrender = () => {},
@@ -29,9 +32,12 @@ export class InGameMenu {
         this.online = Boolean(online);
         this.christmas = Boolean(christmas);
         this.hasSave = Boolean(hasSave);
+        this.onOpenView = onOpenView;
         this.onResume = onResume;
         this.onSave = onSave;
         this.onLoad = onLoad;
+        this.onOpenSaveDialog = onOpenSaveDialog;
+        this.onOpenLoadDialog = onOpenLoadDialog;
         this.onSettings = onSettings;
         this.onRestart = onRestart;
         this.onSurrender = onSurrender;
@@ -156,13 +162,23 @@ export class InGameMenu {
         const saveBtn = makeBtn({
             id: "ingame-menu-save",
             label: "Save game",
-            onClick: () => this.runSaveAction(this.onSave, "Game saved.")
+            onClick: () => {
+                if (typeof this.onOpenSaveDialog === "function") {
+                    this.onOpenSaveDialog(saveBtn);
+                    return;
+                }
+                this.runSaveAction(this.onSave, "Game saved.");
+            }
         });
         this.loadBtn = makeBtn({
             id: "ingame-menu-load",
             label: "Load game",
             disabled: !this.hasSave,
             onClick: async () => {
+                if (typeof this.onOpenLoadDialog === "function") {
+                    this.onOpenLoadDialog(this.loadBtn);
+                    return;
+                }
                 if (this.busy || typeof this.onLoad !== "function") return;
                 this.busy = true;
                 try {
@@ -249,6 +265,14 @@ export class InGameMenu {
             "div",
             { class: "ui-dialog__stack" },
             resumeBtn,
+            this.onOpenView ? makeBtn({
+                id: "ingame-menu-view",
+                label: "Open battlefield window",
+                onClick: () => {
+                    this.close(true);
+                    this.onOpenView();
+                }
+            }) : null,
             saveBtn,
             this.loadBtn,
             settingsBtn,

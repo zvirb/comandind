@@ -1,0 +1,24 @@
+{
+  "size": [
+    96,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "day": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "night": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    }
+  }
+}

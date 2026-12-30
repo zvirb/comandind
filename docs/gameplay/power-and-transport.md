@@ -31,6 +31,9 @@ Markus, 27 Dec 2026: "power can only reach a certain distance from power plants"
 
 - A headquarters or refinery and everything within 20 tiles is one **base**. What trucks and harvesters bring goes into the stock of that base, and only that base can spend it.
 - A headquarters builds one thing at a time and pays from its own base. A second one has its own line, as long as you like, and builds at the same time.
+- **Lines and base-joining endpoints (`B38`):** laying a power line, pipeline or railway, and building a `substation` or `rail-station` (which already ignore single-base placement limits), draw from the starting base first and then waterfall across your other bases so an empty expansion base or split ore stocks never prevent connecting bases. Regular buildings still pay only from their own base.
+- **Direct endpoint controls (`B38`):** selecting a `substation`, `rail-station`, `refinery` or unpacked `oil-rig` shows its line buttons directly on its card with that building or rig pre-selected as the first end.
+- **Corridors (`B38`):** friendly pipelines and railways may span across friendly perimeter walls, and track/pipe posts may stand on ramps and bridges. A `rail-station` may be placed up to 12 tiles from friendly base buildings (and connectors up to 8 tiles from unpacked friendly mines or rigs).
 - **Global** is all bases added up. Goods on a train count in no stock.
 - Energy is one pool for all bases, since no line carries it.
 - When a base is destroyed, its goods are gone. The goods of the last base wait for the next one.
@@ -46,7 +49,7 @@ Markus, 27 Dec 2026: "power can only reach a certain distance from power plants"
 
 - Planned: goods trucks by road (`EC57`), trains that load at a mine or oil field (`EC58`) and container ships between quays (`NV16`, `NV17`). Which vehicle carries what is in [where resources come from](where-resources-come-from.md).
 - Planned (`EC68`, Markus, 28 Dec 2026): the player sets what a line brings, from which base to which, and how much to keep ready there. Goods then travel before a build runs short. Lines that nobody has set keep a small stock ready at each base.
-- Planned (`EC70`): trains drive into the station along the platform, and go back without turning round.
+- Trains drive into the station along the platform and go back without turning round (`EC70`). Engines and carriages move independently along the rails on two-bogie chords so each car turns corners realistically in turn with couplers joined (`EC77`).
 - They are laid like power lines: the game suggests a path, the player drags it or sets every part by hand. They go round buildings, and vehicles drive over them (planned: raised and buried stretches, see Over and under).
 - A line works **by itself**. It first brings a base what it is building with, then evens out the stocks. A base never gives away what it still needs itself.
 - **A pipe from an oil rig** (`EC67`) brings what the rig pumps to the base at its other end, up to 90 a minute, and that base pays for it. No tanker comes to that rig while the pipe works. When it is stopped or torn, tankers come again. The pipe is lost with the rig.
