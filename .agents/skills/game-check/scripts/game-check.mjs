@@ -29,7 +29,7 @@ Options:
   --name <file>         PNG name without .png, once per page in order (default: from the page)
   --cheat <command>     run in the game page only, repeatable: "spawn <unit> <count> <a|b|c> [dx,dy]" or "herd <species> [count]"
                         (a wrong unit name fails and lists the right ones)
-  --select <unit>       select the player's first unit of this type in the game page, e.g. --select mobile-mine
+  --select <type>       select the player's first unit or building of this type in the game page, e.g. --select airfield
   --advance <seconds>   fast-forward the game page by this many simulation seconds after cheats run
   --click <selector>    click a DOM selector in the game page after cheats/advance, repeatable
   --clean-hud           hide ?debug=1 overlays (#navigation-controls, #performance-monitor, #security-notice) so HUD corners stay visible
@@ -41,6 +41,7 @@ Options:
   --zoom <n>            set match camera zoom (0.25 to 4), e.g. --zoom 0.5
   --players <n>         number of FFA sides in setup/game, 2 to 8 (default 2)
   --map <id>            skirmish pool map id for setup and game, e.g. four-corners, red-canyon (default random)
+  --water <kind>        across-the-water skirmish mode: two-shores, islands or great-river
   --seed <number>       map seed for setup and game, so pictures can be compared (default 1)
   --climate <name>      temperate, desert, winter or wetland, for setup and game (default temperate)
   --wait-text <text>    also wait for this text in the page's HTML (not text drawn in the canvas)
@@ -72,7 +73,7 @@ function options() {
     let parsed;
     try {
         parsed = parseArgs({ allowPositionals: true, options: {
-            out: text, overwrite: flag, name: many, cheat: many, select: text, click: many, "clean-hud": flag, advance: { type: "string", default: "0" }, look: text, zoom: text, players: { type: "string", default: "2" }, map: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
+            out: text, overwrite: flag, name: many, cheat: many, select: text, click: many, "clean-hud": flag, advance: { type: "string", default: "0" }, look: text, zoom: text, players: { type: "string", default: "2" }, map: text, water: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
             climate: { type: "string", default: "temperate" },
             size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
             "native-gl": flag, "check-view-sync": flag, "check-views": flag, "check-scroll": flag, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
@@ -87,6 +88,7 @@ function options() {
     if (!/^\d{1,9}$/.test(o.seed)) throw new CannotRun(`--seed must be a whole number of up to 9 digits, got "${o.seed}"`);
     if (!/^[2-8]$/.test(o.players)) throw new CannotRun(`--players must be a whole number from 2 to 8, got "${o.players}"`);
     if (o.map !== undefined && !/^[a-z0-9-]+$/.test(o.map)) throw new CannotRun(`--map must be a map pool id like four-corners, got "${o.map}"`);
+    if (o.water !== undefined && !["two-shores", "islands", "great-river"].includes(o.water)) throw new CannotRun(`--water must be two-shores, islands or great-river, got "${o.water}"`);
     if (!["temperate", "desert", "winter", "wetland"].includes(o.climate)) throw new CannotRun(`--climate must be temperate, desert, winter or wetland, got "${o.climate}"`);
     const pages = (parsed.positionals.length ? parsed.positionals : ["menu", "game"]).map((raw) => {
         const [page, query = ""] = raw.split(/\?(.*)/s);
@@ -293,6 +295,17 @@ async function openPage(page, target, o) {
                 await page.locator('button[aria-label^="Map:"]').click();
                 await page.locator('ul[aria-label="Map"] li[role="option"]', { hasText: label }).click();
             }
+            if (o.water) {
+                await page.evaluate((waterKind) => {
+                    const setupScene = window.game.sceneManager.current;
+                    const s = setupScene.services.skirmishSetup;
+                    if (s) {
+                        s.skirmishMode = "across-the-water";
+                        s.acrossWaterKind = waterKind;
+                    }
+                    setupScene.screen?.render?.();
+                }, o.water);
+            }
             if (Number(o.players) > 2) {
                 await page.evaluate((count) => {
                     const setupScene = window.game.sceneManager.current;
@@ -342,16 +355,26 @@ async function openPage(page, target, o) {
             if (o.look) await lookAt(page, o.look);
             await runCheats(page, o.cheat);
             if (o.select) {
-                await page.evaluate((unitType) => {
+                await page.evaluate((targetType) => {
                     const scene = window.game.sceneManager.current;
-                    const match = [...scene.world.entities].find((e) => {
-                        if (!e?.active || e.destroyed) return false;
+                    const aliases = targetType === "rail-station"
+                        ? ["rail-station", "train-station"]
+                        : targetType === "train-station"
+                            ? ["train-station", "rail-station"]
+                            : [targetType];
+                    const entities = [...scene.world.entities].filter((e) => e?.active && !e.destroyed);
+                    let match = entities.find((e) => {
                         const u = [...(e.components?.values?.() || [])].find((c) => c && typeof c.unitType === "string");
-                        if (u && u.unitType === unitType && (u.playerId ?? u.faction) === scene.playerId) return true;
-                        const b = [...(e.components?.values?.() || [])].find((c) => c && typeof c.buildingType === "string");
-                        return Boolean(b && b.buildingType === unitType && (b.playerId ?? b.faction) === scene.playerId);
+                        return u && aliases.includes(u.unitType) && (u.playerId ?? u.faction) === scene.playerId;
                     });
-                    if (!match) throw new Error(`No player unit or building of type "${unitType}" found to select`);
+                    if (!match) {
+                        match = entities.find((e) => {
+                            const b = [...(e.components?.values?.() || [])].find((c) => c && typeof c.buildingType === "string");
+                            if (!b || (b.playerId ?? b.faction) !== scene.playerId) return false;
+                            return aliases.some((a) => b.buildingType === a || b.buildingType.endsWith(`-${a}`));
+                        });
+                    }
+                    if (!match) throw new Error(`No player unit or building of type "${targetType}" found to select`);
                     scene.selectionSystem.clearSelection();
                     scene.selectionSystem.selectEntity(match);
                     scene.baseControls?.refresh?.();

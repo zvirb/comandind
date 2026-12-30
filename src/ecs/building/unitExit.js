@@ -77,10 +77,11 @@ export function findFreeGround({ nav, movement, x, y, taken = [] }) {
 }
 
 /**
- * First free parking spot inside an airfield's footprint, closest to its centre.
- * Returns null when every pad tile of the airfield holds a live aircraft.
+ * First free parking spot inside an airfield's footprint or any attached
+ * hangar / open-stand / helipad footprints, closest to the airfield centre.
+ * Returns null when every pad tile holds a live aircraft.
  */
-export function findAirfieldSpot({ building: { tx, ty, width, height }, tileSize = 48, entities = [] }) {
+export function findAirfieldSpot({ building: { tx, ty, width, height }, tileSize = 48, entities = [], extraFootprints = [] }) {
     const aircraft = [];
     for (const entity of entities) {
         if (!entity?.active || entity.destroyed || entity.getComponent(HealthComponent)?.isDead) continue;
@@ -90,13 +91,20 @@ export function findAirfieldSpot({ building: { tx, ty, width, height }, tileSize
     }
     const cx = (tx + width / 2) * tileSize;
     const cy = (ty + height / 2) * tileSize;
+    const rects = [{ tx, ty, width, height }, ...(Array.isArray(extraFootprints) ? extraFootprints : [])];
+    const seen = new Set();
     const spots = [];
-    for (let dy = 0; dy < height; dy++) {
-        for (let dx = 0; dx < width; dx++) {
-            const x = (tx + dx + 0.5) * tileSize;
-            const y = (ty + dy + 0.5) * tileSize;
-            const distSq = (x - cx) * (x - cx) + (y - cy) * (y - cy);
-            spots.push({ x, y, distSq, dy, dx });
+    for (const rect of rects) {
+        for (let dy = 0; dy < rect.height; dy++) {
+            for (let dx = 0; dx < rect.width; dx++) {
+                const key = `${rect.tx + dx},${rect.ty + dy}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                const x = (rect.tx + dx + 0.5) * tileSize;
+                const y = (rect.ty + dy + 0.5) * tileSize;
+                const distSq = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+                spots.push({ x, y, distSq, dy: rect.ty + dy, dx: rect.tx + dx });
+            }
         }
     }
     spots.sort((a, b) => a.distSq - b.distSq || a.dy - b.dy || a.dx - b.dx);

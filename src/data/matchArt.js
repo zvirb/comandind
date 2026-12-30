@@ -5,7 +5,7 @@ import { BIOMES, TERRAIN } from "../map/TileMap.js";
 import { normalizeBiome } from "../rendering/terrainChunkMath.js";
 
 /** Naval yards and piers, by their shared and their 1950s ids: the 1950s ones are drawn once per direction of the coast. */
-const COAST_BUILDINGS = new Set(["naval-yard", "pier", ...Object.values(ROSTER_1950).flatMap(({ buildings }) =>
+const COAST_BUILDINGS = new Set(["naval-yard", "pier", "container-quay", "slipway-piece", "dry-dock", "harbour-crane", "torpedo-store", "pier-berth", ...Object.values(ROSTER_1950).flatMap(({ buildings }) =>
     Object.keys(buildings).filter((id) => buildings[id].facings === 4))]);
 
 /** One stretch of water this big, as a part of the whole map, is a sea. The ponds on land maps stay below 4%. */

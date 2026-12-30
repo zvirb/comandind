@@ -280,8 +280,10 @@ describe("B05: Rally points", () => {
         game.put("refinery", 24, 10);
         game.put("factory", 30, 10);
         game.put("radar", 20, 14);
-        game.put("tech", 20, 10);
+        game.put("tech", 20, 6);
         const airfield = game.put("airfield", 14, 10);
+        game.put("runway-piece", 17, 10);
+        game.put("runway-piece", 20, 10);
 
         game.order(COMMAND_TYPES.BUILD, { itemId: "ground-attack-plane", category: "unit", buildingId: airfield.id });
         game.run(0.5);

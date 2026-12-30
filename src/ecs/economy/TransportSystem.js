@@ -1,3 +1,4 @@
+import { getStationExpansionSummary } from "../building/BuildingParts.js";
 /**
  * Moves materials between bases along pipelines and railways. Which way and
  * how much is decided in lineOrders.js.
@@ -699,15 +700,28 @@ export class TransportSystem extends System {
         }
     }
 
-    addTrain(faction, line) {
+    /** Station expansion summary for both endpoints of a railway line (B20/EC42). */
+    stationMetricsFor(line) {
+        const defs = this.base?.buildingDefs ?? null;
+        const fromE = this.world.getEntityById(line.from);
+        const toE = this.world.getEntityById(line.to);
+        const from = getStationExpansionSummary(this.world, fromE, defs, this.tileSize);
+        const to = getStationExpansionSummary(this.world, toE, defs, this.tileSize);
+        const wagonSlots = Math.max(1, Math.min(from.wagonSlots, to.wagonSlots));
+        const maxTrains = 1 + Math.min(2, (from.extraTrains || 0) + (to.extraTrains || 0));
+        return { from, to, wagonSlots, maxTrains };
+    }
+
+    addTrain(faction, line, startAtEnd = false) {
         const [start] = line.points;
         const consistRule = line.rule.train.consist ?? null;
         const specs = createConsistSpecs(consistRule);
         const length = pathLength(line.points) / this.tileSize;
         const bounds = consistTravelBounds(length, specs);
-        const poses = computeConsistPoses(line.points, bounds.minCenter, specs, {
+        const distance = startAtEnd ? bounds.maxCenter : bounds.minCenter;
+        const poses = computeConsistPoses(line.points, distance, specs, {
             tileSize: this.tileSize,
-            heading: 1
+            heading: startAtEnd ? -1 : 1
         });
         const engPose = poses.cars[0];
         const spawnX = engPose?.x ?? start.x;
@@ -725,7 +739,8 @@ export class TransportSystem extends System {
             if (entity.hasComponent(part)) entity.removeComponent(part);
         }
         const train = new TrainComponent(line.kind, line.from, line.to);
-        train.distance = bounds.minCenter;
+        train.distance = distance;
+        train.heading = startAtEnd ? -1 : 1;
         train.consist = extractWagonKinds(specs);
         train.syncedHealth = entity.getComponent(HealthComponent)?.currentHealth ?? null;
         entity.addComponent(train);
@@ -836,33 +851,33 @@ export class TransportSystem extends System {
         const running = new Map();
         for (const entity of this.entities) {
             if (entity.active && sideOf(entity) === faction) {
-                running.set(lineKey(entity.getComponent(TrainComponent)), entity);
+                const key = lineKey(entity.getComponent(TrainComponent));
+                if (!running.has(key)) running.set(key, []);
+                running.get(key).push(entity);
             }
         }
         const tracks = new Map(lines.filter(({ rule }) => rule.train).map((line) => [lineKey(line), line]));
-        for (const [key, entity] of running) {
-            const line = tracks.get(key);
-            if (entity.getComponent(HealthComponent).isDead) {
-                this.triggerCargoHitEffects(entity, this.carriagesOf(entity), faction);
-                entity.active = false;
-                this.deactivateCars(entity);
-                running.delete(key);
-                continue;
+        for (const [key, engines] of running) {
+            for (const entity of engines) {
+                const line = tracks.get(key);
+                if (entity.getComponent(HealthComponent).isDead) {
+                    this.triggerCargoHitEffects(entity, this.carriagesOf(entity), faction);
+                    entity.active = false;
+                    this.deactivateCars(entity);
+                    continue;
+                }
+                if (!line || line.points.length === 0) {
+                    entity.active = false; // the World removes it at the end of this step
+                    this.deactivateCars(entity);
+                    continue;
+                }
+                this.ensureConsistCars(faction, entity, line);
+                this.syncConsistHealth(entity, line);
             }
-            if (!line || line.points.length === 0) {
-                entity.active = false; // the World removes it at the end of this step
-                this.deactivateCars(entity);
-                running.delete(key);
-                continue;
-            }
-            this.ensureConsistCars(faction, entity, line);
-            this.syncConsistHealth(entity, line);
-            if (!entity.active) {
-                running.delete(key);
-            }
+            running.set(key, engines.filter((e) => e.active));
         }
         // Clean up any orphaned carriages whose locomotive no longer exists
-        const liveEngineIds = new Set(Array.from(running.values()).map((e) => e.id));
+        const liveEngineIds = new Set(Array.from(running.values()).flat().map((e) => e.id));
         for (const car of this.world.getEntitiesWith(TrainCarComponent)) {
             if (!car.active || sideOf(car) !== faction) continue;
             const comp = car.getComponent(TrainCarComponent);
@@ -877,12 +892,16 @@ export class TransportSystem extends System {
         const now = this.world.simTimeMs / 1000;
         for (const [key, line] of tracks) {
             const dueKey = `${faction}:${key}`;
-            if (running.has(key)) {
+            const count = running.get(key)?.length ?? 0;
+            if (count) {
                 trainDue[dueKey] = null;
             } else if (line.stands) {
                 // Null: there was a train and it is gone. Missing: a new track, which comes with its train
                 if (trainDue[dueKey] === null) trainDue[dueKey] = now + line.rule.train.replaceSeconds;
-                if ((trainDue[dueKey] ?? 0) <= now) this.addTrain(faction, line);
+            }
+            if (line.stands && (trainDue[dueKey] ?? 0) <= now) {
+                const { maxTrains } = this.stationMetricsFor(line);
+                for (let i = count; i < maxTrains; i++) this.addTrain(faction, line, i % 2 === 1);
             }
         }
         for (const dueKey of Object.keys(trainDue)) {
@@ -1027,7 +1046,7 @@ export class TransportSystem extends System {
         }
         if (cars.length === 0) {
             // Standalone unit-test fallback (no locomotive entity passed)
-            const allocated = allocateMixedCargo(wanted, line.rule.train.capacity);
+            const allocated = allocateMixedCargo(wanted, line.rule.train.capacity * this.stationMetricsFor(line).wagonSlots);
             let loadedAny = false;
             for (const { type, amount } of allocated) {
                 const size = Math.min(amount, Math.floor(base.goods[type]));
@@ -1040,7 +1059,7 @@ export class TransportSystem extends System {
             return loadedAny || ahead.some(({ amount }) => amount <= -1);
         }
 
-        const perWagonCap = line.rule.train.capacity;
+        const perWagonCap = line.rule.train.capacity * this.stationMetricsFor(line).wagonSlots;
         const order = lineOrder(this.match, faction, line);
         const hasFixedWagons = Array.isArray(order.fixedWagons) && order.fixedWagons.length > 0;
         const wagonLoads = [];
@@ -1241,7 +1260,9 @@ export class TransportSystem extends System {
         const { tilesPerSecond, loadSeconds } = line.rule.train;
         if (!train.moving) {
             const station = this.world.getEntityById(train.heading > 0 ? line.from : line.to);
-            const loadMult = workLightSpeedMultiplier(this.world, this.match, station, {
+            const metrics = this.stationMetricsFor(line);
+            const terminal = train.heading > 0 ? metrics.from : metrics.to;
+            const loadMult = terminal.loadSpeedMultiplier * workLightSpeedMultiplier(this.world, this.match, station, {
                 rules: this.rules?.dayNight,
                 tileSize: this.tileSize
             });

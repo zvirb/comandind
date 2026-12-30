@@ -8,6 +8,7 @@ import {
 } from "../Component.js";
 import { BuildingFireComponent } from "./BuildingFireSystem.js";
 import { isPierBuilding } from "../building/pier.js";
+import { VolatileComponent, detonateVolatile } from "./volatility.js";
 import { isContainerQuay } from "../building/containerQuay.js";
 import { sideOf } from "./targeting.js";
 
@@ -129,7 +130,7 @@ export class BuildingDamageSystem extends System {
             }
 
             if (health.isDead && !building.destructionHandled) {
-                const wasPier = isPierBuilding(entity);
+                const wasPier = isPierBuilding(entity) || building.buildingType === "pier-berth";
                 const wasQuay = isContainerQuay(entity);
                 building.destructionHandled = true;
                 building.smoking = false;
@@ -137,6 +138,9 @@ export class BuildingDamageSystem extends System {
                 entity.active = false;
                 if (!building.constructing && !building.selling && (building.isHeadquarters || building.buildingType === "hq")) {
                     this.world?.emotionSystem?.recordHeadquartersLost?.(sideOf(entity) ?? building.faction);
+                }
+                if (entity.hasComponent?.(VolatileComponent)) {
+                    detonateVolatile(this.world, entity);
                 }
 
                 const footprintW = building.footprintWidth || 48;
