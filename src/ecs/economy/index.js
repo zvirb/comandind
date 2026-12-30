@@ -136,8 +136,18 @@ export {
     crystalHazardAt,
     isEntityOnCrystal,
     canHealUnit,
+    applyCrystalToxinSickness,
     CrystalHazardSystem
 } from "./CrystalHazardSystem.js";
+export {
+    DEFAULT_CRYSTAL_SICKNESS_RULES,
+    isUnDoctorEntity,
+    isFieldHospitalEntity,
+    isHeadquartersEntity,
+    isTreatableSoldier,
+    stepDoctorTownTrust,
+    CrystalSicknessSystem
+} from "./CrystalSicknessSystem.js";
 export {
     DEFAULT_CHEMICAL_RESIDUE_RULES,
     isChemicalMortarWeapon,

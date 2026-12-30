@@ -208,6 +208,31 @@ describe("trade", () => {
     const yard = { id: 7 };
     const trade = (stock) => economist.trade(yard, { food: 8, steel: 12, concrete: 10, "dirty-energy": 8, diesel: 0, ...stock });
 
+    test("puts surplus crystal toward a shortage even with building orders at the last tier", () => {
+        economist.baseSystem.currentTierOf = () => 4;
+        const stock = { food: 0, steel: 12, concrete: 10, "dirty-energy": 8, diesel: 8, crystal: 40 };
+        jest.spyOn(economist, "stockOf").mockReturnValue(stock);
+        jest.spyOn(economist, "nextOrder").mockReturnValue({ category: "unit", itemId: "mine-truck" });
+        expect(economist.nextCommand(yard, 0, {})).toMatchObject({
+            type: "trade_resources", payload: { giveType: "crystal", receiveType: "food", baseId: 7 }
+        });
+    });
+
+    test("rebalances overflowing diesel or concrete at Tier 3+ even while unit orders remain active", () => {
+        economist.baseSystem.currentTierOf = () => 3;
+        jest.spyOn(economist, "nextOrder").mockReturnValue({ category: "unit", itemId: "mine-truck" });
+
+        jest.spyOn(economist, "stockOf").mockReturnValue({ food: 12, steel: 12, concrete: 10, "dirty-energy": 8, diesel: 200, copper: 20, crystal: 4 });
+        expect(economist.nextCommand(yard, 0, {})).toMatchObject({
+            type: "trade_resources", payload: { giveType: "diesel", receiveType: "steel", baseId: 7 }
+        });
+
+        economist.stockOf.mockReturnValue({ food: 24, steel: 10, concrete: 160, "dirty-energy": 8, diesel: 30, copper: 20, crystal: 4 });
+        expect(economist.nextCommand(yard, 0, {})).toMatchObject({
+            type: "trade_resources", payload: { giveType: "concrete", receiveType: "steel", baseId: 7 }
+        });
+    });
+
     test("burns diesel when energy runs short, and buys diesel when there is none", () => {
         expect(trade({ "dirty-energy": 5, diesel: 2 })).toEqual({ type: "convert_energy", payload: { mode: "dirty", baseId: 7 } });
         expect(trade({ "dirty-energy": 5, steel: 40 })).toEqual({
@@ -292,7 +317,7 @@ test("after Tier 2 with 3 scouts and surplus concrete/crystal but no copper, tra
     addUnit("food-harvester", new MetalTruckComponent());
     addUnit("harvester");
     addUnit("supply-truck");
-    for (let i = 0; i < 3; i++) addUnit("scout");
+    for (let i = 0; i < 3; i++) addUnit("wedge-raider-car");
     addUnit("oil-rig", new MobileMineComponent({ unitType: "oil-rig", unpacked: true, state: "unpacked" }));
     economist.executor.isComplete = () => true;
     economist.executor.getNextStep = () => null;

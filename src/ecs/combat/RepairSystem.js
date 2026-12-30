@@ -106,6 +106,7 @@ export class RepairSystem extends System {
         if (!cmd || cmd.currentCommand !== "capture") return false;
         const targetId = cmd.commandTarget?.targetId;
         const target = targetId ? this.world?.getEntityById?.(targetId) : null;
+        if (target?.hasComponent?.(UnitComponent)) return false;
         const movement = engineer.getComponent(MovementComponent);
         if (!isCapturableBuilding(target, engineer)) {
             movement?.stop();

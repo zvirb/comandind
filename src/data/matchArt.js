@@ -102,7 +102,8 @@ export function climatesOf(spriteId) {
     if (spriteId.startsWith("n-aus-")) return ["australia"];
     if (spriteId.endsWith("-alpine")) return ["winter"];
     const suffix = SHARED_CLIMATES.find((biome) => spriteId.endsWith(`-${biome}`));
-    return suffix ? [suffix] : null;
+    if (!suffix) return null;
+    return [suffix === "wetland" ? "jungle" : suffix];
 }
 
 /** The climate bundle label a shared drawing belongs to (`n-trees-winter`), or null for one that every map can show. */
@@ -114,7 +115,8 @@ export function climateOf(spriteId) {
 /** Whether a map of this climate can show a shared drawing. Without a climate the answer is always yes. */
 export function suitsClimate(spriteId, climate = null) {
     const own = climatesOf(spriteId);
-    return !own || !climate || own.includes(climate);
+    const key = climate === "wetland" ? "jungle" : climate;
+    return !own || !key || own.includes(key);
 }
 
 /** Whether a map of this climate and sea presence can show a shared drawing. */

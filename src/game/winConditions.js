@@ -28,7 +28,7 @@ import { AIR_STATES, AircraftComponent } from "../ecs/air/AirUnits.js";
 import { sideOf, teamKeyForSide } from "../ecs/combat/targeting.js";
 import { isConstructionYardEntity, isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
 import { LinePostComponent } from "../ecs/economy/NetworkLines.js";
-import { TrainComponent } from "../ecs/economy/TransportSystem.js";
+import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
@@ -61,7 +61,12 @@ export const NON_VITAL_BUILDING_IDS = Object.freeze([
     "rail",
     "pipe",
     "sea-cable",
-    "sea-pipe"
+    "sea-pipe",
+    "minefield",
+    "fuel-drum-trap",
+    "wire-fence",
+    "rubble-barricade",
+    "dragons-teeth"
 ]);
 
 const NON_VITAL_SET = new Set(NON_VITAL_BUILDING_IDS);
@@ -361,7 +366,7 @@ export function retireBeatenSide(side, { match = null, world = null, buildingDef
             const building = entity.getComponent(BuildingComponent);
             const unit = entity.getComponent(UnitComponent);
             const mine = entity.getComponent(MobileMineComponent);
-            const isLineOrTrain = entity.hasComponent(LinePostComponent) || entity.hasComponent(TrainComponent);
+            const isLineOrTrain = entity.hasComponent(LinePostComponent) || entity.hasComponent(TrainComponent) || entity.hasComponent(TrainCarComponent);
             const isUnpackedMine = Boolean(mine?.unpacked);
             const prevFaction = building?.formerFaction || unit?.formerFaction || building?.faction || unit?.faction || side;
 

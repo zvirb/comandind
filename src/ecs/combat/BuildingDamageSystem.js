@@ -8,6 +8,7 @@ import {
 } from "../Component.js";
 import { BuildingFireComponent } from "./BuildingFireSystem.js";
 import { isPierBuilding } from "../building/pier.js";
+import { isContainerQuay } from "../building/containerQuay.js";
 import { sideOf } from "./targeting.js";
 
 /**
@@ -129,6 +130,7 @@ export class BuildingDamageSystem extends System {
 
             if (health.isDead && !building.destructionHandled) {
                 const wasPier = isPierBuilding(entity);
+                const wasQuay = isContainerQuay(entity);
                 building.destructionHandled = true;
                 building.smoking = false;
                 building.burning = false;
@@ -162,6 +164,9 @@ export class BuildingDamageSystem extends System {
 
                 if (wasPier) {
                     this.world?.pierSystem?.handlePierDestroyed?.(this.world, entity);
+                }
+                if (wasQuay) {
+                    this.world?.containerQuaySystem?.handleQuayDestroyed?.(this.world, entity);
                 }
 
                 if (this.onDestroy) {

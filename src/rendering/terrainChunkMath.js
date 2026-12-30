@@ -74,6 +74,17 @@ export const BIOME_PALETTES = Object.freeze({
         [TERRAIN.TREES]: Object.freeze({ base: 0x38574f, alt: 0x2c4740, accent: 0xdcebf2 }),
         [TERRAIN.CRYSTAL]: Object.freeze({ base: 0xc8d5de, alt: 0xb8c6d1, accent: 0x4cb8ff, richAccent: 0x7b61ff }),
         [TERRAIN.BRIDGE]: Object.freeze({ base: 0x7c858c, alt: 0x6e777d, accent: 0xaeb7be })
+    }),
+    wetland: Object.freeze({
+        [TERRAIN.WATER]: Object.freeze({ base: 0x4a432e, alt: 0x3a3423, accent: 0x6e6545 }),
+        [TERRAIN.SHORE]: Object.freeze({ base: 0x6e6248, alt: 0x5e533c, accent: 0x85785b }),
+        [TERRAIN.GROUND]: Object.freeze({ base: 0x4a5d3a, alt: 0x3f5131, accent: 0x5e754a }),
+        [TERRAIN.EARTH]: Object.freeze({ base: 0x504431, alt: 0x443928, accent: 0x695941 }),
+        [TERRAIN.ROAD]: Object.freeze({ base: 0x5c5546, alt: 0x50493c, accent: 0x786f5c }),
+        [TERRAIN.CLIFF]: Object.freeze({ base: 0x4b4e44, alt: 0x3c3f36, accent: 0x686c5e }),
+        [TERRAIN.TREES]: Object.freeze({ base: 0x264224, alt: 0x1d341b, accent: 0x3d6636 }),
+        [TERRAIN.CRYSTAL]: Object.freeze({ base: 0x3f5131, alt: 0x344428, accent: 0x4cb8ff, richAccent: 0x7b61ff }),
+        [TERRAIN.BRIDGE]: Object.freeze({ base: 0x6a5c46, alt: 0x5c4f3c, accent: 0x8c7a5f })
     })
 });
 

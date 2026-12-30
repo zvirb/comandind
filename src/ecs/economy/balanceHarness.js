@@ -30,6 +30,7 @@ import {
 } from "../../data/gameData.js";
 import { BuildingComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { RepairSystem } from "../combat/RepairSystem.js";
+import { SpecialistAndHeroSystem } from "../combat/SpecialistAndHeroSystem.js";
 import { resolveWarheads } from "../combat/damage.js";
 import { resolveWeapons } from "../combat/weapons.js";
 import { Entity } from "../Entity.js";
@@ -442,6 +443,7 @@ export function runBalanceSimulation({
     };
     world.addSystem(progressSystem);
     world.addSystem(new RepairSystem(world, { match, rules: gameData.rules.repair, tileSize }));
+    world.addSystem(new SpecialistAndHeroSystem(world, { tileSize }));
     const baseSystem = new BaseBuildingSystem(world, {
         match,
         tileMap,

@@ -4,7 +4,7 @@
  * Pure deterministic module: zero DOM, PIXI, Math.random, or wall-clock calls.
  */
 
-import { TERRAIN, TILE_FLAGS } from "../../map/TileMap.js";
+import { TERRAIN, TILE_FLAGS, WATER_DEPTH } from "../../map/TileMap.js";
 import {
     DEFAULT_BUILD_RADIUS_TILES,
     PLACEMENT_REASONS,
@@ -18,21 +18,31 @@ export const COAST_REASONS = Object.freeze({
     NO_SEA_ACCESS: "no-sea-access",
     CLOSES_CHANNEL: "closes-channel",
     BAD_LAND_SIDE: "bad-land-side",
-    BAD_WATER_SIDE: "bad-water-side"
+    BAD_WATER_SIDE: "bad-water-side",
+    SHALLOW_WATER: "shallow-water"
 });
 
 const LAND_COAST_TERRAINS = new Set([TERRAIN.GROUND, TERRAIN.EARTH, TERRAIN.ROAD, TERRAIN.SHORE]);
 const BLOCKING_FLAGS = TILE_FLAGS.UNBUILDABLE | TILE_FLAGS.IMPASSABLE | TILE_FLAGS.RAMP;
 const CARDINAL_DIRS = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0]]);
+const DEEP_WATER_BERTH_STRIP = 3;
+const DEEP_WATER_LOOKAHEAD = 10;
 
 /** True when a building definition must be placed along a coast. */
 export function isCoastalBuilding(def) {
     return Array.isArray(def?.terrain) && def.terrain.includes("coast");
 }
 
+/** True when a coastal building requires deep water in front (e.g. `container-quay`, NV17). */
+export function requiresDeepWater(def) {
+    return Boolean(def?.requiresDeepWater || def?.effects?.requiresDeepWater);
+}
+
 function landRowCount(height, def = null) {
-    if (Number.isInteger(def?.landRows) && def.landRows >= 1 && def.landRows < height) {
-        return def.landRows;
+    const explicit = Number.isInteger(def?.landRows) ? def.landRows
+        : (Number.isInteger(def?.effects?.landRows) ? def.effects.landRows : null);
+    if (explicit !== null && explicit >= 1 && explicit < height) {
+        return explicit;
     }
     if (height >= 6) return Math.max(1, Math.floor(height / 3)); // 2x6 pier -> 2 land, 4 water
     return Math.max(1, Math.floor(height / 2)); // 6x4 yard -> 2 land, 2 water
@@ -290,6 +300,7 @@ export function evaluateCoastalPlacement({
     let reason = firstReason;
     let seaOk = true;
     let channelOk = true;
+    let depthOk = true;
 
     if (blockedTiles.length === 0 && tileMap && waterTiles.length > 0) {
         // Check open-sea connectivity: if multiple disconnected water components exist,
@@ -327,17 +338,62 @@ export function evaluateCoastalPlacement({
                 }
             }
         }
+
+        // Deep-water berth check (NV17): container quays need clear berth approach + deep water ahead.
+        if (seaOk && channelOk && requiresDeepWater(def)) {
+            const [fx, fy] = CARDINAL_DIRS[chosenFacing];
+            let maxProj = -Infinity;
+            for (const t of waterTiles) {
+                const p = t.tx * fx + t.ty * fy;
+                if (p > maxProj) maxProj = p;
+            }
+            const edgeTiles = waterTiles.filter((t) => t.tx * fx + t.ty * fy === maxProj);
+            let deepCols = 0;
+            let berthClear = true;
+
+            for (const edge of edgeTiles) {
+                // Immediate 3-tile berth strip must be continuous passable water.
+                for (let step = 1; step <= DEEP_WATER_BERTH_STRIP; step++) {
+                    const ax = edge.tx + fx * step;
+                    const ay = edge.ty + fy * step;
+                    if (!isPassableWaterTile(tileMap, ax, ay, waterIdxSet)) {
+                        berthClear = false;
+                        break;
+                    }
+                }
+                if (!berthClear) break;
+
+                // At least half the waterfront columns must reach DEEP water within lookahead.
+                for (let step = 1; step <= DEEP_WATER_LOOKAHEAD; step++) {
+                    const ax = edge.tx + fx * step;
+                    const ay = edge.ty + fy * step;
+                    if (!isPassableWaterTile(tileMap, ax, ay, waterIdxSet)) break;
+                    const depth = typeof tileMap.getWaterDepth === "function"
+                        ? tileMap.getWaterDepth(ax, ay)
+                        : WATER_DEPTH.NONE;
+                    if (depth >= WATER_DEPTH.DEEP) {
+                        deepCols += 1;
+                        break;
+                    }
+                }
+            }
+
+            if (!berthClear || edgeTiles.length === 0 || deepCols < Math.ceil(edgeTiles.length / 2)) {
+                depthOk = false;
+                reason = COAST_REASONS.SHALLOW_WATER;
+            }
+        }
     }
 
     if (!nearBase && reason === PLACEMENT_REASONS.OK) {
         reason = PLACEMENT_REASONS.TOO_FAR_FROM_BASE;
     }
 
-    const valid = nearBase && blockedTiles.length === 0 && seaOk && channelOk;
+    const valid = nearBase && blockedTiles.length === 0 && seaOk && channelOk && depthOk;
     if (!valid) {
         for (let dy = 0; dy < fp.height; dy++) {
             for (let dx = 0; dx < fp.width; dx++) {
-                if (!seaOk || !channelOk) cells[dy][dx] = false;
+                if (!seaOk || !channelOk || !depthOk) cells[dy][dx] = false;
             }
         }
     }

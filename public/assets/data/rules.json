@@ -278,6 +278,57 @@
       "air": 1.0
     }
   },
+  "battleGround": {
+    "grassRegrowthSeconds": 420,
+    "earthWeatherSeconds": 650,
+    "rockWeatherSeconds": 900,
+    "rainRegrowthMultiplier": 2.5,
+    "dampRegrowthMultiplier": 1.35,
+    "craterRainFillSeconds": 25,
+    "craterDryMultiplier": 0.5,
+    "sandRockBurnCap": 135,
+    "bareEarthBurnCap": 185
+  },
+  "crystalGround": {
+    "maxReachTiles": 3,
+    "growToFullSeconds": 90,
+    "recoverySeconds": 600,
+    "initialFieldShare": 0.78,
+    "spreadWarningMax": 76,
+    "burntRecoveryBoost": 1.3
+  },
+  "tracksAndTrails": {
+    "pieceStepTiles": 0.5,
+    "maxPiecesPerBlock": 1000,
+    "mudFootprintMinSoldiers": 10,
+    "footprintBurstWindowSec": 45,
+    "trackFadeSeconds": 300,
+    "trailFadeSeconds": 600,
+    "rainFootprintWashSeconds": 24,
+    "snowCoverSpeedup": 2.5,
+    "rainTrailToMudSeconds": 28,
+    "trailWornMin": 110
+  },
+  "wetland": {
+    "swampSpeedMultiplier": {
+      "wheeled": 0.38,
+      "infantry": 0.72,
+      "tracked": 0.76,
+      "amphibious": 0.9,
+      "ship": 1.0,
+      "air": 1.0
+    },
+    "jungleTrackedCost": 2.2,
+    "jungleInfantryCost": 1.3,
+    "rainMultiplier": 1.8,
+    "mistHours": [
+      5,
+      9
+    ],
+    "mistMaxOpacity": 0.42,
+    "fireSpreadMultiplier": 0.25,
+    "jungleConcealSpotTiles": 2.5
+  },
   "smog": {
     "clearMinutes": 10,
     "smogPerDirt": 2.1,
@@ -408,7 +459,12 @@
     "baseLightMarginTiles": 3,
     "townLightMarginTiles": 4,
     "fireLightTiles": 4,
-    "searchlightTiles": 9
+    "searchlightTiles": 9,
+    "goingDarkSeconds": 5,
+    "darkWorkSpeedShare": 0.75,
+    "darkPowerShare": 0.85,
+    "autoThreatTiles": 30,
+    "autoAllClearSeconds": 3
   },
   "lines": {
     "power-line": {
@@ -491,7 +547,8 @@
     "railway": {
       "name": "Railway",
       "ends": [
-        "rail-station"
+        "rail-station",
+        "container-quay"
       ],
       "post": "rail",
       "ground": "land",
@@ -506,14 +563,32 @@
         "copper",
         "concrete",
         "food",
-        "crystal"
+        "crystal",
+        "diesel",
+        "plastics",
+        "helium"
       ],
       "train": {
         "unit": "train",
         "capacity": 12,
         "tilesPerSecond": 2.5,
         "loadSeconds": 3,
-        "replaceSeconds": 30
+        "replaceSeconds": 30,
+        "consist": {
+          "engine": {
+            "lengthTiles": 1.45,
+            "bogieSpacingTiles": 0.95,
+            "couplerGapTiles": 0.12
+          },
+          "carriage": {
+            "lengthTiles": 1.4,
+            "bogieSpacingTiles": 0.95,
+            "couplerGapTiles": 0.12
+          },
+          "defaultCarriages": [
+            "freight"
+          ]
+        }
       }
     }
   },
@@ -725,6 +800,32 @@
     "carryOver": {
       "stockpileShare": 0.25,
       "stockpileCap": 200
+    },
+    "difficulty": {
+      "easy": {
+        "attackSizeMultiplier": 0.6,
+        "attackTimeMultiplier": 1.3,
+        "timeLimitMultiplier": 1.35,
+        "startingResourcesMultiplier": 1.3
+      },
+      "normal": {
+        "attackSizeMultiplier": 1.0,
+        "attackTimeMultiplier": 1.0,
+        "timeLimitMultiplier": 1.0,
+        "startingResourcesMultiplier": 1.0
+      },
+      "hard": {
+        "attackSizeMultiplier": 1.35,
+        "attackTimeMultiplier": 0.82,
+        "timeLimitMultiplier": 0.85,
+        "startingResourcesMultiplier": 0.85
+      },
+      "brutal": {
+        "attackSizeMultiplier": 1.75,
+        "attackTimeMultiplier": 0.68,
+        "timeLimitMultiplier": 0.75,
+        "startingResourcesMultiplier": 0.7
+      }
     }
   },
   "fire": {
@@ -878,5 +979,226 @@
     "dangerRadiusTiles": 10,
     "lowHealthRepairRatio": 0.5,
     "safeDetourMaxRatio": 2.0
+  },
+  "genevaFieldTech": {
+    "computingTruck": {
+      "radiusTiles": 8,
+      "rangeBonusTiles": 1.0,
+      "dispersionMultiplier": 0.45,
+      "accuracyBonus": 0.16,
+      "reloadMultiplier": 0.88,
+      "velocityMultiplier": 1.2
+    },
+    "crystalBattery": {
+      "durationSeconds": 18,
+      "rechargeSeconds": 24,
+      "minActivateShare": 0.2
+    }
+  },
+  "crystalSickness": {
+    "sicknessPerToxinDamage": 1,
+    "maxSicknessFraction": 0.6,
+    "doctorRangeTiles": 2.0,
+    "doctorHealPerSec": 14,
+    "doctorCurePerSec": 12,
+    "doctorTownTrustPerSec": 0.25,
+    "hospitalRadiusTiles": 4.0,
+    "hospitalHealPerSec": 16,
+    "hospitalCurePerSec": 16,
+    "hqWearOffRadiusTiles": 6.0,
+    "hqWearOffPerSec": 2
+  },
+  "materialTransport": {
+    "steel": {
+      "extractor": "mine-truck",
+      "truck": "goods-truck-flatbed",
+      "wagon": "flat-wagon",
+      "seaBox": "open-box",
+      "loadMethod": "crane",
+      "unloadMethod": "crane",
+      "onHit": "crates"
+    },
+    "copper": {
+      "extractor": "mine-truck",
+      "truck": "goods-truck-flatbed",
+      "wagon": "flat-wagon",
+      "seaBox": "open-box",
+      "loadMethod": "crane",
+      "unloadMethod": "crane",
+      "onHit": "crates"
+    },
+    "concrete": {
+      "extractor": "mine-truck",
+      "truck": "goods-truck-closed-hopper",
+      "wagon": "closed-hopper-wagon",
+      "seaBox": "closed-box",
+      "loadMethod": "auger",
+      "unloadMethod": "auger",
+      "onHit": "crates"
+    },
+    "diesel": {
+      "extractor": "oil-tanker",
+      "truck": "oil-tanker",
+      "wagon": "tank-wagon",
+      "seaBox": "tank-frame",
+      "loadMethod": "hose",
+      "unloadMethod": "hose",
+      "onHit": "fire"
+    },
+    "helium": {
+      "extractor": "oil-tanker-bottles",
+      "truck": "oil-tanker-bottles",
+      "wagon": "tube-wagon",
+      "seaBox": "bottle-frame",
+      "loadMethod": "hose",
+      "unloadMethod": "hose",
+      "onHit": "vent"
+    },
+    "crystal": {
+      "extractor": "harvester",
+      "truck": "goods-truck-shielded",
+      "wagon": "shielded-wagon",
+      "seaBox": "shielded-box",
+      "loadMethod": "shielded-crane",
+      "unloadMethod": "shielded-crane",
+      "onHit": "crystal-leak"
+    },
+    "food": {
+      "extractor": "food-harvester",
+      "truck": "goods-truck-cooled",
+      "wagon": "cooled-wagon",
+      "seaBox": "cooled-box",
+      "loadMethod": "hands-crane",
+      "unloadMethod": "hands-crane",
+      "onHit": "crates"
+    },
+    "plastics": {
+      "extractor": "goods-truck-closed",
+      "truck": "goods-truck-closed",
+      "wagon": "closed-wagon",
+      "seaBox": "closed-box",
+      "loadMethod": "crane",
+      "unloadMethod": "crane",
+      "onHit": "crates"
+    },
+    "iron-ore": {
+      "extractor": "mine-truck",
+      "truck": "mine-truck",
+      "wagon": "open-hopper-wagon",
+      "seaBox": "open-box",
+      "loadMethod": "tip",
+      "unloadMethod": "tip",
+      "onHit": "crates"
+    },
+    "copper-ore": {
+      "extractor": "mine-truck",
+      "truck": "mine-truck",
+      "wagon": "open-hopper-wagon",
+      "seaBox": "open-box",
+      "loadMethod": "tip",
+      "unloadMethod": "tip",
+      "onHit": "crates"
+    },
+    "stone": {
+      "extractor": "mine-truck",
+      "truck": "mine-truck",
+      "wagon": "open-hopper-wagon",
+      "seaBox": "open-box",
+      "loadMethod": "tip",
+      "unloadMethod": "tip",
+      "onHit": "crates"
+    },
+    "grain": {
+      "extractor": "food-harvester",
+      "truck": "goods-truck-closed-hopper",
+      "wagon": "closed-hopper-wagon",
+      "seaBox": "closed-box",
+      "loadMethod": "tip",
+      "unloadMethod": "tip",
+      "onHit": "crates"
+    },
+    "animals": {
+      "extractor": "food-harvester",
+      "truck": "goods-truck-slatted",
+      "wagon": "stock-wagon",
+      "seaBox": "slatted-box",
+      "loadMethod": "ramp",
+      "unloadMethod": "ramp",
+      "onHit": "animals-scatter"
+    },
+    "crates": {
+      "extractor": "goods-truck-closed",
+      "truck": "goods-truck-closed",
+      "wagon": "closed-wagon",
+      "seaBox": "closed-box",
+      "loadMethod": "hands-crane",
+      "unloadMethod": "hands-crane",
+      "onHit": "crates"
+    }
+  },
+  "superweapons": {
+    "chargeSeconds": 300,
+    "warningDurationSeconds": 10,
+    "atomicBomber": {
+      "speedPxPerSec": 150,
+      "bomberHealth": 420,
+      "blastRadiusTiles": 6.5,
+      "centerDamage": 1600,
+      "edgeDamageShare": 0.25,
+      "burnRadiusTiles": 5.5
+    },
+    "crystalGasRocket": {
+      "raiseSeconds": 5,
+      "flightSeconds": 3,
+      "impactRadiusTiles": 2.0,
+      "impactDamage": 110,
+      "buildingDamageShare": 0.12,
+      "cloudRadiusTiles": 4.5,
+      "cloudDurationSeconds": 50,
+      "baseDamagePerSecond": 14,
+      "maskDelaySeconds": 2,
+      "maskedDamageShare": 0.34,
+      "rainWashMultiplier": 2.0
+    },
+    "splinterMissile": {
+      "flightSeconds": 3.5,
+      "dartFallSeconds": 0.45,
+      "dartStaggerSeconds": 0.015,
+      "circleRadiusTiles": 6.0,
+      "dartCount": 24,
+      "maxBuildingDarts": 6,
+      "buildingDamage": 650,
+      "splitHeightPx": 240
+    }
+  },
+  "convoyRaiding": {
+    "defaultCrateDropShare": 0.7,
+    "harvesterDropShareByFaction": {
+      "factionA": 0.25,
+      "factionB": 0.75,
+      "factionC": 0.45
+    },
+    "unitDropShares": {
+      "armoured-harvester": 0.25,
+      "fast-harvester": 0.75,
+      "sealed-drum-harvester": 0.45,
+      "mine-truck": 0.75,
+      "oil-tanker": 0.75,
+      "food-harvester": 0.7,
+      "supply-truck": 0.75,
+      "cargo-truck": 0.75,
+      "scrap-truck": 0.75,
+      "train": 0.65,
+      "train-car": 0.65
+    },
+    "minCrates": 1,
+    "maxCrates": 3,
+    "unitsPerCrate": 8,
+    "crateLifetimeMs": 45000,
+    "pickupRadiusTiles": 1.15,
+    "scatterRadiusTiles": 0.65,
+    "sameSidePickupGraceMs": 800,
+    "maxRaiderCarryUnits": 24,
+    "maxActiveCrates": 64
   }
 }

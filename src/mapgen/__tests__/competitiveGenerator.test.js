@@ -59,7 +59,7 @@ describe("createCompetitiveGenerator (M04 gate)", () => {
 
     test("supports Q19 player sizes, Q21 biomes, and deterministic seed normalization", () => {
         expect(PLAYER_COUNTS).toEqual([2, 4, 6, 8]);
-        expect(SKIRMISH_BIOMES).toEqual(["temperate", "desert", "winter"]);
+        expect(SKIRMISH_BIOMES).toEqual(["temperate", "desert", "winter", "wetland"]);
         expect(normalizeSeed("123456")).toBe(123456);
         expect(normalizeSeed("alpha-seed")).toBe(normalizeSeed("alpha-seed"));
         expect(normalizeSeed("alpha-seed")).not.toBe(normalizeSeed("beta-seed"));

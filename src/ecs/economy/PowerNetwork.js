@@ -62,7 +62,7 @@ const reaches = (source, building, tileSize) =>
  *   `networks` have an `id` (their oldest source), `sources`, `buildings` and `grid` (see computeFactionPowerGrid);
  *   `dark` are the buildings that need power and get none; `total` is every network added up.
  */
-export function computePowerNetworks({ world, faction, buildingDefs, tileSize = 48, links = [], pollution = 0 }) {
+export function computePowerNetworks({ world, faction, buildingDefs, tileSize = 48, links = [], pollution = 0, darkPowerShare = 0.85 }) {
     const buildings = collectBuildings(world, faction, buildingDefs);
     const sources = buildings.filter((building) => building.range > 0);
 
@@ -110,7 +110,7 @@ export function computePowerNetworks({ world, faction, buildingDefs, tileSize = 
 
     const networks = [...byRoot.values()];
     for (const network of networks) {
-        network.grid = computeFactionPowerGrid(network.buildings.map(({ entity }) => entity), faction, buildingDefs, { pollution });
+        network.grid = computeFactionPowerGrid(network.buildings.map(({ entity }) => entity), faction, buildingDefs, { pollution, darkPowerShare });
         if (network.grid.totalProduced <= 0) dark.push(...network.buildings.filter(({ needsPower }) => needsPower));
     }
     dark.sort((a, b) => a.id - b.id);
@@ -120,7 +120,7 @@ export function computePowerNetworks({ world, faction, buildingDefs, tileSize = 
         networkOf,
         sources,
         dark,
-        total: computeFactionPowerGrid(buildings.map(({ entity }) => entity), faction, buildingDefs, { pollution })
+        total: computeFactionPowerGrid(buildings.map(({ entity }) => entity), faction, buildingDefs, { pollution, darkPowerShare })
     };
 }
 

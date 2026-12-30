@@ -26,6 +26,7 @@ import {
 } from "../Component.js";
 import { System } from "../System.js";
 import { SITE_CLEAR_TIME, inTheWayMessage, reserveSites, sendOffSite, unitsOnSite, unitsRefusingSite } from "../building/siteClearing.js";
+import { overlappingRefineryDock } from "../keepClearZones.js";
 
 export const MCV_UNIT_IDS = Object.freeze(["builder", "mcv", "salvage-crawler"]);
 export const YARD_BUILDING_ID = "hq";
@@ -46,6 +47,7 @@ export const DEPLOY_REASONS = Object.freeze({
     BLOCKED_TERRAIN: "blocked-terrain",
     ELEVATION_MISMATCH: "elevation-mismatch",
     OCCUPIED_BUILDING: "occupied-building",
+    OCCUPIED_DOCK: "occupied-dock",
     OCCUPIED_UNIT: "occupied-unit",
     OCCUPIED_SITE: "occupied-site",
     PRODUCTION_IN_PROGRESS: "production-in-progress"
@@ -95,7 +97,8 @@ export function canDeployMcv({
     entity,
     tileMap,
     tileSize = tileMap?.tileSize || DEFAULT_TILE_SIZE,
-    footprint = MCV_DEPLOY_FOOTPRINT
+    footprint = MCV_DEPLOY_FOOTPRINT,
+    entities = null
 }) {
     const width = Math.max(1, Math.trunc(footprint?.width || MCV_DEPLOY_FOOTPRINT.width));
     const height = Math.max(1, Math.trunc(footprint?.height || MCV_DEPLOY_FOOTPRINT.height));
@@ -182,6 +185,23 @@ export function canDeployMcv({
         cells.push(row);
     }
 
+    const dockEntities = entities ?? entity?.world?.entities ?? null;
+    if (firstFailure === null && dockEntities) {
+        const dock = overlappingRefineryDock({ tx, ty, width, height }, dockEntities, tileSize);
+        if (dock) {
+            firstFailure = DEPLOY_REASONS.OCCUPIED_DOCK;
+            for (let dy = 0; dy < height; dy++) {
+                for (let dx = 0; dx < width; dx++) {
+                    const gx = tx + dx;
+                    const gy = ty + dy;
+                    if (gx >= dock.tx && gx < dock.tx + dock.width && gy >= dock.ty && gy < dock.ty + dock.height) {
+                        cells[dy][dx] = false;
+                    }
+                }
+            }
+        }
+    }
+
     return {
         valid: firstFailure === null,
         reason: firstFailure || DEPLOY_REASONS.OK,
@@ -209,7 +229,7 @@ export function deployMcvToYard({
     yardMaxHealth = DEFAULT_YARD_MAX_HEALTH,
     onEvent = null
 }) {
-    const check = canDeployMcv({ entity, tileMap, tileSize, footprint });
+    const check = canDeployMcv({ entity, tileMap, tileSize, footprint, entities: world?.entities });
     if (!check.valid) {
         if (typeof onEvent === "function") {
             onEvent({

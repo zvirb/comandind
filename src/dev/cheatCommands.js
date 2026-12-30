@@ -1,4 +1,4 @@
-import { FACTION_IDS, RESOURCE_IDS, producerCapabilityForUnit } from "../data/gameData.js";
+import { FACTION_IDS, RESOURCE_IDS, producerCapabilityForUnit, resolveForFaction } from "../data/gameData.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
 import { BuildingComponent, CombatComponent, CommandComponent, HealthComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
@@ -16,8 +16,17 @@ import { canEndLine } from "../data/capabilities.js";
 import { surrenderSide } from "../game/winConditions.js";
 import { WIND_DIRECTIONS, WIND_STRENGTHS, getWind } from "../map/wind.js";
 import { climateInitialWetState } from "../map/wetGround.js";
+import { applyExplosionGroundMark, applyFireGroundMark } from "../map/shelledAndBurntGround.js";
+import { applyCrystalSpreadWarning, seedInitialCrystalGround } from "../map/crystalGround.js";
 import { GROW_DIRECTIONS } from "../map/TileMap.js";
 import { generateCampaignGround } from "../map/growMap.js";
+import { TERRAIN } from "../map/TileMap.js";
+import { TrainComponent } from "../ecs/economy/TransportSystem.js";
+import { createConsistSpecs, consistTravelBounds } from "../ecs/economy/trainConsist.js";
+import { setLineFixedWagons } from "../game/lineOrders.js";
+import { ContainerQuayComponent } from "../ecs/building/containerQuay.js";
+import { WATER_DEPTH } from "../map/TileMap.js";
+import { basesOf } from "../game/baseStocks.js";
 
 /**
  * Commands for the developer cheat console. Pure logic, no DOM.
@@ -234,6 +243,29 @@ export const COMMANDS = {
                 { mode: scene.match.timeOfDay, rules }
             );
             return `Time: ${clock.hudText}`;
+        }
+    },
+    lights: {
+        usage: "lights <on|off|auto> [all|<baseNumber>] [a|b|c]",
+        help: "Set base lighting mode (on, off, or auto) for all or one base",
+        run(scene, [modeArg, baseArg = "all", faction]) {
+            const mode = String(modeArg || "").toLowerCase();
+            if (!["on", "off", "auto"].includes(mode)) {
+                throw new CheatError(`Expected "on", "off", or "auto", got "${modeArg ?? ""}"`);
+            }
+            const side = parseFaction(faction, scene.match);
+            let baseId = "all";
+            if (baseArg && baseArg.toLowerCase() !== "all") {
+                const idx = parseNumber(baseArg, { name: "baseNumber", min: 1, max: 99, integer: true }) - 1;
+                const list = scene.match?.bases?.[side] ?? [];
+                if (!list[idx]) throw new CheatError(`Base ${idx + 1} not found for ${side}`);
+                baseId = list[idx].id;
+            }
+            scene.commandSystem.enqueue(COMMAND_TYPES.SET_BASE_LIGHTS, { baseId, mode }, {
+                tick: (scene.world?.tick ?? 0) + 1,
+                playerId: side
+            });
+            return `Queued lights=${mode} for ${side} (${baseId})`;
         }
     },
     wind: {
@@ -697,6 +729,155 @@ export const COMMANDS = {
         }
     },
 
+    battleground: {
+        usage: "battleground <clear|shell|burn|battle|rain>",
+        help: "Apply deterministic shelling, burning, combined battle scars, or rain near camera center (M21)",
+        run(scene, [modeRaw = "battle"]) {
+            const map = scene.tileMap;
+            if (!map?.ground) throw new CheatError("No active tile map ground state.");
+            const mode = modeRaw.toLowerCase();
+            if (!["clear", "shell", "burn", "battle", "rain"].includes(mode)) {
+                throw new CheatError(`Expected clear, shell, burn, battle, or rain, got "${modeRaw}"`);
+            }
+            const cam = scene.services?.camera;
+            const ts = map.tileSize || 48;
+            const cx = cam ? Math.floor((cam.x + cam.screenWidth / cam.scale / 2) / ts) : Math.floor(map.width / 2);
+            const cy = cam ? Math.floor((cam.y + cam.screenHeight / cam.scale / 2) / ts) : Math.floor(map.height / 2);
+            const wx = (dx) => (cx + dx + 0.5) * ts;
+            const wy = (dy) => (cy + dy + 0.5) * ts;
+            if (mode === "clear") {
+                map.ground.clearAll();
+                scene.groundSystem?.setRain?.(null);
+            } else if (mode === "rain") {
+                scene.groundSystem?.setRain?.(1);
+                scene.groundSystem?.applyRain?.(1, 35);
+            } else if (mode === "shell") {
+                applyExplosionGroundMark(map, wx(-2), wy(-1), { weapon: { warhead: "high-explosive", damage: 88, splash: { radius: 2, edgeDamage: 0.25 } }, tileSize: ts, world: scene.world });
+                applyExplosionGroundMark(map, wx(2.5), wy(1.2), { weapon: { warhead: "high-explosive", damage: 50, splash: { radius: 1.5, edgeDamage: 0.25 } }, tileSize: ts, world: scene.world });
+                applyExplosionGroundMark(map, wx(0.2), wy(2.8), { weapon: { warhead: "armour-piercing", damage: 30 }, tileSize: ts, world: scene.world });
+            } else if (mode === "burn") {
+                applyFireGroundMark(map, wx(-1.5), wy(0.5), { radiusTiles: 2.3, intensity: 220, tileSize: ts, world: scene.world });
+                applyFireGroundMark(map, wx(2.0), wy(-1.0), { radiusTiles: 1.8, intensity: 190, tileSize: ts, world: scene.world });
+            } else {
+                // Combined battle scars: spaced bomb/artillery craters, tank churn, and napalm/flamethrower burns
+                applyExplosionGroundMark(map, wx(-4.2), wy(-1.3), { weapon: { warhead: "high-explosive", damage: 88, splash: { radius: 2, edgeDamage: 0.25 } }, tileSize: ts, world: scene.world });
+                applyExplosionGroundMark(map, wx(1.1), wy(1.9), { weapon: { warhead: "high-explosive", damage: 50, splash: { radius: 1.5, edgeDamage: 0.25 } }, tileSize: ts, world: scene.world });
+                applyExplosionGroundMark(map, wx(3.8), wy(-1.1), { weapon: { warhead: "high-explosive", damage: 50, splash: { radius: 1.5, edgeDamage: 0.25 } }, tileSize: ts, world: scene.world });
+                applyExplosionGroundMark(map, wx(-1.2), wy(-2.3), { weapon: { warhead: "armour-piercing", damage: 30 }, tileSize: ts, world: scene.world });
+                applyFireGroundMark(map, wx(-2.4), wy(0.7), { radiusTiles: 2.5, intensity: 235, tileSize: ts, world: scene.world });
+                applyFireGroundMark(map, wx(2.1), wy(-0.4), { radiusTiles: 2.1, intensity: 215, tileSize: ts, world: scene.world });
+                applyFireGroundMark(map, wx(0.0), wy(0.3), { radiusTiles: 1.8, intensity: 245, tileSize: ts, world: scene.world });
+            }
+            scene.terrainRenderer?.invalidateAll?.();
+            return `Battleground mode "${mode}" applied around (${cx},${cy})`;
+        }
+    },
+
+    crystalground: {
+        usage: "crystalground <seed|harvest|warn|clear>",
+        help: "Refresh, harvest clean (keeping ground blight), pre-spread warn, or clear crystal-touched ground near camera center (M22)",
+        run(scene, [modeRaw = "seed"]) {
+            const map = scene.tileMap;
+            if (!map?.ground) throw new CheatError("No active tile map ground state.");
+            const mode = modeRaw.toLowerCase();
+            if (!["seed", "harvest", "warn", "clear"].includes(mode)) {
+                throw new CheatError(`Expected seed, harvest, warn, or clear, got "${modeRaw}"`);
+            }
+            const cam = scene.services?.camera;
+            const ts = map.tileSize || 48;
+            const cx = cam ? Math.floor((cam.x + cam.screenWidth / cam.scale / 2) / ts) : Math.floor(map.width / 2);
+            const cy = cam ? Math.floor((cam.y + cam.screenHeight / cam.scale / 2) / ts) : Math.floor(map.height / 2);
+            if (mode === "clear") {
+                map.ground.clearAll();
+            } else if (mode === "warn") {
+                applyCrystalSpreadWarning(map, cx, cy, { progress: 0.9 });
+                applyCrystalSpreadWarning(map, cx + 1, cy, { progress: 0.7 });
+            } else if (mode === "seed") {
+                seedInitialCrystalGround(map, scene.world, { share: 1.0 });
+            } else {
+                const rfs = scene.world?.resourceFieldSystem;
+                const entries = rfs?.nodeEntries;
+                if (entries) {
+                    let count = 0;
+                    for (const entry of entries.values()) {
+                        const { entity, node, pos } = entry || {};
+                        if (!entity?.active || !node || !pos || node.resourceType !== "crystal") continue;
+                        const tx = Math.floor(pos.x / ts);
+                        const ty = Math.floor(pos.y / ts);
+                        if (Math.hypot(tx - cx, ty - cy) <= 10) {
+                            node.addAmount(-node.currentAmount);
+                            scene.economy?.setCrystalDepleted?.(pos.x, pos.y, true);
+                            count++;
+                        }
+                    }
+                    if (rfs.treeEntries) {
+                        for (const entry of rfs.treeEntries.values()) {
+                            const { entity, pos } = entry || {};
+                            if (!entity?.active || !pos) continue;
+                            const tx = Math.floor(pos.x / ts);
+                            const ty = Math.floor(pos.y / ts);
+                            if (Math.hypot(tx - cx, ty - cy) <= 12) {
+                                entity.active = false;
+                            }
+                        }
+                    }
+                    if (Array.isArray(scene.terrainRenderer?.grid?.blossomTrees)) {
+                        scene.terrainRenderer.grid.blossomTrees = scene.terrainRenderer.grid.blossomTrees.filter(
+                            (t) => Math.hypot(t.x - cx, t.y - cy) > 12
+                        );
+                    }
+                    scene.terrainRenderer?.invalidateAll?.();
+                    return `Harvested ${count} crystal nodes clean around (${cx},${cy})`;
+                }
+            }
+            scene.terrainRenderer?.invalidateAll?.();
+            return `Crystalground mode "${mode}" applied around (${cx},${cy})`;
+        }
+    },
+
+    tracks: {
+        usage: "tracks <mud|snow|trail|rain|clear>",
+        help: "Prepare mud patch, frozen snow, worn trail, rain toggle, or clear tracks near camera center (M23)",
+        run(scene, [modeRaw = "mud"]) {
+            const map = scene.tileMap;
+            if (!map?.ground) throw new CheatError("No active tile map ground state.");
+            const mode = modeRaw.toLowerCase();
+            if (!["mud", "snow", "trail", "rain", "clear"].includes(mode)) {
+                throw new CheatError(`Expected mud, snow, trail, rain, or clear, got "${modeRaw}"`);
+            }
+            const cam = scene.services?.camera;
+            const ts = map.tileSize || 48;
+            const cx = cam ? Math.floor((cam.x + cam.screenWidth / cam.scale / 2) / ts) : Math.floor(map.width / 2);
+            const cy = cam ? Math.floor((cam.y + cam.screenHeight / cam.scale / 2) / ts) : Math.floor(map.height / 2);
+            if (mode === "clear") {
+                map.ground.clearAll();
+            } else if (mode === "rain") {
+                scene.groundSystem?.setRain?.(1.0);
+                scene.terrainRenderer?.invalidateAll?.();
+                return "Rain enabled (1.0) on groundSystem";
+            } else if (mode === "snow") {
+                map.biome = "winter";
+                map.wetState = { ...(map.wetState || {}), ambient: 85, frozen: true };
+                scene.terrainRenderer?.setBiome?.("winter");
+            } else if (mode === "mud") {
+                for (let dy = -3; dy <= 3; dy++) {
+                    for (let dx = -6; dx <= 6; dx++) {
+                        if ((dx * dx) / 36 + (dy * dy) / 9 <= 1.0) {
+                            map.ground.setWet(cx + dx, cy + dy, 232);
+                        }
+                    }
+                }
+            } else if (mode === "trail") {
+                for (let dx = -5; dx <= 5; dx++) {
+                    map.ground.setWorn(cx + dx, cy, 165);
+                    map.ground.setWorn(cx + dx, cy + 1, 130);
+                }
+            }
+            scene.terrainRenderer?.invalidateAll?.();
+            return `Tracks mode "${mode}" applied around (${cx},${cy})`;
+        }
+    },
+
     "campaign-map": {
         usage: "campaign-map [size] [seed]",
         help: "Reset to a generated square campaign map (e.g. 128) with starter base and explored map",
@@ -751,15 +932,492 @@ export const COMMANDS = {
         }
     },
 
+    mist: {
+        usage: "mist [0..1|off]",
+        help: "Set morning mist opacity over water tiles (M37)",
+        run(scene, [arg]) {
+            if (!scene.terrainRenderer?.setMistOpacity) {
+                throw new CheatError("Active scene does not support morning mist.");
+            }
+            const next = arg === undefined || arg === "on"
+                ? 0.42
+                : arg === "off"
+                    ? 0
+                    : parseNumber(arg, { name: "mist", min: 0, max: 0.85 });
+            scene.terrainRenderer.setMistOpacity(next);
+            scene.mistOverride = arg === "off" ? 0 : next;
+            return `Mist opacity: ${next.toFixed(2)}`;
+        }
+    },
+
     "mission-demo": {
-        usage: "mission-demo",
-        help: "Apply CM03 sample mission base damage (1 destroyed to rubble, 2 damaged) and activate mission goals",
-        run(scene) {
+        usage: "mission-demo [finish]",
+        help: "Apply CM03 sample mission base damage (1 destroyed to rubble, 2 damaged) and activate mission goals; pass finish to show Finish now / Look after my base first",
+        run(scene, args = []) {
             if (typeof scene.activateMissionDemo !== "function") {
                 throw new CheatError("Active scene does not support mission-demo.");
             }
-            const info = scene.activateMissionDemo();
-            return `Mission demo active: ${info.destroyed} destroyed, ${info.damaged} damaged`;
+            const completeLastGoal = String(args?.[0] || "").toLowerCase() === "finish";
+            const info = scene.activateMissionDemo({ completeLastGoal });
+            return `Mission demo active: ${info.destroyed} destroyed, ${info.damaged} damaged${completeLastGoal ? " (awaiting finish choice)" : ""}`;
+        }
+    },
+
+    traincurve: {
+        usage: "traincurve [a|b|c] [carriages=2|ec56] [distanceTiles]",
+        help: "Build a 90-degree curved railway with an articulated train consist near the camera (EC77/EC56)",
+        run(scene, [factionArg, carriagesArg = "2", distArg]) {
+            const side = parseFaction(factionArg, scene.match);
+            const isEc56Preset = String(carriagesArg).toLowerCase() === "ec56";
+            const presetWagons = ["flat-wagon", "tank-wagon", "cooled-wagon", "shielded-wagon"];
+            const carCount = isEc56Preset
+                ? presetWagons.length
+                : parseNumber(carriagesArg, { name: "carriages", min: 1, max: 6, integer: true });
+            const tileSize = scene.tileMap?.tileSize ?? 48;
+            const cam = scene.services?.camera ?? scene.camera;
+            const cx = Math.floor(((cam?.x ?? 0) + (cam?.screenWidth ?? 1280) / (2 * (cam?.scale ?? 1))) / tileSize);
+            const cy = Math.floor(((cam?.y ?? 0) + (cam?.screenHeight ?? 720) / (2 * (cam?.scale ?? 1))) / tileSize);
+            const cornerX = Math.max(14, Math.min((scene.tileMap?.width ?? 128) - 10, cx + 1));
+            const cornerY = Math.max(8, Math.min((scene.tileMap?.height ?? 128) - 18, cy - 11));
+            const stAX = cornerX - 10;
+            const stAY = cornerY;
+            const stBX = cornerX + 1;
+            const stBY = cornerY + 9;
+
+            // Clear a tidy grass corridor along the L-shaped railway and both stations
+            for (let y = stAY - 3; y <= stBY + 3; y++) {
+                for (let x = stAX - 2; x <= stBX + 4; x++) {
+                    if (x < 1 || y < 1 || x >= scene.tileMap.width - 1 || y >= scene.tileMap.height - 1) continue;
+                    scene.tileMap.setTerrain(x, y, TERRAIN.GROUND);
+                    scene.tileMap.setTree?.(x, y, 0);
+                }
+            }
+            scene.terrainRenderer?.markRegionDirty?.(stAX - 3, stAY - 4, stBX - stAX + 8, stBY - stAY + 8);
+            scene.terrainRenderer?.invalidateChunk?.(Math.floor(cornerX / 16), Math.floor(cornerY / 16));
+
+            // Fund plenty of steel so the line builds cleanly
+            addFactionResource(scene.match, side, "steel", 200);
+            const firstBase = scene.match.bases?.[side]?.[0];
+            if (firstBase?.goods) firstBase.goods.steel = (firstBase.goods.steel ?? 0) + 200;
+            const stA = scene.base.putUp("rail-station", side, { tx: stAX, ty: stAY, width: 3, height: 2 });
+            const stB = scene.base.putUp("rail-station", side, { tx: stBX, ty: stBY, width: 3, height: 2 });
+            const via = [[cornerX, cornerY], [cornerX, stBY]];
+            scene.commandSystem.enqueue(
+                COMMAND_TYPES.BUILD_LINE,
+                { kind: "railway", fromId: stA.id, toId: stB.id, via },
+                { tick: scene.world.tick + 1, playerId: side }
+            );
+            // Step a few ticks so line posts stand and the train consist spawns
+            for (let i = 0; i < 6; i++) {
+                scene.commandSystem.processTick(scene.world.tick + 1, { world: scene.world, match: scene.match, onEvent: (e) => scene.base.handleCommand(e) });
+                scene.world.update(1 / 15);
+            }
+            const eng = scene.world.getEntitiesWith(TrainComponent).find((e) => {
+                const tr = e.getComponent(TrainComponent);
+                return tr.from === stA.id || tr.to === stA.id;
+            });
+            if (!eng) throw new CheatError("Railway train did not spawn.");
+            const train = eng.getComponent(TrainComponent);
+            train.consist = isEc56Preset ? [...presetWagons] : Array(carCount).fill("freight");
+            train.moving = true;
+            train.wait = 0;
+            train.heading = 1;
+            const line = scene.transport?.lines?.get?.(side)?.find((l) => l.from === train.from && l.to === train.to);
+            if (line) {
+                if (isEc56Preset) {
+                    setLineFixedWagons(scene.match, side, line, presetWagons);
+                }
+                scene.transport.ensureConsistCars(side, eng, line);
+                const specs = createConsistSpecs(train.consist, line.rule.train.consist);
+                const totalTiles = line.points.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - line.points[i].x, p.y - line.points[i].y), 0) / tileSize;
+                const bounds = consistTravelBounds(totalTiles, specs);
+                const target = distArg !== undefined
+                    ? Number(distArg)
+                    : Math.min(bounds.maxCenter - 0.5, Math.max(bounds.minCenter + 0.5, 6.2));
+                train.distance = target;
+                scene.transport.runTrain(eng, line, 0);
+            }
+            if (cam) {
+                if (typeof cam.zoom === "function") cam.zoom(1.15);
+                if (typeof cam.centerOn === "function") {
+                    cam.centerOn((cornerX - 1.2) * tileSize, (cornerY + 1.4) * tileSize);
+                }
+                if (typeof cam.setPosition === "function") {
+                    cam.setPosition(cam.targetX ?? cam.x, cam.targetY ?? cam.y);
+                }
+                scene.terrainRenderer?.updateViewport?.({
+                    x: cam.x,
+                    y: cam.y,
+                    width: cam.screenWidth / (cam.scale || 1),
+                    height: cam.screenHeight / (cam.scale || 1)
+                });
+            }
+            scene.baseControls?.refresh?.();
+            return `Train curve (${side}): 1 engine + ${carCount} carriages rounding (${cornerX},${cornerY})`;
+        }
+    },
+    quaydemo: {
+        usage: "quaydemo [n|e|s|w] [a|b|c]",
+        help: "Sculpt a deep-water coastline and place a container quay with stacks and cranes facing n, e, s or w (NV17)",
+        run(scene, [dirRaw = "s", faction = "a"]) {
+            const dirMap = { n: 0, north: 0, e: 1, east: 1, s: 2, south: 2, w: 3, west: 3 };
+            const dirKey = String(dirRaw).toLowerCase();
+            if (!(dirKey in dirMap)) {
+                throw new CheatError(`Direction must be n, e, s, or w, got "${dirRaw}"`);
+            }
+            const facing = dirMap[dirKey];
+            const side = parseFaction(faction, scene.match);
+            const map = scene.tileMap;
+            if (!map) throw new CheatError("No active tile map.");
+            const tileSize = map.tileSize || 48;
+            const cx = Math.max(24, Math.floor(map.width / 2) - 24);
+            const cy = Math.max(24, Math.floor(map.height / 2) - 24);
+
+            // Clear a generous coastal region with 3 land rows & deep water in front.
+            const w = facing === 0 || facing === 2 ? 8 : 5;
+            const h = facing === 0 || facing === 2 ? 5 : 8;
+            const tx = cx - Math.floor(w / 2);
+            const ty = cy - Math.floor(h / 2);
+            const shoreX = facing === 1 ? tx + 3 : (facing === 3 ? tx + 2 : cx);
+            const shoreY = facing === 2 ? ty + 3 : (facing === 0 ? ty + 2 : cy);
+
+            const grid = scene.terrainRenderer?.grid;
+            for (let y = Math.max(0, cy - 22); y <= Math.min(map.height - 1, cy + 22); y++) {
+                for (let x = Math.max(0, cx - 22); x <= Math.min(map.width - 1, cx + 22); x++) {
+                    const isWater = (facing === 2 && y >= shoreY)
+                        || (facing === 0 && y < shoreY)
+                        || (facing === 1 && x >= shoreX)
+                        || (facing === 3 && x < shoreX);
+                    const isShore = !isWater && (
+                        (facing === 2 && y === shoreY - 1)
+                        || (facing === 0 && y === shoreY)
+                        || (facing === 1 && x === shoreX - 1)
+                        || (facing === 3 && x === shoreX)
+                    );
+                    const tId = isWater ? TERRAIN.WATER : (isShore ? TERRAIN.SHORE : TERRAIN.GROUND);
+                    map.setTerrain(x, y, tId);
+                    const dist = facing === 2 ? y - shoreY
+                        : facing === 0 ? shoreY - 1 - y
+                            : facing === 1 ? x - shoreX
+                                : shoreX - 1 - x;
+                    const depth = isWater
+                        ? (dist <= 2 ? WATER_DEPTH.SHALLOW : (dist <= 5 ? WATER_DEPTH.MIDDLE : WATER_DEPTH.DEEP))
+                        : WATER_DEPTH.NONE;
+                    if (isWater) map.setWaterDepth?.(x, y, depth);
+                    if (grid?.tiles) {
+                        const idx = y * grid.width + x;
+                        grid.tiles[idx] = tId;
+                        if (grid.waterDepth) grid.waterDepth[idx] = depth;
+                    }
+                }
+            }
+            if (scene.terrainRenderer) {
+                scene.terrainRenderer.autotileGrid = null;
+                scene.terrainRenderer.redrawAll?.(grid ?? scene.terrainRenderer.grid);
+                scene.terrainRenderer.invalidateAll?.();
+            }
+
+            const placeX = (tx + w / 2) * tileSize;
+            const placeY = (ty + h / 2) * tileSize;
+            // Spawn a power plant 7 tiles inland (within powerRange, near/off frame edge) so the quay runs powered.
+            const landX = placeX + (facing === 1 ? -7 : (facing === 3 ? 7 : 0)) * tileSize;
+            const landY = placeY + (facing === 2 ? -7 : (facing === 0 ? 7 : 0)) * tileSize;
+            const powerPlant = scene.entityFactory.createBuilding("power", landX, landY, side);
+            if (powerPlant) {
+                const pb = powerPlant.getComponent(BuildingComponent);
+                if (pb) {
+                    pb.constructing = false;
+                    pb.constructionProgress = 1;
+                    pb.powered = true;
+                }
+            }
+            const entity = scene.entityFactory.createBuilding("container-quay", placeX, placeY, side, { facing });
+            if (!entity) throw new CheatError("Could not spawn container-quay.");
+            const b = entity.getComponent(BuildingComponent);
+            if (b) {
+                b.constructing = false;
+                b.constructionProgress = 1;
+                b.powered = true;
+                b.working = true;
+            }
+            if (scene.power) {
+                scene.power.dirty = true;
+                scene.power.update?.(0);
+            }
+            map.setBuildingOccupancy(entity.id, tx, ty, w, h);
+            const quay = entity.getComponent(ContainerQuayComponent);
+            if (quay) {
+                const sample = [
+                    { material: "steel", amount: 2, boxKind: "open-box" },
+                    { material: "diesel", amount: 2, boxKind: "tank-frame" },
+                    { material: "crystal", amount: 2, boxKind: "shielded-box" },
+                    { material: "food", amount: 2, boxKind: "cooled-box" },
+                    { material: "helium", amount: 2, boxKind: "bottle-frame" },
+                    { material: "animals", amount: 2, boxKind: "slatted-box" },
+                    { material: "concrete", amount: 2, boxKind: "closed-box" },
+                    { material: "steel", amount: 2, boxKind: "open-box" },
+                    { material: "diesel", amount: 2, boxKind: "tank-frame" },
+                    { material: "crystal", amount: 2, boxKind: "shielded-box" },
+                    { material: "food", amount: 2, boxKind: "cooled-box" },
+                    { material: "plastics", amount: 2, boxKind: "closed-box" }
+                ];
+                quay.stacks = sample.map((s) => ({ ...s, creditedBaseId: null }));
+                for (const c of quay.cranes) c.busy = true;
+            }
+            const cam = scene.services?.camera;
+            if (cam) {
+                if (typeof cam.zoom === "function") cam.zoom(1.9);
+                if (typeof cam.centerOn === "function") cam.centerOn(placeX, placeY);
+                if (typeof cam.setPosition === "function") cam.setPosition(cam.targetX ?? cam.x, cam.targetY ?? cam.y);
+                scene.terrainRenderer?.updateViewport?.({
+                    x: cam.x,
+                    y: cam.y,
+                    width: cam.screenWidth / (cam.scale || 1),
+                    height: cam.screenHeight / (cam.scale || 1)
+                });
+            }
+            scene.baseControls?.refresh?.();
+            return `Container quay demo (${dirKey}, facing=${facing}, ${side}) at (${tx},${ty})`;
+        }
+    },
+    secondbase: {
+        usage: "secondbase [build|line] [a|b|c]",
+        help: "Stage two bases joined by a railway with a stopped Advanced power plant at HQ 2 showing EC69 reasons",
+        run(scene, [modeRaw = "build", factionArg = "a"]) {
+            const mode = String(modeRaw).toLowerCase() === "line" ? "line" : "build";
+            const side = parseFaction(factionArg, scene.match);
+            const map = scene.tileMap;
+            if (!map || !scene.base) throw new CheatError("No active base system.");
+            const tileSize = map.tileSize || 48;
+            const cam = scene.services?.camera ?? scene.camera;
+            const w = map.width || 128;
+            const h = map.height || 128;
+            const cx = Math.floor(((cam?.x ?? 0) + (cam?.screenWidth ?? 1280) / (2 * (cam?.scale ?? 1))) / tileSize);
+            const cy = Math.floor(((cam?.y ?? 0) + (cam?.screenHeight ?? 720) / (2 * (cam?.scale ?? 1))) / tileSize);
+
+            const baseY = Math.max(12, Math.min(h - 14, cy));
+            let hq1 = scene.base.yardsOf(side)[0] ?? null;
+            let hq1Tx;
+            let hq1Ty;
+            if (hq1) {
+                const tr1 = hq1.getComponent(TransformComponent);
+                hq1Tx = Math.max(6, Math.min(w - 10, Math.floor(tr1.x / tileSize) - 2));
+                hq1Ty = Math.max(6, Math.min(h - 10, Math.floor(tr1.y / tileSize) - 2));
+            } else {
+                hq1Tx = Math.max(8, Math.min(w - 44, cx - 22));
+                hq1Ty = baseY;
+            }
+            const hq2Tx = hq1Tx + 30 <= w - 12 ? hq1Tx + 30 : Math.max(8, hq1Tx - 30);
+            const hq2Ty = hq1Ty;
+            const dir = hq2Tx > hq1Tx ? 1 : -1;
+            const st1Tx = dir > 0 ? hq1Tx + 6 : hq1Tx - 4;
+            const st2Tx = dir > 0 ? hq2Tx - 5 : hq2Tx + 6;
+            const stY = hq1Ty + 1;
+
+            const minX = Math.max(1, Math.min(hq1Tx, hq2Tx, st1Tx, st2Tx) - 4);
+            const maxX = Math.min(w - 2, Math.max(hq1Tx, hq2Tx, st1Tx, st2Tx) + 10);
+            const minY = Math.max(1, hq1Ty - 4);
+            const maxY = Math.min(h - 2, hq1Ty + 12);
+            for (let y = minY; y <= maxY; y++) {
+                for (let x = minX; x <= maxX; x++) {
+                    map.setTerrain(x, y, TERRAIN.GROUND);
+                    map.setTree?.(x, y, 0);
+                }
+            }
+            scene.terrainRenderer?.markRegionDirty?.(minX, minY, maxX - minX + 1, maxY - minY + 1);
+
+            const realFaction = scene.base.factionOf(side);
+            const idFor = (role) => resolveForFaction(role, "buildings", realFaction, scene.base.buildingDefs) || role;
+            const hqId = idFor("hq");
+            const powerId = idFor("power");
+            const refineryId = idFor("refinery");
+            const factoryId = idFor("factory");
+            const advPowerId = idFor("power-adv");
+            const stationId = idFor("rail-station");
+
+            const putIfFree = (type, tx, ty) => {
+                const def = scene.base.buildingDefs.get(type);
+                if (!def) return null;
+                return scene.base.putUp(type, side, { tx, ty, width: def.width, height: def.height });
+            };
+            if (!hq1) {
+                for (const u of scene.world.getEntitiesWith(UnitComponent, TransformComponent)) {
+                    if ((u.getComponent(UnitComponent)?.playerId ?? u.getComponent(UnitComponent)?.faction) !== side) continue;
+                    const ut = u.getComponent(UnitComponent)?.unitType || "";
+                    if (ut.includes("builder") || ut.includes("mcv")) {
+                        const pos = u.getComponent(TransformComponent);
+                        if (pos.x >= minX * tileSize && pos.x <= maxX * tileSize && pos.y >= minY * tileSize && pos.y <= maxY * tileSize) {
+                            u.active = false;
+                        }
+                    }
+                }
+                hq1 = putIfFree(hqId, hq1Tx, hq1Ty);
+            }
+            putIfFree(powerId, hq1Tx, hq1Ty + 6);
+            putIfFree(refineryId, hq1Tx + 2, hq1Ty + 6);
+            putIfFree(factoryId, hq1Tx, hq1Ty + 10);
+            const hq2 = putIfFree(hqId, hq2Tx, hq2Ty);
+            putIfFree(powerId, hq2Tx + 1, hq2Ty + 6);
+            const st1 = putIfFree(stationId, st1Tx, stY);
+            const st2 = putIfFree(stationId, st2Tx, stY);
+            scene.base.markTierResearched(side, 2);
+
+            // Step once so BaseStockSystem discovers the new faction depots and builds both bases
+            scene.world.update(1 / 15);
+            scene.world.update(1 / 15);
+            if (scene.baseStocks?.refresh) scene.baseStocks.refresh();
+
+            // Place a steel reserve needed by HQ 1 so steel reports "Headquarters 1 needs its own"
+            scene.commandSystem.enqueue(
+                COMMAND_TYPES.BUILD_LINE,
+                { kind: "railway", fromId: st1.id, toId: st2.id },
+                { tick: scene.world.tick + 1, playerId: side }
+            );
+            addFactionResource(scene.match, side, "steel", 80);
+            const basesNow = basesOf(scene.match, side);
+            const b1 = basesNow.find((b) => b.depots.some((d) => d.id === hq1.id)) ?? basesNow[0];
+            if (b1?.goods) b1.goods.steel = (b1.goods.steel ?? 0) + 80;
+            for (let i = 0; i < 6; i++) {
+                scene.commandSystem.processTick(scene.world.tick + 1, { world: scene.world, match: scene.match, onEvent: (e) => scene.base.handleCommand(e) });
+                scene.world.update(1 / 15);
+            }
+
+            const refreshed = basesOf(scene.match, side);
+            const base1 = refreshed.find((b) => b.depots.some((d) => d.id === hq1.id)) ?? refreshed[0];
+            const base2 = refreshed.find((b) => b.depots.some((d) => d.id === hq2.id)) ?? refreshed[refreshed.length - 1];
+            const eng0 = scene.world.getEntitiesWith(TrainComponent).find((e) => {
+                const tr = e.getComponent(TrainComponent);
+                return tr.from === st1.id || tr.to === st1.id;
+            });
+            if (eng0) {
+                const t0 = eng0.getComponent(TrainComponent);
+                t0.cargo = {};
+                t0.wagonLoads = [];
+            }
+            if (base1?.goods && base2?.goods && base1 !== base2) {
+                Object.assign(base1.goods, { food: 40, concrete: 40, steel: 14, copper: 10, crystal: 12, diesel: 40 });
+                Object.assign(base2.goods, { food: 4, concrete: 20, steel: 0, copper: 0, crystal: 10, diesel: 0 });
+                if (scene.match.resources?.[side]) {
+                    Object.assign(scene.match.resources[side], {
+                        food: 44, concrete: 60, steel: 14, copper: 10, crystal: 22, diesel: 40, "dirty-energy": 40
+                    });
+                }
+            }
+
+            // HQ 1 builds a Vehicle Factory (steel: 22), holding back all steel at HQ 1
+            scene.commandSystem.enqueue(COMMAND_TYPES.BUILD, { itemId: factoryId, category: "building", buildingId: hq1.id }, { tick: scene.world.tick + 1, playerId: side });
+            // HQ 2 builds an Advanced power plant (needs steel and copper; concrete/crystal/food are covered)
+            scene.commandSystem.enqueue(COMMAND_TYPES.BUILD, { itemId: advPowerId, category: "building", buildingId: hq2.id }, { tick: scene.world.tick + 1, playerId: side });
+            for (let i = 0; i < 6; i++) {
+                scene.commandSystem.processTick(scene.world.tick + 1, { world: scene.world, match: scene.match, onEvent: (e) => scene.base.handleCommand(e) });
+                scene.world.update(1 / 15);
+            }
+
+            // Re-fetch current bases and re-pin exact stocks and mid-track train carrying 4 copper toward HQ 2
+            const latestBases = basesOf(scene.match, side);
+            const cur1 = latestBases.find((b) => b.depots.some((d) => d.id === hq1.id)) ?? latestBases[0];
+            const cur2 = latestBases.find((b) => b.depots.some((d) => d.id === hq2.id)) ?? latestBases[latestBases.length - 1];
+            if (cur1?.goods && cur2?.goods && cur1 !== cur2) {
+                cur1.goods.steel = 14;
+                cur1.goods.copper = 10;
+                cur2.goods.steel = 0;
+                cur2.goods.copper = 0;
+                cur2.goods.concrete = Math.max(20, cur2.goods.concrete || 0);
+                cur2.goods.crystal = Math.max(10, cur2.goods.crystal || 0);
+                if (scene.match.resources?.[side]) {
+                    scene.match.resources[side].steel = 14;
+                    scene.match.resources[side].copper = 10;
+                    scene.match.resources[side].concrete = (cur1.goods.concrete || 0) + (cur2.goods.concrete || 0);
+                    scene.match.resources[side].crystal = (cur1.goods.crystal || 0) + (cur2.goods.crystal || 0);
+                }
+            }
+            const eng = scene.world.getEntitiesWith(TrainComponent).find((e) => {
+                const tr = e.getComponent(TrainComponent);
+                return tr.from === st1.id || tr.to === st1.id;
+            });
+            const line = scene.transport?.lines?.get?.(side)?.find((l) => l.from === Math.min(st1.id, st2.id) && l.to === Math.max(st1.id, st2.id));
+            if (eng && line) {
+                const tr = eng.getComponent(TrainComponent);
+                tr.heading = st2.id > st1.id ? 1 : -1;
+                tr.moving = true;
+                tr.wait = 0;
+                tr.cargo = { copper: 4 };
+                tr.wagonLoads = [{ carIndex: 1, wagonKind: "flat-wagon", resourceType: "copper", amount: 4 }];
+                const specs = createConsistSpecs(tr.consist || ["freight"], line.rule.train.consist);
+                const lenTiles = line.points.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - line.points[i].x, p.y - line.points[i].y), 0) / tileSize;
+                const bounds = consistTravelBounds(lenTiles, specs);
+                tr.distance = (bounds.minCenter + bounds.maxCenter) / 2;
+                scene.transport.runTrain(eng, line, 0);
+            }
+            scene.base.refreshPausedReasons(side, { force: true });
+            scene.stepShortageWarnings?.();
+            scene.refreshAlertFeed?.();
+
+            if (mode === "line" && line) {
+                scene.selectionSystem?.clearSelection?.();
+                scene.baseControls?.pickLine?.(line);
+            } else {
+                scene.selectionSystem?.clearSelection?.();
+                scene.selectionSystem?.selectEntity?.(hq2);
+                if (scene.baseControls) scene.baseControls.page = "buildings";
+            }
+            scene.baseControls?.refresh?.();
+
+            if (cam) {
+                const focusTx = mode === "line" ? (st1Tx + st2Tx) / 2 + 1 : (st2Tx + hq2Tx) / 2 + 2;
+                if (typeof cam.zoom === "function") cam.zoom(mode === "line" ? 0.9 : 1.0);
+                if (typeof cam.centerOn === "function") cam.centerOn(focusTx * tileSize, (hq2Ty + 2.5) * tileSize);
+                if (typeof cam.setPosition === "function") cam.setPosition(cam.targetX ?? cam.x, cam.targetY ?? cam.y);
+                scene.terrainRenderer?.updateViewport?.({
+                    x: cam.x,
+                    y: cam.y,
+                    width: cam.screenWidth / (cam.scale || 1),
+                    height: cam.screenHeight / (cam.scale || 1)
+                });
+            }
+            const hq2Entry = scene.base.lineOf(side, hq2.id)[0];
+            return `Second base (${mode}, ${side}): ${hq2Entry?.pausedMessage || "ready"}`;
+        }
+    },
+    superweapon: {
+        usage: "superweapon <ready|fire> [weapon|a|b|c] [tx,ty] [a|b|c]",
+        help: "Charge a side's superweapon or fire atomic-bomber / crystal-gas-rocket / splinter-missile",
+        run(scene, args) {
+            const sw = scene.superweaponSystem ?? scene.world?.superweaponSystem;
+            if (!sw) throw new CheatError("Superweapon system is not active.");
+            const sub = (args[0] || "").toLowerCase();
+            if (sub === "ready") {
+                const side = parseFaction(args[1], scene.match);
+                const slot = sw.setReady(side);
+                if (!slot) throw new CheatError("Superweapons are disabled for this match.");
+                scene.baseControls?.refresh?.();
+                return `${slot.weaponId} is ready for ${side}`;
+            }
+            if (sub === "fire") {
+                const knownWeapons = new Set(["atomic-bomber", "crystal-gas-rocket", "splinter-missile"]);
+                let weaponId = null;
+                let idx = 1;
+                if (knownWeapons.has((args[idx] || "").toLowerCase())) {
+                    weaponId = args[idx].toLowerCase();
+                    idx++;
+                }
+                const ts = scene.tileMap?.tileSize ?? 48;
+                const cam = scene.services?.camera;
+                let targetX = cam ? (cam.x + (cam.screenWidth / (cam.scale || 1)) * 0.5) : ts * 32;
+                let targetY = cam ? (cam.y + (cam.screenHeight / (cam.scale || 1)) * 0.5) : ts * 32;
+                if (args[idx] && /^\d+(?:\.\d+)?,\d+(?:\.\d+)?$/.test(args[idx])) {
+                    const [tx, ty] = args[idx].split(",").map(Number);
+                    targetX = (tx + 0.5) * ts;
+                    targetY = (ty + 0.5) * ts;
+                    idx++;
+                }
+                const side = parseFaction(args[idx], scene.match);
+                const res = sw.fire(side, { weaponId, x: targetX, y: targetY, force: true });
+                if (!res?.ok) throw new CheatError(`Superweapon refused: ${res?.reason || "unknown"}`);
+                scene.baseControls?.refresh?.();
+                return `Fired ${res.weaponId} (${side}) at (${Math.round(res.targetX / ts)},${Math.round(res.targetY / ts)})`;
+            }
+            throw new CheatError("Use superweapon ready [a|b|c] or superweapon fire [atomic-bomber|crystal-gas-rocket|splinter-missile] [tx,ty] [a|b|c]");
         }
     }
 };

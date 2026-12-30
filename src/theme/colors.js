@@ -115,7 +115,8 @@ export const RESOURCE_COLORS = Object.freeze({
 export const BIOME_COLORS = Object.freeze({
     temperate: Object.freeze({ ground: "#5A6648", earth: "#6A5E4B", road: "#5C6268", cliff: "#55524A", water: "#33505A" }),
     desert: Object.freeze({ ground: "#9A8562", earth: "#866E51", road: "#A6967A", cliff: "#74604A", water: "#3E6468" }),
-    winter: Object.freeze({ ground: "#9FA8B0", earth: "#86919B", road: "#7C858D", cliff: "#5E6770", water: "#3F5A6B" })
+    winter: Object.freeze({ ground: "#9FA8B0", earth: "#86919B", road: "#7C858D", cliff: "#5E6770", water: "#3F5A6B" }),
+    wetland: Object.freeze({ ground: "#4A5D3A", earth: "#504431", road: "#5C5546", cliff: "#4B4E44", water: "#4A432E" })
 });
 
 /** Weapon effect families (DS16): the colour says what kind of weapon it is. */
