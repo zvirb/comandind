@@ -390,11 +390,13 @@ export class MusicPlayer {
     /** Called a few times a second: hand over notes, change songs, clear up. */
     look() {
         const now = this.context.currentTime;
+        const hadLeaving = this.leaving.length;
         this.leaving = this.leaving.filter((deck) => {
             if (deck.endsAt > now) return true;
             deck.destroy();
             return false;
         });
+        if (this.leaving.length < hadLeaving) this.forget();
         const { deck } = this;
         if (!deck) {
             const song = this.mood && this.nextFor(this.mood);
