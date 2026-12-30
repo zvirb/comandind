@@ -81,8 +81,8 @@ export function pumpOilSeep(seep, requestedAmount) {
 
 export const WILD_HERD_DEFAULTS = Object.freeze({
     resourceType: "food",
-    animalCount: 4,
-    foodAmount: 400,
+    animalCount: 6,
+    foodAmount: 600,
     value: 400,
     regrows: true,
     regrowRate: 1,
@@ -956,6 +956,88 @@ function pickBlossomTreeAnchor(field, startingPositions) {
     return field[Math.floor(field.length / 2)];
 }
 
+function isPassableGroundForHerd(terrain, x, y) {
+    if (!Array.isArray(terrain) || !terrain[y] || terrain[y][x] === undefined) return true;
+    const t = String(terrain[y][x]).toLowerCase();
+    return !(
+        t.includes("water")
+        || t.includes("cliff")
+        || t.includes("rock")
+        || t.includes("road")
+        || t.includes("bridge")
+        || t.includes("crystal")
+    );
+}
+
+/**
+ * Deterministically scatter neutral roaming wilderness herds across open
+ * passable ground away from player starts, mines, seeps, crystal fields and
+ * water. Kept separate from `map.wildHerds` so HM05 per-player fairness stays
+ * exact while skirmish maps teem with wildlife.
+ */
+export function placeWildernessHerds(terrain, startingPositions = [], {
+    width = 64,
+    height = 64,
+    occupiedRects = [],
+    resources = [],
+    stripMines = [],
+    seed = 1,
+    animalCount = WILD_HERD_DEFAULTS.animalCount,
+    minStartDistTiles = 16,
+    minHerdSpacingTiles = 8
+} = {}) {
+    const mapW = Math.max(24, Math.trunc(Number(width) || 64));
+    const mapH = Math.max(24, Math.trunc(Number(height) || 64));
+    const starts = Array.isArray(startingPositions) ? startingPositions : [];
+    const targetCount = Math.max(4, Math.min(16, Math.round((mapW * mapH) / 6000) + starts.length));
+    const margin = 4;
+    let s = (Math.trunc(Number(seed)) >>> 0) || 1;
+    const nextRand = () => {
+        s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+        return s / 0x100000000;
+    };
+
+    const blocked = [...occupiedRects];
+    for (const mine of stripMines || []) {
+        blocked.push({ x: mine.x, y: mine.y, width: mine.width, height: mine.height });
+    }
+    const roaming = [];
+    const maxAttempts = targetCount * 60;
+
+    for (let attempt = 0; attempt < maxAttempts && roaming.length < targetCount; attempt++) {
+        const hx = clampInt(margin + Math.floor(nextRand() * Math.max(1, mapW - margin * 2 - 2)), margin, Math.max(margin, mapW - margin - 2));
+        const hy = clampInt(margin + Math.floor(nextRand() * Math.max(1, mapH - margin * 2 - 2)), margin, Math.max(margin, mapH - margin - 2));
+        const rect = { x: hx, y: hy, width: 2, height: 2 };
+
+        if (starts.some((p) => Math.hypot(hx + 1 - p.x, hy + 1 - p.y) < minStartDistTiles)) continue;
+        if (roaming.some((h) => Math.hypot(hx - h.x, hy - h.y) < minHerdSpacingTiles)) continue;
+        if (blocked.some((r) => rectsOverlap(r, rect, 1))) continue;
+        if (overlapsAnyResource(rect, resources, 1)) continue;
+
+        let passable = true;
+        for (let dy = 0; dy < 2 && passable; dy++) {
+            for (let dx = 0; dx < 2; dx++) {
+                if (!isPassableGroundForHerd(terrain, hx + dx, hy + dy)) {
+                    passable = false;
+                    break;
+                }
+            }
+        }
+        if (!passable) continue;
+
+        roaming.push(createWildHerd({
+            id: `wild-herd-${roaming.length + 1}`,
+            x: hx,
+            y: hy,
+            ownerPlayerId: null,
+            animalCount
+        }));
+        blocked.push(rect);
+    }
+
+    return roaming;
+}
+
 /**
  * Place fair bolide craters, diesel seeps (tier 2), wild herds, green-field
  * Blossom Trees, and offshore marine oil seeps clear of each other (HM05 / HM08 / M17).
@@ -1138,7 +1220,19 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
         })
         : [];
 
-    return { dieselSeeps, wildHerds, blossomTrees, marineOilSeeps, bolideCraters };
+    // 5. Extra neutral roaming wilderness herds across open ground
+    const roamingHerds = options.placeWildernessHerds !== false
+        ? placeWildernessHerds(terrain, startingPositions, {
+            width,
+            height,
+            occupiedRects,
+            resources,
+            stripMines,
+            seed: options.seed ?? 1
+        })
+        : [];
+
+    return { dieselSeeps, wildHerds, roamingHerds, blossomTrees, marineOilSeeps, bolideCraters };
 }
 
 /** Check whether any diesel seep, wild herd, marine oil seep, or bolide crater overlaps a strip mine, crystal field, or another feature. */

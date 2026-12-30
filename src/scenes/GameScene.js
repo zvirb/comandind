@@ -77,6 +77,7 @@ import { initTownMines, stepAllTownMines } from "../game/townMine.js";
 import { initTownTech, stepAllTownTech } from "../game/townTechTree.js";
 import { stepEnergyConversions, stepTradeDeliveries } from "../ecs/supply/tradeDelivery.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
+import { placeRuralCivilianAssets, spawnSkirmishCivilianAssets } from "./skirmishCivilians.js";
 import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
 import {
     applyCampaignCarryOver,
@@ -917,6 +918,22 @@ export class GameScene {
                 initTownReaction(t);
             });
             this.match.neutralTowns = towns;
+            const ruralAssets = placeRuralCivilianAssets({
+                tileMap: this.tileMap,
+                towns,
+                startPositions: this.mapData?.startingPositions || [],
+                climate,
+                seed,
+                hasSea: Boolean(this.mapData?.metadata?.acrossWaterKind || this.mapData?.metadata?.waterMode === "coast" || this.mapData?.metadata?.waterMode === "islands")
+            });
+            spawnSkirmishCivilianAssets({
+                world: this.world,
+                tileMap: this.tileMap,
+                entityFactory: this.entityFactory,
+                towns,
+                ruralAssets,
+                startPositions: this.mapData?.startingPositions || []
+            });
             this.match.civilianSide = createCivilianSide({
                 mode: this.match.civilianMode,
                 towns,

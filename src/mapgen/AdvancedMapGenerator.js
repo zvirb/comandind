@@ -300,9 +300,10 @@ class AdvancedMapGenerator {
                 height: config.height,
                 climate: config.climate,
                 resources,
-                stripMines
+                stripMines,
+                seed: config.seed ?? 1
             })
-            : { dieselSeeps: [], wildHerds: [], blossomTrees: [], marineOilSeeps: [], bolideCraters: [] };
+            : { dieselSeeps: [], wildHerds: [], roamingHerds: [], blossomTrees: [], marineOilSeeps: [], bolideCraters: [] };
         if (config.algorithm === 'skirmish' && waterMode === 'land' && !acrossWaterKind) {
             connectMapRoads(finalizedMap, {
                 startingPositions,
@@ -353,6 +354,7 @@ class AdvancedMapGenerator {
             stripMines: stripMines,
             dieselSeeps: features.dieselSeeps,
             wildHerds: features.wildHerds,
+            roamingHerds: features.roamingHerds || [],
             blossomTrees: features.blossomTrees,
             marineOilSeeps: features.marineOilSeeps || [],
             bolideCraters: features.bolideCraters || [],
