@@ -208,4 +208,40 @@ describe("AB08: Geneva precision rangefinders, oscillating autoloaders and light
         world.destroy();
         worldB.destroy();
     });
+
+    test("B08: GEC fire-control-station boosts local precision rangefinding inside 14 tiles only and shuts off without power", async () => {
+        const { world, factory } = await createMatch();
+        const fcs = factory.createBuilding("fire-control-station", at(10, 20).x, at(10, 20).y, "factionC");
+        const nearTank = factory.createPlayerUnit("main-tank", at(22, 20).x, at(22, 20).y, "factionC"); // 12 tiles <= 14
+        const farTank = factory.createPlayerUnit("main-tank", at(28, 20).x, at(28, 20).y, "factionC"); // 18 tiles > 14
+        const nearTarget = factory.createPlayerUnit("harvester", at(26, 20).x, at(26, 20).y, "factionA");
+        const farTarget = factory.createPlayerUnit("harvester", at(32, 20).x, at(32, 20).y, "factionA");
+        const nearCombat = nearTank.getComponent(CombatComponent);
+        const farCombat = farTank.getComponent(CombatComponent);
+        const baseVel = nearCombat.weapon.projectile.speed;
+
+        expect(hasPoweredFireControlStation(nearTank, world, { tileSize: TILE })).toBe(true);
+        expect(hasPoweredFireControlStation(farTank, world, { tileSize: TILE })).toBe(false);
+
+        // Near tank gains local range, accuracy, dispersion, reload and velocity bonuses.
+        expect(rangefinderRangeBonusPx(nearTank, nearTarget, { world, tileSize: TILE })).toBeCloseTo(1.25 * TILE, 2);
+        expect(rangefinderRangeBonusPx(farTank, farTarget, { world, tileSize: TILE })).toBeCloseTo(0.75 * TILE, 2);
+        expect(rangefinderAccuracyBonus(nearTank, nearTarget, { world, tileSize: TILE })).toBeCloseTo(0.10, 5);
+        expect(rangefinderAccuracyBonus(farTank, farTarget, { world, tileSize: TILE })).toBe(0);
+        expect(rangefinderDispersionMultiplier(nearTank, nearTarget, { world, tileSize: TILE })).toBe(0.7);
+        expect(rangefinderDispersionMultiplier(farTank, farTarget, { world, tileSize: TILE })).toBe(1);
+        expect(rangefinderCooldownMultiplier(nearTank, nearCombat, nearTarget, { world, tileSize: TILE })).toBeCloseTo(0.92, 5);
+        expect(rangefinderCooldownMultiplier(farTank, farCombat, farTarget, { world, tileSize: TILE })).toBe(1);
+        expect(effectiveProjectileSpeedTiles(nearTank, nearTarget, nearCombat.weapon, { world, tileSize: TILE })).toBeCloseTo(baseVel * 1.26, 5);
+        expect(effectiveProjectileSpeedTiles(farTank, farTarget, farCombat.weapon, { world, tileSize: TILE })).toBeCloseTo(baseVel * 1.20, 5);
+
+        // Cutting power switches off all local bonuses immediately.
+        fcs.getComponent(BuildingComponent).powered = false;
+        expect(hasPoweredFireControlStation(nearTank, world, { tileSize: TILE })).toBe(false);
+        expect(rangefinderAccuracyBonus(nearTank, nearTarget, { world, tileSize: TILE })).toBe(0);
+        expect(rangefinderDispersionMultiplier(nearTank, nearTarget, { world, tileSize: TILE })).toBe(1);
+        expect(rangefinderCooldownMultiplier(nearTank, nearCombat, nearTarget, { world, tileSize: TILE })).toBe(1);
+        expect(effectiveProjectileSpeedTiles(nearTank, nearTarget, nearCombat.weapon, { world, tileSize: TILE })).toBeCloseTo(baseVel * 1.20, 5);
+        world.destroy();
+    });
 });

@@ -24,27 +24,7 @@ def premul_downsample(img: Image.Image, target_size: tuple[int, int]) -> Image.I
     rgba = img.convert("RGBA")
     if rgba.size == target_size:
         return rgba
-    raw = bytearray(rgba.tobytes())
-    for i in range(0, len(raw), 4):
-        a = raw[i + 3]
-        if a == 0:
-            raw[i] = raw[i + 1] = raw[i + 2] = 0
-        elif a < 255:
-            raw[i] = (raw[i] * a + 127) // 255
-            raw[i + 1] = (raw[i + 1] * a + 127) // 255
-            raw[i + 2] = (raw[i + 2] * a + 127) // 255
-    premul = Image.frombytes("RGBA", rgba.size, bytes(raw))
-    small = premul.resize(target_size, Image.Resampling.BOX)
-    out = bytearray(small.tobytes())
-    for i in range(0, len(out), 4):
-        a = out[i + 3]
-        if a <= 1:
-            out[i] = out[i + 1] = out[i + 2] = out[i + 3] = 0
-        elif a < 255:
-            out[i] = min(255, (out[i] * 255 + (a // 2)) // a)
-            out[i + 1] = min(255, (out[i + 1] * 255 + (a // 2)) // a)
-            out[i + 2] = min(255, (out[i + 2] * 255 + (a // 2)) // a)
-    return Image.frombytes("RGBA", target_size, bytes(out))
+    return rgba.convert("RGBa").resize(target_size, Image.Resampling.BOX).convert("RGBA")
 
 
 def sharpen_rgb(img: Image.Image) -> Image.Image:
@@ -72,7 +52,7 @@ def add_contour(img: Image.Image, width_px: int = 2) -> Image.Image:
     return Image.alpha_composite(outline, img)
 
 
-def is_border_clipped(img: Image.Image, threshold: int = 64) -> bool:
+def is_border_clipped(img: Image.Image, threshold: int = 32) -> bool:
     w, h = img.size
     alpha = img.getchannel("A")
     px = alpha.load()
@@ -85,10 +65,29 @@ def is_border_clipped(img: Image.Image, threshold: int = 64) -> bool:
     return False
 
 
+def make_rim_mask(w: int, h: int, rim_px: int = 3) -> Image.Image:
+    mask = Image.new("L", (w, h), 255)
+    px = mask.load()
+    for y in range(h):
+        dy = min(y, h - 1 - y)
+        if dy >= rim_px:
+            for x in range(rim_px):
+                v = int(round(255 * (x / rim_px)))
+                px[x, y] = v
+                px[w - 1 - x, y] = v
+        else:
+            for x in range(w):
+                d = min(x, w - 1 - x, dy)
+                if d < rim_px:
+                    px[x, y] = int(round(255 * (d / rim_px)))
+    return mask
+
+
 def process_manifest(manifest_path: str) -> int:
     with open(manifest_path, encoding="utf-8") as fh:
         entries = json.load(fh)
 
+    rim_cache: dict[tuple[int, int, int], Image.Image] = {}
     total_clipped = 0
     for entry in entries:
         species = entry["species"]
@@ -98,11 +97,17 @@ def process_manifest(manifest_path: str) -> int:
         rows = int(entry["rows"])
         ss = max(1, int(entry.get("supersample", 2)))
         contour_px = max(1, int(entry.get("density", 2)))
+        rim_px = int(entry.get("shadowRimPx", 3))
         columns = entry["columns"]
 
         color_hi = Image.open(entry["colorSheet"]).convert("RGBA")
         shadow_hi = Image.open(entry["shadowSheet"]).convert("RGBA")
         sheet = Image.new("RGBA", (cols * fw, rows * fh), (0, 0, 0, 0))
+
+        rim_key = (fw, fh, rim_px)
+        if rim_key not in rim_cache:
+            rim_cache[rim_key] = make_rim_mask(fw, fh, rim_px)
+        rim_mask = rim_cache[rim_key]
 
         ss_w, ss_h = fw * ss, fh * ss
         clipped = []
@@ -110,11 +115,12 @@ def process_manifest(manifest_path: str) -> int:
             for c in range(cols):
                 box = (c * ss_w, r * ss_h, (c + 1) * ss_w, (r + 1) * ss_h)
                 c_small = premul_downsample(color_hi.crop(box), (fw, fh))
-                if is_border_clipped(c_small):
+                polished = add_contour(sharpen_rgb(c_small), width_px=contour_px)
+                if is_border_clipped(polished, threshold=32):
                     col_info = columns[c]
                     clipped.append(f"{col_info['animation']}/{r}-{col_info['frame']}")
                 s_small = premul_downsample(shadow_hi.crop(box), (fw, fh))
-                polished = add_contour(sharpen_rgb(c_small), width_px=contour_px)
+                s_small.putalpha(ImageChops.multiply(s_small.getchannel("A"), rim_mask))
                 comp = Image.alpha_composite(s_small, polished)
                 sheet.paste(comp, (c * fw, r * fh))
 

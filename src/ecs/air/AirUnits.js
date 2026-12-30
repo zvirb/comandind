@@ -11,6 +11,7 @@
 
 import { Component, HealthComponent, TransformComponent } from "../Component.js";
 import { LAYERS, canTarget } from "../combat/weapons.js";
+import { applyExplosionGroundMark, applyFireGroundMark } from "../../map/shelledAndBurntGround.js";
 
 export const AIR_STATES = Object.freeze({
     PARKED: "parked",
@@ -247,6 +248,21 @@ export const AIRCRAFT_SPECS = Object.freeze({
         airWeaponCooldown: 0.8,
         carrierCapable: false
     }),
+    "heavy-bomber": Object.freeze({
+        id: "heavy-bomber",
+        name: "Four-Engine Bomber",
+        faction: "factionA",
+        kind: "runway",
+        flightMode: FLIGHT_MODES.RUNWAY,
+        speed: 140,
+        turnRateDegPerSec: 50,
+        maxAmmo: 4,
+        rearmRatePerSec: 1.5,
+        altitude: 152,
+        minRunwayLength: 6,
+        payloadType: "bomb",
+        carrierCapable: false
+    }),
     "four-engine-bomber": Object.freeze({
         id: "four-engine-bomber",
         name: "Four-Engine Bomber",
@@ -279,6 +295,21 @@ export const AIRCRAFT_SPECS = Object.freeze({
         interceptRange: 240,
         airWeaponDamage: 28,
         airWeaponCooldown: 0.95,
+        carrierCapable: true
+    }),
+    "transport-helicopter": Object.freeze({
+        id: "transport-helicopter",
+        name: "Tandem-Rotor Helicopter",
+        faction: "factionA",
+        kind: "hover",
+        flightMode: FLIGHT_MODES.HOVER,
+        speed: 135,
+        maxAmmo: 0,
+        rearmRatePerSec: 0,
+        altitude: 102,
+        minRunwayLength: 0,
+        cargoCapacity: 6,
+        payloadType: "transport",
         carrierCapable: true
     }),
     "tandem-helicopter": Object.freeze({
@@ -927,12 +958,37 @@ export class AirUnitSystem {
                 // Support passes launched by another AirUnitSystem (e.g. SupplySystem's
                 // air-drop plane) are owned and advanced by that system so payloads
                 // drop through its callback rather than this global no-op instance.
+                if (ac.managedBySuperweapon) continue;
                 if (this.onPayloadDrop === NOOP_CB && this.onPassComplete === NOOP_CB) continue;
                 if (!ac.payloadDropped && ac.targetX !== null && ac.targetY !== null) {
                     const reachedTarget = moveToward(t, ac.targetX, ac.targetY, stepDist, ac);
                     if (reachedTarget) {
                         ac.payloadDropped = true;
                         ac.ammo = 0;
+                        const map = this.world?.tileMap;
+                        if (map?.ground) {
+                            const ts = map.tileSize || 48;
+                            if (ac.payloadType === "napalm" || ac.payload?.strike === "napalm") {
+                                const cos = Math.cos(ac.heading || 0);
+                                const sin = Math.sin(ac.heading || 0);
+                                const stepPx = 1.1 * ts;
+                                for (let k = -2; k <= 2; k++) {
+                                    applyFireGroundMark(map, t.x + cos * stepPx * k, t.y + sin * stepPx * k, {
+                                        radiusTiles: 1.9,
+                                        intensity: 200,
+                                        tileSize: ts,
+                                        world: this.world
+                                    });
+                                }
+                            } else if (ac.payloadType === "atomic" || ac.payload?.superweapon) {
+                                applyExplosionGroundMark(map, t.x, t.y, {
+                                    isSuperweapon: true,
+                                    radiusTiles: ac.payload?.radiusTiles ?? 6.5,
+                                    tileSize: ts,
+                                    world: this.world
+                                });
+                            }
+                        }
                         this.onPayloadDrop({
                             entity,
                             aircraft: ac,

@@ -17,7 +17,7 @@ import {
     UnitComponent
 } from "../ecs/Component.js";
 import { distanceToEdge, halfSize } from "../ecs/combat/targeting.js";
-import { TrainComponent } from "../ecs/economy/TransportSystem.js";
+import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { DEFAULT_SIM_TICK_HZ } from "../core/GameLoop.js";
 import { FACTION_IDS, NEUTRAL_FACTION } from "../data/gameData.js";
 import { intrinsicSightTiles, isAerialObserver, isArtilleryAttacker } from "../ecs/combat/artillerySpotting.js";
@@ -42,7 +42,12 @@ export const DAY_NIGHT_DEFAULTS = Object.freeze({
     baseLightMarginTiles: 3,
     townLightMarginTiles: 4,
     fireLightTiles: 4,
-    searchlightTiles: 9
+    searchlightTiles: 9,
+    goingDarkSeconds: 5,
+    darkWorkSpeedShare: 0.75,
+    darkPowerShare: 0.85,
+    autoThreatTiles: 30,
+    autoAllClearSeconds: 3
 });
 
 /** Deterministic lunar illumination per round over 5 rounds (2 hours). */
@@ -73,8 +78,17 @@ function clamp01(value) {
     return Math.max(0, Math.min(1, value));
 }
 
+const mergedRulesCache = new WeakMap();
+
 function mergeRules(rules) {
-    return rules ? { ...DAY_NIGHT_DEFAULTS, ...rules } : DAY_NIGHT_DEFAULTS;
+    if (!rules || rules === DAY_NIGHT_DEFAULTS) return DAY_NIGHT_DEFAULTS;
+    let cached = mergedRulesCache.get(rules);
+    if (!cached) {
+        cached = Object.freeze({ ...DAY_NIGHT_DEFAULTS, ...rules });
+        mergedRulesCache.set(rules, cached);
+        mergedRulesCache.set(cached, cached);
+    }
+    return cached;
 }
 
 /** Integer RGB channel lerp between two 24-bit hex colours. */
@@ -274,7 +288,7 @@ export function getDayNightClock(step = 0, {
 }
 
 /** Whether a building id represents a civilian or town structure. */
-function isTownBuildingType(buildingType) {
+export function isTownBuildingType(buildingType) {
     if (typeof buildingType !== "string") return false;
     return buildingType.startsWith("town-")
         || buildingType.startsWith("civilian-")
@@ -285,6 +299,7 @@ function isTownBuildingType(buildingType) {
 function isSearchlightEntity(entity, building, unit) {
     if (entity.searchlight === true) return true;
     const type = building?.buildingType ?? unit?.unitType ?? "";
+    if (type === "guard-tower" || type === "alpine-guard-tower") return true;
     return typeof type === "string" && type.includes("searchlight");
 }
 
@@ -334,8 +349,24 @@ export function collectLightSources(entities = [], {
             if (building.lightsOn === false) continue;
 
             const isTown = building.faction === NEUTRAL_FACTION || building.isTown === true || isTownBuildingType(bType);
+            if (bType === "scaffold-guard-tower") {
+                sources.push({
+                    key: `flare:${entity.id}`,
+                    entityId: entity.id,
+                    kind: "flare",
+                    faction: side,
+                    x: transform.x,
+                    y: transform.y,
+                    tx,
+                    ty,
+                    radius: cfg.searchlightTiles,
+                    intensity: 1.0
+                });
+                continue;
+            }
             if (!isTown && building.powered === false) continue;
 
+            const fade = Number.isFinite(building.lightFade) ? clamp01(building.lightFade) : 1;
             if (isSearchlightEntity(entity, building, unit)) {
                 sources.push({
                     key: `searchlight:${entity.id}`,
@@ -347,7 +378,7 @@ export function collectLightSources(entities = [], {
                     tx,
                     ty,
                     radius: cfg.searchlightTiles,
-                    intensity: 1.0
+                    intensity: 1.0 * fade
                 });
                 continue;
             }
@@ -360,12 +391,13 @@ export function collectLightSources(entities = [], {
                 entityId: entity.id,
                 kind: isTown ? "town" : "base",
                 faction: side,
+                ...(isTown ? {} : { baseClusterId: building.baseClusterId ?? null }),
                 x: transform.x,
                 y: transform.y,
                 tx,
                 ty,
                 radius: Math.ceil(Math.max(wTiles, hTiles) / 2) + margin,
-                intensity: 0.9
+                intensity: 0.9 * fade
             });
             continue;
         }
@@ -585,11 +617,34 @@ export function baseSightOf(entity, tileSize = 48) {
     return Math.max(base, Math.ceil(range));
 }
 
-/** Effective sight radius in tiles right now, scaled down at night and eased by moonlight. */
-export function effectiveSightOf(entity, tileSize, clock, rules = DAY_NIGHT_DEFAULTS) {
+const BASE_CLUSTER_TILES = 14;
+
+/** Whether `entity` is standing inside a friendly lit base, lit town, or searchlight pool. */
+function isEntityInFriendlyLitPlace(entity, tileSize, lighting, cfg) {
+    const sources = lighting?.sources;
+    if (!sources || sources.length === 0) return false;
+    const transform = entity.getComponent(TransformComponent);
+    if (!transform) return false;
+    const ownerComp = entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent);
+    const owner = ownerComp?.playerId ?? ownerComp?.faction ?? null;
+    const tx = Math.floor(transform.x / tileSize);
+    const ty = Math.floor(transform.y / tileSize);
+    for (let i = 0; i < sources.length; i++) {
+        const src = sources[i];
+        if (src.kind !== "base" && src.kind !== "town" && src.kind !== "searchlight") continue;
+        if (src.kind !== "town" && owner && src.faction !== owner) continue;
+        if (sourceLightAt(src, tx, ty) >= cfg.litThreshold) return true;
+    }
+    return false;
+}
+
+/** Effective sight radius in tiles right now, scaled down at night (unless standing in a lit base/town) and eased by moonlight. */
+export function effectiveSightOf(entity, tileSize, clock, rules = DAY_NIGHT_DEFAULTS, lighting = null) {
     const daySight = baseSightOf(entity, tileSize);
     if (!clock || clock.sunlight >= 1) return daySight;
-    return Math.max(1, Math.round(daySight * sightMultiplier(clock, rules)));
+    const cfg = mergeRules(rules);
+    if (lighting && isEntityInFriendlyLitPlace(entity, tileSize, lighting, cfg)) return daySight;
+    return Math.max(1, Math.round(daySight * sightMultiplier(clock, cfg)));
 }
 
 /** How far an entity can spot a lit beacon (base, town, fire, searchlight) at night, in tiles. */
@@ -606,7 +661,7 @@ export function litViewRangeOf(entity, tileSize = 48, rules = DAY_NIGHT_DEFAULTS
 export function isShadedLampVehicle(entity) {
     if (!entity || entity.deployed) return false;
     if (!entity.hasComponent(UnitComponent)) return false;
-    if (entity.hasComponent(TrainComponent)) return false;
+    if (entity.hasComponent(TrainComponent) || entity.hasComponent(TrainCarComponent)) return false;
     const mc = entity.getComponent(MovementComponent)?.movementClass;
     return mc === "wheeled" || mc === "tracked";
 }
@@ -638,17 +693,18 @@ export function syncNightVisibility(visibilityGrid, entities, lighting, {
 
         const tx = Math.floor(transform.x / tileSize);
         const ty = Math.floor(transform.y / tileSize);
-        const radius = effectiveSightOf(entity, tileSize, clock, cfg);
+        const radius = effectiveSightOf(entity, tileSize, clock, cfg, lighting);
+        const aerial = isAerialObserver(entity);
         aliveEntities.add(entity.id);
 
         if (!observersByFaction.has(owner)) observersByFaction.set(owner, []);
         observersByFaction.get(owner).push({
             tx,
             ty,
+            isAir: aerial,
             litRange: litViewRangeOf(entity, tileSize, cfg)
         });
 
-        const aerial = isAerialObserver(entity);
         const existing = visibilityGrid.sources.get(entity.id);
         if (!existing || existing.playerId !== String(owner)) {
             visibilityGrid.addSource(entity.id, owner, tx, ty, radius, { aerial });
@@ -664,11 +720,16 @@ export function syncNightVisibility(visibilityGrid, entities, lighting, {
             const observers = observersByFaction.get(faction);
             if (!observers || observers.length === 0) continue;
 
+            // Track lit base sources revealed directly, plus any cluster spotted by aircraft
+            const seenIndices = new Set();
+            const spottedBaseClusters = [];
+
             for (let i = 0; i < sources.length; i++) {
                 const src = sources[i];
                 if (src.faction === faction) continue;
 
                 let seenFromAfar = false;
+                let seenByAir = false;
                 for (let j = 0; j < observers.length; j++) {
                     const obs = observers[j];
                     const reach = obs.litRange + src.radius;
@@ -676,11 +737,37 @@ export function syncNightVisibility(visibilityGrid, entities, lighting, {
                     const dy = obs.ty - src.ty;
                     if (dx * dx + dy * dy <= reach * reach) {
                         seenFromAfar = true;
-                        break;
+                        if (obs.isAir) {
+                            seenByAir = true;
+                            break;
+                        }
                     }
                 }
                 if (!seenFromAfar) continue;
+                seenIndices.add(i);
+                if (seenByAir && src.kind === "base") {
+                    spottedBaseClusters.push(src);
+                }
+            }
 
+            if (spottedBaseClusters.length > 0) {
+                for (let i = 0; i < sources.length; i++) {
+                    if (seenIndices.has(i)) continue;
+                    const src = sources[i];
+                    if (src.kind !== "base" || src.faction === faction) continue;
+                    const inCluster = spottedBaseClusters.some((lead) => {
+                        if (lead.faction !== src.faction) return false;
+                        if (lead.baseClusterId !== null && lead.baseClusterId !== undefined && lead.baseClusterId === src.baseClusterId) {
+                            return true;
+                        }
+                        return Math.hypot(lead.tx - src.tx, lead.ty - src.ty) <= BASE_CLUSTER_TILES;
+                    });
+                    if (inCluster) seenIndices.add(i);
+                }
+            }
+
+            for (const i of seenIndices) {
+                const src = sources[i];
                 const virtualId = `light:${faction}:${src.key}`;
                 aliveLights.add(virtualId);
                 const r = Math.max(1, Math.round(src.radius));
@@ -783,7 +870,7 @@ export function canFactionSeeEntity({
             if ((obsOwner?.playerId ?? obsOwner?.faction) !== faction) continue;
             const obsTr = obs.getComponent(TransformComponent);
             if (!obsTr) continue;
-            const obsSight = effectiveSightOf(obs, tileSize, lighting.clock, cfg);
+            const obsSight = effectiveSightOf(obs, tileSize, lighting.clock, cfg, lighting);
             const spotTiles = closeBase + (Math.max(closeBase, obsSight) - closeBase) * duskBlend;
             const dist = distanceToEdge(x, y, { x: obsTr.x, y: obsTr.y, ...halfSize(obs) });
             if (dist <= spotTiles * tileSize) return true;

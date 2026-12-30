@@ -145,6 +145,61 @@ export const ALERT_RULES = Object.freeze({
         voiceId: null,
         ping: false
     }),
+    "superweapon-ready": Object.freeze({
+        title: "Superweapon ready",
+        severity: ALERT_SEVERITIES.INFO,
+        priority: 1,
+        areaPx: Infinity,
+        cooldownMs: 2000,
+        durationMs: 10000,
+        soundId: "ui-ready",
+        voiceId: "announcer-superweapon-ready",
+        ping: true
+    }),
+    "superweapon-launched": Object.freeze({
+        title: "Superweapon launched!",
+        severity: ALERT_SEVERITIES.CRITICAL,
+        priority: 0,
+        areaPx: Infinity,
+        cooldownMs: 1000,
+        durationMs: 12000,
+        soundId: "ui-alarm",
+        voiceId: "announcer-superweapon-launched",
+        ping: true
+    }),
+    "radio-intercept": Object.freeze({
+        title: "Radio intercept",
+        severity: ALERT_SEVERITIES.INFO,
+        priority: 1,
+        areaPx: Infinity,
+        cooldownMs: 1500,
+        durationMs: 9000,
+        soundId: "ui-radar",
+        voiceId: null,
+        ping: false
+    }),
+    "teletype-intercept": Object.freeze({
+        title: "Teletype dispatch",
+        severity: ALERT_SEVERITIES.INFO,
+        priority: 1,
+        areaPx: Infinity,
+        cooldownMs: 1500,
+        durationMs: 10000,
+        soundId: "ui-radar",
+        voiceId: null,
+        ping: false
+    }),
+    "ring-load-warning": Object.freeze({
+        title: "RING LOAD ABOVE LIMIT",
+        severity: ALERT_SEVERITIES.CRITICAL,
+        priority: 0,
+        areaPx: Infinity,
+        cooldownMs: 1000,
+        durationMs: 14000,
+        soundId: "ui-alarm",
+        voiceId: null,
+        ping: true
+    }),
     custom: Object.freeze({
         title: "Alert",
         severity: ALERT_SEVERITIES.INFO,

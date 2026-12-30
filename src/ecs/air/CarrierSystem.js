@@ -20,7 +20,7 @@ import {
 
 const DEFAULT_CARRIER_SPEC = Object.freeze({
     capacity: 4,
-    allowedAircraft: Object.freeze(["jet-fighter", "ground-attack-plane", "spotter-plane", "tandem-helicopter", "air"])
+    allowedAircraft: Object.freeze(["jet-fighter", "ground-attack-plane", "spotter-plane", "transport-helicopter", "tandem-helicopter", "air"])
 });
 
 /**

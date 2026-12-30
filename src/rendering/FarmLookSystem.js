@@ -16,7 +16,7 @@ import { System } from "../ecs/System.js";
 import { entityTintAt, lerpColor } from "../game/dayNight.js";
 import { SPECIES } from "../game/livestock.js";
 import { AtlasSprite } from "./AtlasSprite.js";
-import { ANIMAL_FALL_MS, advanceAnimalMotion, animalMotionPicture, startAnimalMotion } from "./animalMotion.js";
+import { ANIMAL_FALL_MS, advanceAnimalMotion, animalFallAnimation, animalMotionPicture, startAnimalMotion } from "./animalMotion.js";
 import {
     FIELD_PALETTES,
     WHEAT_DISPLAY_SCALE,
@@ -186,32 +186,33 @@ export class FarmLookSystem extends System {
     }
 
     fall({ motion, sprite, scaleY }) {
-        if (sprite.frameCount("death") === 0) return;
-        const body = new AtlasSprite(sprite.spriteDef, sprite.frameTextures, { animation: "death", teamColor: sprite.teamColor });
+        const anim = animalFallAnimation((name) => sprite.frameCount(name));
+        if (!anim) return;
+        const body = new AtlasSprite(sprite.spriteDef, sprite.frameTextures, { animation: anim, teamColor: sprite.teamColor });
         body.setSmooth();
         body.setHeading(motion.heading);
-        body.showFrame("death", 0);
+        body.showFrame(anim, 0);
         body.position.set(motion.x, motion.y);
         const artScale = sprite.displayScale ?? 1;
         body.scale.set(scaleY * artScale, scaleY * artScale);
         body.zIndex = FALLEN_Z;
         body.eventMode = "none";
         this.application.addToLayer(body, "buildings");
-        this.fallen.push({ sprite: body, start: motion.now, x: motion.x, y: motion.y });
+        this.fallen.push({ sprite: body, start: motion.now, x: motion.x, y: motion.y, anim });
         if (this.fallen.length > MAX_FALLEN) this.fallen.shift().sprite.destroy({ children: true });
     }
 
     showFallen(now, clock = null) {
         const dn = this.dayNight ?? this.world?.dayNight ?? null;
         const tSize = this.tileMap?.tileSize || 48;
-        this.fallen = this.fallen.filter(({ sprite, start, x, y }) => {
+        this.fallen = this.fallen.filter(({ sprite, start, x, y, anim = "death" }) => {
             const age = now - start;
             if (age >= LIE_MS + FADE_MS) {
                 sprite.destroy({ children: true });
                 return false;
             }
-            const count = sprite.frameCount("death");
-            sprite.showFrame("death", Math.min(count - 1, Math.floor((Math.max(0, age) / ANIMAL_FALL_MS) * count)));
+            const count = sprite.frameCount(anim);
+            sprite.showFrame(anim, Math.min(count - 1, Math.floor((Math.max(0, age) / ANIMAL_FALL_MS) * count)));
             sprite.alpha = Math.min(1, (LIE_MS + FADE_MS - age) / FADE_MS);
             if (clock && clock.sunlight < 1) {
                 const tileLight = dn?.getTileLight ? dn.getTileLight(Math.floor(x / tSize), Math.floor(y / tSize)) : clock.ambientLight;

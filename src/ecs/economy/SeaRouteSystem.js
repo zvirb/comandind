@@ -15,6 +15,7 @@ import {
 } from "../Component.js";
 import { System } from "../System.js";
 import { lineKey, lineOrder } from "../../game/lineOrders.js";
+import { workLightSpeedMultiplier } from "../../game/baseLights.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 
 export const UNLOAD_KINDS = Object.freeze({
@@ -506,7 +507,11 @@ export class SeaRouteSystem extends System {
                     break;
                 }
                 case CRAFT_STATES.UNLOADING: {
-                    st.unloadElapsed += deltaTime;
+                    const destEntity = route.toId ? this.world.getEntityById?.(route.toId) : null;
+                    const loadMult = workLightSpeedMultiplier(this.world, this.match, destEntity ?? route.toPos, {
+                        tileSize: this.tileSize
+                    });
+                    st.unloadElapsed += deltaTime * loadMult;
                     if (st.unloadElapsed >= unloadSec) {
                         if (this.addStock) {
                             for (const [res, amt] of Object.entries(st.cargo)) {

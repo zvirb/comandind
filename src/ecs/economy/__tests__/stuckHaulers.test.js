@@ -93,7 +93,7 @@ function setup(rows) {
                     const { currentLoad } = work(entity);
                     const at = entity.getComponent(TransformComponent);
                     const own = log[n];
-                    if (currentLoad < own.load) own.trips++;
+                    if (own.load > 0 && currentLoad === 0) own.trips++;
                     own.load = currentLoad;
                     if (Math.hypot(at.x - own.x, at.y - own.y) > 3 * T) Object.assign(own, { x: at.x, y: at.y, still: 0 });
                     own.longest = Math.max(own.longest, ++own.still / DEFAULT_SIM_TICK_HZ);

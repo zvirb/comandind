@@ -211,11 +211,11 @@ describe("HarvesterAISystem shared refinery dock queue (EC03 gate)", () => {
             const res = getFactionResources(match, "factionA");
             for (const key of ["crystal", "food", "steel"]) {
                 if (res[key] > lastDelivered[key]) {
-                    unloadOrder.push(key);
+                    if (unloadOrder[unloadOrder.length - 1] !== key) unloadOrder.push(key);
                     lastDelivered[key] = res[key];
                 }
             }
-            if (res.crystal === 300 && res.food === 250 && res.steel === 400) break;
+            if (res.crystal === 300 && res.food === 250 && res.steel === 400 && queue.active === null) break;
         }
 
         expect(seenPhases.has(UNLOAD_PHASES.DOCKING)).toBe(true);
@@ -268,7 +268,7 @@ describe("HarvesterAISystem shared refinery dock queue (EC03 gate)", () => {
         for (let i = 0; i < 15 * DEFAULT_SIM_TICK_HZ; i++) {
             world.update(dt);
             const r = getFactionResources(match, "factionA");
-            if (r.crystal === 150 && r.food === 180) break;
+            if (r.crystal === 150 && r.food === 180 && harvesterAI.getDockQueue(ref2.id).active === null) break;
         }
 
         const finalRes = getFactionResources(match, "factionA");

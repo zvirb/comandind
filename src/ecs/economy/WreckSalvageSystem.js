@@ -104,6 +104,11 @@ export class WreckSalvageSystem extends System {
         this._entitiesById = new Map();
     }
 
+    matchesEntity(entity) {
+        return entity.hasComponent(TransformComponent)
+            && (entity.hasComponent(WreckComponent) || entity.hasComponent(UnitComponent));
+    }
+
     getScrapCredits(side) {
         return this.scrapCreditsBySide.get(side) ?? 0;
     }
@@ -179,10 +184,14 @@ export class WreckSalvageSystem extends System {
         if (wreck.faction && unit.faction && wreck.faction !== unit.faction) return false;
         if (this._dist(recoveryTank, wreckEntity) > this.rules.towAttachRadiusTiles * this.tileSize) return false;
         this.towedByUnitId.set(recoveryTank.id, wreckEntity);
+        wreck.towedById = recoveryTank.id;
         return true;
     }
 
     dropTow(recoveryTank) {
+        const wreckEntity = this.towedByUnitId.get(recoveryTank?.id);
+        const wc = wreckEntity?.getComponent?.(WreckComponent);
+        if (wc) wc.towedById = null;
         return this.towedByUnitId.delete(recoveryTank?.id);
     }
 
@@ -209,6 +218,7 @@ export class WreckSalvageSystem extends System {
             }
         }
         const pos = workshop.getComponent(TransformComponent);
+        if (wreck) wreck.towedById = null;
         this.towedByUnitId.delete(recoveryTank.id);
         wreckEntity.active = false;
         const rebuilt = this.onRebuildUnit?.({
@@ -277,6 +287,8 @@ export class WreckSalvageSystem extends System {
         for (const [tankId, wreckEntity] of [...this.towedByUnitId]) {
             const tank = this._entitiesById.get(tankId);
             if (!tank || !tank.active || !wreckEntity?.active) {
+                const wc = wreckEntity?.getComponent?.(WreckComponent);
+                if (wc) wc.towedById = null;
                 this.towedByUnitId.delete(tankId);
                 continue;
             }

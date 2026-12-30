@@ -11,7 +11,9 @@
  */
 
 import { NEUTRAL_FACTION } from "../data/gameData.js";
+import { stepTownTraffic } from "./townTraffic.js";
 import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { stepDoctorTownTrust } from "../ecs/economy/CrystalSicknessSystem.js";
 import { lookupBuildingDef } from "../ecs/economy/PowerGrid.js";
 import { applyTownSupplyToLayout } from "../mapgen/townLayout.js";
 
@@ -377,6 +379,11 @@ export function stepNeutralTowns(match, dtSec, { world = null, powerSystem = nul
             }
         }
     }
+
+    if (world) {
+        stepDoctorTownTrust(match, world, dt, { tileSize });
+    }
+    stepTownTraffic(match, dt);
 }
 
 export function formatTownDuration(seconds) {
@@ -433,6 +440,9 @@ export function serializeNeutralTowns(match) {
         ...(t.techState ? { techState: JSON.parse(JSON.stringify(t.techState)) } : {}),
         ...(t.influenceState ? { influenceState: JSON.parse(JSON.stringify(t.influenceState)) } : {}),
         ...(t.industryState ? { industryState: JSON.parse(JSON.stringify(t.industryState)) } : {}),
+        ...(t.streetState ? { streetState: JSON.parse(JSON.stringify(t.streetState)) } : {}),
+        ...(t.roadState ? { roadState: JSON.parse(JSON.stringify(t.roadState)) } : {}),
+        ...(t.railwayState ? { railwayState: JSON.parse(JSON.stringify(t.railwayState)) } : {}),
         ...(t.mineState ? { mineState: JSON.parse(JSON.stringify(t.mineState)) } : {}),
         ...(t.residents ? { residents: JSON.parse(JSON.stringify(t.residents)) } : {}),
         ...(t.requestState ? { requestState: JSON.parse(JSON.stringify(t.requestState)) } : {}),
@@ -459,6 +469,9 @@ export function restoreNeutralTowns(match, saved) {
             ...(t.techState ? { techState: JSON.parse(JSON.stringify(t.techState)) } : {}),
             ...(t.influenceState ? { influenceState: JSON.parse(JSON.stringify(t.influenceState)) } : {}),
             ...(t.industryState ? { industryState: JSON.parse(JSON.stringify(t.industryState)) } : {}),
+            ...(t.streetState ? { streetState: JSON.parse(JSON.stringify(t.streetState)) } : {}),
+            ...(t.roadState ? { roadState: JSON.parse(JSON.stringify(t.roadState)) } : {}),
+            ...(t.railwayState ? { railwayState: JSON.parse(JSON.stringify(t.railwayState)) } : {}),
             ...(t.mineState ? { mineState: JSON.parse(JSON.stringify(t.mineState)) } : {}),
             ...(t.residents ? { residents: JSON.parse(JSON.stringify(t.residents)) } : {}),
             ...(t.requestState ? { requestState: JSON.parse(JSON.stringify(t.requestState)) } : {}),

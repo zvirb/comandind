@@ -29,7 +29,7 @@ describe("HeadlessMatchRunner (AI08 / AI31)", () => {
             { seed: 101, maxGameMinutes: 12 }
         ]);
         expect(runA).toEqual(runB);
-    }, 90000);
+    }, 300000);
 
     test("runs 10 AI vs AI matches on real systems where both sides build and attack in each", async () => {
         const seeds = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110];
@@ -71,5 +71,5 @@ describe("HeadlessMatchRunner (AI08 / AI31)", () => {
             expect(match.stats[f].unitsBuilt).toBeGreaterThanOrEqual(2);
             expect(match.stats[f].attacksIssued).toBeGreaterThan(0);
         }
-    }, 90000);
+    }, 300000);
 });

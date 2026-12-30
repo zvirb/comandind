@@ -17,7 +17,7 @@ import {
     TransformComponent,
     UnitComponent
 } from "../Component.js";
-import { areEnemies, distanceToEdge, halfSize, sideOf, teamKeyOf } from "./targeting.js";
+import { areSidesAllied, distanceToEdge, halfSize, sideOf } from "./targeting.js";
 import { TRAJECTORIES, weaponTrajectory } from "./weapons.js";
 import {
     hasElevationData,
@@ -34,6 +34,9 @@ export const SPOTTER_SIGHT_TILES = Object.freeze({
     "patrol-car": 7,
     "radar-station": 10,
     "searchlight-tower": 9,
+    "guard-tower": 11,
+    "scaffold-guard-tower": 10,
+    "alpine-guard-tower": 12,
     "rangefinder-car": 10,
     "rangefinder-spotter": 10,
     "rangefinder-balloon": 12,
@@ -100,6 +103,7 @@ export function isArtilleryAttacker(entity, tileSize = 48) {
     const isIndirect = weaponTrajectory(combat.weapon) === TRAJECTORIES.BALLISTIC
         || combat.weapon?.requiresSpotter === true;
     if (!isIndirect) return false;
+    if (entity.hasComponent?.(BuildingComponent)) return true;
     const ts = tileSize > 0 ? tileSize : 48;
     const rangeTiles = (combat.range || 0) / ts;
     return rangeTiles > intrinsicSightTiles(entity);
@@ -152,12 +156,14 @@ export function canArtillerySpotTarget(attacker, target, {
 
     if (world?.dayNight?.visibilityGrid) {
         if (world.dayNight.canSeeEntity(side, target)) return true;
-        const attackerTeam = teamKeyOf(attacker);
-        if (attackerTeam && world.dayNight.observersByFaction) {
+        if (world.dayNight.observersByFaction) {
             for (const [otherSide, observers] of world.dayNight.observersByFaction.entries()) {
                 if (otherSide === side || !observers || observers.length === 0) continue;
                 const sample = observers[0];
-                if (teamKeyOf(sample) === attackerTeam && world.dayNight.canSeeEntity(otherSide, target)) {
+                const sampleOwner = sample?.getComponent?.(UnitComponent) ?? sample?.getComponent?.(BuildingComponent);
+                const attackerOwner = attacker?.getComponent?.(UnitComponent) ?? attacker?.getComponent?.(BuildingComponent);
+                if (areSidesAllied(side, otherSide, world, attackerOwner?.team, sampleOwner?.team)
+                    && world.dayNight.canSeeEntity(otherSide, target)) {
                     return true;
                 }
             }
@@ -170,6 +176,7 @@ export function canArtillerySpotTarget(attacker, target, {
     const tTx = Math.floor(tPos.x / ts);
     const tTy = Math.floor(tPos.y / ts);
     const checkElev = Boolean(tileMap && hasElevationData(tileMap));
+    const attackerOwner = attacker?.getComponent?.(UnitComponent) ?? attacker?.getComponent?.(BuildingComponent);
 
     for (const obs of candidates) {
         if (!obs || !obs.active || obs.destroyed) continue;
@@ -178,7 +185,8 @@ export function canArtillerySpotTarget(attacker, target, {
         if (obs.getComponent?.(BuildingComponent)?.constructing === true) continue;
 
         const obsSide = sideOf(obs);
-        if (!obsSide || areEnemies(attacker, obs)) continue;
+        const obsOwner = obs.getComponent?.(UnitComponent) ?? obs.getComponent?.(BuildingComponent);
+        if (!obsSide || !areSidesAllied(side, obsSide, world, attackerOwner?.team, obsOwner?.team)) continue;
 
         const obsPos = obs.getComponent?.(TransformComponent);
         if (!obsPos) continue;

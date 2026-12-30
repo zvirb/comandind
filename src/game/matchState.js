@@ -81,6 +81,7 @@ export function createMatchState({
     paused = false,
     timeOfDay = "cycle",
     timeOffsetSteps = 0,
+    superweapons = true,
     online = false
 } = {}) {
     if (!Number.isFinite(speed)) {
@@ -122,6 +123,7 @@ export function createMatchState({
         civilianMode: "rebuild-and-grow",
         civilianSide: null,
         online: Boolean(online),
+        superweapons: superweapons !== false,
         startingUnits: Object.fromEntries(sideIds.map((id) => [id, [...startingLoadout]])),
         players: Array.isArray(players) && players.length > 0 ? players.map((p) => ({ ...p })) : null,
         instantBuild: false,

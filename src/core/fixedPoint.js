@@ -172,6 +172,18 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
         if (u && (u.rank > 0 || u.xpMilli > 0 || u.selfHealCarryMilli > 0)) {
             mixStr(`R:${Math.trunc(u.rank || 0)},${Math.trunc(u.xpMilli || 0)},${Math.trunc(u.selfHealCarryMilli || 0)}|`);
         }
+        if (u && (u.parked || u.autoWorkEnabled === false || u.workOrder != null)) {
+            const wo = u.workOrder ? `${u.workOrder.mode ?? "w"}:${u.workOrder.targetId ?? 0}` : "n";
+            mixStr(`WV:${u.parked ? 1 : 0},${u.autoWorkEnabled === false ? 0 : 1},${u.waitReason ?? "n"},${wo}|`);
+        }
+        if (u?.raidedCargo && typeof u.raidedCargo === "object") {
+            const rc = Object.keys(u.raidedCargo)
+                .filter((k) => Number(u.raidedCargo[k]) > 0)
+                .sort()
+                .map((k) => `${k}=${Math.round(Number(u.raidedCargo[k]) * 100)}`)
+                .join(",");
+            if (rc) mixStr(`RC:${rc}|`);
+        }
         const tr = entity.getComponent?.("TransportComponent");
         if (tr) {
             const pids = Array.isArray(tr.passengerIds) ? tr.passengerIds.join(",") : "";
@@ -185,6 +197,17 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
             const berths = Array.isArray(pd.berths) ? pd.berths.join(",") : "";
             const queue = Array.isArray(pd.queue) ? pd.queue.join(",") : "";
             mixStr(`PD:${berths};${queue};${pd.lastOwnerSide ?? "n"}|`);
+        }
+        const cq = entity.getComponent?.("ContainerQuayComponent");
+        if (cq) {
+            const queue = Array.isArray(cq.queue) ? cq.queue.join(",") : "";
+            const cranes = Array.isArray(cq.cranes)
+                ? cq.cranes.map((c) => `${toFixed(c.progressSec || 0)}:${c.busy ? 1 : 0}:${c.material ?? "n"}`).join(",")
+                : "";
+            const stacks = Array.isArray(cq.stacks)
+                ? cq.stacks.map((s) => `${s.material}=${Math.trunc(Number(s.amount) || 0)}:${s.creditedBaseId ?? "n"}`).join(",")
+                : "";
+            mixStr(`CQ:${cq.berthShipId ?? "n"};${queue};${cq.lastOwnerSide ?? "n"};${cq.craneStyle ?? ""};${cranes};${stacks}|`);
         }
         const st = entity.getComponent?.("ShipTurretComponent");
         if (st && Array.isArray(st.turrets)) {
@@ -213,6 +236,24 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
             const op = cd.activeOp ? `${cd.activeOp.kind}:${cd.activeOp.aircraftId}:${toFixed(cd.activeOp.remainingSec || 0)}` : "n";
             mixStr(`CD:${cd.faction},${cd.capacity},${cd.deckOperational ? 1 : 0},${emb};${asg};${op}|`);
         }
+        const bldg = entity.getComponent?.("BuildingComponent");
+        if (bldg && Number.isInteger(bldg.coastalFacing)) {
+            mixStr(`CF:${bldg.coastalFacing}|`);
+        }
+        if (
+            bldg
+            && (
+                bldg.holdFire
+                || bldg.bombardSpot
+                || (bldg.shellMode && bldg.shellMode !== "explosive")
+                || bldg.crewEmpty
+                || bldg.salvoRemaining > 0
+                || (bldg.crewMaxHealth > 0 && bldg.crewHealth !== bldg.crewMaxHealth)
+            )
+        ) {
+            const spot = bldg.bombardSpot ? `${Math.round(bldg.bombardSpot.x)},${Math.round(bldg.bombardSpot.y)}` : "n";
+            mixStr(`DF:${bldg.holdFire ? 1 : 0},${spot},${bldg.shellMode || "explosive"},${bldg.crewEmpty ? 1 : 0},${Math.trunc(bldg.crewHealth || 0)},${Math.trunc(bldg.salvoRemaining || 0)},${Math.trunc(bldg.salvoNextShotMs || 0)}|`);
+        }
         mixStr(";");
     }
 
@@ -225,6 +266,9 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
     }
     if (world?.chemicalResidueSystem?.hasActiveState?.()) {
         mixStr(`CR:${world.chemicalResidueSystem.hash()};`);
+    }
+    if (world?.haulageCrateSystem?.hasActiveState?.()) {
+        mixStr(`HC:${world.haulageCrateSystem.hash()};`);
     }
 
     return (hash >>> 0).toString(16).padStart(8, "0");

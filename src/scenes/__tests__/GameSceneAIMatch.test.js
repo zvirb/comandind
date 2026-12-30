@@ -18,7 +18,7 @@ const STEP = 1 / 15;
 const MILESTONE_SECONDS = 600;
 const LIMIT_SECONDS = 900;
 const BEATEN_SECONDS = 720;
-const MAX_STRANDED_SECONDS = 120;
+const MAX_STRANDED_SECONDS = 150; // Covers a ~200-tile supply-truck transit across a 256x256 map (~141s) while catching stalled fuel rescues
 const FACTIONS = ["factionA", "factionB", "factionC"];
 const SEEDS = (process.env.AI_SEEDS || "5").split(",").map(Number);
 

@@ -56,6 +56,26 @@ export {
 } from "./selectionMath.js";
 export { HarvesterAISystem } from "./HarvesterAISystem.js";
 export {
+    KEEP_CLEAR_IDLE_MS,
+    YIELD_RETURN_MS,
+    NON_HAULER_REROUTE_MS,
+    BLOCKED_NOTICE_MS,
+    VehicleClearanceSystem
+} from "./VehicleClearanceSystem.js";
+export {
+    isDedicatedDockBuilding,
+    dockRectTilesOfBuilding,
+    overlappingRefineryDock,
+    isNarrowGatewayTile,
+    collectKeepClearZones,
+    zoneAtWorldPoint,
+    unitBelongsInZone,
+    isForbiddenParkingSpot,
+    findClearParkingSpot,
+    describeKeepClearZone,
+    isGroundVehicle
+} from "./keepClearZones.js";
+export {
     RESOURCE_STAGE_COUNT,
     CRYSTAL_VARIANTS,
     computeResourceStage,
@@ -111,6 +131,26 @@ export {
     DEFAULT_POLLUTION_CYCLE_MS,
     PollutionSystem
 } from "./economy/index.js";
+export {
+    WORK_DECISION_STEPS,
+    WORK_WAIT_REASONS,
+    WORK_CLICK_ACTIONS,
+    DEFAULT_WORK_VEHICLE_RULES,
+    getWorkVehicleRules,
+    decideWorkVehicleStep,
+    isAutoWorkEnabled,
+    setWorkVehicleParked,
+    clearWorkVehiclePark,
+    setKindAutoWork,
+    isWorkVehicle,
+    resolveWorkClickAction
+} from "./economy/workVehicleRules.js";
+export {
+    DEFAULT_CONVOY_RAIDING_RULES,
+    extractDestroyableLoads,
+    resolveCrateDropShare,
+    HaulageCrateSystem
+} from "./economy/HaulageCrateSystem.js";
 export {
     AIR_STATES,
     FLIGHT_MODES,
@@ -200,6 +240,19 @@ export {
     UnitDeathSystem
 } from "./combat/UnitDeathSystem.js";
 export { splashShare, splashHits } from "./combat/splash.js";
+export {
+    SUPERWEAPON_KINDS,
+    SUPERWEAPON_META,
+    DEFAULT_SUPERWEAPON_RULES,
+    superweaponKindForFaction,
+    isSuperweaponBuildingDef,
+    isSuperweaponBuilding,
+    resolveSuperweaponKind,
+    getSuperweaponRadiusTiles,
+    predictGasDrift,
+    computeSplinterDartAssignments,
+    SuperweaponSystem
+} from "./combat/SuperweaponSystem.js";
 export {
     DEFAULT_VETERANCY_RULES,
     VeterancySystem,
