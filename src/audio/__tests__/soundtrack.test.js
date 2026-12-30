@@ -49,16 +49,24 @@ describe("the recorded gameplay tracks", () => {
     const publicDir = path.resolve(__dirname, "../../../public");
 
     test("every recorded track has valid metadata and a non-empty file in public/assets/music", () => {
-        expect(RECORDED_TRACKS.length).toBeGreaterThanOrEqual(10);
+        expect(RECORDED_TRACKS.length).toBeGreaterThanOrEqual(28);
         expect(new Set(RECORDED_TRACKS.map(({ id }) => id)).size).toBe(RECORDED_TRACKS.length);
+        const moodsCovered = new Set();
         for (const track of RECORDED_TRACKS) {
             expect(track.id).toBeTruthy();
             expect(track.title.trim().length).toBeGreaterThan(0);
             expect(MOODS).toContain(track.mood);
+            moodsCovered.add(track.mood);
+            if (track.mood === "victory" || track.mood === "defeat") {
+                expect(track.once).toBe(true);
+            }
             expect(track.src).toMatch(/^\/assets\/music\/.+\.(mp3|ogg|wav|m4a|flac|webm)$/);
             const filePath = path.join(publicDir, track.src.replace(/^\//, ""));
             expect(fs.existsSync(filePath)).toBe(true);
             expect(fs.statSync(filePath).size).toBeGreaterThan(0);
+        }
+        for (const mood of MOODS) {
+            expect(moodsCovered).toContain(mood);
         }
     });
 });
@@ -175,6 +183,23 @@ describe("MusicPlayer", () => {
         await goOn(2);
         expect(player.playing.mood).toBe("victory");
         await goOn(20);
+        expect(player.playing.mood).toBe("menu");
+    });
+
+    test("recorded one-shot victory track finishes once and transitions to menu", async () => {
+        const victoryRecorded = RECORDED_TRACKS.find((track) => track.mood === "victory");
+        expect(victoryRecorded).toBeDefined();
+        expect(victoryRecorded.once).toBe(true);
+
+        await player.load(victoryRecorded);
+        player.upNext.victory = victoryRecorded;
+        player.setMood("victory", { after: "menu" });
+        await settle();
+        await goOn(2);
+        expect(player.deck).toBeInstanceOf(RecordedDeck);
+        expect(player.playing.id).toBe(victoryRecorded.id);
+
+        await goOn(15);
         expect(player.playing.mood).toBe("menu");
     });
 });
