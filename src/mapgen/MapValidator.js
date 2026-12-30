@@ -21,9 +21,13 @@ import {
 } from './ResourcePlacer.js';
 import {
     STRIP_MINE_RESOURCES,
+    areStripMinePatchesReachable,
     computeStripMineFairness,
     isStripMineReachable
 } from '../map/stripMines.js';
+import { TileMap } from '../map/TileMap.js';
+import { NavMap } from '../pathfinding/NavMap.js';
+import { mapDataToTileGrid } from '../rendering/terrainChunkMath.js';
 import {
     checkFeatureOverlaps,
     computeMapFeatureFairness,
@@ -150,7 +154,7 @@ class MapValidator {
 
         // Strip mine site validation (HM01)
         if (Array.isArray(stripMines) && stripMines.length > 0) {
-            this.validateStripMines(terrain, stripMines, startingPositions || []);
+            this.validateStripMines(terrain, stripMines, startingPositions || [], mapData);
         } else {
             this.results.stripMines = { valid: true, issues: [] };
         }

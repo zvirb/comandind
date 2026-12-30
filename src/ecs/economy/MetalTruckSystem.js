@@ -17,7 +17,7 @@
  * Pure deterministic module: zero DOM, PIXI, wall-clock timers, or Math.random().
  */
 
-import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
+import { DEFAULT_TILE_SIZE, TILE_FLAGS } from "../../map/TileMap.js";
 import { baseAt, baseOfDepot, deliverAt } from "../../game/baseStocks.js";
 import { workLightSpeedMultiplier } from "../../game/baseLights.js";
 import { canTruckCarryMaterial } from "../../game/materialTransport.js";
@@ -706,7 +706,23 @@ export class MetalTruckSystem extends System {
             const resType = isQuay
                 ? (quayPick.material || truck.carriedResourceType || "steel")
                 : (getLandExtractorInfo(extractor)?.resourceType || truck.carriedResourceType || "steel");
-            if (dist <= truck.pickupRadius) {
+            const tileMap = this.pathfinding?.tileMap;
+            let sameLevel = true;
+            if (!isQuay && tileMap && typeof tileMap.getHeight === "function") {
+                const ttx = Math.floor(tr.x / this.tileSize);
+                const tty = Math.floor(tr.y / this.tileSize);
+                const etx = Math.floor(etr.x / this.tileSize);
+                const ety = Math.floor(etr.y / this.tileSize);
+                const th = tileMap.getHeight(ttx, tty);
+                const eh = tileMap.getHeight(etx, ety);
+                sameLevel = th === eh || (
+                    Math.abs(th - eh) <= 1 && (
+                        tileMap.hasFlag(ttx, tty, TILE_FLAGS.RAMP)
+                        || tileMap.hasFlag(etx, ety, TILE_FLAGS.RAMP)
+                    )
+                );
+            }
+            if (dist <= truck.pickupRadius && sameLevel) {
                 move.stop();
                 forgetTrouble(truck, etr);
                 truck.waitingSince = null;

@@ -155,7 +155,11 @@ export class PathfindingSystem extends System {
     }
 
     onEntityAdded(entity) {
-        if (!this.nav || !entity.hasComponent(BuildingComponent)) return;
+        if (!this.nav) return;
+        if (!entity.hasComponent(BuildingComponent)) {
+            this.evacuateUnitFromWall(entity);
+            return;
+        }
         const { x, y } = entity.getComponent(TransformComponent);
         const building = entity.getComponent(BuildingComponent);
         if (!building.blocksGround) return;
@@ -189,10 +193,95 @@ export class PathfindingSystem extends System {
         this.groundChanged(rect);
     }
 
+    /**
+     * Move a ground/naval unit that already stands inside a wall or overhangs a
+     * cliff edge to the nearest open fitting anchor on the height level it is on
+     * (falling back to any level only if its level has no open spot nearby) (M51).
+     */
+    evacuateUnitFromWall(entity) {
+        if (!this.nav || !this.tileMap || !entity || !entity.active || entity.destroyed) return false;
+        const movement = entity.getComponent(MovementComponent);
+        const transform = entity.getComponent(TransformComponent);
+        if (!movement || !transform || movement.movementClass === "air") return false;
+        const map = this.tileMap;
+        const ts = map.tileSize || 48;
+        const w = Math.max(1, movement.navWidth || 1);
+        const layer = this.nav.layer(movement.movementClass, w);
+        const ax = Math.round(transform.x / ts - w / 2);
+        const ay = Math.round(transform.y / ts - w / 2);
+        if (w === 1 || layer.fits(ax, ay) || !map.straddlesCliff?.(ax, ay, w)) return false;
+
+        const centerTx = Math.max(0, Math.min(map.width - 1, Math.floor(transform.x / ts)));
+        const centerTy = Math.max(0, Math.min(map.height - 1, Math.floor(transform.y / ts)));
+        const ownLevel = typeof map.getHeight === "function" ? map.getHeight(centerTx, centerTy) : 0;
+
+        const findBest = (requireSameLevel) => {
+            let bestAnchor = null;
+            let bestDistSq = Infinity;
+            const maxR = Math.min(16, Math.max(map.width, map.height));
+            for (let r = 0; r <= maxR; r++) {
+                if (bestAnchor && (Math.max(0, r - 1) * ts) ** 2 > bestDistSq) break;
+                const minY = Math.max(0, ay - r);
+                const maxY = Math.min(map.height - 1, ay + r);
+                const minX = Math.max(0, ax - r);
+                const maxX = Math.min(map.width - 1, ax + r);
+                for (let ny = minY; ny <= maxY; ny++) {
+                    const edgeRow = ny === ay - r || ny === ay + r;
+                    for (let nx = minX; nx <= maxX; nx++) {
+                        if (!edgeRow && nx !== ax - r && nx !== ax + r) continue;
+                        if (!layer.fits(nx, ny)) continue;
+                        if (requireSameLevel && typeof map.getHeight === "function") {
+                            let same = true;
+                            for (let oy = 0; oy < w && same; oy++) {
+                                for (let ox = 0; ox < w; ox++) {
+                                    if (map.getHeight(nx + ox, ny + oy) !== ownLevel) {
+                                        same = false;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (!same) continue;
+                        }
+                        const wx = (nx + w / 2) * ts;
+                        const wy = (ny + w / 2) * ts;
+                        const dSq = (wx - transform.x) ** 2 + (wy - transform.y) ** 2;
+                        if (dSq < bestDistSq) {
+                            bestDistSq = dSq;
+                            bestAnchor = { nx, ny, wx, wy };
+                        }
+                    }
+                }
+            }
+            return bestAnchor;
+        };
+
+        const target = findBest(true) ?? findBest(false);
+        if (!target) return false;
+        transform.x = target.wx;
+        transform.y = target.wy;
+        if (typeof transform.storePrevious === "function") transform.storePrevious();
+        const velocity = entity.getComponent(VelocityComponent);
+        if (velocity) {
+            velocity.vx = 0;
+            velocity.vy = 0;
+        }
+        return true;
+    }
+
+    /** Check every tracked entity and relocate any unit standing in a wall or cliff overhang (M51). */
+    evacuateUnitsInWalls() {
+        let moved = 0;
+        for (const entity of this.entities) {
+            if (this.evacuateUnitFromWall(entity)) moved++;
+        }
+        return moved;
+    }
+
     /** Tiles opened or closed: units whose way is now blocked get a new route. */
     groundChanged({ x0, y0, x1, y1 }) {
         this.nav.refresh(x0, y0, x1, y1);
         for (const entity of this.entities) {
+            this.evacuateUnitFromWall(entity);
             const plan = this.plans.get(entity.id);
             if (!plan || !plan.path || plan.path.length === 0) continue;
             const movement = entity.getComponent(MovementComponent);
@@ -340,6 +429,9 @@ export class PathfindingSystem extends System {
                         || this.canDrive(movement, transform, { x: transform.x + dx, y: transform.y + dy })
                     ));
                     continue;
+                }
+                if (this.nav && movement.movementClass !== "air") {
+                    this.evacuateUnitFromWall(entity);
                 }
                 if (velocity) velocity.vx = velocity.vy = 0;
                 if (

@@ -62,7 +62,7 @@ import {
     serializeFloatingCrates,
     serializeSeaRoutes
 } from "../ecs/economy/SeaRouteSystem.js";
-import { TileMap } from "../map/TileMap.js";
+import { TileMap, stampStripMineOnTileMap } from "../map/TileMap.js";
 import { GroundState } from "../map/GroundState.js";
 import {
     DEFAULT_ERA,
@@ -532,6 +532,11 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
         }
     }
     const tileMap = data.tileMap ? TileMap.fromJSON(data.tileMap) : null;
+    if (tileMap && tileMap._migratedFromLegacyElevation && Array.isArray(data.stripMines) && data.stripMines.length > 0) {
+        for (const site of data.stripMines) {
+            if (site) stampStripMineOnTileMap(tileMap, site);
+        }
+    }
     let restoredGround = null;
     if (data.groundState) {
         if (tileMap && tileMap.ground) {
@@ -548,10 +553,18 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
     }
 
     // Restore the routes, the crowd and its knots, if they were saved (U64)
-    if (data.pathfinding && Array.isArray(world.systems)) {
+    if (Array.isArray(world.systems)) {
         const pfSystem = world.systems.find((s) => s && !s.destroyed && s.crowd && typeof s.restoreFromJSON === "function");
         if (pfSystem) {
-            pfSystem.restoreFromJSON(data.pathfinding);
+            if (tileMap && (tileMap._migratedFromLegacyElevation || !data.pathfinding) && typeof pfSystem.resetMap === "function") {
+                pfSystem.resetMap(tileMap);
+            }
+            if (data.pathfinding) {
+                pfSystem.restoreFromJSON(data.pathfinding);
+            }
+            if (tileMap && typeof pfSystem.evacuateUnitsInWalls === "function") {
+                pfSystem.evacuateUnitsInWalls();
+            }
         }
     }
 
@@ -672,15 +685,17 @@ export function captureFastCheckpoint({
         },
         match: match ? { ...clonePlain(match), neutralTowns: serializeNeutralTowns(match), civilianSide: serializeCivilianSide(match) } : null,
         commandQueue: queue ? JSON.parse(queue.toJSON()) : [],
-        tileMapSnapshot: tileMap && tileMap.terrain && tileMap.elevation && tileMap.flags ? {
+        tileMapSnapshot: tileMap && tileMap.terrain && (tileMap.terrainHeight || tileMap.elevation) && tileMap.flags ? {
             version: 1,
             width: tileMap.width,
             height: tileMap.height,
             tileSize: tileMap.tileSize,
             biome: tileMap.biome,
             terrainBytes: tileMap.terrain.slice(),
-            elevationBytes: tileMap.elevation.slice(),
-            flagsBytes: tileMap.flags.slice()
+            terrainHeightBytes: (tileMap.terrainHeight ?? tileMap.elevation).slice(),
+            elevationBytes: (tileMap.terrainHeight ?? tileMap.elevation).slice(),
+            flagsBytes: tileMap.flags.slice(),
+            ...(tileMap.waterDepth ? { waterDepthBytes: tileMap.waterDepth.slice() } : {})
         } : null,
         groundState: resolvedGround && typeof resolvedGround.toJSON === "function" ? resolvedGround.toJSON() : null,
         pathfinding: pfSystem ? clonePlain(pfSystem.toJSON()) : null,
@@ -708,6 +723,7 @@ export function materializeCheckpoint(checkpoint) {
         throw new Error("materializeCheckpoint requires a valid checkpoint");
     }
     const snap = checkpoint.tileMapSnapshot;
+    const snapHeights = snap ? Array.from(snap.terrainHeightBytes ?? snap.elevationBytes) : null;
     const payload = {
         version: SAVE_FORMAT_VERSION,
         seed: checkpoint.seed ?? null,
@@ -721,8 +737,10 @@ export function materializeCheckpoint(checkpoint) {
             tileSize: snap.tileSize,
             biome: snap.biome,
             terrain: Array.from(snap.terrainBytes),
-            elevation: Array.from(snap.elevationBytes),
-            flags: Array.from(snap.flagsBytes)
+            terrainHeight: snapHeights,
+            elevation: snapHeights,
+            flags: Array.from(snap.flagsBytes),
+            ...(snap.waterDepthBytes ? { waterDepth: Array.from(snap.waterDepthBytes) } : {})
         } : null,
         groundState: checkpoint.groundState ?? null,
         pathfinding: checkpoint.pathfinding ?? null,

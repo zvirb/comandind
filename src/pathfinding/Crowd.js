@@ -544,8 +544,32 @@ export class Crowd {
         const at = (pixels, hair) => onTile(pixels / this.tileSize - half, hair);
         const clear = (fromX, fromY, hair) => layer.lineCost(at(fromX, hair), at(fromY, hair), at(x, hair), at(y, hair)) > 0;
         if (clear(body.x, body.y)) return true;
-        // Touching a wall by a pixel or two, as cutting corners can leave it: let it off again
-        return !this.standsClear(layer, at(body.x), at(body.y)) && clear(x, y, LOOSE_HAIR);
+        // Touching a wall by a pixel or two, as cutting corners can leave it: let it off again,
+        // but never across a cliff edge or pit wall (M51).
+        if (!this.standsClear(layer, at(body.x), at(body.y)) && clear(x, y, LOOSE_HAIR)) {
+            const map = this.nav.map;
+            if (typeof map?.isCliffEdge === "function") {
+                const cx0 = Math.floor(body.x / this.tileSize);
+                const cy0 = Math.floor(body.y / this.tileSize);
+                const cx1 = Math.floor(x / this.tileSize);
+                const cy1 = Math.floor(y / this.tileSize);
+                if (cx0 !== cx1 || cy0 !== cy1) {
+                    if (Math.abs(cx0 - cx1) + Math.abs(cy0 - cy1) === 1 && map.isCliffEdge(cx0, cy0, cx1, cy1)) {
+                        return false;
+                    }
+                    if (cx0 !== cx1 && cy0 !== cy1 && (
+                        map.isCliffEdge(cx0, cy0, cx1, cy0)
+                        || map.isCliffEdge(cx1, cy0, cx1, cy1)
+                        || map.isCliffEdge(cx0, cy0, cx0, cy1)
+                        || map.isCliffEdge(cx0, cy1, cx1, cy1)
+                    )) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+        return false;
     }
 
     standsClear(layer, x, y) {
