@@ -70,17 +70,6 @@ function makeEntity(world, {
     return world.refreshEntity(entity);
 }
 
-/** Attach an M51-style signed height array and getHeight() helper to a TileMap. */
-function attachSignedHeights(tileMap, heights) {
-    tileMap.terrainHeight = heights;
-    tileMap.getHeight = (tx, ty) => {
-        if (tx < 0 || ty < 0 || tx >= tileMap.width || ty >= tileMap.height) return 0;
-        return heights[ty * tileMap.width + tx] || 0;
-    };
-    tileMap.terrainHeightVersion = 1;
-    return tileMap;
-}
-
 describe("terrainHeightLevelAt and M51 / strip-mine compatibility (M72)", () => {
     test("prefers M51 signed terrainHeight / getHeight (-3..+6) when present", () => {
         const map = new TileMap({ width: 16, height: 16, tileSize: T });
@@ -90,7 +79,7 @@ describe("terrainHeightLevelAt and M51 / strip-mine compatibility (M72)", () => 
         heights[5 * 16 + 6] = 0;
         heights[5 * 16 + 7] = 4;
         heights[5 * 16 + 8] = 6;
-        attachSignedHeights(map, heights);
+        map.terrainHeight.set(heights);
         // TERRAIN.CLIFF always enforces at least level 1.
         map.setTerrain(9, 5, TERRAIN.CLIFF);
 
@@ -104,9 +93,14 @@ describe("terrainHeightLevelAt and M51 / strip-mine compatibility (M72)", () => 
     });
 
     test("falls back to effectiveCliffElevation and strip-mine pit/ramp depths pre-M51", () => {
-        const map = new TileMap({ width: 24, height: 24, tileSize: T });
-        map.setElevation(2, 2, 2);
-        map.setTerrain(3, 2, TERRAIN.CLIFF);
+        // Legacy grids only had unsigned elevation and separate pit metadata.
+        const map = {
+            width: 24, height: 24, tileSize: T,
+            elevation: new Uint8Array(24 * 24),
+            terrain: new Uint8Array(24 * 24).fill(TERRAIN.GROUND)
+        };
+        map.elevation[2 * map.width + 2] = 2;
+        map.terrain[2 * map.width + 3] = TERRAIN.CLIFF;
         map.stripMines = [{
             id: "pit-1",
             pitTiles: [
@@ -128,6 +122,29 @@ describe("terrainHeightLevelAt and M51 / strip-mine compatibility (M72)", () => 
         expect(terrainHeightLevelAt(map, 12, 10)).toBe(-2);
         expect(terrainHeightLevelAt(map, 13, 10)).toBe(-1);
         expect(terrainHeightLevelAt(map, 14, 10)).toBe(0);
+    });
+
+    test("coastal grids keep signed heights and light uses the stamped pit and ramp", () => {
+        const terrainHeight = new Int8Array(24 * 24);
+        terrainHeight[2 * 24 + 2] = 3;
+        const map = TileMap.fromTileGrid({
+            width: 24, height: 24, tileSize: T, acrossWaterKind: "two-shores",
+            tiles: new Uint8Array(24 * 24).fill(TERRAIN.GROUND),
+            terrainHeight,
+            stripMines: [{
+                pitTiles: [{ x: 10, y: 10, depth: 2 }],
+                rampDirection: "east",
+                rampTiles: [12, 13, 14].map(x => ({ x, y: 10 }))
+            }]
+        });
+        expect(map.acrossWaterKind).toBe("two-shores");
+        expect(terrainHeightLevelAt(map, 2, 2)).toBe(3);
+        expect([10, 12, 13, 14].map(x => terrainHeightLevelAt(map, x, 10))).toEqual([-2, -2, -1, 0]);
+        const lamp = { tx: 13, ty: 10, radius: 6, intensity: 1, elevation: -1 };
+        expect(computeSourceLightAtTile(lamp, 14, 10, map)).toBeGreaterThan(0);
+        expect(computeSourceLightAtTile(lamp, 13, 9, map)).toBe(0);
+        map.setHeight(10, 10, 0);
+        expect(terrainHeightLevelAt(map, 10, 10)).toBe(0);
     });
 });
 
@@ -212,7 +229,7 @@ describe("elevation-aware light propagation (M72)", () => {
                 heights[y * 40 + x] = inside ? 0 : 2;
             }
         }
-        attachSignedHeights(map, heights);
+        map.terrainHeight.set(heights);
 
         const world = new World();
         // Lit barracks inside -2 pit floor
@@ -257,7 +274,7 @@ describe("elevation-aware light propagation (M72)", () => {
                 else heights[y * 32 + x] = 1;
             }
         }
-        attachSignedHeights(map, heights);
+        map.terrainHeight.set(heights);
         // Mark row y=6 as a passable ramp lane
         for (let x = 10; x <= 20; x++) map.setFlag(x, 6, TILE_FLAGS.RAMP);
 
@@ -314,7 +331,7 @@ describe("valley beacon concealment, aerial spotting, and save/load invariance (
                 if (!inside) heights[y * 48 + x] = 2;
             }
         }
-        attachSignedHeights(map, heights);
+        map.terrainHeight.set(heights);
 
         const world = new World();
         const match = { timeOfDay: "cycle", timeOffsetSteps: timing.midnightStep };
