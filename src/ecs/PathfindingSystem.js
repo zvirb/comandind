@@ -9,6 +9,7 @@ import { hasHandling, steer, stepBraking, turnHull } from "../pathfinding/Handli
 import { defaultMaxMarchLengthPx, shapeMarchRoute, updateMarchGroups } from "../pathfinding/MarchOrder.js";
 import { MARCH_ROLE_ORDER, computeGroupArrivalRadius, computeOrientedFormationSlots } from "./formationMath.js";
 import { getRaidLeaderSpeedMultiplier } from "./combat/specialistsAndHeroes.js";
+import { navalClassFor } from "./combat/shipWrecks.js";
 
 /** Waypoints count as reached this close, so a wide vehicle keeps clear of the walls beside its route. */
 const WAYPOINT_DISTANCE = 1;
@@ -285,9 +286,10 @@ export class PathfindingSystem extends System {
             if (!plan || !plan.path || plan.path.length === 0) continue;
             const movement = entity.getComponent(MovementComponent);
             if (movement.path !== plan.path || movement.movementClass === "air") continue;
+            const navClass = movement.movementClass === "naval" ? navalClassFor(entity, movement, this.unitDefs ?? null) : movement.movementClass;
             let from = entity.getComponent(TransformComponent);
             for (let i = movement.pathIndex; i < plan.path.length; i++) {
-                if (!this.planner.legIsClear(movement.movementClass, movement.navWidth, from, plan.path[i])) {
+                if (!this.planner.legIsClear(navClass, movement.navWidth, from, plan.path[i])) {
                     plan.stale = true;
                     break;
                 }
@@ -580,7 +582,8 @@ export class PathfindingSystem extends System {
         const { group } = plan;
         const goalX = group ? group.x : movement.targetX;
         const goalY = group ? group.y : movement.targetY;
-        const { movementClass, navWidth } = movement;
+        const { movementClass: rawClass, navWidth } = movement;
+        const movementClass = rawClass === "naval" ? navalClassFor(entity, movement, this.unitDefs ?? null) : rawClass;
         const { tileSize } = this.tileMap;
         const goal = group ? `g${group.id}` : `${Math.floor(goalX / tileSize)},${Math.floor(goalY / tileSize)}`;
         const now = this.world.simTimeMs ?? 0;

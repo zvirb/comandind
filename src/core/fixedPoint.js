@@ -184,6 +184,14 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
                 .join(",");
             if (rc) mixStr(`RC:${rc}|`);
         }
+        const fu = entity.getComponent?.("FuelComponent");
+        if (fu && fu.dopedAmount > 0) {
+            mixStr(`FD:${toFixed(fu.dopedAmount)},${toFixed(fu.dopedRangeMultiplier || 1)}|`);
+        }
+        const ss = entity.getComponent?.("SupplySourceComponent");
+        if (ss && (ss.dopedStock > 0 || ss.crystalBuffer > 0)) {
+            mixStr(`SD:${toFixed(ss.dopedStock || 0)},${toFixed(ss.crystalBuffer || 0)}|`);
+        }
         const tr = entity.getComponent?.("TransportComponent");
         if (tr) {
             const pids = Array.isArray(tr.passengerIds) ? tr.passengerIds.join(",") : "";
@@ -216,7 +224,16 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
         }
         const sk = entity.getComponent?.("SinkingShipComponent");
         if (sk) {
-            mixStr(`SK:${toFixed(sk.elapsedSeconds || 0)},${toFixed(sk.durationSeconds || 0)},${sk.complete ? 1 : 0}|`);
+            mixStr(`SK:${toFixed(sk.elapsedSeconds || 0)},${toFixed(sk.durationSeconds || 0)},${sk.complete ? 1 : 0},${sk.sinkStyle || ""},${sk.scuttled ? 1 : 0},${sk.wreckSpawned ? 1 : 0}|`);
+        }
+        const sw = entity.getComponent?.("ShipWreckComponent");
+        if (sw) {
+            const tileKey = Array.isArray(sw.tiles) ? sw.tiles.map((t) => `${t.tx},${t.ty}`).join(".") : "";
+            mixStr(`SW:${sw.shipType},${sw.blockLevel},${sw.cleared ? 1 : 0},${sw.providesCover ? 1 : 0},${toFixed(sw.rotation || 0)},${tileKey}|`);
+        }
+        const sd = entity.getComponent?.("SeaDebrisComponent");
+        if (sd) {
+            mixStr(`SD:${sd.kind},${sd.resource ?? "n"},${sd.amount || 0},${sd.variant || 0}|`);
         }
         const ac = entity.getComponent?.("AircraftComponent");
         if (ac) {

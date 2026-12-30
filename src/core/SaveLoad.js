@@ -48,6 +48,7 @@ import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
 import { TransportComponent } from "../ecs/transport/UnitTransportSystem.js";
 import { ShipTurretComponent, SinkingShipComponent } from "../ecs/combat/navalCombat.js";
+import { SeaDebrisComponent, ShipWreckComponent, rebuildTileMapShipWrecks } from "../ecs/combat/shipWrecks.js";
 import { OffshoreRigComponent, TankerBargeComponent } from "../ecs/economy/OffshoreOilSystem.js";
 import { SupplyDumpComponent } from "../ecs/economy/SupplyDumpSystem.js";
 import { guardPost } from "../ecs/combat/stances.js";
@@ -218,6 +219,8 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     TransportComponent,
     ShipTurretComponent,
     SinkingShipComponent,
+    ShipWreckComponent,
+    SeaDebrisComponent,
     OffshoreRigComponent,
     TankerBargeComponent,
     SupplyDumpComponent
@@ -586,6 +589,11 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
     // Restore active convoy-raiding haulage crates (EC28)
     if (world.haulageCrateSystem && typeof world.haulageCrateSystem.loadFromJSON === "function") {
         world.haulageCrateSystem.loadFromJSON(data.world?.haulageCrates ?? null);
+    }
+
+    // NV13: rebuild shipWreckMask from restored ShipWreckComponent entities so naval routing matches immediately.
+    if (tileMap && typeof tileMap.rebuildShipWreckMask === "function") {
+        rebuildTileMapShipWrecks(world, tileMap);
     }
 
     return {

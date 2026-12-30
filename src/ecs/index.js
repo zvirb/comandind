@@ -377,6 +377,24 @@ export {
     NavalCombatSystem
 } from "./combat/navalCombat.js";
 export {
+    SINK_STYLES,
+    WRECK_STATES,
+    SINK_DURATION_BY_ROLE,
+    SHIP_HULL_DIMENSIONS,
+    resolveShipRole,
+    isCapitalShip,
+    navalClassFor,
+    sinkDurationForShip,
+    shipHullDimensionsFor,
+    pickSinkingStyle,
+    wreckStateFor,
+    computeShipWreckTiles,
+    ShipWreckComponent,
+    SeaDebrisComponent,
+    rebuildTileMapShipWrecks,
+    ShipWreckSystem
+} from "./combat/shipWrecks.js";
+export {
     OFFSHORE_RIG_UNIT_ID,
     TANKER_BARGE_UNIT_ID,
     OFFSHORE_HAUL_RESOURCES,

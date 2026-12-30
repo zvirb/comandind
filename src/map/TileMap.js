@@ -227,6 +227,8 @@ export class TileMap {
         this.flags = new Uint8Array(total);
         this.waterDepth = new Uint8Array(total);
         this._heightStatsDirty = true;
+        /** NV13: 0 = clear, 1 = shallow wreck (blocks all ships), 2 = middle wreck (blocks capital ships). */
+        this.shipWreckMask = new Uint8Array(total);
 
         this.buildingGrid = new Int32Array(total);
         this.buildingFootprints = new Map();
@@ -364,6 +366,31 @@ export class TileMap {
     recomputeWaterDepth(options = {}) {
         this.waterDepth = computeWaterDepth(this.terrain, this.width, this.height, options);
         return this.waterDepth;
+    }
+
+    /** NV13: 0 = clear, 1 = shallow wreck (blocks all ships), 2 = middle wreck (blocks capital ships). */
+    getShipWreckBlock(tx, ty) {
+        if (!this.inBounds(tx, ty)) return 0;
+        return this.shipWreckMask[this.index(tx, ty)] || 0;
+    }
+
+    /** Rebuild `shipWreckMask` from active `ShipWreckComponent` objects (shallow `1` beats middle `2`). */
+    rebuildShipWreckMask(wrecks = []) {
+        this.shipWreckMask.fill(0);
+        for (const w of wrecks) {
+            if (!w || w.cleared || !Array.isArray(w.tiles)) continue;
+            const lvl = w.blockLevel === 1 ? 1 : (w.blockLevel === 2 ? 2 : 0);
+            if (lvl === 0) continue;
+            for (const t of w.tiles) {
+                if (!this.inBounds(t.tx, t.ty)) continue;
+                const idx = this.index(t.tx, t.ty);
+                const cur = this.shipWreckMask[idx];
+                if (cur === 0 || (lvl === 1 && cur !== 1)) {
+                    this.shipWreckMask[idx] = lvl;
+                }
+            }
+        }
+        return this.shipWreckMask;
     }
 
     /** Canonical signed land height at `(tx, ty)` (`-3..+6`, `0` on water or out of bounds, M51). */
@@ -675,7 +702,9 @@ export class TileMap {
             height
         });
 
-        for (const name of ["terrain", "terrainHeight", "flags", "waterDepth"]) this[name] = shift.tiles(this[name], ground[name]);
+        for (const name of ["terrain", "terrainHeight", "flags", "waterDepth", "shipWreckMask"]) {
+            this[name] = shift.tiles(this[name], ground[name]);
+        }
         this._heightStatsDirty = true;
         this.buildingGrid = shift.tiles(this.buildingGrid);
         for (const cells of this.buildingFootprints.values()) {
@@ -708,6 +737,7 @@ export class TileMap {
             )
         );
         const heights = Array.from(this.terrainHeight);
+        const hasWrecks = this.shipWreckMask && this.shipWreckMask.some((v) => v !== 0);
         return {
             version: 1,
             width: this.width,
@@ -719,6 +749,7 @@ export class TileMap {
             elevation: heights,
             flags: Array.from(this.flags),
             waterDepth: Array.from(this.waterDepth),
+            ...(hasWrecks ? { shipWreckMask: Array.from(this.shipWreckMask) } : {}),
             ...(hasCustomWet ? {
                 wetState: {
                     ambient: this.wetState.ambient,
@@ -755,6 +786,9 @@ export class TileMap {
             map.waterDepth.set(data.waterDepth);
         } else {
             map.recomputeWaterDepth({ addSandbanks: false });
+        }
+        if (Array.isArray(data.shipWreckMask) && data.shipWreckMask.length === total) {
+            map.shipWreckMask.set(data.shipWreckMask);
         }
         if (data.wetState) {
             map.wetState = normalizeWetState(data.wetState, map.biome);
@@ -841,6 +875,16 @@ export class TileMap {
         }
         if (this.ground && this.ground.blockCount > 0) {
             mixStr(`ground:${this.ground.hash()};`);
+        }
+        if (this.shipWreckMask) {
+            let anyWreck = false;
+            for (let i = 0; i < this.shipWreckMask.length; i++) {
+                if (this.shipWreckMask[i] !== 0) { anyWreck = true; break; }
+            }
+            if (anyWreck) {
+                mixStr("sw:");
+                for (let i = 0; i < this.shipWreckMask.length; i++) mix(this.shipWreckMask[i]);
+            }
         }
         const defWet = climateInitialWetState(this.biome);
         if (this.wetState && (Math.round(this.wetState.ambient) !== defWet.ambient || Boolean(this.wetState.frozen) !== defWet.frozen)) {

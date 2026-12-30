@@ -11,6 +11,7 @@ import {
     UnitTransportSystem,
     BuildingDamageSystem,
     NavalCombatSystem,
+    ShipWreckSystem,
     AirUnitSystem,
     CarrierSystem,
     resolveWorkClickAction,
@@ -76,6 +77,7 @@ import { initTownMines, stepAllTownMines } from "../game/townMine.js";
 import { initTownTech, stepAllTownTech } from "../game/townTechTree.js";
 import { stepEnergyConversions, stepTradeDeliveries } from "../ecs/supply/tradeDelivery.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
+import { placeRuralCivilianAssets, spawnSkirmishCivilianAssets } from "./skirmishCivilians.js";
 import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
 import {
     applyCampaignCarryOver,
@@ -115,6 +117,7 @@ import { SuperweaponLookSystem } from "../rendering/SuperweaponLookSystem.js";
 import { SuperweaponSystem } from "../ecs/combat/SuperweaponSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
 import { WreckLookSystem } from "../rendering/WreckLookSystem.js";
+import { ShipWreckLookSystem } from "../rendering/ShipWreckLookSystem.js";
 import { HaulageCrateLookSystem } from "../rendering/HaulageCrateLookSystem.js";
 import { StandingLayerSystem } from "../rendering/StandingLayerSystem.js";
 import { NightLookSystem } from "../rendering/NightLookSystem.js";
@@ -540,8 +543,20 @@ export class GameScene {
             tileSize: gameData.getTileSize()
         });
         this.world.addSystem(this.transportSystem);
-        this.navalCombatSystem = new NavalCombatSystem(this.world);
+        this.navalCombatSystem = new NavalCombatSystem(this.world, {
+            unitDefs: gameData.units,
+            seed: this.match?.seed ?? 1
+        });
         this.world.addSystem(this.navalCombatSystem);
+        this.shipWreckSystem = new ShipWreckSystem(this.world, {
+            tileMap: this.tileMap,
+            nav: this.pathfindingSystem?.nav ?? null,
+            match: this.match,
+            unitDefs: gameData.units,
+            seed: this.match?.seed ?? 1
+        });
+        this.world.addSystem(this.shipWreckSystem);
+        this.world.shipWreckSystem = this.shipWreckSystem;
         this.airUnitSystem = new AirUnitSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.airUnitSystem);
         this.superweaponSystem = new SuperweaponSystem(this.world, {
@@ -903,6 +918,22 @@ export class GameScene {
                 initTownReaction(t);
             });
             this.match.neutralTowns = towns;
+            const ruralAssets = placeRuralCivilianAssets({
+                tileMap: this.tileMap,
+                towns,
+                startPositions: this.mapData?.startingPositions || [],
+                climate,
+                seed,
+                hasSea: Boolean(this.mapData?.metadata?.acrossWaterKind || this.mapData?.metadata?.waterMode === "coast" || this.mapData?.metadata?.waterMode === "islands")
+            });
+            spawnSkirmishCivilianAssets({
+                world: this.world,
+                tileMap: this.tileMap,
+                entityFactory: this.entityFactory,
+                towns,
+                ruralAssets,
+                startPositions: this.mapData?.startingPositions || []
+            });
             this.match.civilianSide = createCivilianSide({
                 mode: this.match.civilianMode,
                 towns,
@@ -1185,6 +1216,9 @@ export class GameScene {
             application, textures, camera, getWind, reducedMotion
         });
         this.world.addSystem(wreckLooks);
+        this.world.addSystem(new ShipWreckLookSystem(this.world, {
+            application, textures, unitDefs: gameData.units
+        }));
         this.world.addSystem(new HaulageCrateLookSystem(this.world, {
             application, textures, camera, biome: this.mapBiome
         }));
@@ -1315,7 +1349,7 @@ export class GameScene {
                 this.transportSystem?.handleTransportDeath(death.entity);
                 effects.unitDied(death);
                 this.vehicleLooks?.notifyUnitDeath(death);
-                if (!death.isInfantry) {
+                if (!death.isInfantry && gameData.getUnitInfo(death.unitType)?.movementClass !== "naval") {
                     wreckLooks.addScorch({ x: death.x, y: death.y, heavy: death.wreckClass === "heavy" });
                 }
                 const side = death.playerId ?? death.faction;
@@ -1462,7 +1496,7 @@ export class GameScene {
         Object.assign(this.match, match); // the systems already hold this object
         if (this.isSinglePlayerMatch()) setMatchPaused(this.match, false);
         if (this.match.players) {
-            for (const key of ["credits", "resources", "emissions", "surrendered", "startingUnits", "bases", "construction", "upgrades", "lineOrders", "airDropReadyAt"]) {
+            for (const key of ["credits", "resources", "emissions", "surrendered", "startingUnits", "bases", "construction", "upgrades", "disabledUpgrades", "lineOrders", "airDropReadyAt"]) {
                 if (this.match[key] && typeof this.match[key] === "object") {
                     attachUniqueFactionAliases(this.match[key], this.match.players);
                 }
@@ -1615,6 +1649,7 @@ export class GameScene {
         this.minimap?.setGrid(this.terrainRenderer.grid);
         this.bigMap?.setGrid(this.terrainRenderer.grid);
         if (this.economy) this.economy.grow(shift);
+        this.shipWreckSystem?.onMapGrow(shift);
         this.skirmishAI?.shiftPosition(shift);
         this.skirmishAI?.setSites(this.terrainRenderer.grid);
         if (hasSea(this.terrainRenderer.grid)) this.loadSeaArt();
@@ -1936,7 +1971,7 @@ export class GameScene {
     loadSeaArt() {
         const { textureAtlasManager, gameData } = this.services;
         const defs = [...gameData.getAvailableUnits(), ...gameData.getAvailableBuildings()].filter((def) => needsSea(def.id, def));
-        return textureAtlasManager?.loadSprites(textureAtlasManager.getMatchSpriteIds({ factions: matchFactions(this.params), climate: normalizeBiome(this.mapBiome), defs }));
+        return textureAtlasManager?.loadSprites(textureAtlasManager.getMatchSpriteIds({ factions: matchFactions(this.params), climate: normalizeBiome(this.mapBiome), defs, sea: true }));
     }
 
     /** Give the canvas the keyboard, since that is where game keys are read. */

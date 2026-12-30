@@ -27,6 +27,11 @@ import {
     targetCost
 } from "./targeting.js";
 
+import {
+    pickSinkingStyle,
+    sinkDurationForShip
+} from "./shipWrecks.js";
+
 export const DEFAULT_SINK_SECONDS = 3.5;
 
 /** Independent turrets mounted on a multi-turret vessel (NV07). */
@@ -61,17 +66,31 @@ export class ShipTurretComponent extends Component {
     }
 }
 
-/** Tracks the multi-second sinking animation/timer of a destroyed ship (NV07). */
+/** Tracks the multi-second sinking animation/timer of a destroyed ship (NV07 / NV13). */
 export class SinkingShipComponent extends Component {
     constructor({
         durationSeconds = DEFAULT_SINK_SECONDS,
         elapsedSeconds = 0,
-        complete = false
+        complete = false,
+        sinkStyle = "sink-bow",
+        scuttled = false,
+        lastDamageType = null,
+        initialRotation = null,
+        shipType = null,
+        faction = null,
+        wreckSpawned = false
     } = {}) {
         super();
         this.durationSeconds = Math.max(0.05, Number(durationSeconds) || DEFAULT_SINK_SECONDS);
         this.elapsedSeconds = Math.max(0, Number(elapsedSeconds) || 0);
         this.complete = Boolean(complete);
+        this.sinkStyle = sinkStyle || "sink-bow";
+        this.scuttled = Boolean(scuttled);
+        this.lastDamageType = lastDamageType ?? null;
+        this.initialRotation = Number.isFinite(initialRotation) ? initialRotation : null;
+        this.shipType = shipType ?? null;
+        this.faction = faction ?? null;
+        this.wreckSpawned = Boolean(wreckSpawned);
     }
 
     progress() {
@@ -82,7 +101,14 @@ export class SinkingShipComponent extends Component {
         return {
             durationSeconds: this.durationSeconds,
             elapsedSeconds: this.elapsedSeconds,
-            complete: this.complete
+            complete: this.complete,
+            sinkStyle: this.sinkStyle,
+            scuttled: this.scuttled,
+            lastDamageType: this.lastDamageType,
+            initialRotation: this.initialRotation,
+            shipType: this.shipType,
+            faction: this.faction,
+            wreckSpawned: this.wreckSpawned
         };
     }
 
@@ -206,11 +232,15 @@ export function aimShipTurrets(shipEntity, candidates = []) {
  * for destroyed ships.
  */
 export class NavalCombatSystem extends System {
-    constructor(world, { sinkSeconds = DEFAULT_SINK_SECONDS } = {}) {
+    constructor(world, { sinkSeconds = null, useSizeDuration = false, unitDefs = null, seed = 1 } = {}) {
         super(world);
-        // Run before UnitDeathSystem (3.6) so sinking ships stay active until sunk.
+        // Run before ShipWreckSystem (3.56) and UnitDeathSystem (3.6) so sinking ships stay active until sunk.
         this.priority = 3.55;
-        this.sinkSeconds = sinkSeconds;
+        this.sinkSeconds = sinkSeconds === null ? DEFAULT_SINK_SECONDS : sinkSeconds;
+        this.useSizeDuration = Boolean(useSizeDuration) || sinkSeconds === null;
+        this._explicitSinkSeconds = sinkSeconds !== null;
+        this.unitDefs = unitDefs;
+        this.seed = seed;
     }
 
     matchesEntity(entity) {
@@ -231,10 +261,30 @@ export class NavalCombatSystem extends System {
             let sinking = entity.getComponent(SinkingShipComponent);
 
             if (health?.isDead && !sinking && isNavalEntity(entity)) {
-                sinking = new SinkingShipComponent({ durationSeconds: this.sinkSeconds });
+                const unit = entity.getComponent(UnitComponent);
+                const pos = entity.getComponent(TransformComponent);
+                const shipType = unit?.unitType || "gunboat";
+                const duration = this._explicitSinkSeconds
+                    ? this.sinkSeconds
+                    : sinkDurationForShip(shipType, this.unitDefs);
+                const lastDmg = health.lastDamageType ?? null;
+                const sinkStyle = pickSinkingStyle({
+                    unitType: shipType,
+                    lastDamageType: lastDmg,
+                    scuttled: false,
+                    seed: (Math.abs(Math.trunc(Number(this.seed) || 1)) + Math.abs(entity.id) * 131 + Math.round((this.world?.simTimeMs ?? 0) / 100)) || 1
+                });
+                sinking = new SinkingShipComponent({
+                    durationSeconds: duration,
+                    sinkStyle,
+                    scuttled: false,
+                    lastDamageType: lastDmg,
+                    initialRotation: pos?.rotation ?? 0,
+                    shipType,
+                    faction: unit?.faction ?? null
+                });
                 entity.addComponent(sinking);
                 entity.getComponent(MovementComponent)?.stop();
-                const unit = entity.getComponent(UnitComponent);
                 if (unit) unit.canMove = false;
                 this.world.refreshEntity?.(entity);
             }

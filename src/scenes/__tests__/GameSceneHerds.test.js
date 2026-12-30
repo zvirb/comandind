@@ -52,7 +52,8 @@ const key = (name) => listeners.keydown.forEach((handler) => handler({ key: name
 
 test("every start has a herd of moving animals, a farm takes it in, and its button brings the pen", () => {
     start();
-    expect(wild()).toHaveLength(mapData.wildHerds.reduce((sum, herd) => sum + herd.animalCount, 0));
+    const allHerds = [...(mapData.wildHerds || []), ...(mapData.roamingHerds || [])];
+    expect(wild()).toHaveLength(allHerds.reduce((sum, herd) => sum + herd.animalCount, 0));
     const herd = mapData.wildHerds[0];
     let spot = null;
     for (let r = 3; r < 9 && !spot; r++) {
