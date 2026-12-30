@@ -14,7 +14,7 @@
     "channels": 1
   },
   "totals": {
-    "species": 62,
+    "species": 65,
     "clips": 200,
     "oggBytes": 1914218,
     "m4aBytes": 2970497,
@@ -487,6 +487,10 @@
         "wild-boar-call-01",
         "wild-boar-call-02",
         "wild-boar-call-03"
+      ],
+      "fright": [
+        "pig-fright-01",
+        "pig-fright-02"
       ]
     },
     "wolf": {
@@ -503,6 +507,39 @@
       "call": [
         "wolverine-call-01",
         "wolverine-call-02"
+      ]
+    },
+    "musk-ox": {
+      "call": [
+        "cow-call-01",
+        "cow-call-02",
+        "cow-call-03"
+      ],
+      "fright": [
+        "cow-fright-01",
+        "cow-fright-02"
+      ]
+    },
+    "buffalo": {
+      "call": [
+        "cow-call-01",
+        "cow-call-02",
+        "cow-call-03"
+      ],
+      "fright": [
+        "cow-fright-01",
+        "cow-fright-02"
+      ]
+    },
+    "tapir": {
+      "call": [
+        "pig-call-01",
+        "pig-call-02",
+        "pig-call-03"
+      ],
+      "fright": [
+        "pig-fright-01",
+        "pig-fright-02"
       ]
     }
   },

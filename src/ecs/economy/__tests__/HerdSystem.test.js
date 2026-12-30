@@ -378,3 +378,21 @@ describe("fields and what is built on them", () => {
         expect(fieldsOf(game, farm).has(under(18, 20))).toBe(false);
     });
 });
+test.each([
+    ["temperate", "deer", "wild-boar"],
+    ["desert", "gazelle", "camel"],
+    ["winter", "reindeer", "musk-ox"],
+    ["arctic", "reindeer", "musk-ox"],
+    ["wetland", "buffalo", "tapir"],
+    ["jungle", "buffalo", "tapir"],
+    ["western-australia", "kangaroo", "kangaroo"]
+])("%s gives equal starts and remembers the roaming wildlife for respawn", (biome, starter, roaming) => {
+    const game = newGame();
+    const herds = [0, 1, null, null].map((ownerPlayerId, i) => ({
+        id: "herd-" + i, ownerPlayerId, x: 4 + 8 * i, y: 10, width: 2, height: 2, animalCount: 2
+    }));
+    game.herds.populate(herds, biome);
+    const expected = [starter, starter, roaming, starter];
+    expect(game.match.wildHerds.map((h) => h.species)).toEqual(expected);
+    expect(game.animals().map((e) => animal(e).species)).toEqual(expected.flatMap((s) => [s, s]));
+});

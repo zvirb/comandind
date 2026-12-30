@@ -706,6 +706,11 @@ async function main() {
         speciesIndex[c.species][c.event].push(c.id);
     }
 
+    // Reuse mastered herd sounds at species-specific pitches until dedicated calls are recorded.
+    if (speciesIndex["wild-boar"] && speciesIndex.pig) speciesIndex["wild-boar"].fright = speciesIndex.pig.fright;
+    if (speciesIndex.cow) speciesIndex.buffalo = speciesIndex["musk-ox"] = speciesIndex.cow;
+    if (speciesIndex.pig) speciesIndex.tapir = speciesIndex.pig;
+
     const totalOgg = sortedClips.reduce((s, c) => s + (c.oggBytes || 0), 0);
     const totalM4a = sortedClips.reduce((s, c) => s + (c.m4aBytes || 0), 0);
 

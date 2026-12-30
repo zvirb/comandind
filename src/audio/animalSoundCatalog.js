@@ -96,6 +96,10 @@ export const ANIMAL_SPECIES_META = Object.freeze({
     reindeer: meta("Reindeer", "wild", { biomes: ["winter", "arctic"], activeHours: ["dawn", "day", "dusk"], volume: 0.74, pitchRange: [0.91, 1.08], sizeClass: "large", events: ["call", "fright", "graze", "walk"] }),
     kangaroo: meta("Kangaroo", "wild", { biomes: ["western-australia"], activeHours: ["dawn", "day", "dusk"], volume: 0.74, pitchRange: [0.92, 1.08], sizeClass: "large", events: ["call", "fright", "graze", "walk"] }),
 
+    buffalo: meta("Water buffalo", "wild", { biomes: ["wetland", "jungle"], sizeClass: "large", pitchRange: [0.75, 0.85], events: ["call", "fright", "graze", "walk"] }),
+    tapir: meta("Tapir", "wild", { biomes: ["wetland", "jungle"], sizeClass: "medium", pitchRange: [1.1, 1.25], events: ["call", "fright", "graze", "walk"] }),
+    "musk-ox": meta("Musk ox", "wild", { biomes: ["arctic", "winter"], sizeClass: "large", pitchRange: [0.65, 0.8], events: ["call", "fright", "graze", "walk"] }),
+
     // Shared natural herd foley
     "herd-graze": meta("Herd grazing", "foley", { biomes: ["temperate", "desert", "winter", "western-australia"], volume: 0.45, pitchRange: [0.92, 1.08], sizeClass: "medium", events: ["graze"] }),
     "herd-walk": meta("Herd walking", "foley", { biomes: ["temperate", "desert", "winter", "western-australia"], volume: 0.42, pitchRange: [0.90, 1.10], sizeClass: "medium", events: ["walk"] }),

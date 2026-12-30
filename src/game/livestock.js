@@ -14,6 +14,10 @@ export const SPECIES = Object.freeze({
     gazelle: Object.freeze({ name: "gazelles", food: 4, health: 60, walk: 0.55, run: 2.4, stridePx: 22 }),
     reindeer: Object.freeze({ name: "reindeer", food: 4, health: 60, walk: 0.55, run: 2.4, stridePx: 22 }),
     kangaroo: Object.freeze({ name: "kangaroos", food: 4, health: 65, walk: 0.6, run: 2.6, stridePx: 26 }),
+    "wild-boar": Object.freeze({ name: "wild boar", sprite: "n-beast-wild-boar", food: 4, health: 70, walk: 0.55, run: 2.3, stridePx: 18 }),
+    "musk-ox": Object.freeze({ name: "musk oxen", sprite: "n-arctic-musk-ox", food: 6, health: 95, walk: 0.4, run: 1.8, stridePx: 22 }),
+    buffalo: Object.freeze({ name: "water buffalo", sprite: "n-jungle-buffalo-wild", food: 4, health: 60, walk: 0.55, run: 2.4, stridePx: 24 }),
+    tapir: Object.freeze({ name: "tapirs", sprite: "n-jungle-tapir-malayan", food: 4, health: 65, walk: 0.5, run: 2.1, stridePx: 18 }),
     sheep: Object.freeze({ name: "sheep", food: 2, health: 40, walk: 0.4, run: 1.5, stridePx: 16 }),
     pig: Object.freeze({ name: "pigs", food: 3, health: 45, walk: 0.35, run: 1.3, stridePx: 15 }),
     hen: Object.freeze({ name: "hens", food: 1, health: 10, walk: 0.35, run: 1.3, stridePx: 11 }),
@@ -27,6 +31,8 @@ export const SPECIES = Object.freeze({
 /** The game that lives wild on each kind of map. */
 export const WILD_SPECIES = Object.freeze({
     temperate: "deer",
+    wetland: "buffalo",
+    jungle: "buffalo",
     desert: "gazelle",
     winter: "reindeer",
     arctic: "reindeer",
@@ -38,7 +44,23 @@ export const WILD_SPECIES = Object.freeze({
 export const wildSpeciesForBiome = (biome) => WILD_SPECIES[biome] ?? WILD_SPECIES.temperate;
 
 /** Atlas sprite id for the 16-facing 3D animal sheet of a species (RA12). */
-export const animalSpriteId = (species) => `n-animal-${species}`;
+export const animalSpriteId = (species) => SPECIES[species]?.sprite ?? `n-animal-${species}`;
+
+const ROAMING_ALTERNATE = Object.freeze({
+    deer: "wild-boar", gazelle: "camel", reindeer: "musk-ox", buffalo: "tapir"
+});
+
+/** Player herds stay equal. The stable map order alternates neutral herds without consuming match RNG. */
+export function assignWildHerds(herds, biome) {
+    const primary = wildSpeciesForBiome(biome);
+    const alternate = ROAMING_ALTERNATE[primary] ?? primary;
+    let neutral = 0;
+    return herds.map((herd) => {
+        if (Object.hasOwn(SPECIES, herd.species)) return herd;
+        const species = herd.ownerPlayerId === null && neutral++ % 2 === 0 ? alternate : primary;
+        return { ...herd, species };
+    });
+}
 
 /** Animals this near a farm smell the feed and come, as long as it has room. */
 export const FEED_REACH_TILES = 12;
