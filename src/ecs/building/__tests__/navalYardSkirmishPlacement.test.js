@@ -148,6 +148,8 @@ describe("Naval yard and pier placement on skirmish maps", () => {
         expect(placedYard.getComponent(BuildingComponent).footprintWidth).toBe(4 * TILE);
         expect(placedYard.getComponent(BuildingComponent).footprintHeight).toBe(6 * TILE);
         expect(placedYard.getComponent(BuildingComponent).facing).toBe(1);
+        expect(placedYard.getComponent(BuildingComponent).coastFacing).toBe(1);
+        expect(map.getBuildingAt(17, 15)).toBe(placedYard.id);
 
         // East-facing 2x6 pier rotates to 6x2 (land cols 14-15, water cols 16-19).
         const pierCheck = base.evaluate("factionA", "pier", 14, 20, hq.id);

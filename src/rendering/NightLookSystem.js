@@ -209,6 +209,42 @@ export class NightLookSystem extends System {
                     fh * 1.65,
                     { tint: 0xffb962, alpha: 0.22 * darkness }
                 );
+            } else if (building && !building.constructing && !building.selling && building.powered !== false && this.isOnScreen(transform.x, transform.y, this.tileSize * 3)) {
+                const bt = building.buildingType;
+                const fw = building.footprintWidth || this.tileSize * 2;
+                const fh = building.footprintHeight || this.tileSize * 2;
+                if (bt === "runway-piece" || bt === "helipad") {
+                    // Amber/green runway & touchdown edge lamps along the extended strip
+                    const sx = bt === "helipad" ? fw * 0.32 : fw * 0.36;
+                    const sy = bt === "helipad" ? fh * 0.32 : fh * 0.38;
+                    for (const ox of [-sx, 0, sx]) {
+                        for (const oy of [-sy, sy]) {
+                            this.nextSprite(this.glowTexture, transform.x + ox, transform.y + oy, this.tileSize * 0.72, this.tileSize * 0.72, {
+                                tint: ox === 0 && bt === "helipad" ? 0x6dff9a : 0xffbd58,
+                                alpha: 0.34 * darkness
+                            });
+                        }
+                    }
+                } else if (bt === "platform-piece" || bt === "rail-siding" || bt === "rail-ramp" || bt === "rail-station") {
+                    this.nextSprite(this.glowTexture, transform.x, transform.y - fh * 0.14, fw * 1.25, fh * 1.15, {
+                        tint: 0xffc66e,
+                        alpha: 0.24 * darkness
+                    });
+                } else if (bt === "slipway-piece" || bt === "dry-dock" || bt === "pier-berth" || bt === "naval-yard" || bt === "pier") {
+                    this.nextSprite(this.glowTexture, transform.x, transform.y, fw * 1.1, fh * 1.0, {
+                        tint: 0xffca7a,
+                        alpha: 0.18 * darkness
+                    });
+                    // Harbour port/starboard navigation beacons (red west/left, green east/right)
+                    this.nextSprite(this.glowTexture, transform.x - fw * 0.44, transform.y + fh * 0.38, this.tileSize * 0.56, this.tileSize * 0.56, {
+                        tint: 0xff4c3c,
+                        alpha: 0.36 * darkness
+                    });
+                    this.nextSprite(this.glowTexture, transform.x + fw * 0.44, transform.y + fh * 0.38, this.tileSize * 0.56, this.tileSize * 0.56, {
+                        tint: 0x4dff8a,
+                        alpha: 0.36 * darkness
+                    });
+                }
             }
 
             const trainComp = entity.getComponent(TrainComponent);

@@ -70,6 +70,17 @@ import { FLYING, STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
 import { buildRailwayCenterline, resolvePowerWireStretches, smoothLinePath } from "../ecs/economy/lineGeometry.js";
 import { drawAirLink, drawLine, drawPickedLine, drawPowerLine } from "./kit/lineArt.js";
 import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawRangeCircle, drawReach, markerProgress } from "./kit/worldOverlays.js";
+import {
+    buildingMatchesParentRole,
+    canonicalBuildingRole,
+    getAirfieldPadSummary,
+    getEffectiveRunwayLength,
+    getEffectiveSlipwayLength,
+    getPierExpansionSummary,
+    getStationExpansionSummary,
+    isPartDefinition,
+    planLinearPartDrag
+} from "../ecs/building/BuildingParts.js";
 
 const YELLOW = 0xffd83d;
 /** A substation that no power plant feeds: it reaches, but there is nothing to hand on. */
@@ -177,14 +188,15 @@ export class BaseControls {
             graphics: this.ghostGraphics,
             rangeGraphics: this.placeRange,
             refine: (type, near, check) => this.base.explainOtherBase(this.playerId, type, this.base.checkUnits(this.playerId, type, this.base.refine(type, near, check)), this.placingFrom),
-            onConfirm: ({ buildingType, footprint, facing }) => {
+            onConfirm: ({ buildingType, footprint, facing, placements }) => {
                 this.send(COMMAND_TYPES.PLACE_BUILDING, {
                     buildingType,
                     x: (footprint.tx + footprint.width / 2) * tileMap.tileSize,
                     y: (footprint.ty + footprint.height / 2) * tileMap.tileSize,
                     tileX: footprint.tx,
                     tileY: footprint.ty,
-                    ...(Number.isInteger(facing) && this.ghost.coastalDef ? { facing } : {}),
+                    ...(Number.isInteger(facing) ? { facing } : {}),
+                    ...(Array.isArray(placements) && placements.length > 0 ? { placements } : {}),
                     ...(this.placingFrom !== null && { buildingId: this.placingFrom })
                 });
                 this.endTool();
@@ -555,7 +567,7 @@ export class BaseControls {
         const { unitDefs, buildingDefs } = this.base;
         const options = !kind ? [] : isYard
             ? this.base.optionsOf(this.playerId).filter(({ id, missing }) => missing.length <= 1 && pageOf(buildingDefs.get(id), buildingDefs) === this.page)
-            : this.base.unitOptionsOf(this.playerId).filter(({ id }) => producerCapabilityForUnit(unitDefs.get(id)) === kind.capability);
+            : this.base.unitOptionsOf(this.playerId, entity?.id).filter(({ id }) => producerCapabilityForUnit(unitDefs.get(id)) === kind.capability);
         const upgrades = isYard && this.page === "buildings" ? this.base.upgradeOptionsOf(this.playerId).filter(({ missing }) => missing.length <= 1) : [];
         const toggleUpgrades = isYard && this.page === "buildings"
             ? upgradesFor(this.base.rules, this.faction)
@@ -608,7 +620,7 @@ export class BaseControls {
             return parts.join(" and ");
         };
         let tiles = 0;
-        const item = (category) => ({ id, unlocked, missing, missingTier, heroLimitReached = false }) => {
+        const item = (category) => ({ id, unlocked, missing, missingTier, partReason, heroLimitReached = false }) => {
             tiles += 1;
             const def = category === "unit" ? unitDefs.get(id) : category === "building" ? buildingDefs.get(id) : this.base.itemOf(id);
             const tileCost = def?.costs || this.base.itemOf(id)?.costs || {};
@@ -635,7 +647,7 @@ export class BaseControls {
                 otherStock: itemOtherStock,
                 showName: true,
                 unlocked: unlocked || isReady,
-                needs: lockReason(missing, missingTier, heroLimitReached),
+                needs: partReason || lockReason(missing, missingTier, heroLimitReached),
                 ready: isReady,
                 progress: isReady ? null : progress,
                 queue: waiting,
@@ -1056,7 +1068,28 @@ export class BaseControls {
         this.tool = "place";
         this.selectionSystem.toolActive = true;
         const buildRadiusTiles = this.base.effectiveBuildDistance?.(def) || null;
-        this.ghost.begin(buildingType, { width, height, weaponRangeTiles: range || 0, weaponMinRangeTiles: minRange, indirectSightCheck, coastalDef: def, buildRadiusTiles });
+        this.ghost.begin(buildingType, {
+            width,
+            height,
+            weaponRangeTiles: range || 0, weaponMinRangeTiles: minRange, indirectSightCheck,
+            coastalDef: def,
+            buildRadiusTiles,
+            partDef: def,
+            evaluatePart: isPartDefinition(def) ? (tx, ty, facing) => this.base.evaluateGround(this.playerId, buildingType, tx, ty, yardId, null, facing) : null,
+            planPartDrag: isPartDefinition(def) ? (sx, sy, ex, ey) => planLinearPartDrag({
+                world: this.world,
+                tileMap: this.tileMap,
+                side: this.playerId,
+                faction: this.faction,
+                buildingType,
+                def,
+                startTx: sx,
+                startTy: sy,
+                endTx: ex,
+                endTy: ey,
+                buildingDefs: this.base.buildingDefs
+            }) : null
+        });
         this.near = this.base.footprintsNear(this.playerId, buildingType, yardId);
         if (this.pointer) this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near);
         this.refresh();
@@ -1297,6 +1330,45 @@ export class BaseControls {
         this.refresh();
     }
 
+    /** Summary and compatible expansion parts for the selected building (B20). */
+    expansionStatus(entity) {
+        const b = entity?.getComponent?.(BuildingComponent);
+        if (!b || b.constructing) return null;
+        const def = this.base.buildingDefs.get(b.buildingType);
+        const tileSize = this.tileMap?.tileSize || 48;
+        if (isPartDefinition(def)) {
+            return {
+                text: b.partIdle
+                    ? "Idle orphan part — build a matching main building beside it."
+                    : "Attached expansion module.",
+                parts: []
+            };
+        }
+        const role = canonicalBuildingRole(entity, this.base.buildingDefs, b.faction);
+        let text = "";
+        if (role === "airfield") {
+            const r = getEffectiveRunwayLength(this.world, entity, this.base.buildingDefs, tileSize);
+            const p = getAirfieldPadSummary(this.world, entity, this.base.buildingDefs);
+            text = `Runway: ${r.lengthTiles} tiles (${r.allowedClassesLabel}). Pads: ${p.usedPlanePads}/${p.totalPlanePads}${p.heliPads ? ` · Heli: ${p.usedHeliPads}/${p.heliPads}` : ""}${p.airRepairBays ? ` · ${p.airRepairBays} repair bay` : ""}${p.rearmMultiplier > 1 ? ` · ${p.rearmMultiplier}x rearm` : ""}.`;
+        } else if (role === "rail-station") {
+            const s = getStationExpansionSummary(this.world, entity, this.base.buildingDefs, tileSize);
+            text = `Platform: ${s.wagonSlots} ${s.wagonSlots === 1 ? "wagon" : "wagons"} (${s.wagonSlots * 12} cargo). Trains: ${1 + Math.min(2, s.extraTrains)}.${s.loadSpeedMultiplier > 1 ? ` Load ${s.loadSpeedMultiplier}x.` : ""}`;
+        } else if (role === "naval-yard") {
+            const s = getEffectiveSlipwayLength(this.world, entity, this.base.buildingDefs, tileSize);
+            text = `Slipway: ${s.lengthTiles} tiles (${s.allowedShipsLabel}).${s.hasDryDock ? " Dry dock ready (<50% HP)." : " No dry dock (<50% HP blocked)."}${s.buildSpeedMultiplier > 1 ? ` Build ${s.buildSpeedMultiplier}x.` : ""}`;
+        } else if (role === "pier") {
+            const s = getPierExpansionSummary(this.world, entity, this.base.buildingDefs);
+            text = `Pier berths: ${s.maxBerths}.${s.boardSpeedMultiplier > 1 ? ` Boarding ${3 * s.boardSpeedMultiplier}x.` : ""}`;
+        }
+        const compatible = [...this.base.buildingDefs.values()].filter((pDef) => {
+            if (!isPartDefinition(pDef)) return false;
+            if (Array.isArray(pDef.factions) && !pDef.factions.includes(this.faction)) return false;
+            return buildingMatchesParentRole(entity, pDef.partOf, this.base.buildingDefs, b.faction);
+        });
+        if (!text && compatible.length === 0) return null;
+        return { text, parts: compatible };
+    }
+
     updateBuildingBox() {
         const { entity, group } = this.card();
         const units = this.selectedUnits();
@@ -1317,6 +1389,7 @@ export class BaseControls {
         const waiting = canRepair && this.repairs.states.get(entity) === REPAIR_STATES.WAITING;
         const farm = this.farmStatus(entity);
         const plant = this.powerPlantStatus(entity);
+        const expansion = this.expansionStatus(entity);
         const canTrade = this.canTradeAt(entity);
         const canOpenBigMap = Boolean(entity && RADAR_BUILDINGS.has(buildingType) && this.onOpenBigMap && this.isRadarShown());
         const canRally = Boolean(entity && isUnitProducerBuilding(entity, this.base.buildingDefs));
@@ -1344,7 +1417,7 @@ export class BaseControls {
         const swRemainSec = swSlot ? Math.max(0, Math.ceil((swSlot.requiredMs - swSlot.chargeMs) / 1000)) : 0;
         const swAiming = Boolean(isSuperweaponBldg && this.selectionSystem?.pointPickMode === "target");
         const key = JSON.stringify([
-            entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, canTrade,
+            entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, expansion?.text ?? "", expansion?.parts?.map((p) => p.id) ?? [], canTrade,
             canOpenBigMap, canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally,
             isIndirectDef, bldgComp?.holdFire, bldgComp?.bombardSpot, bldgComp?.shellMode, bldgComp?.crewEmpty, Math.trunc(bldgComp?.crewHealth || 0), pickingBombard,
             canControlLights, lightBase?.id ?? null, lightState?.mode ?? null, lightState?.lit ?? null, goingDarkSec,
@@ -1352,12 +1425,37 @@ export class BaseControls {
         ]);
         if (key === this.boxKey) return;
         this.boxKey = key;
-        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally && !isIndirectDef && !canControlLights && !isSuperweaponBldg;
+        this.buildingBox.hidden = !expansion && !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally && !isIndirectDef && !canControlLights && !isSuperweaponBldg;
         if (this.buildingBox.hidden) return;
         const refund = this.costText(refundOf(costs));
         const asked = this.sellAsked === entity.id;
         const nodes = [];
         const tools = [];
+        if (expansion) {
+            if (expansion.text) nodes.push(el("p", { id: "expansion-status" }, expansion.text));
+            if (expansion.parts.length > 0) {
+                const { readyEntries } = this.base.yardOf(this.playerId);
+                const hq = this.base.yardsOf(this.playerId)[0] ?? null;
+                const row = el("div", { class: "base-panel__row", id: "expansion-parts" }, ...expansion.parts.map((pDef) => {
+                    const ready = readyEntries.find(({ itemId }) => itemId === pDef.id);
+                    const btn = button({
+                        label: ready ? `Place ${pDef.name}` : `+ ${pDef.name}`,
+                        pressed: this.ghost.buildingType === pDef.id,
+                        onClick: () => {
+                            if (ready) {
+                                this.beginPlacing(pDef.id, ready.payer);
+                            } else if (hq) {
+                                this.send(COMMAND_TYPES.BUILD, { itemId: pDef.id, category: "building", buildingId: hq.id });
+                            }
+                        }
+                    });
+                    btn.dataset.part = pDef.id;
+                    btn.title = pDef.description || "";
+                    return btn;
+                }));
+                nodes.push(row);
+            }
+        }
         if (isSuperweaponBldg && swWeaponId) {
             const label = SUPERWEAPON_META[swWeaponId]?.name ?? swWeaponId;
             const statusText = swSlot?.ready
@@ -1682,8 +1780,22 @@ export class BaseControls {
         const { x, y } = this.toWorld(event);
         if (this.tool === "place") {
             const before = this.ghost.lastEvaluation?.footprint;
-            const { footprint } = this.ghost.updateAtWorld(x, y, this.near);
-            if (this.placedRange > 0 && (before?.tx !== footprint.tx || before?.ty !== footprint.ty)) this.drawRange();
+            const prevSummary = this.ghost.lastEvaluation?.previewSummary ?? "";
+            if (this.ghost.dragStart) {
+                this.ghost.updateDragAtWorld(x, y, this.near);
+            } else {
+                this.ghost.updateAtWorld(x, y, this.near);
+            }
+            const nextEval = this.ghost.lastEvaluation;
+            const footprint = nextEval?.footprint;
+            if (this.placedRange > 0 && footprint && (before?.tx !== footprint.tx || before?.ty !== footprint.ty)) this.drawRange();
+            const summary = nextEval?.previewSummary ?? "";
+            if (summary && summary !== prevSummary && summary !== this.lastPreviewSummary) {
+                this.lastPreviewSummary = summary;
+                this.onNotice(summary);
+            } else if (!summary) {
+                this.lastPreviewSummary = "";
+            }
         } else if (this.tool === "line") {
             const { tileSize } = this.tileMap;
             if (this.lineTool.drag({ x: x / tileSize, y: y / tileSize })) this.updateLineBox();
@@ -1738,7 +1850,11 @@ export class BaseControls {
         } else if (event.button === 0) {
             if (this.tool === "place") {
                 this.ghost.updateAtWorld(x, y, this.near);
-                this.ghost.tryPlace();
+                if (["runway", "platform", "slipway"].includes(this.ghost.partDef?.partKind)) {
+                    this.ghost.beginDrag(x, y);
+                } else {
+                    this.ghost.tryPlace();
+                }
                 return;
             }
             const { tileSize } = this.tileMap;
@@ -1749,6 +1865,11 @@ export class BaseControls {
     }
 
     onMouseUp() {
+        if (this.tool === "place" && this.ghost.dragStart) {
+            const ok = this.ghost.tryPlace();
+            if (!ok) this.ghost.endDrag();
+            return;
+        }
         if (this.lineTool) this.lineTool.release();
     }
 
@@ -1758,7 +1879,7 @@ export class BaseControls {
             this.endTool();
             return true;
         }
-        if ((event.key === "r" || event.key === "R") && this.tool === "place" && this.ghost.coastalDef) {
+        if ((event.key === "r" || event.key === "R") && this.tool === "place" && (this.ghost.coastalDef || this.ghost.partDef?.partKind === "coastal")) {
             this.ghost.rotate();
             if (this.pointer) this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near);
             return true;

@@ -1,18 +1,19 @@
-import { FACTION_IDS, RESOURCE_IDS, producerCapabilityForUnit, resolveForFaction } from "../data/gameData.js";
+import { FACTION_IDS, RESOURCE_IDS, producerCapabilityForUnit } from "../data/gameData.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
 import { BuildingComponent, CombatComponent, CommandComponent, HealthComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { FarmComponent } from "../ecs/ResourceComponents.js";
 import { isUnitProducerBuilding } from "../ecs/building/rallyPoints.js";
+import { recomputeBuildingPartGroups } from "../ecs/building/BuildingParts.js";
 import { STANCE_LIST, normalizeStance } from "../ecs/combat/stances.js";
 import { setEntityVeterancyRank } from "../ecs/combat/veterancy.js";
 import { SPECIES } from "../game/livestock.js";
 import { addCredits, addFactionResource, addPollution, getMatchSmogTier, MIN_SPEED, MAX_SPEED } from "../game/matchState.js";
-import { resolveSideId } from "../game/players.js";
+import { resolveSideId, factionOfSide } from "../game/players.js";
 import { getDayNightClock, getRoundSteps } from "../game/dayNight.js";
 import { addUpgrade } from "../game/upgrades.js";
 import { isPumpingRig } from "../ecs/economy/NetworkLines.js";
-import { canEndLine } from "../data/capabilities.js";
+import { canEndLine, resolveForFaction } from "../data/capabilities.js";
 import { surrenderSide } from "../game/winConditions.js";
 import { WIND_DIRECTIONS, WIND_STRENGTHS, getWind } from "../map/wind.js";
 import { climateInitialWetState } from "../map/wetGround.js";
@@ -27,6 +28,8 @@ import { setLineFixedWagons } from "../game/lineOrders.js";
 import { ContainerQuayComponent } from "../ecs/building/containerQuay.js";
 import { WATER_DEPTH } from "../map/TileMap.js";
 import { basesOf } from "../game/baseStocks.js";
+import { SinkingShipComponent } from "../ecs/combat/navalCombat.js";
+import { sinkDurationForShip } from "../ecs/combat/shipWrecks.js";
 
 /**
  * Commands for the developer cheat console. Pure logic, no DOM.
@@ -668,6 +671,218 @@ export const COMMANDS = {
         }
     },
 
+    expand: {
+        usage: "expand <airfield|station|yard|pier|harbour> [dx,dy|coast] [a|b|c]",
+        help: "Spawn an expanded airfield, train station, naval yard, pier or full coastal harbour with modular parts (B20)",
+        run(scene, [kind = "airfield", offsetArg, faction]) {
+            const side = parseFaction(faction, scene.match);
+            const ownerFaction = factionOfSide(scene.match, side);
+            const defs = scene.base?.buildingDefs ?? scene.services.gameData.buildings;
+            const camera = scene.services?.camera ?? scene.camera;
+            if (!camera) throw new CheatError("Camera is not ready.");
+            const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
+            const tileSize = scene.services.gameData.getTileSize?.() ?? scene.tileMap?.tileSize ?? 48;
+            const tileMap = scene.tileMap;
+            const k = kind.toLowerCase();
+            let baseTx = Math.floor(centre.x / tileSize);
+            let baseTy = Math.floor(centre.y / tileSize);
+
+            const recenterCamera = (tx, ty) => {
+                camera.centerOn((tx + 0.5) * tileSize, (ty + 1) * tileSize);
+                camera.setPosition(camera.targetX, camera.targetY);
+                scene.terrainRenderer?.updateViewport?.({
+                    x: camera.x,
+                    y: camera.y,
+                    width: camera.screenWidth / camera.scale,
+                    height: camera.screenHeight / camera.scale
+                });
+            };
+
+            const findOrCarveShore = () => {
+                if (!tileMap) return null;
+                // Prefer a natural East-facing shore (water East, grass West — matches `two-shores` west bank).
+                for (let y = 20; y < tileMap.height - 20; y++) {
+                    for (let x = 20; x < tileMap.width - 20; x++) {
+                        let ok = true;
+                        for (let dy = -8; dy <= 8 && ok; dy++) {
+                            for (let dx = -5; dx <= -1; dx++) {
+                                if (tileMap.getTerrain(x + dx, y + dy) !== TERRAIN.GROUND || tileMap.getBuildingAt(x + dx, y + dy) !== 0) {
+                                    ok = false;
+                                    break;
+                                }
+                            }
+                            if (!ok) break;
+                            for (let dx = 0; dx <= 8; dx++) {
+                                if (tileMap.getTerrain(x + dx, y + dy) !== TERRAIN.WATER || tileMap.getBuildingAt(x + dx, y + dy) !== 0) {
+                                    ok = false;
+                                    break;
+                                }
+                            }
+                        }
+                        if (ok) return { x, y, facing: 1 };
+                    }
+                }
+                let naturalSouth = null;
+                let fallbackWater = null;
+                for (let y = 16; y < tileMap.height - 20 && !naturalSouth; y++) {
+                    for (let x = 16; x < tileMap.width - 20 && !naturalSouth; x++) {
+                        let landOk = true;
+                        let waterOk = true;
+                        for (let dy = -3; dy <= -1 && landOk; dy++) {
+                            for (let dx = -7; dx <= 9; dx++) {
+                                if (tileMap.getTerrain(x + dx, y + dy) !== TERRAIN.GROUND || tileMap.getBuildingAt(x + dx, y + dy) !== 0) {
+                                    landOk = false;
+                                    break;
+                                }
+                            }
+                        }
+                        if (landOk) {
+                            for (let dy = 0; dy <= 7 && waterOk; dy++) {
+                                for (let dx = -7; dx <= 9; dx++) {
+                                    if (tileMap.getTerrain(x + dx, y + dy) !== TERRAIN.WATER || tileMap.getBuildingAt(x + dx, y + dy) !== 0) {
+                                        waterOk = false;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (waterOk) naturalSouth = { x, y, facing: 2 };
+                        }
+                        if (!fallbackWater) {
+                            let seaPatch = true;
+                            for (let dy = 2; dy <= 8 && seaPatch; dy++) {
+                                for (let dx = -7; dx <= 9; dx++) {
+                                    if (tileMap.getTerrain(x + dx, y + dy) !== TERRAIN.WATER || tileMap.getBuildingAt(x + dx, y + dy) !== 0) {
+                                        seaPatch = false;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (seaPatch) fallbackWater = { x, y, facing: 2 };
+                        }
+                    }
+                }
+                if (naturalSouth) return naturalSouth;
+                if (fallbackWater) {
+                    const { x, y } = fallbackWater;
+                    for (let dy = -4; dy <= -1; dy++) {
+                        for (let dx = -8; dx <= 9; dx++) {
+                            tileMap.setTerrain(x + dx, y + dy, TERRAIN.GROUND);
+                            tileMap.setElevation(x + dx, y + dy, 0);
+                        }
+                    }
+                    scene.terrainRenderer?.markDirty?.();
+                    return { x, y, facing: 2 };
+                }
+                return null;
+            };
+
+            let shoreFacing = 2;
+            if (offsetArg === "coast" || k === "harbour") {
+                const shore = findOrCarveShore();
+                if (!shore) throw new CheatError("No suitable sea coastline found on this map. Use --water two-shores.");
+                baseTx = shore.x;
+                baseTy = shore.y;
+                shoreFacing = shore.facing;
+                recenterCamera(shoreFacing === 1 ? baseTx + 2 : baseTx, shoreFacing === 1 ? baseTy - 1.5 : baseTy);
+            } else if (offsetArg !== undefined && offsetArg !== "") {
+                const match = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(offsetArg);
+                if (!match) throw new CheatError(`Offset must look like -5,0, 4,2 or coast, got "${offsetArg}"`);
+                baseTx += Math.round(Number(match[1]));
+                baseTy += Math.round(Number(match[2]));
+                recenterCamera(baseTx, baseTy);
+            }
+
+            const put = (id, tx, ty, w, h, facing = null, parentId = null) => {
+                const resolvedId = resolveForFaction(id, "buildings", ownerFaction, defs) || id;
+                const ent = scene.entityFactory.createBuilding(resolvedId, (tx + w / 2) * tileSize, (ty + h / 2) * tileSize, side);
+                if (!ent) return null;
+                const b = ent.getComponent(BuildingComponent);
+                if (b) {
+                    b.constructing = false;
+                    b.constructionProgress = 1;
+                    b.footprintWidth = w * tileSize;
+                    b.footprintHeight = h * tileSize;
+                    if (Number.isInteger(facing)) b.coastFacing = facing;
+                    if (parentId !== null) b.attachedToId = parentId;
+                    if (tileMap && b.blocksGround !== false) {
+                        tileMap.setBuildingOccupancy(ent.id, tx, ty, w, h);
+                    }
+                }
+                return ent;
+            };
+
+            if (k === "airfield") {
+                const afId = resolveForFaction("airfield", "buildings", ownerFaction, defs) || "airfield";
+                const afDef = defs?.get?.(afId);
+                const afW = afDef?.width ?? (ownerFaction === "factionC" ? 3 : 5);
+                const afH = afDef?.height ?? (ownerFaction === "factionC" ? 2 : 3);
+                const afTx = baseTx - Math.floor(afW / 2);
+                const afTy = baseTy - 1;
+                put("power-adv", baseTx - 1, baseTy - 10, 2, 3);
+                const af = put("airfield", afTx, afTy, afW, afH);
+                put("runway-piece", afTx - 3, afTy, 3, 3, null, af?.id);
+                put("runway-piece", afTx - 6, afTy, 3, 3, null, af?.id);
+                put("runway-piece", afTx + afW, afTy, 3, 3, null, af?.id);
+                put("runway-piece", afTx + afW + 3, afTy, 3, 3, null, af?.id);
+                put("airfield-hangar", afTx, afTy - 3, 4, 3, null, af?.id);
+                put("bomb-store", afTx - 3, afTy - 2, 2, 2, null, af?.id);
+                put("open-stand", afTx + afW, afTy - 2, 2, 2, null, af?.id);
+                put("control-tower", afTx + afW - 1, afTy + afH, 1, 1, null, af?.id);
+                if (side !== "factionB" && ownerFaction !== "factionB") put("helipad", afTx, afTy + afH, 2, 2, null, af?.id);
+            } else if (k === "station") {
+                put("power-adv", baseTx - 1, baseTy - 10, 2, 3);
+                const st = put("rail-station", baseTx - 1, baseTy - 1, 3, 2);
+                put("platform-piece", baseTx - 4, baseTy - 1, 3, 2, null, st?.id);
+                put("platform-piece", baseTx + 2, baseTy - 1, 3, 2, null, st?.id);
+                put("rail-siding", baseTx - 1, baseTy + 1, 3, 1, null, st?.id);
+                put("rail-ramp", baseTx + 2, baseTy - 3, 2, 2, null, st?.id);
+            } else if (k === "yard") {
+                put("power-adv", baseTx - 8, baseTy - 8, 2, 3);
+                const yd = put("naval-yard", baseTx - 3, baseTy - 2, 6, 4, 2);
+                put("slipway-piece", baseTx - 1, baseTy + 2, 2, 2, 2, yd?.id);
+                put("slipway-piece", baseTx - 1, baseTy + 4, 2, 2, 2, yd?.id);
+                put("dry-dock", baseTx + 3, baseTy - 2, 3, 3, 2, yd?.id);
+                put("harbour-crane", baseTx - 5, baseTy - 2, 2, 2, null, yd?.id);
+                put("torpedo-store", baseTx - 5, baseTy, 2, 2, null, yd?.id);
+            } else if (k === "pier") {
+                put("power-adv", baseTx - 8, baseTy - 8, 2, 3);
+                const pr = put("pier", baseTx - 1, baseTy - 3, 2, 6, 2);
+                put("pier-berth", baseTx - 1, baseTy + 3, 2, 3, 2, pr?.id);
+                put("harbour-crane", baseTx + 1, baseTy - 3, 2, 2, null, pr?.id);
+            } else if (k === "harbour") {
+                if (shoreFacing === 1) {
+                    put("power-adv", baseTx - 6, baseTy - 10, 2, 3);
+                    const yd = put("naval-yard", baseTx - 2, baseTy - 3, 4, 6, 1);
+                    put("slipway-piece", baseTx + 2, baseTy - 1, 2, 2, 1, yd?.id);
+                    put("slipway-piece", baseTx + 4, baseTy - 1, 2, 2, 1, yd?.id);
+                    put("dry-dock", baseTx - 1, baseTy + 3, 3, 3, 1, yd?.id);
+                    put("harbour-crane", baseTx - 4, baseTy - 3, 2, 2, null, yd?.id);
+                    put("torpedo-store", baseTx - 4, baseTy - 1, 2, 2, null, yd?.id);
+                    const pr = put("pier", baseTx - 2, baseTy - 6, 6, 2, 1);
+                    put("pier-berth", baseTx + 4, baseTy - 6, 3, 2, 1, pr?.id);
+                    put("harbour-crane", baseTx - 4, baseTy - 6, 2, 2, null, pr?.id);
+                } else {
+                    put("power-adv", baseTx - 6, baseTy - 10, 2, 3);
+                    const yd = put("naval-yard", baseTx - 5, baseTy - 2, 6, 4, 2);
+                    put("slipway-piece", baseTx - 3, baseTy + 2, 2, 2, 2, yd?.id);
+                    put("slipway-piece", baseTx - 3, baseTy + 4, 2, 2, 2, yd?.id);
+                    put("dry-dock", baseTx + 1, baseTy - 2, 3, 3, 2, yd?.id);
+                    put("harbour-crane", baseTx - 7, baseTy - 2, 2, 2, null, yd?.id);
+                    put("torpedo-store", baseTx - 7, baseTy, 2, 2, null, yd?.id);
+                    const pr = put("pier", baseTx + 5, baseTy - 2, 2, 6, 2);
+                    put("pier-berth", baseTx + 5, baseTy + 4, 2, 3, 2, pr?.id);
+                    put("harbour-crane", baseTx + 7, baseTy - 2, 2, 2, null, pr?.id);
+                }
+            } else {
+                throw new CheatError(`Unknown expansion preset "${kind}". Use airfield, station, yard, pier or harbour.`);
+            }
+            recomputeBuildingPartGroups(scene.world, defs, tileSize);
+            if (scene.base?.power) scene.base.power.dirty = true;
+            if (scene.powerSystem) scene.powerSystem.dirty = true;
+            return `Built expanded ${k} for ${side}`;
+        }
+    },
+
     fault: {
         usage: "fault <step|draw> [once|always] [message...]",
         help: "Throw a synthetic error inside a match step or draw frame (E12)",
@@ -1054,6 +1269,87 @@ export const COMMANDS = {
             }
             scene.baseControls?.refresh?.();
             return `Train curve (${side}): 1 engine + ${carCount} carriages rounding (${cornerX},${cornerY})`;
+        }
+    },
+    wreckdemo: {
+        usage: "wreckdemo [role] [a|b|c] [style]",
+        help: "Sculpt a shallow harbour mouth and sink a ship (default: UNCC frigate) across the channel with foam, oil, driftwood and crates (NV13)",
+        run(scene, [role = "frigate", faction = "a", style = "sink-break"]) {
+            const side = parseFaction(faction, scene.match);
+            const map = scene.tileMap;
+            if (!map) throw new CheatError("No active tile map.");
+            const tileSize = map.tileSize || 48;
+            const cx = Math.max(24, Math.floor(map.width / 2) - 24);
+            const cy = Math.max(24, Math.floor(map.height / 2) - 24);
+            const grid = scene.terrainRenderer?.grid;
+
+            // Carve a 5-tile-wide shallow harbour mouth flanked by twin rocky headlands.
+            for (let y = Math.max(0, cy - 20); y <= Math.min(map.height - 1, cy + 20); y++) {
+                for (let x = Math.max(0, cx - 20); x <= Math.min(map.width - 1, cx + 20); x++) {
+                    const dx = x - cx;
+                    const dy = y - cy;
+                    const inHeadland = Math.abs(dy) <= 2 && Math.abs(dx) >= 3;
+                    const tId = inHeadland
+                        ? (Math.abs(dx) === 3 ? TERRAIN.SHORE : TERRAIN.GROUND)
+                        : TERRAIN.WATER;
+                    const depth = tId !== TERRAIN.WATER
+                        ? WATER_DEPTH.NONE
+                        : (Math.abs(dy) <= 4 ? WATER_DEPTH.SHALLOW : (Math.abs(dy) <= 8 ? WATER_DEPTH.MIDDLE : WATER_DEPTH.DEEP));
+                    map.setTerrain(x, y, tId);
+                    if (tId === TERRAIN.WATER) map.setWaterDepth?.(x, y, depth);
+                    if (grid?.tiles) {
+                        const idx = y * grid.width + x;
+                        grid.tiles[idx] = tId;
+                        if (grid.waterDepth) grid.waterDepth[idx] = depth;
+                    }
+                }
+            }
+            if (scene.terrainRenderer) {
+                scene.terrainRenderer.autotileGrid = null;
+                scene.terrainRenderer.redrawAll?.(grid ?? scene.terrainRenderer.grid);
+                scene.terrainRenderer.invalidateAll?.();
+            }
+            scene.pathfindingSystem?.nav?.refresh(cx - 20, cy - 20, cx + 20, cy + 20);
+
+            const wx = (cx + 0.5) * tileSize;
+            const wy = (cy + 0.5) * tileSize;
+            const ship = scene.entityFactory.createUnit(role, wx, wy, side);
+            if (!ship) throw new CheatError(`Could not spawn ship "${role}"`);
+            const tr = ship.getComponent(TransformComponent);
+            if (tr) tr.rotation = 0; // Lying broadside East-West across the N-S mouth
+            const hp = ship.getComponent(HealthComponent);
+            if (hp) { hp.currentHealth = 0; hp.isDead = true; }
+            const unit = ship.getComponent(UnitComponent);
+            if (unit) unit.canMove = false;
+            ship.addComponent(new SinkingShipComponent({
+                durationSeconds: Math.min(4.5, sinkDurationForShip(role, scene.gameData?.units)),
+                sinkStyle: style,
+                scuttled: false,
+                initialRotation: 0,
+                shipType: role,
+                faction: side
+            }));
+            scene.world.refreshEntity?.(ship);
+
+            // Spawn a friendly gunboat north of the mouth so the player can see the blocked channel.
+            const gunboat = scene.entityFactory.createUnit("gunboat", wx, (cy - 4.5) * tileSize, side);
+            const gTr = gunboat?.getComponent?.(TransformComponent);
+            if (gTr) gTr.rotation = Math.PI / 2;
+
+            scene.loadSeaArt?.();
+            const cam = scene.services?.camera;
+            if (cam) {
+                if (typeof cam.zoom === "function") cam.zoom(1.1);
+                if (typeof cam.centerOn === "function") cam.centerOn(wx, wy - tileSize * 1.1);
+                if (typeof cam.setPosition === "function") cam.setPosition(cam.targetX ?? cam.x, cam.targetY ?? cam.y);
+                scene.terrainRenderer?.updateViewport?.({
+                    x: cam.x,
+                    y: cam.y,
+                    width: cam.screenWidth / (cam.scale || 1),
+                    height: cam.screenHeight / (cam.scale || 1)
+                });
+            }
+            return `Harbour mouth sculpted at (${cx},${cy}); ${role} sinking (${style}) across channel.`;
         }
     },
     quaydemo: {

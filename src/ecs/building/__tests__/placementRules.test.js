@@ -150,6 +150,24 @@ describe("placementRules (B02)", () => {
 });
 
 describe("PlacementGhost (B02, DS12)", () => {
+    test("retains extended build reach and switches to part-specific evaluation", () => {
+        const map = new TileMap({ width: 64, height: 32, tileSize: 48 });
+        const ghost = new PlacementGhost({ tileMap: map });
+        const friendly = [{ tx: 2, ty: 10, width: 3, height: 3, buildRadiusTiles: 6 }];
+        ghost.begin("turret", { width: 2, height: 2, buildRadiusTiles: 30 });
+        expect(ghost.updateAtTile(25, 10, friendly).valid).toBe(true);
+
+        const partResult = { valid: false, footprint: { tx: 25, ty: 10, width: 1, height: 1 }, cells: [] };
+        const evaluatePart = jest.fn(() => partResult);
+        ghost.begin("runway-piece", {
+            partDef: { partOf: ["airfield"], partKind: "runway" },
+            evaluatePart,
+            buildRadiusTiles: 30
+        });
+        expect(ghost.updateAtTile(25, 10, friendly)).toBe(partResult);
+        expect(evaluatePart).toHaveBeenCalledWith(25, 10, null);
+    });
+
     test("uses 72% alpha, draws grid + range circles, and gates confirm/refuse", () => {
         expect(GHOST_ALPHA).toBe(0.72);
         const map = new TileMap({ width: 32, height: 32, tileSize: 48 });

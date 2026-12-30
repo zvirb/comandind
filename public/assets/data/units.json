@@ -1513,7 +1513,8 @@
           "interceptRange": 280,
           "airWeaponDamage": 35,
           "carrierCapable": true
-        }
+        },
+        "runwayLength": 12
       },
       "factionB": {
         "name": "NALF Swept-Wing Jet",
@@ -1525,7 +1526,8 @@
           "interceptRange": 300,
           "airWeaponDamage": 42,
           "carrierCapable": false
-        }
+        },
+        "runwayLength": 18
       },
       "factionC": {
         "name": "GEC Turboprop Strike Plane",
@@ -1537,9 +1539,11 @@
           "interceptRange": 240,
           "airWeaponDamage": 28,
           "carrierCapable": true
-        }
+        },
+        "runwayLength": 12
       }
-    }
+    },
+    "runwayLength": 18
   },
   "heavy-tank": {
     "name": "Heavy assault tank",
@@ -1648,7 +1652,8 @@
           "flightMode": "runway",
           "minRunwayLength": 6,
           "carrierCapable": false
-        }
+        },
+        "runwayLength": 24
       },
       "factionB": {
         "name": "NALF Heavy Bomber",
@@ -1657,7 +1662,8 @@
           "flightMode": "runway",
           "minRunwayLength": 6,
           "carrierCapable": false
-        }
+        },
+        "runwayLength": 12
       },
       "factionC": {
         "name": "GEC Rigid Helium Airship Bomber",
@@ -1669,9 +1675,11 @@
           "minRunwayLength": 0,
           "turnRateDegPerSec": 35,
           "carrierCapable": false
-        }
+        },
+        "runwayLength": 0
       }
-    }
+    },
+    "runwayLength": 24
   },
   "train": {
     "name": "Goods train",
@@ -1917,7 +1925,8 @@
           "weakAgainst": "Cruisers and bombers"
         }
       }
-    }
+    },
+    "slipwayLength": 4
   },
   "landing-craft": {
     "name": "Landing craft",
@@ -2028,7 +2037,8 @@
       "range": 480,
       "shots": 160,
       "tank": 18
-    }
+    },
+    "slipwayLength": 4
   },
   "frigate": {
     "name": "Escort frigate",
@@ -2130,7 +2140,8 @@
       "range": 520,
       "shots": 140,
       "tank": 22
-    }
+    },
+    "slipwayLength": 6
   },
   "cruiser": {
     "name": "Bombardment cruiser",
@@ -2232,7 +2243,8 @@
       "range": 480,
       "shots": 80,
       "tank": 32
-    }
+    },
+    "slipwayLength": 8
   },
   "aircraft-carrier": {
     "name": "Aircraft carrier",
@@ -2369,7 +2381,8 @@
       "range": 560,
       "shots": 120,
       "tank": 36
-    }
+    },
+    "slipwayLength": 10
   },
   "container-ship": {
     "name": "Container ship",
@@ -2466,7 +2479,8 @@
     "fuel": {
       "range": 600,
       "tank": 24
-    }
+    },
+    "slipwayLength": 8
   },
   "cargo-truck": {
     "name": "Goods truck",
