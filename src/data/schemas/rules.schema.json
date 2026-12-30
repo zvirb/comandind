@@ -2179,6 +2179,43 @@
         "autoAllClearSeconds": {
           "type": "number",
           "minimum": 0
+        },
+        "towerMountLevels": {
+          "type": "number",
+          "minimum": 0
+        },
+        "flareMountLevels": {
+          "type": "number",
+          "minimum": 0
+        },
+        "downhillLightBonusPerLevel": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maxDownhillLightBonusTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "uphillLightPenaltyPerLevel": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "maxUphillLightRiseLevels": {
+          "type": "number",
+          "minimum": 0
+        },
+        "highGroundNightSightPerLevel": {
+          "type": "number",
+          "minimum": 0
+        },
+        "maxHighGroundNightSightBonus": {
+          "type": "number",
+          "minimum": 0
+        },
+        "elevatedBeaconViewPerLevel": {
+          "type": "number",
+          "minimum": 0
         }
       }
     },

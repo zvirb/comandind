@@ -820,6 +820,7 @@ export class TileMap {
             }
         }
         if (Array.isArray(stripMines)) {
+            map.stripMines = stripMines;
             for (const site of stripMines) {
                 if (site) stampStripMineOnTileMap(map, site);
             }

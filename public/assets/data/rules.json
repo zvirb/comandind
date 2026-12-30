@@ -474,7 +474,16 @@
     "darkWorkSpeedShare": 0.75,
     "darkPowerShare": 0.85,
     "autoThreatTiles": 30,
-    "autoAllClearSeconds": 3
+    "autoAllClearSeconds": 3,
+    "towerMountLevels": 1,
+    "flareMountLevels": 3,
+    "downhillLightBonusPerLevel": 1.5,
+    "maxDownhillLightBonusTiles": 6,
+    "uphillLightPenaltyPerLevel": 0.45,
+    "maxUphillLightRiseLevels": 2,
+    "highGroundNightSightPerLevel": 1,
+    "maxHighGroundNightSightBonus": 5,
+    "elevatedBeaconViewPerLevel": 2
   },
   "lines": {
     "power-line": {
