@@ -305,6 +305,20 @@ test("no level has a largest army; the easier two add to theirs more slowly", ()
     expect(armyOrder("normal", 125)).not.toBeNull();
 });
 
+test("uses surplus clean energy for an army order while retaining one in reserve", () => {
+    ["hq", "power", "refinery", "barracks", "factory"].forEach(type => addBuilding(type));
+    economist.unlocked = new Set(unitDefs.keys());
+    const census = takeCensus(world, economist.baseSystem, FACTION);
+    const cost = (energy) => {
+        const stock = { ...PLENTY, copper: 60, diesel: 60, crystal: 60, "clean-energy": energy };
+        const choice = economist.armyOrder(census, stock, {}, {});
+        return unitDefs.get(choice.itemId).costs["clean-energy"] || 0;
+    };
+    expect(cost(3)).toBeGreaterThan(0);
+    expect(cost(3)).toBeLessThanOrEqual(2);
+    expect(cost(1)).toBe(0);
+});
+
 test("burns dirty coal while energy is short, and stops once there is plenty", () => {
     expect(economist.coalOrder({ "dirty-energy": 0 })).toBeNull(); // no plant
     const plant = addBuilding("power");

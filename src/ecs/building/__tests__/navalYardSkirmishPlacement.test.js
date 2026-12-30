@@ -57,6 +57,25 @@ describe("Naval yard and pier placement on skirmish maps", () => {
     const navalYardDef = buildingDefs.get("naval-yard");
     const pierDef = buildingDefs.get("pier");
 
+    test("sea detection follows water mode and terrain edits after a cached land result", () => {
+        const tileMap = new TileMap({ width: 12, height: 12 });
+        const world = new World();
+        const match = createMatchState({ factions: ["factionA"] });
+        const base = new BaseBuildingSystem(world, {
+            match, tileMap, buildingDefs, unitDefs, rules: RULES,
+            entityFactory: makeHeadlessFactory(world, buildingDefs, unitDefs)
+        });
+        world.addSystem(base);
+        expect(base.hasMapSea()).toBe(false);
+        match.acrossWaterKind = "two-shores";
+        expect(base.hasMapSea()).toBe(true);
+        match.acrossWaterKind = null;
+        expect(base.hasMapSea()).toBe(false);
+        for (let x = 0; x < tileMap.width; x++) tileMap.setTerrain(x, 4, TERRAIN.WATER);
+        expect(base.hasMapSea()).toBe(true);
+        world.destroy();
+    });
+
     test("isNearFriendlyBuilding honors larger candidate buildDistance over HQ default radius 6", () => {
         const hq = [{ id: 1, buildingType: "hq", tx: 10, ty: 10, width: 3, height: 3, buildRadiusTiles: 6 }];
         expect(isNearFriendlyBuilding({
