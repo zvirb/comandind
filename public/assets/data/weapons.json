@@ -1660,5 +1660,133 @@
       "concrete": 0.85
     },
     "trajectory": "direct"
+  },
+  "quad-14-5mm": {
+    "name": "Quadruple 14.5 mm heavy AA mount",
+    "damage": 18,
+    "range": 6.8,
+    "accurateRange": 5.4,
+    "minRange": 0,
+    "reload": 0.48,
+    "targets": [
+      "air",
+      "ground"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "aircraft": 1.35,
+      "none": 1.25,
+      "wood": 0.65,
+      "light": 0.75,
+      "heavy": 0.22,
+      "concrete": 0.18
+    },
+    "trajectory": "direct"
+  },
+  "mig15-cannon": {
+    "name": "37 mm and twin 23 mm jet cannon pack",
+    "damage": 42,
+    "range": 6.8,
+    "accurateRange": 5.4,
+    "minRange": 0,
+    "reload": 0.8,
+    "targets": [
+      "air"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "aircraft": 1.5
+    },
+    "trajectory": "direct"
+  },
+  "trainer-rockets": {
+    "name": "Underwing trainer rockets and gun pods",
+    "damage": 30,
+    "range": 5.2,
+    "accurateRange": 3.8,
+    "minRange": 0,
+    "reload": 1.8,
+    "targets": [
+      "ground",
+      "air"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 13
+    },
+    "splash": {
+      "radius": 1.1,
+      "edgeDamage": 0.3
+    },
+    "warhead": "high-explosive",
+    "versus": {
+      "aircraft": 0.9,
+      "none": 1.2,
+      "wood": 1.25,
+      "light": 1.15,
+      "heavy": 0.75,
+      "concrete": 0.75
+    },
+    "trajectory": "ballistic"
+  },
+  "side-door-bombs": {
+    "name": "Improvised side-door rolled bombs",
+    "damage": 64,
+    "range": 4.2,
+    "accurateRange": 2.9,
+    "minRange": 0,
+    "reload": 3.2,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 5
+    },
+    "splash": {
+      "radius": 1.9,
+      "edgeDamage": 0.3
+    },
+    "warhead": "high-explosive",
+    "versus": {
+      "none": 1.05,
+      "wood": 1.35,
+      "light": 1.1,
+      "heavy": 0.95,
+      "concrete": 1.1
+    },
+    "trajectory": "ballistic"
+  },
+  "raid-leader-smg": {
+    "name": "Raid leader short submachine gun",
+    "damage": 14,
+    "range": 4.2,
+    "accurateRange": 3.3,
+    "minRange": 0,
+    "reload": 0.55,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": null,
+    "warhead": "small-arms",
+    "versus": {
+      "none": 1.4,
+      "wood": 0.35,
+      "light": 0.45,
+      "heavy": 0.15,
+      "concrete": 0.15
+    },
+    "trajectory": "direct"
   }
 }
