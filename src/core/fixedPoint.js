@@ -224,7 +224,16 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
         }
         const sk = entity.getComponent?.("SinkingShipComponent");
         if (sk) {
-            mixStr(`SK:${toFixed(sk.elapsedSeconds || 0)},${toFixed(sk.durationSeconds || 0)},${sk.complete ? 1 : 0}|`);
+            mixStr(`SK:${toFixed(sk.elapsedSeconds || 0)},${toFixed(sk.durationSeconds || 0)},${sk.complete ? 1 : 0},${sk.sinkStyle || ""},${sk.scuttled ? 1 : 0},${sk.wreckSpawned ? 1 : 0}|`);
+        }
+        const sw = entity.getComponent?.("ShipWreckComponent");
+        if (sw) {
+            const tileKey = Array.isArray(sw.tiles) ? sw.tiles.map((t) => `${t.tx},${t.ty}`).join(".") : "";
+            mixStr(`SW:${sw.shipType},${sw.blockLevel},${sw.cleared ? 1 : 0},${sw.providesCover ? 1 : 0},${toFixed(sw.rotation || 0)},${tileKey}|`);
+        }
+        const sd = entity.getComponent?.("SeaDebrisComponent");
+        if (sd) {
+            mixStr(`SD:${sd.kind},${sd.resource ?? "n"},${sd.amount || 0},${sd.variant || 0}|`);
         }
         const ac = entity.getComponent?.("AircraftComponent");
         if (ac) {

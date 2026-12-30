@@ -183,6 +183,7 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
             dieselSeeps: Array.isArray(mapData.dieselSeeps) ? mapData.dieselSeeps : [],
             marineOilSeeps: Array.isArray(mapData.marineOilSeeps) ? mapData.marineOilSeeps : [],
             wildHerds: Array.isArray(mapData.wildHerds) ? mapData.wildHerds : [],
+            roamingHerds: Array.isArray(mapData.roamingHerds) ? mapData.roamingHerds : [],
             blossomTrees: Array.isArray(mapData.blossomTrees) ? mapData.blossomTrees : [],
             bolideCraters: Array.isArray(mapData.bolideCraters) ? mapData.bolideCraters : [],
             startingPositions: Array.isArray(mapData.startingPositions)
@@ -246,6 +247,7 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
         dieselSeeps: Array.isArray(mapData.dieselSeeps) ? mapData.dieselSeeps : [],
         marineOilSeeps: Array.isArray(mapData.marineOilSeeps) ? mapData.marineOilSeeps : [],
         wildHerds: Array.isArray(mapData.wildHerds) ? mapData.wildHerds : [],
+        roamingHerds: Array.isArray(mapData.roamingHerds) ? mapData.roamingHerds : [],
         blossomTrees: Array.isArray(mapData.blossomTrees) ? mapData.blossomTrees : [],
         bolideCraters: Array.isArray(mapData.bolideCraters) ? mapData.bolideCraters : [],
         startingPositions: Array.isArray(mapData.startingPositions) ? mapData.startingPositions.map((p) => ({ ...p })) : []
