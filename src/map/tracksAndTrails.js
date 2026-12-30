@@ -205,6 +205,11 @@ export class TrackStore {
         return this.tileCrossings.size > 0;
     }
 
+    hasPiecesInBlockForTile(tx, ty) {
+        const buf = this.pieceBlocks.get(pieceBlockKey(tx >> PIECE_BLOCK_SHIFT, ty >> PIECE_BLOCK_SHIFT));
+        return Boolean(buf && buf.count > 0);
+    }
+
     clearAll() {
         this.tileCrossings.clear();
         this.pieceBlocks.clear();
@@ -1445,7 +1450,10 @@ export class GroundSightMemory {
                 const prevSeen = seenAt[idx];
                 const curWorn = ground ? ground.getWorn(tx, ty) : 0;
                 const newCrossing = hasCrossings && prevSeen >= 0 && (crossings.get(idx)?.lastTimeMs ?? -1) > prevSeen;
-                if (prevSeen < 0 || seenWorn[idx] !== curWorn || newCrossing) {
+                const firstRevealHasTracks = prevSeen < 0 && (
+                    curWorn !== 0 || Boolean(ground?.trackStore?.hasPiecesInBlockForTile(tx, ty))
+                );
+                if (firstRevealHasTracks || (prevSeen >= 0 && (seenWorn[idx] !== curWorn || newCrossing))) {
                     changed = true;
                     ground?.markDirtyTile?.(tx, ty);
                 }
@@ -1470,7 +1478,10 @@ export class GroundSightMemory {
                 const prevSeen = seenAt[idx];
                 const curWorn = ground ? ground.getWorn(tx, ty) : 0;
                 const newCrossing = hasCrossings && prevSeen >= 0 && (crossings.get(idx)?.lastTimeMs ?? -1) > prevSeen;
-                if (prevSeen < 0 || seenWorn[idx] !== curWorn || newCrossing) {
+                const firstRevealHasTracks = prevSeen < 0 && (
+                    curWorn !== 0 || Boolean(ground?.trackStore?.hasPiecesInBlockForTile(tx, ty))
+                );
+                if (firstRevealHasTracks || (prevSeen >= 0 && (seenWorn[idx] !== curWorn || newCrossing))) {
                     changed = true;
                     ground?.markDirtyTile?.(tx, ty);
                 }

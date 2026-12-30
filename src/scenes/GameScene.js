@@ -294,6 +294,8 @@ export class GameScene {
         this.fpsCounterEl = null;
         this.fpsFrames = 0;
         this.fpsElapsedSec = 0;
+        this._lastRenderNowMs = null;
+        this._renderedSinceLastTick = false;
         this.unsubscribeSettings = null;
         this.lastColorVision = null;
         this.alertManager = null;
@@ -315,6 +317,8 @@ export class GameScene {
         this.params = params;
         this.startedAt = Date.now();
         this.ending = false;
+        this._lastRenderNowMs = null;
+        this._renderedSinceLastTick = false;
         this.participatingSides = new Set();
         this.eliminatedSides = new Set();
         this.result = null;
@@ -438,6 +442,10 @@ export class GameScene {
                 ground: this.tileMap.ground,
                 debugGround: isGroundDebug(),
                 treesStand: true,
+                maxCachedChunks: 80,
+                maxDirtyRebuildsPerFrame: 2,
+                maxFullBuildsPerFrame: 1,
+                prefetchMargin: 1,
                 quality: uiSettings.display?.quality,
                 reducedMotion: uiSettings.accessibility?.reducedMotion || prefersReducedMotion()
             });
@@ -3787,7 +3795,9 @@ export class GameScene {
             throw new Error(fault.message);
         }
         const { camera, performanceMonitor } = this.services;
-        camera.update(deltaTime);
+        const stepCameraInUpdate = !this._renderedSinceLastTick;
+        this._renderedSinceLastTick = false;
+        if (stepCameraInUpdate) camera.update(deltaTime);
         const steps = takeWorldSteps(this.match);
         // A step can end the match, which tears the world down
         for (let i = 0; i < steps && this.world && !this.ending; i++) {
@@ -3886,7 +3896,7 @@ export class GameScene {
         this.refreshAlertFeed();
         this.tellWhereToDig();
         if (this.baseControls) this.baseControls.update();
-        this.cursorController?.update();
+        if (stepCameraInUpdate) this.cursorController?.update();
         if (!this.match.paused) this.contacts?.update(deltaTime);
         this.sounds?.update(Boolean(this.match.paused));
         this._closeAutosaveDone = false;
@@ -3928,16 +3938,6 @@ export class GameScene {
                 match: this.match
             });
         }
-        if (this.fpsCounterEl) {
-            this.fpsFrames += 1;
-            this.fpsElapsedSec += Number.isFinite(deltaTime) ? deltaTime : (1 / 60);
-            if (this.fpsElapsedSec >= 0.5) {
-                const fps = Math.round(this.fpsFrames / this.fpsElapsedSec);
-                this.fpsCounterEl.textContent = `${fps} FPS`;
-                this.fpsFrames = 0;
-                this.fpsElapsedSec = 0;
-            }
-        }
         if (this.services.debug) {
             if (performanceMonitor) performanceMonitor.update();
             this.updatePerformanceUI();
@@ -3951,6 +3951,24 @@ export class GameScene {
             throw new Error(fault.message);
         }
         if (this.contextLost || this.services.application?.isContextLost?.()) return;
+        const nowPerfMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+        const renderDtSec = this._lastRenderNowMs !== null
+            ? Math.max(0, Math.min(0.1, (nowPerfMs - this._lastRenderNowMs) / 1000))
+            : (1 / 60);
+        this._lastRenderNowMs = nowPerfMs;
+        this._renderedSinceLastTick = true;
+        this.services.camera?.update(renderDtSec);
+        this.cursorController?.update();
+        if (this.fpsCounterEl) {
+            this.fpsFrames += 1;
+            this.fpsElapsedSec += renderDtSec;
+            if (this.fpsElapsedSec >= 0.5) {
+                const fps = Math.round(this.fpsFrames / this.fpsElapsedSec);
+                this.fpsCounterEl.textContent = `${fps} FPS`;
+                this.fpsFrames = 0;
+                this.fpsElapsedSec = 0;
+            }
+        }
         if (this.terrainRenderer) {
             if (this.windSystem) this.terrainRenderer.setWind(this.getWind());
             const waterAlpha = stepInterpolation(this.match, interpolation);
@@ -4309,6 +4327,8 @@ export class GameScene {
 
         this._windowCursorCleanup?.();
         this._windowCursorCleanup = null;
+        this._lastRenderNowMs = null;
+        this._renderedSinceLastTick = false;
         this.battleViews?.destroy();
         this.battleViews = null;
         this.cursorController?.destroy();

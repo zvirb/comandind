@@ -309,11 +309,27 @@ export class BaseBuildingSystem extends System {
     /** Whether the match map has a sea large enough for ships and docks (Q75). Defaults to true when no TileMap is attached. */
     hasMapSea() {
         if (!this.tileMap?.terrain || !this.tileMap?.width) return true;
-        return hasSea({
+        const acrossWaterKind = this.tileMap.acrossWaterKind ?? this.match?.acrossWaterKind ?? null;
+        const version = typeof this.tileMap._terrainVersion === "number" ? this.tileMap._terrainVersion : null;
+        if (
+            version !== null
+            && this._seaCache
+            && this._seaCache.terrain === this.tileMap.terrain
+            && this._seaCache.width === this.tileMap.width
+            && this._seaCache.version === version
+            && this._seaCache.acrossWaterKind === acrossWaterKind
+        ) {
+            return this._seaCache.value;
+        }
+        const value = hasSea({
             tiles: this.tileMap.terrain,
             width: this.tileMap.width,
-            acrossWaterKind: this.tileMap.acrossWaterKind ?? this.match?.acrossWaterKind ?? null
+            acrossWaterKind
         });
+        if (version !== null) {
+            this._seaCache = { terrain: this.tileMap.terrain, width: this.tileMap.width, version, acrossWaterKind, value };
+        }
+        return value;
     }
 
     /** Effective reach from a friendly base for `def`. Coastal docks scale with larger skirmish maps. */
