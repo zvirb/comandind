@@ -1262,6 +1262,7 @@ export function executeCommand(command, context = {}) {
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds, ...(affectedIds.length === 0 ? { reason: "no_eligible_ship" } : {}) };
     }
+
     case COMMAND_TYPES.SET_UPGRADE_ENABLED: {
         const ok = Boolean(match && setUpgradeEnabled(match, commandSide, payload.upgradeId, payload.enabled));
         return { ...base, ok, affectedIds: [] };
