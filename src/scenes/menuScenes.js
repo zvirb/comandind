@@ -1,17 +1,37 @@
+import { tutorialLaunch } from "../game/Tutorial.js";
 import { MainMenu } from "../ui/MainMenu.js";
+import { CampaignScreen } from "../ui/CampaignScreen.js";
 import { LoadingScreen, combineLoadProgress } from "../ui/LoadingScreen.js";
 import { ResultsScreen } from "../ui/ResultsScreen.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { SkirmishSetupScreen } from "../ui/SkirmishSetupScreen.js";
 import { MapEditorModel, MapEditorScreen } from "../editor/index.js";
-import { buildMatchLaunchParams, createDefaultSkirmishSetup } from "../ui/skirmishSetupModel.js";
+import { getNextCampaignId } from "../campaign/campaignCatalog.js";
+import { normalizeCampaignDifficulty } from "../campaign/campaignDifficulty.js";
+import {
+    loadCampaignContinue,
+    loadCampaignMissionStart,
+    loadCampaignProgress,
+    setCampaignDifficulty
+} from "../campaign/campaignStore.js";
+import { deserializeCampaignCarryOver } from "../campaign/carryOver.js";
+import { FIRST_CAMPAIGN_MAP_SIZE } from "../map/growMap.js";
+import {
+    FALLBACK_ACROSS_WATER_MAP_SIZES,
+    buildMatchLaunchParams,
+    createDefaultSkirmishSetup,
+    normalizeAcrossWaterKind,
+    normalizeSkirmishMode
+} from "../ui/skirmishSetupModel.js";
 import { SCENES } from "../core/SceneManager.js";
 import { DEFAULT_SPEED_ID, SPEED_PRESETS } from "../core/gameSpeed.js";
 import {
+    DEFAULT_WATER_MODE,
     PLAYER_COUNTS,
     SKIRMISH_BIOMES,
     getMapSizeForPlayers,
     normalizeSeed,
+    normalizeWaterMode,
     randomSeed
 } from "../mapgen/index.js";
 import { generateInBackground } from "../mapgen/generateInBackground.js";
@@ -19,6 +39,8 @@ import { RANDOM_MAP_ID, loadHandmadeMapData } from "../map/mapPool.js";
 import { deleteMatchSlot, listSaveMetas, loadMatchSlot } from "../core/saveStore.js";
 import { SaveLoadDialog } from "../ui/SaveLoadDialog.js";
 import { hasSea, matchClimate, matchFactions } from "../data/matchArt.js";
+import { HttpLobbyTransport, InMemoryLobbyTransport, LobbyClient } from "../net/LobbyClient.js";
+import { LobbyUI } from "../net/LobbyUI.js";
 import { mapDataToTileGrid } from "../rendering/terrainChunkMath.js";
 import { TileMap } from "../map/TileMap.js";
 import { log } from "../utils/logger.js";
@@ -82,8 +104,12 @@ export class MainMenuScene extends ScreenScene {
         const app = this.services.application;
         this.settingsOverlay = null;
         this.loadDialog = null;
+        this.lobbyOverlay = null;
         this.disposed = false;
         const menu = new MainMenu(app, app.layers.ui, () => this.go(SCENES.SETUP), {
+            campaignEnabled: true,
+            onCampaign: () => this.go(SCENES.CAMPAIGN),
+            onTutorial: () => this.go(SCENES.LOADING, tutorialLaunch(this.services.gameData?.rules?.startingResources)),
             onContinue: async () => {
                 const record = await loadMatchSlot();
                 if (!record?.payload || this.disposed) return;
@@ -95,6 +121,7 @@ export class MainMenuScene extends ScreenScene {
                 });
             },
             onLoad: (trigger) => this.openLoadDialog(menu, trigger),
+            onMultiplayer: () => this.openLobbyOverlay(menu),
             onMapEditor: () => this.go(SCENES.EDITOR),
             onReport: this.services.reportProblem,
             onSettings: () => {
@@ -115,7 +142,28 @@ export class MainMenuScene extends ScreenScene {
         listSaveMetas().then((metas) => {
             if (!this.disposed) menu.setSaves(metas);
         }).catch(() => {});
+        const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+        if (params?.get("debug") === "lobby") {
+            this.openLobbyOverlay(menu);
+        }
         return menu;
+    }
+
+    openLobbyOverlay() {
+        if (this.lobbyOverlay) return;
+        const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+        const serverUrl = params?.get("lobbyServer");
+        const transport = serverUrl ? new HttpLobbyTransport(serverUrl) : new InMemoryLobbyTransport();
+        const client = new LobbyClient({ transport });
+        this.lobbyOverlay = new LobbyUI(document.body, {
+            client,
+            onClose: () => {
+                if (this.lobbyOverlay) {
+                    this.lobbyOverlay.destroy();
+                    this.lobbyOverlay = null;
+                }
+            }
+        });
     }
 
     openLoadDialog(menu, trigger = null) {
@@ -155,10 +203,43 @@ export class MainMenuScene extends ScreenScene {
             this.loadDialog.destroy();
             this.loadDialog = null;
         }
+        if (this.lobbyOverlay) {
+            this.lobbyOverlay.destroy();
+            this.lobbyOverlay = null;
+        }
         if (this.settingsOverlay) {
             this.settingsOverlay.destroy();
             this.settingsOverlay = null;
         }
+        super.exit();
+    }
+}
+
+export class CampaignScene extends ScreenScene {
+    createScreen(params = {}) {
+        this.disposed = false;
+        const progress = loadCampaignProgress();
+        const rules = this.services.gameData?.rules || null;
+        return new CampaignScreen(progress, {
+            initialCampaignId: params?.selectedCampaignId || null,
+            initialMissionNumber: params?.selectedMissionNumber || null,
+            onBack: () => this.go(SCENES.MENU),
+            onDifficultyChange: ({ campaignId, difficulty }) => {
+                setCampaignDifficulty({ campaignId, difficulty });
+            },
+            onContinue: async ({ campaignId, difficulty }) => {
+                const launch = await loadCampaignContinue({ campaignId, difficulty, rules });
+                if (!this.disposed) this.go(SCENES.LOADING, launch);
+            },
+            onStartMission: async ({ campaignId, missionNumber, difficulty }) => {
+                const launch = await loadCampaignMissionStart({ campaignId, missionNumber, difficulty, rules });
+                if (!this.disposed) this.go(SCENES.LOADING, launch);
+            }
+        });
+    }
+
+    exit() {
+        this.disposed = true;
         super.exit();
     }
 }
@@ -205,8 +286,11 @@ export class SkirmishSetupScene extends ScreenScene {
         }
         if (!this.services.skirmishSetup) {
             this.services.skirmishSetup = createDefaultSkirmishSetup({
+                skirmishMode: this.services.skirmishMode,
+                acrossWaterKind: this.services.acrossWaterKind,
                 seed: this.services.mapSeed,
                 biome: this.services.mapBiome,
+                waterMode: this.services.waterMode ?? DEFAULT_WATER_MODE,
                 speedId: this.services.speedId,
                 christmas: Boolean(this.services.christmas)
             });
@@ -215,8 +299,11 @@ export class SkirmishSetupScene extends ScreenScene {
 
     syncServiceFields(setup) {
         this.services.skirmishSetup = setup;
+        this.services.skirmishMode = normalizeSkirmishMode(setup.skirmishMode);
+        this.services.acrossWaterKind = normalizeAcrossWaterKind(setup.acrossWaterKind);
         this.services.mapSeed = setup.seed;
         this.services.mapBiome = setup.biome;
+        this.services.waterMode = normalizeWaterMode(setup.waterMode);
         this.services.speedId = setup.speedId;
         this.services.christmas = Boolean(setup.christmas);
         this.services.playerCount = setup.slots.filter((s) => s.type !== "open").length;
@@ -226,14 +313,18 @@ export class SkirmishSetupScene extends ScreenScene {
         this.ensureDefaults();
         const setup = this.services.skirmishSetup;
         const mapSizes = this.services.gameData?.rules?.mapSizes || [];
+        const acrossTheWaterMapSizes = this.services.gameData?.rules?.acrossTheWater?.mapSizes
+            || FALLBACK_ACROSS_WATER_MAP_SIZES;
         return new SkirmishSetupScreen(setup, {
             factions: this.services.gameData?.factions,
             mapSizes,
+            acrossTheWaterMapSizes,
             onChange: (next) => this.syncServiceFields(next),
             onStart: (next) => {
                 this.syncServiceFields(next);
                 const launch = buildMatchLaunchParams(next, {
                     mapSizes,
+                    acrossTheWaterMapSizes,
                     baseStartingResources: this.services.gameData?.rules?.startingResources
                 });
                 this.go(SCENES.LOADING, launch);
@@ -246,9 +337,21 @@ export class SkirmishSetupScene extends ScreenScene {
     }
 }
 
-function mapHasSea({ mapData, savedMatch }) {
+function mapHasSea({ mapData, savedMatch, carryOver }) {
     const saved = savedMatch && JSON.parse(savedMatch).tileMap;
-    const map = saved ? TileMap.fromJSON(saved) : mapData;
+    let map = saved ? TileMap.fromJSON(saved) : mapData;
+    if (!map && carryOver) {
+        try {
+            const parsedCarry = typeof carryOver === "string"
+                ? deserializeCampaignCarryOver(carryOver).carryOver
+                : (carryOver.carryOver ?? carryOver);
+            if (parsedCarry?.ground?.tileMap) {
+                map = TileMap.fromJSON(parsedCarry.ground.tileMap);
+            }
+        } catch {
+            map = null;
+        }
+    }
     return Boolean(map) && hasSea(mapDataToTileGrid(map));
 }
 
@@ -280,6 +383,10 @@ export class LoadingScene extends ScreenScene {
         if (this.cancelled) return;
         this.cancelled = true;
         this.loadToken = ++nextLoadGeneration;
+        if (this.params?.campaign) {
+            this.go(SCENES.CAMPAIGN, { selectedCampaignId: this.params.campaign.campaignId });
+            return;
+        }
         this.go(this.params?.fromEditor ? SCENES.EDITOR : SCENES.SETUP);
     }
 
@@ -353,6 +460,10 @@ export class LoadingScene extends ScreenScene {
                 if (!nextParams.playerFaction && savedParams.playerFaction) nextParams.playerFaction = savedParams.playerFaction;
                 if (!nextParams.players && savedParams.players) nextParams.players = savedParams.players;
                 if (!nextParams.mapName && savedParams.mapName) nextParams.mapName = savedParams.mapName;
+                if (!nextParams.skirmishMode && savedParams.skirmishMode) nextParams.skirmishMode = savedParams.skirmishMode;
+                if (!nextParams.acrossWaterKind && savedParams.acrossWaterKind) nextParams.acrossWaterKind = savedParams.acrossWaterKind;
+                if (!nextParams.campaign && savedParams.campaign) nextParams.campaign = savedParams.campaign;
+                if (!nextParams.mission && savedParams.mission) nextParams.mission = savedParams.mission;
                 if (!this.isStale(token) && savedParams.mapName) {
                     this.screen.setSubtitle(`Restoring ${savedParams.mapName}...`);
                 }
@@ -363,7 +474,7 @@ export class LoadingScene extends ScreenScene {
                 return;
             }
             progress.map = 1;
-        } else if (!nextParams.christmas && !nextParams.mapData) {
+        } else if (!nextParams.christmas && !nextParams.mapData && !nextParams.carryOver) {
             if (nextParams.mapId && nextParams.mapId !== RANDOM_MAP_ID) {
                 try {
                     nextParams.mapData = loadHandmadeMapData(nextParams.mapId);
@@ -381,14 +492,37 @@ export class LoadingScene extends ScreenScene {
                 const playerCount = nextParams.playerCount ?? 2;
                 const mapPlayerCount = nextParams.mapPlayerCount ?? (PLAYER_COUNTS.find((n) => playerCount <= n) ?? 8);
                 const biome = nextParams.biome ?? "temperate";
-                this.services.mapSeed = seed;
+                const waterMode = normalizeWaterMode(nextParams.waterMode ?? this.services.waterMode);
+                if (!nextParams.tutorial && !nextParams.campaign) {
+                    this.services.mapSeed = seed;
+                    this.services.waterMode = waterMode;
+                }
                 nextParams.seed = seed;
                 nextParams.biome = biome;
+                nextParams.waterMode = waterMode;
                 nextParams.playerCount = playerCount;
                 nextParams.mapPlayerCount = mapPlayerCount;
+                const isAcrossWater = normalizeSkirmishMode(nextParams.skirmishMode) === "across-the-water";
+                const acrossWaterKind = isAcrossWater
+                    ? normalizeAcrossWaterKind(nextParams.acrossWaterKind)
+                    : undefined;
+                nextParams.skirmishMode = isAcrossWater ? "across-the-water" : "normal";
+                nextParams.acrossWaterKind = acrossWaterKind ?? null;
                 try {
-                    const size = getMapSizeForPlayers(mapPlayerCount, this.services.gameData.rules.mapSizes);
-                    nextParams.mapData = await generateInBackground(mapPlayerCount, { ...size, seed, biome }, (done) => {
+                    const sizeTable = isAcrossWater
+                        ? (this.services.gameData?.rules?.acrossTheWater?.mapSizes || FALLBACK_ACROSS_WATER_MAP_SIZES)
+                        : this.services.gameData.rules.mapSizes;
+                    const size = nextParams.campaign
+                        ? { width: FIRST_CAMPAIGN_MAP_SIZE, height: FIRST_CAMPAIGN_MAP_SIZE }
+                        : getMapSizeForPlayers(mapPlayerCount, sizeTable);
+                    const genOptions = { ...size, seed, biome, waterMode };
+                    if (isAcrossWater) {
+                        genOptions.acrossWaterKind = acrossWaterKind;
+                        if (Array.isArray(nextParams.alliances)) {
+                            genOptions.alliances = nextParams.alliances;
+                        }
+                    }
+                    nextParams.mapData = await generateInBackground(mapPlayerCount, genOptions, (done) => {
                         progress.map = done;
                         report(`Generating battlefield: ${Math.round(done * 100)}%`);
                     });
@@ -411,7 +545,7 @@ export class LoadingScene extends ScreenScene {
             this.failLoad(token, "Could not load battlefield art", artFailed?.message || "Required sprite assets failed to load.");
             return;
         }
-        if (!nextParams.christmas && !nextParams.savedMatch && !nextParams.mapData) {
+        if (!nextParams.christmas && !nextParams.savedMatch && !nextParams.mapData && !nextParams.carryOver) {
             this.failLoad(token, "Map data unavailable", "No valid map data was produced for this match.");
             return;
         }
@@ -444,6 +578,42 @@ export class ResultsScene extends ScreenScene {
     }
 
     createScreen(params) {
+        if (params?.campaign) {
+            const { campaignId, missionNumber } = params.campaign;
+            const rules = this.services.gameData?.rules || null;
+            let restartDifficulty = normalizeCampaignDifficulty(params.campaign.difficulty || "normal");
+            return new ResultsScreen(params, {
+                onCampaign: () => this.choose(SCENES.CAMPAIGN, { selectedCampaignId: campaignId }),
+                onDifficultyChange: (nextDifficulty) => {
+                    restartDifficulty = normalizeCampaignDifficulty(nextDifficulty);
+                    setCampaignDifficulty({ campaignId, difficulty: restartDifficulty });
+                },
+                onPlayAgain: async () => {
+                    this.services.audio?.click();
+                    if (params.outcome === "lost") {
+                        const launch = await loadCampaignMissionStart({
+                            campaignId,
+                            missionNumber,
+                            difficulty: restartDifficulty,
+                            rules
+                        });
+                        this.go(SCENES.LOADING, launch);
+                        return;
+                    }
+                    if (params.outcome === "won" && missionNumber < 4) {
+                        const launch = await loadCampaignMissionStart({
+                            campaignId,
+                            missionNumber: missionNumber + 1,
+                            rules
+                        });
+                        this.go(SCENES.LOADING, launch);
+                        return;
+                    }
+                    this.go(SCENES.CAMPAIGN, { selectedCampaignId: getNextCampaignId(campaignId) || campaignId });
+                },
+                onMainMenu: () => this.choose(SCENES.MENU)
+            });
+        }
         return new ResultsScreen(params, {
             onPlayAgain: () => this.choose(SCENES.SETUP),
             onMainMenu: () => this.choose(SCENES.MENU)

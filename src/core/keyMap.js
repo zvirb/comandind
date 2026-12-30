@@ -61,9 +61,9 @@ export const KEY_ACTIONS = Object.freeze([
     { id: "refuel", group: "orders", label: "Refuel", key: "KeyF" },
     { id: "hunt", group: "orders", label: "Hunt", key: "KeyJ" },
     { id: "airDrop", group: "orders", label: "Air drop of fuel", key: "KeyK" },
-    { id: "holdFire", group: "orders", label: "Hold fire", key: "KeyY", later: "U24" },
-    { id: "patrol", group: "orders", label: "Patrol", key: "KeyL", later: "U24" },
-    { id: "scatter", group: "orders", label: "Scatter", key: "KeyX", later: "U24" },
+    { id: "holdFire", group: "orders", label: "Hold fire", key: "KeyY" },
+    { id: "patrol", group: "orders", label: "Patrol", key: "KeyL" },
+    { id: "scatter", group: "orders", label: "Scatter", key: "KeyX" },
     { id: "whiteFlare", group: "orders", label: "White flare", key: "KeyI", later: "U28" },
     { id: "greenFlare", group: "orders", label: "Green flare", key: "Shift+KeyI", later: "U28" },
 
@@ -78,6 +78,7 @@ export const KEY_ACTIONS = Object.freeze([
     { id: "repair", group: "build", label: "Repair the building", key: "KeyC" },
     { id: "pinCard", group: "build", label: "Keep the building's card open", key: "KeyB" },
     { id: "powerRange", group: "build", label: "Show the power range", key: "KeyO" },
+    { id: "baseLights", group: "build", label: "Base lights: on, off or automatic", key: "Shift+KeyO" },
     { id: "confirmLine", group: "build", label: "Build the line you are laying", keys: ["Enter"], when: "placing" },
     { id: "turnBuilding", group: "build", label: "Turn the building", key: "KeyR", when: "placing", later: "B06" },
 

@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import { resolveForFaction } from "../../data/gameData.js";
 import fs from "node:fs";
 import { BuildingComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent, World } from "../../ecs/index.js";
 import { MobileMineComponent } from "../../ecs/economy/MobileMineSystem.js";
@@ -20,6 +21,8 @@ let unitDefs;
 beforeAll(async () => {
     ({ buildings: buildingDefs, units: unitDefs } = await new GameDataLoader({ fetchFn: readData }).loadGameData());
 });
+
+const buildingId = (role, faction = "factionA") => resolveForFaction(role, "buildings", faction, buildingDefs) || role;
 
 function createHarness(faction = "factionA", difficultyId = "normal", { power = null, producers = 1, queuedUnits = 0 } = {}) {
     const world = new World();
@@ -60,7 +63,7 @@ function createHarness(faction = "factionA", difficultyId = "normal", { power = 
     const addBuilding = (type, constructing = false, x = 0, y = 0) => {
         const entity = world.createEntity();
         entity.addComponent(new TransformComponent(x, y));
-        const b = new BuildingComponent(type, faction);
+        const b = new BuildingComponent(buildingId(type, faction), faction);
         b.constructing = constructing;
         entity.addComponent(b);
         entity.addComponent(new HealthComponent(200));
@@ -120,21 +123,21 @@ describe("BaseEconomist mid-game growth (AI41)", () => {
         for (let i = 0; i < 5; i++) h.addTruck();
 
         const attackOrder = h.economist.nextOrder(RICH, 300000, { hasSeam: true, underAttack: true });
-        expect(attackOrder).toEqual({ itemId: "turret", category: "building" });
+        expect(attackOrder).toEqual({ itemId: buildingId("turret"), category: "building" });
 
         const airOrder = h.economist.nextOrder(RICH, 300000, { hasSeam: true, seen: { air: 1 } });
-        expect(airOrder).toEqual({ itemId: "aa-site", category: "building" });
+        expect(airOrder).toEqual({ itemId: buildingId("aa-site"), category: "building" });
 
         h.addBuilding("power-adv");
         h.addBuilding("radar");
         const afterRadar = h.economist.nextOrder(RICH, 300000, { hasSeam: true });
-        expect(afterRadar.itemId).toBe("turret");
+        expect(afterRadar.itemId).toBe(buildingId("turret"));
         h.addBuilding("turret");
         h.addBuilding("turret");
         h.addBuilding("turret");
         h.addBuilding("turret");
         const repairOrder = h.economist.nextOrder(RICH, 300000, { hasSeam: true });
-        expect(repairOrder.itemId).toBe("repair");
+        expect(repairOrder.itemId).toBe(buildingId("repair"));
     });
 
     test("scales barracks and factory when lines are full or steel/concrete overflow", () => {
@@ -148,7 +151,7 @@ describe("BaseEconomist mid-game growth (AI41)", () => {
         for (let i = 0; i < 6; i++) h.addTruck();
 
         const order = h.economist.nextOrder(RICH, 480000, { hasSeam: true });
-        expect(["barracks", "factory"]).toContain(order?.itemId);
+        expect([buildingId("barracks"), buildingId("factory")]).toContain(order?.itemId);
     });
 
     test("orders extra mine for bottlenecked steel/concrete/copper and extra farm for food", () => {
@@ -157,7 +160,7 @@ describe("BaseEconomist mid-game growth (AI41)", () => {
         h.addMine("steel");
         h.addMine("concrete");
         for (let i = 0; i < 3; i++) h.addTruck();
-        h.yardState.queue.items = [{ itemId: "turret", paused: true, costs: { steel: 80 } }];
+        h.yardState.queue.items = [{ itemId: buildingId("turret"), paused: true, costs: { steel: 80 } }];
         const stock = { ...RICH, steel: 20 };
         const census = takeCensus(h.world, h.baseSystem, "factionA", stock);
         expect(census.bottleneck).toBe("steel");

@@ -1,0 +1,34 @@
+{
+  "size": [
+    160,
+    160
+  ],
+  "anchor": [
+    0.38,
+    0.58
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "mangrove": {
+      "frames": 8,
+      "fps": 1,
+      "loop": false
+    },
+    "palm": {
+      "frames": 8,
+      "fps": 1,
+      "loop": false
+    },
+    "giant": {
+      "frames": 8,
+      "fps": 1,
+      "loop": false
+    },
+    "dead": {
+      "frames": 8,
+      "fps": 1,
+      "loop": false
+    }
+  }
+}

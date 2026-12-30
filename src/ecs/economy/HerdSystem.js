@@ -13,6 +13,7 @@
 
 import { AnimalComponent, FarmComponent } from "../ResourceComponents.js";
 import { BuildingComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
+import { isRunningSilentBattery } from "../supply/crystalBattery.js";
 import { System } from "../System.js";
 import { deliverAt } from "../../game/baseStocks.js";
 import {
@@ -22,6 +23,7 @@ import { FARM_TIERS, getSmogTier } from "../../game/resources.js";
 import { TERRAIN } from "../../map/TileMap.js";
 import { builtTiles } from "./builtTiles.js";
 import { Fences, canStep, findWalk, isClearLine, isWalkable } from "./animalWalk.js";
+import { registerWildHerds, stepWildHerdRespawn } from "./herdRespawn.js";
 
 /** Ground that wheat and pasture grow on. */
 const FIELD_TERRAIN = new Set([TERRAIN.GROUND, TERRAIN.EARTH]);
@@ -87,6 +89,7 @@ export class HerdSystem extends System {
     populate(herds, biome) {
         const species = WILD_SPECIES[biome] ?? WILD_SPECIES.temperate;
         const { tileSize } = this.tileMap;
+        registerWildHerds(this.match, herds, biome, tileSize);
         herds.forEach((herd, h) => {
             const home = { x: (herd.x + herd.width / 2) * tileSize, y: (herd.y + herd.height / 2) * tileSize };
             for (let i = 0; i < herd.animalCount; i++) {
@@ -132,6 +135,7 @@ export class HerdSystem extends System {
             this.breedOnFarm(entity, farm, dt * farmMultiplier);
         }
         this.breedInTheWild(dt);
+        stepWildHerdRespawn(this, dt);
         const danger = this.dangers();
         for (const entity of [...this.entities].filter((e) => e.active && e.hasComponent(AnimalComponent)).sort(byId)) {
             this.live(entity, danger, dt);
@@ -415,6 +419,7 @@ export class HerdSystem extends System {
                 if (entity.getComponent(MovementComponent)?.movementClass === "air") return false;
                 const unit = entity.getComponent(UnitComponent);
                 if (unit?.unitType === "food-harvester") return false;
+                if (unit?.abilities?.silentToWildlife === true || isRunningSilentBattery(entity)) return false;
                 for (const comp of entity.components.values()) {
                     if (comp?.constructor?.name === "FoodHarvesterComponent") return false;
                 }

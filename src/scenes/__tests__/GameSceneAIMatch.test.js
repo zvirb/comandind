@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import * as PIXI from "pixi.js";
 import { Camera } from "../../core/Camera.js";
+import { resolveForFaction } from "../../data/gameData.js";
 import { BuildingComponent, FuelComponent, UnitComponent } from "../../ecs/index.js";
 import { getFactionResources } from "../../game/matchState.js";
 import { createCompetitiveGenerator } from "../../mapgen/index.js";
@@ -64,6 +65,7 @@ test.each(SEEDS)("map %i: the computer player grows over 20 minutes, attacks wit
     const aiPlayerId = scene.skirmishAI.controllers[0].playerId;
     const isAi = (comp) => (comp?.playerId ?? comp?.faction) === aiPlayerId;
 
+    const mineId = resolveForFaction("mobile-mine", "units", faction, gameData.units) || "mobile-mine";
     const count = () => {
         const counts = { fighting: 0, supplyTrucks: 0, mines: 0, hqs: 0, buildingKinds: 0 };
         const standingKinds = new Set();
@@ -80,7 +82,7 @@ test.each(SEEDS)("map %i: the computer player grows over 20 minutes, attacks wit
             if (isAi(unit)) {
                 if (gameData.units.get(unit.unitType)?.weapon) counts.fighting++;
                 if (unit.unitType === "supply-truck") counts.supplyTrucks++;
-                if (unit.unitType === "mobile-mine") counts.mines++;
+                if (unit.unitType === mineId) counts.mines++;
                 if (entity.getComponent(FuelComponent)?.stranded) strandedIds.add(entity.id);
             }
         }
@@ -108,6 +110,7 @@ test.each(SEEDS)("map %i: the computer player grows over 20 minutes, attacks wit
     const maxStock = { ...prevStock };
     const everBuiltKinds = new Set();
     const aiStepTimesMs = [];
+    const factoryId = resolveForFaction("factory", "buildings", faction, gameData.buildings) || "factory";
     let milestoneCounts = null;
     const strandedSeconds = new Map();
     let maxStrandedSeconds = 0;
@@ -126,7 +129,7 @@ test.each(SEEDS)("map %i: the computer player grows over 20 minutes, attacks wit
         }
         const { counts, standingKinds, strandedIds } = count();
         for (const kind of standingKinds) everBuiltKinds.add(kind);
-        if (!milestoneCounts && seconds <= MILESTONE_SECONDS && counts.factory && counts.fighting >= 8 && attacks().length > 0) {
+        if (!milestoneCounts && seconds <= MILESTONE_SECONDS && counts[factoryId] && counts.fighting >= 8 && attacks().length > 0) {
             milestoneCounts = counts;
         }
         for (const [id] of strandedSeconds) {
@@ -178,15 +181,18 @@ test.each(SEEDS)("map %i: the computer player grows over 20 minutes, attacks wit
 
     expect(Math.round(scene.world.simTimeMs / 1000)).toBeGreaterThanOrEqual(LIMIT_SECONDS);
     expect(milestoneCounts).not.toBeNull();
-    expect(milestoneCounts.factory).toBe(1);
+    expect(milestoneCounts[factoryId]).toBe(1);
     expect(milestoneCounts.fighting).toBeGreaterThanOrEqual(8);
     expect(attacks().length).toBeGreaterThan(0);
-    expect(milestoneCounts).toMatchObject({ barracks: 1, refinery: 1 }); // none of them twice
+    const barracksId = resolveForFaction("barracks", "buildings", faction, gameData.buildings) || "barracks";
+    const refineryId = resolveForFaction("refinery", "buildings", faction, gameData.buildings) || "refinery";
+    expect(milestoneCounts).toMatchObject({ [barracksId]: 1, [refineryId]: 1 }); // none of them twice
     expect(beatenAt).toBeLessThanOrEqual(BEATEN_SECONDS);
     expect(maxStrandedSeconds).toBeLessThanOrEqual(MAX_STRANDED_SECONDS);
 
     // AI41: 20-minute growth gate
-    const guns = (finalState.counts.turret || 0) + (finalState.counts["aa-site"] || 0);
+    const guns = ["turret", "aa-site"].reduce((n, role) =>
+        n + (finalState.counts[resolveForFaction(role, "buildings", faction, gameData.buildings) || role] || 0), 0);
     expect(everBuiltKinds.size).toBeGreaterThanOrEqual(10);
     expect(guns).toBeGreaterThanOrEqual(3);
     expect(finalState.counts.mines >= 4 || finalState.counts.hqs >= 2).toBe(true);

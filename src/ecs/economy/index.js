@@ -84,3 +84,88 @@ export {
     FoodHarvesterSystem
 } from "./FoodHarvesterSystem.js";
 export { DEFAULT_POLLUTION_CYCLE_MS, PollutionSystem } from "./PollutionSystem.js";
+export {
+    OFFSHORE_RIG_UNIT_ID,
+    TANKER_BARGE_UNIT_ID,
+    OFFSHORE_HAUL_RESOURCES,
+    OffshoreRigComponent,
+    TankerBargeComponent,
+    canUnpackOffshoreRig,
+    unpackOffshoreRig,
+    triggerOffshoreOilSlick,
+    OffshoreOilSystem
+} from "./OffshoreOilSystem.js";
+export {
+    SUPPLY_DUMP_BUILDING_ID,
+    DEFAULT_SUPPLY_DUMP_RULES,
+    DUMP_SETUP_REASONS,
+    resolveSupplyDumpRules,
+    SupplyDumpComponent,
+    canDeploySupplyDump,
+    deploySupplyDump,
+    canBuildFieldWorkFromDump,
+    computeDumpBurnDamage,
+    captureSupplyDump,
+    scuttleSupplyDump,
+    withdrawFromSupplyDump,
+    estimateDumpDieselMinutes,
+    SupplyDumpSystem
+} from "./SupplyDumpSystem.js";
+export {
+    UNLOAD_KINDS,
+    CRAFT_STATES,
+    DEFAULT_SEA_ROUTE_RULES,
+    resolveSeaRouteRules,
+    unloadDurationForKind,
+    createSeaRoute,
+    selectMixedSeaCargo,
+    computeRouteInTransit,
+    computeSafeSeaWaypoint,
+    estimateSeaRouteThroughput,
+    serializeSeaRoutes,
+    restoreSeaRoutes,
+    serializeFloatingCrates,
+    restoreFloatingCrates,
+    SeaRouteSystem
+} from "./SeaRouteSystem.js";
+export {
+    DEFAULT_CRYSTAL_HAZARD_RULES,
+    isInfantryUnit,
+    isCrystalImmune,
+    indexLiveCrystalTiles,
+    crystalHazardAt,
+    isEntityOnCrystal,
+    canHealUnit,
+    applyCrystalToxinSickness,
+    CrystalHazardSystem
+} from "./CrystalHazardSystem.js";
+export {
+    DEFAULT_CRYSTAL_SICKNESS_RULES,
+    isUnDoctorEntity,
+    isFieldHospitalEntity,
+    isHeadquartersEntity,
+    isTreatableSoldier,
+    stepDoctorTownTrust,
+    CrystalSicknessSystem
+} from "./CrystalSicknessSystem.js";
+export {
+    DEFAULT_CHEMICAL_RESIDUE_RULES,
+    isChemicalMortarWeapon,
+    isCrystalBurnWeapon,
+    ChemicalResidueSystem
+} from "./ChemicalResidueSystem.js";
+export {
+    DEFAULT_WRECK_SALVAGE_RULES,
+    computeWreckMetals,
+    WreckSalvageSystem
+} from "./WreckSalvageSystem.js";
+export {
+    DEFAULT_CONVERSION_RULES,
+    ATTACK_KITS,
+    isUnmodifiedCivilianVehicle,
+    countsAsArmyUnit,
+    getRoadSpeedBonusMultiplier,
+    discountedKitCost,
+    commandeerTownVehicle,
+    VehicleConversionSystem
+} from "./VehicleConversionSystem.js";

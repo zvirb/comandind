@@ -1,0 +1,42 @@
+{
+    "grades": {
+        "cart-track": {
+            "id": "cart-track",
+            "label": "Cart track",
+            "step": "camp",
+            "width": 1,
+            "costPerTile": { "stone": 0, "fuel": 0, "coin": 0 },
+            "buildSecPerTile": 4,
+            "arrivalCap": 4,
+            "speedMult": { "cart": 1.25, "lorry": 1.15, "tank": 1.05 }
+        },
+        "gravel-road": {
+            "id": "gravel-road",
+            "label": "Gravel road",
+            "step": "village",
+            "width": 2,
+            "costPerTile": { "stone": 2, "fuel": 0, "coin": 1 },
+            "buildSecPerTile": 10,
+            "arrivalCap": 6,
+            "speedMult": { "cart": 1.5, "lorry": 1.5, "tank": 1.25 }
+        },
+        "asphalt-road": {
+            "id": "asphalt-road",
+            "label": "Asphalt road",
+            "step": "small-town",
+            "width": 3,
+            "costPerTile": { "stone": 3, "fuel": 1, "coin": 2 },
+            "buildSecPerTile": 14,
+            "arrivalCap": 8,
+            "speedMult": { "cart": 1.95, "lorry": 2.0, "tank": 1.65 }
+        }
+    },
+    "baseSpeedTilesPerSec": {
+        "cart": 1.2,
+        "lorry": 2.2,
+        "tank": 1.8
+    },
+    "maxSlopeDelta": 2,
+    "footTrafficTrackThreshold": 6,
+    "wearDegradeThreshold": 100
+}

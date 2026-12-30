@@ -11,6 +11,8 @@ import { PARKS_AND_PLOTS_CATALOG_ENTRIES } from "./hd/civilian-parks-catalog.mjs
 import { TOWN_GATHERING_CATALOG_ENTRIES } from "./hd/civilian-town-gathering-catalog.mjs";
 import { TOWN_SERVICES_CATALOG_ENTRIES } from "./hd/civilian-town-services-catalog.mjs";
 import { TOWN_MINING_CATALOG_ENTRIES } from "./hd/civilian-town-mining-catalog.mjs";
+import { WATERFRONT_CATALOG_ENTRIES } from "./hd/civilian-waterfront-catalog.mjs";
+import { PORT_VILLAGE_CATALOG_ENTRIES } from "./hd/civilian-port-village-catalog.mjs";
 
 export { CAMEO_SPEC, FACTION_PREFIXES, TILE, spriteJsonForCameo };
 
@@ -554,7 +556,11 @@ export const CIVILIAN_BUILDING_SPECS_1950 = Object.freeze({
     // CV39: 1950s services that a town still lacks (European, desert)
     ...TOWN_SERVICES_CATALOG_ENTRIES,
     // CV40: 1950s mine, foundry and railway buildings of a town (green, desert, snow)
-    ...TOWN_MINING_CATALOG_ENTRIES
+    ...TOWN_MINING_CATALOG_ENTRIES,
+    // CV41: 1950s civilian waterfront: marina, marine fire/police pier, cruise terminal (green, desert, alpine snow)
+    ...WATERFRONT_CATALOG_ENTRIES,
+    // CV17: 1950s fishing village, industrial port, ferry port, coastguard station & small shipyard
+    ...PORT_VILLAGE_CATALOG_ENTRIES
 });
 
 export const CIVILIAN_BUILDING_IDS_1950 = Object.freeze(Object.keys(CIVILIAN_BUILDING_SPECS_1950));

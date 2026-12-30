@@ -152,7 +152,7 @@ describe("waterMath (M29)", () => {
         expect(deepSea.r).toBeLessThan(shoreSea.r); // shore proximity fades offshore
         expect(shoreSea.r).toBeGreaterThan(180);
 
-        expect(inlandRiver.a).toBe(255);
+        expect(inlandRiver.a).toBe(85); // narrow inland river is shallow (M46)
         expect(inlandRiver.g).toBe(Math.round(RIVER_FOAM_CADENCE * 255));
         expect(inlandRiver.g).toBeLessThan(deepSea.g); // rivers move noticeably slower
 

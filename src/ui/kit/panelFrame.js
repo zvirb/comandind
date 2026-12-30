@@ -41,9 +41,29 @@ export function createPanelFrame({
     onKeyResize = null,
     onPinToggle = null,
     onClose = null,
+    extraActions = [],
     doc = document
 } = {}) {
     let isPinned = Boolean(pinned);
+
+    const actionButtons = Array.isArray(extraActions)
+        ? extraActions.filter(Boolean).map(({ id: btnId = null, action = "custom", label, title: btnTitle = label, content: btnContent = "", className: btnClass = "", onClick = null }) => el(
+            "button",
+            {
+                type: "button",
+                id: btnId || undefined,
+                class: ["ui-frame__btn", btnClass].filter(Boolean).join(" "),
+                "data-frame-action": action,
+                title: btnTitle,
+                "aria-label": label,
+                onclick: (event) => {
+                    event.stopPropagation();
+                    onClick?.(event);
+                }
+            },
+            btnContent
+        ))
+        : [];
 
     const pinBtn = el("button", {
         type: "button",
@@ -83,7 +103,7 @@ export function createPanelFrame({
             : el("span", { class: "ui-frame__title" }, title),
         compactHeader
             ? pinBtn
-            : el("div", { class: "ui-frame__actions" }, pinBtn, closeBtn)
+            : el("div", { class: "ui-frame__actions" }, ...actionButtons, pinBtn, closeBtn)
     );
 
     const body = compactHeader
@@ -221,6 +241,7 @@ export function createPanelFrame({
         root,
         header,
         body,
+        actionButtons,
         pinBtn,
         closeBtn,
         resizeHandle,

@@ -1,0 +1,39 @@
+{
+  "size": [
+    48,
+    48
+  ],
+  "anchor": [
+    0.5,
+    0.56
+  ],
+  "facings": 8,
+  "team": false,
+  "animations": {
+    "strike": {
+      "frames": 2,
+      "fps": 5,
+      "loop": false
+    },
+    "draw": {
+      "frames": 2,
+      "fps": 4,
+      "loop": true
+    },
+    "exhale": {
+      "frames": 2,
+      "fps": 3,
+      "loop": true
+    },
+    "flick": {
+      "frames": 2,
+      "fps": 6,
+      "loop": false
+    },
+    "tread": {
+      "frames": 2,
+      "fps": 5,
+      "loop": false
+    }
+  }
+}

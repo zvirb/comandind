@@ -3,7 +3,7 @@
  * tells each building whether it has power (`BuildingComponent.powered`).
  */
 
-import { FACTION_IDS } from "../../data/gameData.js";
+import { FACTION_IDS, canEndLine } from "../../data/gameData.js";
 import { addFactionResource, addPollution } from "../../game/matchState.js";
 import { resolveSideId, sidesOfMatch } from "../../game/players.js";
 import { getSmogTier } from "../../game/resources.js";
@@ -67,7 +67,7 @@ export class PowerSystem extends System {
         const ends = this.rules.lines["power-line"].ends;
         const stations = [...this.entities].filter((entity) => {
             const building = entity.getComponent(BuildingComponent);
-            return entity.active && (building.playerId ?? building.faction) === faction && !building.constructing && ends.includes(building.buildingType);
+            return entity.active && (building.playerId ?? building.faction) === faction && !building.constructing && canEndLine(building, ends, this.buildingDefs, faction);
         }).map((entity) => {
             const { x, y } = entity.getComponent(TransformComponent);
             return { id: entity.id, x, y };
@@ -98,6 +98,7 @@ export class PowerSystem extends System {
                 buildingDefs: this.buildingDefs,
                 tileSize: this.tileSize,
                 pollution,
+                darkPowerShare: this.rules?.dayNight?.darkPowerShare ?? 0.85,
                 links: [
                     ...["power-line", "sea-cable"].flatMap((kind) => standingLinks(this.world, faction, kind)),
                     ...airLinks

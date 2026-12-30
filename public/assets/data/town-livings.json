@@ -1,0 +1,81 @@
+{
+    "changeCooldownSec": 3600,
+    "changeTransitionSec": 180,
+    "changeCostCoin": 120,
+    "minTownDistanceTiles": 25,
+    "settlerCount": 10,
+    "settlerCartSprite": "n-build-settler-cart",
+    "bonusMultiplier": 1.25,
+    "livings": {
+        "farms": {
+            "id": "farms",
+            "label": "Farm town",
+            "mapNeed": "green-land",
+            "sells": ["food", "tins", "wool"],
+            "landmark": "grand-granary",
+            "danger": "drought",
+            "baseCoinPerHour": 520,
+            "dangerDragPerHour": 22
+        },
+        "harbour": {
+            "id": "harbour",
+            "label": "Harbour town",
+            "mapNeed": "coast-or-river",
+            "sells": ["fish", "ferries", "freight"],
+            "landmark": "customs-quay",
+            "danger": "storm-flood",
+            "baseCoinPerHour": 530,
+            "dangerDragPerHour": 28
+        },
+        "mine": {
+            "id": "mine",
+            "label": "Mining town",
+            "mapNeed": "seam",
+            "sells": ["ore", "stone", "steel"],
+            "landmark": "winding-tower",
+            "danger": "dust-and-flood",
+            "baseCoinPerHour": 540,
+            "dangerDragPerHour": 32
+        },
+        "railway": {
+            "id": "railway",
+            "label": "Railway town",
+            "mapNeed": "rail-line",
+            "sells": ["freight", "repairs"],
+            "landmark": "engine-shed",
+            "danger": "cut-lines",
+            "baseCoinPerHour": 525,
+            "dangerDragPerHour": 26
+        },
+        "factories": {
+            "id": "factories",
+            "label": "Factory town",
+            "mapNeed": "power-and-water",
+            "sells": ["goods", "tools"],
+            "landmark": "works-clocktower",
+            "danger": "smoke-and-strikes",
+            "baseCoinPerHour": 535,
+            "dangerDragPerHour": 30
+        },
+        "university": {
+            "id": "university",
+            "label": "University town",
+            "mapNeed": "quiet-near-big-town",
+            "sells": ["learning"],
+            "landmark": "university-library",
+            "danger": "youth-emigration",
+            "baseCoinPerHour": 510,
+            "dangerDragPerHour": 18
+        },
+        "holidays": {
+            "id": "holidays",
+            "label": "Holiday town",
+            "mapNeed": "scenic",
+            "sells": ["beds", "days-out"],
+            "landmark": "grand-hotel",
+            "danger": "nearby-war",
+            "baseCoinPerHour": 515,
+            "dangerDragPerHour": 20
+        }
+    }
+}

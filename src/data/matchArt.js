@@ -11,9 +11,14 @@ const COAST_BUILDINGS = new Set(["naval-yard", "pier", ...Object.values(ROSTER_1
 /** One stretch of water this big, as a part of the whole map, is a sea. The ponds on land maps stay below 4%. */
 const SEA_SHARE = 0.05;
 
-/** Whether a unit or building is only any use on a map with a sea. */
+/** Shared aquatic species that only appear on maps with a sea. */
+const SEA_SHARED_IDS = new Set(["n-arctic-beluga", "n-arctic-narwhal"]);
+
+/** Whether a unit, building, or shared marine drawing is only any use on a map with a sea. */
 export function needsSea(id, def = {}) {
-    return def.movementClass === "naval" || COAST_BUILDINGS.has(id);
+    return def.movementClass === "naval"
+        || COAST_BUILDINGS.has(id)
+        || (typeof id === "string" && (id.startsWith("n-sea-") || SEA_SHARED_IDS.has(id)));
 }
 
 /** Whether ships and docks are of use on this map: `tiles` holds a TERRAIN value per tile, row by row. */
@@ -38,32 +43,97 @@ export function hasSea({ tiles, width }) {
     return false;
 }
 
-/** Climate-specific animal sheets so matches load only the wild and desert species of their climate. */
+/** Supported climate keys for shared drawings (includes jungle and australia ahead of full mapgen biome rollout). */
+const SHARED_CLIMATES = Object.freeze([...BIOMES, "jungle", "australia"]);
+
+/** Climate-specific animal sheets so matches load only the wild and regional species of their climate. */
 const ANIMAL_CLIMATES = Object.freeze({
+    // RA12
     "n-animal-deer": "temperate",
     "n-animal-gazelle": "desert",
     "n-animal-camel": "desert",
-    "n-animal-reindeer": "winter"
+    "n-animal-reindeer": "winter",
+    "n-animal-kangaroo": Object.freeze(["desert", "australia"]),
+    // GV25 — temperate
+    "n-beast-wolf": "temperate",
+    "n-beast-wolf-pup": "temperate",
+    "n-beast-wild-boar": "temperate",
+    "n-beast-boar-piglet": "temperate",
+    "n-beast-lynx": "temperate",
+    "n-beast-adder": "temperate",
+    // GV25 — temperate + winter
+    "n-beast-brown-bear": Object.freeze(["temperate", "winter"]),
+    "n-beast-bear-cub": Object.freeze(["temperate", "winter"]),
+    // GV25 — winter
+    "n-beast-white-wolf": "winter",
+    "n-beast-polar-bear": "winter",
+    "n-beast-polar-bear-cub": "winter",
+    "n-beast-wolverine": "winter",
+    "n-beast-walrus": "winter",
+    // GV25 — desert
+    "n-beast-hyena": "desert",
+    "n-beast-leopard": "desert",
+    "n-beast-cobra": "desert",
+    "n-beast-scorpion": "desert",
+    // GV25 — multi-region crocodile
+    "n-beast-crocodile": Object.freeze(["desert", "jungle", "australia"]),
+    // GV25 — wetland / jungle
+    "n-beast-alligator": "jungle",
+    "n-beast-black-panther": "jungle",
+    "n-beast-hippo": "jungle",
+    "n-beast-hippo-calf": "jungle",
+    "n-beast-tiger": "jungle",
+    "n-beast-elephant": "jungle",
+    "n-beast-giant-snake": "jungle",
+    "n-beast-mosquito-swarm": "jungle",
+    // GV25 — australia
+    "n-beast-dingo": "australia",
+    "n-beast-brown-snake": "australia",
+    "n-beast-cassowary": "australia"
 });
 
-/** The climate a shared drawing belongs to (`n-trees-winter`), or null for one that every map can show. */
+/** List of climates a shared drawing belongs to, or null if every map can show it. */
+export function climatesOf(spriteId) {
+    const mapped = ANIMAL_CLIMATES[spriteId];
+    if (mapped) return Array.isArray(mapped) ? mapped : [mapped];
+    if (spriteId.startsWith("n-arctic-")) return ["winter"];
+    if (spriteId.startsWith("n-jungle-")) return ["jungle"];
+    if (spriteId.startsWith("n-aus-")) return ["australia"];
+    if (spriteId.endsWith("-alpine")) return ["winter"];
+    const suffix = SHARED_CLIMATES.find((biome) => spriteId.endsWith(`-${biome}`));
+    if (!suffix) return null;
+    return [suffix === "wetland" ? "jungle" : suffix];
+}
+
+/** The climate bundle label a shared drawing belongs to (`n-trees-winter`), or null for one that every map can show. */
 export function climateOf(spriteId) {
-    if (ANIMAL_CLIMATES[spriteId]) return ANIMAL_CLIMATES[spriteId];
-    if (spriteId.endsWith("-alpine")) return "winter";
-    return BIOMES.find((biome) => spriteId.endsWith(`-${biome}`)) ?? null;
+    const list = climatesOf(spriteId);
+    return list ? list.join("-") : null;
 }
 
 /** Whether a map of this climate can show a shared drawing. Without a climate the answer is always yes. */
 export function suitsClimate(spriteId, climate = null) {
-    const own = climateOf(spriteId);
-    return !own || !climate || own === climate;
+    const own = climatesOf(spriteId);
+    const key = climate === "wetland" ? "jungle" : climate;
+    return !own || !key || own.includes(key);
+}
+
+/** Whether a map of this climate and sea presence can show a shared drawing. */
+export function suitsShared(spriteId, { climate = null, sea = true } = {}) {
+    return suitsClimate(spriteId, climate) && (sea || !needsSea(spriteId));
+}
+
+function normalizeSharedClimate(raw) {
+    if (raw === "jungle" || raw === "wetland") return "jungle";
+    if (raw === "australia" || raw === "western-australia") return "australia";
+    return normalizeBiome(raw);
 }
 
 /** The climate of the map a match is played on, or null while it isn't known yet. */
 export function matchClimate({ savedMatch, mapData, mapId, biome } = {}) {
     const map = savedMatch ? JSON.parse(savedMatch).tileMap : mapData;
-    if (map) return normalizeBiome(map.metadata?.climate ?? map.biome);
-    return mapId && !biome ? null : normalizeBiome(biome);
+    if (map) return normalizeSharedClimate(map.metadata?.climate ?? map.biome);
+    return mapId && !biome ? null : normalizeSharedClimate(biome);
 }
 
 /** The sides in a match, from the parameters it starts with. The map editor and the sprite test always use the first two. */

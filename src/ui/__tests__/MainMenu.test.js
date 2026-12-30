@@ -10,40 +10,49 @@ describe("MainMenu (UI06)", () => {
         document.body.replaceChildren();
     });
 
-    test("renders required entries, hides Campaign until CM04, and focuses Skirmish", () => {
+    test("renders required entries including Campaign by default, and focuses Skirmish", () => {
         const onStart = jest.fn();
+        const onCampaign = jest.fn();
+        const onTutorial = jest.fn();
         const onSettings = jest.fn();
         const onMapEditor = jest.fn();
-        const menu = new MainMenu(null, null, onStart, { onSettings, onMapEditor });
+        const menu = new MainMenu(null, null, onStart, { onCampaign, onSettings, onMapEditor, onTutorial });
         menu.show();
 
-        const labels = [...document.querySelectorAll(".mainmenu-stack button")].map((b) => b.textContent);
+        const buttons = [...document.querySelectorAll(".mainmenu-stack button")];
+        const byLabel = (text) => buttons.find((b) => b.textContent === text);
+        const labels = buttons.map((b) => b.textContent);
         expect(labels).toEqual([
             "Skirmish",
+            "Campaign",
             "Multiplayer",
             "Map editor",
+            "Tutorial",
             "Settings",
             "Credits and licences",
             "Report a problem"
         ]);
-        expect(labels).not.toContain("Campaign");
         expect(document.activeElement.textContent).toBe("Skirmish");
 
         document.activeElement.click();
         expect(onStart).toHaveBeenCalledTimes(1);
+        byLabel("Campaign").click();
+        expect(onCampaign).toHaveBeenCalledTimes(1);
+        byLabel("Tutorial").click();
+        expect(onTutorial).toHaveBeenCalledTimes(1);
 
-        [...document.querySelectorAll("button")].find((b) => b.textContent === "Settings").click();
+        byLabel("Settings").click();
         expect(onSettings).toHaveBeenCalledTimes(1);
 
-        const [, multiplayer, editor] = document.querySelectorAll(".mainmenu-stack button");
+        const multiplayer = byLabel("Multiplayer");
         expect(multiplayer.disabled).toBe(true);
         expect(document.getElementById(multiplayer.getAttribute("aria-describedby")).textContent).toMatch(/development/);
-        editor.click();
+        byLabel("Map editor").click();
         expect(onMapEditor).toHaveBeenCalledTimes(1);
         expect(document.querySelector(".mainmenu-version").textContent).toMatch(/^v\d+\./);
 
         // Credits dialog opens and closes cleanly on Escape
-        [...document.querySelectorAll("button")].find((b) => b.textContent === "Credits and licences").click();
+        byLabel("Credits and licences").click();
         expect(document.getElementById("credits-dialog")).not.toBeNull();
         window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
         expect(document.getElementById("credits-dialog")).toBeNull();
@@ -85,11 +94,11 @@ describe("MainMenu (UI06)", () => {
         delete dataset.faction;
     });
 
-    test("shows Campaign when campaignEnabled is true (CM04)", () => {
-        const menu = new MainMenu(null, null, jest.fn(), { campaignEnabled: true, onCampaign: jest.fn() });
+    test("hides Campaign when campaignEnabled is false", () => {
+        const menu = new MainMenu(null, null, jest.fn(), { campaignEnabled: false });
         menu.show();
         const labels = [...document.querySelectorAll(".mainmenu-stack button")].map((b) => b.textContent);
-        expect(labels).toContain("Campaign");
+        expect(labels).not.toContain("Campaign");
         menu.destroy();
     });
 

@@ -63,7 +63,7 @@ Three choices behind it:
 3. Drag it to move it. It keeps its distance to the finger, and one a tile wide floats above the finger so that it can be seen. Close to the edge of the screen the view moves along. A tap elsewhere puts it there, and dragging the ground still moves the view.
 4. Green or red with a cross, and the reason in words on the card: `Too far from your base`.
 5. **Build here** sets it, **Turn** turns it, where a building can be turned, **Cancel** keeps it ready. Nothing is ever placed by letting go of the finger.
-6. Walls, power lines, pipes and railways: tap the start, tap the end, drag either end, then **Build here** with the price beside it.
+6. Walls, power lines, pipes and railways: for walls, tap a corner, gate or gun placement (or place one within maximum span of a single closest segment to join automatically), tap or drag the next segment up to the maximum span, see the directional wall sections and total price, then **Build here**; for lines, tap the start, tap the end, drag either end, then **Build here** with the price beside it.
 
 ## 5. Layout on a phone
 

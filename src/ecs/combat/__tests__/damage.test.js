@@ -52,10 +52,20 @@ describe("damage matrix", () => {
 
     test("the counters hold: rifles beat infantry, cannons beat tanks, artillery beats walls", () => {
         const hit = (weapon, target) => damageAgainst(weapons.get(weapon), target.armour) / weapons.get(weapon).damage;
-        const [infantry, tank, wall] = [units.get("rifle"), units.get("main-tank"), buildings.get("wall")];
+        const [infantry, tank, wall, ship] = [units.get("rifle"), units.get("main-tank"), buildings.get("wall"), units.get("gunboat")];
         expect(hit("rifle", infantry)).toBeGreaterThan(hit("main-cannon", infantry));
         expect(hit("main-cannon", tank)).toBeGreaterThan(hit("rifle", tank));
         expect(hit("artillery-shell", wall)).toBeGreaterThan(hit("main-cannon", wall));
+        expect(ship.armour).toBe("naval");
+        expect(hit("gunboat-gun", ship)).toBeGreaterThan(hit("rifle", ship));
+    });
+
+    test("every warhead defines a positive multiplier against naval armour (NV01)", () => {
+        for (const [id, wh] of normalizeDefinitions(raw.warheads)) {
+            expect(typeof wh.versus.naval).toBe("number");
+            expect(wh.versus.naval).toBeGreaterThan(0);
+            expect(id).toBeTruthy();
+        }
     });
 });
 

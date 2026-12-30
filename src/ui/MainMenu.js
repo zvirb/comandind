@@ -22,10 +22,10 @@ const MAIN_MENU_CSS = `
     inset: 0;
     z-index: 480;
     display: flex;
-    align-items: center;
     justify-content: center;
     padding: var(--space-4);
-    overflow: hidden;
+    overflow-y: auto;
+    align-items: safe center;
     background: var(--color-void);
 }
 .mainmenu-overlay[hidden] { display: none; }
@@ -245,13 +245,15 @@ function drawTitleBackdrop(canvas) {
  */
 export class MainMenu {
     constructor(_app, _uiLayer, onStartGame, {
-        campaignEnabled = false,
+        campaignEnabled = true,
         continueMeta = null,
         onContinue = null,
         onLoad = null,
         onCampaign = null,
         onMultiplayer = null,
         onMapEditor = null,
+        onBuildTown = null,
+        onTutorial = null,
         onSettings = null,
         onReport = null,
         doc = document
@@ -266,6 +268,8 @@ export class MainMenu {
         this.onCampaign = onCampaign;
         this.onMultiplayer = onMultiplayer;
         this.onMapEditor = onMapEditor;
+        this.onBuildTown = onBuildTown;
+        this.onTutorial = onTutorial;
         this.onSettings = onSettings;
         this.onReport = onReport;
 
@@ -307,11 +311,19 @@ export class MainMenu {
         });
 
         const stackChildren = [this.primaryBtn];
+        if (typeof this.onBuildTown === "function") {
+            const buildTownBtn = button({
+                label: "Build a town",
+                wide: true,
+                onClick: () => this.onBuildTown?.()
+            });
+            buildTownBtn.setAttribute("data-menu-action", "build-town");
+            stackChildren.push(buildTownBtn);
+        }
         if (typeof this.onLoad === "function") {
             this.loadBtn = this.buildLoadButton();
             stackChildren.push(this.loadBtn);
         }
-        // Campaign remains hidden until CM04 lands.
         if (this.campaignEnabled) {
             stackChildren.push(button({
                 label: "Campaign",
@@ -343,6 +355,7 @@ export class MainMenu {
                 disabled: typeof this.onMapEditor !== "function",
                 onClick: () => this.onMapEditor?.()
             }),
+            button({ label: "Tutorial", wide: true, onClick: () => this.onTutorial?.(), disabled: !this.onTutorial }),
             button({
                 label: "Settings",
                 wide: true,

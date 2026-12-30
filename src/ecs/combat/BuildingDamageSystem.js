@@ -6,6 +6,9 @@ import {
     HealthComponent,
     TransformComponent
 } from "../Component.js";
+import { BuildingFireComponent } from "./BuildingFireSystem.js";
+import { isPierBuilding } from "../building/pier.js";
+import { isContainerQuay } from "../building/containerQuay.js";
 import { sideOf } from "./targeting.js";
 
 /**
@@ -108,9 +111,11 @@ export class BuildingDamageSystem extends System {
                 : getBuildingDamageState(ratio);
 
             building.damageState = nextState;
-            building.smoking = nextState === BUILDING_DAMAGE_STATES.DAMAGED
+            const activeFire = Boolean(entity.getComponent(BuildingFireComponent)?.onFire);
+            building.smoking = activeFire
+                || nextState === BUILDING_DAMAGE_STATES.DAMAGED
                 || nextState === BUILDING_DAMAGE_STATES.CRITICAL;
-            building.burning = nextState === BUILDING_DAMAGE_STATES.CRITICAL;
+            building.burning = activeFire || nextState === BUILDING_DAMAGE_STATES.CRITICAL;
 
             if (nextState !== prevState && this.onStateChange) {
                 this.onStateChange({
@@ -124,6 +129,8 @@ export class BuildingDamageSystem extends System {
             }
 
             if (health.isDead && !building.destructionHandled) {
+                const wasPier = isPierBuilding(entity);
+                const wasQuay = isContainerQuay(entity);
                 building.destructionHandled = true;
                 building.smoking = false;
                 building.burning = false;
@@ -138,9 +145,10 @@ export class BuildingDamageSystem extends System {
 
                 let rubbleEntity = null;
                 if (this.world) {
+                    const wasBurning = Boolean(building.burning || entity.getComponent(BuildingFireComponent)?.onFire);
                     rubbleEntity = this.world.createEntity();
                     rubbleEntity.addComponent(new TransformComponent(transform.x, transform.y));
-                    rubbleEntity.addComponent(new RubbleComponent(
+                    const rubbleComp = new RubbleComponent(
                         building.buildingType,
                         building.faction,
                         footprintW,
@@ -148,8 +156,17 @@ export class BuildingDamageSystem extends System {
                         nowMs,
                         this.rubbleDurationMs,
                         sideOf(entity) ?? building.faction
-                    ));
+                    );
+                    if (wasBurning) rubbleComp.burning = true;
+                    rubbleEntity.addComponent(rubbleComp);
                     this.world.refreshEntity(rubbleEntity);
+                }
+
+                if (wasPier) {
+                    this.world?.pierSystem?.handlePierDestroyed?.(this.world, entity);
+                }
+                if (wasQuay) {
+                    this.world?.containerQuaySystem?.handleQuayDestroyed?.(this.world, entity);
                 }
 
                 if (this.onDestroy) {

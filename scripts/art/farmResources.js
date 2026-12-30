@@ -25,21 +25,29 @@ function groundShadow(ctx, cx, cy, rx, ry, alpha = 0.34) {
 }
 
 function drawTilledPlot(ctx, soilBase, furrowDark) {
-    // Soft rounded diamond-ish farm patch with clean margin on all edges
-    ctx.fillStyle = soilBase;
-    ctx.strokeStyle = "#3E2F1E";
-    ctx.lineWidth = 1.0;
+    // Soft organic tilled soil patch with feathered edge (no harsh cartoon outline box)
+    const grad = ctx.createRadialGradient(24, 27, 4, 24, 27, 21);
+    grad.addColorStop(0, soilBase);
+    grad.addColorStop(0.84, soilBase);
+    grad.addColorStop(1, "rgba(62, 47, 30, 0.35)");
+    ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.roundRect(4, 13, 40, 29, 5);
+    ctx.roundRect(4, 13, 40, 29, 7);
     ctx.fill();
-    ctx.stroke();
 
-    ctx.strokeStyle = furrowDark;
-    ctx.lineWidth = 1.6;
+    // Alternating ridge-and-furrow troughs + sunlit crests
     for (let y = 17; y <= 38; y += 4.2) {
+        ctx.strokeStyle = furrowDark;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(7, y);
         ctx.lineTo(41, y);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(182, 146, 98, 0.28)";
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.moveTo(7, y - 1.3);
+        ctx.lineTo(41, y - 1.3);
         ctx.stroke();
     }
 }
@@ -63,33 +71,34 @@ function drawWheatSheaf(ctx, cx, cy, tilt) {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(tilt);
-    groundShadow(ctx, 0, 4, 6.5, 2.6, 0.36);
+    groundShadow(ctx, 1.5, 4.2, 6.2, 2.5, 0.28);
 
-    // Golden bundle body
-    ctx.fillStyle = "#D49B1A";
-    ctx.strokeStyle = CONTOUR;
-    ctx.lineWidth = 1.0;
+    // Golden conical bound sheaf body (no thick black cartoon contour)
+    const bodyGrad = ctx.createLinearGradient(-5, -6, 6, 4);
+    bodyGrad.addColorStop(0, "#FACC15");
+    bodyGrad.addColorStop(0.5, "#D49B1A");
+    bodyGrad.addColorStop(1, "#8A5E10");
+    ctx.fillStyle = bodyGrad;
     ctx.beginPath();
-    ctx.moveTo(-6, -3);
-    ctx.quadraticCurveTo(-1, -6, 6, -3);
-    ctx.lineTo(7, 3);
-    ctx.quadraticCurveTo(0, 5, -7, 3);
+    ctx.moveTo(-5.5, -3.5);
+    ctx.quadraticCurveTo(-0.5, -6.5, 5.5, -3.5);
+    ctx.lineTo(6.8, 3);
+    ctx.quadraticCurveTo(0, 5, -6.8, 3);
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
 
     // Sunlit straw highlights
-    ctx.strokeStyle = "#FACC15";
-    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = "rgba(254, 240, 138, 0.72)";
+    ctx.lineWidth = 0.85;
     for (const dy of [-1.5, 0, 1.5]) {
         ctx.beginPath();
-        ctx.moveTo(-5, dy);
-        ctx.lineTo(5.5, dy - 0.5);
+        ctx.moveTo(-4.8, dy);
+        ctx.lineTo(5.2, dy - 0.5);
         ctx.stroke();
     }
     // Twine tie band
-    ctx.fillStyle = "#6E4726";
-    ctx.fillRect(-1.2, -4.5, 2.4, 9);
+    ctx.fillStyle = "#5B3B1E";
+    ctx.fillRect(-1.1, -4.4, 2.2, 8.8);
     ctx.restore();
 }
 
@@ -162,30 +171,32 @@ function drawWheat(ctx, frame) {
 
 function drawFencePost(ctx, x, y, color) {
     ctx.fillStyle = color;
-    ctx.strokeStyle = CONTOUR;
-    ctx.lineWidth = 0.8;
     ctx.fillRect(x - 1.5, y - 5, 3, 6.5);
-    ctx.strokeRect(x - 1.5, y - 5, 3, 6.5);
+    ctx.fillStyle = "rgba(218, 190, 152, 0.55)";
+    ctx.fillRect(x - 1.5, y - 5, 3, 1.3);
+    ctx.fillStyle = "rgba(40, 28, 16, 0.45)";
+    ctx.fillRect(x + 0.5, y - 3.7, 1, 5.2);
 }
 
 function drawPasture(ctx, frame) {
     const f = Math.max(0, Math.min(3, frame | 0));
     const palettes = [
-        { turf: "#5D8641", patch: "#7F6A4A", tuft: "#7EB34D", fence: "#8C6239", rail: "#A4784B" },
-        { turf: "#AE9563", patch: "#90784D", tuft: "#9C9B4D", fence: "#9A7E5B", rail: "#B59A74" },
-        { turf: "#CFD9DF", patch: "#9AA6AD", tuft: "#8DA18F", fence: "#6D5742", rail: "#887058" },
-        { turf: "#518238", patch: "#6D5D42", tuft: "#7DC650", fence: "#7A5230", rail: "#9A6C42" }
+        { turf: "#5D8641", edge: "#4B6F33", patch: "#7F6A4A", tuft: "#7EB34D", fence: "#7A5230", rail: "#A4784B", railLow: "#4A321C" },
+        { turf: "#AE9563", edge: "#917B4F", patch: "#90784D", tuft: "#9C9B4D", fence: "#8A6D4A", rail: "#B59A74", railLow: "#59452C" },
+        { turf: "#CFD9DF", edge: "#B0BEC7", patch: "#9AA6AD", tuft: "#8DA18F", fence: "#6D5742", rail: "#907A64", railLow: "#3E3024" },
+        { turf: "#518238", edge: "#3F692A", patch: "#6D5D42", tuft: "#7DC650", fence: "#6C4828", rail: "#9A6C42", railLow: "#3F2916" }
     ];
     const p = palettes[f];
 
-    // Base paddock ground with soft margin
-    ctx.fillStyle = p.turf;
-    ctx.strokeStyle = "#2E2E26";
-    ctx.lineWidth = 1.0;
+    // Contoured paddock ground with soft edge bevel (no thick black border box)
+    ctx.fillStyle = p.edge;
     ctx.beginPath();
-    ctx.roundRect(4, 10, 40, 30, 5);
+    ctx.roundRect(4, 10, 40, 30, 7);
     ctx.fill();
-    ctx.stroke();
+    ctx.fillStyle = p.turf;
+    ctx.beginPath();
+    ctx.roundRect(5.5, 11.5, 37, 27, 6);
+    ctx.fill();
 
     // Worn dirt patch in centre
     ctx.fillStyle = p.patch;
@@ -205,12 +216,12 @@ function drawPasture(ctx, frame) {
         ctx.stroke();
     }
 
-    // Back fence rails
-    ctx.strokeStyle = CONTOUR;
-    ctx.lineWidth = 2.6;
+    // Two-tone split-rail timber fence (no heavy black outline)
+    ctx.strokeStyle = p.railLow;
+    ctx.lineWidth = 2.0;
     ctx.beginPath();
-    ctx.moveTo(6, 11); ctx.lineTo(42, 11);
-    ctx.moveTo(6, 13.5); ctx.lineTo(42, 13.5);
+    ctx.moveTo(6, 11.8); ctx.lineTo(42, 11.8);
+    ctx.moveTo(6, 14.3); ctx.lineTo(42, 14.3);
     ctx.stroke();
     ctx.strokeStyle = p.rail;
     ctx.lineWidth = 1.3;
@@ -224,30 +235,28 @@ function drawPasture(ctx, frame) {
     ctx.lineWidth = 1.5;
     ctx.strokeRect(6, 12, 36, 26);
 
-    // Fence posts
+    // Bevel-capped fence posts
     const xs = [6, 18, 30, 42];
     for (const px of xs) drawFencePost(ctx, px, 13, p.fence);
     for (const px of [6, 42]) drawFencePost(ctx, px, 25, p.fence);
     for (const px of xs) drawFencePost(ctx, px, 38, p.fence);
 
     if (f === 3) {
-        // Upgraded trough & golden hay bale
-        groundShadow(ctx, 16, 24, 6.5, 3, 0.35);
+        // Upgraded trough & golden hay bale with soft shading
+        groundShadow(ctx, 16.8, 24.5, 6.5, 3, 0.28);
         ctx.fillStyle = "#5B4026";
-        ctx.strokeStyle = CONTOUR;
-        ctx.lineWidth = 1.0;
         ctx.fillRect(10, 20, 12, 5.5);
-        ctx.strokeRect(10, 20, 12, 5.5);
+        ctx.fillStyle = "#8C653E";
+        ctx.fillRect(10, 20, 12, 1.4);
         ctx.fillStyle = "#3BA4E6";
-        ctx.fillRect(11.5, 21.2, 9, 2.8);
+        ctx.fillRect(11.5, 21.6, 9, 2.6);
 
-        // Hay bale
-        groundShadow(ctx, 32, 27, 5.5, 3, 0.35);
-        ctx.fillStyle = "#EAB308";
-        ctx.strokeStyle = CONTOUR;
+        groundShadow(ctx, 32.8, 27.5, 5.5, 3, 0.28);
+        ctx.fillStyle = "#D4A018";
         ctx.fillRect(27, 22, 10, 6.5);
-        ctx.strokeRect(27, 22, 10, 6.5);
-        ctx.strokeStyle = "#92610A";
+        ctx.fillStyle = "#F0C84C";
+        ctx.fillRect(27, 22, 10, 2.0);
+        ctx.strokeStyle = "#8A5E10";
         ctx.lineWidth = 0.9;
         ctx.beginPath();
         ctx.moveTo(30, 22); ctx.lineTo(30, 28.5);

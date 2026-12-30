@@ -1,0 +1,61 @@
+{
+    "_note": "TW13 — 24 standard civilian archetypes across 4 regions and 2 eras (docs/gameplay/characters-and-civilians.md). Grounded non-military cloth dyes only; doctors wear pale-blue armbands (zero red cross/crescent).",
+    "regions": ["desert", "temperate", "winter", "wetland"],
+    "eras": ["1950", "2050"],
+    "maxDrawnPeopleGlobal": 120,
+    "bodyBuilds": ["slight", "medium", "broad-or-stooped"],
+    "idleGestures": ["check-watch", "wipe-brow", "shift-load", "talk-hands", "lean-stick", "adjust-specs"],
+    "temperaments": ["warm", "practical", "wry", "anxious", "gruff"],
+    "accentFamilies": [
+        "north-african-levantine",
+        "mediterranean-southern",
+        "central-alpine",
+        "british-atlantic",
+        "northern-steppe",
+        "tropical-wetland"
+    ],
+    "regionalClothDyes": {
+        "desert": {
+            "upper": ["#d8c39e", "#c9a87a", "#7f8f9e", "#8f7a62", "#e2d8c5"],
+            "lower": ["#5c5346", "#4f6272", "#6e5c4a", "#7c6f5b", "#3e4c59"]
+        },
+        "temperate": {
+            "upper": ["#8c7a6b", "#647a8c", "#9c8266", "#7a8573", "#c8bfb0"],
+            "lower": ["#4b4640", "#3d4f5c", "#5e5042", "#4e564a", "#5c5349"]
+        },
+        "winter": {
+            "upper": ["#7d8790", "#6c5d53", "#4f6473", "#8a7866", "#b8bcc0"],
+            "lower": ["#3b4248", "#4a3f38", "#344450", "#524840", "#2f363c"]
+        },
+        "wetland": {
+            "upper": ["#a89e78", "#6d8274", "#8a7459", "#78888d", "#c8be9e"],
+            "lower": ["#4e4b3c", "#3e5246", "#544634", "#445258", "#59503d"]
+        }
+    },
+    "archetypes": [
+        { "id": "farmer", "label": "Farmer / Fieldhand", "category": "workFarmsAndStores", "zone": "edge", "headwear": ["straw-hat", "felt-hat", "reed-hat"], "props": ["hoe", "grain-sack"] },
+        { "id": "dockworker", "label": "Dockworker / Stevedore", "category": "workFarmsAndStores", "zone": "waterfront", "headwear": ["flat-cap", "headscarf"], "props": ["rope-coil", "crate"] },
+        { "id": "fisherman", "label": "Fisherman / Boatman", "category": "workFarmsAndStores", "zone": "waterfront", "headwear": ["wool-cap", "woven-hat"], "props": ["net-bundle", "oar"] },
+        { "id": "market-seller", "label": "Market Seller / Grocer", "category": "shopsAndInns", "zone": "square", "headwear": ["headscarf", "cloth-cap", "bare"], "props": ["produce-basket", "brass-scales"] },
+        { "id": "baker", "label": "Baker / Cook", "category": "shopsAndInns", "zone": "main-street", "headwear": ["soft-cap", "headscarf"], "props": ["bread-tray", "ladle"] },
+        { "id": "shopkeeper-clerk", "label": "Shopkeeper / Office Clerk", "category": "shopsAndInns", "zone": "main-street", "headwear": ["bare", "cloth-cap"], "props": ["ledger", "pencil"] },
+        { "id": "mechanic-worker", "label": "Mechanic / Factory Hand", "category": "workFarmsAndStores", "zone": "downwind", "headwear": ["cloth-cap", "goggles"], "props": ["spanner", "oil-can"] },
+        { "id": "miner-quarryman", "label": "Miner / Quarryman", "category": "workFarmsAndStores", "zone": "downwind", "headwear": ["canvas-cap", "hard-hat"], "props": ["pickaxe", "lunch-tin"] },
+        { "id": "builder-mason", "label": "Builder / Mason", "category": "workFarmsAndStores", "zone": "edge", "headwear": ["brimmed-hat", "cloth-cap"], "props": ["trowel", "timber-board"] },
+        { "id": "doctor-nurse", "label": "Town Doctor / Nurse", "category": "publicAndFaith", "zone": "residential", "headwear": ["linen-cap", "bare"], "props": ["medical-bag", "pale-blue-armband"], "emblemColor": "pale-blue" },
+        { "id": "teacher-librarian", "label": "Schoolteacher / Librarian", "category": "publicAndFaith", "zone": "residential", "headwear": ["bare", "shawl"], "props": ["exercise-books", "chalk-box"] },
+        { "id": "driver-postman", "label": "Bus/Lorry Driver, Postman & Rail Guard", "category": "workFarmsAndStores", "zone": "main-street", "headwear": ["peaked-cap", "flat-cap"], "props": ["satchel", "clipboard"] },
+        { "id": "fireman", "label": "Fire Brigade Crew", "category": "publicAndFaith", "zone": "main-street", "headwear": ["brass-helmet", "leather-helmet"], "props": ["canvas-hose", "axe"] },
+        { "id": "watchman-constable", "label": "Policeman / Night Watchman", "category": "publicAndFaith", "zone": "square", "headwear": ["constable-cap", "peaked-cap"], "props": ["lantern", "whistle"] },
+        { "id": "mayor-councillor", "label": "Mayor / Town Councillor", "category": "publicAndFaith", "zone": "square", "headwear": ["homburg", "bare"], "props": ["paper-roll", "umbrella"] },
+        { "id": "faith-elder", "label": "Multi-Faith Clergy / Elder", "category": "publicAndFaith", "zone": "square", "headwear": ["turban", "headscarf", "felt-hat"], "props": ["prayer-book", "staff"] },
+        { "id": "journalist-newsboy", "label": "Reporter, Photographer & Newsboy", "category": "shopsAndInns", "zone": "square", "headwear": ["flat-cap", "fedora"], "props": ["camera", "paper-bundle"] },
+        { "id": "cafe-innkeeper", "label": "Cafe Keeper / Innkeeper", "category": "shopsAndInns", "zone": "square", "headwear": ["bare", "cloth-cap"], "props": ["tea-tray", "coffee-pot"] },
+        { "id": "homemaker-parent", "label": "Homemaker / Parent", "category": "homes", "zone": "residential", "headwear": ["headscarf", "bare", "shawl"], "props": ["woven-basket", "laundry-bundle"] },
+        { "id": "village-elder", "label": "Elder / Bench Watcher", "category": "homes", "zone": "square", "headwear": ["knitted-cap", "shawl", "flat-cap"], "props": ["walking-stick", "tin-cup"] },
+        { "id": "apprentice-student", "label": "Apprentice / University Student", "category": "homes", "zone": "main-street", "headwear": ["bare", "cloth-cap"], "props": ["book-strap", "satchel"] },
+        { "id": "schoolchild", "label": "Schoolchild", "category": "publicAndFaith", "zone": "residential", "headwear": ["bare", "knitted-cap"], "props": ["school-bag", "football"], "adultVoiceOnly": true },
+        { "id": "evacuee-traveller", "label": "Evacuee / Traveller", "category": "homes", "zone": "edge", "headwear": ["shawl", "cloth-cap"], "props": ["suitcase", "blanket-roll"] },
+        { "id": "musician-reveller", "label": "Town Musician / Night Reveller", "category": "daysOut", "zone": "square", "headwear": ["flat-cap", "bare"], "props": ["accordion", "oud", "lantern"] }
+    ]
+}
