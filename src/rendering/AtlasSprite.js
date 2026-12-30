@@ -51,6 +51,19 @@ export class AtlasSprite extends PIXI.AnimatedSprite {
         this.play();
     }
 
+    /** Directly show a discrete facing index (used by 4-facing coastal buildings & parts). */
+    setFacingIndex(index) {
+        const count = this.spriteDef?.facings || 1;
+        if (count <= 1) return;
+        const clamped = ((Math.trunc(Number(index) || 0) % count) + count) % count;
+        if (clamped === this.facing) return;
+        this.facing = clamped;
+        const { currentFrame, playing } = this;
+        this.applyFrames();
+        this.currentFrame = Math.min(currentFrame, Math.max(0, this.textures.length - 1));
+        if (playing) this.play();
+    }
+
     /** Show the facing nearest to a heading in radians (0 is right, clockwise). */
     setHeading(rotation) {
         const { facings } = this.spriteDef;

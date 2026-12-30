@@ -445,7 +445,26 @@
       "factionB",
       "factionC"
     ],
-    "flammability": "low"
+    "flammability": "low",
+    "baseRunwayTiles": 6,
+    "baseAirPads": 2,
+    "factionOverrides": {
+      "factionA": {
+        "baseRunwayTiles": 6,
+        "baseAirPads": 2,
+        "runwaySurface": "concrete"
+      },
+      "factionB": {
+        "baseRunwayTiles": 6,
+        "baseAirPads": 2,
+        "runwaySurface": "earth"
+      },
+      "factionC": {
+        "baseRunwayTiles": 0,
+        "baseAirPads": 2,
+        "runwaySurface": "alloy-mat"
+      }
+    }
   },
   "superweapon": {
     "name": "Superweapon",
@@ -827,7 +846,8 @@
         }
       }
     },
-    "flammability": "low"
+    "flammability": "low",
+    "baseWagonSlots": 1
   },
   "rail": {
     "name": "Railway track",
@@ -1061,7 +1081,8 @@
         }
       }
     },
-    "flammability": "none"
+    "flammability": "none",
+    "baseSlipwayTiles": 4
   },
   "pier": {
     "name": "Pier",
@@ -1142,7 +1163,8 @@
         }
       }
     },
-    "flammability": "none"
+    "flammability": "none",
+    "baseBerths": 2
   },
   "container-quay": {
     "name": "Container quay",
@@ -4828,6 +4850,983 @@
     "factions": [
       "factionA"
     ],
+    "flammability": "none"
+  },
+  "runway-piece": {
+    "name": "Runway piece",
+    "description": "Straight 3x3 runway section extending an airfield's operational landing strip. Vehicles can drive across it.",
+    "width": 3,
+    "height": 3,
+    "flat": true,
+    "blocksGround": false,
+    "tier": 3,
+    "prerequisites": [
+      "airfield"
+    ],
+    "partOf": [
+      "airfield"
+    ],
+    "partKind": "runway",
+    "partEffects": {
+      "runwayTiles": 3
+    },
+    "cost": 350,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 4,
+      "diesel": 2,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 420,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 3,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Concrete Runway Section",
+        "description": "Heavy poured-concrete runway slab with painted centreline and amber edge lamps. Extends runway by 3 tiles.",
+        "health": 520,
+        "armour": "concrete",
+        "spriteId": "a-runway-piece",
+        "costs": {
+          "food": 0,
+          "concrete": 14,
+          "steel": 4,
+          "diesel": 2,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 0,
+          "clean-energy": 0
+        }
+      },
+      "factionB": {
+        "name": "NALF Rolled-Earth Strip",
+        "description": "Compacted dirt strip with oil-drum flare lamps. Cheap and quick to extend by 3 tiles.",
+        "cost": 220,
+        "buildTime": 3,
+        "health": 320,
+        "armour": "wood",
+        "spriteId": "b-runway-piece",
+        "costs": {
+          "food": 0,
+          "concrete": 4,
+          "steel": 2,
+          "diesel": 2,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 0,
+          "clean-energy": 0
+        }
+      },
+      "factionC": {
+        "name": "GEC Alloy Runway Mat",
+        "description": "Bolted light-alloy landing mats laid quickly over alpine ground. Extends runway by 3 tiles.",
+        "cost": 300,
+        "buildTime": 3,
+        "health": 340,
+        "armour": "light",
+        "spriteId": "c-runway-piece",
+        "costs": {
+          "food": 0,
+          "concrete": 4,
+          "steel": 10,
+          "diesel": 2,
+          "copper": 2,
+          "crystal": 0,
+          "dirty-energy": 0,
+          "clean-energy": 0
+        }
+      }
+    },
+    "flammability": "none"
+  },
+  "airfield-hangar": {
+    "name": "Aircraft hangar",
+    "description": "Sheltered hangar adding 2 protected aircraft places and repairing 1 parked aircraft at a time.",
+    "width": 4,
+    "height": 3,
+    "tier": 3,
+    "prerequisites": [
+      "airfield"
+    ],
+    "partOf": [
+      "airfield"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "shelteredPads": 2,
+      "airRepairBays": 1
+    },
+    "cost": 700,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 9,
+    "health": 720,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Bowstring Hangar",
+        "description": "Arched corrugated-steel hangar storing and repairing 2 aircraft under shelter.",
+        "health": 840,
+        "spriteId": "a-airfield-hangar"
+      },
+      "factionB": {
+        "name": "NALF Camo Servicing Shed",
+        "description": "Open timber-and-canvas aircraft shed under camouflage netting (+2 sheltered places, 1 repair bay).",
+        "cost": 560,
+        "health": 580,
+        "armour": "wood",
+        "spriteId": "b-airfield-hangar"
+      },
+      "factionC": {
+        "name": "GEC Thin-Shell Hangar",
+        "description": "Slate-ivory arched alpine concrete hangar (+2 sheltered places, 1 precision repair bay).",
+        "cost": 760,
+        "health": 740,
+        "spriteId": "c-airfield-hangar"
+      }
+    },
+    "flammability": "low"
+  },
+  "open-stand": {
+    "name": "Open aircraft stand",
+    "description": "Low-cost tarmac dispersal stand adding 1 exposed aircraft parking place.",
+    "width": 2,
+    "height": 2,
+    "flat": true,
+    "tier": 3,
+    "prerequisites": [
+      "airfield"
+    ],
+    "partOf": [
+      "airfield"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "openPads": 1
+    },
+    "cost": 260,
+    "costs": {
+      "food": 0,
+      "concrete": 6,
+      "steel": 4,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 320,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 3,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Concrete Stand",
+        "description": "Painted concrete tie-down pad for 1 aircraft.",
+        "spriteId": "a-open-stand"
+      },
+      "factionB": {
+        "name": "NALF Netted Stand",
+        "description": "Graded dirt hardstand under a loose camouflage net for 1 aircraft.",
+        "cost": 180,
+        "armour": "wood",
+        "spriteId": "b-open-stand"
+      },
+      "factionC": {
+        "name": "GEC Alloy Apron Stand",
+        "description": "Compact bolted-alloy parking pad for 1 aircraft.",
+        "spriteId": "c-open-stand"
+      }
+    },
+    "flammability": "low"
+  },
+  "bomb-store": {
+    "name": "Fuel & bomb store",
+    "description": "Bermed aviation fuel and ordnance bunker that doubles airfield rearming and refuelling speed. Explodes violently if destroyed.",
+    "width": 2,
+    "height": 2,
+    "tier": 3,
+    "prerequisites": [
+      "airfield"
+    ],
+    "partOf": [
+      "airfield"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "rearmMultiplier": 2
+    },
+    "volatility": {
+      "deathDamage": 180,
+      "deathRadius": 3.0,
+      "cookOffThreshold": 0.25,
+      "cookOffChance": 0
+    },
+    "cost": 480,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 8,
+      "diesel": 8,
+      "copper": 2,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 6,
+    "health": 400,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 5,
+    "energyType": "none",
+    "pollutionRate": 0.2,
+    "sight": 3,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Avgas & Bomb Bunker",
+        "description": "Earth-banked concrete magazine doubling airfield rearm/refuel rate. Keep well clear of hangars.",
+        "spriteId": "a-bomb-store"
+      },
+      "factionB": {
+        "name": "NALF Drum & Crate Dump",
+        "description": "Sandbagged aviation fuel drums and stacked bombs. Doubles rearm rate; volatile if hit.",
+        "cost": 360,
+        "health": 300,
+        "armour": "wood",
+        "spriteId": "b-bomb-store"
+      },
+      "factionC": {
+        "name": "GEC Ordnance Vault",
+        "description": "Curbed slate-ivory fuel sphere and munition locker doubling airfield rearm rate.",
+        "spriteId": "c-bomb-store"
+      }
+    },
+    "flammability": "fuel"
+  },
+  "control-tower": {
+    "name": "Second control tower",
+    "description": "Additional radar-and-lamp control tower enabling a second simultaneous runway operation and +2 sight.",
+    "width": 1,
+    "height": 1,
+    "tier": 3,
+    "prerequisites": [
+      "airfield"
+    ],
+    "partOf": [
+      "airfield"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "extraRunwaySlot": 1,
+      "sightBonus": 2
+    },
+    "cost": 420,
+    "costs": {
+      "food": 0,
+      "concrete": 6,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 6,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 360,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 9,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Auxiliary Control Tower",
+        "description": "Brick-and-concrete flying-control cab with rotating beacon.",
+        "spriteId": "a-control-tower"
+      },
+      "factionB": {
+        "name": "NALF Timber Watch Cab",
+        "description": "High braced timber tower with flare rack and field telephone.",
+        "cost": 320,
+        "health": 260,
+        "armour": "wood",
+        "spriteId": "b-control-tower"
+      },
+      "factionC": {
+        "name": "GEC Optical Flight Tower",
+        "description": "Ivory cylindrical flight-director cab with brass rangefinder dome.",
+        "spriteId": "c-control-tower"
+      }
+    },
+    "flammability": "low"
+  },
+  "helipad": {
+    "name": "Helipad",
+    "description": "2x2 helicopter landing pad with fuel hose and windsock. Attaches to airfields, HQs, barracks, repair bays, piers, radar and supply depots.",
+    "width": 2,
+    "height": 2,
+    "flat": true,
+    "tier": 2,
+    "prerequisites": [
+      "hq"
+    ],
+    "partOf": [
+      "airfield",
+      "hq",
+      "barracks",
+      "repair",
+      "pier",
+      "radar",
+      "supply-depot"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "heliPads": 1
+    },
+    "cost": 380,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 6,
+      "diesel": 4,
+      "copper": 2,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 380,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 5,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Concrete Helipad",
+        "description": "Painted concrete pad with yellow H circle, windsock and fuel hose. (Tier 3 UN rotorcraft.)",
+        "tier": 3,
+        "spriteId": "a-helipad"
+      },
+      "factionC": {
+        "name": "GEC Alpine Alloy Helipad",
+        "description": "Raised bolted-alloy mountain rotor pad with flush edge lamps and fuel manifold.",
+        "tier": 2,
+        "spriteId": "c-helipad"
+      }
+    },
+    "flammability": "none"
+  },
+  "platform-piece": {
+    "name": "Platform extension",
+    "description": "3x2 lengthwise station extension joining the short end of a railway station. Adds +1 wagon (+12 cargo capacity) to trains whose both stations match.",
+    "width": 3,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "rail-station"
+    ],
+    "partOf": [
+      "rail-station"
+    ],
+    "partKind": "platform",
+    "partEffects": {
+      "wagonSlots": 1,
+      "platformTiles": 3
+    },
+    "cost": 360,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 420,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0.1,
+    "sight": 4,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Platform Extension",
+        "description": "Concrete platform bay with straight rails, lamp posts and corrugated canopy.",
+        "spriteId": "a-platform-piece"
+      },
+      "factionB": {
+        "name": "NALF Timber Platform",
+        "description": "Plank platform bay extending a halt with stacked freight crates and lanterns.",
+        "cost": 280,
+        "health": 320,
+        "armour": "wood",
+        "spriteId": "b-platform-piece"
+      },
+      "factionC": {
+        "name": "GEC Shell Platform Bay",
+        "description": "Pale tiled platform bay under a thin curved concrete canopy extending a terminal.",
+        "spriteId": "c-platform-piece"
+      }
+    },
+    "flammability": "low"
+  },
+  "rail-siding": {
+    "name": "Passing siding",
+    "description": "3x1 parallel passing loop beside a railway station allowing +1 extra train on the line and faster loading (1.35x).",
+    "width": 3,
+    "height": 1,
+    "flat": true,
+    "tier": 1,
+    "prerequisites": [
+      "rail-station"
+    ],
+    "partOf": [
+      "rail-station"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "extraTrains": 1,
+      "loadSpeedMultiplier": 1.35
+    },
+    "cost": 320,
+    "costs": {
+      "food": 0,
+      "concrete": 4,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 340,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0.1,
+    "sight": 4,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Passing Siding",
+        "description": "Ballasted parallel steel spur with semaphore post.",
+        "spriteId": "a-rail-siding"
+      },
+      "factionB": {
+        "name": "NALF Switch Spur",
+        "description": "Timber-sleeper passing loop with hand-thrown switch lever.",
+        "cost": 260,
+        "armour": "wood",
+        "spriteId": "b-rail-siding"
+      },
+      "factionC": {
+        "name": "GEC Precision Loop",
+        "description": "Clean concrete-bedded passing spur with electric signal mast.",
+        "spriteId": "c-rail-siding"
+      }
+    },
+    "flammability": "none"
+  },
+  "rail-ramp": {
+    "name": "Loading ramp & water stage",
+    "description": "2x2 heavy vehicle loading ramp with water/fuel stand. Speeds train loading (1.25x) and locomotive refuelling (1.5x).",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "rail-station"
+    ],
+    "partOf": [
+      "rail-station"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "heavyRamp": true,
+      "loadSpeedMultiplier": 1.25,
+      "refuelRateMultiplier": 1.5
+    },
+    "cost": 340,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 10,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 400,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0.1,
+    "sight": 4,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Vehicle Loading Ramp",
+        "description": "Concrete end-loading ramp with steel bridge plates and water tower tank.",
+        "spriteId": "a-rail-ramp"
+      },
+      "factionB": {
+        "name": "NALF Timber Ramp & Drum Stand",
+        "description": "Bolted plank loading ramp with hand-pump fuel drums.",
+        "cost": 260,
+        "armour": "wood",
+        "spriteId": "b-rail-ramp"
+      },
+      "factionC": {
+        "name": "GEC Hydraulic Loading Ramp",
+        "description": "Precision sloped concrete apron with stainless diesel-water stand.",
+        "spriteId": "c-rail-ramp"
+      }
+    },
+    "flammability": "low"
+  },
+  "slipway-piece": {
+    "name": "Slipway extension",
+    "description": "2x2 open-water launch-rail extension reaching seaward from a naval yard. Unlocks larger ship classes (6 frigate, 8 cruiser/container-ship, 10 carrier).",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "partOf": [
+      "naval-yard"
+    ],
+    "partKind": "slipway",
+    "partEffects": {
+      "slipwayTiles": 2
+    },
+    "cost": 460,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 7,
+    "health": 540,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 5,
+    "energyType": "none",
+    "pollutionRate": 0.1,
+    "sight": 4,
+    "terrain": [
+      "water"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Concrete Slipway",
+        "description": "Submerged dressed-stone and steel launch ways extending the dockyard by 2 tiles.",
+        "spriteId": "a-slipway-piece"
+      },
+      "factionB": {
+        "name": "NALF Timber Slipway",
+        "description": "Braced timber launch trestle extending the boatyard by 2 tiles.",
+        "cost": 360,
+        "health": 420,
+        "armour": "wood",
+        "spriteId": "b-slipway-piece"
+      },
+      "factionC": {
+        "name": "GEC Precision Launch Ways",
+        "description": "Machined steel rails on reinforced concrete piers extending the slipway by 2 tiles.",
+        "spriteId": "c-slipway-piece"
+      }
+    },
+    "flammability": "none"
+  },
+  "dry-dock": {
+    "name": "Dry dock",
+    "description": "3x3 coastal graving dock beside a naval yard. Enables below-waterline repair (<50% HP), adds +1 simultaneous repair berth and 1.4x repair speed.",
+    "width": 3,
+    "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "partOf": [
+      "naval-yard"
+    ],
+    "partKind": "coastal",
+    "landRows": 1,
+    "partEffects": {
+      "dryDock": true,
+      "extraRepairBerths": 1,
+      "repairSpeedMultiplier": 1.4
+    },
+    "cost": 880,
+    "costs": {
+      "food": 0,
+      "concrete": 18,
+      "steel": 16,
+      "diesel": 4,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 12,
+    "health": 900,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 20,
+    "energyType": "none",
+    "pollutionRate": 0.2,
+    "sight": 5,
+    "terrain": [
+      "coast"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Graving Dry Dock",
+        "description": "Heavy stone-walled flooded dock with steel caisson gate and pump house.",
+        "spriteId": "a-dry-dock"
+      },
+      "factionB": {
+        "name": "NALF Timber Caisson Dock",
+        "description": "Timber cofferdam dock with bilge pumps and work lamps for hull patching.",
+        "cost": 720,
+        "health": 720,
+        "armour": "wood",
+        "spriteId": "b-dry-dock"
+      },
+      "factionC": {
+        "name": "GEC Sealed Dry Dock",
+        "description": "Ivory concrete test basin with hydraulic gate and precision keel blocks.",
+        "spriteId": "c-dry-dock"
+      }
+    },
+    "flammability": "none"
+  },
+  "harbour-crane": {
+    "name": "Harbour crane",
+    "description": "2x2 slewing dockside crane. Speeds naval construction (1.25x), repair (1.35x) and pier boarding (1.5x).",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "partOf": [
+      "naval-yard",
+      "pier"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "buildSpeedMultiplier": 1.25,
+      "repairSpeedMultiplier": 1.35,
+      "boardSpeedMultiplier": 1.5
+    },
+    "cost": 520,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 6,
+    "health": 520,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0.1,
+    "sight": 5,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Hammerhead Crane",
+        "description": "Heavy riveted steel slewing jib crane on concrete plinth.",
+        "spriteId": "a-harbour-crane"
+      },
+      "factionB": {
+        "name": "NALF Timber Shearlegs",
+        "description": "Braced timber derrick with diesel winch drum and hanging block.",
+        "cost": 400,
+        "health": 400,
+        "armour": "wood",
+        "spriteId": "b-harbour-crane"
+      },
+      "factionC": {
+        "name": "GEC Hydraulic Portal Crane",
+        "description": "Clean slate-ivory electric portal crane with precision slewing jib.",
+        "spriteId": "c-harbour-crane"
+      }
+    },
+    "flammability": "none"
+  },
+  "torpedo-store": {
+    "name": "Torpedo & shell store",
+    "description": "Bermed naval ordnance magazine doubling ship rearming speed beside a naval yard. Explodes violently if destroyed.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "partOf": [
+      "naval-yard"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "rearmMultiplier": 2
+    },
+    "volatility": {
+      "deathDamage": 180,
+      "deathRadius": 3.0,
+      "cookOffThreshold": 0.25,
+      "cookOffChance": 0
+    },
+    "cost": 480,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 10,
+      "diesel": 4,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 6,
+    "health": 400,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 5,
+    "energyType": "none",
+    "pollutionRate": 0.1,
+    "sight": 3,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Shell & Torpedo Magazine",
+        "description": "Earth-bermed concrete naval magazine doubling ship rearming rate.",
+        "spriteId": "a-torpedo-store"
+      },
+      "factionB": {
+        "name": "NALF Torpedo Shed",
+        "description": "Sandbagged timber shed holding spare torpedoes and shells. Volatile if hit.",
+        "cost": 360,
+        "health": 300,
+        "armour": "wood",
+        "spriteId": "b-torpedo-store"
+      },
+      "factionC": {
+        "name": "GEC Naval Reagent Store",
+        "description": "Curbed slate-ivory magazine for shells, propellant drums and torpedoes.",
+        "spriteId": "c-torpedo-store"
+      }
+    },
+    "flammability": "fuel"
+  },
+  "pier-berth": {
+    "name": "Pier berth extension",
+    "description": "2x3 open-water pier extension adding +2 ship mooring berths and extending the walkable pier deck.",
+    "width": 2,
+    "height": 3,
+    "flat": true,
+    "deck": true,
+    "tier": 2,
+    "prerequisites": [
+      "pier"
+    ],
+    "partOf": [
+      "pier"
+    ],
+    "partKind": "pier-berth",
+    "partEffects": {
+      "berths": 2
+    },
+    "cost": 440,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 10,
+      "diesel": 0,
+      "copper": 2,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 6,
+    "health": 560,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 5,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
+    "terrain": [
+      "water"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Caisson Berth",
+        "description": "Concrete caisson deck with bollards and mooring beacons (+2 ship berths).",
+        "spriteId": "a-pier-berth"
+      },
+      "factionB": {
+        "name": "NALF Timber Berth",
+        "description": "Timber trestle jetty extension with tyre fenders (+2 ship berths).",
+        "cost": 360,
+        "health": 440,
+        "armour": "wood",
+        "spriteId": "b-pier-berth"
+      },
+      "factionC": {
+        "name": "GEC Quay Berth",
+        "description": "Reinforced concrete quay extension with reagent lines (+2 ship berths).",
+        "spriteId": "c-pier-berth"
+      }
+    },
     "flammability": "none"
   }
 }
