@@ -1,6 +1,18 @@
 import { climateOf, climatesOf, hasSea, matchArtIds, matchClimate, matchFactions, needsSea, suitsClimate, suitsShared } from "../matchArt.js";
 import { TERRAIN } from "../../map/TileMap.js";
 
+import { animalSpriteId, wildSpeciesForBiome } from "../../game/livestock.js";
+
+test.each([
+    ["wetland", "deer"], ["jungle", "deer"], ["temperate", "deer"],
+    ["desert", "gazelle"], ["arctic", "reindeer"], ["winter", "reindeer"],
+    ["western-australia", "kangaroo"], ["australia", "kangaroo"]
+])("loads the detailed wild herd for %s", (biome, species) => {
+    const climate = matchClimate({ mapData: { biome } });
+    expect(wildSpeciesForBiome(biome)).toBe(species);
+    expect(suitsShared(animalSpriteId(species), { climate, sea: false })).toBe(true);
+});
+
 describe("the art a match loads", () => {
     const drawings = ["a-1950-patrol-car", "a-scout", "b-scout", "c-scout", "a-1950-wire-fence", "a-naval-yard", "b-1950-gunboat"];
     const defs = [{ id: "scout" }, { id: "naval-yard" }, { id: "gunboat", movementClass: "naval" }, { id: "mine-truck" }];

@@ -1,4 +1,5 @@
 /** Which sprites a match can draw, so that it loads no others. Plain logic: the game and the atlas packer both use it. */
+import { animalSpriteId, wildSpeciesForBiome } from "../game/livestock.js";
 import { ROSTER_1950 } from "./roster1950.js";
 import { FACTION_IDS, matchSpriteIds, rosterForFaction } from "./gameData.js";
 import { BIOMES, TERRAIN } from "../map/TileMap.js";
@@ -115,7 +116,9 @@ export function climateOf(spriteId) {
 export function suitsClimate(spriteId, climate = null) {
     const own = climatesOf(spriteId);
     const key = climate === "wetland" ? "jungle" : climate;
-    return !own || !key || own.includes(key);
+    // Wetland and jungle herds use deer, packed on the temperate atlas page.
+    return !own || !key || own.includes(key)
+        || (spriteId.startsWith("n-animal-") && spriteId === animalSpriteId(wildSpeciesForBiome(key)));
 }
 
 /** Whether a map of this climate and sea presence can show a shared drawing. */

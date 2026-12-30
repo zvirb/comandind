@@ -11138,3 +11138,8 @@ CLOSED = {
     "UI02": "the PR \"UI02: Click a building to build from it, and build only in your own base\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }
+
+J("GV116A", "Load the detailed herd sprites on every skirmish biome", "Graphics: shared", "src/data/matchArt.js", "S",
+  goal="Prevent wild animals falling back to cartoon livestock in matches.",
+  do=["Keep sprite loading consistent with wild herd spawning and respawning."],
+  gate="Verify detailed deer on a wetland map and climate filtering tests.")
