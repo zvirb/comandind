@@ -7,6 +7,9 @@
  * `postprocess-hd.py` to downsample with LANCZOS + UnsharpMask + 1px #141418
  * contour and writes `art/units/<id>/` + `art/cameos/cameo-<id>/`.
  *
+ * Train targets emit separate 32-facing 1950s engine and wagon sheets without
+ * overwriting the combined legacy train sheets.
+ *
  * Supports both legacy multi-layer models (`{ root, layers, markers, applyFrame }`)
  * ported from `local/sprite-work-2026-12-22` and new models (`{ root, applyPose }`).
  */
@@ -30,8 +33,10 @@ import {
     getSheetLayout,
     getUnitRenderSpec,
     spriteJsonForCameo,
+    spriteJsonForTrainPart,
     spriteJsonForTurret,
-    spriteJsonForUnit
+    spriteJsonForUnit,
+    trainPartRenderSpec
 } from "../unitCatalog.js";
 import { ROSTER_1950 } from "../../../src/data/roster1950.js";
 
@@ -65,8 +70,19 @@ const specsOf = (prefix, set) => (set
     : Object.fromEntries(ALL_DIRECT_ROLES.map((role) => [role, role])));
 
 function targetsOf(prefix, sets = ART_SETS) {
-    return sets.flatMap((set) => Object.entries(specsOf(prefix, set)).map(([unit, role]) => ({ id: `${prefix}-${set}${unit}`, prefix, role, faction: FACTION_PREFIXES[prefix] })))
-        .filter(({ id }) => fs.existsSync(path.join(MODELS_DIR, `${id}.mjs`)));
+    const models = sets.flatMap((set) => Object.entries(specsOf(prefix, set)).map(([unit, role]) => {
+        const id = `${prefix}-${set}${unit}`;
+        const modelId = set === "1950-" && unit === "train" ? `${prefix}-train` : id;
+        return { id, modelId, prefix, role, faction: FACTION_PREFIXES[prefix] };
+    })).filter(({ modelId }) => fs.existsSync(path.join(MODELS_DIR, `${modelId}.mjs`)));
+    const outputs = models.flatMap((target) => target.role === "train"
+        ? ["engine", "wagon"].map((trainPart) => ({
+            ...target,
+            id: `${prefix}-1950-train-${trainPart}`,
+            trainPart
+        }))
+        : [target]);
+    return [...new Map(outputs.map((target) => [target.id, target])).values()];
 }
 
 /** `all`, a faction (`a`), the 1950s set of a faction (`a-1950`), a neutral unit (`n-civilian`), or a unit (`a-scout`, `a-1950-patrol-car`). */
@@ -85,7 +101,11 @@ function resolveTargets(args) {
         if (prefix in FACTION_PREFIXES && !unit) return targetsOf(prefix, set ? ["1950-"] : ART_SETS);
         const role = prefix in FACTION_PREFIXES ? specsOf(prefix, set)[unit] : null;
         if (!role) throw new Error(`Unknown target unit or faction: ${arg}`);
-        return [{ id: arg, prefix, role, faction: FACTION_PREFIXES[prefix] }];
+        const modelId = set === "1950" && unit === "train" ? `${prefix}-train` : arg;
+        const target = { id: arg, modelId, prefix, role, faction: FACTION_PREFIXES[prefix] };
+        return role === "train"
+            ? ["engine", "wagon"].map((trainPart) => ({ ...target, id: `${prefix}-1950-train-${trainPart}`, trainPart }))
+            : [target];
     });
 }
 
@@ -319,6 +339,9 @@ window.renderHdUnit = async function(cfg) {
     }
 
     const partMode = cfg.partMode || "full";
+    const trainPart = cfg.trainPart || null;
+    const trainClipPlane = trainPart ? new THREE.Plane() : null;
+    if (trainClipPlane) renderer.localClippingEnabled = true;
     const turretPivot3d = turretPivotLocal
         ? turretPivotLocal.clone()
         : (turretGroup ? turretGroup.position.clone() : new THREE.Vector3(0, 1.0, 0));
@@ -397,13 +420,30 @@ window.renderHdUnit = async function(cfg) {
         }
     });
 
+    if (trainClipPlane) {
+        for (const state of meshStates) {
+            for (const material of [state.origMat, state.teamMat, state.charMat, state.midCharMat].flat()) {
+                if (!material) continue;
+                material.clippingPlanes = [trainClipPlane];
+                material.clipShadows = true;
+            }
+        }
+    }
+
     const shadowOnlyMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
     const occluderMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true });
+    if (trainClipPlane) {
+        shadowOnlyMat.clippingPlanes = [trainClipPlane];
+        shadowOnlyMat.clipShadows = true;
+        occluderMat.clippingPlanes = [trainClipPlane];
+        occluderMat.clipShadows = true;
+    }
 
     const pivot = new THREE.Group();
     pivot.add(unit.root);
     if (deckShadowCatcher) pivot.add(deckShadowCatcher);
     const fxObj = buildFxGroup(THREE, cfg.faction === "factionC");
+    if (trainPart) fxObj.fx.position.z = cfg.trainCenterZ;
     pivot.add(fxObj.fx);
     scene.add(pivot);
 
@@ -698,6 +738,24 @@ window.renderHdUnit = async function(cfg) {
     glCanvas.height = ssH;
     renderer.setSize(ssW, ssH, false);
     const camera = makeCamera(fw, fh, cfg.pixelsPerMeter, cfg.anchorY, 50);
+    const baseCameraPosition = camera.position.clone();
+    const prepareTrainPartView = () => {
+        if (!trainClipPlane) return;
+        pivot.updateMatrixWorld(true);
+        const orientation = pivot.getWorldQuaternion(new THREE.Quaternion());
+        const centerOffset = new THREE.Vector3(0, 0, cfg.trainCenterZ).applyQuaternion(orientation);
+        // Three.js clips the plane's positive half-space; keep the engine at -Z and wagon at +Z.
+        const normal = new THREE.Vector3(0, 0, trainPart === "engine" ? -1 : 1)
+            .applyQuaternion(orientation)
+            .normalize();
+        trainClipPlane.setFromNormalAndCoplanarPoint(
+            normal,
+            pivot.localToWorld(new THREE.Vector3(0, 0, 0))
+        );
+        camera.position.copy(baseCameraPosition).add(centerOffset);
+        camera.lookAt(centerOffset.x, 0, centerOffset.z);
+        camera.updateMatrixWorld(true);
+    };
 
     const makeSheetCanvas = () => {
         const c = document.createElement("canvas");
@@ -735,6 +793,7 @@ window.renderHdUnit = async function(cfg) {
                 if (turretGroup) turretGroup.visible = true;
             }
 
+            prepareTrainPartView();
             setPassMode("color", charLevel);
             renderer.clear();
             renderer.render(scene, camera);
@@ -896,12 +955,16 @@ async function main() {
 
         for (const t of targets) {
             const t0 = Date.now();
-            const source = fs.readFileSync(path.join(MODELS_DIR, `${t.id}.mjs`), "utf8");
-            if (/colIdx <= 6\b/.test(source)) throw new Error(`${t.id}.mjs: write "colIdx < 7", or the last steps of the run keep the pose before them`);
+            const modelId = t.modelId ?? t.id;
+            const source = fs.readFileSync(path.join(MODELS_DIR, `${modelId}.mjs`), "utf8");
+            if (/colIdx <= 6\b/.test(source)) throw new Error(`${modelId}.mjs: write "colIdx < 7", or the last steps of the run keep the pose before them`);
             const spec = UNIT_SPECS[t.role] ?? NEUTRAL_UNIT_SPECS[t.role];
             const isNeutral = t.faction === "neutral" || spec.team === false;
-            const renderSpec = applyNewSizes && UNIT_SPECS[t.role] ? getUnitRenderSpec(t.role, t.id) : null;
-            const spriteJson = spriteJsonForUnit(t.role, { faction: t.faction, applyNewSizes, id: t.id });
+            const trainRenderSpec = t.trainPart ? trainPartRenderSpec(t.trainPart) : null;
+            const renderSpec = !trainRenderSpec && applyNewSizes && UNIT_SPECS[t.role] ? getUnitRenderSpec(t.role, t.id) : null;
+            const spriteJson = trainRenderSpec
+                ? spriteJsonForTrainPart(t.trainPart, { faction: t.faction })
+                : spriteJsonForUnit(t.role, { faction: t.faction, applyNewSizes, id: t.id });
             const layout = getSheetLayout(spriteJson);
             const [cw, ch] = CAMEO_SPEC.size;
             const sheetPixelsBytes = layout.cols * spriteJson.size[0] * layout.rows * spriteJson.size[1] * 4;
@@ -910,13 +973,15 @@ async function main() {
             const splitTurret = !isNeutral && !disableSplit && (forceSplit || SPLIT_TURRET_UNITS.includes(t.id));
 
             const result = await page.evaluate((cfg) => window.renderHdUnit(cfg), {
-                id: t.id,
+                id: modelId,
                 role: t.role,
                 faction: t.faction,
+                trainPart: t.trainPart || null,
+                trainCenterZ: trainRenderSpec?.centerZ ?? 0,
                 frameWidth: spriteJson.size[0],
                 frameHeight: spriteJson.size[1],
                 anchorY: spriteJson.anchor[1],
-                pixelsPerMeter: renderSpec ? renderSpec.pixelsPerMeter : spec.pixelsPerMeter,
+                pixelsPerMeter: trainRenderSpec?.pixelsPerMeter ?? (renderSpec ? renderSpec.pixelsPerMeter : spec.pixelsPerMeter),
                 supersample,
                 cameoZoom: spec.cameoZoom,
                 cameoWidth: cw,
@@ -926,7 +991,7 @@ async function main() {
                 isAir: spec.isAir,
                 isInfantry: spec.sizeClass === "infantry",
                 partMode: splitTurret ? "hull" : "full",
-                skipCameo: isNeutral
+                skipCameo: isNeutral || Boolean(trainRenderSpec)
             });
 
             const unitTmp = path.join(tmpDir, t.id);
@@ -941,7 +1006,7 @@ async function main() {
             saveDataUrl(result.colorSheet, colorSheet);
             saveDataUrl(result.shadowSheet, shadowSheet);
             saveDataUrl(result.teamSheet, teamSheet);
-            if (!isNeutral) {
+            if (!isNeutral && !trainRenderSpec) {
                 saveDataUrl(result.cameoColor, cameoColor);
                 saveDataUrl(result.cameoShadow, cameoShadow);
                 saveDataUrl(result.cameoTeam, cameoTeam);
@@ -950,20 +1015,23 @@ async function main() {
             const outUnitDir = path.join(ROOT, "art/units", t.id);
             const outCameoDir = path.join(ROOT, "art/cameos", `cameo-${t.id}`);
             fs.mkdirSync(outUnitDir, { recursive: true });
-            if (!isNeutral) fs.mkdirSync(outCameoDir, { recursive: true });
+            if (!isNeutral && !trainRenderSpec) fs.mkdirSync(outCameoDir, { recursive: true });
 
             fs.writeFileSync(path.join(outUnitDir, "sprite.json"), JSON.stringify(spriteJson, null, 2) + "\n");
             const drawOpts = applyNewSizes && !isNeutral
                 ? `{ faction: "${t.faction}", applyNewSizes: true${UNIT_SIZE_FACTORS[t.id] ? `, id: "${t.id}"` : ""} }`
                 : `{ faction: "${t.faction}" }`;
+            const drawConfig = trainRenderSpec
+                ? `spriteJsonForTrainPart("${t.trainPart}", { faction: "${t.faction}" })`
+                : `spriteJsonForUnit("${t.role}", ${drawOpts})`;
             fs.writeFileSync(
                 path.join(outUnitDir, "draw.js"),
                 "import { createSheetDrawer } from \"../../../scripts/art/sliceSheet.js\";\n" +
-                "import { spriteJsonForUnit } from \"../../../scripts/art/unitCatalog.js\";\n\n" +
-                `export const drawFrame = createSheetDrawer("${t.id}", spriteJsonForUnit("${t.role}", ${drawOpts}));\n`
+                "import { spriteJsonForTrainPart, spriteJsonForUnit } from \"../../../scripts/art/unitCatalog.js\";\n\n" +
+                `export const drawFrame = createSheetDrawer("${t.id}", ${drawConfig});\n`
             );
 
-            if (!isNeutral) {
+            if (!isNeutral && !trainRenderSpec) {
                 const legacyCameoDraw = path.join(outCameoDir, "draw.js");
                 if (fs.existsSync(legacyCameoDraw)) fs.unlinkSync(legacyCameoDraw);
                 fs.writeFileSync(path.join(outCameoDir, "sprite.json"), JSON.stringify(spriteJsonForCameo(), null, 2) + "\n");
@@ -983,9 +1051,9 @@ async function main() {
                 colorSheet,
                 shadowSheet,
                 teamSheet,
-                ...(isNeutral ? {} : { cameoColor, cameoShadow, cameoTeam, outCameoDir }),
+                ...(!isNeutral && !trainRenderSpec ? { cameoColor, cameoShadow, cameoTeam, outCameoDir } : {}),
                 outUnitDir,
-                skipCameo: isNeutral
+                skipCameo: isNeutral || Boolean(trainRenderSpec)
             });
 
             console.log(`Rendered ${t.id}${splitTurret ? " [hull]" : ""} (${layout.cols}x${layout.rows}) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);

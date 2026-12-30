@@ -155,12 +155,23 @@ export async function openRosterViewer() {
     }
 
     /** Drawn sprite ids of the chosen set: the 1950s units that share this role's frame size, then the 2050 unit of the role. */
-    const idsOf = (prefix, role) => [
-        ...Object.entries(ROSTER_1950[prefix].units).filter(([, { like }]) => like === role).map(([id]) => ["1950", `${prefix}-1950-${id}`]),
-        [WORKING_ROLES.has(role) ? "both" : "2050", `${prefix}-${role}`]
-    ]
-        .filter(([set, id]) => (state.set === "both" || set === "both" || state.set === set) && manifest.sprites[id]?.group === "units")
-        .map(([, id]) => id);
+    const idsOf = (prefix, role) => {
+        const trainParts = role === "train"
+            ? ["engine", "wagon"].map((part) => `${prefix}-1950-train-${part}`)
+            : [];
+        const hasDedicatedTrainArt = trainParts.length > 0 && trainParts.every((id) => manifest.sprites[id]?.group === "units");
+        return [
+            ...Object.entries(ROSTER_1950[prefix].units).filter(([, { like }]) => like === role).map(([id]) => ["1950", `${prefix}-1950-${id}`]),
+            ...(hasDedicatedTrainArt ? trainParts.map((id) => ["1950", id]) : []),
+            [WORKING_ROLES.has(role) ? "both" : "2050", `${prefix}-${role}`]
+        ]
+            .filter(([set, id]) => (
+                (state.set === "both" || set === "both" || state.set === set)
+                && !(state.set === "1950" && role === "train" && hasDedicatedTrainArt && set === "both")
+                && manifest.sprites[id]?.group === "units"
+            ))
+            .map(([, id]) => id);
+    };
 
     const render = () => {
         const tintHex = TEAM_COLORS[state.team].base;
@@ -206,7 +217,7 @@ export async function openRosterViewer() {
         const hasShared = Object.values(manifest.sprites).some((s) => s.group === "shared");
         const viewItems = [
             ["overview", "Overview"],
-            ["facings", "16 Facings"],
+            ["facings", "All Facings"],
             ["silhouette", "Silhouette"],
             ...(hasBuildings ? [["buildings", "Buildings"]] : []),
             ...(hasAnimals ? [["animals", "Animals"]] : []),
@@ -216,11 +227,16 @@ export async function openRosterViewer() {
         const animalAnims = [["graze", "Graze"], ["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["death", "Death"]];
         const isAnimals = state.view === "animals" && hasAnimals;
         const isNeutralFaction = state.faction === "neutral";
+        const selectedPrefix = FACTION_META.find((f) => f.id === state.faction)?.prefix;
+        const trainAnimItems = state.set !== "2050" && selectedPrefix
+            && ["engine", "wagon"].some((part) => manifest.sprites[`${selectedPrefix}-1950-train-${part}`]?.animations?.loaded)
+            ? [["loaded", "Loaded"], ["armoured", "Armoured"]]
+            : [];
         const animItems = isAnimals
             ? animalAnims
             : isNeutralFaction
                 ? [["idle", "Idle"], ["move", "Move"], ["flee", "Flee"], ["death", "Death"]]
-                : [["idle", "Idle"], ["move", "Move"], ["fire", "Fire"], ["death", "Death"]];
+                : [["idle", "Idle"], ["move", "Move"], ["fire", "Fire"], ["death", "Death"], ...trainAnimItems];
         if (isAnimals && !animalAnims.some(([k]) => k === state.anim)) {
             state.anim = "graze";
         }
@@ -640,21 +656,26 @@ export async function openRosterViewer() {
             const list = document.createElement("div");
             list.className = "rv-facings-grid";
             for (const [role, id, sprite] of sprites) {
-                const row = document.createElement("div");
-                row.className = "rv-facing-row";
-                const lbl = document.createElement("div");
-                lbl.className = "rv-facing-label";
-                lbl.textContent = `${id} (${sprite.facings}f)`;
-                row.appendChild(lbl);
-                for (let facing = 0; facing < sprite.facings; facing++) {
-                    const c = document.createElement("canvas");
-                    const scale = Math.min(1, 56 / Math.max(sprite.size[0], sprite.size[1]));
-                    c.width = Math.round(sprite.size[0] * scale);
-                    c.height = Math.round(sprite.size[1] * scale);
-                    drawUnitWithTurret(c.getContext("2d"), id, sprite, state.anim, facing, 0, tintHex, { scale });
-                    row.appendChild(c);
+                for (let firstFacing = 0; firstFacing < sprite.facings; firstFacing += 16) {
+                    const row = document.createElement("div");
+                    row.className = "rv-facing-row";
+                    const lbl = document.createElement("div");
+                    lbl.className = "rv-facing-label";
+                    const lastFacing = Math.min(firstFacing + 16, sprite.facings);
+                    lbl.textContent = sprite.facings > 16
+                        ? `${id} (${sprite.facings}f) ${firstFacing + 1}-${lastFacing}`
+                        : `${id} (${sprite.facings}f)`;
+                    row.appendChild(lbl);
+                    for (let facing = firstFacing; facing < lastFacing; facing++) {
+                        const c = document.createElement("canvas");
+                        const scale = Math.min(1, 56 / Math.max(sprite.size[0], sprite.size[1]));
+                        c.width = Math.round(sprite.size[0] * scale);
+                        c.height = Math.round(sprite.size[1] * scale);
+                        drawUnitWithTurret(c.getContext("2d"), id, sprite, state.anim, facing, 0, tintHex, { scale });
+                        row.appendChild(c);
+                    }
+                    list.appendChild(row);
                 }
-                list.appendChild(row);
                 void role;
             }
             root.appendChild(list);

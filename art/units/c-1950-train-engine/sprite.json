@@ -1,0 +1,57 @@
+{
+  "size": [
+    112,
+    112
+  ],
+  "anchor": [
+    0.5,
+    0.58
+  ],
+  "facings": 32,
+  "team": true,
+  "animations": {
+    "idle": {
+      "frames": 2,
+      "fps": 4,
+      "loop": true
+    },
+    "move": {
+      "frames": 2,
+      "fps": 10,
+      "loop": true
+    },
+    "fire": {
+      "frames": 2,
+      "fps": 12,
+      "loop": false
+    },
+    "death": {
+      "frames": 3,
+      "fps": 10,
+      "loop": false
+    },
+    "loaded": {
+      "frames": 2,
+      "fps": 10,
+      "loop": true
+    },
+    "armoured": {
+      "frames": 2,
+      "fps": 10,
+      "loop": true
+    }
+  },
+  "density": 1,
+  "displayScale": 1,
+  "bogieSpacingPx": 32,
+  "couplerPx": {
+    "front": {
+      "x": 0,
+      "y": -35
+    },
+    "rear": {
+      "x": 0,
+      "y": 35
+    }
+  }
+}

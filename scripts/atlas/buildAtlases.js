@@ -188,6 +188,8 @@ export async function buildAtlases({ artDir, outDir, importModule, knownIds = {}
                     ...(config.displayScale !== undefined ? { displayScale: config.displayScale } : {}),
                     ...(config.sizeFactor !== undefined ? { sizeFactor: config.sizeFactor } : {}),
                     ...(config.turretPivot !== undefined ? { turretPivot: config.turretPivot } : {}),
+                    ...(config.bogieSpacingPx !== undefined ? { bogieSpacingPx: config.bogieSpacingPx } : {}),
+                    ...(config.couplerPx !== undefined ? { couplerPx: config.couplerPx } : {}),
                     ...(config.placeholder ? { placeholder: true } : {}),
                     animations
                 };

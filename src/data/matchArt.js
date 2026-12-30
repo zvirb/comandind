@@ -1,6 +1,6 @@
 /** Which sprites a match can draw, so that it loads no others. Plain logic: the game and the atlas packer both use it. */
 import { ROSTER_1950 } from "./roster1950.js";
-import { FACTION_IDS, matchSpriteIds, rosterForFaction } from "./gameData.js";
+import { BASE_GAME_ART, FACTION_IDS, matchSpriteIds, rosterForFaction, spriteIdFor } from "./gameData.js";
 import { BIOMES, TERRAIN } from "../map/TileMap.js";
 import { normalizeBiome } from "../rendering/terrainChunkMath.js";
 
@@ -166,6 +166,12 @@ export function matchArtIds(spriteIds, { factions = FACTION_IDS, defs, sea = tru
             if (!picked) return [];
             const extras = [];
             if (drawn.has(`${picked}-turret`)) extras.push(`${picked}-turret`);
+            if (def.id === "train") {
+                for (const part of ["engine", "wagon"]) {
+                    const trainPart = spriteIdFor(faction, `train-${part}`, BASE_GAME_ART);
+                    if (drawn.has(trainPart)) extras.push(trainPart);
+                }
+            }
             if (Array.isArray(def.turrets)) {
                 for (const mount of def.turrets) {
                     if (mount?.spriteId && drawn.has(mount.spriteId)) extras.push(mount.spriteId);

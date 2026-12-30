@@ -29,9 +29,12 @@ A match loads only what it can show (`src/data/matchArt.js`): the drawings of it
 | `facings` | Directions drawn. Facing 0 points up the screen, the rest go clockwise | `1` |
 | `team` | Every frame also has a team-colour mask | `false` |
 | `placeholder` | Temporary art; the build report says so | `false` |
+| `bogieSpacingPx` | Distance between a rail car's bogies in frame pixels | omitted |
+| `couplerPx` | `{ "front": { "x": 0, "y": -35 }, "rear": { "x": 0, "y": 35 } }` offsets from a rail car's entity anchor | omitted |
 | `animations` | Frame count, `fps` and `loop` per animation | required |
 
 Sprites are never rotated by the game: a moving unit shows its nearest facing.
+1950s train models render to separate `a/b/c-1950-train-engine` and `a/b/c-1950-train-wagon` sheets with 32 facings; the combined train sheets remain as legacy fallback art.
 
 ## Frames, either way
 

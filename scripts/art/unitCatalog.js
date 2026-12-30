@@ -702,6 +702,50 @@ export function spriteJsonForUnit(role, { faction, applyNewSizes = false, id = n
     return out;
 }
 
+const TRAIN_PART_RENDERING = Object.freeze({
+    engine: Object.freeze({
+        centerZ: -1.55,
+        pixelsPerMeter: 22,
+        bogieSpacingPx: 32,
+        couplerPx: Object.freeze({
+            front: Object.freeze({ x: 0, y: -35 }),
+            rear: Object.freeze({ x: 0, y: 35 })
+        })
+    }),
+    wagon: Object.freeze({
+        centerZ: 1.55,
+        pixelsPerMeter: 22,
+        bogieSpacingPx: 40,
+        couplerPx: Object.freeze({
+            front: Object.freeze({ x: 0, y: -34 }),
+            rear: Object.freeze({ x: 0, y: 34 })
+        })
+    })
+});
+
+/** Render settings and sprite metadata for the independently posed 1950s train cars. */
+export function trainPartRenderSpec(part) {
+    const spec = TRAIN_PART_RENDERING[part];
+    if (!spec) throw new Error(`Unknown train part: ${part}`);
+    return spec;
+}
+
+/** Build the 32-facing atlas config for a locomotive or carriage rendered from a combined train model. */
+export function spriteJsonForTrainPart(part, { faction } = {}) {
+    const trainPart = trainPartRenderSpec(part);
+    const out = spriteJsonForUnit("train", { faction });
+    out.size = [112, 112];
+    out.facings = 32;
+    out.density = 1;
+    out.displayScale = 1;
+    out.bogieSpacingPx = trainPart.bogieSpacingPx;
+    out.couplerPx = {
+        front: { ...trainPart.couplerPx.front },
+        rear: { ...trainPart.couplerPx.rear }
+    };
+    return out;
+}
+
 export const TURRET_ANIMS = Object.freeze({
     idle: Object.freeze({ frames: 1, fps: 1, loop: true }),
     fire: Object.freeze({ frames: 2, fps: 12, loop: false })

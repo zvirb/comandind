@@ -64,7 +64,11 @@ try {
         outDir: path.join(root, "public/assets/atlases"),
         importModule: (file) => import(pathToFileURL(file).href),
         knownIds: {
-            units: spriteIds("units", WORKING_UNIT_ROLES),
+            units: new Set([
+                ...spriteIds("units", WORKING_UNIT_ROLES),
+                ...FACTION_IDS.flatMap((faction) => ["engine", "wagon"].map((part) =>
+                    spriteIdFor(faction, `train-${part}`, BASE_GAME_ART)))
+            ]),
             buildings: new Set([...spriteIds("buildings", BUILDING_ROLES), ...CIVILIAN_BUILDING_IDS_1950])
         },
         bundleFor,

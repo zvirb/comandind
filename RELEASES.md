@@ -4,6 +4,10 @@ Play: <https://zvirb.github.io/comandind/>, in Chrome or Edge on a computer. The
 
 A new entry here publishes the game when it reaches `master` ([how](docs/playtesting.md)). Newest first; write what a player will notice.
 
+## 30 December 2026, sixth version
+
+- 1950s supply trains now use dedicated, faction-specific locomotive and freight-car artwork, including 32-step turns; the older combined sprites remain available as a fallback.
+
 ## 29 December 2026, fifth version
 
 - Computer armies march together, look for your base until they find it, and tear down what they reach. Expect harder attacks.

@@ -1,7 +1,7 @@
 /**
  * Resolves articulated train car sprites and applies runtime half-plane split
  * masking on legacy combined `a-train` / `b-train` / `c-train` atlas sheets
- * until dedicated split 32-facing engine/carriage sprites (UR103/GV52/GV90) land.
+ * when dedicated 32-facing engine/carriage sprites are unavailable.
  *
  * Leaves `art/units/a-train`, `b-train`, and `c-train` untouched on disk.
  */
@@ -108,7 +108,7 @@ export function computeSplitCarMaskGeometry(spriteDef, spriteId, half, facing) {
     const bodyCx = LEGACY_BODY_CENTER_PX.x * scaleX;
     const bodyCy = LEGACY_BODY_CENTER_PX.y * scaleY;
 
-    // Smoothly interpolate seam offset across 16 isometric facings (`uy = +1` south, `uy = -1` north, `uy = 0` east/west)
+    // Smoothly interpolate the seam across isometric facings (`uy = +1` south, `uy = -1` north, `uy = 0` east/west)
     const isoScale = 0.5 * (scaleX + scaleY);
     const nsBlend = uy >= 0 ? (uy * (metrics.seamSouthU - metrics.seamSideU)) : (-uy * (metrics.seamNorthU - metrics.seamSideU));
     const seamOffsetU = (metrics.seamSideU + nsBlend) * isoScale;
