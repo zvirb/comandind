@@ -16,6 +16,7 @@ import { hasBuildingCapability } from "../data/capabilities.js";
 import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
 import { getBaseLightState } from "../game/baseLights.js";
 import { lineKey, lineOrder } from "../game/lineOrders.js";
+import { hasUpgrade, isUpgradeEnabled, upgradesFor } from "../game/upgrades.js";
 import { explainLinePanelReasons } from "../game/supplyReasons.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { BuildingComponent, CommandComponent, HealthComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
@@ -568,6 +569,11 @@ export class BaseControls {
             ? this.base.optionsOf(this.playerId).filter(({ id, missing }) => missing.length <= 1 && pageOf(buildingDefs.get(id), buildingDefs) === this.page)
             : this.base.unitOptionsOf(this.playerId, entity?.id).filter(({ id }) => producerCapabilityForUnit(unitDefs.get(id)) === kind.capability);
         const upgrades = isYard && this.page === "buildings" ? this.base.upgradeOptionsOf(this.playerId).filter(({ missing }) => missing.length <= 1) : [];
+        const toggleUpgrades = isYard && this.page === "buildings"
+            ? upgradesFor(this.base.rules, this.faction)
+                .filter((u) => u.toggleable && hasUpgrade(this.base.match, this.playerId, u.id))
+                .map((u) => ({ id: u.id, name: u.name, text: u.text, enabled: isUpgradeEnabled(this.base.match, this.playerId, u.id) }))
+            : [];
         const researched = this.base.researchedTiersOf?.(this.playerId) ?? [1];
         const research = this.base.researchOf?.(this.playerId) ?? null;
         const nextResearch = this.base.nextResearchOf?.(this.playerId) ?? null;
@@ -587,7 +593,7 @@ export class BaseControls {
                 : Math.max(0, Math.floor((pool[rid] ?? 0) - (localGoods[rid] ?? 0)));
         }
         const key = JSON.stringify([
-            entity?.id, entity?.getComponent(BuildingComponent).constructing, entity?.getComponent(BuildingComponent).powered, group.map(({ id }) => id), kind?.id, options, upgrades, line.map(({ id, itemId }) => [id, itemId]), queue.length, current?.pausedMessage,
+            entity?.id, entity?.getComponent(BuildingComponent).constructing, entity?.getComponent(BuildingComponent).powered, group.map(({ id }) => id), kind?.id, options, upgrades, toggleUpgrades.map(({ id, enabled }) => [id, enabled]), line.map(({ id, itemId }) => [id, itemId]), queue.length, current?.pausedMessage,
             makers.map((maker, i) => [maker.id, makerLines[i].map(({ id, pausedMessage }) => [id, pausedMessage]), isYard || this.base.producerPowerStatus(maker).online]),
             basesOf(this.base.match, this.playerId).map(({ id }) => id), mine, this.ghost.buildingType, this.placingFrom,
             researched, research?.id ?? null, research?.hqId ?? null, research?.pausedMessage ?? null, nextResearch,
@@ -739,8 +745,22 @@ export class BaseControls {
         this.list.replaceChildren(
             ...this.kindButtons(entity ? [] : group),
             ...gridOf(options, kind?.makes),
-            ...(upgrades.length > 0 ? [el("h3", {}, "Transport upgrades")] : []),
-            ...gridOf(upgrades, "upgrade")
+            ...(upgrades.length > 0 || toggleUpgrades.length > 0 ? [el("h3", {}, "Transport upgrades")] : []),
+            ...gridOf(upgrades, "upgrade"),
+            ...toggleUpgrades.map((u) => el(
+                "div",
+                { class: "base-item-row" },
+                el("button", {
+                    type: "button",
+                    class: `base-item${u.enabled ? " is-active" : ""}`,
+                    "data-toggle-upgrade": u.id,
+                    "aria-pressed": u.enabled ? "true" : "false",
+                    title: u.text || u.name,
+                    onclick: () => this.send(COMMAND_TYPES.SET_UPGRADE_ENABLED, { upgradeId: u.id, enabled: !u.enabled })
+                },
+                el("span", { class: "base-item__name" }, u.name),
+                el("span", { class: "base-item__note" }, u.enabled ? "On · uses crystal" : "Off · plain diesel"))
+            ))
         );
         this.showProgress();
     }

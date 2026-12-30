@@ -4489,6 +4489,369 @@
     ],
     "flammability": "none"
   },
+  "ridge-turbine": {
+    "name": "UNCC Ridge Wind Turbine",
+    "description": "Steel-lattice wind turbine generating clean power, strongest on high open ground. Must shut down in heavy storms or risk throwing a blade.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "power"
+    ],
+    "cost": 560,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 7,
+    "health": 420,
+    "armour": "wood",
+    "weapon": null,
+    "power": 160,
+    "powerRange": 10,
+    "powerRequired": 0,
+    "energyType": "clean",
+    "pollutionRate": -1,
+    "sight": 6,
+    "spriteId": "a-1950-ridge-turbine",
+    "effects": {
+      "windPower": {
+        "elevationBonus": true,
+        "shutsDownInStorm": true
+      }
+    },
+    "tooltip": {
+      "role": "Clean wind power; stronger on ridges (+160 power, 2x2)",
+      "weakAgainst": "Storms, bombers and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "low"
+  },
+  "garrison-blockhouse": {
+    "name": "UNCC Garrison Blockhouse",
+    "description": "Large concrete pillbox holding up to six soldiers who fire their own weapons through the slits. Stands silent when empty and anchors wall spans.",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 640,
+    "costs": {
+      "food": 0,
+      "concrete": 16,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 8,
+    "health": 900,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "a-1950-garrison-blockhouse",
+    "effects": {
+      "infantryGarrison": {
+        "maxSlots": 6,
+        "occupantsFireFromSlits": true
+      },
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ]
+    },
+    "tooltip": {
+      "role": "6-soldier garrison blockhouse & wall anchor (2x2)",
+      "weakAgainst": "Flamethrowers, artillery and breaching tanks"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "barrage-battery": {
+    "name": "UNCC Rocket Barrage Battery",
+    "description": "Static launcher rack that hurls 24 rockets over walls in a rapid spread to break crowds, then needs a long reload. Cannot hit close targets.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "radar"
+    ],
+    "cost": 1120,
+    "costs": {
+      "food": 0,
+      "concrete": 14,
+      "steel": 18,
+      "diesel": 8,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 14,
+    "health": 620,
+    "armour": "concrete",
+    "weapon": "rocket-salvo",
+    "power": 0,
+    "powerRequired": 25,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "a-1950-barrage-battery",
+    "effects": {
+      "rocketBarrage": {
+        "rocketsPerSalvo": 24,
+        "minRangeTiles": 4
+      }
+    },
+    "tooltip": {
+      "role": "Area-saturation rocket salvo battery (2x2)",
+      "strongAgainst": "Massed infantry and light vehicles",
+      "weakAgainst": "Close raiders and aircraft"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "counter-battery-post": {
+    "name": "UNCC Counter-Battery Post",
+    "description": "Fire-finding radar linked to twin howitzers that immediately return fire on incoming shells and rockets. Blind to direct fire and useless without power.",
+    "width": 3,
+    "height": 2,
+    "tier": 3,
+    "prerequisites": [
+      "tech"
+    ],
+    "cost": 1680,
+    "costs": {
+      "food": 4,
+      "concrete": 18,
+      "steel": 22,
+      "diesel": 0,
+      "copper": 18,
+      "crystal": 8,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 21,
+    "health": 780,
+    "armour": "concrete",
+    "weapon": "howitzer-shell",
+    "power": 0,
+    "powerRequired": 50,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 9,
+    "spriteId": "a-1950-radar-station",
+    "effects": {
+      "counterBatteryRadar": {
+        "tracksBallisticFire": true,
+        "dualHowitzerReply": true,
+        "requiresPower": true
+      }
+    },
+    "tooltip": {
+      "role": "Radar-guided twin howitzer counter-battery (3x2)",
+      "strongAgainst": "Enemy artillery and rocket trucks",
+      "weakAgainst": "Direct-fire tanks and power cuts"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "low"
+  },
+  "air-defence-missile-site": {
+    "name": "UNCC Air Defence Missile Site",
+    "description": "Long-range surface-to-air missile battery that intercepts high bombers, jets and airships. Blind to low helicopters and ground targets.",
+    "width": 3,
+    "height": 3,
+    "tier": 3,
+    "prerequisites": [
+      "tech"
+    ],
+    "cost": 1600,
+    "costs": {
+      "food": 0,
+      "concrete": 18,
+      "steel": 20,
+      "diesel": 0,
+      "copper": 18,
+      "crystal": 10,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 20,
+    "health": 740,
+    "armour": "concrete",
+    "weapon": "aa-missile",
+    "power": 0,
+    "powerRequired": 60,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 10,
+    "spriteId": "a-aa-site",
+    "effects": {
+      "highAltitudeSam": {
+        "targetsHighAirOnly": true,
+        "ignoresLowHelicopters": true
+      }
+    },
+    "tooltip": {
+      "role": "Long-range high-altitude SAM battery (3x3)",
+      "strongAgainst": "Bombers, jets and airships",
+      "weakAgainst": "Low helicopters and ground forces"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "battleship-turret": {
+    "name": "UNCC Battleship Turret",
+    "description": "Salvaged triple naval turret cast in concrete. Hammers ships far offshore and heavy land targets alike, but traverses slowly and needs a spotter.",
+    "width": 3,
+    "height": 3,
+    "tier": 3,
+    "prerequisites": [
+      "tech"
+    ],
+    "cost": 2400,
+    "costs": {
+      "food": 4,
+      "concrete": 28,
+      "steel": 34,
+      "diesel": 12,
+      "copper": 14,
+      "crystal": 6,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 30,
+    "health": 1650,
+    "armour": "concrete",
+    "weapon": "cruiser-gun",
+    "power": 0,
+    "powerRequired": 40,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 8,
+    "spriteId": "a-1950-twin-gun-battery",
+    "effects": {
+      "salvagedNavalTurret": {
+        "barrels": 3,
+        "requiresSpotter": true,
+        "minRangeTiles": 6,
+        "slowTraverse": true
+      }
+    },
+    "tooltip": {
+      "role": "Heavy triple coastal & anti-armour turret (3x3)",
+      "strongAgainst": "Warships, heavy tanks and buildings",
+      "weakAgainst": "Close raiders and aircraft"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "dragons-teeth": {
+    "name": "UNCC Dragon's Teeth",
+    "description": "Rows of reinforced concrete pyramids that channel tanks and trucks into waiting guns while soldiers walk through and gunfire passes over.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "capabilities": [
+      "wall"
+    ],
+    "cost": 45,
+    "costs": {
+      "food": 0,
+      "concrete": 6,
+      "steel": 1,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 380,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 2,
+    "spriteId": "a-1950-dragons-teeth",
+    "effects": {
+      "wallFamily": "dragons-teeth",
+      "maxWallSpanTiles": 8,
+      "cornerPostCosts": {
+        "concrete": 6,
+        "steel": 1
+      },
+      "sectionCosts": {
+        "concrete": 4
+      },
+      "blocksVehiclesOnly": true,
+      "infantryPassable": true,
+      "directFirePassesOver": true,
+      "gateId": "blast-gate"
+    },
+    "tooltip": {
+      "role": "Anti-vehicle concrete pyramids; soldiers pass (1x1)",
+      "weakAgainst": "Breaching tanks and engineers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
   "runway-piece": {
     "name": "Runway piece",
     "description": "Straight 3x3 runway section extending an airfield's operational landing strip. Vehicles can drive across it.",
