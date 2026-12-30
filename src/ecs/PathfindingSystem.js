@@ -208,7 +208,7 @@ export class PathfindingSystem extends System {
         const layer = this.nav.layer(movement.movementClass, w);
         const ax = Math.round(transform.x / ts - w / 2);
         const ay = Math.round(transform.y / ts - w / 2);
-        if (layer.fits(ax, ay)) return false;
+        if (w === 1 || layer.fits(ax, ay) || !map.straddlesCliff?.(ax, ay, w)) return false;
 
         const centerTx = Math.max(0, Math.min(map.width - 1, Math.floor(transform.x / ts)));
         const centerTy = Math.max(0, Math.min(map.height - 1, Math.floor(transform.y / ts)));

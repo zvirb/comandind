@@ -292,6 +292,28 @@ describe("M51 signed terrain height/depth levels", () => {
         expect(l2.fits(laneXs[2], midY)).toBe(true);
     });
 
+    test("ordinary occupancy does not trigger cliff evacuation", () => {
+        const map = new TileMap({ width: 24, height: 24 });
+        map.setBuildingOccupancy(100, 8, 8, 2, 2);
+        const world = new World();
+        const pf = new PathfindingSystem(world, map);
+        world.addSystem(pf);
+        const unit = world.createEntity();
+        const transform = new TransformComponent(9 * map.tileSize, 9 * map.tileSize);
+        unit.addComponent(transform);
+        unit.addComponent(new VelocityComponent(0, 0));
+        const movement = new MovementComponent();
+        movement.movementClass = "tracked";
+        movement.navWidth = 2;
+        unit.addComponent(movement);
+        unit.addComponent(new UnitComponent("medium-tank", "p0"));
+        world.refreshEntity(unit);
+        expect(pf.nav.layer("tracked", 2).fits(8, 8)).toBe(false);
+        expect(pf.evacuateUnitFromWall(unit)).toBe(false);
+        expect([transform.x, transform.y]).toEqual([9 * map.tileSize, 9 * map.tileSize]);
+        world.destroy();
+    });
+
     test("units in walls evacuate to their own height level and velocity stops at pit edges", () => {
         const map = new TileMap({ width: 24, height: 24 });
         // Pit on x in [10..15], y in [8..15] at height -2

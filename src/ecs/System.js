@@ -253,7 +253,6 @@ export class MovementSystem extends System {
                 ? this.world.systems.find((s) => s && !s.destroyed && s.nav)
                 : null);
         const tileMap = this.world?.tileMap ?? pfSystem?.tileMap ?? null;
-        const nav = pfSystem?.nav ?? null;
         const dtFp = toFixed(deltaTime);
 
         for (const entity of this.entities) {
@@ -280,7 +279,6 @@ export class MovementSystem extends System {
                     const w = Math.max(1, movement.navWidth || 1);
                     const oldX = transform.x;
                     const oldY = transform.y;
-                    const layer = nav?.layer?.(movement.movementClass, w) ?? null;
                     const edgeBlocked = (candX, candY) => {
                         const cx0 = Math.floor(oldX / ts);
                         const cy0 = Math.floor(oldY / ts);
@@ -304,10 +302,7 @@ export class MovementSystem extends System {
                                 return true;
                             }
                         }
-                        if (layer && (ax0 !== ax1 || ay0 !== ay1) && layer.fits(ax0, ay0)) {
-                            if (!layer.fits(ax1, ay1) || layer.lineCost(ax0, ay0, ax1, ay1) === 0) return true;
-                        }
-                        return false;
+                        return w > 1 && (ax0 !== ax1 || ay0 !== ay1) && tileMap.straddlesCliff?.(ax1, ay1, w);
                     };
                     const candX = fromFixed(nextFx);
                     const candY = fromFixed(nextFy);

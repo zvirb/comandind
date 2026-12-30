@@ -394,6 +394,17 @@ export class TileMap {
         return terrainHeightBoundsForMapSize(this.width, this.height, rules);
     }
 
+    /** Only internal height barriers count. Occupied tiles are handled by site clearing. */
+    straddlesCliff(tx, ty, width) {
+        for (let y = ty; y < ty + width; y++) {
+            for (let x = tx; x < tx + width; x++) {
+                if (x > tx && this.isCliffEdge(x - 1, y, x, y)) return true;
+                if (y > ty && this.isCliffEdge(x, y - 1, x, y)) return true;
+            }
+        }
+        return false;
+    }
+
     /** Clamp every tile's signed height into this map size's allowed tier (water stays 0). */
     clampHeightsToMapSize(rules = null) {
         const { minHeight, maxHeight } = this.getHeightBounds(rules);
