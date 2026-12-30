@@ -152,9 +152,13 @@ class MapValidator {
             this.results.performance.valid = true;
         }
 
-        // Strip mine site validation (HM01)
+        // Strip mine site validation (HM01 / M51)
         if (Array.isArray(stripMines) && stripMines.length > 0) {
-            this.validateStripMines(terrain, stripMines, startingPositions || [], mapData);
+            this.validateStripMines(terrain, stripMines, startingPositions || [], {
+                ...mapData,
+                tileMap: mapData.tileMap || this.options.tileMap || null,
+                nav: mapData.nav || this.options.nav || null
+            });
         } else {
             this.results.stripMines = { valid: true, issues: [] };
         }
@@ -626,8 +630,9 @@ class MapValidator {
     /**
      * Validate strip mine sites for seam tiles, reachability, and 5% fairness (HM01, HM06).
      */
-    validateStripMines(terrain, stripMines, startingPositions) {
+    validateStripMines(terrain, stripMines, startingPositions, options = {}) {
         const issues = [];
+        const { tileMap = null, nav = null } = options || {};
         for (const site of stripMines) {
             if (!Array.isArray(site.seamTiles) || site.seamTiles.length === 0) {
                 issues.push({
@@ -645,6 +650,30 @@ class MapValidator {
                         severity: 'high',
                         message: `Strip mine ${site.id} contains an invalid seam resource type`
                     });
+                }
+                const rampSet = new Set((site.rampTiles || []).map((t) => `${t.x},${t.y}`));
+                if (site.seamTiles.some((s) => rampSet.has(`${s.x},${s.y}`))) {
+                    issues.push({
+                        type: 'seam_on_ramp',
+                        severity: 'high',
+                        message: `Strip mine ${site.id} places a seam tile on a haul ramp`
+                    });
+                }
+                if (Array.isArray(site.pitTiles) && site.pitTiles.some((p) => p.depth === 2)) {
+                    const depthByKey = new Map(site.pitTiles.map((p) => [`${p.x},${p.y}`, p.depth]));
+                    const pockets = Array.isArray(site.seamPockets) && site.seamPockets.length > 0
+                        ? site.seamPockets
+                        : [{ id: `${site.id}-default`, tiles: site.seamTiles }];
+                    for (const pocket of pockets) {
+                        const tiles = Array.isArray(pocket?.tiles) ? pocket.tiles : [];
+                        if (!tiles.some((s) => depthByKey.get(`${s.x},${s.y}`) === 2)) {
+                            issues.push({
+                                type: 'seam_not_on_floor',
+                                severity: 'high',
+                                message: `Strip mine ${site.id} pocket ${pocket.id} has no deep pit floor seam tile`
+                            });
+                        }
+                    }
                 }
             }
             if (site.width < 12 || site.height < 12) {
@@ -691,6 +720,21 @@ class MapValidator {
                     severity: 'high',
                     message: `Strip mine value imbalance ${fairness.maxDiffPct.toFixed(1)}% exceeds 5%`
                 });
+            }
+            if (tileMap || nav) {
+                for (const pos of startingPositions) {
+                    const pid = pos.playerId ?? pos.id ?? 0;
+                    const starter = stripMines.filter((s) => s.ownerPlayerId === pid);
+                    for (const site of starter) {
+                        if (!isStripMineReachable(terrain, pos, site, { tileMap, nav, navWidth: 2, allPockets: true })) {
+                            issues.push({
+                                type: 'unreachable_strip_mine_pocket',
+                                severity: 'high',
+                                message: `Strip mine ${site.id} has a seam pocket unreachable by a 2x vehicle from player ${pid}`
+                            });
+                        }
+                    }
+                }
             }
             for (const pos of startingPositions) {
                 const pid = pos.playerId ?? pos.id ?? 0;

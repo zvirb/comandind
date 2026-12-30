@@ -49,7 +49,7 @@ import {
     scaleUnloadDurationMs,
     transitionCargoStep
 } from "./cargoSteps.js";
-import { beginDockExit, canReach, chooseReachableDropoff, findDock, stepDockExit, waitBesideDock } from "./dockAccess.js";
+import { beginDockExit, canReach, canReachOnSameLevel, chooseReachableDropoff, findDock, stepDockExit, waitBesideDock } from "./dockAccess.js";
 import {
     DEFAULT_DROPOFF_RADIUS,
     DEFAULT_DROPOFF_TYPES,
@@ -311,6 +311,7 @@ export class MetalTruckSystem extends System {
         this.matchState = options.matchState || null;
         this.harvesterAISystem = options.harvesterAISystem || null;
         this.tileSize = options.tileSize ?? DEFAULT_TILE_SIZE;
+        this.tileMap = options.tileMap || options.pathfinding?.tileMap || options.pathfinding?.nav?.map || null;
         this.rules = options.rules || null;
         this.defaultUnloadDurationMs = options.defaultUnloadDurationMs ?? options.rules?.truck?.unloadMs ?? DEFAULT_UNLOAD_ANIMATION_MS;
         this.onEvent = options.onEvent || null;
@@ -384,6 +385,17 @@ export class MetalTruckSystem extends System {
             this.dockQueues.set(refinery.id, queue);
         }
         return queue;
+    }
+
+    /** True iff truck and extractor sit on the same elevation level (no loading ore over a cliff rim). */
+    _isSameLevelPickup(tr, etr) {
+        if (!this.tileMap) return true;
+        const txA = Math.floor(tr.x / this.tileSize);
+        const tyA = Math.floor(tr.y / this.tileSize);
+        const txB = Math.floor(etr.x / this.tileSize);
+        const tyB = Math.floor(etr.y / this.tileSize);
+        if (!this.tileMap.inBounds(txA, tyA) || !this.tileMap.inBounds(txB, tyB)) return true;
+        return this.tileMap.getElevation(txA, tyA) === this.tileMap.getElevation(txB, tyB);
     }
 
     /** Where the vehicle drives up to a drop-off, or null when buildings or terrain shut it off. */
@@ -527,7 +539,11 @@ export class MetalTruckSystem extends System {
 
             const better = !best || (avoided !== best.avoided ? best.avoided : ready !== best.ready ? ready
                 : cost < best.cost || (cost === best.cost && candidate.id < best.candidate.id));
-            if (better && canReach(truckEntity, x, y, this.pathfinding?.nav)) best = { candidate, avoided, ready, cost };
+            if (better && (this.pathfinding?.nav
+                ? canReachOnSameLevel(truckEntity, x, y, this.pathfinding.nav)
+                : canReach(truckEntity, x, y, this.pathfinding?.nav))) {
+                best = { candidate, avoided, ready, cost };
+            }
         }
         return best?.candidate ?? null;
     }
@@ -706,23 +722,7 @@ export class MetalTruckSystem extends System {
             const resType = isQuay
                 ? (quayPick.material || truck.carriedResourceType || "steel")
                 : (getLandExtractorInfo(extractor)?.resourceType || truck.carriedResourceType || "steel");
-            const tileMap = this.pathfinding?.tileMap;
-            let sameLevel = true;
-            if (!isQuay && tileMap && typeof tileMap.getHeight === "function") {
-                const ttx = Math.floor(tr.x / this.tileSize);
-                const tty = Math.floor(tr.y / this.tileSize);
-                const etx = Math.floor(etr.x / this.tileSize);
-                const ety = Math.floor(etr.y / this.tileSize);
-                const th = tileMap.getHeight(ttx, tty);
-                const eh = tileMap.getHeight(etx, ety);
-                sameLevel = th === eh || (
-                    Math.abs(th - eh) <= 1 && (
-                        tileMap.hasFlag(ttx, tty, TILE_FLAGS.RAMP)
-                        || tileMap.hasFlag(etx, ety, TILE_FLAGS.RAMP)
-                    )
-                );
-            }
-            if (dist <= truck.pickupRadius && sameLevel) {
+            if (dist <= truck.pickupRadius && (isQuay || this._isSameLevelPickup(tr, etr))) {
                 move.stop();
                 forgetTrouble(truck, etr);
                 truck.waitingSince = null;

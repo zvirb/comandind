@@ -15,9 +15,10 @@
  * Pure deterministic module: zero DOM, PIXI, wall-clock timers, or Math.random().
  */
 
-import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
+import { DEFAULT_TILE_SIZE, TILE_FLAGS } from "../../map/TileMap.js";
 import {
     DEFAULT_MINING_RULES,
+    findSeamUnpackAnchor,
     getPocketYieldPerMinute,
     harvestSeamTile,
     isFiniteStripMineSite,
@@ -53,7 +54,9 @@ export const MOBILE_MINE_REASONS = Object.freeze({
     NOT_A_SEAM: "not-a-seam",
     SEAM_DEPLETED: "seam-depleted",
     SEAM_OCCUPIED: "seam-occupied",
-    UNSUPPORTED_RESOURCE: "unsupported-resource"
+    UNSUPPORTED_RESOURCE: "unsupported-resource",
+    UNEVEN_GROUND: "uneven-ground",
+    RAMP_FORBIDDEN: "ramp-forbidden"
 });
 
 /**
@@ -221,11 +224,14 @@ export function canUnpackMobileMine({
     dieselSeeps = [],
     tx = null,
     ty = null,
-    tileSize = DEFAULT_TILE_SIZE
+    tileSize = DEFAULT_TILE_SIZE,
+    tileMap = null
 }) {
     const transform = entity?.getComponent(TransformComponent);
-    const tileX = tx !== null ? Math.floor(tx) : Math.floor((transform?.x || 0) / tileSize);
-    const tileY = ty !== null ? Math.floor(ty) : Math.floor((transform?.y || 0) / tileSize);
+    const ex = Math.floor((transform?.x || 0) / tileSize);
+    const ey = Math.floor((transform?.y || 0) / tileSize);
+    const tileX = tx !== null ? Math.floor(tx) : ex;
+    const tileY = ty !== null ? Math.floor(ty) : ey;
 
     if (!isMobileMineEntity(entity)) {
         return { valid: false, reason: MOBILE_MINE_REASONS.NOT_A_MOBILE_MINE, tx: tileX, ty: tileY };
@@ -241,7 +247,32 @@ export function canUnpackMobileMine({
         return { valid: false, reason: MOBILE_MINE_REASONS.ALREADY_UNPACKED, tx: tileX, ty: tileY };
     }
 
-    if (isOilRig(mine)) return canUnpackOilRig({ entity, world, stripMines, dieselSeeps, tileX, tileY });
+    const rig = isOilRig(mine);
+    const movement = entity.getComponent(MovementComponent);
+    const movementClass = movement?.movementClass || "tracked";
+    const navWidth = movement?.navWidth ?? mine?.navWidth ?? 2;
+
+    if (tileMap && tileMap.inBounds(tileX, tileY)) {
+        if (tileMap.hasFlag(tileX, tileY, TILE_FLAGS.RAMP)) {
+            return { valid: false, reason: MOBILE_MINE_REASONS.RAMP_FORBIDDEN, tx: tileX, ty: tileY };
+        }
+        // Prevent unpacking across a cliff rim onto a different elevation level
+        if (tileMap.inBounds(ex, ey)) {
+            if (tileMap.getElevation(ex, ey) !== tileMap.getElevation(tileX, tileY)) {
+                return { valid: false, reason: MOBILE_MINE_REASONS.UNEVEN_GROUND, tx: tileX, ty: tileY };
+            }
+            if (
+                Math.abs(ex - tileX) <= 1
+                && Math.abs(ey - tileY) <= 1
+                && (ex !== tileX || ey !== tileY)
+                && !tileMap.canMoveBetween(ex, ey, tileX, tileY, movementClass, { ignoreOccupancy: true })
+            ) {
+                return { valid: false, reason: MOBILE_MINE_REASONS.UNEVEN_GROUND, tx: tileX, ty: tileY };
+            }
+        }
+    }
+
+    if (rig) return canUnpackOilRig({ entity, world, stripMines, dieselSeeps, tileX, tileY });
 
     // Oil is for the rig
     if (isTileOnDieselSeep(dieselSeeps, tileX, tileY)) {
@@ -265,6 +296,21 @@ export function canUnpackMobileMine({
         return { valid: false, reason: MOBILE_MINE_REASONS.UNSUPPORTED_RESOURCE, tx: tileX, ty: tileY };
     }
 
+    let anchor = null;
+    if (tileMap) {
+        anchor = findSeamUnpackAnchor(tileMap, tileX, tileY, navWidth, { movementClass });
+        if (!anchor) {
+            return {
+                valid: false,
+                reason: MOBILE_MINE_REASONS.UNEVEN_GROUND,
+                tx: tileX,
+                ty: tileY,
+                site: query.site,
+                seam: query.seam
+            };
+        }
+    }
+
     return {
         valid: true,
         reason: MOBILE_MINE_REASONS.OK,
@@ -273,7 +319,8 @@ export function canUnpackMobileMine({
         site: query.site,
         seam: query.seam,
         resourceType: query.resourceType,
-        pocketId: query.seam?.pocketId ?? null
+        pocketId: query.seam?.pocketId ?? null,
+        anchor
     };
 }
 
@@ -304,10 +351,11 @@ export function unpackMobileMine({
     tx = null,
     ty = null,
     tileSize = DEFAULT_TILE_SIZE,
+    tileMap = null,
     now = world?.simTimeMs ?? 0,
     onEvent = null
 }) {
-    const check = canUnpackMobileMine({ entity, world, stripMines, dieselSeeps, tx, ty, tileSize });
+    const check = canUnpackMobileMine({ entity, world, stripMines, dieselSeeps, tx, ty, tileSize, tileMap });
     if (!check.valid) {
         if (typeof onEvent === "function") {
             onEvent({
@@ -335,8 +383,14 @@ export function unpackMobileMine({
 
     const transform = entity.getComponent(TransformComponent);
     if (transform) {
-        transform.x = (check.tx + 0.5) * tileSize;
-        transform.y = (check.ty + 0.5) * tileSize;
+        if (check.anchor) {
+            // Snap the 2x2 footprint squarely onto a level non-ramp anchor (zero cliff overhang)
+            transform.x = check.anchor.x;
+            transform.y = check.anchor.y;
+        } else {
+            transform.x = (check.tx + 0.5) * tileSize;
+            transform.y = (check.ty + 0.5) * tileSize;
+        }
     }
 
     mine.unpacked = true;
@@ -373,7 +427,7 @@ export function unpackMobileMine({
  * nearest valid seam or seep tile that the 2x vehicle also covers. When there is none,
  * the tile and reason that say most about why not.
  */
-export function findUnpackTile({ entity, world, stripMines, dieselSeeps, tileSize = DEFAULT_TILE_SIZE }) {
+export function findUnpackTile({ entity, world, stripMines, dieselSeeps, tileSize = DEFAULT_TILE_SIZE, tileMap = null }) {
     const { x, y } = entity.getComponent(TransformComponent);
     const cx = Math.floor(x / tileSize);
     const cy = Math.floor(y / tileSize);
@@ -388,9 +442,16 @@ export function findUnpackTile({ entity, world, stripMines, dieselSeeps, tileSiz
     tiles.sort((a, b) => a.distance - b.distance || a.ty - b.ty || a.tx - b.tx);
     let refused = null;
     for (const { tx, ty } of tiles) {
-        const check = canUnpackMobileMine({ entity, world, stripMines, dieselSeeps, tx, ty, tileSize });
+        const check = canUnpackMobileMine({ entity, world, stripMines, dieselSeeps, tx, ty, tileSize, tileMap });
         if (check.valid) return check;
-        if (!refused || refused.reason === MOBILE_MINE_REASONS.NOT_A_SEAM || refused.reason === MOBILE_MINE_REASONS.NOT_A_SEEP) refused = check;
+        if (
+            !refused
+            || refused.reason === MOBILE_MINE_REASONS.NOT_A_SEAM
+            || refused.reason === MOBILE_MINE_REASONS.NOT_A_SEEP
+            || (refused.reason === MOBILE_MINE_REASONS.UNEVEN_GROUND && check.reason !== MOBILE_MINE_REASONS.NOT_A_SEAM && check.reason !== MOBILE_MINE_REASONS.NOT_A_SEEP)
+        ) {
+            refused = check;
+        }
     }
     return refused;
 }
@@ -406,6 +467,8 @@ export class MobileMineSystem extends System {
         this.stripMines = options.stripMines || [];
         this.dieselSeeps = options.dieselSeeps || [];
         this.tileSize = options.tileSize ?? DEFAULT_TILE_SIZE;
+        this.pathfinding = options.pathfinding || null;
+        this.tileMap = options.tileMap || options.pathfinding?.tileMap || options.pathfinding?.nav?.map || null;
         this.rules = options.rules || DEFAULT_MINING_RULES;
         this.onEvent = options.onEvent || null;
         this.onFiniteTileDepleted = options.onFiniteTileDepleted || null;
@@ -471,26 +534,49 @@ export class MobileMineSystem extends System {
         }
     }
 
-    /** Find the nearest free seam tile inside the pit that contains `(tx, ty)`, or null if outside all pits. */
+    /** Find the nearest free seam tile inside the pit that contains `(tx, ty)`, preferring a reachable 2x2 anchor. */
     findFreeSeamInCurrentPit(entity, tx, ty) {
+        const movement = entity.getComponent(MovementComponent);
+        const mine = entity.getComponent(MobileMineComponent);
+        const navWidth = movement?.navWidth ?? mine?.navWidth ?? 2;
+        const movementClass = movement?.movementClass || "tracked";
+        const nav = this.pathfinding?.nav || null;
+        let fromComponent = -1;
+        if (nav) {
+            const tr = entity.getComponent(TransformComponent);
+            const layer = nav.layer(movementClass, navWidth);
+            const half = navWidth / 2;
+            const start = layer.nearestFit(
+                Math.round((tr?.x || 0) / this.tileSize - half),
+                Math.round((tr?.y || 0) / this.tileSize - half)
+            );
+            if (start >= 0) fromComponent = layer.componentOf(start);
+        }
+
         for (const site of this.stripMines || []) {
             if (!site || !Array.isArray(site.seamTiles)) continue;
             const inPit = (Array.isArray(site.pitTiles) && site.pitTiles.some((pt) => pt.x === tx && pt.y === ty))
                 || (Array.isArray(site.rampTiles) && site.rampTiles.some((rt) => rt.x === tx && rt.y === ty));
             if (!inPit) continue;
             let best = null;
+            let bestAnchor = null;
             let bestDist = Infinity;
             for (const seam of site.seamTiles) {
                 if (!seam) continue;
                 if (isFiniteStripMineSite(site, seam) && (seam.depleted || seam.amount <= 0)) continue;
                 if (isSeamPocketOccupied(this.world, site.id, seam.pocketId, entity.id)) continue;
+                const anchor = this.tileMap
+                    ? findSeamUnpackAnchor(this.tileMap, seam.x, seam.y, navWidth, { nav, movementClass, fromComponent })
+                    : null;
+                if (this.tileMap && !anchor) continue;
                 const d = Math.hypot(seam.x - tx, seam.y - ty);
                 if (d < bestDist) {
                     bestDist = d;
                     best = seam;
+                    bestAnchor = anchor;
                 }
             }
-            return best;
+            return best ? { ...best, anchor: bestAnchor } : null;
         }
         return null;
     }
@@ -515,7 +601,7 @@ export class MobileMineSystem extends System {
 
         // Advance queued `move -> deploy` order automatically once the mine reaches the seam or stops
         if (command === "move" && orders?.commandQueue?.[0]?.command === "deploy") {
-            const sites = { stripMines: this.stripMines, dieselSeeps: this.dieselSeeps };
+            const sites = { stripMines: this.stripMines, dieselSeeps: this.dieselSeeps, tileMap: this.tileMap };
             const queuedTarget = orders.commandQueue[0].target || {};
             const near = findUnpackTile({ entity, world: this.world, ...sites, tileSize: this.tileSize });
             const matchesTarget = near?.valid && (
@@ -535,18 +621,24 @@ export class MobileMineSystem extends System {
         orders.clearCommands();
         entity.deployed = false;
         if (target.deployed === false) return;
-        const sites = { stripMines: this.stripMines, dieselSeeps: this.dieselSeeps };
+        const sites = { stripMines: this.stripMines, dieselSeeps: this.dieselSeeps, tileMap: this.tileMap };
         const hasExplicitTile = Number.isInteger(target.tx) && Number.isInteger(target.ty);
         const pick = hasExplicitTile
             ? canUnpackMobileMine({ entity, world: this.world, ...sites, tx: target.tx, ty: target.ty, tileSize: this.tileSize })
             : findUnpackTile({ entity, world: this.world, ...sites, tileSize: this.tileSize });
 
         // If the player clicked Unpack while standing on a pit floor/ramp away from the wall seam, drive onto that pit's free seam
-        if (!hasExplicitTile && !pick?.valid && pick?.reason === MOBILE_MINE_REASONS.NOT_A_SEAM && !isOilRig(mine) && movement) {
+        if (
+            !hasExplicitTile
+            && !pick?.valid
+            && (pick?.reason === MOBILE_MINE_REASONS.NOT_A_SEAM || pick?.reason === MOBILE_MINE_REASONS.RAMP_FORBIDDEN)
+            && !isOilRig(mine)
+            && movement
+        ) {
             const pitSeam = this.findFreeSeamInCurrentPit(entity, pick.tx, pick.ty);
             if (pitSeam) {
-                const gx = (pitSeam.x + 0.5) * this.tileSize;
-                const gy = (pitSeam.y + 0.5) * this.tileSize;
+                const gx = pitSeam.anchor ? pitSeam.anchor.x : (pitSeam.x + 0.5) * this.tileSize;
+                const gy = pitSeam.anchor ? pitSeam.anchor.y : (pitSeam.y + 0.5) * this.tileSize;
                 movement.setTarget(gx, gy);
                 orders.issueCommand("move", { x: gx, y: gy }, false);
                 orders.issueCommand("deploy", { deployed: true, tx: pitSeam.x, ty: pitSeam.y }, true);

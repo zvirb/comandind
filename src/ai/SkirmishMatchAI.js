@@ -1023,6 +1023,7 @@ export class SkirmishMatchAI {
         }) : chooseSeam(this.world, this.stripMines, getFactionResources(this.match, ctrl.playerId), x, y, this.tileMap.tileSize, taken, {
             side: ctrl.playerId,
             tileMap: this.tileMap,
+            nav: this.baseSystem?.pathfinding?.nav ?? null,
             miningRules: this.baseSystem?.rules?.mining,
             activeTypes,
             maxTier: this.baseSystem?.currentTierOf?.(ctrl.playerId) ?? 4
@@ -1269,9 +1270,12 @@ export class SkirmishMatchAI {
                 const seam = this._seamFor(ctrl, entity);
                 if (!seam) continue;
                 const d = dist(t.x, t.y, seam.x, seam.y);
-                if (d <= tileSize * 0.9) {
+                if (d <= tileSize * 1.15) {
                     ctrl.lastDeployOrderMs.set(entity.id, simTimeMs);
-                    this._enqueue(ctrl, COMMAND_TYPES.DEPLOY, { entityIds: [entity.id], deployed: true }, tick);
+                    const deployPayload = Number.isInteger(seam.tx) && Number.isInteger(seam.ty)
+                        ? { entityIds: [entity.id], deployed: true, tx: seam.tx, ty: seam.ty }
+                        : { entityIds: [entity.id], deployed: true };
+                    this._enqueue(ctrl, COMMAND_TYPES.DEPLOY, deployPayload, tick);
                 } else {
                     const move = entity.getComponent(MovementComponent);
                     const movingToSeam = move?.isMoving && dist(move.targetX ?? -9999, move.targetY ?? -9999, seam.x, seam.y) <= tileSize;

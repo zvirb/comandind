@@ -40,6 +40,8 @@ export const REFUSAL_MESSAGES = Object.freeze({
     [MOBILE_MINE_REASONS.RIG_ALREADY_UNPACKED]: "This oil rig is unpacked and stays here.",
     [MOBILE_MINE_REASONS.RIG_STAYS_UNPACKED]: "An unpacked oil rig can't move again.",
     [MOBILE_MINE_REASONS.UNSUPPORTED_RESOURCE]: "A mine can't dig this.",
+    [MOBILE_MINE_REASONS.UNEVEN_GROUND]: "The mine needs level ground on the seam's floor to unpack.",
+    [MOBILE_MINE_REASONS.RAMP_FORBIDDEN]: "Drive off the ramp onto the seam on the pit floor first.",
     [MOBILE_MINE_REASONS.ALREADY_UNPACKED]: "This mine is unpacked and stays here.",
     [MOBILE_MINE_REASONS.STAYS_UNPACKED]: "An unpacked mine can't move again.",
     [DEPLOY_REASONS.INVALID_GROUND]: "There is no ground to build on here.",
@@ -82,6 +84,8 @@ export class MatchEconomy {
             stripMines,
             dieselSeeps,
             tileSize,
+            tileMap,
+            pathfinding,
             rules: miningRules,
             onEvent,
             onFiniteTileDepleted: (tx, ty) => this.terrain.invalidateTile(tx, ty)
@@ -106,6 +110,7 @@ export class MatchEconomy {
             matchState: match,
             harvesterAISystem: this.harvesterSystem,
             pathfinding,
+            tileMap,
             tileSize,
             rules: miningRules,
             defaultUnloadDurationMs: miningRules?.truck?.unloadMs

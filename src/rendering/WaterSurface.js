@@ -104,40 +104,42 @@ const WATER_FRAG = `
         float swellB = sin(dot(swellCoord, vec2(-0.22, 0.97)) * (6.2831853 / 127.0) + t * 0.54 - broad * 2.1);
         float swell = (swellA * 0.55 + swellB * 0.45) * 0.5 + 0.5;
 
-        // Base water shading: M46 shallow (lighter, ground showing through) -> middle -> deep (dark), softly blended (DS15 §4)
+        // Base water shading: smooth Euclidean coastal shelf blended with M46 discrete depth (DS15 §4)
         float rawDepth = shore.a > 0.01 ? clamp((shore.a - 0.3333) / 0.6667, 0.0, 1.0) : 0.0;
-        float depthT = clamp(mix(rawDepth, (1.0 - shoreProx) * 0.88, 0.18) + (1.0 - broad) * 0.10, 0.0, 1.0);
-        vec3 col = depthT < 0.5
-            ? mix(uShallowColor, uMidColor, smoothstep(0.0, 0.5, depthT))
-            : mix(uMidColor, uDeepColor, smoothstep(0.5, 1.0, depthT));
+        float shelfT = smoothstep(0.0, 0.92, 1.0 - shoreProx);
+        float depthT = clamp(mix(shelfT, rawDepth, 0.28) + (broad - 0.5) * 0.14, 0.0, 1.0);
+        vec3 col = depthT < 0.52
+            ? mix(uShallowColor, uMidColor, smoothstep(0.0, 0.52, depthT))
+            : mix(uMidColor, uDeepColor, smoothstep(0.52, 1.0, depthT));
         // Subtle sandbank/seabed warmth bleeding through shallow water
-        col = mix(col, uShallowColor, smoothstep(0.32, 0.0, rawDepth) * 0.22);
+        col = mix(col, uShallowColor, smoothstep(0.45, 0.96, shoreProx) * 0.20);
         // Gentle moving caustic tint from broad swells
-        col = mix(col, uCrestColor, (swell - 0.5) * 0.22 + (broad - 0.5) * 0.14);
+        col = mix(col, uCrestColor, (swell - 0.5) * 0.12 + (broad - 0.5) * 0.08);
 
         // Crisp elongated horizontal wavelet glints (DS15 §4 short light waves, zero blobby dots)
-        vec2 rippleP1 = vWorldPos / vec2(62.0, 19.0) + vec2(t * 0.24, t * 0.09);
-        vec2 rippleP2 = vWorldPos / vec2(43.0, 15.0) - vec2(t * 0.19, -t * 0.06) + vec2(17.3, 9.1);
+        vec2 rippleP1 = vWorldPos / vec2(58.0, 14.0) + vec2(t * 0.26, t * 0.08);
+        vec2 rippleP2 = vWorldPos / vec2(39.0, 11.0) - vec2(t * 0.21, -t * 0.06) + vec2(17.3, 9.1);
         float r1 = vnoise(rippleP1);
         float r2 = vnoise(rippleP2);
-        float crestLong = smoothstep(0.68, 0.94, r1 * 0.65 + swell * 0.35)
-                        * smoothstep(0.32, 0.78, sin(vWorldPos.y * (6.2831853 / 37.0) + r2 * 4.5 - t * 1.1) * 0.5 + 0.5);
-        float crestFine = smoothstep(0.76, 0.96, r2 * 0.72 + (1.0 - swell) * 0.28);
-        float glintAmt = (crestLong * 0.28 + crestFine * 0.18) * (0.55 + 0.45 * cadence);
-        col = mix(col, uCrestColor, glintAmt);
+        float crestLong = smoothstep(0.70, 0.92, r1 * 0.65 + swell * 0.35)
+                        * smoothstep(0.42, 0.82, sin(vWorldPos.y * (6.2831853 / 31.0) + r2 * 4.2 - t * 1.15) * 0.5 + 0.5);
+        float crestFine = smoothstep(0.77, 0.95, r2 * 0.72 + (1.0 - swell) * 0.28);
+        float glintMask = clamp(crestLong * 0.55 + crestFine * 0.35, 0.0, 1.0);
+        float glintAmt = glintMask * glintMask * (0.55 + 0.45 * cadence);
+        vec3 glintColor = mix(uCrestColor, uFoamColor, 0.32 * glintMask);
+        col = mix(col, glintColor, glintAmt * 0.58);
 
-        // Organic broken shore foam: soft lapping wash (slower & calmer on rivers, livelier surf on seas)
-        float foamSpeed = mix(0.38, 1.0, cadence);
-        float froth = vnoise(vWorldPos / vec2(27.0, 23.0) + vec2(uTime * 0.12 * foamSpeed, -uTime * 0.08 * foamSpeed));
-        float warpShore = shoreProx + (froth - 0.5) * 0.22 + (broad - 0.5) * 0.12;
-        float lapWave = sin(uTime * foamSpeed * 1.15 + phaseOff * 1.6 + froth * 2.4 + (1.0 - warpShore) * 7.2);
-        float surfWash = smoothstep(0.45, 0.92, warpShore)
-                       * smoothstep(0.12, 0.85, lapWave * 0.5 + 0.5)
-                       * smoothstep(0.28, 0.78, froth);
-        float bankLip = smoothstep(0.78, 0.99, warpShore) * (0.38 + 0.42 * froth);
-        float foam = clamp(surfWash * 0.58 + bankLip * 0.52, 0.0, 1.0);
-        // Subtle foam brightness difference between river and sea
-        col = mix(col, uFoamColor, foam * mix(0.26, 0.46, cadence));
+        // Organic broken shore foam: soft lapping wash visible along beaches & banks
+        float foamSpeed = mix(0.42, 1.0, cadence);
+        float froth = vnoise(vWorldPos / vec2(23.0, 19.0) + vec2(uTime * 0.14 * foamSpeed, -uTime * 0.09 * foamSpeed));
+        float warpShore = shoreProx + (froth - 0.5) * 0.18 + (broad - 0.5) * 0.08;
+        float lapWave = sin(uTime * foamSpeed * 1.25 + phaseOff * 1.6 + froth * 2.4 + (1.0 - warpShore) * 11.5);
+        float surfWash = smoothstep(0.48, 0.88, warpShore)
+                       * smoothstep(0.20, 0.88, lapWave * 0.5 + 0.5)
+                       * smoothstep(0.25, 0.75, froth);
+        float bankLip = smoothstep(0.72, 0.93, warpShore) * (0.45 + 0.45 * froth);
+        float foam = clamp(surfWash * 0.68 + bankLip * 0.58, 0.0, 1.0);
+        col = mix(col, uFoamColor, foam * mix(0.42, 0.65, cadence));
 
         // Premultiplied output multiplied by mesh tint (day/night cycle)
         finalColor = vec4(col * vColor.rgb, 1.0) * vColor.a;
@@ -200,7 +202,7 @@ export function getWaterCutoutTextures(versionCount = 3) {
     ctx.fillStyle = "rgba(0,0,0,1)";
     ctx.fillRect(solidX, solidY, WATER_TILE_PX, WATER_TILE_PX);
 
-    const source = new PIXI.CanvasSource({ resource: sample, scaleMode: "nearest" });
+    const source = new PIXI.CanvasSource({ resource: sample, scaleMode: "linear" });
     const shoreFrames = new Array(totalShoreFrames);
     for (let i = 0; i < totalShoreFrames; i++) {
         const mask = i & 15;

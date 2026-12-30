@@ -108,6 +108,35 @@ export function isDockPointBlocked(dockPoint, vehicle, world, tileSize = 48) {
 }
 
 /**
+ * Whether the vehicle can reach `(x, y)` on the exact same elevation level (within
+ * `maxTileOffset` tiles of the target), preventing `nearestFit` from snapping a pit
+ * floor target up onto the cliff rim above it.
+ */
+export function canReachOnSameLevel(vehicle, x, y, nav, { maxTileOffset = 2 } = {}) {
+    const { movementClass, navWidth } = vehicle.getComponent(MovementComponent);
+    if (!nav || movementClass === "air") return true;
+    const map = nav.map;
+    const { tileSize } = map;
+    const at = vehicle.getComponent(TransformComponent);
+    const layer = nav.layer(movementClass, navWidth);
+    const anchor = (pixels) => Math.round(pixels / tileSize - navWidth / 2);
+    const from = layer.nearestFit(anchor(at.x), anchor(at.y));
+    const gx = anchor(x);
+    const gy = anchor(y);
+    const to = layer.nearestFit(gx, gy);
+    if (from < 0 || to < 0 || layer.componentOf(from) !== layer.componentOf(to)) return false;
+    const targetTx = Math.floor(x / tileSize);
+    const targetTy = Math.floor(y / tileSize);
+    const toAx = to % layer.mapWidth;
+    const toAy = (to - toAx) / layer.mapWidth;
+    if (!map.inBounds(targetTx, targetTy)) return true;
+    const targetElev = map.getElevation(targetTx, targetTy);
+    const fitElev = map.getElevation(toAx, toAy);
+    if (fitElev !== targetElev) return false;
+    return Math.hypot(toAx - gx, toAy - gy) <= maxTileOffset;
+}
+
+/**
  * @param {object} geometry - of the building's RefineryDockQueue
  * @param {NavMap|null} nav - PathfindingSystem's map of the ground; without one the usual dock counts as open
  * @param {World|null} [world] - optional world for checking unmovable blockers on the dock

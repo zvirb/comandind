@@ -134,7 +134,7 @@ import { currentTier, ownedBuildings } from "../ecs/building/techTree.js";
 import { Minimap } from "../ui/Minimap.js";
 import { BigMapOverlay } from "../ui/BigMapOverlay.js";
 import { generateCampaignGround, growMap, growMapAsync } from "../map/growMap.js";
-import { shiftStripMineSite } from "../map/stripMines.js";
+import { findSeamUnpackAnchor, shiftStripMineSite } from "../map/stripMines.js";
 import { compassOf, nearestFreePit, oreHint, oreWaitedFor } from "../ui/oreHint.js";
 import { shiftBolideCrater, shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
 import { mapDataToTileGrid, normalizeBiome } from "../rendering/terrainChunkMath.js";
@@ -2385,6 +2385,7 @@ export class GameScene {
         const refTy = refTransform ? refTransform.y / tileSize : (this.mapData?.startingPositions?.[0]?.y ?? 0);
 
         let targetTile = null;
+        let targetWorld = null;
         let distance = 0;
         let direction = "north";
 
@@ -2420,8 +2421,33 @@ export class GameScene {
                     return true;
                 });
                 if (freeSeams.length > 0) {
-                    const anchor = freeSeams[Math.floor(freeSeams.length / 2)];
-                    targetTile = { x: anchor.x, y: anchor.y };
+                    let chosenSeam = freeSeams[Math.floor(freeSeams.length / 2)];
+                    let chosenAnchor = null;
+                    if (this.tileMap) {
+                        const mineMov = selected[0]?.getComponent(MovementComponent);
+                        const navWidth = mineMov?.navWidth ?? 2;
+                        const movementClass = mineMov?.movementClass || "tracked";
+                        const nav = this.pathfinding?.nav || null;
+                        let fromComponent = -1;
+                        if (nav && refTransform) {
+                            const layer = nav.layer(movementClass, navWidth);
+                            const start = layer.nearestFit(
+                                Math.round(refTransform.x / tileSize - navWidth / 2),
+                                Math.round(refTransform.y / tileSize - navWidth / 2)
+                            );
+                            if (start >= 0) fromComponent = layer.componentOf(start);
+                        }
+                        for (const seam of freeSeams) {
+                            const a = findSeamUnpackAnchor(this.tileMap, seam.x, seam.y, navWidth, { nav, movementClass, fromComponent });
+                            if (a) {
+                                chosenSeam = seam;
+                                chosenAnchor = a;
+                                break;
+                            }
+                        }
+                    }
+                    targetTile = { x: chosenSeam.x, y: chosenSeam.y };
+                    if (chosenAnchor) targetWorld = { x: chosenAnchor.x, y: chosenAnchor.y };
                     distance = pit.distance;
                     direction = compassOf(pit.dx, pit.dy);
                 }
@@ -2434,8 +2460,8 @@ export class GameScene {
             return;
         }
 
-        const wx = (targetTile.x + 0.5) * tileSize;
-        const wy = (targetTile.y + 0.5) * tileSize;
+        const wx = targetWorld ? targetWorld.x : (targetTile.x + 0.5) * tileSize;
+        const wy = targetWorld ? targetWorld.y : (targetTile.y + 0.5) * tileSize;
         const camera = this.services?.camera;
         if (viewOnly) {
             if (camera) {

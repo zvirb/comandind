@@ -23,7 +23,7 @@ export const RIVER_FOAM_CADENCE = 0.38;
 const SEA_MIN_CORNERS = 180;
 const SEA_MIN_MAX_DIST = 5;
 /** Distance (in tiles) over which the shoreline shallow/foam field decays into open water. */
-const SHORE_FIELD_FALLOFF_TILES = 2.75;
+const SHORE_FIELD_FALLOFF_TILES = 5.5;
 
 /** Exact `pairSeed` for `water-shore` in `scripts/art/terrainTiles.js` (`materialSeed("water")*3 + materialSeed("shore")*7`). */
 const WATER_SHORE_BASE_SEED = (1 * 1013 + 7919) * 3 + (2 * 1013 + 7919) * 7;
@@ -40,22 +40,22 @@ export const WATER_BIOME_PALETTES = Object.freeze({
         shallow: "#688A83",
         mid: BIOME_COLORS.temperate.water, // #33505A
         deep: "#1D3139",
-        crest: "#527884",
-        foam: "#C8DCE0"
+        crest: "#84AAB2",
+        foam: "#D4E6EA"
     }),
     desert: Object.freeze({
         shallow: "#7C9787",
         mid: BIOME_COLORS.desert.water, // #3E6468
         deep: "#223E42",
-        crest: "#639094",
-        foam: "#DFD7C4"
+        crest: "#94BAB4",
+        foam: "#E6DFCE"
     }),
     winter: Object.freeze({
         shallow: "#6D8C9A",
         mid: BIOME_COLORS.winter.water, // #3F5A6B
         deep: "#213340",
-        crest: "#69899C",
-        foam: "#DCE6EE"
+        crest: "#8BAAC0",
+        foam: "#E2ECF4"
     }),
     wetland: Object.freeze({
         shallow: "#6E6545",
@@ -222,9 +222,10 @@ export function classifyWaterBodiesAndShoreField(grid, cornerGrid = null) {
         return { data, width: cw, height: ch, seaBodies: 0, riverBodies: 0, waterCorners: 0, maxDist: 0 };
     }
 
-    // 1. Multi-source BFS from every land corner to measure distance-to-shore in tiles
-    const dist = new Int16Array(total).fill(-1);
-    const queue = new Int32Array(total);
+    // 1. Multi-source Euclidean-chamfer distance transform from every land corner
+    // (8-neighbor chamfer with 1.0 orthogonal / 1.414 diagonal avoids 45-degree diamond artifacts)
+    const dist = new Float32Array(total).fill(-1);
+    const queue = new Int32Array(total * 2);
     let qHead = 0;
     let qTail = 0;
 
@@ -235,32 +236,30 @@ export function classifyWaterBodiesAndShoreField(grid, cornerGrid = null) {
         }
     }
 
+    const SQRT2 = Math.SQRT2;
+    const dirs = [
+        [-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1],
+        [-1, -1, SQRT2], [1, -1, SQRT2], [-1, 1, SQRT2], [1, 1, SQRT2]
+    ];
     let maxDist = 0;
+    // Two-pass bucket/relaxation: BFS propagates rough order, relaxing shorter diagonal paths
     while (qHead < qTail) {
         const cur = queue[qHead++];
         const cx = cur % cw;
         const cy = (cur - cx) / cw;
-        const nextD = dist[cur] + 1;
+        const curD = dist[cur];
 
-        if (cx > 0 && dist[cur - 1] === -1) {
-            dist[cur - 1] = nextD;
-            if (nextD > maxDist) maxDist = nextD;
-            queue[qTail++] = cur - 1;
-        }
-        if (cx + 1 < cw && dist[cur + 1] === -1) {
-            dist[cur + 1] = nextD;
-            if (nextD > maxDist) maxDist = nextD;
-            queue[qTail++] = cur + 1;
-        }
-        if (cy > 0 && dist[cur - cw] === -1) {
-            dist[cur - cw] = nextD;
-            if (nextD > maxDist) maxDist = nextD;
-            queue[qTail++] = cur - cw;
-        }
-        if (cy + 1 < ch && dist[cur + cw] === -1) {
-            dist[cur + cw] = nextD;
-            if (nextD > maxDist) maxDist = nextD;
-            queue[qTail++] = cur + cw;
+        for (let k = 0; k < 8; k++) {
+            const nx = cx + dirs[k][0];
+            const ny = cy + dirs[k][1];
+            if (nx < 0 || nx >= cw || ny < 0 || ny >= ch) continue;
+            const ni = ny * cw + nx;
+            const nextD = curD + dirs[k][2];
+            if (dist[ni] < 0 || nextD + 1e-4 < dist[ni]) {
+                dist[ni] = nextD;
+                if (nextD > maxDist) maxDist = nextD;
+                queue[qTail++] = ni;
+            }
         }
     }
 

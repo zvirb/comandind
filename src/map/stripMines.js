@@ -12,6 +12,8 @@
  */
 
 import { createSeededRng } from "../core/seededRandom.js";
+import { TERRAIN_COST, TILE_FLAGS } from "./TileMap.js";
+import { NavMap } from "../pathfinding/NavMap.js";
 
 export const MIN_STRIP_MINE_SIZE = 12;
 export const STRIP_MINE_SIZE = MIN_STRIP_MINE_SIZE;
@@ -579,10 +581,37 @@ function buildSeamPockets(
     { finite = false, yieldPerMinute = null, rich = false, eligibleSet = null } = {}
 ) {
     const rampSet = new Set(rampTiles.map((t) => keyOf(t.x, t.y)));
+    const depthMap = new Map(pitTiles.map((t) => [keyOf(t.x, t.y), t.depth]));
     const nonRamp = pitTiles.filter((t) => !rampSet.has(keyOf(t.x, t.y)));
-    const eligible = eligibleSet ? nonRamp.filter((t) => eligibleSet.has(keyOf(t.x, t.y))) : nonRamp;
+    const possible = eligibleSet ? nonRamp.filter((t) => eligibleSet.has(keyOf(t.x, t.y))) : nonRamp;
+    const eligible = possible.filter((t) => t.depth === 2);
     const candidates = eligible.length >= 2 ? eligible : nonRamp;
     if (candidates.length === 0) return { seamPockets: [], seamTiles: [] };
+
+    const candidateSet = new Set(candidates.map((t) => keyOf(t.x, t.y)));
+    const safeFloorSet = new Set();
+    for (const t of candidates) {
+        if (depthMap.get(keyOf(t.x, t.y - 1)) === 2) {
+            safeFloorSet.add(keyOf(t.x, t.y));
+        }
+    }
+    const covers2x2 = (tile, set) => {
+        for (let oy = -1; oy <= 0; oy++) {
+            for (let ox = -1; ox <= 0; ox++) {
+                const ax = tile.x + ox;
+                const ay = tile.y + oy;
+                if (
+                    set.has(keyOf(ax, ay))
+                    && set.has(keyOf(ax + 1, ay))
+                    && set.has(keyOf(ax, ay + 1))
+                    && set.has(keyOf(ax + 1, ay + 1))
+                ) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    };
 
     const targetPockets = clampInt(desiredPockets, 2, 4);
     const sectorCount = targetPockets;
@@ -594,13 +623,21 @@ function buildSeamPockets(
         buckets[sector].push(tile);
     }
 
-    // Prefer bench tiles (depth=1) then adjacent floor tiles, keeping clusters contiguous
+    const scoreTile = (t) => {
+        const safe2x2 = covers2x2(t, safeFloorSet) ? 1 : 0;
+        const any2x2 = covers2x2(t, candidateSet) ? 1 : 0;
+        const awayFromNorth = safeFloorSet.has(keyOf(t.x, t.y)) ? 1 : 0;
+        return safe2x2 * 8 + any2x2 * 4 + awayFromNorth * 2 + (t.depth === 2 ? 1 : 0);
+    };
+
+    // Prefer M52-safe 2x2 deep floor tiles, keeping clusters contiguous inside each sector.
     const chosenGroups = [];
     for (let s = 0; s < buckets.length; s++) {
         const list = buckets[s];
         if (list.length === 0) continue;
         list.sort((a, b) => {
-            if (a.depth !== b.depth) return a.depth - b.depth;
+            const diff = scoreTile(b) - scoreTile(a);
+            if (diff !== 0) return diff;
             if (a.y !== b.y) return a.y - b.y;
             return a.x - b.x;
         });
@@ -610,10 +647,11 @@ function buildSeamPockets(
 
     // Fallback: guarantee at least 2 distinct pockets by splitting evenly if a sector was emptied by ramps
     if (chosenGroups.length < 2 && candidates.length >= 4) {
-        const half = Math.floor(candidates.length / 2);
+        const ordered = [...candidates].sort((a, b) => (scoreTile(b) - scoreTile(a)) || (a.y - b.y) || (a.x - b.x));
+        const half = Math.floor(ordered.length / 2);
         chosenGroups.length = 0;
-        chosenGroups.push(candidates.slice(0, Math.min(4, half)));
-        chosenGroups.push(candidates.slice(half, Math.min(candidates.length, half + 4)));
+        chosenGroups.push(ordered.slice(0, Math.min(4, half)));
+        chosenGroups.push(ordered.slice(half, Math.min(ordered.length, half + 4)));
     }
 
     const totalTiles = chosenGroups.reduce((sum, g) => sum + g.length, 0);
@@ -1180,10 +1218,105 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
 }
 
 /**
- * BFS reachability check from a player start tile to a site's ramp and seam tiles.
+ * Find the closest valid `navWidth x navWidth` top-left anchor covering seam
+ * tile `(tx, ty)` on the exact same elevation level with no ramps, buildings,
+ * impassable tiles, or internal cliff edges inside the footprint.
+ *
+ * Returns `{ ax, ay, x, y }` (anchor tile + world-pixel center), or `null`.
  */
-export function isStripMineReachable(terrain, startPos, site) {
-    if (!terrain || terrain.length === 0 || !site || !site.rampTiles.length) return false;
+export function findSeamUnpackAnchor(
+    tileMap,
+    tx,
+    ty,
+    navWidth = MOBILE_MINE_WIDTH,
+    { nav = null, movementClass = "tracked", fromComponent = -1, ignoreOccupancy = false } = {}
+) {
+    if (!tileMap || !tileMap.inBounds(tx, ty)) return null;
+    if (!(movementClass in TERRAIN_COST)) return null;
+    const width = Math.max(1, Math.trunc(navWidth || 1));
+    const seamElev = tileMap.getElevation(tx, ty);
+    if (tileMap.hasFlag(tx, ty, TILE_FLAGS.RAMP)) return null;
+    if (!tileMap.isPassable(tx, ty, movementClass, { ignoreOccupancy })) return null;
+
+    const layer = nav ? nav.layer(movementClass, width) : null;
+    const tileSize = tileMap.tileSize || 48;
+    const candidates = [];
+
+    for (let ay = ty - width + 1; ay <= ty; ay++) {
+        for (let ax = tx - width + 1; ax <= tx; ax++) {
+            let valid = true;
+            for (let dy = 0; dy < width && valid; dy++) {
+                for (let dx = 0; dx < width && valid; dx++) {
+                    const cx = ax + dx;
+                    const cy = ay + dy;
+                    if (!tileMap.inBounds(cx, cy)) { valid = false; break; }
+                    if (tileMap.hasFlag(cx, cy, TILE_FLAGS.RAMP)) { valid = false; break; }
+                    if (!tileMap.isPassable(cx, cy, movementClass, { ignoreOccupancy })) { valid = false; break; }
+                    if (tileMap.getElevation(cx, cy) !== seamElev) { valid = false; break; }
+                    if (dx + 1 < width && tileMap.isCliffEdge(cx, cy, cx + 1, cy)) { valid = false; break; }
+                    if (dy + 1 < width && tileMap.isCliffEdge(cx, cy, cx, cy + 1)) { valid = false; break; }
+                }
+            }
+            if (!valid) continue;
+            if (layer) {
+                if (!layer.fits(ax, ay)) continue;
+                if (fromComponent >= 0 && layer.componentOf(ay * layer.mapWidth + ax) !== fromComponent) continue;
+            }
+            const centerTx = ax + width / 2;
+            const centerTy = ay + width / 2;
+            const distSq = (centerTx - (tx + 0.5)) ** 2 + (centerTy - (ty + 0.5)) ** 2;
+            candidates.push({
+                ax,
+                ay,
+                x: centerTx * tileSize,
+                y: centerTy * tileSize,
+                distSq
+            });
+        }
+    }
+
+    if (candidates.length === 0) return null;
+    candidates.sort((a, b) => a.distSq - b.distSq || a.ay - b.ay || a.ax - b.ax);
+    const { ax, ay, x, y } = candidates[0];
+    return { ax, ay, x, y };
+}
+
+/**
+ * BFS reachability check from a player start tile to a site's ramp and seam tiles.
+ * When `options.nav` or `options.tileMap` is provided, checks actual `navWidth`
+ * (default 2) `NavMap` reachability onto same-level seam anchors.
+ */
+export function isStripMineReachable(terrain, startPos, site, options = {}) {
+    if (!site) return false;
+    const tileMap = options.tileMap || options.nav?.map || null;
+    if (tileMap) {
+        const nav = options.nav || new NavMap(tileMap);
+        const navWidth = options.navWidth ?? MOBILE_MINE_WIDTH;
+        const movementClass = options.movementClass ?? "tracked";
+        const allPockets = Boolean(options.allPockets);
+        const layer = nav.layer(movementClass, navWidth);
+        const half = Math.floor(navWidth / 2);
+        const startFit = layer.nearestFit(
+            clampInt(Math.round((startPos.x ?? 0) - half), 0, tileMap.width - 1),
+            clampInt(Math.round((startPos.y ?? 0) - half), 0, tileMap.height - 1)
+        );
+        if (startFit < 0) return false;
+        const fromComponent = layer.componentOf(startFit);
+        if (fromComponent < 0) return false;
+
+        const pockets = Array.isArray(site.seamPockets) && site.seamPockets.length > 0
+            ? site.seamPockets
+            : [{ id: `${site.id}-default`, tiles: site.seamTiles || [] }];
+        const pocketReachable = (pocket) => {
+            const tiles = Array.isArray(pocket?.tiles) ? pocket.tiles : [];
+            return tiles.some((seam) => Boolean(
+                seam && findSeamUnpackAnchor(tileMap, seam.x, seam.y, navWidth, { nav, movementClass, fromComponent })
+            ));
+        };
+        return allPockets ? pockets.every(pocketReachable) : pockets.some(pocketReachable);
+    }
+
+    if (!terrain || terrain.length === 0 || !site.rampTiles.length) return false;
     const height = terrain.length;
     const width = terrain[0].length;
     const walkable = (x, y) => {

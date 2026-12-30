@@ -14,7 +14,7 @@ import { MetalTruckComponent } from "../../ecs/economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "../../ecs/economy/FoodHarvesterSystem.js";
 import { MobileMineComponent, isOilRigEntity } from "../../ecs/economy/MobileMineSystem.js";
 import { linesOf } from "../../ecs/economy/NetworkLines.js";
-import { getPocketYieldPerMinute, isFiniteStripMineSite } from "../../map/stripMines.js";
+import { findSeamUnpackAnchor, getPocketYieldPerMinute, isFiniteStripMineSite } from "../../map/stripMines.js";
 import { getOilSeepYieldPerMinute } from "../../map/mapFeatures.js";
 import { sideOf } from "../../ecs/combat/targeting.js";
 import { isPlantRunning } from "../../ecs/economy/PowerGrid.js";
@@ -381,6 +381,28 @@ export function chooseSeam(world, stripMines, stock, fromX, fromY, tileSize, tak
         const mine = entity.getComponent(MobileMineComponent);
         if (mine && mine.unpacked) unpackedMines.push(mine);
     }
+    const nav = options.nav || null;
+    const navWidth = options.navWidth ?? 2;
+    const movementClass = options.movementClass ?? "tracked";
+    const tileMap = options.tileMap || nav?.map || null;
+    const canCheckAnchor = Boolean(
+        tileMap
+        && typeof tileMap.inBounds === "function"
+        && typeof tileMap.getElevation === "function"
+        && typeof tileMap.hasFlag === "function"
+        && typeof tileMap.isCliffEdge === "function"
+        && typeof tileMap.isPassable === "function"
+    );
+    let fromComponent = -1;
+    if (nav && canCheckAnchor) {
+        const layer = nav.layer(movementClass, navWidth);
+        const half = navWidth / 2;
+        const start = layer.nearestFit(
+            Math.round(fromX / tileSize - half),
+            Math.round(fromY / tileSize - half)
+        );
+        if (start >= 0) fromComponent = layer.componentOf(start);
+    }
     const bestPerType = new Map();
     for (const site of stripMines || []) {
         for (const seam of site?.seamTiles || []) {
@@ -390,8 +412,14 @@ export function chooseSeam(world, stripMines, stock, fromX, fromY, tileSize, tak
             if (!(type in LIKED_STOCK)) continue;
             const pocketId = seam.pocketId ?? site.pocketId ?? `${site.id}:${seam.x},${seam.y}`;
             if (taken.has(pocketId) || unpackedMines.some((m) => m.stripMineId === site.id && m.pocketId === pocketId)) continue;
-            const x = (seam.x + 0.5) * tileSize;
-            const y = (seam.y + 0.5) * tileSize;
+            let x = (seam.x + 0.5) * tileSize;
+            let y = (seam.y + 0.5) * tileSize;
+            if (canCheckAnchor) {
+                const anchor = findSeamUnpackAnchor(tileMap, seam.x, seam.y, navWidth, { nav, movementClass, fromComponent });
+                if (!anchor) continue;
+                x = anchor.x;
+                y = anchor.y;
+            }
             const distance = Math.hypot(x - fromX, y - fromY);
             const wayTiles = haulWayTiles(site, seam, dropoff, options.tileMap);
             const yieldPerMinute = getPocketYieldPerMinute(site, pocketId, options.miningRules);
