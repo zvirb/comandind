@@ -525,7 +525,7 @@ export class TileMap {
         return false;
     }
 
-    setBuildingOccupancy(entityId, tx, ty, footprintW = 1, footprintH = 1) {
+    setBuildingOccupancy(entityId, tx, ty, footprintW = 1, footprintH = 1, { clearGround = true } = {}) {
         this.clearBuildingOccupancy(entityId);
         const cells = [];
         for (let dy = 0; dy < footprintH; dy++) {
@@ -538,7 +538,7 @@ export class TileMap {
             }
         }
         this.buildingFootprints.set(entityId, cells);
-        this.ground?.clearRect(tx, ty, footprintW, footprintH);
+        if (clearGround) this.ground?.clearRect(tx, ty, footprintW, footprintH);
         return cells;
     }
 

@@ -336,12 +336,14 @@ export class MatchEconomy {
             const { x, y } = entity.getComponent(TransformComponent);
             const { footprintWidth, footprintHeight, blocksGround } = entity.getComponent(BuildingComponent);
             if (!blocksGround) continue;
+            // Rebuilding the index must preserve crystal spread and other ground changes since construction.
             this.tileMap.setBuildingOccupancy(
                 entity.id,
                 Math.round((x - footprintWidth / 2) / tileSize),
                 Math.round((y - footprintHeight / 2) / tileSize),
                 Math.max(1, Math.round(footprintWidth / tileSize)),
-                Math.max(1, Math.round(footprintHeight / tileSize))
+                Math.max(1, Math.round(footprintHeight / tileSize)),
+                { clearGround: false }
             );
         }
         this.drawCrystals();

@@ -119,12 +119,14 @@ test("saving and restoring a match reproduces the exact same simulation state ha
     createdA.scene.enter({ mapData, seed: 33, playerFaction: "factionA" });
     for (let i = 0; i < 10; i++) createdA.scene.update(1 / 15);
     const savedJson = createdA.scene.saveMatch();
+    const expectedGround = createdA.scene.tileMap.ground.toJSON();
     const expectedHash = hashSimState(createdA.scene.world);
     createdA.scene.exit();
 
     const createdB = createScene();
     scene = createdB.scene;
     createdB.scene.enter({ savedMatch: savedJson });
+    expect(createdB.scene.tileMap.ground.toJSON()).toEqual(expectedGround);
     expect(hashSimState(createdB.scene.world)).toBe(expectedHash);
 });
 
