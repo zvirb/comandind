@@ -10,7 +10,9 @@ import { log } from "../utils/logger.js";
 export class World {
     constructor({ seed = DEFAULT_RNG_SEED } = {}) {
         this.entities = new Set();
+        this.entitiesById = new Map();
         this.systems = [];
+        this._systemsVersion = 0;
         this.entitiesToRemove = new Set();
         this.systemsNeedSorting = false;
         this.destroyed = false;
@@ -56,6 +58,7 @@ export class World {
         entity.creationTime = this.simTimeMs;
         entity.lastAccessTime = this.simTimeMs;
         this.entities.add(entity);
+        this.entitiesById.set(entity.id, entity);
         this._entityVersion++;
         
         // Notify all systems about the new entity
@@ -116,6 +119,9 @@ export class World {
                     
                     // Remove from world
                     this.entities.delete(entity);
+                    if (this.entitiesById.get(entity.id) === entity) {
+                        this.entitiesById.delete(entity.id);
+                    }
                     
                     // Cleanup entity and recycle into pool (E05)
                     entity.destroy();
@@ -126,6 +132,9 @@ export class World {
                     log.error(`Error cleaning up entity ${entity.id}:`, error);
                     // Force remove even if cleanup failed
                     this.entities.delete(entity);
+                    if (this.entitiesById.get(entity.id) === entity) {
+                        this.entitiesById.delete(entity.id);
+                    }
                 }
             }
         }
@@ -138,6 +147,7 @@ export class World {
     addSystem(system) {
         this.systems.push(system);
         this.systemsNeedSorting = true;
+        this._systemsVersion++;
         
         // Add all existing entities to the new system
         for (const entity of this.entities) {
@@ -154,6 +164,7 @@ export class World {
         const index = this.systems.indexOf(system);
         if (index !== -1) {
             this.systems.splice(index, 1);
+            this._systemsVersion++;
         }
     }
     
@@ -264,8 +275,13 @@ export class World {
      * Get entity by ID
      */
     getEntityById(id) {
+        const hit = this.entitiesById.get(id);
+        if (hit && hit.id === id && this.entities.has(hit)) {
+            return hit;
+        }
         for (const entity of this.entities) {
             if (entity.id === id) {
+                this.entitiesById.set(id, entity);
                 return entity;
             }
         }
@@ -299,8 +315,10 @@ export class World {
         }
         
         this.entities.clear();
+        this.entitiesById.clear();
         this.entitiesToRemove.clear();
         this.systems = [];
+        this._systemsVersion++;
         this.systemsNeedSorting = false;
     }
     

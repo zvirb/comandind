@@ -5,6 +5,7 @@ import { ResourceNodeComponent } from "../ResourceComponents.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 import { applyCrystalSpreadWarning } from "../../map/crystalGround.js";
 import { builtTiles, tileUnder } from "./builtTiles.js";
+import { getWorldEntityPools } from "../worldPools.js";
 
 /** 12 visual density stages (matching GT05), plus 0 when depleted. */
 export const RESOURCE_STAGE_COUNT = 12;
@@ -111,7 +112,11 @@ export class ResourceFieldSystem extends System {
         this.knownDepleted = new Set();
         this.warnedSpreadTiles = new Map();
         this.nodeEntries = new Map();
+        this.regrowingCrystalEntries = new Map();
         this.treeEntries = new Map();
+        this._pulseVersion = 0;
+        this._spreadCandidateCache = new Map();
+        this._spreadCacheSig = null;
         this.priority = 35;
         if (world) {
             world.resourceFieldSystem = this;
@@ -129,19 +134,28 @@ export class ResourceFieldSystem extends System {
         if (!pos) return;
         if (entity.hasComponent(BuildingComponent)) this.groundTaken = true;
         const node = entity.getComponent(ResourceNodeComponent);
-        if (node) this.nodeEntries.set(entity.id, { entity, node, pos });
+        if (node) {
+            const entry = { entity, node, pos };
+            this.nodeEntries.set(entity.id, entry);
+            if (node.regrows && !node.rich && node.regenerationRate > 0) {
+                this.regrowingCrystalEntries.set(entity.id, entry);
+            }
+        }
         const tree = entity.getComponent(BlossomTreeComponent);
         if (tree) this.treeEntries.set(entity.id, { entity, tree, pos });
     }
 
     onEntityRemoved(entity) {
         this.nodeEntries.delete(entity.id);
+        this.regrowingCrystalEntries.delete(entity.id);
         this.treeEntries.delete(entity.id);
     }
 
     /** The map grew and is drawn again, so every used-up node has to be reported again. */
     shiftPosition(shift) {
         this.knownDepleted.clear();
+        this._spreadCandidateCache.clear();
+        this._spreadCacheSig = null;
         if (shift && this.startingPositions.length > 0) {
             this.startingPositions = this.startingPositions.map((pos) => (
                 typeof shift.tile === "function"
@@ -159,6 +173,8 @@ export class ResourceFieldSystem extends System {
             if (!entity.active || node.resourceType !== "crystal" || !taken.has(tileUnder(this.tileMap, pos))) continue;
             this.knownDepleted.delete(node);
             this.nodeEntries.delete(entity.id);
+            this.regrowingCrystalEntries.delete(entity.id);
+            this._pulseVersion++;
             entity.active = false;
             this.onClearCrystal?.(pos);
         }
@@ -180,12 +196,11 @@ export class ResourceFieldSystem extends System {
         if (this.groundTaken && this.tileMap) this.clearTakenGround();
 
         const multiplier = this.getRegrowthMultiplier ? Math.max(0, this.getRegrowthMultiplier()) : 1;
-        const nodeEntries = this.nodeEntries.values();
 
         // 1. Natural continuous regrowth on partially harvested regrowing nodes (Q08).
         // Depleted tiles at 0 do not self-revive without a Blossom Tree seed pulse.
-        if (multiplier > 0) {
-            for (const { entity, node } of nodeEntries) {
+        if (multiplier > 0 && this.regrowingCrystalEntries.size > 0) {
+            for (const { entity, node } of this.regrowingCrystalEntries.values()) {
                 if (!entity.active) continue;
                 if (
                     node.regrows
@@ -217,6 +232,19 @@ export class ResourceFieldSystem extends System {
             return sharedSpreadCtx;
         };
 
+        const computeSpreadSig = () => {
+            let unpacked = 0;
+            const pools = getWorldEntityPools(this.world);
+            if (pools) {
+                for (let i = 0; i < pools.zoneOwners.length; i++) {
+                    const z = pools.zoneOwners[i];
+                    if (z.active && z.getComponent("MobileMineComponent")?.unpacked) unpacked++;
+                }
+            }
+            return `${this.world?._entityVersion ?? 0}|${this.tileMap?._terrainVersion ?? 0}|${this._pulseVersion}|${unpacked}`;
+        };
+        let frameSpreadSig = null;
+
         for (const { entity: treeEntity, tree, pos: treePos } of this.treeEntries.values()) {
             if (!treeEntity.active || !tree || !treePos) continue;
 
@@ -224,8 +252,8 @@ export class ResourceFieldSystem extends System {
             const maxDist = tree.radiusTiles * effectiveTileSize;
 
             // Boost nearby active regrowing crystal nodes continuously.
-            if (multiplier > 0 && tree.regrowBoostPerSecond > 0) {
-                for (const entry of this.nodeEntries.values()) {
+            if (multiplier > 0 && tree.regrowBoostPerSecond > 0 && this.regrowingCrystalEntries.size > 0) {
+                for (const entry of this.regrowingCrystalEntries.values()) {
                     if (!entry.entity.active || !this._isEligibleCrystalTarget(entry, treePos, maxDist)) continue;
                     if (entry.node.currentAmount > 0 && entry.node.currentAmount < entry.node.maxAmount) {
                         entry.node.addAmount(tree.regrowBoostPerSecond * multiplier * deltaTime);
@@ -243,12 +271,28 @@ export class ResourceFieldSystem extends System {
                 const seedAmount = tree.seedAmount * multiplier;
                 const spreadCtx = getSpreadCtx();
                 this._applySeedPulse(tree, treePos, maxDist, effectiveTileSize, seedAmount, spreadCtx.entries, spreadCtx);
+                this._pulseVersion++;
+                frameSpreadSig = null;
             }
 
             // Pre-spread warning: ground turns grey and brittle before crystal sprouts onto the next tile (M22).
             if (multiplier > 0 && this.onSeedCrystal && tree.seedIntervalMs > 0 && tree.elapsedMs > 0) {
-                const spreadCtx = getSpreadCtx();
-                const candidate = this.findNextSpreadCandidate(tree, treePos, effectiveTileSize, spreadCtx.entries, spreadCtx);
+                if (frameSpreadSig === null) {
+                    frameSpreadSig = computeSpreadSig();
+                    if (frameSpreadSig !== this._spreadCacheSig) {
+                        this._spreadCandidateCache.clear();
+                        this._spreadCacheSig = frameSpreadSig;
+                    }
+                }
+                const treeCacheKey = `${treeEntity.id}:${treePos.fx},${treePos.fy}:${effectiveTileSize}:${tree.radiusTiles}`;
+                let candidate;
+                if (this._spreadCandidateCache.has(treeCacheKey)) {
+                    candidate = this._spreadCandidateCache.get(treeCacheKey);
+                } else {
+                    const spreadCtx = getSpreadCtx();
+                    candidate = this.findNextSpreadCandidate(tree, treePos, effectiveTileSize, spreadCtx.entries, spreadCtx);
+                    this._spreadCandidateCache.set(treeCacheKey, candidate);
+                }
                 if (candidate) {
                     const progress = Math.min(1, tree.elapsedMs / tree.seedIntervalMs);
                     if (this.tileMap?.ground) {

@@ -27,6 +27,7 @@ import {
 } from "./terrainChunkMath.js";
 import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, tileRandom, treesOn } from "./terrainVariety.js";
 import { multiplyTint } from "../game/dayNight.js";
+import { TerrainSurfacePool } from "./TerrainSurfacePool.js";
 import { drawGroundDebugChunk } from "../dev/groundDebug.js";
 import { changedGroundFrame } from "./changedGroundCatalog.js";
 import { WET_STEPS, getWetStepAt } from "../map/wetGround.js";
@@ -98,6 +99,7 @@ export class ChunkedTerrainRenderer {
             ? Math.floor(rawMaxFull)
             : Infinity;
         this.prefetchMargin = Math.max(0, Math.trunc(options.prefetchMargin ?? 0));
+        this.asyncStaticOverlays = Boolean(options.asyncStaticOverlays);
         this.margin = options.margin ?? 0;
         this.tileAtlas = options.tileAtlas || null; // see TerrainTileAtlas
         this.patches = null; // the picture of light and dark patches for the current climate
@@ -130,6 +132,19 @@ export class ChunkedTerrainRenderer {
         this.dirtyChunks = new Set();
         this.structuralDirtyChunks = new Set();
         this._pendingPrefetch = null;
+        this._prewarmedStaticByKey = new Map();
+        this._surfaceMapDirty = false;
+        this.surfacePool = this.asyncStaticOverlays
+            ? new TerrainSurfacePool({
+                onChunkReady: (msg) => this._onSurfaceChunkReady(msg),
+                workerCount: options.surfaceWorkerCount,
+                createWorker: options.createSurfaceWorker
+            })
+            : null;
+        if (this.surfacePool && !this.surfacePool.isAvailable) {
+            this.surfacePool.destroy();
+            this.surfacePool = null;
+        }
         this.scratch = new PIXI.Graphics();
         this.visibleSet = new Set();
         this.sightFilter = null;
@@ -250,10 +265,72 @@ export class ChunkedTerrainRenderer {
         this._pendingPrefetch = null;
     }
 
+    _clearPrewarmedStatic() {
+        for (const sc of this._prewarmedStaticByKey.values()) {
+            this._clearStaticCacheObject(sc);
+        }
+        this._prewarmedStaticByKey.clear();
+    }
+
     _clearAllStaticCaches() {
         this._clearPendingPrefetch();
+        this._clearPrewarmedStatic();
         for (const entry of this.chunks.values()) {
             this._clearEntryStaticCache(entry);
+            entry.staticPending = false;
+        }
+    }
+
+    _buildStaticCacheFromWorkerResult(target, msg) {
+        if (msg.needBorder && !target.borderChecked) {
+            target.borderStatic = msg.borderStatic || null;
+            target.borderChecked = true;
+        }
+        if (msg.needRoad && !target.roadChecked) {
+            const road = msg.road;
+            target.roadGroundTex = road?.hasGround
+                ? this._pixelsToTexture(road.groundPixels, road.width, road.height, "linear")
+                : null;
+            target.roadBridgeTex = road?.hasBridge
+                ? this._pixelsToTexture(road.bridgePixels, road.width, road.height, "linear")
+                : null;
+            target.roadChecked = true;
+        }
+        if (msg.needStripMine && !target.stripMineChecked) {
+            const sm = msg.stripMine;
+            target.stripMineSurfaceTex = sm
+                ? this._pixelsToTexture(sm.pixels, sm.width, sm.height, "linear")
+                : null;
+            target.stripMineChecked = true;
+        }
+        return target;
+    }
+
+    _onSurfaceChunkReady(msg) {
+        if (this.destroyed || !this.surfacePool || msg.epoch !== this.surfacePool.epoch) return;
+        const entry = this.chunks.get(msg.key);
+        if (entry) {
+            if (!entry.staticCache) entry.staticCache = {};
+            this._buildStaticCacheFromWorkerResult(entry.staticCache, msg);
+            if (this._isStaticCacheComplete(entry.staticCache)) {
+                entry.staticPending = false;
+                entry.staticDeferred = false;
+                this.dirtyChunks.add(msg.key);
+            }
+            return;
+        }
+        let cached = this._prewarmedStaticByKey.get(msg.key);
+        if (!cached) {
+            cached = {};
+            this._prewarmedStaticByKey.set(msg.key, cached);
+        }
+        this._buildStaticCacheFromWorkerResult(cached, msg);
+        const cap = Math.max(24, this.maxCachedChunks);
+        while (this._prewarmedStaticByKey.size > cap) {
+            const oldestKey = this._prewarmedStaticByKey.keys().next().value;
+            const oldest = this._prewarmedStaticByKey.get(oldestKey);
+            this._clearStaticCacheObject(oldest);
+            this._prewarmedStaticByKey.delete(oldestKey);
         }
     }
 
@@ -314,6 +391,8 @@ export class ChunkedTerrainRenderer {
             this.waterSurface?.setBiome(this.biome);
             const cornerGrid = this.tileAtlas?.hasBiome?.(this.biome) ? this._ensureAutotileGrid().cornerGrid : null;
             this.waterSurface?.setMap(grid, cornerGrid);
+            this._surfaceMapDirty = false;
+            this.surfacePool?.setMap(grid);
         } else {
             this.stats.totalChunks = 0;
             this.waterSurface?.setMap(null, null);
@@ -340,6 +419,8 @@ export class ChunkedTerrainRenderer {
             this.waterSurface?.setBiome(this.biome);
             const cornerGrid = this.tileAtlas?.hasBiome?.(this.biome) ? this._ensureAutotileGrid().cornerGrid : null;
             this.waterSurface?.setMap(nextGrid, cornerGrid);
+            this._surfaceMapDirty = false;
+            this.surfacePool?.setMap(nextGrid);
         } else {
             this.stats.totalChunks = 0;
             this.waterSurface?.setMap(null, null);
@@ -367,6 +448,11 @@ export class ChunkedTerrainRenderer {
         if (this._pendingPrefetch?.key === key) {
             this._clearPendingPrefetch();
         }
+        const pre = this._prewarmedStaticByKey.get(key);
+        if (pre) {
+            this._clearStaticCacheObject(pre);
+            this._prewarmedStaticByKey.delete(key);
+        }
         this.dirtyChunks.add(key);
         this.structuralDirtyChunks.add(key);
     }
@@ -377,6 +463,7 @@ export class ChunkedTerrainRenderer {
         const reach = this.tileAtlas ? BLEND_REACH : 0;
         this.autotileGrid = null;
         this._shoreFieldDirty = true;
+        this._surfaceMapDirty = true;
         this.treeVersion++;
         for (let cy = Math.floor((ty - reach) / this.chunkTiles); cy <= Math.floor((ty + reach) / this.chunkTiles); cy++) {
             for (let cx = Math.floor((tx - reach) / this.chunkTiles); cx <= Math.floor((tx + reach) / this.chunkTiles); cx++) {
@@ -1116,7 +1203,7 @@ export class ChunkedTerrainRenderer {
     /**
      * Draw one chunk into its cached RenderTexture using the reusable scratch Graphics.
      */
-    _buildChunk(cx, cy, { deferStaticOverlays = false, prewarmedStaticCache = null } = {}) {
+    _buildChunk(cx, cy, { deferStaticOverlays = false, prewarmedStaticCache = null, asyncRequest = false } = {}) {
         const rect = getChunkTileRect(cx, cy, this.grid.width, this.grid.height, this.chunkTiles);
         const tileSize = this.grid.tileSize;
         const pxW = Math.max(1, rect.width * tileSize);
@@ -1272,6 +1359,10 @@ export class ChunkedTerrainRenderer {
 
         let entry = this.chunks.get(key);
         let adoptedCache = prewarmedStaticCache;
+        if (!entry && !adoptedCache && this._prewarmedStaticByKey.has(key)) {
+            adoptedCache = this._prewarmedStaticByKey.get(key);
+            this._prewarmedStaticByKey.delete(key);
+        }
         if (!entry && !adoptedCache && this._pendingPrefetch?.key === key) {
             adoptedCache = this._pendingPrefetch.staticCache;
             this._pendingPrefetch = null;
@@ -1488,10 +1579,26 @@ export class ChunkedTerrainRenderer {
             }
         }
         entry.staticDeferred = deferredStatic;
-        if (deferredStatic) {
+        if (deferredStatic && !asyncRequest) {
             this.dirtyChunks.add(key);
         } else {
             this.dirtyChunks.delete(key);
+        }
+        if (asyncRequest && deferredStatic && this.surfacePool?.isAvailable) {
+            const hasMines = Boolean(this.grid.stripMines?.length > 0 && this.tileAtlas?.hasSprite?.("n-quarry", this.biome));
+            entry.staticPending = true;
+            this.surfacePool.requestChunk({
+                key,
+                rect,
+                biome: this.biome,
+                tileSize,
+                needBorder: Boolean(!staticCache.borderChecked && (atlasSprites.length > 0 || waterCutouts.length > 0)),
+                needRoad: !staticCache.roadChecked,
+                needStripMine: Boolean(hasMines && !staticCache.stripMineChecked),
+                priority: 1
+            });
+        } else if (!deferredStatic) {
+            entry.staticPending = false;
         }
         this.stats.rebuilds++;
         this.stats.cachedChunks = this.chunks.size;
@@ -2085,6 +2192,11 @@ export class ChunkedTerrainRenderer {
             const cornerGrid = this.tileAtlas?.hasBiome?.(this.biome) ? this._ensureAutotileGrid().cornerGrid : null;
             this.waterSurface?.updateShoreField(cornerGrid);
         }
+        if (this._surfaceMapDirty && this.surfacePool?.isAvailable) {
+            this._surfaceMapDirty = false;
+            this._clearPrewarmedStatic();
+            this.surfacePool.setMap(this.grid);
+        }
         this.waterSurface?.updateViewport(viewport);
         const dims = this._getGridDims();
         this.stats.totalChunks = dims.totalChunks;
@@ -2109,6 +2221,7 @@ export class ChunkedTerrainRenderer {
         const centerCx = (viewport.x + viewport.width / 2) / chunkPx;
         const centerCy = (viewport.y + viewport.height / 2) / chunkPx;
         const fullBuildLimit = this.frameSeq <= 1 ? Infinity : this.maxFullBuildsPerFrame;
+        const useAsyncWorkers = Boolean(this.surfacePool?.isAvailable && this.frameSeq > 1);
         const pendingBuilds = [];
         const groundDirty = [];
         let builtThisFrame = 0;
@@ -2152,12 +2265,17 @@ export class ChunkedTerrainRenderer {
                     this._evictChunk(evictKey);
                 }
             }
-            const prewarmedReady = item.isNew
-                && this._pendingPrefetch?.key === item.key
-                && this._isStaticCacheComplete(this._pendingPrefetch.staticCache);
+            const prewarmedMem = item.isNew ? this._prewarmedStaticByKey.get(item.key) : null;
+            const prewarmedReady = Boolean(
+                (prewarmedMem && this._isStaticCacheComplete(prewarmedMem))
+                || (item.isNew && this._pendingPrefetch?.key === item.key && this._isStaticCacheComplete(this._pendingPrefetch.staticCache))
+            );
             const needsHeavy = !prewarmedReady;
-            const deferStaticOverlays = needsHeavy && heavyBuildsThisFrame >= fullBuildLimit;
-            const entry = this._buildChunk(item.cx, item.cy, { deferStaticOverlays });
+            const deferStaticOverlays = needsHeavy && (useAsyncWorkers || heavyBuildsThisFrame >= fullBuildLimit);
+            const entry = this._buildChunk(item.cx, item.cy, {
+                deferStaticOverlays,
+                asyncRequest: Boolean(useAsyncWorkers && deferStaticOverlays)
+            });
             entry.sprite.visible = true;
             builtThisFrame++;
             if (needsHeavy && !deferStaticOverlays) {
@@ -2185,9 +2303,20 @@ export class ChunkedTerrainRenderer {
             for (let i = 0; i < groundDirty.length && rebuiltDirty < this.maxDirtyRebuildsPerFrame; i++) {
                 const item = groundDirty[i];
                 if (item.entry.staticDeferred) {
+                    if (useAsyncWorkers) {
+                        if (!item.entry.staticPending) {
+                            this._buildChunk(item.cx, item.cy, { deferStaticOverlays: true, asyncRequest: true });
+                        }
+                        continue;
+                    }
                     if (heavyBuildsThisFrame >= fullBuildLimit) continue;
                     this._buildChunk(item.cx, item.cy, { deferStaticOverlays: false });
                     heavyBuildsThisFrame++;
+                } else if (useAsyncWorkers && !this._isStaticCacheComplete(item.entry.staticCache)) {
+                    if (!item.entry.staticPending) {
+                        this._buildChunk(item.cx, item.cy, { deferStaticOverlays: true, asyncRequest: true });
+                    }
+                    continue;
                 } else {
                     this._buildChunk(item.cx, item.cy);
                 }
@@ -2206,7 +2335,47 @@ export class ChunkedTerrainRenderer {
 
         this.visibleSet = nextVisible;
 
-        if (this.prefetchMargin > 0 && builtThisFrame === 0) {
+        if (this.prefetchMargin > 0 && useAsyncWorkers) {
+            const pfBounds = getVisibleChunkBounds(
+                viewport,
+                this.grid.width,
+                this.grid.height,
+                this.grid.tileSize,
+                this.chunkTiles,
+                this.margin + this.prefetchMargin
+            );
+            const maxQueued = 4;
+            if (this.surfacePool.pendingCount < maxQueued) {
+                const candidates = [];
+                for (let cy = pfBounds.minCy; cy <= pfBounds.maxCy; cy++) {
+                    for (let cx = pfBounds.minCx; cx <= pfBounds.maxCx; cx++) {
+                        const key = this._chunkKey(cx, cy);
+                        if (nextVisible.has(key) || this.chunks.has(key) || this._prewarmedStaticByKey.has(key) || this.surfacePool.hasPending(key)) {
+                            continue;
+                        }
+                        const dx = cx + 0.5 - centerCx;
+                        const dy = cy + 0.5 - centerCy;
+                        candidates.push({ cx, cy, key, distSq: dx * dx + dy * dy });
+                    }
+                }
+                if (candidates.length > 1) candidates.sort((a, b) => a.distSq - b.distSq);
+                const hasMines = Boolean(this.grid.stripMines?.length > 0 && this.tileAtlas?.hasSprite?.("n-quarry", this.biome));
+                const needBorder = Boolean(this.tileAtlas?.hasBiome?.(this.biome));
+                for (let i = 0; i < candidates.length && this.surfacePool.pendingCount < maxQueued; i++) {
+                    const c = candidates[i];
+                    this.surfacePool.requestChunk({
+                        key: c.key,
+                        rect: getChunkTileRect(c.cx, c.cy, this.grid.width, this.grid.height, this.chunkTiles),
+                        biome: this.biome,
+                        tileSize: this.grid.tileSize,
+                        needBorder,
+                        needRoad: true,
+                        needStripMine: hasMines,
+                        priority: 0
+                    });
+                }
+            }
+        } else if (this.prefetchMargin > 0 && builtThisFrame === 0) {
             const pfBounds = getVisibleChunkBounds(
                 viewport,
                 this.grid.width,
@@ -2333,6 +2502,7 @@ export class ChunkedTerrainRenderer {
 
     clearChunks() {
         this._clearPendingPrefetch();
+        this._clearPrewarmedStatic();
         for (const entry of this.chunks.values()) {
             this._clearEntryStaticCache(entry);
             if (entry.sprite.parent) {
@@ -2354,6 +2524,8 @@ export class ChunkedTerrainRenderer {
         this.destroyed = true;
         this.renderer?.runners?.contextChange.remove(this);
         this.clearChunks();
+        this.surfacePool?.destroy();
+        this.surfacePool = null;
         this.waterSurface?.destroy();
         this.waterSurface = null;
         this.patches?.texture.destroy(true);

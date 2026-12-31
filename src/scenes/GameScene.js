@@ -445,7 +445,8 @@ export class GameScene {
                 maxCachedChunks: 80,
                 maxDirtyRebuildsPerFrame: 2,
                 maxFullBuildsPerFrame: 1,
-                prefetchMargin: 1,
+                prefetchMargin: 2,
+                asyncStaticOverlays: true,
                 quality: uiSettings.display?.quality,
                 reducedMotion: uiSettings.accessibility?.reducedMotion || prefersReducedMotion()
             });

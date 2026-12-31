@@ -170,16 +170,19 @@ export class System {
     update() {
         if (this.destroyed) return;
         
-        // Clean up invalid entities before processing
-        const invalidEntities = [];
+        // Clean up invalid entities before processing (allocate lazily)
+        let invalidEntities = null;
         for (const entity of this.entities) {
             if (!entity || !entity.isValid()) {
+                if (!invalidEntities) invalidEntities = [];
                 invalidEntities.push(entity);
             }
         }
         
-        for (const entity of invalidEntities) {
-            this.removeEntity(entity);
+        if (invalidEntities) {
+            for (const entity of invalidEntities) {
+                this.removeEntity(entity);
+            }
         }
         
         // Override in subclasses
@@ -191,16 +194,19 @@ export class System {
     render() {
         if (this.destroyed) return;
         
-        // Clean up invalid entities before rendering
-        const invalidEntities = [];
+        // Clean up invalid entities before rendering (allocate lazily)
+        let invalidEntities = null;
         for (const entity of this.entities) {
             if (!entity || !entity.isValid()) {
+                if (!invalidEntities) invalidEntities = [];
                 invalidEntities.push(entity);
             }
         }
         
-        for (const entity of invalidEntities) {
-            this.removeEntity(entity);
+        if (invalidEntities) {
+            for (const entity of invalidEntities) {
+                this.removeEntity(entity);
+            }
         }
         
         // Override in subclasses
@@ -506,6 +512,12 @@ export class UnitMovementSystem extends System {
     }
     
     update(deltaTime) {
+        const sysVer = this.world?._systemsVersion ?? -1;
+        if (this._cachedSysVer !== sysVer) {
+            this._cachedSysVer = sysVer;
+            this._hasPathfinder = Boolean(this.world?.systems?.some((s) => s.constructor?.name === "PathfindingSystem"));
+        }
+        const hasPathfinder = this._hasPathfinder;
         for (const entity of this.entities) {
             if (!entity.active) continue;
             
@@ -515,7 +527,7 @@ export class UnitMovementSystem extends System {
             
             if (!movement.isMoving || movement.path.length === 0) {
                 if (movement.braking) {
-                    if (this.world?.systems?.some((s) => s.constructor?.name === "PathfindingSystem")) continue;
+                    if (hasPathfinder) continue;
                     stepBraking(movement, transform, velocity, deltaTime);
                     continue;
                 }
@@ -1068,7 +1080,12 @@ export class CombatSystem extends System {
         const targetBounds = { x: tPos.x, y: tPos.y, ...halfSize(blockedEnemy) };
         const startTx = Math.floor(transform.x / tileSize);
         const startTy = Math.floor(transform.y / tileSize);
-        const hasPathfinder = Boolean(this.world?.systems?.some((s) => s && (s.planner || s.constructor?.name === "PathfindingSystem")));
+        const sysVer = this.world?._systemsVersion ?? -1;
+        if (this._cachedSysVer !== sysVer) {
+            this._cachedSysVer = sysVer;
+            this._hasPathfinder = Boolean(this.world?.systems?.some((s) => s && (s.planner || s.constructor?.name === "PathfindingSystem")));
+        }
+        const hasPathfinder = this._hasPathfinder;
 
         const isInsideObstacle = (tx, ty, x, y) => {
             const entries = obsLookup?.byTile?.get(packTileKey(tx, ty));

@@ -1073,8 +1073,10 @@ export function syncNightVisibility(visibilityGrid, entities, lighting, {
     const map = tileMap ?? lighting.tileMap ?? visibilityGrid.tileMap ?? null;
     const isFlat = isFlatLightMap(map);
     const { clock, sources } = lighting;
-    const aliveEntities = new Set();
-    const observersByFaction = new Map();
+    const needObservers = clock.sunlight < 1 && sources.length > 0;
+    const syncGen = ((visibilityGrid._nightSyncGen || 0) + 1) | 0;
+    visibilityGrid._nightSyncGen = syncGen;
+    const observersByFaction = needObservers ? new Map() : null;
     let updatedCount = 0;
 
     for (const entity of entities) {
@@ -1090,28 +1092,34 @@ export function syncNightVisibility(visibilityGrid, entities, lighting, {
         const ty = Math.floor(transform.y / tileSize);
         const radius = effectiveSightOf(entity, tileSize, clock, cfg, lighting, map, isFlat);
         const aerial = isAerialObserver(entity);
-        aliveEntities.add(entity.id);
 
-        if (!observersByFaction.has(owner)) observersByFaction.set(owner, []);
-        observersByFaction.get(owner).push({
-            tx,
-            ty,
-            isAir: aerial,
-            elevation: (aerial || !map || isFlat) ? 0 : entityObserverElevation(entity, tileSize, map, cfg),
-            litRange: litViewRangeOf(entity, tileSize, cfg, map, isFlat)
-        });
+        if (observersByFaction) {
+            let obsList = observersByFaction.get(owner);
+            if (!obsList) {
+                obsList = [];
+                observersByFaction.set(owner, obsList);
+            }
+            obsList.push({
+                tx,
+                ty,
+                isAir: aerial,
+                elevation: (aerial || !map || isFlat) ? 0 : entityObserverElevation(entity, tileSize, map, cfg),
+                litRange: litViewRangeOf(entity, tileSize, cfg, map, isFlat)
+            });
+        }
 
-        const existing = visibilityGrid.sources.get(entity.id);
+        let existing = visibilityGrid.sources.get(entity.id);
         if (!existing || existing.playerId !== String(owner)) {
             visibilityGrid.addSource(entity.id, owner, tx, ty, radius, { aerial });
+            existing = visibilityGrid.sources.get(entity.id);
             updatedCount++;
         } else if (visibilityGrid.updateSource(entity.id, tx, ty, radius, { aerial })) {
             updatedCount++;
         }
+        if (existing) existing._syncGen = syncGen;
     }
 
-    const aliveLights = new Set();
-    if (clock.sunlight < 1 && sources.length > 0) {
+    if (needObservers) {
         for (const faction of factions) {
             const observers = observersByFaction.get(faction);
             if (!observers || observers.length === 0) continue;
@@ -1162,26 +1170,33 @@ export function syncNightVisibility(visibilityGrid, entities, lighting, {
             for (const i of seenIndices) {
                 const src = sources[i];
                 const virtualId = `light:${faction}:${src.key}`;
-                aliveLights.add(virtualId);
                 const r = Math.max(1, Math.round(src.radius));
                 const sourceOptions = map
                     ? computeLitOffsetsForSource(src, map, cfg, isFlat)
                     : { aerial: true };
-                const existing = visibilityGrid.sources.get(virtualId);
+                let existing = visibilityGrid.sources.get(virtualId);
                 if (!existing || existing.playerId !== String(faction)) {
                     visibilityGrid.addSource(virtualId, faction, src.tx, src.ty, r, sourceOptions);
+                    existing = visibilityGrid.sources.get(virtualId);
                     updatedCount++;
                 } else if (visibilityGrid.updateSource(virtualId, src.tx, src.ty, r, sourceOptions)) {
                     updatedCount++;
                 }
+                if (existing) existing._syncGen = syncGen;
             }
         }
     }
 
-    for (const sourceId of Array.from(visibilityGrid.sources.keys())) {
-        const isVirtual = typeof sourceId === "string" && sourceId.startsWith("light:");
-        if (isVirtual ? !aliveLights.has(sourceId) : !aliveEntities.has(sourceId)) {
-            visibilityGrid.removeSource(sourceId);
+    let staleIds = null;
+    for (const [sourceId, srcEntry] of visibilityGrid.sources) {
+        if (srcEntry._syncGen !== syncGen) {
+            if (!staleIds) staleIds = [];
+            staleIds.push(sourceId);
+        }
+    }
+    if (staleIds) {
+        for (let i = 0; i < staleIds.length; i++) {
+            visibilityGrid.removeSource(staleIds[i]);
             updatedCount++;
         }
     }
