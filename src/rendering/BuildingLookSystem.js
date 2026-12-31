@@ -327,9 +327,22 @@ export class BuildingLookSystem extends System {
             return;
         }
         if (sprite instanceof AtlasSprite) {
-            const preferred = !building.constructing && building.setpieceAnimation
+            const anims = sprite.spriteDef?.animations || {};
+            const isCivilianSheet = !anims.idle && Boolean(anims.lit || anims.dark || anims.ruined);
+            let preferred = !building.constructing && building.setpieceAnimation
                 ? building.setpieceAnimation
                 : animation;
+            if (isCivilianSheet && !building.constructing && !building.setpieceAnimation) {
+                if (building.damageState === "critical" || building.damageState === "destroyed") {
+                    preferred = anims.ruined ? "ruined" : (anims.damaged ? "damaged" : preferred);
+                } else if (building.damageState === "damaged") {
+                    preferred = anims.damaged ? "damaged" : preferred;
+                } else if (building.lit === false || building.powered === false) {
+                    preferred = anims.dark ? "dark" : (anims.unpowered ? "unpowered" : preferred);
+                } else {
+                    preferred = anims.lit ? "lit" : preferred;
+                }
+            }
             const anim = sprite.frameCount(preferred) > 0
                 ? preferred
                 : resolveAnimation(sprite.spriteDef, preferred);

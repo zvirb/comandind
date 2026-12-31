@@ -1,4 +1,5 @@
-import { climateOf, climatesOf, hasSea, matchArtIds, matchClimate, matchFactions, needsSea, suitsClimate, suitsShared } from "../matchArt.js";
+import { civilianBuildingClimates, civilianMatchArtIds, climateOf, climatesOf, hasSea, matchArtIds, matchClimate, matchFactions, needsSea, suitsClimate, suitsShared } from "../matchArt.js";
+import { matchSpriteIds } from "../gameData.js";
 import { TERRAIN } from "../../map/TileMap.js";
 
 import { animalSpriteId, wildSpeciesForBiome } from "../../game/livestock.js";
@@ -31,6 +32,33 @@ describe("the art a match loads", () => {
         const withTurret = [...drawings, "a-1950-patrol-car-turret", "b-scout-turret", "c-scout-turret"];
         expect([...matchArtIds(withTurret, { factions: ["factionA", "factionB"], defs, sea: false })])
             .toEqual(["a-1950-patrol-car", "a-1950-patrol-car-turret", "b-scout", "b-scout-turret"]);
+    });
+
+    test("loads n-civilian and climate-matched civilian town buildings, plus mayor tree buildings for civilian players", () => {
+        const civDrawings = [
+            "n-civilian",
+            "n-1950-village-hall",
+            "n-1950-desert-house-1",
+            "n-1950-chalet-snow",
+            "n-1950-windmill",
+            "n-1950-lighthouse",
+            "n-1950-allotments"
+        ];
+        expect(civilianBuildingClimates("n-1950-desert-house-1")).toEqual(["desert"]);
+        expect(civilianBuildingClimates("n-1950-windmill")).toBeNull();
+        expect(needsSea("n-1950-lighthouse")).toBe(true);
+
+        const tempLand = [...civilianMatchArtIds(civDrawings, { climate: "temperate", sea: false, factions: ["factionA", "factionB"] })];
+        expect(tempLand).toEqual(expect.arrayContaining(["n-civilian", "n-1950-village-hall", "n-1950-windmill"]));
+        expect(tempLand).not.toContain("n-1950-desert-house-1");
+        expect(tempLand).not.toContain("n-1950-chalet-snow");
+        expect(tempLand).not.toContain("n-1950-lighthouse");
+        expect(tempLand).not.toContain("n-1950-allotments");
+
+        const tempSeaMayor = [...civilianMatchArtIds(civDrawings, { climate: "temperate", sea: true, factions: ["factionA", "civilian"] })];
+        expect(tempSeaMayor).toEqual(expect.arrayContaining(["n-1950-lighthouse", "n-1950-allotments"]));
+
+        expect(matchSpriteIds("neutral", "n-1950-village-hall")[0]).toBe("n-1950-village-hall");
     });
 });
 

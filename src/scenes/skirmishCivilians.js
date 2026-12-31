@@ -15,6 +15,9 @@ import {
 } from "../ecs/Component.js";
 import { CIVILIAN_BUILDING_CATALOG } from "../mapgen/civilianBuildingCatalog.js";
 import { DEFAULT_TILE_SIZE, TERRAIN } from "../map/TileMap.js";
+import { STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
+import { AtlasSprite } from "../rendering/AtlasSprite.js";
+import { headingOfFacing } from "../rendering/atlasManifest.js";
 
 const RURAL_SETS = Object.freeze({
     temperate: Object.freeze(["n-1950-windmill", "n-1950-village-barn", "n-1950-chalet", "n-1950-alpine-terrace-1"]),
@@ -103,42 +106,69 @@ export function placeRuralCivilianAssets({
     return assets;
 }
 
-function createCivilianEntity({ world, tileMap, entityFactory, entry, townId = null }) {
+export function createCivilianBuildingEntity({
+    world,
+    tileMap,
+    entityFactory = null,
+    entry,
+    townId = null,
+    ownerSide = NEUTRAL_FACTION,
+    faction = NEUTRAL_FACTION,
+    team = null,
+    colorIndex = null
+}) {
     const tileSize = tileMap.tileSize || DEFAULT_TILE_SIZE;
-    const cx = (entry.x + entry.w / 2) * tileSize;
-    const cy = (entry.y + entry.h / 2) * tileSize;
+    const w = entry.w || 2;
+    const h = entry.h || 2;
+    const cx = (entry.x + w / 2) * tileSize;
+    const cy = (entry.y + h / 2) * tileSize;
     const entity = world.createEntity();
 
     entity.addComponent(new TransformComponent(cx, cy));
     entity.addComponent(new HealthComponent(entry.health || 250, "wood"));
-    const building = new BuildingComponent(entry.buildingType, NEUTRAL_FACTION, 0, NEUTRAL_FACTION, NEUTRAL_FACTION, null);
+    const building = new BuildingComponent(entry.buildingType, faction, 0, ownerSide, team, colorIndex);
     building.constructing = false;
-    building.width = entry.w;
-    building.height = entry.h;
+    building.width = w;
+    building.height = h;
+    building.footprintWidth = w * tileSize;
+    building.footprintHeight = h * tileSize;
+    building.blocksGround = true;
+    building.flat = false;
+    building.lit = entry.lit !== false;
     building.tileX = entry.x;
     building.tileY = entry.y;
     building.isCivilian = true;
     building.civilianRole = entry.role || "home";
     building.townId = townId;
     entity.addComponent(building);
-    entity.addComponent(new SelectableComponent(Math.max(entry.w, entry.h) * tileSize * 0.45));
+    entity.addComponent(new SelectableComponent(Math.max(w, h) * tileSize * 0.45));
 
     if (entityFactory && !entityFactory.headless && typeof document !== "undefined") {
-        const tex = entityFactory.textureAtlasManager?.createSprite?.(entry.buildingType)
-            ?? (entityFactory.gameData?.getPlaceholderTexture
-                ? new PIXI.Sprite({ texture: entityFactory.gameData.getPlaceholderTexture("building", entry.buildingType), roundPixels: true })
-                : null);
-        if (tex) {
-            entity.addComponent(new SpriteComponent(tex, entityFactory.anchorFor?.(tex) ?? { x: 0.5, y: 0.5 }, "buildings"));
+        const sprite = typeof entityFactory.createDisplayObject === "function"
+            ? entityFactory.createDisplayObject("building", entry.buildingType, faction)
+            : (entityFactory.textureAtlasManager?.createAnimatedSprite?.(entry.buildingType, "lit")
+                ?? (entityFactory.gameData?.getPlaceholderTexture
+                    ? new PIXI.Sprite({ texture: entityFactory.gameData.getPlaceholderTexture("building", entry.buildingType, faction), roundPixels: true })
+                    : null));
+        if (sprite) {
+            const anchor = entityFactory.anchorFor?.(sprite) ?? { x: 0.5, y: 0.5 };
+            const spriteComp = new SpriteComponent(sprite, anchor, STANDING_LAYER);
+            if (sprite instanceof AtlasSprite && sprite.spriteDef?.facings > 1) {
+                spriteComp.heading = headingOfFacing(0, sprite.spriteDef.facings);
+                sprite.setFacingIndex?.(0);
+            }
+            entity.addComponent(spriteComp);
         }
     }
 
     world.refreshEntity?.(entity);
     if (typeof tileMap.setBuildingOccupancy === "function") {
-        tileMap.setBuildingOccupancy(entity.id, entry.x, entry.y, entry.w, entry.h);
+        tileMap.setBuildingOccupancy(entity.id, entry.x, entry.y, w, h);
     }
     return entity;
 }
+
+const createCivilianEntity = createCivilianBuildingEntity;
 
 /**
  * Spawn neutral town layout buildings and standalone rural civilian assets into
