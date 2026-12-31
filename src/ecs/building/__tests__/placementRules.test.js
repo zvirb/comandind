@@ -122,6 +122,24 @@ describe("placementRules (B02)", () => {
         }).valid).toBe(true);
     });
 
+    test("uses live expansion dimensions and falls back to civilian tile dimensions", () => {
+        const world = new World();
+        const add = (type, dimensions) => {
+            const entity = world.createEntity();
+            entity.addComponent(Object.assign(new BuildingComponent(type, "factionA"), dimensions));
+            entity.addComponent(new TransformComponent(10 * 48, 10 * 48));
+        };
+        add("airfield", { footprintWidth: 6 * 48, footprintHeight: 4 * 48 });
+        add("town-home", { width: 4, height: 2 });
+        const footprints = extractFriendlyBuildingFootprints(world, "factionA", 48, {
+            airfield: { width: 3, height: 3 }
+        });
+        expect(footprints).toMatchObject([
+            { buildingType: "airfield", tx: 7, ty: 8, width: 6, height: 4 },
+            { buildingType: "town-home", tx: 8, ty: 9, width: 4, height: 2 }
+        ]);
+    });
+
     test("rejects out-of-bounds footprints and extracts friendly footprints only", () => {
         const map = new TileMap({ width: 20, height: 20, tileSize: 48 });
         const res = evaluateBuildingPlacement({

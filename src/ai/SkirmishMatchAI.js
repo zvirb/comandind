@@ -669,6 +669,8 @@ function resolveAiSlots(players, humanPlayerId = null, humanPlayerFaction = null
     const out = [];
     for (const p of players) {
         if (!p || !p.faction || p.type === "open") continue;
+        // A civilian mayor has no army: the military AI never drives it.
+        if (p.faction === "civilian") continue;
         const sideId = p.id ? String(p.id) : p.faction;
         const isComputer = Boolean(p.aiDifficulty || (p.type && p.type !== "human" && p.type !== "open") || p.isHuman === false);
         if (!isComputer) continue;

@@ -5,6 +5,8 @@
  * Mirrors `public/assets/data/build-a-town.json` (verified equal in Jest).
  */
 
+import { evaluateCivilianBuildingPlacement, resolveCivilianBuildingSpec } from "./civilianBuildRules.js";
+
 export const BUILD_A_TOWN_DATA = {
     regions: ["temperate", "desert", "winter"],
     mapSizes: {
@@ -95,7 +97,8 @@ export function createBuildATownState({
     endMode = "open",
     timeLimitMin = 60,
     goalStep = "big-town",
-    hintsEnabled = true
+    hintsEnabled = true,
+    spawnPoint = { x: 20, y: 20 }
 } = {}) {
     const safeRegion = BUILD_A_TOWN_DATA.regions.includes(region) ? region : "temperate";
     const safeStart = BUILD_A_TOWN_DATA.starts[startKind] ? startKind : "five-carts";
@@ -124,6 +127,9 @@ export function createBuildATownState({
         // No headquarters, no army — town only!
         hasArmy: false,
         hasHeadquarters: false,
+        spawnPoint: spawnPoint && Number.isFinite(spawnPoint.x) && Number.isFinite(spawnPoint.y)
+            ? { x: spawnPoint.x, y: spawnPoint.y }
+            : null,
         speed: 1,
         paused: false,
         hintsEnabled: Boolean(hintsEnabled),
@@ -188,6 +194,23 @@ export function setGamePaused(state, paused) {
 export function issueTownOrder(state, order) {
     if (state.lost) return { ok: false, reason: "The town is lost" };
     if (order?.type === "attack") return { ok: false, reason: "A town has no army and cannot attack" };
+    if (order?.type === "build" && Number.isFinite(order.x) && Number.isFinite(order.y)) {
+        const spec = resolveCivilianBuildingSpec(order.role);
+        const own = state.buildings.map((b) => {
+            const s = resolveCivilianBuildingSpec(b.role);
+            return { tx: Math.floor(b.x), ty: Math.floor(b.y), width: s.width, height: s.height };
+        });
+        const check = evaluateCivilianBuildingPlacement({
+            tx: Math.floor(order.x),
+            ty: Math.floor(order.y),
+            width: spec.width,
+            height: spec.height,
+            role: spec.role,
+            spawnPoint: state.spawnPoint,
+            friendlyBuildings: own
+        });
+        if (!check.valid) return { ok: false, reason: check.message, code: check.reason };
+    }
     const entry = { ...order, issuedAtSec: state.elapsedSec, whilePaused: state.paused };
     state.commandLog.push(entry);
     if (state.paused) {

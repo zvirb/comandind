@@ -18,6 +18,13 @@ import { DEFAULT_TILE_SIZE, TERRAIN } from "../map/TileMap.js";
 import { STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { headingOfFacing } from "../rendering/atlasManifest.js";
+import { extractFriendlyBuildingFootprints } from "../ecs/building/placementRules.js";
+import {
+    CIVILIAN_BUILD_RADIUS_TILES,
+    CIVILIAN_PLAYER_FACTION,
+    evaluateCivilianBuildingPlacement,
+    resolveCivilianBuildingSpec
+} from "../game/civilianBuildRules.js";
 
 const RURAL_SETS = Object.freeze({
     temperate: Object.freeze(["n-1950-windmill", "n-1950-village-barn", "n-1950-chalet", "n-1950-alpine-terrace-1"]),
@@ -224,4 +231,120 @@ export function spawnSkirmishCivilianAssets({
         ruralBuildingIds,
         totalSpawned: townBuildingIds.length + ruralBuildingIds.length
     };
+}
+
+function civilianFootprints(world, playerId, tileSize) {
+    return extractFriendlyBuildingFootprints(world, playerId, tileSize, null, CIVILIAN_BUILD_RADIUS_TILES);
+}
+
+function otherFootprints(world, playerId, tileSize) {
+    const out = [];
+    for (const entity of world.entities || []) {
+        if (!entity?.active || entity.destroyed) continue;
+        const b = entity.getComponent(BuildingComponent);
+        if (!b || (b.playerId ?? b.faction) === playerId) continue;
+        const width = Math.max(1, Math.round((b.footprintWidth || tileSize) / tileSize));
+        const height = Math.max(1, Math.round((b.footprintHeight || tileSize) / tileSize));
+        const t = entity.getComponent(TransformComponent);
+        if (!t) continue;
+        out.push({
+            tx: Math.floor(t.x / tileSize - width / 2 + 0.0001),
+            ty: Math.floor(t.y / tileSize - height / 2 + 0.0001),
+            width,
+            height,
+            owner: b.playerId && b.playerId !== NEUTRAL_FACTION ? b.playerId : "neutral"
+        });
+    }
+    return out;
+}
+
+/**
+ * Place one building for a civilian player. Validates the spawn-point and
+ * build-radius rules, then spawns the player-owned building. Returns
+ * `{ ok, reason, message, entity }`.
+ */
+export function placeCivilianPlayerBuilding({
+    world,
+    tileMap,
+    entityFactory = null,
+    match = null,
+    playerId,
+    buildingType = "home",
+    tx,
+    ty,
+    team = null,
+    colorIndex = null
+} = {}) {
+    const tileSize = tileMap.tileSize || DEFAULT_TILE_SIZE;
+    const record = match?.civilianPlayers?.[playerId] || null;
+    const spec = resolveCivilianBuildingSpec(buildingType);
+    if (!spec.spriteId) return { ok: false, reason: "unknown-building", message: "Unknown building." };
+    const check = evaluateCivilianBuildingPlacement({
+        tileMap,
+        tx,
+        ty,
+        width: spec.width,
+        height: spec.height,
+        role: spec.role,
+        buildingId: spec.spriteId,
+        spawnPoint: record?.spawnPoint ?? null,
+        friendlyBuildings: civilianFootprints(world, playerId, tileSize),
+        otherBuildings: otherFootprints(world, playerId, tileSize)
+    });
+    if (!check.valid) return { ok: false, reason: check.reason, message: check.message };
+    const entity = createCivilianBuildingEntity({
+        world,
+        tileMap,
+        entityFactory,
+        entry: { buildingType: spec.spriteId, role: spec.role, x: tx, y: ty, w: spec.width, h: spec.height, health: spec.health },
+        ownerSide: playerId,
+        faction: CIVILIAN_PLAYER_FACTION,
+        team,
+        colorIndex
+    });
+    return { ok: true, reason: "ok", entity };
+}
+
+/**
+ * Give a civilian player their founding hall at their assigned skirmish start
+ * slot and record the spawn point that confines all later building.
+ */
+export function spawnCivilianPlayerStart({
+    world,
+    tileMap,
+    entityFactory = null,
+    match = null,
+    player,
+    startPosition,
+    climate = "temperate"
+} = {}) {
+    if (!world || !tileMap || !player || !startPosition) return { ok: false, reason: "no-spawn-point" };
+    const spawnPoint = { x: startPosition.x, y: startPosition.y };
+    if (match) {
+        if (!match.civilianPlayers) match.civilianPlayers = {};
+        match.civilianPlayers[player.id] = {
+            playerId: player.id,
+            townId: `civ-${player.id}`,
+            spawnPoint,
+            step: "village"
+        };
+    }
+    const hall = climate === "winter" ? "n-1950-village-hall-snow" : "n-1950-village-hall";
+    const spec = resolveCivilianBuildingSpec(CIVILIAN_BUILDING_CATALOG[hall] ? hall : "town-hall");
+    const tx = Math.floor(spawnPoint.x - spec.width / 2);
+    const ty = Math.floor(spawnPoint.y - spec.height / 2);
+    const entity = createCivilianBuildingEntity({
+        world,
+        tileMap,
+        entityFactory,
+        entry: { buildingType: spec.spriteId, role: spec.role, x: tx, y: ty, w: spec.width, h: spec.height, health: spec.health },
+        ownerSide: player.id,
+        faction: CIVILIAN_PLAYER_FACTION,
+        team: player.team ?? null,
+        colorIndex: Number.isInteger(player.colorIndex) ? player.colorIndex : null
+    });
+    const hq = entity.getComponent(BuildingComponent);
+    hq.isHeadquarters = true;
+    hq.buildRadiusTiles = CIVILIAN_BUILD_RADIUS_TILES;
+    return { ok: true, entity, spawnPoint, faction: CIVILIAN_PLAYER_FACTION };
 }

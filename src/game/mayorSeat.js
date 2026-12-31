@@ -9,6 +9,8 @@
  * population medals when the war ends, and hands off immediately to AI on disconnect.
  */
 
+import { evaluateCivilianBuildingPlacement, resolveCivilianBuildingSpec } from "./civilianBuildRules.js";
+
 export const MAYOR_FACTION_ID = "civilian";
 
 export const MAYOR_ORDERS = Object.freeze([
@@ -62,7 +64,8 @@ export function createMayorSeatState({
     armies = ["factionA", "factionB"],
     coin = 120,
     steel = 20,
-    guards = 0
+    guards = 0,
+    spawnPoint = { x: 32, y: 24 }
 } = {}) {
     const initialTowns = Array.isArray(towns) && towns.length > 0
         ? towns.map((t) => ({
@@ -88,6 +91,10 @@ export function createMayorSeatState({
         seed,
         playerId,
         faction: MAYOR_FACTION_ID,
+        // A civilian player needs a spawn point; building is confined around it and their own buildings.
+        spawnPoint: spawnPoint && Number.isFinite(spawnPoint.x) && Number.isFinite(spawnPoint.y)
+            ? { x: spawnPoint.x, y: spawnPoint.y }
+            : null,
         controller: isHuman ? "human" : "ai",
         // TW19 / TW31 pauses and 1-site limit apply only to computer-led towns.
         aiPausesEnabled: !isHuman,
@@ -152,6 +159,24 @@ export function issueMayorOrder(state, {
                     return { ok: false, reason: "Cannot build on an army player's ground." };
                 }
             }
+        }
+        if (Number.isFinite(x) && Number.isFinite(y)) {
+            const spec = resolveCivilianBuildingSpec(target || "house");
+            const own = state.towns.flatMap((t) => t.buildings).map((b) => {
+                const s = resolveCivilianBuildingSpec(b.role);
+                return { tx: Math.floor(b.x), ty: Math.floor(b.y), width: s.width, height: s.height };
+            });
+            const check = evaluateCivilianBuildingPlacement({
+                tx: Math.floor(x),
+                ty: Math.floor(y),
+                width: spec.width,
+                height: spec.height,
+                role: spec.role,
+                spawnPoint: state.spawnPoint,
+                friendlyBuildings: own,
+                armyGrounds
+            });
+            if (!check.valid) return { ok: false, reason: check.message, code: check.reason };
         }
         if (state.oneSitePerTownLimit && town.activeSites >= 1) {
             return { ok: false, reason: "Computer-led town limited to one active site." };

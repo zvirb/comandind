@@ -82,8 +82,11 @@ describe("GM39 Build a town: a game mode without an army", () => {
         expect(setGameSpeed(s, 99).ok).toBe(false);
 
         setGamePaused(s, true);
-        const queued = issueTownOrder(s, { type: "build", role: "school", x: 12, y: 12 });
+        const queued = issueTownOrder(s, { type: "build", role: "school", x: 16, y: 18 });
         expect(queued.queuedWhilePaused).toBe(true);
+        const tooFar = issueTownOrder(s, { type: "build", role: "school", x: 60, y: 60 });
+        expect(tooFar.ok).toBe(false);
+        expect(tooFar.code).toBe("too-far-from-base");
         const snap = serializeBuildATown(s);
 
         setGamePaused(s, false);

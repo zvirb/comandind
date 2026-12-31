@@ -213,12 +213,13 @@ export function extractFriendlyBuildingFootprints(
         const def = buildingDefs instanceof Map
             ? buildingDefs.get(b.buildingType)
             : (buildingDefs && typeof buildingDefs === "object" ? buildingDefs[b.buildingType] : null);
+        // Expanded buildings store their current footprint in pixels. Uncatalogued civilian buildings may only have tile dimensions.
         const width = Number.isFinite(b.footprintWidth) && b.footprintWidth > 0
             ? Math.max(1, Math.round(b.footprintWidth / tileSize))
-            : Math.max(1, Math.trunc(Number(def?.width) || 1));
+            : Math.max(1, Math.trunc(Number(def?.width) || Number(b.width) || 1));
         const height = Number.isFinite(b.footprintHeight) && b.footprintHeight > 0
             ? Math.max(1, Math.round(b.footprintHeight / tileSize))
-            : Math.max(1, Math.trunc(Number(def?.height) || 1));
+            : Math.max(1, Math.trunc(Number(def?.height) || Number(b.height) || 1));
         const tx = Math.floor(t.x / tileSize - width / 2 + 0.0001);
         const ty = Math.floor(t.y / tileSize - height / 2 + 0.0001);
 
@@ -229,7 +230,9 @@ export function extractFriendlyBuildingFootprints(
             ty,
             width,
             height,
-            buildRadiusTiles: Number.isFinite(def?.buildRadiusTiles) ? def.buildRadiusTiles : defaultBuildRadius
+            buildRadiusTiles: Number.isFinite(def?.buildRadiusTiles)
+                ? def.buildRadiusTiles
+                : (Number.isFinite(b.buildRadiusTiles) ? b.buildRadiusTiles : defaultBuildRadius)
         });
     }
     return out;
