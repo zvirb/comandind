@@ -96,13 +96,21 @@ export class AtlasSprite extends PIXI.AnimatedSprite {
     }
 
     applyFrames() {
-        const list = this.spriteDef.animations[this.animation].frames[this.facing];
+        const frames = this.spriteDef.animations[this.animation].frames;
+        let list = frames[this.facing];
+        if (!list || list.some((index) => !this.frameTextures.has(index))) {
+            list = frames[0] || [];
+        }
         this.textures = list.map((index) => this.frameTextures.get(index));
     }
 
     updateTeamLayer() {
         if (!this.teamLayer) return;
-        const list = this.spriteDef.animations[this.animation].team[this.facing];
+        const team = this.spriteDef.animations[this.animation].team;
+        let list = team?.[this.facing];
+        if (!list || list.some((index) => !this.frameTextures.has(index))) {
+            list = team?.[0] || [];
+        }
         this.teamLayer.texture = this.frameTextures.get(list[this.currentFrame]);
     }
 

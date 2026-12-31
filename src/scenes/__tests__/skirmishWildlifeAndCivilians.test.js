@@ -91,4 +91,75 @@ describe("Skirmish maps: more wild animals and visible civilian assets", () => {
         expect(run1.animals).toBeGreaterThanOrEqual(24);
         expect(run1.civBuildings).toBeGreaterThanOrEqual(20);
     });
+
+    test("spawnSkirmishCivilianAssets and EntityFactory attach AtlasSprites on STANDING_LAYER with footprints and facing 0, surviving SaveLoad", async () => {
+        const { AtlasSprite } = await import("../../rendering/AtlasSprite.js");
+        const { STANDING_LAYER } = await import("../../rendering/StandingLayerSystem.js");
+        const { SpriteComponent } = await import("../../ecs/Component.js");
+        const { EntityFactory } = await import("../../ecs/EntityFactory.js");
+        const { serializeMatch, deserializeMatch } = await import("../../core/SaveLoad.js");
+
+        const makeAtlas = (ids) => {
+            const set = new Set(ids);
+            return {
+                getSpriteConfig: (id) => (set.has(id) ? { facings: id === "n-civilian" ? 16 : 8 } : null),
+                createAnimatedSprite: (id) => {
+                    if (!set.has(id)) return null;
+                    const facings = id === "n-civilian" ? 16 : 8;
+                    const animName = id === "n-civilian" ? "idle" : "lit";
+                    const texMap = new Map();
+                    const frames = Array.from({ length: facings }, (_, i) => {
+                        texMap.set(i, PIXI.Texture.EMPTY);
+                        return [i];
+                    });
+                    return new AtlasSprite(
+                        { size: [48, 48], anchor: [0.5, 0.72], facings, animations: { [animName]: { frames, fps: 4, loop: true } } },
+                        texMap,
+                        { animation: animName }
+                    );
+                }
+            };
+        };
+
+        const world = new World();
+        const tileMap = new TileMap({ width: 64, height: 64, tileSize: 48 });
+        const atlas = makeAtlas(["n-1950-village-hall", "n-civilian"]);
+        const factory = new EntityFactory(world, gameData, atlas);
+
+        const towns = [{
+            id: "town-1",
+            x: 32,
+            y: 32,
+            buildingIds: [],
+            layout: {
+                buildings: [{ buildingType: "n-1950-village-hall", role: "town-hall", x: 32, y: 32, w: 2, h: 2, health: 400 }]
+            }
+        }];
+        const res = spawnSkirmishCivilianAssets({ world, tileMap, entityFactory: factory, towns });
+        expect(res.townBuildingIds).toHaveLength(1);
+        const bEnt = world.getEntityById(res.townBuildingIds[0]);
+        const bComp = bEnt.getComponent(BuildingComponent);
+        const bSprite = bEnt.getComponent(SpriteComponent);
+        expect(bComp.footprintWidth).toBe(96);
+        expect(bComp.footprintHeight).toBe(96);
+        expect(bSprite.layer).toBe(STANDING_LAYER);
+        expect(bSprite.texture).toBeInstanceOf(AtlasSprite);
+        expect(bSprite.texture.facing).toBe(0);
+
+        const civ = factory.createUnit("civilian", 100, 100, NEUTRAL_FACTION);
+        expect(civ.getComponent(SpriteComponent).texture).toBeInstanceOf(AtlasSprite);
+
+        const json = serializeMatch({ world, tileMap });
+        const world2 = new World();
+        deserializeMatch(json, { world: world2 });
+        const factory2 = new EntityFactory(world2, gameData, atlas);
+        for (const e of world2.entities) {
+            if (e.hasComponent(BuildingComponent)) {
+                factory2.addSprite(e);
+                expect(e.getComponent(SpriteComponent).texture).toBeInstanceOf(AtlasSprite);
+                expect(e.getComponent(SpriteComponent).layer).toBe(STANDING_LAYER);
+                expect(e.getComponent(SpriteComponent).texture.facing).toBe(0);
+            }
+        }
+    });
 });

@@ -124,6 +124,7 @@ export function matchSpriteIds(factionId, entityId, def = null) {
     const fallbackSprite = fallbackRole && fallbackRole !== entityId ? spriteIdFor(factionId, fallbackRole) : null;
     return [...new Set([
         def?.spriteId,
+        typeof entityId === "string" && entityId.startsWith("n-") ? entityId : null,
         STAND_INS_1950.get(shared),
         spriteIdFor(factionId, entityId, BASE_GAME_ART),
         shared,

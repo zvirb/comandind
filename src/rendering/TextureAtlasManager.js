@@ -1,8 +1,8 @@
 import * as PIXI from "pixi.js";
 import { AtlasSprite } from "./AtlasSprite.js";
 import { fetchWithRetries, withRetries } from "../utils/retry.js";
-import { matchArtIds, suitsShared } from "../data/matchArt.js";
-import { ATLAS_BASE_PATH, ATLAS_MANIFEST_VERSION, spriteFrameIndexes, spritePages } from "./atlasManifest.js";
+import { civilianMatchArtIds, matchArtIds, suitsShared } from "../data/matchArt.js";
+import { ATLAS_BASE_PATH, ATLAS_MANIFEST_VERSION, spriteFrameIndexes, spritePages, spritePagesForFacings } from "./atlasManifest.js";
 
 /**
  * Loads the atlases packed by `npm run atlas` and creates sprites from them by
@@ -52,10 +52,20 @@ export class TextureAtlasManager {
         return this.manifest ? Object.keys(this.manifest.sprites) : [];
     }
 
-    /** The sprites a match can draw: the shared ones for the climate and sea presence of its map and those of its sides (see matchArt.js). */
+    /** The sprites a match can draw: shared ones, faction units/buildings, and civilian towns/people (see matchArt.js). */
     getMatchSpriteIds(match) {
         const ids = this.getSpriteIds();
-        return [...ids.filter((id) => this.manifest.sprites[id].group === "shared" && suitsShared(id, match)), ...matchArtIds(ids, match)];
+        const shared = ids.filter((id) => this.manifest.sprites[id].group === "shared" && suitsShared(id, match));
+        const faction = matchArtIds(ids, match);
+        const civilian = civilianMatchArtIds(ids, match);
+        return [...new Set([...shared, ...faction, ...civilian])];
+    }
+
+    _neededPagesForSprite(id, sprite) {
+        if (sprite?.group === "buildings" && id.startsWith("n-1950-") && sprite.facings > 1) {
+            return spritePagesForFacings(this.manifest, sprite, [0]);
+        }
+        return spritePages(this.manifest, sprite);
     }
 
     /** Load the pages these sprites need. Never rejects. */
@@ -80,7 +90,7 @@ export class TextureAtlasManager {
         const keep = new Set(ids);
         const pages = new Set(ids.flatMap((id) => {
             const sprite = this.manifest?.sprites[id];
-            return sprite ? spritePages(this.manifest, sprite) : [];
+            return sprite ? this._neededPagesForSprite(id, sprite) : [];
         }));
         for (const [id, textures] of this.sprites) {
             if (keep.has(id)) continue;
@@ -134,8 +144,9 @@ export class TextureAtlasManager {
                 if (!sprite || !textures) continue;
                 for (const frameIndex of spriteFrameIndexes(sprite)) {
                     const frame = this.manifest.frames[frameIndex];
+                    if (!frame) continue;
                     const existing = textures.get(frameIndex);
-                    const pageTex = frame && pageMap.get(frame[0]);
+                    const pageTex = pageMap.get(frame[0]);
                     if (!existing || !pageTex) continue;
                     existing.source = pageTex.source;
                     if (typeof existing.update === "function") existing.update();
@@ -161,12 +172,14 @@ export class TextureAtlasManager {
         const sprite = this.manifest && this.manifest.sprites[id];
         if (!sprite || this.sprites.has(id)) return;
         try {
-            const needed = spritePages(this.manifest, sprite);
+            const needed = this._neededPagesForSprite(id, sprite);
             const loaded = await Promise.all(needed.map((index) => this.loadPage(index)));
             const pages = new Map(needed.map((index, i) => [index, loaded[i]]));
             const textures = new Map();
             for (const index of spriteFrameIndexes(sprite)) {
-                textures.set(index, this.createFrameTexture(this.manifest.frames[index], sprite.size, pages));
+                const frame = this.manifest.frames[index];
+                if (!frame || !pages.has(frame[0])) continue;
+                textures.set(index, this.createFrameTexture(frame, sprite.size, pages));
             }
             if (!this.sprites.has(id)) this.sprites.set(id, textures);
         } catch (error) {
