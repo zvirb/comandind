@@ -3,6 +3,7 @@ import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent, 
 import { MobileMineComponent } from "../../../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../../../ecs/economy/MetalTruckSystem.js";
 import { createMatchState, getFactionResources } from "../../../game/matchState.js";
+import { TileMap } from "../../../map/TileMap.js";
 import { GameDataLoader } from "../../../rendering/GameDataLoader.js";
 import { BuildOrderExecutor, selectBuildOrder } from "../../buildOrders/buildOrders.js";
 import { LinePostComponent } from "../../../ecs/economy/NetworkLines.js";
@@ -123,6 +124,16 @@ describe("mines", () => {
 
     test("digs what the base lacks, even when something else lies nearer", () => {
         expect(choose([site("concrete", 5), site("steel", 18)], { steel: 4, concrete: 30 })).toBe("steel18");
+    });
+
+    test("prefers an open haul route over a shortcut across another pit's walls", () => {
+        const tileMap = new TileMap({ width: 24, height: 24 });
+        const near = { ...site("steel", 10), ramps: [{ tiles: [{ x: 9, y: 0 }] }] };
+        const far = { ...site("steel", 12, { x: 0, y: 12 }), ramps: [{ tiles: [{ x: 0, y: 11 }] }] };
+        const pick = () => choose([near, far], {}, new Set(), { tileMap });
+        expect(pick()).toBe(near.id);
+        for (let x = 3; x <= 6; x++) tileMap.setHeight(x, 0, -2);
+        expect(pick()).toBe(far.id);
     });
 
     test("leaves out exhausted finite seams and taken seams, while preferring higher yield/min and shorter refinery way", () => {
@@ -292,6 +303,20 @@ test("no level has a largest army; the easier two add to theirs more slowly", ()
     expect(armyOrder("brutal", 0)).not.toBeNull();
     expect(armyOrder("normal", 10)).toBeNull();
     expect(armyOrder("normal", 125)).not.toBeNull();
+});
+
+test("uses surplus clean energy for an army order while retaining one in reserve", () => {
+    ["hq", "power", "refinery", "barracks", "factory"].forEach(type => addBuilding(type));
+    economist.unlocked = new Set(unitDefs.keys());
+    const census = takeCensus(world, economist.baseSystem, FACTION);
+    const cost = (energy) => {
+        const stock = { ...PLENTY, copper: 60, diesel: 60, crystal: 60, "clean-energy": energy };
+        const choice = economist.armyOrder(census, stock, {}, {});
+        return unitDefs.get(choice.itemId).costs["clean-energy"] || 0;
+    };
+    expect(cost(3)).toBeGreaterThan(0);
+    expect(cost(3)).toBeLessThanOrEqual(2);
+    expect(cost(1)).toBe(0);
 });
 
 test("burns dirty coal while energy is short, and stops once there is plenty", () => {

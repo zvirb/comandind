@@ -1,6 +1,6 @@
 import { createNoise2D } from "simplex-noise";
 import { createRngFn } from "../core/seededRandom.js";
-import { DEFAULT_TILE_SIZE, TERRAIN, TILE_FLAGS, TERRAIN_COST, TileMap } from "./TileMap.js";
+import { DEFAULT_TILE_SIZE, TERRAIN, TILE_FLAGS, TERRAIN_COST, TileMap, stampStripMineOnTileMap } from "./TileMap.js";
 import { NavMap } from "../pathfinding/NavMap.js";
 import { loadMapFile } from "./mapFormat.js";
 import { createStripMineSite, shiftStripMineSite } from "./stripMines.js";
@@ -48,17 +48,7 @@ function emptyFeatures() {
 }
 
 function stampStripMineFlags(map, site) {
-    if (!site) return;
-    if (Array.isArray(site.pitTiles)) {
-        for (const pt of site.pitTiles) {
-            if (map.inBounds(pt.x, pt.y)) map.flags[map.index(pt.x, pt.y)] |= TILE_FLAGS.UNBUILDABLE;
-        }
-    }
-    if (Array.isArray(site.rampTiles)) {
-        for (const rt of site.rampTiles) {
-            if (map.inBounds(rt.x, rt.y)) map.flags[map.index(rt.x, rt.y)] |= TILE_FLAGS.RAMP;
-        }
-    }
+    stampStripMineOnTileMap(map, site);
 }
 
 function clearExcludedStripMineFlags(map, site, oldRect) {
@@ -66,7 +56,8 @@ function clearExcludedStripMineFlags(map, site, oldRect) {
     const clearTile = (pt) => {
         if (!pt || !map.inBounds(pt.x, pt.y) || isInsideRect(pt.x, pt.y, oldRect, 0)) return;
         const idx = map.index(pt.x, pt.y);
-        map.flags[idx] &= ~(TILE_FLAGS.UNBUILDABLE | TILE_FLAGS.RAMP);
+        map.flags[idx] &= ~(TILE_FLAGS.UNBUILDABLE | TILE_FLAGS.RAMP | TILE_FLAGS.RAMP_NS | TILE_FLAGS.RAMP_EW);
+        map.terrainHeight[idx] = 0;
     };
     if (Array.isArray(site.pitTiles)) site.pitTiles.forEach(clearTile);
     if (Array.isArray(site.rampTiles)) site.rampTiles.forEach(clearTile);
@@ -77,8 +68,8 @@ function clearExcludedCrater(map, crater, oldRect) {
     const clearTile = (pt) => {
         if (!pt || !map.inBounds(pt.x, pt.y) || isInsideRect(pt.x, pt.y, oldRect, 0)) return;
         const idx = map.index(pt.x, pt.y);
-        map.flags[idx] &= ~(TILE_FLAGS.UNBUILDABLE | TILE_FLAGS.RAMP);
-        map.elevation[idx] = 0;
+        map.flags[idx] &= ~(TILE_FLAGS.UNBUILDABLE | TILE_FLAGS.RAMP | TILE_FLAGS.RAMP_NS | TILE_FLAGS.RAMP_EW);
+        map.terrainHeight[idx] = 0;
     };
     for (const list of [crater.floorTiles, crater.breachTiles, crater.rimTiles, crater.rampTiles]) {
         if (Array.isArray(list)) list.forEach(clearTile);
@@ -289,7 +280,7 @@ function fillCampaignTerrainRow(map, y, elevNoise, moistNoise, ridgeNoise, roadX
         }
 
         map.terrain[idx] = t;
-        map.elevation[idx] = elevation;
+        map.terrainHeight[idx] = t === TERRAIN.WATER ? 0 : elevation;
         map.waterDepth[idx] = depth;
     }
 
@@ -299,12 +290,16 @@ function fillCampaignTerrainRow(map, y, elevNoise, moistNoise, ridgeNoise, roadX
         for (let x = 0; x < width; x++) {
             const idx = row + x;
             const prevIdx = prevRow + x;
-            if (map.elevation[idx] !== map.elevation[prevIdx]
+            if (map.terrainHeight[idx] !== map.terrainHeight[prevIdx]
                 && map.terrain[idx] !== TERRAIN.CLIFF && map.terrain[prevIdx] !== TERRAIN.CLIFF
                 && map.terrain[idx] !== TERRAIN.WATER && map.terrain[prevIdx] !== TERRAIN.WATER) {
                 if (map.terrain[idx] === TERRAIN.ROAD || map.terrain[prevIdx] === TERRAIN.ROAD) {
-                    map.flags[idx] |= TILE_FLAGS.RAMP;
-                    map.flags[prevIdx] |= TILE_FLAGS.RAMP;
+                    const diff = map.terrainHeight[idx] - map.terrainHeight[prevIdx];
+                    if (Math.abs(diff) > 1) {
+                        map.terrainHeight[idx] = map.terrainHeight[prevIdx] + Math.sign(diff);
+                    }
+                    map.flags[idx] |= TILE_FLAGS.RAMP | TILE_FLAGS.RAMP_NS;
+                    map.flags[prevIdx] |= TILE_FLAGS.RAMP | TILE_FLAGS.RAMP_NS;
                 }
             }
         }
@@ -698,10 +693,11 @@ function blendSeam(map, shift, pitTileSet = new Set()) {
             const oy = side.alongY ? side.start + k : side.oy;
             const oldIdx = oy * width + ox;
             const oldT = map.terrain[oldIdx];
-            const oldElev = map.elevation[oldIdx];
+            const oldElev = map.terrainHeight[oldIdx];
 
             // 1. Roads and bridges run on into new ground with smooth elevation ramps
             if (oldT === TERRAIN.ROAD || oldT === TERRAIN.BRIDGE) {
+                const roadAxisFlag = side.alongY ? TILE_FLAGS.RAMP_EW : TILE_FLAGS.RAMP_NS;
                 let prevIdx = oldIdx;
                 for (let d = 1; d <= 10; d++) {
                     const tx = ox + side.nx * d;
@@ -713,9 +709,15 @@ function blendSeam(map, shift, pitTileSet = new Set()) {
                     map.terrain[idx] = curT === TERRAIN.WATER ? TERRAIN.BRIDGE : TERRAIN.ROAD;
                     map.waterDepth[idx] = 0;
                     map.flags[idx] &= ~TILE_FLAGS.IMPASSABLE;
-                    if (map.elevation[idx] !== map.elevation[prevIdx]) {
-                        map.flags[idx] |= TILE_FLAGS.RAMP;
-                        if (prevIdx !== oldIdx) map.flags[prevIdx] |= TILE_FLAGS.RAMP;
+                    if (map.terrain[idx] === TERRAIN.BRIDGE) {
+                        map.terrainHeight[idx] = map.terrainHeight[prevIdx];
+                    } else if (map.terrainHeight[idx] !== map.terrainHeight[prevIdx]) {
+                        const diff = map.terrainHeight[idx] - map.terrainHeight[prevIdx];
+                        if (Math.abs(diff) > 1) {
+                            map.terrainHeight[idx] = map.terrainHeight[prevIdx] + Math.sign(diff);
+                        }
+                        map.flags[idx] |= TILE_FLAGS.RAMP | roadAxisFlag;
+                        if (prevIdx !== oldIdx) map.flags[prevIdx] |= TILE_FLAGS.RAMP | roadAxisFlag;
                     }
                     record(tx, ty);
                     // Keep 1-tile shoulders passable for wide vehicles along the road continuation
@@ -747,6 +749,7 @@ function blendSeam(map, shift, pitTileSet = new Set()) {
                     if (map.terrain[idx] === TERRAIN.WATER || map.terrain[idx] === TERRAIN.BRIDGE || map.terrain[idx] === TERRAIN.ROAD) break;
                     if (d === 1) {
                         map.terrain[idx] = TERRAIN.WATER;
+                        map.terrainHeight[idx] = 0;
                         map.waterDepth[idx] = depth;
                         record(tx, ty);
                     } else if (map.terrain[idx] !== TERRAIN.SHORE) {
@@ -766,7 +769,7 @@ function blendSeam(map, shift, pitTileSet = new Set()) {
                     const idx1 = ty1 * width + tx1;
                     if (map.terrain[idx1] === TERRAIN.GROUND || map.terrain[idx1] === TERRAIN.EARTH) {
                         map.terrain[idx1] = TERRAIN.CLIFF;
-                        map.elevation[idx1] = oldElev;
+                        map.terrainHeight[idx1] = oldElev;
                         record(tx1, ty1);
                         const tx2 = ox + side.nx * 2;
                         const ty2 = oy + side.ny * 2;
@@ -923,7 +926,25 @@ export function openSeam(map, shift, width, { minCrossings = MIN_SEAM_CROSSINGS,
             }
         }
         if (!best) break;
-        const passChanged = openPass(map, best.at, best.from, best.to + width, best.along, width);
+        const depth = best.sideways ? map.width : map.height;
+        let passOut0 = best.from;
+        let passOut1 = best.to + width;
+        const hStart = map.terrainHeight[best.at(passOut0, best.along)];
+        const hEnd = map.terrainHeight[best.at(passOut1 - 1, best.along)];
+        const neededRows = Math.abs(hEnd - hStart) + 1;
+        while (passOut1 - passOut0 < neededRows) {
+            let widened = false;
+            if (passOut0 > 0 && !hasBuilding(map, best.at, passOut0 - 1, passOut0, best.along, width)) {
+                passOut0--;
+                widened = true;
+            }
+            if (passOut1 - passOut0 < neededRows && passOut1 < depth && !hasBuilding(map, best.at, passOut1, passOut1 + 1, best.along, width)) {
+                passOut1++;
+                widened = true;
+            }
+            if (!widened) break;
+        }
+        const passChanged = openPass(map, best.at, passOut0, passOut1, best.along, width);
         for (const { tx, ty } of passChanged) {
             const idx = map.index(tx, ty);
             if (map.terrain[idx] !== TERRAIN.WATER) map.waterDepth[idx] = 0;
@@ -1059,7 +1080,7 @@ function hasBuilding(map, at, out0, out1, along, width) {
     return false;
 }
 
-/** Bridge water, clear cliffs and trees, and put ramps where the height changes. */
+/** Bridge water, clear cliffs and trees, and put aligned 1-level-per-step ramps where the height changes. */
 function openPass(map, at, out0, out1, along, width) {
     const changed = new Set();
     for (let out = out0; out < out1; out++) {
@@ -1072,18 +1093,60 @@ function openPass(map, at, out0, out1, along, width) {
             changed.add(i);
         }
     }
-    const ramp = (a, b) => {
-        if (map.elevation[a] === map.elevation[b]) return;
-        for (const i of [a, b]) {
-            if (map.flags[i] & TILE_FLAGS.RAMP) continue;
-            map.flags[i] |= TILE_FLAGS.RAMP;
-            changed.add(i);
+    if (out1 - out0 < 2) {
+        return [...changed].map((i) => ({ tx: i % map.width, ty: Math.floor(i / map.width) }));
+    }
+    const stepNS = (at(out0, along) % map.width) === (at(out0 + 1, along) % map.width);
+    const axisBit = stepNS ? TILE_FLAGS.RAMP_NS : TILE_FLAGS.RAMP_EW;
+    const hStart = map.terrainHeight[at(out0, along)];
+    const hEnd = map.terrainHeight[at(out1 - 1, along)];
+    const totalSteps = out1 - out0;
+    const diffTotal = hEnd - hStart;
+    if (diffTotal !== 0) {
+        const sign = Math.sign(diffTotal);
+        const absDiff = Math.abs(diffTotal);
+        const startGrade = Math.max(1, Math.floor((totalSteps - absDiff) / 2));
+        const heights = new Int8Array(totalSteps);
+        let cur = hStart;
+        for (let k = 0; k < totalSteps; k++) {
+            if (k >= startGrade && cur !== hEnd) {
+                cur += sign;
+            }
+            heights[k] = cur;
         }
-    };
-    for (let out = out0; out < out1; out++) {
-        for (let w = 0; w < width; w++) {
-            if (out + 1 < out1) ramp(at(out, along + w), at(out + 1, along + w));
-            if (w + 1 < width) ramp(at(out, along + w), at(out, along + w + 1));
+        heights[totalSteps - 1] = hEnd;
+        for (let k = 0; k < totalSteps; k++) {
+            const out = out0 + k;
+            const targetH = heights[k];
+            const touchesStep = (k > 0 && heights[k - 1] !== targetH) || (k + 1 < totalSteps && heights[k + 1] !== targetH);
+            for (let w = 0; w < width; w++) {
+                const i = at(out, along + w);
+                const hChanged = map.terrainHeight[i] !== targetH;
+                map.terrainHeight[i] = targetH;
+                if (touchesStep || hChanged) {
+                    const rampFlags = TILE_FLAGS.RAMP | axisBit;
+                    if ((map.flags[i] & rampFlags) !== rampFlags || hChanged) {
+                        map.flags[i] |= rampFlags;
+                        changed.add(i);
+                    }
+                }
+            }
+        }
+    } else {
+        const ramp = (a, b) => {
+            if (map.terrainHeight[a] === map.terrainHeight[b]) return;
+            for (const i of [a, b]) {
+                const rampFlags = TILE_FLAGS.RAMP | axisBit;
+                if ((map.flags[i] & rampFlags) === rampFlags) continue;
+                map.flags[i] |= rampFlags;
+                changed.add(i);
+            }
+        };
+        for (let out = out0; out < out1; out++) {
+            for (let w = 0; w < width; w++) {
+                if (out + 1 < out1) ramp(at(out, along + w), at(out + 1, along + w));
+                if (w + 1 < width) ramp(at(out, along + w), at(out, along + w + 1));
+            }
         }
     }
     return [...changed].map((i) => ({ tx: i % map.width, ty: Math.floor(i / map.width) }));

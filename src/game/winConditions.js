@@ -13,7 +13,7 @@ import { roleOf } from "../data/capabilities.js";
 import { NEUTRAL_FACTION } from "../data/gameData.js";
 import { CIVILIAN_SIDE_ID } from "./civilianSide.js";
 
-const isNonCombatSide = (side) => !side || side === NEUTRAL_FACTION || side === CIVILIAN_SIDE_ID;
+const isNonCombatSide = (side) => !side || side === NEUTRAL_FACTION || side === CIVILIAN_SIDE_ID || side === "civilian";
 import {
     AIComponent,
     BuildingComponent,

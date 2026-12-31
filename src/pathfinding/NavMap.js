@@ -163,7 +163,17 @@ class ClassGrid {
                 const i = y * width + x;
                 if (cost[i] === 0) {
                     clear[i] = 0;
-                } else if (x === width - 1 || y === height - 1 || (!this.air && edges[i] !== 0)) {
+                } else if (
+                    x === width - 1
+                    || y === height - 1
+                    || (
+                        !this.air && (
+                            edges[i] !== 0
+                            || (edges[i + 1] & EDGE_S) !== 0
+                            || (edges[i + width] & EDGE_E) !== 0
+                        )
+                    )
+                ) {
                     clear[i] = 1;
                 } else {
                     clear[i] = 1 + Math.min(MAX_WIDTH - 1, clear[i + 1], clear[i + width], clear[i + width + 1]);

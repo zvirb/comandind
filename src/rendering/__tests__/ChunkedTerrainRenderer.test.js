@@ -737,4 +737,78 @@ describe("ChunkedTerrainRenderer static cache & per-frame rebuild cap", () => {
         expect(terrain.getStats().cachedChunks).toBeLessThanOrEqual(4);
         terrain.destroy();
     });
+
+    test("asyncStaticOverlays offloads burst chunks to worker pool and stamps when ready", () => {
+        const tiles = new Uint8Array(48 * 48).fill(TERRAIN.GROUND);
+        for (let x = 0; x < 48; x++) tiles[20 * 48 + x] = TERRAIN.ROAD;
+        const grid = { width: 48, height: 48, tileSize: 48, biome: "temperate", tiles, stripMines: [] };
+        const renderer = createMockPixiRenderer();
+        const prevWorker = globalThis.Worker;
+        const fakeWorkers = [];
+        globalThis.Worker = class FakeWorker {};
+        const createSurfaceWorker = () => {
+            const w = {
+                messages: [],
+                onmessage: null,
+                onerror: null,
+                postMessage(msg) { this.messages.push(msg); },
+                terminate() { this.terminated = true; }
+            };
+            fakeWorkers.push(w);
+            return w;
+        };
+
+        try {
+            const terrain = new ChunkedTerrainRenderer(renderer, grid, {
+                chunkTiles: 16,
+                maxFullBuildsPerFrame: 1,
+                asyncStaticOverlays: true,
+                surfaceWorkerCount: 2,
+                createSurfaceWorker
+            });
+            const roadSpy = jest.spyOn(terrain, "_createRoadTextures");
+
+            // Frame 1 builds starting chunk synchronously so first frame is complete
+            terrain.updateViewport({ x: 0, y: 0, width: 12 * 48, height: 12 * 48 });
+            expect(roadSpy).toHaveBeenCalledTimes(1);
+            expect(fakeWorkers[0].messages.some((m) => m.type === "init")).toBe(true);
+
+            // Frame 2 uncovers chunk (1,1): base terrain draws immediately, road rasterizer is NOT called on main thread
+            terrain.updateViewport({ x: 16 * 48 + 1, y: 16 * 48 + 1, width: 12 * 48, height: 12 * 48 });
+            expect(roadSpy).toHaveBeenCalledTimes(1);
+            const renderMsg = fakeWorkers.flatMap((w) => w.messages).find((m) => m.type === "renderChunk");
+            expect(renderMsg).toBeDefined();
+            const ownerWorker = fakeWorkers.find((w) => w.messages.includes(renderMsg));
+            const key11 = terrain._chunkKey(1, 1);
+            expect(terrain.chunks.get(key11).staticPending).toBe(true);
+
+            // Worker returns finished static surfaces -> chunk is queued dirty for fast <1ms stamp
+            ownerWorker.onmessage({
+                data: {
+                    type: "chunkDone",
+                    reqId: renderMsg.reqId,
+                    epoch: renderMsg.epoch,
+                    key: renderMsg.key,
+                    cancelled: false,
+                    needBorder: renderMsg.needBorder,
+                    needRoad: renderMsg.needRoad,
+                    needStripMine: renderMsg.needStripMine,
+                    borderStatic: null,
+                    road: null,
+                    stripMine: null
+                }
+            });
+            expect(terrain.chunks.get(key11).staticPending).toBe(false);
+            expect(terrain.dirtyChunks.has(key11)).toBe(true);
+
+            terrain.updateViewport({ x: 16 * 48 + 1, y: 16 * 48 + 1, width: 12 * 48, height: 12 * 48 });
+            expect(terrain.dirtyChunks.has(key11)).toBe(false);
+            expect(roadSpy).toHaveBeenCalledTimes(1);
+
+            terrain.destroy();
+            expect(fakeWorkers.every((w) => w.terminated)).toBe(true);
+        } finally {
+            globalThis.Worker = prevWorker;
+        }
+    });
 });

@@ -37,6 +37,7 @@ Options:
   --check-view-sync     run two online-mode clients with a loopback command relay
   --check-views         exercise battlefield windows and measure 500-unit frame rates
   --check-scroll        test menu entry and scrolling on all four window edges in game
+  --wildlife <id>       reveal and centre a naturally spawned animal by sprite id or kind
   --look <x,y>          centre the game page on this tile of the map, e.g. --look 128,90
   --zoom <n>            set match camera zoom (0.25 to 4), e.g. --zoom 0.5
   --players <n>         number of FFA sides in setup/game, 2 to 8 (default 2)
@@ -73,7 +74,7 @@ function options() {
     let parsed;
     try {
         parsed = parseArgs({ allowPositionals: true, options: {
-            out: text, overwrite: flag, name: many, cheat: many, select: text, click: many, "clean-hud": flag, advance: { type: "string", default: "0" }, look: text, zoom: text, players: { type: "string", default: "2" }, map: text, water: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
+            out: text, overwrite: flag, name: many, cheat: many, select: text, click: many, "clean-hud": flag, advance: { type: "string", default: "0" }, look: text, wildlife: text, zoom: text, players: { type: "string", default: "2" }, map: text, water: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
             climate: { type: "string", default: "temperate" },
             size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
             "native-gl": flag, "check-view-sync": flag, "check-views": flag, "check-scroll": flag, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
@@ -388,6 +389,20 @@ async function openPage(page, target, o) {
                     for (let i = 0; i < steps; i++) scene.update(1 / 15);
                     scene.render?.(0);
                 }, Number(o.advance));
+            }
+            if (o.wildlife) {
+                const tile = await page.evaluate((id) => {
+                    const scene = window.game.sceneManager.current;
+                    const animals = scene.match.wildlife?.animals ?? [];
+                    const subject = animals.find((a) => a.sprite === id || a.kind === id);
+                    if (!subject) throw new Error("No " + id + " among " + [...new Set(animals.map((a) => a.sprite))].join(", "));
+                    scene.match.revealMap = true;
+                    scene.render(1);
+                    const look = scene.world.systems.find((s) => s.sprites?.get?.(subject));
+                    if (!look?.sprites.get(subject)?.visible) throw new Error("Missing wildlife sprite " + subject.sprite);
+                    return Math.floor(subject.x) + "," + Math.floor(subject.y);
+                }, o.wildlife);
+                await lookAt(page, tile);
             }
             if (o["clean-hud"]) {
                 await page.addStyleTag({ content: "#navigation-controls, #performance-monitor, #security-notice { display: none !important; }" });

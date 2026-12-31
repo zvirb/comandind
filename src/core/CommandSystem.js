@@ -319,6 +319,7 @@ function sanitizePayload(type, rawPayload = {}) {
         };
         if (p.tileX !== undefined) out.tileX = p.tileX;
         if (p.tileY !== undefined) out.tileY = p.tileY;
+        if (p.facing !== undefined) out.facing = p.facing;
         if (p.buildingId !== undefined && p.buildingId !== null) out.buildingId = p.buildingId;
         if (p.cost !== undefined) out.cost = p.cost;
         if (Number.isInteger(p.facing)) out.facing = p.facing;
@@ -657,6 +658,9 @@ export function validateCommand(cmd) {
         }
         if (p.tileX !== undefined && !Number.isInteger(p.tileX)) errors.push("tileX must be an integer");
         if (p.tileY !== undefined && !Number.isInteger(p.tileY)) errors.push("tileY must be an integer");
+        if (p.facing !== undefined && (!Number.isInteger(p.facing) || p.facing < 0 || p.facing > 3)) {
+            errors.push("facing must be an integer in 0..3");
+        }
         if (p.buildingId !== undefined && p.buildingId !== null && !isPosInt(p.buildingId)) {
             errors.push("buildingId must be a positive integer");
         }
@@ -1516,6 +1520,7 @@ export function executeCommand(command, context = {}) {
             y: payload.y,
             tileX: payload.tileX ?? null,
             tileY: payload.tileY ?? null,
+            ...(payload.facing !== undefined && { facing: payload.facing }),
             ...(payload.buildingId !== undefined && { buildingId: payload.buildingId }),
             ...(payload.facing !== undefined && { facing: payload.facing }),
             ...(Array.isArray(payload.placements) && payload.placements.length > 0 && { placements: payload.placements }),

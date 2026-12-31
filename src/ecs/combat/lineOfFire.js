@@ -41,17 +41,26 @@ export function isAerialSpotter(entity) {
     return false;
 }
 
-/** True iff `tileMap` exposes elevation queries or an elevation array. */
+/** True iff `tileMap` exposes elevation queries or a terrain height/elevation array. */
 export function hasElevationData(tileMap) {
-    return Boolean(tileMap && (typeof tileMap.getElevation === "function" || tileMap.elevation));
+    return Boolean(
+        tileMap && (
+            typeof tileMap.getHeight === "function"
+            || typeof tileMap.getElevation === "function"
+            || tileMap.terrainHeight
+            || tileMap.elevation
+        )
+    );
 }
 
-/** Tile elevation at `(tx, ty)`, or `0` when absent/out of bounds. */
+/** Signed tile height/elevation at `(tx, ty)`, or `0` when absent/out of bounds. */
 export function tileElevationOf(tileMap, tx, ty) {
     if (!tileMap) return 0;
+    if (typeof tileMap.getHeight === "function") return tileMap.getHeight(tx, ty);
     if (typeof tileMap.getElevation === "function") return tileMap.getElevation(tx, ty);
-    if (tileMap.elevation && tx >= 0 && ty >= 0 && tx < tileMap.width && ty < tileMap.height) {
-        return tileMap.elevation[ty * tileMap.width + tx] || 0;
+    const arr = tileMap.terrainHeight ?? tileMap.elevation;
+    if (arr && tx >= 0 && ty >= 0 && tx < tileMap.width && ty < tileMap.height) {
+        return arr[ty * tileMap.width + tx] || 0;
     }
     return 0;
 }

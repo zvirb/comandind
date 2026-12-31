@@ -153,6 +153,7 @@ export class GameDataLoader {
     }
 
     getFactionColor(factionId) {
+        if (factionId === "civilian") return 0xf2f4f7;
         const faction = this.factions.get(factionId) || this.factions.get(NEUTRAL_FACTION);
         return parseColor(faction && faction.color);
     }

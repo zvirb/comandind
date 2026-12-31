@@ -77,7 +77,14 @@ import { initTownMines, stepAllTownMines } from "../game/townMine.js";
 import { initTownTech, stepAllTownTech } from "../game/townTechTree.js";
 import { stepEnergyConversions, stepTradeDeliveries } from "../ecs/supply/tradeDelivery.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
-import { placeRuralCivilianAssets, spawnSkirmishCivilianAssets } from "./skirmishCivilians.js";
+import {
+    createCivilianBuildingEntity,
+    placeCivilianPlayerBuilding,
+    placeRuralCivilianAssets,
+    spawnCivilianPlayerStart,
+    spawnSkirmishCivilianAssets
+} from "./skirmishCivilians.js";
+import { CIVILIAN_BUILDING_CATALOG } from "../mapgen/civilianBuildingCatalog.js";
 import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
 import {
     applyCampaignCarryOver,
@@ -110,12 +117,15 @@ import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
 import { AircraftLookSystem } from "../rendering/AircraftLookSystem.js";
 import { VehicleLookSystem } from "../rendering/VehicleLookSystem.js";
+import { WildlifeSystem } from "../ecs/economy/WildlifeSystem.js";
+import { WildlifeLook } from "../rendering/WildlifeLook.js";
 import { FarmLookSystem } from "../rendering/FarmLookSystem.js";
 import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
 import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
 import { SuperweaponLookSystem } from "../rendering/SuperweaponLookSystem.js";
 import { SuperweaponSystem } from "../ecs/combat/SuperweaponSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
+import { CivilianLookSystem } from "../rendering/CivilianLookSystem.js";
 import { WreckLookSystem } from "../rendering/WreckLookSystem.js";
 import { ShipWreckLookSystem } from "../rendering/ShipWreckLookSystem.js";
 import { HaulageCrateLookSystem } from "../rendering/HaulageCrateLookSystem.js";
@@ -408,6 +418,9 @@ export class GameScene {
             let tileGrid;
             if (saved) {
                 this.tileMap = TileMap.fromJSON(saved.tileMap);
+                if (!this.tileMap.acrossWaterKind && saved.meta?.params?.acrossWaterKind) {
+                    this.tileMap.acrossWaterKind = saved.meta.params.acrossWaterKind;
+                }
                 if (saved.groundState && this.tileMap.ground) {
                     this.tileMap.ground.loadFromJSON(saved.groundState);
                 }
@@ -442,7 +455,8 @@ export class GameScene {
                 maxCachedChunks: 80,
                 maxDirtyRebuildsPerFrame: 2,
                 maxFullBuildsPerFrame: 1,
-                prefetchMargin: 1,
+                prefetchMargin: 2,
+                asyncStaticOverlays: true,
                 quality: uiSettings.display?.quality,
                 reducedMotion: uiSettings.accessibility?.reducedMotion || prefersReducedMotion()
             });
@@ -736,6 +750,12 @@ export class GameScene {
             });
             this.base.onFarmUpgraded = (farm) => this.economy.herds.stock(farm);
             if (!saved && !carryData) this.economy.populate(this.mapData.resources, this.mapBiome);
+            if (!params.campaign && !params.tutorial && !params.christmas && !params.online && !isSpriteTest()) {
+                this.world.addSystem(new WildlifeSystem(this.world, this.match, this.tileMap, saved ? null : {
+                    biome: this.mapBiome, seed: this.mapSeed ?? 1, starts: this.mapData.startingPositions,
+                    predators: params.predators
+                }));
+            }
             this.world.genevaFieldTech = gameData.rules?.genevaFieldTech ?? null;
             this.world.addSystem(new CrystalBatterySystem(this.world));
             this.supply = new SupplySystem(this.world, {
@@ -1248,6 +1268,10 @@ export class GameScene {
             application, getSunlight: () => this.dayNight?.lighting?.clock?.sunlight ?? 1
         }));
         if (this.economy) {
+            this.world.addSystem(new WildlifeLook(this.world, {
+                application, textures, match: this.match, tileSize,
+                sight: () => ({ ...this.getLocalSightMode(), grid: this.contacts?.grid })
+            }));
             this.world.addSystem(new FarmLookSystem(this.world, {
                 application,
                 textures,
@@ -1277,6 +1301,18 @@ export class GameScene {
             teamColor: (side) => colorOfSide(this.match, side, gameData),
             isSeen: (entity) => this.contacts?.shows(entity) ?? ((entity.getComponent(UnitComponent)?.playerId ?? entity.getComponent(UnitComponent)?.faction) === this.playerId)
         }));
+        this.civilianLooks = new CivilianLookSystem(this.world, {
+            application,
+            textures,
+            gameData,
+            camera,
+            getMatch: () => this.match,
+            dayNight: this.dayNight,
+            getClimate: () => this.mapBiome || this.tileMap?.biome || "temperate",
+            tileSize,
+            getQuality: () => loadSettings().display?.quality || "high"
+        });
+        this.world.addSystem(this.civilianLooks);
         if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion }));
         const effects = new BattleEffectsSystem(this.world, {
             application, textures, camera, tileSize, projectiles: this.projectileSystem, reducedMotion, getWind
@@ -1558,10 +1594,24 @@ export class GameScene {
             const player = playerEntries[i];
             const faction = player?.faction || FACTION_IDS[i % FACTION_IDS.length];
             const sideId = player?.id || faction;
-            const loadout = startingLoadoutForFaction(this.services.gameData?.units, faction);
             const startIdx = Number.isInteger(player?.startIndex) && player.startIndex >= 0 && player.startIndex < starts.length
                 ? player.startIndex
                 : i;
+            if (faction === "civilian") {
+                // A civilian mayor takes a start slot like any army: a founding hall and the spawn point that confines building.
+                const founded = spawnCivilianPlayerStart({
+                    world: this.world,
+                    tileMap: this.tileMap,
+                    entityFactory: this.entityFactory,
+                    match: this.match,
+                    player: { ...player, id: sideId },
+                    startPosition: starts[startIdx],
+                    climate: this.tileMap?.biome || "temperate"
+                });
+                if (founded.entity) spawned.push(founded.entity);
+                continue;
+            }
+            const loadout = startingLoadoutForFaction(this.services.gameData?.units, faction);
             const specs = getStartingUnitSpecs({
                 startPosition: starts[startIdx],
                 faction,
@@ -1592,6 +1642,77 @@ export class GameScene {
             }
         }
         return spawned;
+    }
+
+    /**
+     * Place a building for the local civilian player. Enforces the spawn-point and
+     * build-radius rules and shows the refusal reason on failure.
+     */
+    placeCivilianBuilding(buildingType, tx, ty, playerId = this.playerId) {
+        if (!this.world || !this.tileMap) return { ok: false, reason: "no-world" };
+        const mine = (this.matchPlayers || []).find((p) => p.id === playerId);
+        const res = placeCivilianPlayerBuilding({
+            world: this.world,
+            tileMap: this.tileMap,
+            entityFactory: this.entityFactory,
+            match: this.match,
+            playerId,
+            buildingType,
+            tx,
+            ty,
+            team: mine?.team ?? null,
+            colorIndex: Number.isInteger(mine?.colorIndex) ? mine.colorIndex : null
+        });
+        if (!res.ok) this.showNotice?.(res.message || "Cannot build here.", 3200);
+        return res;
+    }
+
+    /** Spawn a visible neutral ECS building when `stepAllTownBuilders` completes a new structure. */
+    _spawnCompletedTownBuilding(town, built) {
+        if (!this.world || !this.tileMap || !built) return null;
+        const climate = this.tileMap?.biome || this.mapBiome || town?.climate || "temperate";
+        let buildingType = built.buildingType;
+        if (!CIVILIAN_BUILDING_CATALOG[buildingType]) {
+            const role = built.role || "home";
+            const matchEntry = Object.values(CIVILIAN_BUILDING_CATALOG).find(
+                (d) => d.role === role && (d.climate === climate || d.climate === "shared")
+            ) || Object.values(CIVILIAN_BUILDING_CATALOG).find((d) => d.role === role)
+                || CIVILIAN_BUILDING_CATALOG[climate === "desert" ? "n-1950-desert-house-1" : climate === "winter" ? "n-1950-chalet-snow" : "n-1950-chalet"];
+            buildingType = matchEntry?.id;
+        }
+        if (!buildingType || !CIVILIAN_BUILDING_CATALOG[buildingType]) return null;
+        const def = CIVILIAN_BUILDING_CATALOG[buildingType];
+        const w = built.w || def.sizeTiles[0];
+        const h = built.h || def.sizeTiles[1];
+        const x = Math.round(built.x ?? town?.x ?? 0);
+        const y = Math.round(built.y ?? town?.y ?? 0);
+        for (let dy = 0; dy < h; dy++) {
+            for (let dx = 0; dx < w; dx++) {
+                if (!this.tileMap.inBounds(x + dx, y + dy)) return null;
+                if (this.tileMap.getBuildingAt(x + dx, y + dy) !== 0) return null;
+            }
+        }
+        const entity = createCivilianBuildingEntity({
+            world: this.world,
+            tileMap: this.tileMap,
+            entityFactory: this.entityFactory,
+            entry: {
+                ...built,
+                buildingType,
+                role: built.role || def.role,
+                x,
+                y,
+                w,
+                h,
+                health: built.health || def.health || 250
+            },
+            townId: town?.id ?? null
+        });
+        if (town) {
+            if (!Array.isArray(town.buildingIds)) town.buildingIds = [];
+            if (!town.buildingIds.includes(entity.id)) town.buildingIds.push(entity.id);
+        }
+        return entity;
     }
 
     /**
@@ -1628,13 +1749,15 @@ export class GameScene {
             ...(nf.bolideCraters || []),
             ...(extraFeatures.bolideCraters || [])
         ];
+        const nextStripMines = [
+            ...moved(old.stripMines, shiftStripMineSite),
+            ...(nf.stripMines || []),
+            ...(extraFeatures.stripMines || [])
+        ];
+        this.tileMap.stripMines = nextStripMines;
         this.tileMap.bolideCraters = nextCraters;
         this.terrainRenderer.setMap(this.tileGridWith({
-            stripMines: [
-                ...moved(old.stripMines, shiftStripMineSite),
-                ...(nf.stripMines || []),
-                ...(extraFeatures.stripMines || [])
-            ],
+            stripMines: nextStripMines,
             dieselSeeps: [
                 ...moved(old.dieselSeeps, shiftDieselSeep),
                 ...(nf.dieselSeeps || []),
@@ -1824,6 +1947,7 @@ export class GameScene {
         });
         const blossomTrees = (generated.blossomTrees || []).filter((tree) => clearOfPads(tree.x, tree.y));
         const bolideCraters = (generated.bolideCraters || []).filter((c) => clearOfPads(c.x, c.y));
+        this.tileMap.stripMines = stripMines;
         this.tileMap.bolideCraters = bolideCraters;
 
         const tileSize = this.tileMap.tileSize;
@@ -3821,9 +3945,22 @@ export class GameScene {
                 powerSystem: this.power,
                 tileSize: this.tileSize || this.tileMap?.tileSize || 48
             });
+            const ts = this.tileSize || this.tileMap?.tileSize || 48;
+            const cam = this.services?.camera;
+            const townViewBounds = cam ? {
+                minX: Math.floor((cam.x || 0) / ts) - 6,
+                minY: Math.floor((cam.y || 0) / ts) - 6,
+                maxX: Math.ceil(((cam.x || 0) + (cam.screenWidth || 1280) / Math.max(0.01, cam.scale || 1)) / ts) + 6,
+                maxY: Math.ceil(((cam.y || 0) + (cam.screenHeight || 720) / Math.max(0.01, cam.scale || 1)) / ts) + 6
+            } : null;
+            const vehiclePositions = this.match?.townTraffic?.byTown
+                ? Object.values(this.match.townTraffic.byTown).flatMap((st) => st?.vehicles || [])
+                : [];
             stepTownspeople(this.match, deltaTime, {
                 hourOfDay: this.dayNight?.hour ?? 12,
-                weather: "sunny"
+                weather: "sunny",
+                viewBounds: townViewBounds,
+                vehiclePositions
             });
             stepTownReactions(this.match, deltaTime, {
                 hazards: this.superweaponSystem ? this.superweaponSystem.getGasZonesInTiles() : [],
@@ -3842,7 +3979,9 @@ export class GameScene {
             stepAllTownRequests(this.match, deltaTime);
             stepTownEconomy(this.match, deltaTime);
             stepAllTownIndustry(this.match, deltaTime);
-            stepAllTownBuilders(this.match, deltaTime);
+            stepAllTownBuilders(this.match, deltaTime, {
+                onBuildingComplete: (town, built) => this._spawnCompletedTownBuilding(town, built)
+            });
             stepAllTownGathering(this.match, deltaTime);
             stepAllTownMines(this.match, deltaTime);
             stepAllTownTech(this.match, deltaTime);
@@ -4346,6 +4485,7 @@ export class GameScene {
         this.progress = null;
         this.repairs = null;
         this.battleEffects = null;
+        this.civilianLooks = null;
         this.superweaponLook = null;
         this.unitDeathSystem = null;
         this.transportSystem = null;

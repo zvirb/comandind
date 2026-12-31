@@ -21,10 +21,20 @@ import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSyste
 import { DEFAULT_SIM_TICK_HZ } from "../core/GameLoop.js";
 import { FACTION_IDS, NEUTRAL_FACTION } from "../data/gameData.js";
 import { intrinsicSightTiles, isAerialObserver, isArtilleryAttacker } from "../ecs/combat/artillerySpotting.js";
-import { TERRAIN } from "../map/TileMap.js";
+import { effectiveCliffElevation, tileTerrainOf, traceGridRay } from "../ecs/combat/lineOfFire.js";
+import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
 
 export const TIME_OF_DAY_MODES = Object.freeze(["cycle", "day", "night"]);
 export const DEFAULT_TIME_OF_DAY = "cycle";
+
+export const LIGHT_KIND_IDS = Object.freeze({
+    none: 0,
+    base: 1,
+    town: 2,
+    fire: 3,
+    searchlight: 4,
+    flare: 5
+});
 
 export const DAY_NIGHT_DEFAULTS = Object.freeze({
     dayMinutes: 14,
@@ -47,7 +57,16 @@ export const DAY_NIGHT_DEFAULTS = Object.freeze({
     darkWorkSpeedShare: 0.75,
     darkPowerShare: 0.85,
     autoThreatTiles: 30,
-    autoAllClearSeconds: 3
+    autoAllClearSeconds: 3,
+    towerMountLevels: 1,
+    flareMountLevels: 3,
+    downhillLightBonusPerLevel: 1.5,
+    maxDownhillLightBonusTiles: 6,
+    uphillLightPenaltyPerLevel: 0.45,
+    maxUphillLightRiseLevels: 2,
+    highGroundNightSightPerLevel: 1,
+    maxHighGroundNightSightBonus: 5,
+    elevatedBeaconViewPerLevel: 2
 });
 
 /** Deterministic lunar illumination per round over 5 rounds (2 hours). */
@@ -303,6 +322,195 @@ function isSearchlightEntity(entity, building, unit) {
     return typeof type === "string" && type.includes("searchlight");
 }
 
+const stripMineDepthCache = new WeakMap();
+/** Fast check for maps with zero height steps, cliffs, or strip-mine pits. */
+function isFlatLightMap(tileMap) {
+    if (!tileMap) return true;
+    const minesLen = Array.isArray(tileMap.stripMines) ? tileMap.stripMines.length : 0;
+    const cratersLen = Array.isArray(tileMap.bolideCraters) ? tileMap.bolideCraters.length : 0;
+    if (minesLen > 0 || cratersLen > 0) return false;
+    const th = tileMap.terrainHeight;
+    if (th && th.length > 0) {
+        for (let i = 0; i < th.length; i++) {
+            if (th[i] !== 0) return false;
+        }
+    }
+    if (tileMap.elevation && tileMap.elevation.length > 0) {
+        const el = tileMap.elevation;
+        for (let i = 0; i < el.length; i++) {
+            if (el[i] !== 0) return false;
+        }
+    }
+    if (tileMap.terrain && tileMap.terrain.length > 0) {
+        const tr = tileMap.terrain;
+        for (let i = 0; i < tr.length; i++) {
+            if (tr[i] === TERRAIN.CLIFF) return false;
+        }
+    }
+    if (typeof tileMap.getHeight === "function" && !th) {
+        return false;
+    }
+    return true;
+}
+
+function getStripMineDepthMap(stripMines) {
+    if (!Array.isArray(stripMines) || stripMines.length === 0) return null;
+    const cached = stripMineDepthCache.get(stripMines);
+    if (cached && cached.length === stripMines.length) return cached.map;
+
+    const map = new Map();
+    const rampSet = new Set();
+    for (let i = 0; i < stripMines.length; i++) {
+        const site = stripMines[i];
+        if (!site) continue;
+        if (Array.isArray(site.rampTiles)) {
+            for (let j = 0; j < site.rampTiles.length; j++) {
+                const rt = site.rampTiles[j];
+                if (!rt) continue;
+                const key = Math.trunc(rt.y) * 4096 + Math.trunc(rt.x);
+                rampSet.add(key);
+                const level = Number.isFinite(rt.stage)
+                    ? (rt.stage <= 0 ? 0 : (rt.stage === 1 ? -1 : -2))
+                    : -1;
+                const prev = map.get(key);
+                if (prev === undefined || level < prev) map.set(key, level);
+            }
+        }
+        if (Array.isArray(site.pitTiles) && site.pitTiles.length > 0) {
+            for (let j = 0; j < site.pitTiles.length; j++) {
+                const pt = site.pitTiles[j];
+                if (!pt) continue;
+                const key = Math.trunc(pt.y) * 4096 + Math.trunc(pt.x);
+                if (rampSet.has(key)) continue;
+                const level = pt.depth >= 2 ? -2 : -1;
+                const prev = map.get(key);
+                if (prev === undefined || level < prev) map.set(key, level);
+            }
+        } else if (site.pitBounds) {
+            const p = site.pitBounds;
+            for (let ty = p.y; ty < p.y + p.height; ty++) {
+                for (let tx = p.x; tx < p.x + p.width; tx++) {
+                    const key = Math.trunc(ty) * 4096 + Math.trunc(tx);
+                    if (rampSet.has(key)) continue;
+                    const prev = map.get(key);
+                    if (prev === undefined || -2 < prev) map.set(key, -2);
+                }
+            }
+        }
+    }
+    stripMineDepthCache.set(stripMines, { length: stripMines.length, map });
+    return map;
+}
+
+/**
+ * Signed terrain height level at tile `(tx, ty)`.
+ * Reads `M51` signed `tileMap.getHeight(tx, ty)` / `tileMap.terrainHeight` when
+ * available, otherwise falls back to `effectiveCliffElevation` plus cached
+ * strip-mine pit/ramp depths (`-1` bench, `-2` pit floor).
+ */
+export function terrainHeightLevelAt(tileMap, tx, ty) {
+    if (!tileMap) return 0;
+    const x = Math.trunc(tx);
+    const y = Math.trunc(ty);
+    if (x < 0 || y < 0 || x >= tileMap.width || y >= tileMap.height) return 0;
+
+    if (typeof tileMap.getHeight === "function") {
+        const raw = tileMap.getHeight(x, y) || 0;
+        return tileTerrainOf(tileMap, x, y) === TERRAIN.CLIFF ? Math.max(1, raw) : raw;
+    }
+    if (tileMap.terrainHeight && tileMap.terrainHeight.length === tileMap.width * tileMap.height) {
+        const raw = tileMap.terrainHeight[y * tileMap.width + x] || 0;
+        return tileTerrainOf(tileMap, x, y) === TERRAIN.CLIFF ? Math.max(1, raw) : raw;
+    }
+
+    const base = effectiveCliffElevation(tileMap, x, y);
+    if (base === 0 && tileMap.stripMines) {
+        const depthMap = getStripMineDepthMap(tileMap.stripMines);
+        if (depthMap) {
+            const pitLevel = depthMap.get(y * 4096 + x);
+            if (pitLevel !== undefined && pitLevel < 0) return pitLevel;
+        }
+    }
+    return base;
+}
+
+/**
+ * True iff stepping from `(prevX, prevY)` into `(curX, curY)` climbs an
+ * impassable cliff or pit wall (`curLevel > prevLevel`).
+ */
+export function isBlockingLightCliffStep(tileMap, prevX, prevY, curX, curY) {
+    if (!tileMap) return false;
+    const prevLevel = terrainHeightLevelAt(tileMap, prevX, prevY);
+    const curLevel = terrainHeightLevelAt(tileMap, curX, curY);
+    if (curLevel <= prevLevel) return false;
+    if (tileTerrainOf(tileMap, curX, curY) === TERRAIN.CLIFF) return true;
+    // A directional ramp opens the grade, not the walls along its sides.
+    if (tileMap.isCliffEdge?.(prevX, prevY, curX, curY)) return true;
+    const prevRamp = Boolean(tileMap.hasFlag?.(prevX, prevY, TILE_FLAGS.RAMP));
+    const curRamp = Boolean(tileMap.hasFlag?.(curX, curY, TILE_FLAGS.RAMP));
+    return !(prevRamp || curRamp) || curLevel - prevLevel > 1;
+}
+
+function buildingMountLevels(buildingType, cfg) {
+    if (typeof buildingType !== "string") return 0;
+    if (buildingType === "scaffold-guard-tower") return cfg.flareMountLevels;
+    if (buildingType === "guard-tower" || buildingType === "alpine-guard-tower" || buildingType.includes("searchlight")) {
+        return cfg.towerMountLevels;
+    }
+    return 0;
+}
+
+function sourceMountLevels(kind, entity, light, cfg) {
+    if (Number.isFinite(entity?.lightMountLevels)) return entity.lightMountLevels;
+    if (Number.isFinite(light?.mountLevels)) return light.mountLevels;
+    if (kind === "flare") return cfg.flareMountLevels;
+    if (kind === "searchlight") return cfg.towerMountLevels;
+    return 0;
+}
+
+/**
+ * Measured top-of-tower lamp lens offsets relative to each building sprite's
+ * ground footprint anchor, expressed in tiles (at 48 px/tile, displayScale 1).
+ */
+export const TOWER_LAMP_OFFSETS_TILES = Object.freeze({
+    "guard-tower": Object.freeze({ dx: 3 / 48, dy: -81 / 48 }),
+    "searchlight-tower": Object.freeze({ dx: 0, dy: -47 / 48 }),
+    "scaffold-guard-tower": Object.freeze({ dx: 11 / 48, dy: -73 / 48 }),
+    "alpine-guard-tower": Object.freeze({ dx: 5 / 48, dy: -80 / 48 })
+});
+
+function sourceLampOffsetPx(source, entity, light, tileSize = 48) {
+    if (source.kind === "fire") return { lampDx: 0, lampDy: 0 };
+    if (Number.isFinite(light?.lampDx) || Number.isFinite(light?.lampDy)) {
+        return { lampDx: light?.lampDx || 0, lampDy: light?.lampDy || 0 };
+    }
+    if (Number.isFinite(entity?.lampDx) || Number.isFinite(entity?.lampDy)) {
+        return { lampDx: entity?.lampDx || 0, lampDy: entity?.lampDy || 0 };
+    }
+    const bType = entity?.getComponent?.(BuildingComponent)?.buildingType || "";
+    const mapped = TOWER_LAMP_OFFSETS_TILES[bType];
+    if (mapped) {
+        return { lampDx: mapped.dx * tileSize, lampDy: mapped.dy * tileSize };
+    }
+    if (entity?.hasComponent?.(BuildingComponent) && (source.kind === "searchlight" || source.kind === "flare")) {
+        return { lampDx: 0, lampDy: -tileSize };
+    }
+    return { lampDx: 0, lampDy: 0 };
+}
+
+function attachElevation(source, tileMap, entity, light, cfg, tileSize = 48) {
+    const terrainLevel = tileMap ? terrainHeightLevelAt(tileMap, source.tx, source.ty) : 0;
+    const mountLevels = sourceMountLevels(source.kind, entity, light, cfg);
+    const { lampDx, lampDy } = sourceLampOffsetPx(source, entity, light, tileSize);
+    source.buildingType = entity?.getComponent?.(BuildingComponent)?.buildingType || null;
+    source.terrainLevel = terrainLevel;
+    source.mountLevels = mountLevels;
+    source.elevation = terrainLevel + mountLevels;
+    source.lampDx = lampDx;
+    source.lampDy = lampDy;
+    return source;
+}
+
 /**
  * Collect all public light sources on the battlefield. Vehicle shaded headlamps
  * are intentionally excluded so vehicles in the dark never give themselves away.
@@ -311,7 +519,8 @@ export function collectLightSources(entities = [], {
     tileSize = 48,
     rules = DAY_NIGHT_DEFAULTS,
     towns = [],
-    extraLights = []
+    extraLights = [],
+    tileMap = null
 } = {}) {
     const cfg = mergeRules(rules);
     const sources = [];
@@ -328,7 +537,7 @@ export function collectLightSources(entities = [], {
         const side = building?.playerId ?? building?.faction ?? unit?.playerId ?? unit?.faction ?? null;
         // Fire always burns brightly regardless of power or light switch.
         if (building?.burning === true || entity.burning === true) {
-            sources.push({
+            sources.push(attachElevation({
                 key: `fire:${entity.id}`,
                 entityId: entity.id,
                 kind: "fire",
@@ -339,7 +548,7 @@ export function collectLightSources(entities = [], {
                 ty,
                 radius: cfg.fireLightTiles,
                 intensity: 0.92
-            });
+            }, tileMap, entity, null, cfg));
         }
 
         if (building) {
@@ -350,7 +559,7 @@ export function collectLightSources(entities = [], {
 
             const isTown = building.faction === NEUTRAL_FACTION || building.isTown === true || isTownBuildingType(bType);
             if (bType === "scaffold-guard-tower") {
-                sources.push({
+                sources.push(attachElevation({
                     key: `flare:${entity.id}`,
                     entityId: entity.id,
                     kind: "flare",
@@ -361,14 +570,14 @@ export function collectLightSources(entities = [], {
                     ty,
                     radius: cfg.searchlightTiles,
                     intensity: 1.0
-                });
+                }, tileMap, entity, null, cfg, tileSize));
                 continue;
             }
             if (!isTown && building.powered === false) continue;
 
             const fade = Number.isFinite(building.lightFade) ? clamp01(building.lightFade) : 1;
             if (isSearchlightEntity(entity, building, unit)) {
-                sources.push({
+                sources.push(attachElevation({
                     key: `searchlight:${entity.id}`,
                     entityId: entity.id,
                     kind: "searchlight",
@@ -379,14 +588,14 @@ export function collectLightSources(entities = [], {
                     ty,
                     radius: cfg.searchlightTiles,
                     intensity: 1.0 * fade
-                });
+                }, tileMap, entity, null, cfg, tileSize));
                 continue;
             }
 
             const wTiles = (building.footprintWidth || tileSize) / tileSize;
             const hTiles = (building.footprintHeight || tileSize) / tileSize;
             const margin = isTown ? cfg.townLightMarginTiles : cfg.baseLightMarginTiles;
-            sources.push({
+            sources.push(attachElevation({
                 key: `${isTown ? "town" : "base"}:${entity.id}`,
                 entityId: entity.id,
                 kind: isTown ? "town" : "base",
@@ -398,14 +607,14 @@ export function collectLightSources(entities = [], {
                 ty,
                 radius: Math.ceil(Math.max(wTiles, hTiles) / 2) + margin,
                 intensity: 0.9 * fade
-            });
+            }, tileMap, entity, null, cfg));
             continue;
         }
 
         if (unit) {
             if (unit.lightsOn === false) continue;
             if (isSearchlightEntity(entity, null, unit)) {
-                sources.push({
+                sources.push(attachElevation({
                     key: `searchlight:${entity.id}`,
                     entityId: entity.id,
                     kind: "searchlight",
@@ -416,9 +625,9 @@ export function collectLightSources(entities = [], {
                     ty,
                     radius: cfg.searchlightTiles,
                     intensity: 1.0
-                });
+                }, tileMap, entity, null, cfg));
             } else if (entity.deployed === true) {
-                sources.push({
+                sources.push(attachElevation({
                     key: `base:${entity.id}`,
                     entityId: entity.id,
                     kind: "base",
@@ -429,7 +638,7 @@ export function collectLightSources(entities = [], {
                     ty,
                     radius: 3,
                     intensity: 0.8
-                });
+                }, tileMap, entity, null, cfg));
             }
         }
     }
@@ -440,7 +649,7 @@ export function collectLightSources(entities = [], {
         const tx = Math.trunc(town.tx ?? town.x ?? 0);
         const ty = Math.trunc(town.ty ?? town.y ?? 0);
         const radius = Math.max(1, Number(town.radius ?? (cfg.townLightMarginTiles + 2)));
-        sources.push({
+        sources.push(attachElevation({
             key: `town-site:${town.id ?? i}`,
             entityId: null,
             kind: "town",
@@ -451,7 +660,7 @@ export function collectLightSources(entities = [], {
             ty,
             radius,
             intensity: Number.isFinite(town.intensity) ? clamp01(town.intensity) : 0.9
-        });
+        }, tileMap, null, town, cfg));
     }
 
     for (let i = 0; i < extraLights.length; i++) {
@@ -460,7 +669,7 @@ export function collectLightSources(entities = [], {
         const tx = Math.trunc(light.tx ?? Math.floor((light.x ?? 0) / tileSize));
         const ty = Math.trunc(light.ty ?? Math.floor((light.y ?? 0) / tileSize));
         const radius = Math.max(1, Number(light.radius ?? 4));
-        sources.push({
+        sources.push(attachElevation({
             key: `extra:${light.id ?? i}`,
             entityId: null,
             kind: light.kind || "flare",
@@ -471,7 +680,7 @@ export function collectLightSources(entities = [], {
             ty,
             radius,
             intensity: Number.isFinite(light.intensity) ? clamp01(light.intensity) : 0.95
-        });
+        }, tileMap, null, light, cfg));
     }
 
     return sources;
@@ -490,8 +699,87 @@ function sourceLightAt(source, tx, ty) {
 }
 
 /**
+ * Elevation-aware illumination contribution (0..1) of `source` at tile `(tx, ty)`.
+ * Preserves the flat 2D radial falloff when `tileMap` is omitted.
+ */
+export function computeSourceLightAtTile(source, tx, ty, tileMap = null, rules = DAY_NIGHT_DEFAULTS, _isFlat = undefined) {
+    if (!tileMap) return sourceLightAt(source, tx, ty);
+    const cfg = mergeRules(rules);
+    const srcElev = Number.isFinite(source.elevation)
+        ? source.elevation
+        : (terrainHeightLevelAt(tileMap, source.tx, source.ty) + (source.mountLevels || 0));
+    const isFlat = _isFlat !== undefined ? _isFlat : isFlatLightMap(tileMap);
+    if (isFlat && srcElev === 0) {
+        return sourceLightAt(source, tx, ty);
+    }
+    const dx = tx - source.tx;
+    const dy = ty - source.ty;
+    const distSq = dx * dx + dy * dy;
+    const maxScan = source.radius + cfg.maxDownhillLightBonusTiles;
+    if (distSq > maxScan * maxScan) return 0;
+
+    const targetLevel = terrainHeightLevelAt(tileMap, tx, ty);
+    const delta = targetLevel - srcElev;
+
+    let effR;
+    let slopeScale;
+    if (delta < 0) {
+        effR = source.radius + Math.min(cfg.maxDownhillLightBonusTiles, (-delta) * cfg.downhillLightBonusPerLevel);
+        slopeScale = 1;
+    } else if (delta > 0) {
+        if (delta > cfg.maxUphillLightRiseLevels) return 0;
+        effR = source.radius * Math.max(0, 1 - delta * cfg.uphillLightPenaltyPerLevel);
+        if (effR <= 0) return 0;
+        slopeScale = Math.max(0.35, 1 - delta * 0.25);
+    } else {
+        effR = source.radius;
+        slopeScale = 1;
+    }
+
+    if (distSq > effR * effR) return 0;
+    const dist = Math.sqrt(distSq);
+
+    if ((tx !== source.tx || ty !== source.ty) && !isFlat) {
+        const z0 = srcElev + 0.85;
+        const z1 = targetLevel + 0.25;
+        const blocked = traceGridRay(
+            source.tx + 0.5,
+            source.ty + 0.5,
+            tx + 0.5,
+            ty + 0.5,
+            (px, py, nx, ny, tCross) => {
+                const nLevel = terrainHeightLevelAt(tileMap, nx, ny);
+                if (nLevel > srcElev && isBlockingLightCliffStep(tileMap, px, py, nx, ny)) {
+                    return true;
+                }
+                if (nx !== tx || ny !== ty) {
+                    const prevLevel = terrainHeightLevelAt(tileMap, px, py);
+                    const prevRamp = Boolean(tileMap.hasFlag?.(px, py, TILE_FLAGS.RAMP));
+                    const curRamp = Boolean(tileMap.hasFlag?.(nx, ny, TILE_FLAGS.RAMP));
+                    if ((prevRamp || curRamp) && nLevel <= targetLevel && Math.abs(nLevel - prevLevel) <= 1) {
+                        return null;
+                    }
+                    const tEnter = Math.max(0, Math.min(1, tCross));
+                    const tMid = Math.max(0, Math.min(1, tCross + 0.5 / Math.max(1, dist)));
+                    const zEnter = z0 + (z1 - z0) * tEnter;
+                    const zMid = z0 + (z1 - z0) * tMid;
+                    if (Math.min(zEnter, zMid) + 0.02 < nLevel) return true;
+                }
+                return null;
+            }
+        );
+        if (blocked !== null) return 0;
+    }
+
+    const inner = effR * 0.45;
+    const span = Math.max(1e-6, effR * 0.55);
+    const falloff = dist <= inner ? 1 : 1 - ((dist - inner) / span) * 0.45;
+    return source.intensity * slopeScale * falloff;
+}
+
+/**
  * Build the lighting snapshot queried by `getTileLight(lighting, tx, ty)`.
- * Reuses `reuseBytes` when dimensions match to keep per-tick allocation at zero.
+ * Reuses `reuseBytes` / `reuseKindBytes` when dimensions match to keep per-tick allocation at zero.
  */
 export function buildLightState({
     step = 0,
@@ -506,7 +794,9 @@ export function buildLightState({
     moon = null,
     towns = [],
     extraLights = [],
-    reuseBytes = null
+    tileMap = null,
+    reuseBytes = null,
+    reuseKindBytes = null
 } = {}) {
     const cfg = mergeRules(rules);
     const clock = getDayNightClock(step, { mode, stepsPerSecond, rules: cfg, overcast, moon });
@@ -518,44 +808,47 @@ export function buildLightState({
             width,
             height,
             tileSize,
+            tileMap,
             sources: [],
-            lightBytes: null
+            lightBytes: null,
+            lightKindBytes: null
         };
     }
 
-    const sources = collectLightSources(entities, { tileSize, rules: cfg, towns, extraLights });
+    const sources = collectLightSources(entities, { tileSize, rules: cfg, towns, extraLights, tileMap });
     let lightBytes = null;
+    let lightKindBytes = null;
 
     if (width > 0 && height > 0) {
         const total = width * height;
         lightBytes = reuseBytes && reuseBytes.length === total ? reuseBytes : new Uint8Array(total);
+        lightKindBytes = reuseKindBytes && reuseKindBytes.length === total ? reuseKindBytes : new Uint8Array(total);
         const ambientByte = Math.round(clock.ambientLight * 255);
         lightBytes.fill(ambientByte);
+        lightKindBytes.fill(LIGHT_KIND_IDS.none);
 
+        const isFlat = isFlatLightMap(tileMap);
+        const downhillPad = isFlat ? 0 : cfg.maxDownhillLightBonusTiles;
         for (let i = 0; i < sources.length; i++) {
             const src = sources[i];
-            const r = Math.max(0, Math.ceil(src.radius));
-            const rSq = src.radius * src.radius;
-            const inner = src.radius * 0.45;
-            const span = Math.max(1e-6, src.radius * 0.55);
+            const kindId = LIGHT_KIND_IDS[src.kind] ?? LIGHT_KIND_IDS.base;
+            const r = Math.max(0, Math.ceil(src.radius + downhillPad));
             const minY = Math.max(0, src.ty - r);
             const maxY = Math.min(height - 1, src.ty + r);
             const minX = Math.max(0, src.tx - r);
             const maxX = Math.min(width - 1, src.tx + r);
 
             for (let ty = minY; ty <= maxY; ty++) {
-                const dy = ty - src.ty;
-                const dySq = dy * dy;
                 const rowBase = ty * width;
                 for (let tx = minX; tx <= maxX; tx++) {
-                    const dx = tx - src.tx;
-                    const distSq = dx * dx + dySq;
-                    if (distSq > rSq) continue;
-                    const d = Math.sqrt(distSq);
-                    const falloff = d <= inner ? 1 : 1 - ((d - inner) / span) * 0.45;
-                    const val = Math.min(255, Math.round(src.intensity * falloff * 255));
+                    const contrib = computeSourceLightAtTile(src, tx, ty, tileMap, cfg, isFlat);
+                    if (contrib <= 0) continue;
+                    const val = Math.min(255, Math.round(contrib * 255));
                     const idx = rowBase + tx;
-                    if (val > lightBytes[idx]) lightBytes[idx] = val;
+                    if (val > lightBytes[idx]) {
+                        lightBytes[idx] = val;
+                        lightKindBytes[idx] = kindId;
+                    }
                 }
             }
         }
@@ -567,8 +860,10 @@ export function buildLightState({
         width,
         height,
         tileSize,
+        tileMap,
         sources,
-        lightBytes
+        lightBytes,
+        lightKindBytes
     };
 }
 
@@ -589,7 +884,7 @@ export function getTileLight(lighting, tx, ty) {
     let best = lighting.clock.ambientLight;
     const sources = lighting.sources || [];
     for (let i = 0; i < sources.length; i++) {
-        const light = sourceLightAt(sources[i], x, y);
+        const light = computeSourceLightAtTile(sources[i], x, y, lighting.tileMap ?? null, lighting.rules);
         if (light > best) best = light;
     }
     return Math.min(1, best);
@@ -620,7 +915,7 @@ export function baseSightOf(entity, tileSize = 48) {
 const BASE_CLUSTER_TILES = 14;
 
 /** Whether `entity` is standing inside a friendly lit base, lit town, or searchlight pool. */
-function isEntityInFriendlyLitPlace(entity, tileSize, lighting, cfg) {
+function isEntityInFriendlyLitPlace(entity, tileSize, lighting, cfg, tileMap = null, isFlat = undefined) {
     const sources = lighting?.sources;
     if (!sources || sources.length === 0) return false;
     const transform = entity.getComponent(TransformComponent);
@@ -629,32 +924,134 @@ function isEntityInFriendlyLitPlace(entity, tileSize, lighting, cfg) {
     const owner = ownerComp?.playerId ?? ownerComp?.faction ?? null;
     const tx = Math.floor(transform.x / tileSize);
     const ty = Math.floor(transform.y / tileSize);
+    const map = tileMap ?? lighting?.tileMap ?? null;
+    const flatFlag = isFlat !== undefined ? isFlat : isFlatLightMap(map);
     for (let i = 0; i < sources.length; i++) {
         const src = sources[i];
         if (src.kind !== "base" && src.kind !== "town" && src.kind !== "searchlight") continue;
         if (src.kind !== "town" && owner && src.faction !== owner) continue;
-        if (sourceLightAt(src, tx, ty) >= cfg.litThreshold) return true;
+        if (computeSourceLightAtTile(src, tx, ty, map, cfg, flatFlag) >= cfg.litThreshold) return true;
     }
     return false;
 }
 
-/** Effective sight radius in tiles right now, scaled down at night (unless standing in a lit base/town) and eased by moonlight. */
-export function effectiveSightOf(entity, tileSize, clock, rules = DAY_NIGHT_DEFAULTS, lighting = null) {
+function entityObserverElevation(entity, tileSize, tileMap, cfg) {
+    if (!tileMap) return 0;
+    const tr = entity.getComponent(TransformComponent);
+    if (!tr) return 0;
+    const tx = Math.floor(tr.x / tileSize);
+    const ty = Math.floor(tr.y / tileSize);
+    const bType = entity.getComponent(BuildingComponent)?.buildingType || "";
+    const mount = buildingMountLevels(bType, cfg);
+    return terrainHeightLevelAt(tileMap, tx, ty) + mount;
+}
+
+/** Effective sight radius in tiles right now, scaled down at night (unless standing in a lit base/town) and eased by moonlight and high ground. */
+export function effectiveSightOf(entity, tileSize, clock, rules = DAY_NIGHT_DEFAULTS, lighting = null, tileMap = null, _isFlat = undefined) {
     const daySight = baseSightOf(entity, tileSize);
     if (!clock || clock.sunlight >= 1) return daySight;
     const cfg = mergeRules(rules);
-    if (lighting && isEntityInFriendlyLitPlace(entity, tileSize, lighting, cfg)) return daySight;
-    return Math.max(1, Math.round(daySight * sightMultiplier(clock, cfg)));
+    const map = tileMap ?? lighting?.tileMap ?? null;
+    const isFlat = _isFlat !== undefined ? _isFlat : isFlatLightMap(map);
+    const base = (lighting && isEntityInFriendlyLitPlace(entity, tileSize, lighting, cfg, map, isFlat))
+        ? daySight
+        : Math.max(1, Math.round(daySight * sightMultiplier(clock, cfg)));
+    if (map && !isFlat && !isAerialObserver(entity)) {
+        const elev = entityObserverElevation(entity, tileSize, map, cfg);
+        if (elev > 0) {
+            return base + Math.min(cfg.maxHighGroundNightSightBonus, Math.round(elev * cfg.highGroundNightSightPerLevel));
+        }
+    }
+    return base;
 }
 
 /** How far an entity can spot a lit beacon (base, town, fire, searchlight) at night, in tiles. */
-export function litViewRangeOf(entity, tileSize = 48, rules = DAY_NIGHT_DEFAULTS) {
+export function litViewRangeOf(entity, tileSize = 48, rules = DAY_NIGHT_DEFAULTS, tileMap = null, _isFlat = undefined) {
     const cfg = mergeRules(rules);
     const daySight = baseSightOf(entity, tileSize);
     const isAir = entity.getComponent(MovementComponent)?.movementClass === "air";
-    return isAir
-        ? Math.max(cfg.airLitViewTiles, Math.round(daySight * 3.5))
-        : Math.max(cfg.litViewTiles, Math.round(daySight * 2.5));
+    if (isAir) return Math.max(cfg.airLitViewTiles, Math.round(daySight * 3.5));
+    const base = Math.max(cfg.litViewTiles, Math.round(daySight * 2.5));
+    if (!tileMap || (_isFlat !== undefined ? _isFlat : isFlatLightMap(tileMap))) return base;
+    const elev = entityObserverElevation(entity, tileSize, tileMap, cfg);
+    return base + Math.max(0, elev) * cfg.elevatedBeaconViewPerLevel;
+}
+
+/**
+ * Whether observer `obs` can spot lit beacon `src` across the terrain.
+ * Aircraft always spot beacons from above; ground observers require an
+ * unoccluded 3D line of sight so valley/pit lights stay hidden behind ridges.
+ */
+export function canObserverSpotBeacon(obs, src, tileMap = null, rules = DAY_NIGHT_DEFAULTS, _isFlat = undefined) {
+    const cfg = mergeRules(rules);
+    const isFlat = _isFlat !== undefined ? _isFlat : isFlatLightMap(tileMap);
+    const elevBonus = (!obs.isAir && tileMap)
+        ? Math.max(0, src.elevation || 0) * cfg.elevatedBeaconViewPerLevel
+        : 0;
+    const reach = obs.litRange + elevBonus + src.radius;
+    const dx = obs.tx - src.tx;
+    const dy = obs.ty - src.ty;
+    const distSq = dx * dx + dy * dy;
+    if (distSq > reach * reach) return false;
+    if (obs.isAir || !tileMap || (obs.tx === src.tx && obs.ty === src.ty) || isFlat) return true;
+
+    const obsElev = Number.isFinite(obs.elevation) ? obs.elevation : terrainHeightLevelAt(tileMap, obs.tx, obs.ty);
+    const beaconElev = Number.isFinite(src.elevation) ? src.elevation : terrainHeightLevelAt(tileMap, src.tx, src.ty);
+    const obsZ = obsElev + 0.85;
+    const beaconZ = beaconElev + 0.85;
+    const dist = Math.sqrt(distSq);
+
+    return traceGridRay(
+        obs.tx + 0.5,
+        obs.ty + 0.5,
+        src.tx + 0.5,
+        src.ty + 0.5,
+        (_px, _py, nx, ny, tCross) => {
+            if (nx === src.tx && ny === src.ty) return null;
+            const nLevel = terrainHeightLevelAt(tileMap, nx, ny);
+            const tEnter = Math.max(0, Math.min(1, tCross));
+            const tMid = Math.max(0, Math.min(1, tCross + 0.5 / Math.max(1, dist)));
+            const zEnter = obsZ + (beaconZ - obsZ) * tEnter;
+            const zMid = obsZ + (beaconZ - obsZ) * tMid;
+            if (Math.min(zEnter, zMid) + 0.02 < nLevel) return true;
+            return null;
+        }
+    ) === null;
+}
+
+function computeLitOffsetsForSource(src, tileMap, cfg, isFlat, previous) {
+    const heightVer = tileMap.terrainHeightVersion;
+    const flatFlag = isFlat !== undefined ? isFlat : isFlatLightMap(tileMap);
+    const key = `${src.tx},${src.ty},${src.radius},${src.elevation ?? 0},${src.intensity},${heightVer},${flatFlag ? 1 : 0}`
+        + `,${cfg.litThreshold},${cfg.downhillLightBonusPerLevel},${cfg.maxDownhillLightBonusTiles},${cfg.uphillLightPenaltyPerLevel},${cfg.maxUphillLightRiseLevels}`;
+    // Light sources are collected afresh each tick. The grid already owns the last clipped footprint.
+    if (heightVer !== undefined && previous?.offsetsKey === key && previous.offsets) {
+        return previous;
+    }
+    if (src._litOffsets && src._litOffsetsKey === key) {
+        return { offsets: src._litOffsets, offsetsKey: key };
+    }
+    const downhillPad = flatFlag ? 0 : cfg.maxDownhillLightBonusTiles;
+    const r = Math.max(0, Math.ceil(src.radius + downhillPad));
+    const minY = Math.max(0, src.ty - r);
+    const maxY = Math.min(tileMap.height - 1, src.ty + r);
+    const minX = Math.max(0, src.tx - r);
+    const maxX = Math.min(tileMap.width - 1, src.tx + r);
+    const cutoff = cfg.litThreshold * 0.65;
+    const coords = [];
+    for (let ty = minY; ty <= maxY; ty++) {
+        for (let tx = minX; tx <= maxX; tx++) {
+            const dx = tx - src.tx;
+            const dy = ty - src.ty;
+            if ((dx === 0 && dy === 0) || computeSourceLightAtTile(src, tx, ty, tileMap, cfg, flatFlag) >= cutoff) {
+                coords.push(dx, dy);
+            }
+        }
+    }
+    const offsets = new Int16Array(coords);
+    src._litOffsets = offsets;
+    src._litOffsetsKey = key;
+    return { offsets, offsetsKey: key };
 }
 
 /** Whether an entity is a ground vehicle driving with shaded lamps (excludes infantry, air, naval, trains, unpacked mines). */
@@ -673,13 +1070,18 @@ export function isShadedLampVehicle(entity) {
 export function syncNightVisibility(visibilityGrid, entities, lighting, {
     factions = FACTION_IDS,
     tileSize = 48,
-    rules = DAY_NIGHT_DEFAULTS
+    rules = DAY_NIGHT_DEFAULTS,
+    tileMap = null
 } = {}) {
     if (!visibilityGrid || !lighting) return 0;
     const cfg = mergeRules(rules);
+    const map = tileMap ?? lighting.tileMap ?? visibilityGrid.tileMap ?? null;
+    const isFlat = isFlatLightMap(map);
     const { clock, sources } = lighting;
-    const aliveEntities = new Set();
-    const observersByFaction = new Map();
+    const needObservers = clock.sunlight < 1 && sources.length > 0;
+    const syncGen = ((visibilityGrid._nightSyncGen || 0) + 1) | 0;
+    visibilityGrid._nightSyncGen = syncGen;
+    const observersByFaction = needObservers ? new Map() : null;
     let updatedCount = 0;
 
     for (const entity of entities) {
@@ -693,29 +1095,36 @@ export function syncNightVisibility(visibilityGrid, entities, lighting, {
 
         const tx = Math.floor(transform.x / tileSize);
         const ty = Math.floor(transform.y / tileSize);
-        const radius = effectiveSightOf(entity, tileSize, clock, cfg, lighting);
+        const radius = effectiveSightOf(entity, tileSize, clock, cfg, lighting, map, isFlat);
         const aerial = isAerialObserver(entity);
-        aliveEntities.add(entity.id);
 
-        if (!observersByFaction.has(owner)) observersByFaction.set(owner, []);
-        observersByFaction.get(owner).push({
-            tx,
-            ty,
-            isAir: aerial,
-            litRange: litViewRangeOf(entity, tileSize, cfg)
-        });
+        if (observersByFaction) {
+            let obsList = observersByFaction.get(owner);
+            if (!obsList) {
+                obsList = [];
+                observersByFaction.set(owner, obsList);
+            }
+            obsList.push({
+                tx,
+                ty,
+                isAir: aerial,
+                elevation: (aerial || !map || isFlat) ? 0 : entityObserverElevation(entity, tileSize, map, cfg),
+                litRange: litViewRangeOf(entity, tileSize, cfg, map, isFlat)
+            });
+        }
 
-        const existing = visibilityGrid.sources.get(entity.id);
+        let existing = visibilityGrid.sources.get(entity.id);
         if (!existing || existing.playerId !== String(owner)) {
             visibilityGrid.addSource(entity.id, owner, tx, ty, radius, { aerial });
+            existing = visibilityGrid.sources.get(entity.id);
             updatedCount++;
         } else if (visibilityGrid.updateSource(entity.id, tx, ty, radius, { aerial })) {
             updatedCount++;
         }
+        if (existing) existing._syncGen = syncGen;
     }
 
-    const aliveLights = new Set();
-    if (clock.sunlight < 1 && sources.length > 0) {
+    if (needObservers) {
         for (const faction of factions) {
             const observers = observersByFaction.get(faction);
             if (!observers || observers.length === 0) continue;
@@ -732,15 +1141,14 @@ export function syncNightVisibility(visibilityGrid, entities, lighting, {
                 let seenByAir = false;
                 for (let j = 0; j < observers.length; j++) {
                     const obs = observers[j];
-                    const reach = obs.litRange + src.radius;
-                    const dx = obs.tx - src.tx;
-                    const dy = obs.ty - src.ty;
-                    if (dx * dx + dy * dy <= reach * reach) {
+                    if (seenFromAfar && !obs.isAir) continue;
+                    if (canObserverSpotBeacon(obs, src, map, cfg, isFlat)) {
                         seenFromAfar = true;
                         if (obs.isAir) {
                             seenByAir = true;
                             break;
                         }
+                        if (src.kind !== "base") break;
                     }
                 }
                 if (!seenFromAfar) continue;
@@ -769,23 +1177,33 @@ export function syncNightVisibility(visibilityGrid, entities, lighting, {
             for (const i of seenIndices) {
                 const src = sources[i];
                 const virtualId = `light:${faction}:${src.key}`;
-                aliveLights.add(virtualId);
                 const r = Math.max(1, Math.round(src.radius));
-                const existing = visibilityGrid.sources.get(virtualId);
+                let existing = visibilityGrid.sources.get(virtualId);
+                const sourceOptions = map
+                    ? computeLitOffsetsForSource(src, map, cfg, isFlat, existing)
+                    : { aerial: true };
                 if (!existing || existing.playerId !== String(faction)) {
-                    visibilityGrid.addSource(virtualId, faction, src.tx, src.ty, r, { aerial: true });
+                    visibilityGrid.addSource(virtualId, faction, src.tx, src.ty, r, sourceOptions);
+                    existing = visibilityGrid.sources.get(virtualId);
                     updatedCount++;
-                } else if (visibilityGrid.updateSource(virtualId, src.tx, src.ty, r, { aerial: true })) {
+                } else if (visibilityGrid.updateSource(virtualId, src.tx, src.ty, r, sourceOptions)) {
                     updatedCount++;
                 }
+                if (existing) existing._syncGen = syncGen;
             }
         }
     }
 
-    for (const sourceId of Array.from(visibilityGrid.sources.keys())) {
-        const isVirtual = typeof sourceId === "string" && sourceId.startsWith("light:");
-        if (isVirtual ? !aliveLights.has(sourceId) : !aliveEntities.has(sourceId)) {
-            visibilityGrid.removeSource(sourceId);
+    let staleIds = null;
+    for (const [sourceId, srcEntry] of visibilityGrid.sources) {
+        if (srcEntry._syncGen !== syncGen) {
+            if (!staleIds) staleIds = [];
+            staleIds.push(sourceId);
+        }
+    }
+    if (staleIds) {
+        for (let i = 0; i < staleIds.length; i++) {
+            visibilityGrid.removeSource(staleIds[i]);
             updatedCount++;
         }
     }

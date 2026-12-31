@@ -50,13 +50,14 @@ export class PlacementGhost {
         this.coastalDef = null;
         this.partDef = null;
         this.facing = null;
+        this.activeBuildRadiusTiles = null;
         this.lastEvaluation = null;
         this.dragStart = null;
         this.dragEvaluations = null;
     }
 
     /** Enter placement mode for a building type and tile footprint. */
-    begin(buildingType, { width = 1, height = 1, weaponRangeTiles = 0, weaponMinRangeTiles = 0, indirectSightCheck = null, coastalDef = null, partDef = null, evaluatePart = null, planPartDrag = null } = {}) {
+    begin(buildingType, { width = 1, height = 1, weaponRangeTiles = 0, weaponMinRangeTiles = 0, indirectSightCheck = null, coastalDef = null, buildRadiusTiles = null, partDef = null, evaluatePart = null, planPartDrag = null } = {}) {
         this.active = true;
         this.buildingType = buildingType;
         this.width = Math.max(1, Math.trunc(Number(width) || 1));
@@ -65,6 +66,7 @@ export class PlacementGhost {
         this.weaponMinRangeTiles = Math.max(0, Number(weaponMinRangeTiles) || 0);
         this.indirectSightCheck = typeof indirectSightCheck === "function" ? indirectSightCheck : null;
         this.coastalDef = isCoastalBuilding(coastalDef) ? coastalDef : null;
+        this.activeBuildRadiusTiles = Number.isFinite(buildRadiusTiles) ? buildRadiusTiles : null;
         this.partDef = isPartDefinition(partDef) ? partDef : null;
         this.evaluatePart = evaluatePart;
         this.planPartDrag = planPartDrag;
@@ -97,6 +99,7 @@ export class PlacementGhost {
         this.evaluatePart = null;
         this.planPartDrag = null;
         this.facing = null;
+        this.activeBuildRadiusTiles = null;
         this.lastEvaluation = null;
         this.dragStart = null;
         this.dragEvaluations = null;
@@ -159,6 +162,7 @@ export class PlacementGhost {
     /** Evaluate placement at tile `(tx, ty)` and redraw DS12 ghost + circles. */
     updateAtTile(tx, ty, friendlyBuildings = []) {
         if (!this.active || !this.tileMap) return null;
+        const radius = this.activeBuildRadiusTiles ?? this.buildRadiusTiles;
         const ground = this.partDef && this.evaluatePart
             ? this.evaluatePart(tx, ty, this.facing)
             : this.coastalDef
@@ -169,7 +173,7 @@ export class PlacementGhost {
                     def: this.coastalDef,
                     facing: this.facing,
                     friendlyBuildings,
-                    buildRadiusTiles: this.buildRadiusTiles,
+                    buildRadiusTiles: radius,
                     allowInitialBase: this.allowInitialBase
                 })
                 : evaluateBuildingPlacement({
@@ -179,7 +183,7 @@ export class PlacementGhost {
                     width: this.width,
                     height: this.height,
                     friendlyBuildings,
-                    buildRadiusTiles: this.buildRadiusTiles,
+                    buildRadiusTiles: radius,
                     allowInitialBase: this.allowInitialBase
                 });
         const evaluation = this.partDef ? ground : (this.refine ? this.refine(this.buildingType, friendlyBuildings, ground) : ground);

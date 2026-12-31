@@ -1067,11 +1067,13 @@ export class BaseControls {
             : null;
         this.tool = "place";
         this.selectionSystem.toolActive = true;
+        const buildRadiusTiles = this.base.effectiveBuildDistance?.(def) || null;
         this.ghost.begin(buildingType, {
             width,
             height,
             weaponRangeTiles: range || 0, weaponMinRangeTiles: minRange, indirectSightCheck,
             coastalDef: def,
+            buildRadiusTiles,
             partDef: def,
             evaluatePart: isPartDefinition(def) ? (tx, ty, facing) => this.base.evaluateGround(this.playerId, buildingType, tx, ty, yardId, null, facing) : null,
             planPartDrag: isPartDefinition(def) ? (sx, sy, ex, ey) => planLinearPartDrag({

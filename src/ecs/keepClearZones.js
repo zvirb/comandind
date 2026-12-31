@@ -160,6 +160,19 @@ export function overlappingRefineryDock(footprint, entities, tileSize = DEFAULT_
     return null;
 }
 
+/** Leave a two-tile truck room to turn at the top of a quarry ramp. */
+export function blocksHaulRamp(tileMap, tx, ty, width, height) {
+    if (!tileMap.stripMines?.length) return false;
+    for (let y = ty - 2; y < ty + height + 2; y++) {
+        for (let x = tx - 2; x < tx + width + 2; x++) {
+            if (tileMap.hasFlag(x, y, TILE_FLAGS.RAMP_NS | TILE_FLAGS.RAMP_EW) && tileMap.getHeight(x, y) === 0) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 function isBlockedForGround(tileMap, tx, ty) {
     if (!tileMap.inBounds(tx, ty)) return true;
     return !tileMap.isPassable(tx, ty, "wheeled") && !tileMap.isPassable(tx, ty, "tracked");

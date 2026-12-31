@@ -70,6 +70,24 @@ import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 import { guardPost } from "./combat/stances.js";
 import { resolveGecLightArmourStats } from "./combat/rangefinderFireControl.js";
 import { hydrateHeroCombatDefaults } from "./combat/specialistsAndHeroes.js";
+import { CIVILIAN_BUILDING_CATALOG } from "../mapgen/civilianBuildingCatalog.js";
+import { headingOfFacing } from "../rendering/atlasManifest.js";
+
+function getCivilianBuildingDef(id) {
+    const def = typeof id === "string" ? CIVILIAN_BUILDING_CATALOG[id] : null;
+    if (!def) return null;
+    return {
+        id,
+        width: def.sizeTiles?.[0] ?? 2,
+        height: def.sizeTiles?.[1] ?? 2,
+        health: def.health || 250,
+        armour: "wood",
+        isCivilian: true,
+        civilianRole: def.role || "home",
+        flat: false,
+        blocksGround: true
+    };
+}
 
 /** Pixels a second for each point of `speed` in units.json, when rules.json has no `unitSpeedScale`. */
 const DEFAULT_SPEED_SCALE = 2.8;
@@ -116,7 +134,7 @@ export class EntityFactory {
         // The 1950s drawing if there is one, else the drawing that was made first, which belongs to 2050.
         const def = kind === "unit"
             ? (this.gameData.getUnitInfo?.(id) ?? getStorySetpieceUnitInfo(id))
-            : (this.gameData.getBuildingInfo?.(id) ?? getStorySetpieceBuildingInfo(id));
+            : (this.gameData.getBuildingInfo?.(id) ?? getStorySetpieceBuildingInfo(id) ?? getCivilianBuildingDef(id));
         const variantSpriteId = kind === "unit" ? resolvePaintVariantSpriteId(id, faction, paintVariant) : null;
         const spriteId = (variantSpriteId && this.textureAtlasManager?.getSpriteConfig?.(variantSpriteId))
             ? variantSpriteId
@@ -134,7 +152,12 @@ export class EntityFactory {
             );
             if (animated) {
                 animated.borrowedTint = usingVariantSheet ? 0xffffff : standInTint(faction, def, spriteId);
-                if (animated instanceof AtlasSprite) animated.gotoAndStop(0);
+                if (animated instanceof AtlasSprite) {
+                    animated.gotoAndStop(0);
+                    if (kind === "building" && typeof id === "string" && id.startsWith("n-1950-") && animated.spriteDef?.facings > 1) {
+                        animated.setFacingIndex(0);
+                    }
+                }
                 if (kind === "unit" && animated instanceof AtlasSprite && !usingVariantSheet) {
                     const mounts = Array.isArray(def?.turrets) && def.turrets.length > 0 ? def.turrets : null;
                     if (mounts) {
@@ -278,7 +301,7 @@ export class EntityFactory {
         }
         const building = entity.getComponent(BuildingComponent);
         if (building) {
-            const info = this.gameData.getBuildingInfo?.(building.buildingType) ?? { id: building.buildingType };
+            const info = this.gameData.getBuildingInfo?.(building.buildingType) ?? getCivilianBuildingDef(building.buildingType) ?? { id: building.buildingType };
             if (building.isHeadquarters === undefined) building.isHeadquarters = hasBuildingCapability(info, "headquarters");
             if (building.isDropoff === undefined) building.isDropoff = hasBuildingCapability(info, "dropoff");
             if (building.isRepairBay === undefined) building.isRepairBay = hasBuildingCapability(info, "repair");
@@ -311,7 +334,7 @@ export class EntityFactory {
 
     /** What stands up shares a layer with the units (M28); what units stand on (`flat` in buildings.json, and rails and pipes) lies below them. */
     layerOf(buildingId) {
-        const { flat = false, blocksGround = true } = this.gameData.getBuildingInfo(buildingId) || {};
+        const { flat = false, blocksGround = true } = this.gameData.getBuildingInfo(buildingId) || getCivilianBuildingDef(buildingId) || {};
         return flat || !blocksGround ? "buildings" : STANDING_LAYER;
     }
 
@@ -346,7 +369,12 @@ export class EntityFactory {
                 teamColorOverride: ownerColor
             })
             : this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, artFaction, ownerColor, unit?.paintVariant ?? null);
-        entity.addComponent(this.spriteComponentOf(sprite, unit ? STANDING_LAYER : this.layerOf(owner.buildingType)));
+        const spriteComp = this.spriteComponentOf(sprite, unit ? STANDING_LAYER : this.layerOf(owner.buildingType));
+        if (!unit && typeof owner.buildingType === "string" && owner.buildingType.startsWith("n-1950-") && sprite instanceof AtlasSprite && sprite.spriteDef?.facings > 1) {
+            spriteComp.heading = headingOfFacing(0, sprite.spriteDef.facings);
+            sprite.setFacingIndex(0);
+        }
+        entity.addComponent(spriteComp);
         return this.world.refreshEntity(entity);
     }
 
@@ -524,7 +552,7 @@ export class EntityFactory {
      * Create a building entity from its role id (e.g. `hq`).
      */
     createBuilding(buildingId, x = 0, y = 0, sideOrFaction = FACTION_IDS[0], options = {}) {
-        const buildingInfo = this.gameData.getBuildingInfo(buildingId) ?? getStorySetpieceBuildingInfo(buildingId);
+        const buildingInfo = this.gameData.getBuildingInfo(buildingId) ?? getStorySetpieceBuildingInfo(buildingId) ?? getCivilianBuildingDef(buildingId);
         if (!buildingInfo) {
             log.warn(`Building type '${buildingId}' not found`);
             return null;
@@ -541,13 +569,21 @@ export class EntityFactory {
         const sprite = this.headless ? null : this.createDisplayObject("building", buildingId, faction, teamColor);
         const entity = this.world.createEntity();
 
-        const heading = coastalFacing !== null ? coastalFacingToSpriteHeading(coastalFacing) : 0;
+        const isCiv1950 = typeof buildingId === "string" && buildingId.startsWith("n-1950-");
+        const heading = coastalFacing !== null
+            ? coastalFacingToSpriteHeading(coastalFacing)
+            : (isCiv1950 && sprite instanceof AtlasSprite && sprite.spriteDef?.facings > 1
+                ? headingOfFacing(0, sprite.spriteDef.facings)
+                : 0);
         entity.addComponent(new TransformComponent(x, y, heading));
         if (sprite) {
             const spriteComp = new SpriteComponent(sprite, this.anchorFor(sprite), this.layerOf(buildingId));
             if (coastalFacing !== null && sprite.spriteDef?.facings > 1) {
                 spriteComp.heading = heading;
                 sprite.setHeading?.(heading);
+            } else if (isCiv1950 && sprite instanceof AtlasSprite && sprite.spriteDef?.facings > 1) {
+                spriteComp.heading = heading;
+                sprite.setFacingIndex(0);
             }
             entity.addComponent(spriteComp);
         }

@@ -27,10 +27,10 @@ import { BaseStockSystem } from "../../../ecs/economy/BaseStockSystem.js";
 import { LinePostComponent, linesOf, planLine } from "../../../ecs/economy/NetworkLines.js";
 import { PowerSystem } from "../../../ecs/economy/PowerSystem.js";
 import { createMatchState, getFactionResources } from "../../../game/matchState.js";
-import { TileMap } from "../../../map/TileMap.js";
+import { TERRAIN, TileMap } from "../../../map/TileMap.js";
 import { AIOpponent, createLineNetworkNode } from "../../behaviorTree/index.js";
 import { runHeadlessLogisticsBatch, runHeadlessLogisticsMatch } from "../HeadlessLogisticsRunner.js";
-import { LineNetworkController } from "../LineNetworkController.js";
+import { LineNetworkController, findBuildingPlacementNearBase } from "../LineNetworkController.js";
 
 const DATA_DIR = path.resolve(process.cwd(), "public/assets/data");
 const readJson = (name) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, name), "utf8"));
@@ -97,6 +97,27 @@ function setupDirectLineArena({ startingResources = { food: 40, concrete: 120, s
 }
 
 describe("LineNetworkController (AI10)", () => {
+    test("keeps a two-tile truck lane open in front of a mine ramp", () => {
+        const tileMap = TileMap.fromTileGrid({
+            width: 48, height: 48, tileSize: T,
+            tiles: new Uint8Array(48 * 48).fill(TERRAIN.GROUND),
+            stripMines: [{
+                rampDirection: "north",
+                rampTiles: [20, 21, 22].flatMap(y => [20, 21, 22, 23].map(x => ({ x, y })))
+            }]
+        });
+        const base = {
+            tileMap,
+            buildingDefs: new Map([["power", { width: 2, height: 2 }]]),
+            evaluate: (side, type, tx, ty) => ({ valid: tx === 21 && (ty === 17 || ty === 16) })
+        };
+        // At y=17 only one row remains free before the mouth at y=20.
+        const spot = findBuildingPlacementNearBase(base, "factionA", "power", null, {
+            anchorPoint: { x: 22 * T, y: 19 * T }
+        });
+        expect(spot).toMatchObject({ tx: 21, ty: 16 });
+    });
+
     test("3-seed headless matches: every AI links power -> diesel -> rail, guards long lines, and mends cuts within 3 minutes", () => {
         const batch = runHeadlessLogisticsBatch([11, 29, 47], {
             ...DATA_OPTS,

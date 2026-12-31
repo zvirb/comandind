@@ -103,7 +103,7 @@ describe("TileMap.grow", () => {
         map.setBuildingOccupancy(5, 1, 1);
         map.grow("west");
         expect(Object.keys(map.toJSON()).sort()).toEqual(
-            ["biome", "elevation", "flags", "height", "terrain", "tileSize", "version", "waterDepth", "width"]
+            ["biome", "elevation", "flags", "height", "terrain", "terrainHeight", "tileSize", "version", "waterDepth", "width"]
         );
         expect(TileMap.fromJSON(map.toJSON()).width).toBe(8);
     });

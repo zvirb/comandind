@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+ <path fill="#1f2420" stroke="#c59b38" stroke-width="3" d="M25 3H55L77 25V55L55 77H25L3 55V25Z"/>
+ <g fill="#c59b38">
+  <path id="teeth" d="M34 10H46V70H34Z"/>
+  <use href="#teeth" transform="rotate(60 40 40)"/><use href="#teeth" transform="rotate(120 40 40)"/>
+  <circle cx="40" cy="40" r="23"/>
+ </g>
+ <circle cx="40" cy="40" r="16" fill="#1f2420"/>
+ <path fill="#f2efe6" d="M40 12L49 40L40 68L31 40Z"/>
+ <circle cx="40" cy="40" r="5" fill="#4cb8ff" stroke="#1f2420" stroke-width="2"/>
+</svg>

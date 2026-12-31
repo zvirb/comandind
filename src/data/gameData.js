@@ -13,6 +13,8 @@ export * from "./capabilities.js";
 
 export const FACTION_IDS = Object.freeze(["factionA", "factionB", "factionC"]);
 export const NEUTRAL_FACTION = "neutral";
+/** Civilian (town mayor) player faction: playable in skirmish, but not one of the three armies in `FACTION_IDS`. */
+export const CIVILIAN_FACTION = "civilian";
 export const RESOURCE_ID = "resource";
 export const COMMODITY_IDS = Object.freeze([
     "food",
@@ -124,6 +126,7 @@ export function matchSpriteIds(factionId, entityId, def = null) {
     const fallbackSprite = fallbackRole && fallbackRole !== entityId ? spriteIdFor(factionId, fallbackRole) : null;
     return [...new Set([
         def?.spriteId,
+        typeof entityId === "string" && entityId.startsWith("n-") ? entityId : null,
         STAND_INS_1950.get(shared),
         spriteIdFor(factionId, entityId, BASE_GAME_ART),
         shared,

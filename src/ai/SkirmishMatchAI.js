@@ -22,6 +22,7 @@ import { unitsOnSite, unitsRefusingSite } from "../ecs/building/siteClearing.js"
 import { canDeployMcv, isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
 import { ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
+import { blocksHaulRamp } from "../ecs/keepClearZones.js";
 import { NavMap } from "../pathfinding/NavMap.js";
 import {
     MobileMineComponent,
@@ -272,7 +273,7 @@ function isFootprintClearOnMap(tileMap, tx, ty, w, h) {
             if (!isTileBuildableForBase(tileMap, tx + dx, ty + dy, elev)) return false;
         }
     }
-    return true;
+    return !blocksHaulRamp(tileMap, tx, ty, w, h);
 }
 
 function collectBaseFootprintHints(baseSystem, playerId) {
@@ -668,6 +669,8 @@ function resolveAiSlots(players, humanPlayerId = null, humanPlayerFaction = null
     const out = [];
     for (const p of players) {
         if (!p || !p.faction || p.type === "open") continue;
+        // A civilian mayor has no army: the military AI never drives it.
+        if (p.faction === "civilian") continue;
         const sideId = p.id ? String(p.id) : p.faction;
         const isComputer = Boolean(p.aiDifficulty || (p.type && p.type !== "human" && p.type !== "open") || p.isHuman === false);
         if (!isComputer) continue;

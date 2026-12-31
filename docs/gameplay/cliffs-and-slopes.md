@@ -32,6 +32,12 @@ This page is the plan. The walls of strip mines are meant to be cliffs, but noth
 
 Water keeps `waterDepth` (`1` shallow, `2` middle, `3` deep) below `0`. Simulation coordinates stay deterministic on the flat 2D grid; the renderer applies `groundLiftAt(tileMap, worldX, worldY)` (`M69`) for visual Y offset and shadows, while aircraft add lookahead terrain clearance (`U67`) so planes rise over tall ridges, operate from plateau airfields, and compress cast shadows over high ground.
 
+## Night light and vision across heights (`M72`)
+
+- **Elevated sources reach further downhill:** positive height drop (`sourceElevation - targetLevel > 0`, including watchtower/searchlight mounts `+1` and aerial flares `+3`) extends light reach downhill (`+1.5` tiles per level, capped in `rules.json`) and extends night sight and beacon spotting distance.
+- **Light stays trapped in valleys and pits:** light is blocked completely across higher cliff/pit walls and behind intervening hill crests using 3D `traceGridRay` height-horizon checks, and sharply attenuated uphill on passable slopes/ramps (`-45%` reach per level of rise, `0` at `rise >= 3`).
+- **Accurate fog and visual pools:** ground observers must have unoccluded 3D sight to spot a valley light from afar (aircraft still spot it from above), remote beacons reveal only the illuminated tiles rather than an unoccluded circle, and `NightLookSystem` renders a terrain-clipped night lightmap plus cliff-clipped headlamp and searchlight cones.
+
 ## How the original games did it, and what we take
 
 | Original games | In our game |
@@ -41,6 +47,9 @@ Water keeps `waterDepth` (`1` shallow, `2` middle, `3` deep) below `0`. Simulati
 | Each tile of a piece has its own height, kind of land and slope [2] | Each piece says where units can go, so picture and rule agree |
 | Tall faces carry a second, upright picture that fills the gap between two heights [2] | Faces towards the viewer are 1 to 2 tiles tall |
 | Rock and cliff tiles let nobody pass [3] | The same for all ground units |
+| Tiberian Dawn has 38 cliff pieces, `S01` to `S38`, mostly 2 by 2 cells, the same shapes in every climate. 150 of their 164 cells block [7] | Each piece has a tile table; its face row and lip row block, only ramps and gaps are free (`GV115`) |
+| A piece is painted in the map's own grass, so it disappears into the ground | No turf band or dirt strip baked into a piece: top and foot fade into the map ground (`GV115`) |
+| A south face is about one cell tall, the height of a unit | South faces 1 to 1.25 tiles tall (`GV115`) |
 | Shadows at the foot are laid over the ground as separate pieces [4] | A shadow and fallen stones at the foot |
 | Vehicles tilt when they go up a slope; units made from flat pictures don't [5] | Ours are flat pictures, so we bend or redraw them |
 | Units had trouble in the tiles just behind some cliffs [6] | Only the drawn face blocks; units behind it show their outline |
@@ -68,4 +77,4 @@ flowchart TB
 | Going down | Nose down, brake lights on trucks | A little faster |
 | Crossing sideways | Leans to the low side | 80 percent |
 
-Sources: [1] [Tiberian Dawn editor terms](https://frimkron.github.io/TibDawnEditorRef/terms.html), [2] [ModEnc, terrain files](https://modenc.renegadeprojects.com/TMP), [3] [ModEnc, land types](https://modenc.renegadeprojects.com/LandTypes), [4] [Mapper's guide](https://www.ppmforums.com/post-505843/ti-mappers-guide/), about a fan-made game on the same engine, [5] [ModEnc, vehicle models](https://modenc.renegadeprojects.com/VXL), [6] [Cliffs and pathfinding](https://ppmforums.com/topic-43421/cliff-pathfinding-questions/). The sizes, speeds and looks in our columns are choices, not taken from there.
+Sources: [1] [Tiberian Dawn editor terms](https://frimkron.github.io/TibDawnEditorRef/terms.html), [2] [ModEnc, terrain files](https://modenc.renegadeprojects.com/TMP), [3] [ModEnc, land types](https://modenc.renegadeprojects.com/LandTypes), [4] [Mapper's guide](https://www.ppmforums.com/post-505843/ti-mappers-guide/), about a fan-made game on the same engine, [5] [ModEnc, vehicle models](https://modenc.renegadeprojects.com/VXL), [6] [Cliffs and pathfinding](https://ppmforums.com/topic-43421/cliff-pathfinding-questions/), [7] [Tiberian Dawn source, `CDATA.CPP`](https://github.com/electronicarts/CnC_Remastered_Collection/blob/master/TIBERIANDAWN/CDATA.CPP), templates `TEMPLATE_SLOPE1` to `38`. The sizes, speeds and looks in our columns are choices, not taken from there.

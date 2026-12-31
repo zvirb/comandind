@@ -16,6 +16,7 @@
  */
 
 import { COMMAND_TYPES } from "../../core/CommandSystem.js";
+import { blocksHaulRamp } from "../../ecs/keepClearZones.js";
 import {
     BuildingComponent,
     CombatComponent,
@@ -189,6 +190,7 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
                     if (baseSystem.failedLately?.(faction, tx, ty)) continue;
                     const evalRes = baseSystem.evaluate(faction, buildingType, tx, ty, yardId);
                     if (!evalRes || !evalRes.valid) continue;
+                    if (blocksHaulRamp(baseSystem.tileMap, tx, ty, w, h)) continue;
 
                     const px = (tx + w / 2) * tileSize;
                     const py = (ty + h / 2) * tileSize;

@@ -116,7 +116,10 @@ export function randomSeed() {
 }
 
 /** Map size for a number of players (Q19), from `mapSizes` in rules.json: [{ maxPlayers, tiles }], smallest first. */
-export function getMapSizeForPlayers(playerCount, mapSizes) {
+export function getMapSizeForPlayers(playerCount, mapSizes, requestedTiles) {
+    if (mapSizes.some(({ tiles }) => tiles === requestedTiles && tiles > 0)) {
+        return { width: requestedTiles, height: requestedTiles };
+    }
     const { tiles } = mapSizes.find(({ maxPlayers }) => playerCount <= maxPlayers) ?? mapSizes[mapSizes.length - 1];
     return { width: tiles, height: tiles };
 }

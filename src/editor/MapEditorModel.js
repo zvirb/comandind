@@ -549,7 +549,7 @@ export class MapEditorModel {
             tileSize: this.tileSize,
             biome: this.biome,
             terrain: new Uint8Array(this.tileMap.terrain),
-            elevation: new Uint8Array(this.tileMap.elevation),
+            elevation: new Int8Array(this.tileMap.terrainHeight),
             flags: new Uint8Array(this.tileMap.flags),
             waterDepth: new Uint8Array(this.tileMap.waterDepth),
             startingPositions: cloneObj(this.startingPositions),

@@ -291,6 +291,9 @@ const SETUP_CSS = `
     border-radius: var(--radius-sm);
     background: var(--hud-surface-sunken);
 }
+@media (max-height: 750px) {
+    .skirmish-preview { max-height: 92px; }
+}
 .skirmish-start-hint {
     width: 100%;
     display: flex;
@@ -906,6 +909,8 @@ export class SkirmishSetupScreen {
         };
         this.renderWaterDropdown = renderWaterDropdown;
 
+        this.sizeLabel = el("span", { class: "skirmish-field-label" }, "Map size");
+        this.sizeWrap = el("div", {});
         const fields = el(
             "div",
             { class: "skirmish-fields" },
@@ -916,6 +921,7 @@ export class SkirmishSetupScreen {
                 selected: normalizeSkirmishMode(this.setup.skirmishMode),
                 onSelect: (id) => {
                     this.setup.skirmishMode = normalizeSkirmishMode(id);
+                    this.setup.mapTiles = null;
                     if (this.setup.skirmishMode === "across-the-water") {
                         this.setup.acrossWaterKind = normalizeAcrossWaterKind(this.setup.acrossWaterKind);
                     }
@@ -929,12 +935,24 @@ export class SkirmishSetupScreen {
             this.seaMapWrap,
             this.mapLabelEl,
             this.mapWrap,
+            this.sizeLabel,
+            this.sizeWrap,
             el("span", { class: "skirmish-field-label" }, "Biome"),
             this.biomeWrap,
             this.waterLabelEl,
             this.waterWrap,
             el("span", { class: "skirmish-field-label" }, "Seed"),
             el("div", { class: "skirmish-seed-row" }, this.seedInput, this.rerollBtn),
+            el("span", { class: "skirmish-field-label" }, "Predators"),
+            dropdown({
+                label: "Predators",
+                options: [{ id: "normal", label: "Normal" }, { id: "few", label: "Few" }, { id: "off", label: "Off" }],
+                selected: this.setup.predators || "normal",
+                onSelect: (id) => {
+                    this.setup.predators = id;
+                    this.notifyChange();
+                }
+            }),
             el("span", { class: "skirmish-field-label" }, "Materials"),
             dropdown({
                 label: "Starting materials",
@@ -1281,14 +1299,24 @@ export class SkirmishSetupScreen {
         if (this.rerollBtn) this.rerollBtn.disabled = isHandmade;
 
         const effectiveSizes = getEffectiveMapSizes(this.setup, this.mapSizes, this.acrossTheWaterMapSizes);
-        const sizeText = isHandmade
-            ? `${mapEntry.width}x${mapEntry.height}`
-            : (Array.isArray(effectiveSizes) && effectiveSizes.length > 0
-                ? (() => {
-                    const s = getMapSizeForPlayers(Math.max(2, activeCount), effectiveSizes);
-                    return `${s.width}x${s.height}`;
-                })()
-                : "");
+        this.sizeLabel.hidden = this.sizeWrap.hidden = isHandmade || !effectiveSizes?.length;
+        if (!this.sizeWrap.hidden) {
+            const auto = getMapSizeForPlayers(Math.max(2, activeCount), effectiveSizes);
+            this.sizeWrap.replaceChildren(dropdown({
+                label: "Map size",
+                options: [
+                    { id: "auto", label: `Auto (${auto.width} × ${auto.height})` },
+                    ...effectiveSizes.map(({ tiles }) => ({ id: String(tiles), label: `${tiles} × ${tiles}` }))
+                ],
+                selected: String(this.setup.mapTiles ?? "auto"),
+                onSelect: (id) => {
+                    this.setup.mapTiles = id === "auto" ? null : Number(id);
+                    this.notifyChange();
+                }
+            }));
+        }
+        const dims = getPreviewMapDimensions(this.setup, this.mapSizes, this.acrossTheWaterMapSizes);
+        const sizeText = `${dims.width}x${dims.height}`;
         const biomeLabel = isHandmade
             ? (BIOME_LABELS[mapEntry.biome] || mapEntry.biome)
             : (BIOME_LABELS[this.setup.biome] || this.setup.biome);

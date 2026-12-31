@@ -27,11 +27,12 @@ import {
 } from "../game/dayNight.js";
 import { stepBaseLights, workLightSpeedMultiplier } from "../game/baseLights.js";
 
-function sourcesSignature(sources, ambientByte) {
-    let sig = `${ambientByte}|${sources.length}`;
+function sourcesSignature(sources, ambientByte, tileMap = null) {
+    const heightVer = tileMap?.terrainHeightVersion ?? 0;
+    let sig = `${ambientByte}|${heightVer}|${sources.length}`;
     for (let i = 0; i < sources.length; i++) {
         const s = sources[i];
-        sig += `|${s.key}:${s.tx},${s.ty},${s.radius},${Math.round(s.intensity * 100)}`;
+        sig += `|${s.key}:${s.tx},${s.ty},${s.radius},${s.elevation ?? 0},${Math.round(s.intensity * 100)}`;
     }
     return sig;
 }
@@ -70,6 +71,7 @@ export class DayNightSystem extends System {
             })
             : null;
         this.lightBytes = null;
+        this.lightKindBytes = null;
         this.lastLightSig = null;
         this.observersByFaction = new Map();
         this.lighting = buildLightState({
@@ -84,7 +86,8 @@ export class DayNightSystem extends System {
             overcast: this.overcast,
             moon: this.moon,
             towns: this.towns,
-            extraLights: this.extraLights
+            extraLights: this.extraLights,
+            tileMap: this.tileMap
         });
 
         this.attachToWorld(world);
@@ -273,8 +276,10 @@ export class DayNightSystem extends System {
                 width: this.tileMap?.width ?? 0,
                 height: this.tileMap?.height ?? 0,
                 tileSize: this.tileSize,
+                tileMap: this.tileMap,
                 sources: [],
-                lightBytes: null
+                lightBytes: null,
+                lightKindBytes: null
             };
             this.lastLightSig = "day";
             return;
@@ -285,10 +290,11 @@ export class DayNightSystem extends System {
             tileSize: this.tileSize,
             rules: this.rules,
             towns,
-            extraLights: this.extraLights
+            extraLights: this.extraLights,
+            tileMap: this.tileMap
         });
         const ambientByte = Math.round(clock.ambientLight * 255);
-        const sig = sourcesSignature(sources, ambientByte);
+        const sig = sourcesSignature(sources, ambientByte, this.tileMap);
         if (sig === this.lastLightSig && this.lighting.lightBytes !== null) {
             this.lighting.clock = clock;
             this.lighting.sources = sources;
@@ -310,9 +316,12 @@ export class DayNightSystem extends System {
             moon: this.moon,
             towns,
             extraLights: this.extraLights,
-            reuseBytes: this.lightBytes
+            tileMap: this.tileMap,
+            reuseBytes: this.lightBytes,
+            reuseKindBytes: this.lightKindBytes
         });
         this.lightBytes = this.lighting.lightBytes;
+        this.lightKindBytes = this.lighting.lightKindBytes;
         this.lastLightSig = sig;
     }
 
@@ -332,7 +341,8 @@ export class DayNightSystem extends System {
             syncNightVisibility(this.visibilityGrid, this.entities, this.lighting, {
                 factions: this.factions,
                 tileSize: this.tileSize,
-                rules: this.rules
+                rules: this.rules,
+                tileMap: this.tileMap
             });
         }
     }
@@ -347,13 +357,16 @@ export class DayNightSystem extends System {
             });
         }
         if (this.pruneExtraLights()) this.lastLightSig = null;
-        this.rebuildObservers();
         this.refreshLights();
+        if ((this.lighting?.clock?.sunlight ?? 1) < 0.5) {
+            this.rebuildObservers();
+        }
         if (this.visibilityGrid) {
             syncNightVisibility(this.visibilityGrid, this.entities, this.lighting, {
                 factions: this.factions,
                 tileSize: this.tileSize,
-                rules: this.rules
+                rules: this.rules,
+                tileMap: this.tileMap
             });
         }
     }
@@ -373,6 +386,7 @@ export class DayNightSystem extends System {
             this.visibilityGrid.resize(this.tileMap.width, this.tileMap.height, shift.dx, shift.dy);
         }
         this.lightBytes = null;
+        this.lightKindBytes = null;
         this.lastLightSig = null;
         this.refreshNow();
     }
@@ -388,6 +402,7 @@ export class DayNightSystem extends System {
         this.observersByFaction.clear();
         this.extraLights = [];
         this.lightBytes = null;
+        this.lightKindBytes = null;
         this.visibilityGrid = null;
         super.destroy();
     }

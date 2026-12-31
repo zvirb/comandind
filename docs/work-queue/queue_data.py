@@ -1616,7 +1616,7 @@ J("B29", "Light poles: cheap light anywhere in the base", "Base building", "publ
   read=["docs/gameplay/small-things.md", "docs/gameplay/buildings-1950.md", "docs/gameplay/power-and-transport.md"],
   goal="Markus, 28 Dec 2026: \"we need cheap light sources like light poles that we can add to bases in case we don't want to build guard towers or similar everywhere\". So far only the UN's Searchlight Tower lights a chosen spot.",
   do=["`light-pole` for all three sides from tier 1, on one tile or on top of a wall piece. Costs next to nothing (about 10 steel; the cheapest thing on the list) and takes about 3 seconds. Drag to set a row: one every 7 tiles, as with walls (B06). Turned poles light a road or a gate further to one side.",
-      "It lights about 5 tiles round it by the one light function of M16. In that light your units and buildings see and shoot as by day, and so does the enemy. Hidden units stay hidden: finding them is the work of the Searchlight Tower and other detectors (U14).",
+      "It lights about 5 tiles round it by the one light function of M16 (and propagates across terrain elevation by M72). In that light your units and buildings see and shoot as by day, and so does the enemy. Hidden units stay hidden: finding them is the work of the Searchlight Tower and other detectors (U14).",
       "It belongs to its base: it needs that base's power (very little), goes on and off with the light switch of B12, and dims and fails with a blackout. Any pole can also be switched by itself, so the road to a mine can be lit while the base is dark. Outside power range it stands dark; the Front's pole burns oil there, with a smaller light.",
       "Easy to lose: a few shots put it out, a heavy vehicle flattens it (M44). Soldiers can shoot out enemy poles before a raid. Repair crews mend it with the walls.",
       "The lamp itself is the one of TW25, lit, flickering, shot out and lying flat: one system for towns and bases. Geneva can put the same pole in a town (EC45).",
@@ -1631,7 +1631,7 @@ J("B30", "Geneva's white arc lights: an upgrade that lets buildings and vehicles
       "**The price:** bright light is seen from afar. A vehicle with white lights on can be seen by enemies from 16 tiles, not 3, and counts as a lit target for aircraft (C12). A white base glows further than any other on the enemy's view.",
       "**So it has a switch.** White, shaded (as before the upgrade) or automatic, for the chosen vehicles and for each base beside the switch of B12, by a button and a free key from the shortcut list. Automatic is the start: white while guarding, working or fighting, shaded on a move order through land that isn't yours and when enemy aircraft are seen. Off is always one press away.",
       "Buildings draw a little more power for it, and a base short of power falls back to its ordinary lamps before anything goes dark (EC27). Vehicles use no extra fuel. A vehicle that is badly damaged loses one of its lamps and half of its reach until it is repaired.",
-      "All of it goes through the one light function in `dayNight.js`, with the numbers in the rules, so that what is seen and what is drawn agree. By day nothing changes, and the upgrade says so on its button when the match is set to always day.",
+      "All of it goes through the one light function in `dayNight.js` (including M72 elevation reach and occlusion), with the numbers in the rules, so that what is seen and what is drawn agree. By day nothing changes, and the upgrade says so on its button when the match is set to always day.",
       "Aircraft, ships and soldiers don't get it. A captured Geneva vehicle keeps its lamps.",
       "The computer player of Geneva buys it before its second night, keeps bases white until the first raid from the air, and drives raids with shaded lamps. The others aim night bombers and guns at white lights that they see."],
   gate="Tests: only Geneva can buy it, sight ahead, to the side and round buildings by day, night and moon, hidden units, seen from afar with white and shaded lamps, aircraft aim, the three settings and automatic, short power, a broken lamp, capture, saves and replays, computer player; under 1 ms per frame with 100 white vehicles. GIF of the same night drive before and after the upgrade, and with the lamps shaded.")
@@ -1748,11 +1748,11 @@ J("B39", "Base building on uniform flat height levels, clear of cliff rims and p
       "Refuse base buildings on negative height levels (`h < 0`, `-1..-3` quarry benches and pit floors) with a clear message (`\"Pit floors are for mobile mines; build on flat ground or a plateau.\"`), keeping negative pit levels exclusively for `MobileMine` unpacking and haulage, and show per-cell refusal feedback in `BuildingPlacementUI.js`.",
       "Verify ramp connectivity in `canDriveTo` for harvester-served depots placed on plateaus, allow second HQs/outposts unpacked on plateaus via ramp or carryall, and scale `C16`'s high-ground sight/range bonus cleanly by height difference (`Δh >= 1`, capped in `public/assets/data/rules.json`)."],
   gate="Unit tests for uniform-height `+1..+6` plateau building, cross-level `ELEVATION_MISMATCH` rejection, cliff-rim setback vs rim watchtowers/walls, `h < 0` pit-floor refusal (while `MobileMine` unpacks cleanly), harvester ramp-reachability checks, and scaled high-ground sight/range; screenshot of a plateau outpost with placement ghost.")
-J("M52", "Cliffs built from large matching pieces", "Map", "src/map, src/rendering", "M", ["M51", "M69", "M70", "GV68"], decisions=["Q89", "Q90"],
+J("M52", "Cliffs built from large matching pieces", "Map", "src/map, src/rendering", "M", ["M51", "M69", "M70", "GV68", "GV115"], decisions=["Q89", "Q90"],
   read=[CLIFFS, "docs/design-system/terrain-art-spec.md", "src/rendering/ChunkedTerrainRenderer.js"],
   goal="Markus, 28 Dec 2026: the walls \"don't look like cliffs -> please look at how the original command and conquer games made them and update the methodology for the tiles\". The originals build a cliff from templates: pieces several tiles large, drawn as one rock face, that fit end to end. Ours puts one small round piece on each tile, so a cliff looks like a brown pipe and a pit like a flat stain.",
   do=["Trace `terrainHeight` step contours (`Δh >= 1`, generated by `M70` or sculpted by `M71`) and lay large pieces along each high-to-low line: straight ones 2 to 4 tiles long, slanted ones, outer and inner corners, two kinds of end, and a gap or ramp piece with shoulders. Take the longest piece that fits and never the same one twice in a row.",
-      "Each piece says for each of its tiles: height step, blocked or free, ramp or not. The way units go and what is drawn come from the same piece, so they can't differ again.",
+      "Read each piece's tile table (from `GV115`: height step, blocked or free, ramp or not) for both the way units go and what is drawn, so they can't differ again. Block the face row and the lip row, as Tiberian Dawn blocked 150 of the 164 cells of its cliff pieces, so units can't squeeze along a face; only ramp and gap tiles are free.",
       "The face is seen where it looks towards the viewer (south, east and west sides, stacking cleanly across multi-level height steps). On the far side only the edge and its shadow show, and a unit close behind a tall cliff is partly hidden with its outline showing through.",
       "The same pieces make natural cliffs, pit walls, benches and crater rims. Deeper pit levels are darker. The old single tiles stay for what no piece fits, and old maps and saves keep their shape and get the new look."],
   gate="Tests: every cliff contour is covered without a gap or overlap across single- and multi-level steps, blocked tiles equal the drawn face, ramps passable for 2x trucks, 10 seeds in three climates, old maps. Screenshots of a natural cliff, a pit, a multi-step plateau and a crater beside today's, in colour and in grey, and a tank in front of, on and behind each.")
@@ -1770,6 +1770,15 @@ J("M71", "Map editor height brushes: raise, lower, level plateau and cut ramp", 
       "Auto-derive cliff edges and buildable flat-plateau previews from `terrainHeight` steps (`h >= 0` uniform flat ground clear of downward rims; `h < 0` reserved for pits), and show valid ramp slots along height steps.",
       "Integrate height brushes with `M27` paint symmetry and undo/redo history, and migrate legacy saved maps that contain standalone `TERRAIN.CLIFF` tiles cleanly."],
   gate="Unit tests for raise/lower/level clamping by map size, ramp cutting and validation, undo/redo, symmetry mirroring, and legacy cliff migration; screenshot of sculpting a multi-step plateau with a ramp in the editor.")
+J("M72", "Elevation-aware night light and vision: downhill reach, valley containment and cliff-clipped light pools", "Map", "src/game/dayNight.js, src/ecs/DayNightSystem.js, src/rendering/NightLookSystem.js, src/fog/VisibilityGrid.js", "M", ["M16", "C16"],
+  read=[CLIFFS, "src/game/dayNight.js", "src/ecs/DayNightSystem.js", "src/rendering/NightLookSystem.js", "src/ecs/combat/lineOfFire.js", "src/fog/VisibilityGrid.js"],
+  goal="Markus, 30 Dec 2026: \"get the night time light to make more sense now that we have elevation... higher things push light and vision further, light does not escape from a valley or reach far up a hill.\" Today `dayNight.js` stamps flat 2D circles into `lightBytes`, `syncNightVisibility` reveals remote beacons with `{ aerial: true }` across cliff walls, and `NightLookSystem.js` draws unclipped oval glow sprites over top of cliffs and hills.",
+  do=["Add a signed terrain-height query in `dayNight.js` (`terrainHeightLevelAt(tileMap, tx, ty)`) that reads `tileMap.getHeight(tx, ty)` / `tileMap.terrainHeight` (for `M51`'s 10-level `-3..+6` model) and falls back cleanly to `effectiveCliffElevation(tileMap, tx, ty)` plus strip-mine pit depths (`-1` bench, `-2` floor) and crater rims (`+1`), plus structural mount height offsets (`+1` level for watchtowers/searchlights, `+3` for aerial flares).",
+      "Higher things push light and vision further: extend effective light reach downhill when `drop = sourceElevation - targetLevel > 0` (`+1.5` tiles per level of drop, capped in `rules.json`), extend high-ground night vision in `effectiveSightOf` (`+1` tile per positive height level up to cap, preserved at night), and extend `litViewRangeOf` with observer + elevated-beacon height.",
+      "Light does not escape from a valley or reach far up a hill: block light completely (`0`) across higher cliff/pit walls (`targetLevel > sourceElevation` across `isCliffEdge`) and behind intervening hills/ridges via 3D `traceGridRay` height-horizon checks from `sourceElevation + 0.35` to `targetLevel + 0.15`; sharply attenuate uphill reach on passable ramps/slopes (`-45%` reach per level of rise, `0` at `rise >= 3`).",
+      "In `syncNightVisibility`, require unoccluded 3D line-of-sight for ground observers to spot valley/pit lights from afar (aircraft still spot valley lights from above), and reveal only the actually illuminated tiles in `VisibilityGrid` instead of an unoccluded `{ aerial: true }` circle.",
+      "In `NightLookSystem.js`, render terrain-conforming night light pools masked/driven by the elevation-occluded `lighting` field (tinted per source kind so valley/pit glow never bleeds over dark plateau rims above) and ray-clip vehicle headlamp and sweeping searchlight cones at higher cliffs/hills ahead of the beam."],
+  gate="Deterministic tests for downhill light/vision projection from plateaus/watchtowers, zero light leak out of `-2` pits and walled `0` valleys onto `+1..+6` rims, sharp uphill slope attenuation, ridge shadow casting, valley beacon concealment from ground enemies vs aerial spotting, and save/load invariance; night match screenshots showing a contained valley/pit light pool and an elevated tower throwing light downhill.")
 J("M53", "Mining districts: ores that lie together in the real world", "Map", "src/map, src/mapgen, public/assets/data", "L", ["HM07", "M51", "M70"], decisions=["Q62", "Q70"],
   read=[DISTRICTS, "src/map/stripMines.js", "src/map/mapFeatures.js", "src/mapgen/MapValidator.js"],
   goal="Markus, 28 Dec 2026: \"please do research on what materials appear near one another for mining operations and set it up like that instead\". Today every pit has one material, and pits and oil seeps are spread by distance alone.",
@@ -2566,7 +2575,7 @@ J("TW25", "Street lamps that light up, go dark and can be broken", "Map", "src/g
   do=["Lamps stand along the streets by the spacing in `town-rules.json` (every 4 tiles on main streets, every 6 on side streets), and never in a doorway or on a crossing.",
       "Three kinds by place and time: oil or gas lamps that a lamplighter walks round to light, few and dim; electric lamps; Geneva's lamps (EC45). A village without power has only oil lamps on its square.",
       "Electric lamps burn from dusk to dawn while the town has power. When it runs short they flicker, then go out street by street, the main street last. This is the `streetLampsLit` of the town rules.",
-      "Each lamp lights the ground around it through the one light function of M16, so soldiers and vehicles under it are seen from afar and shadows between lamps are worth using. The town's single glow becomes the sum of its lamps and windows.",
+      "Each lamp lights the ground around it through the one light function of M16 (propagated across terrain elevation by M72), so soldiers and vehicles under it are seen from afar and shadows between lamps are worth using. The town's single glow becomes the sum of its lamps and windows.",
       "Lamps can be shot out, run over (M44) or switched off with the whole town for the blackout (B12): fewer planes find it (C12), and people stumble and complain. The town mends broken ones by day.",
       "Under the lamps: people stay out later, moths, a cat, a policeman on his round, drunks who hug the post (TW06). In dark streets people hurry home and trouble grows.",
       "Lamps are drawn as pooled sprites. The lowest graphics levels (P04) draw every second glow, but never change who is seen."],
@@ -5082,7 +5091,7 @@ J("P02", "Rendering optimisation pass", "Performance", "src/rendering", "M", ["P
       "Load naval yards, piers and ships (about 155 MB for the yards and piers) only on maps with a sea.",
       "A side whose 1950s drawing is missing still needs its 2050 stand-in: load the ids `matchSpriteIds` gives for the sides in the match."],
   gate="Benchmark result, with texture memory and download size before and after for a match of two sides on a map with and without a sea.")
-J("P03", "Simulation optimisation pass", "Performance", "src/ecs", "M", ["P01", "U03"], goal="Sim tick under 8 ms with 300 units.", gate="Benchmark result.")
+J("P03", "Simulation optimisation pass", "Performance", "src/ecs", "M", ["P01", "U03"], goal="Sim tick under 8 ms with 300 units. Measured on 30 Dec 2026: the same 5 minute headless match (seed 101) went from 7.8 s at 8abbabaa to 13.1 s at 5b1bcba8 in one day, and match tests ran out of time in CI. No single system is to blame: PathfindingSystem about 11%, ResourceFieldSystem 9%, DayNightSystem 7%, HerdSystem 5%.", gate="Benchmark result, with the headless match of seed 101 before and after.")
 J("P06", "Five sizes of every drawing, made from the full-size ones", "Performance", "scripts/atlas, src/rendering", "M", ["P02"],
   read=["scripts/atlas/cli.js", "scripts/atlas/buildAtlases.js", "src/rendering/TextureAtlasManager.js", "src/rendering/AtlasSprite.js"],
   goal="Weaker computers hold smaller pictures in memory. Markus, 27 Dec 2026: \"5x the current renders (or downscaled copies) so that lower spec computers can hold less sprites in memory\".",
@@ -6075,6 +6084,15 @@ J("GV114", "1950s civilian leisure boats, police/fireboats and cruise ships", "G
       "Passenger ships: `n-1950-coastal-liner` (6x2 coastal steamer) and `n-1950-cruise-ship` (10x3 grand 1950s twin-funnel ocean cruise liner with promenade decks, lifeboats and lit night portholes, visually unmistakable from military cruisers and carriers).",
       "Look of 1947 to 1956, fixed HD sun angle and camera of `docs/design-system`, no red cross/crescent and no real brands or shipping-line liveries."],
   gate="All 8 vessels in all states preview in `?debug=roster` beside a gunboat and cruiser for scale, with 0 clipped cells and unmistakable civilian silhouettes; screenshots in PR.")
+J("GV115", "Cliff pieces: blend into the map ground, taller faces and a tile table for each piece", "Graphics: shared",
+  "art/shared, scripts/art/hd", "S", ["GV68"],
+  read=[CLIFFS, "docs/design-system/terrain-art-spec.md", "scripts/art/hd/nature/cliffPieces.mjs", ".agents/skills/terrain-tile-fitting/SKILL.md"],
+  goal="Markus, 30 Dec 2026, approving a comparison of the GV68 pieces with the original Tiberian Dawn cliff templates (`S01`-`S38` in EA's released `TIBERIANDAWN/CDATA.CPP`): the originals sit in the map's own grass, have a face about one unit tall, and each template says which of its cells block (150 of 164 cells do). GV68 pieces carry their own pale turf band and brown dirt strip with rounded rectangle corners, a south face only 0.7 of a tile tall, a north lip under a quarter tile, and no record of which tiles block.",
+  do=["Take the baked turf band and dirt strip out of every `n-cliff-pieces-*` and `n-pit-pieces-*` frame: the top fades to alpha 0 over the map's ground behind the bright lip, the foot keeps only its shadow and fallen stones and fades to alpha 0, and no rectangle edge or rounded corner is left.",
+      "South-facing faces 1 to 1.25 tiles tall (48 to 60 px) on natural cliffs; north-facing lips at least a third of a tile so the far side reads. Pit walls keep their two depths, the deeper one darker.",
+      "Each piece gets a tile table written by the render script beside its sheet: for every tile it covers, the height step, blocked or free, and ramp or not. As in the originals, the face row and the lip row block; only ramp and gap tiles are free.",
+      "Keep the 38 cliff kinds, 3 versions and all animation names, so nothing that already reads the sheets breaks."],
+  gate="Tests: every frame has alpha 0 along its outer ring and no opaque turf or dirt row; south face height between 48 and 60 px; every animation has a tile table, and its blocked tiles cover the drawn rock. Before and after screenshots of the pieces in `?debug=roster` on map grass, sand and snow.")
 J("GV30", "Modular 3D civilian archetype wardrobe rig, four-region variants and garment-tint masks", "Graphics: shared",
   "scripts/art/hd, art/shared", "L", ["DS-OK", "F09", "TW07", "M37"],
   read=[PEOPLE, TOWN, "docs/design-system/unit-art-spec.md"],
@@ -8048,6 +8066,12 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2026-12-30", "job": "P03", "question": "Where do the simulation pass (P03) and the five picture sizes (P06) stand in the queue?",
+        "chose": "Right behind the sixteen rows that Markus put first, P03 before P06",
+        "instead_of": ["Leave them near the end of the ready rows", "Ahead of the sixteen"],
+        "why": "In one day the same headless match got about 70% slower and the texture memory of a two-side match on land went from 782 to 1,163 MB. P03 goes first because slow matches already break tests in CI. P06 frees the graphics levels Markus asked for.",
+    },
     {
         "date": "2026-12-29", "job": "CM14", "question": "How does checkMissionRules verify 'tried before needed' and 'hint after two losses at the same place' in mission JSON and runtime?",
         "chose": "Require 1–2 unique items in `introduces`, at least 120s before the first timed enemy attack (60s quiet trial before the 60s warning, plus >= 60s gap after any `unlocks` event), and a tactical `hint` on every main goal (or mission) surfaced on ResultsScreen with a one-click lower-difficulty button once `lossCountsByPlace` reaches 2.",
@@ -11045,8 +11069,10 @@ J("MP13", "Computer players with levels in online matches", "Multiplayer", "game
 FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "AI42", "AI41", "U07", "U63",  # a match can be won or lost
          "UI05", "UI13", "EC52", "E12",  # the player knows what is happening
-         "UI20", "UI03", "B05", "UI14", "UI68",  # long matches are comfortable
-         "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "EC77", "UR103", "M59", "UI54", "UI56", "B31", "B32", "B38", "RA13", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "M69", "U67", "U44", "B39", "M70", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
+         "UI20", "UI03", "B05", "UI14",  # long matches are comfortable
+         "P03", "P06",  # matches got slower and take more memory every day
+         "UI68",
+         "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "EC77", "UR103", "M59", "UI54", "UI56", "B31", "B32", "B38", "RA13", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "M72", "M69", "U67", "U44", "B39", "M70", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
          "F24"]
 
@@ -11138,3 +11164,44 @@ CLOSED = {
     "UI02": "the PR \"UI02: Click a building to build from it, and build only in your own base\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }
+
+J("GM44", "Choose map size for random and Across the water skirmishes", "Game modes", "src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js", "S",
+  goal="Let players choose a generated map size in skirmish setup.",
+  do=["Offer mode-specific sizes and automatic sizing. Keep handmade dimensions fixed."],
+  gate="Check preview and launch dimensions in both modes.")
+
+RUN_CHOICES.append({
+    "date": "2026-12-30", "job": "GM44", "question": "Which sizes can players choose?",
+    "chose": "Offer the three configured sizes per mode and default to Auto by player count. Switching modes restores Auto.",
+    "instead_of": ["Allow arbitrary dimensions"],
+    "why": "The existing presets preserve the larger water maps and keep the previous default for every player count.",
+})
+
+J("GV116A", "Load the detailed herd sprites on every skirmish biome", "Graphics: shared", "src/data/matchArt.js", "S",
+  goal="Prevent wild animals falling back to cartoon livestock in matches.",
+  do=["Keep sprite loading consistent with wild herd spawning and respawning."],
+  gate="Verify detailed deer on a wetland map and climate filtering tests.")
+
+J("GV116B", "Assign wild herds to map biomes", "Graphics: shared", "src/game/livestock.js, src/ecs/economy/HerdSystem.js", "S",
+  goal="Choose native wildlife per biome for starting and roaming herds.",
+  do=["Use existing animal models and retain the species on respawn."],
+  gate="Verify biome assignments and a live match.")
+
+RUN_CHOICES.append({
+    "date": "2026-12-30", "job": "GV116B", "question": "How should wild herds vary within each biome?",
+    "chose": "Give every player the same starter species and rotate neutral herds through local grazing animals. Retain the species when the herd returns",
+    "instead_of": ["Roll a species independently for each player"],
+    "why": "Keeps starting food equal while making neutral herds distinct. Predators and marine animals need different behaviour.",
+})
+
+J("GV116C", "Populate skirmishes with non-herd wildlife", "Graphics: shared", "src/ecs/economy/WildlifeSystem.js, src/rendering/WildlifeLook.js", "M",
+  goal="Bring regional land, bird and sea sprites into the simulated match.",
+  do=["Place animals in suitable habitats, scatter birds and passive animals, patrol and hunt with predators, and respect water depth."],
+  gate="Test habitat, behaviour and determinism. Check a playable skirmish.")
+
+RUN_CHOICES.append({
+    "date": "2026-12-30", "job": "GV116C", "question": "How should skirmishes add wildlife beyond herds?",
+    "chose": "Use the existing regional sheets and deterministic patrols. Keep passive animals and birds when predators are off. Limit attacks to nearby livestock and exposed infantry, with an opening buffer",
+    "instead_of": ["Treat every animal as huntable livestock"],
+    "why": "Animals should match their habitats without increasing starting food. M35 retains its specialist behaviours.",
+})

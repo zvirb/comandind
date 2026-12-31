@@ -122,6 +122,24 @@ describe("placementRules (B02)", () => {
         }).valid).toBe(true);
     });
 
+    test("uses live expansion dimensions and falls back to civilian tile dimensions", () => {
+        const world = new World();
+        const add = (type, dimensions) => {
+            const entity = world.createEntity();
+            entity.addComponent(Object.assign(new BuildingComponent(type, "factionA"), dimensions));
+            entity.addComponent(new TransformComponent(10 * 48, 10 * 48));
+        };
+        add("airfield", { footprintWidth: 6 * 48, footprintHeight: 4 * 48 });
+        add("town-home", { width: 4, height: 2 });
+        const footprints = extractFriendlyBuildingFootprints(world, "factionA", 48, {
+            airfield: { width: 3, height: 3 }
+        });
+        expect(footprints).toMatchObject([
+            { buildingType: "airfield", tx: 7, ty: 8, width: 6, height: 4 },
+            { buildingType: "town-home", tx: 8, ty: 9, width: 4, height: 2 }
+        ]);
+    });
+
     test("rejects out-of-bounds footprints and extracts friendly footprints only", () => {
         const map = new TileMap({ width: 20, height: 20, tileSize: 48 });
         const res = evaluateBuildingPlacement({
@@ -150,6 +168,24 @@ describe("placementRules (B02)", () => {
 });
 
 describe("PlacementGhost (B02, DS12)", () => {
+    test("retains extended build reach and switches to part-specific evaluation", () => {
+        const map = new TileMap({ width: 64, height: 32, tileSize: 48 });
+        const ghost = new PlacementGhost({ tileMap: map });
+        const friendly = [{ tx: 2, ty: 10, width: 3, height: 3, buildRadiusTiles: 6 }];
+        ghost.begin("turret", { width: 2, height: 2, buildRadiusTiles: 30 });
+        expect(ghost.updateAtTile(25, 10, friendly).valid).toBe(true);
+
+        const partResult = { valid: false, footprint: { tx: 25, ty: 10, width: 1, height: 1 }, cells: [] };
+        const evaluatePart = jest.fn(() => partResult);
+        ghost.begin("runway-piece", {
+            partDef: { partOf: ["airfield"], partKind: "runway" },
+            evaluatePart,
+            buildRadiusTiles: 30
+        });
+        expect(ghost.updateAtTile(25, 10, friendly)).toBe(partResult);
+        expect(evaluatePart).toHaveBeenCalledWith(25, 10, null);
+    });
+
     test("uses 72% alpha, draws grid + range circles, and gates confirm/refuse", () => {
         expect(GHOST_ALPHA).toBe(0.72);
         const map = new TileMap({ width: 32, height: 32, tileSize: 48 });

@@ -40,13 +40,16 @@ import { LINE_REASONS, LinePostComponent, crosses, isPumpingRig, linesOf, planLi
 import { advanceStagedBuild, cancelStagedBuild, createStagedBuild, formatPausedBuildReason, getResourceDisplayName } from "../economy/StockpileSpending.js";
 import { explainStoppedBuild } from "../../game/supplyReasons.js";
 import {
-    clearCoastalStructure, markPierDeck, COAST_REASONS,
+    COAST_REASONS,
+    DEFAULT_BUILD_RADIUS_TILES,
+    clearCoastalStructure,
     PLACEMENT_REASONS,
     evaluateBuildingPlacement,
     evaluateCoastalPlacement,
     extractFriendlyBuildingFootprints,
     isCoastalBuilding,
-    isNearFriendlyBuilding
+    isNearFriendlyBuilding,
+    markPierDeck
 } from "./placementRules.js";
 import {
     PART_MESSAGES,
@@ -306,6 +309,7 @@ export class BaseBuildingSystem extends System {
     /** Whether the match map has a sea large enough for ships and docks (Q75). Defaults to true when no TileMap is attached. */
     hasMapSea() {
         if (!this.tileMap?.terrain || !this.tileMap?.width) return true;
+        const acrossWaterKind = this.tileMap.acrossWaterKind ?? this.match?.acrossWaterKind ?? null;
         const version = typeof this.tileMap._terrainVersion === "number" ? this.tileMap._terrainVersion : null;
         if (
             version !== null
@@ -313,14 +317,23 @@ export class BaseBuildingSystem extends System {
             && this._seaCache.terrain === this.tileMap.terrain
             && this._seaCache.width === this.tileMap.width
             && this._seaCache.version === version
+            && this._seaCache.acrossWaterKind === acrossWaterKind
         ) {
             return this._seaCache.value;
         }
-        const value = hasSea({ tiles: this.tileMap.terrain, width: this.tileMap.width });
+        const value = hasSea({ tiles: this.tileMap.terrain, width: this.tileMap.width, acrossWaterKind });
         if (version !== null) {
-            this._seaCache = { terrain: this.tileMap.terrain, width: this.tileMap.width, version, value };
+            this._seaCache = { terrain: this.tileMap.terrain, width: this.tileMap.width, version, acrossWaterKind, value };
         }
         return value;
+    }
+
+    /** Effective reach from a friendly base for `def`. Coastal docks scale with larger skirmish maps. */
+    effectiveBuildDistance(def) {
+        if (!def?.buildDistance) return 0;
+        if (!isCoastalBuilding(def)) return def.buildDistance;
+        const minDim = Math.min(this.tileMap?.width || 128, this.tileMap?.height || 128);
+        return Math.max(def.buildDistance, Math.round(minDim * 0.35));
     }
 
     /** What the side can build, with what is missing for the rest. Parts only appear when a matching parent stands. */
@@ -659,7 +672,7 @@ export class BaseBuildingSystem extends System {
             const homeAt = this.homeBaseFinder(side);
             bases = bases.filter(({ tx, ty, width, height }) => homeAt((tx + width / 2) * tileSize, (ty + height / 2) * tileSize) === home);
         }
-        const { buildDistance } = this.buildingDefs.get(buildingType) || {};
+        const buildDistance = this.effectiveBuildDistance(this.buildingDefs.get(buildingType));
         if (buildDistance) return bases.map((building) => ({ ...building, buildRadiusTiles: buildDistance }));
         const isRailStation = canEndLine(buildingType, this.rules.lines?.railway?.ends || ["rail-station"], this.buildingDefs, faction);
         if (isRailStation) {
@@ -724,8 +737,19 @@ export class BaseBuildingSystem extends System {
         const { width, height } = def;
         const friendlyBuildings = this.footprintsNear(faction, buildingType, yardId);
         const ground = isCoastalBuilding(def)
-            ? evaluateCoastalPlacement({ tileMap: this.tileMap, tx, ty, def, facing, friendlyBuildings, site })
-            : evaluateBuildingPlacement({ tileMap: this.tileMap, tx, ty, width, height, friendlyBuildings, site });
+            ? evaluateCoastalPlacement({
+                tileMap: this.tileMap,
+                tx,
+                ty,
+                def,
+                facing,
+                friendlyBuildings,
+                buildRadiusTiles: this.effectiveBuildDistance(def) || DEFAULT_BUILD_RADIUS_TILES,
+                site
+            })
+            : evaluateBuildingPlacement({
+                tileMap: this.tileMap, tx, ty, width, height, friendlyBuildings, site
+            });
         const check = this.refine(buildingType, friendlyBuildings, ground);
         return this.explainOtherBase(faction, buildingType, check, yardId);
     }
@@ -778,10 +802,27 @@ export class BaseBuildingSystem extends System {
                 return { ...check, valid: false, reason: PLACEMENT_REASONS.OCCUPIED_DOCK, cells };
             }
         }
-        if (this.buildingDefs.get(buildingType).buildDistance && !this.canDriveTo(check.footprint, friendlyBuildings)) {
-            return refused(PLACEMENT_REASONS.NO_WAY_FROM_BASE);
+        if (this.buildingDefs.get(buildingType).buildDistance) {
+            const driveTarget = check.landTiles?.length ? this.landBoundsOf(check.landTiles) : check.footprint;
+            if (!this.canDriveTo(driveTarget, friendlyBuildings)) {
+                return refused(PLACEMENT_REASONS.NO_WAY_FROM_BASE);
+            }
         }
         return check;
+    }
+
+    landBoundsOf(tiles) {
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        for (const { tx, ty } of tiles) {
+            if (tx < minX) minX = tx;
+            if (ty < minY) minY = ty;
+            if (tx > maxX) maxX = tx;
+            if (ty > maxY) maxY = ty;
+        }
+        return { tx: minX, ty: minY, width: maxX - minX + 1, height: maxY - minY + 1 };
     }
 
     /** Whether a harvester gets from a depot to this spot. Right beside the base nobody asks. */
@@ -1157,13 +1198,22 @@ export class BaseBuildingSystem extends System {
         if (comp) {
             comp.footprintWidth = width * tileSize;
             comp.footprintHeight = height * tileSize;
-            if (Number.isInteger(facing)) comp.coastFacing = facing;
+            if (Number.isInteger(facing)) {
+                comp.coastFacing = facing;
+                comp.facing = facing;
+            }
             if (targetParentId !== null && targetParentId !== undefined) comp.attachedToId = targetParentId;
             if (def.bringsUnit) comp.unitToBring = def.bringsUnit;
-            if (def.deck || buildingType === "pier" || buildingType === "pier-berth" || buildingType === "container-quay") {
+            const isDeck = def.deck || hasBuildingCapability(buildingType, "pier", this.buildingDefs) || buildingType === "pier-berth" || buildingType === "container-quay";
+            if (isDeck) {
                 markPierDeck(this.tileMap, entity.id, { tx, ty, width, height });
             } else if (isCoastalBuilding(def) || buildingType === "slipway-piece") {
-                this.tileMap?.occupyBuilding?.(entity.id, tx, ty, width, height);
+                this.tileMap?.setBuildingOccupancy?.(entity.id, tx, ty, width, height);
+            }
+            if (this.tileMap && (isCoastalBuilding(def) || buildingType === "slipway-piece" || isDeck)) {
+                const rect = { x0: tx, y0: ty, x1: tx + width - 1, y1: ty + height - 1 };
+                this.pathfinding?.footprints?.set?.(entity.id, rect);
+                this.pathfinding?.groundChanged?.(rect);
             }
             recomputeBuildingPartGroups(this.world, this.buildingDefs, tileSize);
         }
@@ -1182,7 +1232,7 @@ export class BaseBuildingSystem extends System {
         const height = Math.max(1, Math.round((b.footprintHeight || tileSize) / tileSize));
         const tx = Math.round(t.x / tileSize - width / 2);
         const ty = Math.round(t.y / tileSize - height / 2);
-        if (def.deck || b.buildingType === "pier" || b.buildingType === "pier-berth" || b.buildingType === "container-quay" || isCoastalBuilding(def) || b.buildingType === "slipway-piece") {
+        if (def.deck || hasBuildingCapability(b.buildingType, "pier", this.buildingDefs) || b.buildingType === "pier-berth" || b.buildingType === "container-quay" || isCoastalBuilding(def) || b.buildingType === "slipway-piece") {
             clearCoastalStructure(this.tileMap, entity.id, { tx, ty, width, height });
         }
         recomputeBuildingPartGroups(this.world, this.buildingDefs, tileSize);

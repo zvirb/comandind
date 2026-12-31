@@ -170,16 +170,19 @@ export class System {
     update() {
         if (this.destroyed) return;
         
-        // Clean up invalid entities before processing
-        const invalidEntities = [];
+        // Clean up invalid entities before processing (allocate lazily)
+        let invalidEntities = null;
         for (const entity of this.entities) {
             if (!entity || !entity.isValid()) {
+                if (!invalidEntities) invalidEntities = [];
                 invalidEntities.push(entity);
             }
         }
         
-        for (const entity of invalidEntities) {
-            this.removeEntity(entity);
+        if (invalidEntities) {
+            for (const entity of invalidEntities) {
+                this.removeEntity(entity);
+            }
         }
         
         // Override in subclasses
@@ -191,16 +194,19 @@ export class System {
     render() {
         if (this.destroyed) return;
         
-        // Clean up invalid entities before rendering
-        const invalidEntities = [];
+        // Clean up invalid entities before rendering (allocate lazily)
+        let invalidEntities = null;
         for (const entity of this.entities) {
             if (!entity || !entity.isValid()) {
+                if (!invalidEntities) invalidEntities = [];
                 invalidEntities.push(entity);
             }
         }
         
-        for (const entity of invalidEntities) {
-            this.removeEntity(entity);
+        if (invalidEntities) {
+            for (const entity of invalidEntities) {
+                this.removeEntity(entity);
+            }
         }
         
         // Override in subclasses
@@ -248,7 +254,13 @@ export class MovementSystem extends System {
     
     update(deltaTime) {
         super.update(deltaTime); // Call base class cleanup
-        
+        const pfSystem = this.world?.pathfindingSystem
+            ?? (Array.isArray(this.world?.systems)
+                ? this.world.systems.find((s) => s && !s.destroyed && s.nav)
+                : null);
+        const tileMap = this.world?.tileMap ?? pfSystem?.tileMap ?? null;
+        const dtFp = toFixed(deltaTime);
+
         for (const entity of this.entities) {
             if (!entity.isValid()) continue;
             
@@ -262,9 +274,66 @@ export class MovementSystem extends System {
             transform.storePrevious();
             
             // Apply velocity in integer fixed-point math (E01)
-            const dtFp = toFixed(deltaTime);
-            transform.fx += fpMul(velocity.fvx, dtFp);
-            transform.fy += fpMul(velocity.fvy, dtFp);
+            let nextFx = transform.fx + fpMul(velocity.fvx, dtFp);
+            let nextFy = transform.fy + fpMul(velocity.fvy, dtFp);
+
+            // Stop vehicles at cliff edges / pit walls — never push them over (M51)
+            if (tileMap && (velocity.fvx !== 0 || velocity.fvy !== 0)) {
+                const movement = entity.getComponent(MovementComponent);
+                if (movement && movement.movementClass !== "air" && typeof tileMap.isCliffEdge === "function") {
+                    const ts = tileMap.tileSize || 48;
+                    const w = Math.max(1, movement.navWidth || 1);
+                    const oldX = transform.x;
+                    const oldY = transform.y;
+                    const edgeBlocked = (candX, candY) => {
+                        const cx0 = Math.floor(oldX / ts);
+                        const cy0 = Math.floor(oldY / ts);
+                        const cx1 = Math.floor(candX / ts);
+                        const cy1 = Math.floor(candY / ts);
+                        const ax0 = Math.round(oldX / ts - w / 2);
+                        const ay0 = Math.round(oldY / ts - w / 2);
+                        const ax1 = Math.round(candX / ts - w / 2);
+                        const ay1 = Math.round(candY / ts - w / 2);
+                        if (cx0 === cx1 && cy0 === cy1 && ax0 === ax1 && ay0 === ay1) return false;
+                        if (cx0 !== cx1 || cy0 !== cy1) {
+                            if (Math.abs(cx0 - cx1) + Math.abs(cy0 - cy1) === 1 && tileMap.isCliffEdge(cx0, cy0, cx1, cy1)) {
+                                return true;
+                            }
+                            if (cx0 !== cx1 && cy0 !== cy1 && (
+                                tileMap.isCliffEdge(cx0, cy0, cx1, cy0)
+                                || tileMap.isCliffEdge(cx1, cy0, cx1, cy1)
+                                || tileMap.isCliffEdge(cx0, cy0, cx0, cy1)
+                                || tileMap.isCliffEdge(cx0, cy1, cx1, cy1)
+                            )) {
+                                return true;
+                            }
+                        }
+                        return w > 1 && (ax0 !== ax1 || ay0 !== ay1) && tileMap.straddlesCliff?.(ax1, ay1, w);
+                    };
+                    const candX = fromFixed(nextFx);
+                    const candY = fromFixed(nextFy);
+                    if (edgeBlocked(candX, candY)) {
+                        const xOk = !edgeBlocked(candX, oldY);
+                        const yOk = !edgeBlocked(oldX, candY);
+                        if (xOk) {
+                            nextFy = transform.fy;
+                            velocity.fvy = 0;
+                        } else if (yOk) {
+                            nextFx = transform.fx;
+                            velocity.fvx = 0;
+                        } else {
+                            nextFx = transform.fx;
+                            nextFy = transform.fy;
+                            velocity.fvx = 0;
+                            velocity.fvy = 0;
+                            movement.braking = false;
+                        }
+                    }
+                }
+            }
+
+            transform.fx = nextFx;
+            transform.fy = nextFy;
             
             // Apply friction (integer milli-unit scaling)
             const frictionFp = toFixed(velocity.friction);
@@ -443,6 +512,12 @@ export class UnitMovementSystem extends System {
     }
     
     update(deltaTime) {
+        const sysVer = this.world?._systemsVersion ?? -1;
+        if (this._cachedSysVer !== sysVer) {
+            this._cachedSysVer = sysVer;
+            this._hasPathfinder = Boolean(this.world?.systems?.some((s) => s.constructor?.name === "PathfindingSystem"));
+        }
+        const hasPathfinder = this._hasPathfinder;
         for (const entity of this.entities) {
             if (!entity.active) continue;
             
@@ -452,7 +527,7 @@ export class UnitMovementSystem extends System {
             
             if (!movement.isMoving || movement.path.length === 0) {
                 if (movement.braking) {
-                    if (this.world?.systems?.some((s) => s.constructor?.name === "PathfindingSystem")) continue;
+                    if (hasPathfinder) continue;
                     stepBraking(movement, transform, velocity, deltaTime);
                     continue;
                 }
@@ -1005,7 +1080,12 @@ export class CombatSystem extends System {
         const targetBounds = { x: tPos.x, y: tPos.y, ...halfSize(blockedEnemy) };
         const startTx = Math.floor(transform.x / tileSize);
         const startTy = Math.floor(transform.y / tileSize);
-        const hasPathfinder = Boolean(this.world?.systems?.some((s) => s && (s.planner || s.constructor?.name === "PathfindingSystem")));
+        const sysVer = this.world?._systemsVersion ?? -1;
+        if (this._cachedSysVer !== sysVer) {
+            this._cachedSysVer = sysVer;
+            this._hasPathfinder = Boolean(this.world?.systems?.some((s) => s && (s.planner || s.constructor?.name === "PathfindingSystem")));
+        }
+        const hasPathfinder = this._hasPathfinder;
 
         const isInsideObstacle = (tx, ty, x, y) => {
             const entries = obsLookup?.byTile?.get(packTileKey(tx, ty));
