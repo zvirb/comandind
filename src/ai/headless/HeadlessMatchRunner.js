@@ -54,6 +54,7 @@ import { resolveWeapons } from "../../ecs/combat/weapons.js";
 import { DayNightSystem } from "../../ecs/DayNightSystem.js";
 import { StealthSystem } from "../../ecs/StealthSystem.js";
 import { BaseStockSystem } from "../../ecs/economy/BaseStockSystem.js";
+import { WildlifeSystem } from "../../ecs/economy/WildlifeSystem.js";
 import { MatchEconomy } from "../../ecs/economy/MatchEconomy.js";
 import { PollutionSystem } from "../../ecs/economy/PollutionSystem.js";
 import { PowerSystem } from "../../ecs/economy/PowerSystem.js";
@@ -332,6 +333,7 @@ function sumStock(match, faction) {
  */
 export function runHeadlessMatch({
     seed = 1,
+    predators = "normal",
     mapData: providedMapData = null,
     factions = ["factionA", "factionB"],
     maxGameMinutes = 20,
@@ -513,6 +515,9 @@ export function runHeadlessMatch({
     });
     baseSystem.onFarmUpgraded = (farm) => economy.herds.stock(farm);
     economy.populate(mapData.resources, biome);
+    world.addSystem(new WildlifeSystem(world, match, tileMap, {
+        biome, seed: mapData.metadata?.seed ?? seed, starts: mapData.startingPositions, predators
+    }));
     const shortageTracker = new ShortageTracker({ rules: gameData.rules });
     const warningsByFaction = Object.fromEntries(factions.map((f) => [f, []]));
     const supplySystem = new SupplySystem(world, {

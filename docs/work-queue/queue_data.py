@@ -11193,3 +11193,15 @@ RUN_CHOICES.append({
     "instead_of": ["Roll a species independently for each player"],
     "why": "Keeps starting food equal while making neutral herds distinct. Predators and marine animals need different behaviour.",
 })
+
+J("GV116C", "Populate skirmishes with non-herd wildlife", "Graphics: shared", "src/ecs/economy/WildlifeSystem.js, src/rendering/WildlifeLook.js", "M",
+  goal="Bring regional land, bird and sea sprites into the simulated match.",
+  do=["Place animals in suitable habitats, scatter birds and passive animals, patrol and hunt with predators, and respect water depth."],
+  gate="Test habitat, behaviour and determinism. Check a playable skirmish.")
+
+RUN_CHOICES.append({
+    "date": "2026-12-30", "job": "GV116C", "question": "How should skirmishes add wildlife beyond herds?",
+    "chose": "Use the existing regional sheets and deterministic patrols. Keep passive animals and birds when predators are off. Limit attacks to nearby livestock and exposed infantry, with an opening buffer",
+    "instead_of": ["Treat every animal as huntable livestock"],
+    "why": "Animals should match their habitats without increasing starting food. M35 retains its specialist behaviours.",
+})
