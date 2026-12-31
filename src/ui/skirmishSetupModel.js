@@ -9,7 +9,7 @@
 
 import { DEFAULT_SPEED_ID, getSpeedPreset, SPEED_PRESETS } from "../core/gameSpeed.js";
 import { createSeededRng } from "../core/seededRandom.js";
-import { FACTION_IDS } from "../data/gameData.js";
+import { CIVILIAN_FACTION, FACTION_IDS } from "../data/gameData.js";
 import { playerIdForSlot } from "../game/players.js";
 import {
     DEFAULT_WATER_MODE,
@@ -145,6 +145,7 @@ export const TEAM_OPTIONS = Object.freeze([
 ]);
 
 export const RANDOM_FACTION_ID = "random";
+export const CIVILIAN_FACTION_ID = CIVILIAN_FACTION;
 
 const FALLBACK_FACTION_NAMES = Object.freeze({
     factionA: "UN Containment Command",
@@ -183,6 +184,16 @@ export const FACTION_CARDS = Object.freeze({
             "Wire-guided missiles, helicopters and chemical engineering."
         ]),
         lacks: "No slow heavy tanks, conscript waves, vehicle thieves or coil weapons."
+    }),
+    [CIVILIAN_FACTION_ID]: Object.freeze({
+        id: CIVILIAN_FACTION_ID,
+        name: "Civilian (Town Mayor)",
+        idea: "Lead a town without an army. You start at a spawn point and may only build near your own buildings.",
+        strengths: Object.freeze([
+            "Homes, farms, shops and clinics grow your town.",
+            "Towns and armies trade with you."
+        ]),
+        lacks: "No army: you cannot attack, and cannot build on other players' ground."
     }),
     [RANDOM_FACTION_ID]: Object.freeze({
         id: RANDOM_FACTION_ID,
@@ -246,6 +257,7 @@ export function getPlayableFactions(factions) {
 export function getFactionOptions(factions) {
     return [
         ...getPlayableFactions(factions),
+        Object.freeze({ id: CIVILIAN_FACTION_ID, label: "Civilian (Town Mayor)" }),
         Object.freeze({ id: RANDOM_FACTION_ID, label: "Random" })
     ];
 }
@@ -606,7 +618,7 @@ export function buildMatchLaunchParams(setup, {
     const players = active.map((slot, i) => {
         const resolvedFaction = slot.faction === RANDOM_FACTION_ID
             ? rng.pick(FACTION_IDS)
-            : (FACTION_IDS.includes(slot.faction) ? slot.faction : FACTION_IDS[0]);
+            : ((FACTION_IDS.includes(slot.faction) || slot.faction === CIVILIAN_FACTION_ID) ? slot.faction : FACTION_IDS[0]);
         return {
             id: slot.id || playerIdForSlot(slot.index),
             slot: slot.index,

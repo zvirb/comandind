@@ -163,3 +163,25 @@ describe("Skirmish maps: more wild animals and visible civilian assets", () => {
         }
     });
 });
+
+describe("Civilian player spawn and build confinement", () => {
+    test("founds at a start slot, then only builds near own buildings", async () => {
+        const { spawnCivilianPlayerStart, placeCivilianPlayerBuilding } = await import("../skirmishCivilians.js");
+        const world = new World();
+        const tileMap = new TileMap({ width: 64, height: 64 });
+        const match = {};
+        const player = { id: "player2", faction: "civilian", team: "2", colorIndex: 1 };
+        const start = spawnCivilianPlayerStart({ world, tileMap, match, player, startPosition: { x: 20, y: 20 } });
+        expect(start.ok).toBe(true);
+        expect(match.civilianPlayers.player2.spawnPoint).toEqual({ x: 20, y: 20 });
+
+        const near = placeCivilianPlayerBuilding({ world, tileMap, match, playerId: "player2", buildingType: "home", tx: 25, ty: 20 });
+        expect(near.ok).toBe(true);
+        const far = placeCivilianPlayerBuilding({ world, tileMap, match, playerId: "player2", buildingType: "home", tx: 50, ty: 50 });
+        expect(far.ok).toBe(false);
+        expect(far.reason).toBe("too-far-from-base");
+        // Another civilian without a spawn point cannot build at all
+        const none = placeCivilianPlayerBuilding({ world, tileMap, match, playerId: "player9", buildingType: "home", tx: 25, ty: 25 });
+        expect(none.reason).toBe("no-spawn-point");
+    });
+});

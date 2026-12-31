@@ -48,11 +48,24 @@ describe("GM18 a person in the mayor's chair", () => {
             townId: "t-north",
             order: "build",
             target: "house",
-            x: 40,
-            y: 40,
+            x: 36,
+            y: 26,
             armyGrounds: [{ x: 12, y: 12, radius: 10 }]
         });
         expect(ok.ok).toBe(true);
+
+        // Confined by distance from own buildings / spawn point
+        const far = issueMayorOrder(s, { townId: "t-north", order: "build", target: "house", x: 60, y: 60 });
+        expect(far.ok).toBe(false);
+        expect(far.code).toBe("too-far-from-base");
+        // Chains outward from an own building
+        expect(issueMayorOrder(s, { townId: "t-north", order: "build", target: "house", x: 41, y: 26 }).ok).toBe(true);
+
+        // No spawn point, no first building
+        const noSpawn = createMayorSeatState({ spawnPoint: null });
+        const refused = issueMayorOrder(noSpawn, { townId: "t-north", order: "build", target: "house", x: 33, y: 25 });
+        expect(refused.ok).toBe(false);
+        expect(refused.code).toBe("no-spawn-point");
     });
 
     test("disconnect hands off to AI immediately (TW19/TW31 limits on) and reconnect restores human", () => {

@@ -211,8 +211,11 @@ export function extractFriendlyBuildingFootprints(
         const def = buildingDefs instanceof Map
             ? buildingDefs.get(b.buildingType)
             : (buildingDefs && typeof buildingDefs === "object" ? buildingDefs[b.buildingType] : null);
-        const width = Math.max(1, Math.trunc(Number(def?.width) || 1));
-        const height = Math.max(1, Math.trunc(Number(def?.height) || 1));
+        // Buildings without a catalog def (civilian ones) carry their own footprint.
+        const ownW = Number(b.width) || Math.round((Number(b.footprintWidth) || 0) / tileSize);
+        const ownH = Number(b.height) || Math.round((Number(b.footprintHeight) || 0) / tileSize);
+        const width = Math.max(1, Math.trunc(Number(def?.width) || ownW || 1));
+        const height = Math.max(1, Math.trunc(Number(def?.height) || ownH || 1));
         const tx = Math.floor(t.x / tileSize - width / 2 + 0.0001);
         const ty = Math.floor(t.y / tileSize - height / 2 + 0.0001);
 
@@ -223,7 +226,9 @@ export function extractFriendlyBuildingFootprints(
             ty,
             width,
             height,
-            buildRadiusTiles: Number.isFinite(def?.buildRadiusTiles) ? def.buildRadiusTiles : defaultBuildRadius
+            buildRadiusTiles: Number.isFinite(def?.buildRadiusTiles)
+                ? def.buildRadiusTiles
+                : (Number.isFinite(b.buildRadiusTiles) ? b.buildRadiusTiles : defaultBuildRadius)
         });
     }
     return out;

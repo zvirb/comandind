@@ -77,7 +77,13 @@ import { initTownMines, stepAllTownMines } from "../game/townMine.js";
 import { initTownTech, stepAllTownTech } from "../game/townTechTree.js";
 import { stepEnergyConversions, stepTradeDeliveries } from "../ecs/supply/tradeDelivery.js";
 import { layoutMatchTowns } from "../mapgen/townLayout.js";
-import { createCivilianBuildingEntity, placeRuralCivilianAssets, spawnSkirmishCivilianAssets } from "./skirmishCivilians.js";
+import {
+    createCivilianBuildingEntity,
+    placeCivilianPlayerBuilding,
+    placeRuralCivilianAssets,
+    spawnCivilianPlayerStart,
+    spawnSkirmishCivilianAssets
+} from "./skirmishCivilians.js";
 import { CIVILIAN_BUILDING_CATALOG } from "../mapgen/civilianBuildingCatalog.js";
 import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
 import {
@@ -1572,10 +1578,24 @@ export class GameScene {
             const player = playerEntries[i];
             const faction = player?.faction || FACTION_IDS[i % FACTION_IDS.length];
             const sideId = player?.id || faction;
-            const loadout = startingLoadoutForFaction(this.services.gameData?.units, faction);
             const startIdx = Number.isInteger(player?.startIndex) && player.startIndex >= 0 && player.startIndex < starts.length
                 ? player.startIndex
                 : i;
+            if (faction === "civilian") {
+                // A civilian mayor takes a start slot like any army: a founding hall and the spawn point that confines building.
+                const founded = spawnCivilianPlayerStart({
+                    world: this.world,
+                    tileMap: this.tileMap,
+                    entityFactory: this.entityFactory,
+                    match: this.match,
+                    player: { ...player, id: sideId },
+                    startPosition: starts[startIdx],
+                    climate: this.tileMap?.biome || "temperate"
+                });
+                if (founded.entity) spawned.push(founded.entity);
+                continue;
+            }
+            const loadout = startingLoadoutForFaction(this.services.gameData?.units, faction);
             const specs = getStartingUnitSpecs({
                 startPosition: starts[startIdx],
                 faction,
@@ -1606,6 +1626,29 @@ export class GameScene {
             }
         }
         return spawned;
+    }
+
+    /**
+     * Place a building for the local civilian player. Enforces the spawn-point and
+     * build-radius rules and shows the refusal reason on failure.
+     */
+    placeCivilianBuilding(buildingType, tx, ty, playerId = this.playerId) {
+        if (!this.world || !this.tileMap) return { ok: false, reason: "no-world" };
+        const mine = (this.matchPlayers || []).find((p) => p.id === playerId);
+        const res = placeCivilianPlayerBuilding({
+            world: this.world,
+            tileMap: this.tileMap,
+            entityFactory: this.entityFactory,
+            match: this.match,
+            playerId,
+            buildingType,
+            tx,
+            ty,
+            team: mine?.team ?? null,
+            colorIndex: Number.isInteger(mine?.colorIndex) ? mine.colorIndex : null
+        });
+        if (!res.ok) this.showNotice?.(res.message || "Cannot build here.", 3200);
+        return res;
     }
 
     /** Spawn a visible neutral ECS building when `stepAllTownBuilders` completes a new structure. */

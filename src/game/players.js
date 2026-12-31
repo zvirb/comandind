@@ -11,10 +11,12 @@
  * Pure deterministic module: zero DOM, PIXI, wall-clock timers, or Math.random().
  */
 
-import { FACTION_IDS, NEUTRAL_FACTION, parseColor } from "../data/gameData.js";
+import { CIVILIAN_FACTION, FACTION_IDS, NEUTRAL_FACTION, parseColor } from "../data/gameData.js";
 import { NEUTRAL_COLOR, TEAM_COLORS, getTeamColors } from "../theme/colors.js";
 
 const FACTION_SET = new Set(FACTION_IDS);
+/** Factions a match player may hold: the armies plus the civilian mayor. */
+const PLAYABLE_FACTION_SET = new Set([...FACTION_IDS, CIVILIAN_FACTION]);
 
 export function playerIdForSlot(slotIndex) {
     const idx = Number.isInteger(slotIndex) && slotIndex >= 0 ? slotIndex : 0;
@@ -53,7 +55,7 @@ export function normalizeMatchPlayers(
     rawPlayers,
     { playerFaction = FACTION_IDS[0], playerId = null } = {}
 ) {
-    const fallbackOwnFaction = FACTION_SET.has(playerFaction) ? playerFaction : FACTION_IDS[0];
+    const fallbackOwnFaction = PLAYABLE_FACTION_SET.has(playerFaction) ? playerFaction : FACTION_IDS[0];
     const fallbackRivalFaction = FACTION_IDS.find((f) => f !== fallbackOwnFaction) || FACTION_IDS[1];
 
     const filtered = Array.isArray(rawPlayers) && rawPlayers.length > 0
@@ -75,7 +77,7 @@ export function normalizeMatchPlayers(
         }
         usedIds.add(id);
 
-        const faction = FACTION_SET.has(p.faction) ? p.faction : FACTION_IDS[i % FACTION_IDS.length];
+        const faction = PLAYABLE_FACTION_SET.has(p.faction) ? p.faction : FACTION_IDS[i % FACTION_IDS.length];
         const aiDifficulty = p.aiDifficulty
             || (p.type && p.type !== "human" && p.type !== "open" ? p.type : null);
         let isHuman;
@@ -175,9 +177,9 @@ export function resolveSideId(matchOrWorld, sideOrFaction) {
 /** Return the faction id (`factionA`..`factionC`) belonging to a side id. */
 export function factionOfSide(matchOrWorld, side) {
     if (!side || side === NEUTRAL_FACTION) return side;
-    if (FACTION_SET.has(side)) return side;
+    if (PLAYABLE_FACTION_SET.has(side)) return side;
     const player = resolvePlayer(matchOrWorld, side);
-    if (player?.faction && FACTION_SET.has(player.faction)) return player.faction;
+    if (player?.faction && PLAYABLE_FACTION_SET.has(player.faction)) return player.faction;
     return FACTION_IDS[0];
 }
 
