@@ -1,0 +1,6 @@
+{
+  "repoId": "zvirb/comandind",
+  "exclude": [
+    "**/__mocks__/"
+  ]
+}
