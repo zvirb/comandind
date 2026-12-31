@@ -263,6 +263,7 @@ export function createDefaultSkirmishSetup({
     waterMode = DEFAULT_WATER_MODE,
     speedId,
     startingMaterials,
+    predators = "normal",
     winCondition,
     extraWinConditions = [],
     timeOfDay,
@@ -313,6 +314,7 @@ export function createDefaultSkirmishSetup({
         waterMode: validWaterMode,
         speedId: validSpeedId,
         startingMaterials: validMaterials,
+        predators: ["few", "off"].includes(predators) ? predators : "normal",
         winCondition: validWin,
         extraWinConditions: normalizeExtraWinConditions(extraWinConditions),
         timeOfDay: validTimeOfDay,
@@ -659,6 +661,7 @@ export function buildMatchLaunchParams(setup, {
         speedId: speedPreset.id,
         speed: speedPreset.multiplier,
         startingMaterials: materialsPreset.id,
+        predators: setup.predators ?? "normal",
         startingResources,
         winCondition: WIN_CONDITIONS.some((w) => w.id === setup.winCondition)
             ? setup.winCondition

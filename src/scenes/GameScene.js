@@ -110,6 +110,8 @@ import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
 import { AircraftLookSystem } from "../rendering/AircraftLookSystem.js";
 import { VehicleLookSystem } from "../rendering/VehicleLookSystem.js";
+import { WildlifeSystem } from "../ecs/economy/WildlifeSystem.js";
+import { WildlifeLook } from "../rendering/WildlifeLook.js";
 import { FarmLookSystem } from "../rendering/FarmLookSystem.js";
 import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
 import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
@@ -736,6 +738,12 @@ export class GameScene {
             });
             this.base.onFarmUpgraded = (farm) => this.economy.herds.stock(farm);
             if (!saved && !carryData) this.economy.populate(this.mapData.resources, this.mapBiome);
+            if (!params.campaign && !params.tutorial && !params.christmas && !params.online && !isSpriteTest()) {
+                this.world.addSystem(new WildlifeSystem(this.world, this.match, this.tileMap, saved ? null : {
+                    biome: this.mapBiome, seed: this.mapSeed ?? 1, starts: this.mapData.startingPositions,
+                    predators: params.predators
+                }));
+            }
             this.world.genevaFieldTech = gameData.rules?.genevaFieldTech ?? null;
             this.world.addSystem(new CrystalBatterySystem(this.world));
             this.supply = new SupplySystem(this.world, {
@@ -1248,6 +1256,10 @@ export class GameScene {
             application, getSunlight: () => this.dayNight?.lighting?.clock?.sunlight ?? 1
         }));
         if (this.economy) {
+            this.world.addSystem(new WildlifeLook(this.world, {
+                application, textures, match: this.match, tileSize,
+                sight: () => ({ ...this.getLocalSightMode(), grid: this.contacts?.grid })
+            }));
             this.world.addSystem(new FarmLookSystem(this.world, {
                 application,
                 textures,

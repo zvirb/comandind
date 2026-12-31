@@ -11138,3 +11138,15 @@ CLOSED = {
     "UI02": "the PR \"UI02: Click a building to build from it, and build only in your own base\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }
+
+J("GV116C", "Populate skirmishes with non-herd wildlife", "Graphics: shared", "src/ecs/economy/WildlifeSystem.js, src/rendering/WildlifeLook.js", "M",
+  goal="Bring regional land, bird and sea sprites into the simulated match.",
+  do=["Place animals in suitable habitats, scatter birds and passive animals, patrol and hunt with predators, and respect water depth."],
+  gate="Test habitat, behaviour and determinism. Check a playable skirmish.")
+
+RUN_CHOICES.append({
+    "date": "2026-12-30", "job": "GV116C", "question": "How should skirmishes add wildlife beyond herds?",
+    "chose": "Use the existing regional sheets and deterministic patrols. Keep passive animals and birds when predators are off. Limit attacks to nearby livestock and exposed infantry, with an opening buffer.",
+    "instead_of": ["Treat every animal as huntable livestock"],
+    "why": "Animals should match their habitats without increasing starting food. M35 retains its specialist behaviours.",
+})
