@@ -1019,10 +1019,15 @@ export function canObserverSpotBeacon(obs, src, tileMap = null, rules = DAY_NIGH
     ) === null;
 }
 
-function computeLitOffsetsForSource(src, tileMap, cfg, isFlat = undefined) {
-    const heightVer = tileMap?.terrainHeightVersion ?? 0;
+function computeLitOffsetsForSource(src, tileMap, cfg, isFlat, previous) {
+    const heightVer = tileMap.terrainHeightVersion;
     const flatFlag = isFlat !== undefined ? isFlat : isFlatLightMap(tileMap);
-    const key = `${src.tx},${src.ty},${src.radius},${src.elevation ?? 0},${Math.round((src.intensity ?? 1) * 100)},${heightVer},${flatFlag ? 1 : 0}`;
+    const key = `${src.tx},${src.ty},${src.radius},${src.elevation ?? 0},${src.intensity},${heightVer},${flatFlag ? 1 : 0}`
+        + `,${cfg.litThreshold},${cfg.downhillLightBonusPerLevel},${cfg.maxDownhillLightBonusTiles},${cfg.uphillLightPenaltyPerLevel},${cfg.maxUphillLightRiseLevels}`;
+    // Light sources are collected afresh each tick. The grid already owns the last clipped footprint.
+    if (heightVer !== undefined && previous?.offsetsKey === key && previous.offsets) {
+        return previous;
+    }
     if (src._litOffsets && src._litOffsetsKey === key) {
         return { offsets: src._litOffsets, offsetsKey: key };
     }
@@ -1136,12 +1141,14 @@ export function syncNightVisibility(visibilityGrid, entities, lighting, {
                 let seenByAir = false;
                 for (let j = 0; j < observers.length; j++) {
                     const obs = observers[j];
+                    if (seenFromAfar && !obs.isAir) continue;
                     if (canObserverSpotBeacon(obs, src, map, cfg, isFlat)) {
                         seenFromAfar = true;
                         if (obs.isAir) {
                             seenByAir = true;
                             break;
                         }
+                        if (src.kind !== "base") break;
                     }
                 }
                 if (!seenFromAfar) continue;
@@ -1171,10 +1178,10 @@ export function syncNightVisibility(visibilityGrid, entities, lighting, {
                 const src = sources[i];
                 const virtualId = `light:${faction}:${src.key}`;
                 const r = Math.max(1, Math.round(src.radius));
-                const sourceOptions = map
-                    ? computeLitOffsetsForSource(src, map, cfg, isFlat)
-                    : { aerial: true };
                 let existing = visibilityGrid.sources.get(virtualId);
+                const sourceOptions = map
+                    ? computeLitOffsetsForSource(src, map, cfg, isFlat, existing)
+                    : { aerial: true };
                 if (!existing || existing.playerId !== String(faction)) {
                     visibilityGrid.addSource(virtualId, faction, src.tx, src.ty, r, sourceOptions);
                     existing = visibilityGrid.sources.get(virtualId);

@@ -79,6 +79,7 @@ export const TILE_FLAGS = Object.freeze({
     RAMP_NS: 32,
     RAMP_EW: 64
 });
+const RAMP_FLAGS = TILE_FLAGS.RAMP | TILE_FLAGS.RAMP_NS | TILE_FLAGS.RAMP_EW;
 
 /** Ways a map can grow, as [x, y]: 1 adds the new ground east or south, -1 west or north, 0 on both sides alike. */
 export const GROW_DIRECTIONS = Object.freeze({
@@ -247,13 +248,20 @@ export class TileMap {
     set elevation(value) {
         if (value instanceof Int8Array) {
             this.terrainHeight = value;
+            this._terrainVersion++;
             this._heightStatsDirty = true;
             return;
         }
         if (ArrayBuffer.isView(value) || Array.isArray(value)) {
             this.terrainHeight = migrateLegacyElevation(value, value.length, { terrain: this.terrain });
+            this._terrainVersion++;
             this._heightStatsDirty = true;
         }
+    }
+
+    /** Light and sight also depend on terrain types and directional ramp flags. */
+    get terrainHeightVersion() {
+        return this._terrainVersion;
     }
 
     /** Current wet-ground step (0..4) at `(tx, ty)` (M20). */
@@ -406,14 +414,17 @@ export class TileMap {
         if (!this.inBounds(tx, ty)) return false;
         const idx = this.index(tx, ty);
         if (this.terrain[idx] === TERRAIN.WATER) {
+            if (this.terrainHeight[idx] !== 0) this._terrainVersion++;
             this.terrainHeight[idx] = 0;
             this._heightStatsDirty = true;
             return false;
         }
-        this.terrainHeight[idx] = clampTerrainHeight(
+        const next = clampTerrainHeight(
             level,
             options ? { width: this.width, height: this.height, ...options } : undefined
         );
+        if (next !== this.terrainHeight[idx]) this._terrainVersion++;
+        this.terrainHeight[idx] = next;
         this._heightStatsDirty = true;
         return true;
     }
@@ -448,6 +459,7 @@ export class TileMap {
                 h[i] = maxHeight;
             }
         }
+        this._terrainVersion++;
         this._heightStatsDirty = true;
     }
 
@@ -466,13 +478,17 @@ export class TileMap {
 
     setFlag(tx, ty, flag) {
         if (!this.inBounds(tx, ty)) return false;
-        this.flags[this.index(tx, ty)] |= flag;
+        const idx = this.index(tx, ty);
+        if ((~this.flags[idx] & flag & RAMP_FLAGS) !== 0) this._terrainVersion++;
+        this.flags[idx] |= flag;
         return true;
     }
 
     clearFlag(tx, ty, flag) {
         if (!this.inBounds(tx, ty)) return false;
-        this.flags[this.index(tx, ty)] &= ~flag;
+        const idx = this.index(tx, ty);
+        if ((this.flags[idx] & flag & RAMP_FLAGS) !== 0) this._terrainVersion++;
+        this.flags[idx] &= ~flag;
         return true;
     }
 
@@ -970,5 +986,6 @@ export function stampStripMineOnTileMap(map, site) {
             map.flags[map.index(rt.x, rt.y)] |= TILE_FLAGS.RAMP | axisFlag;
         }
     }
+    map._terrainVersion++;
     map._heightStatsDirty = true;
 }

@@ -315,6 +315,23 @@ describe("elevation-aware light propagation (M72)", () => {
 describe("valley beacon concealment, aerial spotting, and save/load invariance (M72)", () => {
     const timing = getRoundSteps(DAY_NIGHT_DEFAULTS, 15);
 
+    test("a stationary light and its spotted tiles follow changes to a nearby ridge", () => {
+        const map = new TileMap({ width: 48, height: 48, tileSize: T });
+        map.setHeight(1, 1, 1); // Keep the map non-flat through all three updates.
+        const world = new World();
+        const night = new DayNightSystem(world, { match: { timeOfDay: "night" }, tileMap: map, moon: 0 });
+        world.addSystem(night);
+        makeEntity(world, { x: 12.5 * T, y: 12.5 * T, buildingType: "barracks", faction: "factionB" });
+        makeEntity(world, { x: 32.5 * T, y: 12.5 * T, unitType: "fighter", movementClass: "air" });
+        for (const height of [0, 1, 0]) {
+            map.setHeight(13, 12, height);
+            night.update(0);
+            expect(night.isTileLit(14, 12)).toBe(height === 0);
+            expect(night.visibilityGrid.isTileVisible("factionA", 14, 12)).toBe(height === 0);
+        }
+        world.destroy();
+    });
+
     test("valley/pit beacons stay concealed from distant ground enemies while aircraft reveal only lit tiles", () => {
         const map = new TileMap({ width: 48, height: 32, tileSize: T });
         const heights = new Int8Array(48 * 32);
