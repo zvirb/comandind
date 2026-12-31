@@ -347,8 +347,10 @@ export class DayNightSystem extends System {
             });
         }
         if (this.pruneExtraLights()) this.lastLightSig = null;
-        this.rebuildObservers();
         this.refreshLights();
+        if ((this.lighting?.clock?.sunlight ?? 1) < 0.5) {
+            this.rebuildObservers();
+        }
         if (this.visibilityGrid) {
             syncNightVisibility(this.visibilityGrid, this.entities, this.lighting, {
                 factions: this.factions,

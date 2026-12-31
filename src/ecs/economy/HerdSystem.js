@@ -22,6 +22,7 @@ import {
 import { FARM_TIERS, getSmogTier } from "../../game/resources.js";
 import { TERRAIN } from "../../map/TileMap.js";
 import { builtTiles } from "./builtTiles.js";
+import { getWorldEntityPools } from "../worldPools.js";
 import { Fences, canStep, findWalk, isClearLine, isWalkable } from "./animalWalk.js";
 import { registerWildHerds, stepWildHerdRespawn } from "./herdRespawn.js";
 
@@ -79,6 +80,7 @@ export class HerdSystem extends System {
         this.selfDeliver = selfDeliver !== false;
         this.fences = new Fences();
         this.farms = new Map(); // farm id -> { entity, building, farm, working, wheat, pen }
+        this._layFieldsSig = null;
     }
 
     matchesEntity(entity) {
@@ -136,9 +138,18 @@ export class HerdSystem extends System {
         }
         this.breedInTheWild(dt);
         stepWildHerdRespawn(this, dt);
-        const danger = this.dangers();
-        for (const entity of [...this.entities].filter((e) => e.active && e.hasComponent(AnimalComponent)).sort(byId)) {
-            this.live(entity, danger, dt);
+        const animals = [];
+        for (const entity of this.entities) {
+            if (entity.active && entity.hasComponent(AnimalComponent)) animals.push(entity);
+        }
+        animals.sort(byId);
+        let danger = null;
+        const getDangers = () => {
+            if (danger === null) danger = this.dangers();
+            return danger;
+        };
+        for (let i = 0; i < animals.length; i++) {
+            this.live(animals[i], getDangers, dt);
         }
     }
 
@@ -149,10 +160,37 @@ export class HerdSystem extends System {
     // ---- fields and fences --------------------------------------------------
 
     /** Which tiles round each farm are wheat and which are its pen. Farms that stand close share the ground, the oldest first. */
-    layFields() {
+    layFields(force = false) {
+        const farms = [];
+        for (const entity of this.entities) {
+            if (entity.active && entity.hasComponent(FarmComponent)) farms.push(entity);
+        }
+        farms.sort(byId);
+        let sig = `${this.world?._entityVersion ?? 0}|${this.tileMap?._terrainVersion ?? 0}|${farms.length}`;
+        for (let i = 0; i < farms.length; i++) {
+            const e = farms[i];
+            const b = e.getComponent(BuildingComponent);
+            const f = e.getComponent(FarmComponent);
+            sig += `|${e.id}:${b?.constructing ? 1 : 0}:${f.state.tier}:${f.state.tileX},${f.state.tileY}`;
+        }
+        const pools = getWorldEntityPools(this.world);
+        if (pools) {
+            let unpacked = 0;
+            for (let i = 0; i < pools.zoneOwners.length; i++) {
+                const z = pools.zoneOwners[i];
+                if (z.active && z.getComponent("MobileMineComponent")?.unpacked) unpacked++;
+            }
+            sig += `|m:${unpacked}`;
+        }
+        if (!force && sig === this._layFieldsSig) {
+            for (const laid of this.farms.values()) {
+                laid.working = laid.building.powered !== false;
+            }
+            return;
+        }
+        this._layFieldsSig = sig;
         this.farms = new Map();
         const pens = [];
-        const farms = [...this.entities].filter((e) => e.active && e.hasComponent(FarmComponent)).sort(byId);
         // Nothing is sown on tracks, pipes, unpacked mines or crystals either
         const taken = farms.length > 0 ? builtTiles(this.world, this.tileMap, { crystals: true }) : new Set();
         for (const entity of farms) {
@@ -316,7 +354,7 @@ export class HerdSystem extends System {
 
     /** The animals that come with a farm's new tier, as many as it has room for. */
     stock(farmEntity) {
-        this.layFields();
+        this.layFields(true);
         const { tier } = farmEntity.getComponent(FarmComponent);
         const { herd: { room }, livestock } = FARM_TIERS[tier];
         const free = room - this.animalsOf(farmEntity.id).length;
@@ -351,13 +389,16 @@ export class HerdSystem extends System {
         };
     }
 
-    live(entity, dangers, dt) {
+    live(entity, dangersOrGetter, dt) {
         const animal = animalOf(entity);
         const at = placeOf(entity);
         at.storePrevious();
         if (animal.age < GROW_SECONDS) this.grow(at, animal, dt);
         if (animal.farmId !== null && !this.farms.has(animal.farmId)) this.goWild(animal, at);
-        if (animal.farmId === null && !animal.fleeing && (this.world.tick + entity.id) % LOOK_STEPS === 0) this.lookOut(animal, at, dangers);
+        if (animal.farmId === null && !animal.fleeing && (this.world.tick + entity.id) % LOOK_STEPS === 0) {
+            const dangers = typeof dangersOrGetter === "function" ? dangersOrGetter() : (dangersOrGetter ?? this.dangers());
+            this.lookOut(animal, at, dangers);
+        }
 
         if (animal.path.length > 0) {
             this.walk(animal, at, dt);
@@ -413,19 +454,19 @@ export class HerdSystem extends System {
 
     /** Where the units on the ground are (excluding unarmed food-harvesters so wild herds do not flee them). */
     dangers() {
-        return [...this.world.entities]
-            .filter((entity) => {
-                if (!entity.active || !entity.hasComponent(UnitComponent)) return false;
-                if (entity.getComponent(MovementComponent)?.movementClass === "air") return false;
-                const unit = entity.getComponent(UnitComponent);
-                if (unit?.unitType === "food-harvester") return false;
-                if (unit?.abilities?.silentToWildlife === true || isRunningSilentBattery(entity)) return false;
-                for (const comp of entity.components.values()) {
-                    if (comp?.constructor?.name === "FoodHarvesterComponent") return false;
-                }
-                return true;
-            })
-            .map(placeOf);
+        const movers = getWorldEntityPools(this.world)?.movers ?? this.world.entities;
+        const out = [];
+        for (const entity of movers) {
+            if (!entity.active || !entity.hasComponent(UnitComponent)) continue;
+            if (entity.getComponent(MovementComponent)?.movementClass === "air") continue;
+            const unit = entity.getComponent(UnitComponent);
+            if (unit?.unitType === "food-harvester") continue;
+            if (unit?.abilities?.silentToWildlife === true || isRunningSilentBattery(entity)) continue;
+            if (entity.hasComponent("FoodHarvesterComponent")) continue;
+            const at = placeOf(entity);
+            if (at) out.push(at);
+        }
+        return out;
     }
 
     lookOut(animal, at, dangers) {

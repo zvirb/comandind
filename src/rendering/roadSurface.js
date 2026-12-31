@@ -161,7 +161,14 @@ function fbm2D(wx, wy, salt = 17) {
 
 function blendOverPixel(buf, idx, r, g, b, a) {
     if (a <= 0.002) return;
-    const sa = a > 1 ? 1 : a;
+    if (a >= 1) {
+        buf[idx] = mRound(r);
+        buf[idx + 1] = mRound(g);
+        buf[idx + 2] = mRound(b);
+        buf[idx + 3] = 255;
+        return;
+    }
+    const sa = a;
     const da = buf[idx + 3] * 0.00392156862745098;
     const invSa = 1 - sa;
     const outA = sa + da * invSa;
@@ -1180,6 +1187,7 @@ export function renderRoadChunk(grid, rect, { biome = "temperate", tileSize = 48
 
     // Intra-tile coordinate tables (depend strictly on plx/ply so chunk borders are bit-exact)
     const pixFrac = new F32(tileSize);
+    const maskU = new Float64Array(tileSize);
     const subIdx = new U8(tileSize);
     const subFrac = new F32(tileSize);
     const noiseIdx = new U8(tileSize);
@@ -1187,6 +1195,9 @@ export function renderRoadChunk(grid, rect, { biome = "temperate", tileSize = 48
     for (let p = 0; p < tileSize; p++) {
         const pf = (p + 0.5) / tileSize;
         pixFrac[p] = pf;
+        const gx = pixFrac[p] - 0.5;
+        const frac = gx - fastFloor(gx);
+        maskU[p] = frac * frac * (3 - 2 * frac);
         const sq = pf * SUB_GRID;
         const si = mMin(SUB_GRID - 1, sq | 0);
         subIdx[p] = si;
@@ -1296,22 +1307,20 @@ export function renderRoadChunk(grid, rect, { biome = "temperate", tileSize = 48
             const nTileX = ltx * NOISE_SUB;
             const lxBase = ltx * tileSize;
 
-            let qEmpty00 = false;
-            let qEmpty10 = false;
-            let qEmpty01 = false;
-            let qEmpty11 = false;
-            if (doRoad && !doEnd && !doBridge) {
-                const mC = (ty - yPad0) * padW + (tx - xPad0);
-                const b00 = mC - padW - 1;
-                const b10 = mC - padW;
-                const b01 = mC - 1;
-                const b11 = mC;
-                qEmpty00 = (rbMask[b00] | rbMask[b00 + 1] | rbMask[b00 + padW] | rbMask[b00 + padW + 1]) === 0;
-                qEmpty10 = (rbMask[b10] | rbMask[b10 + 1] | rbMask[b10 + padW] | rbMask[b10 + padW + 1]) === 0;
-                qEmpty01 = (rbMask[b01] | rbMask[b01 + 1] | rbMask[b01 + padW] | rbMask[b01 + padW + 1]) === 0;
-                qEmpty11 = (rbMask[b11] | rbMask[b11 + 1] | rbMask[b11 + padW] | rbMask[b11 + padW + 1]) === 0;
-                if (qEmpty00 && qEmpty10 && qEmpty01 && qEmpty11) continue;
-            }
+            const mCenter = (ty - yPad0) * padW + (tx - xPad0);
+            const qb00 = mCenter - padW - 1;
+            const qb10 = mCenter - padW;
+            const qb01 = mCenter - 1;
+            const qb11 = mCenter;
+            const q00a = rbMask[qb00], q00b = rbMask[qb00 + 1], q00c = rbMask[qb00 + padW], q00d = rbMask[qb00 + padW + 1];
+            const q10a = rbMask[qb10], q10b = rbMask[qb10 + 1], q10c = rbMask[qb10 + padW], q10d = rbMask[qb10 + padW + 1];
+            const q01a = rbMask[qb01], q01b = rbMask[qb01 + 1], q01c = rbMask[qb01 + padW], q01d = rbMask[qb01 + padW + 1];
+            const q11a = rbMask[qb11], q11b = rbMask[qb11 + 1], q11c = rbMask[qb11 + padW], q11d = rbMask[qb11 + padW + 1];
+            const qEmpty00 = doRoad && !doEnd && !doBridge && (q00a | q00b | q00c | q00d) === 0;
+            const qEmpty10 = doRoad && !doEnd && !doBridge && (q10a | q10b | q10c | q10d) === 0;
+            const qEmpty01 = doRoad && !doEnd && !doBridge && (q01a | q01b | q01c | q01d) === 0;
+            const qEmpty11 = doRoad && !doEnd && !doBridge && (q11a | q11b | q11c | q11d) === 0;
+            if (qEmpty00 && qEmpty10 && qEmpty01 && qEmpty11) continue;
 
             for (let ply = 0; ply < tileSize; ply++) {
                 const isBotQ = ply >= halfSplit;
@@ -1321,11 +1330,29 @@ export function renderRoadChunk(grid, rect, { biome = "temperate", tileSize = 48
                 const plxStart = skipLeftQ ? halfSplit : 0;
                 const plxEnd = skipRightQ ? halfSplit : tileSize;
                 const wy = ty + pixFrac[ply];
+                const mv = maskU[ply];
+                const pebbleY = mFloor(wy * 22);
+                let prevPebbleX = -2147483648;
+                let prevPebble = 0;
                 const sgIy = sgTileY + subIdx[ply];
                 const sgV = subFrac[ply];
                 const nIy = nTileY + noiseIdx[ply];
                 const nV = noiseFrac[ply];
                 const rowPx = (lyBase + ply) * pxW;
+
+                const lA = isBotQ ? q01a : q00a;
+                const lB = isBotQ ? q01b : q00b;
+                const lC = isBotQ ? q01c : q00c;
+                const lD = isBotQ ? q01d : q00d;
+                const lAll1 = (lA & lB & lC & lD) === 1;
+                const lAll0 = (lA | lB | lC | lD) === 0;
+
+                const rA = isBotQ ? q11a : q10a;
+                const rB = isBotQ ? q11b : q10b;
+                const rC = isBotQ ? q11c : q10c;
+                const rD = isBotQ ? q11d : q10d;
+                const rAll1 = (rA & rB & rC & rD) === 1;
+                const rAll0 = (rA | rB | rC | rD) === 0;
 
                 for (let plx = plxStart; plx < plxEnd; plx++) {
                     const wx = tx + pixFrac[plx];
@@ -1339,20 +1366,44 @@ export function renderRoadChunk(grid, rect, { biome = "temperate", tileSize = 48
                     let mRoad = 0;
                     let roadSampled = false;
                     if (doRoad) {
-                        mRoad = sampleMask(rbMask, padW, xPad0, yPad0, wx, wy);
-                        roadSampled = true;
-                        if (mRoad <= 0.001 || mRoad >= 0.999) {
-                            m = mRoad;
+                        const isRightQ = plx >= halfSplit;
+                        if (isRightQ ? rAll1 : lAll1) {
+                            mRoad = 1;
+                            m = 1;
+                        } else if (isRightQ ? rAll0 : lAll0) {
+                            mRoad = 0;
+                            m = 0;
                         } else {
-                            m = clamp(mRoad + sampleBilin(nRoadNoise, nW, nIx, nIy, nU, nV), 0, 1);
+                            const mu = maskU[plx];
+                            if (isRightQ) {
+                                const top = rA + (rB - rA) * mu;
+                                mRoad = top + (rC + (rD - rC) * mu - top) * mv;
+                            } else {
+                                const top = lA + (lB - lA) * mu;
+                                mRoad = top + (lC + (lD - lC) * mu - top) * mv;
+                            }
+                            if (mRoad <= 0.001 || mRoad >= 0.999) {
+                                m = mRoad;
+                            } else {
+                                m = clamp(mRoad + sampleBilin(nRoadNoise, nW, nIx, nIy, nU, nV), 0, 1);
+                            }
                         }
+                        roadSampled = true;
                     }
 
                     // 1. Roadbed, two pairs of wheel tracks, raised verge & roadside ditch (ground layer)
                     if (doRoad && notWater && m > 0.008) {
                         const macroGrain = sampleBilin(nMacro, nW, nIx, nIy, nU, nV);
                         // 2px+ pebble flecks per terrain-art-spec.md §1
-                        const pebble = hash2D(mFloor(wx * 22), mFloor(wy * 22), 199);
+                        const pebbleX = mFloor(wx * 22);
+                        let pebble;
+                        if (pebbleX === prevPebbleX) {
+                            pebble = prevPebble;
+                        } else {
+                            pebble = hash2D(pebbleX, pebbleY, 199);
+                            prevPebbleX = pebbleX;
+                            prevPebble = pebble;
+                        }
 
                         if (m >= 0.44) {
                             const info = interpInfo(sgData, sgIx, sgIy, sgU, sgV);
