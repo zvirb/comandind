@@ -286,7 +286,7 @@ describe("SkirmishSetupScreen DOM", () => {
             bubbles: true
         }));
         expect(setup.slots[0].startIndex).toBe(2);
-        expect(document.querySelector(".skirmish-start-hint").textContent).toContain("#3");
+        expect(document.querySelector(".skirmish-start-hint").textContent).toContain("#3 — click map number");
 
         // Clicking Random button clears it back to null.
         const randomBtn = [...document.querySelectorAll(".skirmish-start-hint button")].find((b) => b.textContent === "Random");

@@ -1152,7 +1152,7 @@ export class SkirmishSetupScreen {
         const slot = this.setup.slots[this.selectedSlotIndex] || this.setup.slots[0];
         const label = slot?.index === 0 ? "You" : `P${(slot?.index ?? 0) + 1}`;
         const picked = Number.isInteger(slot?.startIndex) ? `#${slot.startIndex + 1}` : "Random";
-        this.startHintEl.textContent = `Start (${label}): ${picked} â€” click map number`;
+        this.startHintEl.textContent = `Start (${label}): ${picked} — click map number`;
         if (this.clearStartBtn) {
             this.clearStartBtn.hidden = !Number.isInteger(slot?.startIndex);
         }
@@ -1320,7 +1320,7 @@ export class SkirmishSetupScreen {
         const biomeLabel = isHandmade
             ? (BIOME_LABELS[mapEntry.biome] || mapEntry.biome)
             : (BIOME_LABELS[this.setup.biome] || this.setup.biome);
-        const titleLabel = isAcrossWater ? `Across the water â€” ${kindEntry.label}` : mapEntry.name;
+        const titleLabel = isAcrossWater ? `Across the water — ${kindEntry.label}` : mapEntry.name;
         this.subtitleEl.textContent = this.setup.christmas
             ? "Aussie Xmas  |  3-minute present rush"
             : `${titleLabel}  |  ${activeCount} / ${mapEntry.maxPlayers} players  |  ${biomeLabel}${sizeText ? `  |  ${sizeText}` : ""}`;
