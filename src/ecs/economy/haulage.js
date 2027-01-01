@@ -149,9 +149,10 @@ export function driveTo(vehicle, movement, x, y, now) {
 /**
  * True while the player's own order counts: the vehicle first goes where it was
  * sent and then picks its work up again. `Stop` sets `parked = true` so the
- * vehicle stays parked until the player issues a new order (U30).
+ * vehicle stays parked until the player issues a new order (U30). Also true while it flees.
  */
 export function isUnderOrders(entity, movement) {
+    if ((entity.getComponent?.("FlightComponent")?.untilMs ?? null) !== null) return true; // it flees (U31)
     const unit = entity.getComponent?.(UnitComponent);
     if (unit?.parked || unit?.autoWorkEnabled === false) return true;
     const harv = entity.getComponent?.("HarvesterComponent");

@@ -31,6 +31,7 @@ import { workLightSpeedMultiplier } from "../game/baseLights.js";
 import { DEFAULT_TILE_SIZE, worldBounds } from "../map/TileMap.js";
 import { isUnitPanicking } from "./emotion/panic.js";
 import { isAutoWorkEnabled } from "./economy/workVehicleRules.js";
+import { isTooDangerous, isWorthTheWay } from "./economy/WorkDangerSystem.js";
 import { sideOf } from "./combat/targeting.js";
 import { SpatialHashGrid } from "../utils/QuadTree.js";
 import { log } from "../utils/logger.js";
@@ -298,6 +299,7 @@ export class HarvesterAISystem extends System {
         let nearestNode = null;
         let nearestDistance = Infinity;
         let nearestRank = Infinity;
+        let dangerousWay = Infinity;
         const now = this.world?.simTimeMs ?? 0;
 
         for (const nodeData of nearbyNodes) {
@@ -309,6 +311,10 @@ export class HarvesterAISystem extends System {
 
             const dist = Math.hypot(nodeData.x - transform.x, nodeData.y - transform.y);
             const isCloser = dist < nearestDistance || (dist === nearestDistance && nodeEntity.id < nearestNode.entity.id);
+            if (isTooDangerous(entity, nodeData, now)) {
+                dangerousWay = Math.min(dangerousWay, dist);
+                continue;
+            }
             let rank = isAvoided(harvester, nodeData, now) ? 1 : 0;
             if (rank === 1 && !harvester.isEmpty()) continue;
             if (rank > nearestRank || (rank === nearestRank && !isCloser)) continue;
@@ -321,7 +327,7 @@ export class HarvesterAISystem extends System {
         }
 
         this.performanceStats.resourceSearches++;
-        return nearestNode?.entity || null;
+        return isWorthTheWay(nearestDistance, dangerousWay, this.tileSize) ? nearestNode?.entity || null : null;
     }
 
     findNearestRefinery(entity, maxDistance = 4000) {

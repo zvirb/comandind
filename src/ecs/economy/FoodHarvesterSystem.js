@@ -33,6 +33,7 @@ import {
 import { AnimalComponent, FarmComponent } from "../ResourceComponents.js";
 import { System } from "../System.js";
 import { isUnitPanicking } from "../emotion/panic.js";
+import { isTooDangerous, isWorthTheWay } from "./WorkDangerSystem.js";
 import { sideOf } from "../combat/targeting.js";
 import { DEFAULT_UNLOAD_ANIMATION_MS } from "./RefineryDockQueue.js";
 import { beginDockExit, canReach, chooseReachableDropoff, findDock, stepDockExit, waitBesideDock } from "./dockAccess.js";
@@ -541,7 +542,10 @@ export class FoodHarvesterSystem extends System {
             });
         }
 
-        const fitting = candidates.filter((c) => !c.needsUnloadFirst);
+        const nowMs = this.world?.simTimeMs ?? 0;
+        const safe = candidates.filter((c) => !isTooDangerous(harvesterEntity, c.spot, nowMs));
+        const dangerousWay = Math.min(...candidates.filter((c) => !safe.includes(c)).map(({ dist }) => dist));
+        const fitting = safe.filter((c) => !c.needsUnloadFirst && isWorthTheWay(c.dist, dangerousWay, this.tileSize));
         if (fitting.length === 0) return null;
 
         fitting.sort((a, b) => (

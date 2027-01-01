@@ -18,6 +18,7 @@ import { OilFireSystem } from "../combat/OilFireSystem.js";
 import { DEPLOY_REASONS, McvDeploySystem, isConstructionYardEntity, isMcvEntity } from "../deploy/McvDeploySystem.js";
 import { MOBILE_MINE_REASONS, MobileMineSystem, isMobileMineEntity } from "./MobileMineSystem.js";
 import { MetalTruckComponent, MetalTruckSystem } from "./MetalTruckSystem.js";
+import { WorkDangerSystem } from "./WorkDangerSystem.js";
 import { scaleUnloadDurationMs } from "./cargoSteps.js";
 import { FoodHarvesterComponent, FoodHarvesterSystem } from "./FoodHarvesterSystem.js";
 import { BlossomTreeComponent, CRYSTAL_VARIANTS, ResourceFieldSystem } from "./ResourceFieldSystem.js";
@@ -87,6 +88,7 @@ export class MatchEconomy {
             onFiniteTileDepleted: (tx, ty) => this.terrain.invalidateTile(tx, ty)
         });
         this.fireSystem = new OilFireSystem(world, { tileSize, versus: entityFactory?.gameData?.warheads?.get("fire")?.versus ?? null });
+        this.dangerSystem = new WorkDangerSystem(world, { match, tileMap, pathfinding, rules: entityFactory?.gameData?.rules ?? null });
         this.harvesterSystem = new HarvesterAISystem(world, null, tileMap, {
             matchState: match,
             pathfinding,
@@ -196,6 +198,7 @@ export class MatchEconomy {
             )
         });
         for (const system of [
+            this.dangerSystem,
             this.deploySystem,
             this.mineSystem,
             this.fireSystem,

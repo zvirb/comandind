@@ -578,6 +578,9 @@ function reactUnitToOutOfReachFire(unit, {
 
     if (!move || !uPos) return false;
 
+    // Called to help against this shooter (WorkDangerSystem), it goes on towards it
+    if (ai && ai.helpsAgainst === attackerId && ai.trailId === attackerId) return false;
+
     // Unseen shooter: move away from the hit location without peeking at the shooter.
     if (!canSee) {
         const goal = chooseUnseenEscapePoint(unit, { hitX, hitY, shotDirX, shotDirY, tileMap, world, nav });

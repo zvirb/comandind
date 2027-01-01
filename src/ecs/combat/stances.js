@@ -94,10 +94,11 @@ export function recordIncomingFire(target, attackerId, attackerSide, simTimeMs =
     const targetSide = sideOf(target);
     if (!targetSide || !attackerSide || !areSidesEnemies(attackerSide, targetSide, target.world)) return false;
 
+    const now = Math.trunc(simTimeMs);
+    target.getComponent?.("FlightComponent")?.hit(attackerId, now); // a work vehicle flees from it (U31)
     const combat = target.getComponent?.(CombatComponent);
     if (!combat) return false;
 
-    const now = Math.trunc(simTimeMs);
     const untilMs = now + RETALIATION_MEMORY_MS;
     combat.lastAttackerId = attackerId;
     combat.lastAttackedAtMs = now;

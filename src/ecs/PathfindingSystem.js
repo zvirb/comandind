@@ -606,9 +606,8 @@ export class PathfindingSystem extends System {
         const goal = group ? `g${group.id}` : `${Math.floor(goalX / tileSize)},${Math.floor(goalY / tileSize)}`;
         const now = this.world.simTimeMs ?? 0;
         const mineAvoid = this.world?.mineSystem?.getAvoidZonesForEntity?.(entity) ?? [];
-        const avoid = mineAvoid.length > 0
-            ? [...movement.avoid.filter(({ until }) => now < until), ...mineAvoid]
-            : movement.avoid.filter(({ until }) => now < until);
+        const guns = this.world?.workDangerSystem?.zonesFor(entity, { x: movement.targetX, y: movement.targetY }) ?? [];
+        const avoid = [...movement.avoid.filter(({ until }) => now < until), ...mineAvoid, ...guns];
         const key = `${movementClass}:${navWidth}:${goal}${avoid.length > 0 ? `:${entity.id}` : ""}`;
         if (!requests.has(key)) requests.set(key, { movementClass, width: navWidth, goalX, goalY, avoid, units: [] });
 
