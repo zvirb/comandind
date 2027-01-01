@@ -1,0 +1,57 @@
+/**
+ * The five picture sets made by `npm run atlas` (P06): the full-size drawings
+ * (Ultra) and four smaller copies for weaker computers. A match loads one set.
+ * No PIXI or canvas here, so the packer and the game share it.
+ */
+
+/**
+ * How large each set keeps a picture, as a share of its width and height.
+ * `sharp` is for pictures drawn with two picture pixels per screen pixel
+ * (`density` 2, nearly all units); `plain` for the rest, which have one and
+ * would blur first (buildings, shared art, the largest units).
+ */
+export const PICTURE_SETS = Object.freeze([
+    Object.freeze({ id: "ultra", name: "Ultra", sharp: 1, plain: 1 }),
+    Object.freeze({ id: "high", name: "High", sharp: 0.75, plain: 1 }),
+    Object.freeze({ id: "medium", name: "Medium", sharp: 0.5, plain: 0.75 }),
+    Object.freeze({ id: "low", name: "Low", sharp: 0.375, plain: 0.5 }),
+    Object.freeze({ id: "very-low", name: "Very low", sharp: 0.25, plain: 0.375 })
+]);
+
+export const FULL_PICTURE_SET = "ultra";
+
+/** Sets that keep only every second picture of a soldier's run (the game copes with fewer). */
+const THIN_RUN_SETS = new Set(["low", "very-low"]);
+
+/** The set with this id, or null. */
+export function pictureSet(id) {
+    return PICTURE_SETS.find((set) => set.id === id) ?? null;
+}
+
+/** The set id to use for a wish that may be missing or misspelt: Ultra unless a known set is named. */
+export function resolvePictureSet(id) {
+    const wish = typeof id === "string" ? id.trim().toLowerCase().replace(/[\s_]+/g, "-") : "";
+    return pictureSet(wish)?.id ?? FULL_PICTURE_SET;
+}
+
+/** Folder of a set below the atlas folder: Ultra stays at the top, as before the sets. */
+export function pictureSetFolder(id) {
+    return id === FULL_PICTURE_SET ? "" : id;
+}
+
+/** Share of the full width and height that a set keeps of one sprite, from its sprite.json `density`. */
+export function pictureScale(setId, density = 1) {
+    const set = pictureSet(setId);
+    if (!set) throw new Error(`Unknown picture set '${setId}'`);
+    return density >= 2 ? set.sharp : set.plain;
+}
+
+/**
+ * Which pictures of an animation a set keeps: every one, or every second one
+ * of a soldier's run (`move` with 12 or more pictures, an even number).
+ * @returns {number} step between kept pictures, 1 or 2
+ */
+export function pictureStep(setId, group, animation, frames) {
+    if (!THIN_RUN_SETS.has(setId)) return 1;
+    return group === "units" && animation === "move" && frames >= 12 && frames % 2 === 0 ? 2 : 1;
+}

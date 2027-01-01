@@ -17,7 +17,8 @@ const finishSite = {
   closeBundle() {
     const root = path.resolve(import.meta.dirname, outDir);
     const atlases = path.join(root, 'assets/atlases');
-    for (const name of fs.readdirSync(atlases)) {
+    // The same in each of the five picture sets (P06): the full-size one here, the others in folders below
+    for (const name of fs.readdirSync(atlases, { recursive: true })) {
       if (/-unused-\d+-[0-9a-f]+\.png$/.test(name)) fs.rmSync(path.join(atlases, name));
     }
     fs.writeFileSync(path.join(root, 'version.json'), JSON.stringify({ version, commit: git('rev-parse', 'HEAD') }));
