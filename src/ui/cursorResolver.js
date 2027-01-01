@@ -128,6 +128,12 @@ export class CursorController {
         this.state.overUi = Boolean(overUi);
     }
 
+    /** Nothing is held, and nobody knows where the pointer is until it moves. */
+    forget() {
+        Object.assign(this.state, { shiftKey: false, isPanning: false, hasPointer: false });
+        this.update();
+    }
+
     setPanning(isPanning) {
         this.state.isPanning = Boolean(isPanning);
     }
