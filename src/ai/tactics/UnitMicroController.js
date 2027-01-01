@@ -258,6 +258,7 @@ export function extractMicroSnapshot(world, faction, {
                 health: health.currentHealth,
                 maxHealth: health.maxHealth,
                 speed: movement ? movement.speed : 0,
+                sightTiles: sightOf(entity, tileSize),
                 movementClass: movement ? movement.movementClass : "tracked",
                 range: combat.range,
                 minRange: combat.minRange || 0,

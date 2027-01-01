@@ -189,7 +189,7 @@ describe("B07: Base defences targeting, power requirements, and Dug-in Gun steal
         const unpowered = [
             factory.createBuilding("pillbox", at(8, 10).x, at(8, 10).y, "factionA"),
             factory.createBuilding("twin-gun-battery", at(12, 10).x, at(12, 10).y, "factionA"),
-            factory.createBuilding("flak-pit", at(16, 10).x, at(16, 10).y, "factionA"),
+            factory.createBuilding("flak-pit", at(38, 10).x, at(38, 10).y, "factionA"), // out of reach of the aircraft below
             factory.createBuilding("dug-in-gun", at(8, 14).x, at(8, 14).y, "factionB"),
             factory.createBuilding("quad-gun-pit", at(12, 14).x, at(12, 14).y, "factionB"),
             factory.createBuilding("autocannon-pillbox", at(8, 18).x, at(8, 18).y, "factionC")

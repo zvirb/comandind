@@ -20,7 +20,7 @@ import { distanceToEdge, halfSize } from "../ecs/combat/targeting.js";
 import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { DEFAULT_SIM_TICK_HZ } from "../core/GameLoop.js";
 import { FACTION_IDS, NEUTRAL_FACTION } from "../data/gameData.js";
-import { intrinsicSightTiles, isAerialObserver, isArtilleryAttacker } from "../ecs/combat/artillerySpotting.js";
+import { isAerialObserver, ownSightTiles } from "../ecs/combat/artillerySpotting.js";
 import { effectiveCliffElevation, tileTerrainOf, traceGridRay } from "../ecs/combat/lineOfFire.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
 
@@ -87,8 +87,6 @@ export const DARK_STRUCTURE_TYPES = Object.freeze(new Set([
 /** Milliseconds after firing that a dark vehicle stays revealed by muzzle flash. */
 export const MUZZLE_REVEAL_MS = 2000;
 
-const DEFAULT_UNIT_SIGHT = 4;
-const DEFAULT_BUILDING_SIGHT = 6;
 const DAY_START_MINUTES = 5 * 60; // 05:00 start of 14-minute day -> midpoint is 12:00 Noon
 const MINUTES_PER_DAY = 24 * 60;
 
@@ -904,12 +902,9 @@ export function sightMultiplier(clock, rules = DAY_NIGHT_DEFAULTS) {
     return nightShare + (1 - nightShare) * clock.sunlight;
 }
 
-/** Base daytime sight radius in tiles (matches `RadarContacts.sightOf`; artillery never sees past its own sight). */
+/** Base daytime sight radius in tiles (the same as `RadarContacts.sightOf`). */
 export function baseSightOf(entity, tileSize = 48) {
-    const base = intrinsicSightTiles(entity, { defaultUnitSight: DEFAULT_UNIT_SIGHT, defaultBuildingSight: DEFAULT_BUILDING_SIGHT });
-    if (isArtilleryAttacker(entity, tileSize)) return base;
-    const range = (entity.getComponent(CombatComponent)?.range || 0) / tileSize;
-    return Math.max(base, Math.ceil(range));
+    return ownSightTiles(entity, tileSize);
 }
 
 const BASE_CLUSTER_TILES = 14;

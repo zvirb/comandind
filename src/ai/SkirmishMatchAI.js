@@ -46,7 +46,7 @@ import { LineNetworkController, findBuildingPlacementNearBase } from "./logistic
 import { FuelSupplyController } from "./supply/FuelSupplyController.js";
 import { AttackWavePlanner, WAVE_STATES } from "./tactics/AttackWavePlanner.js";
 import { BaseDefenceResponder } from "./tactics/BaseDefenceResponder.js";
-import { EnemyFinder } from "./tactics/EnemyFinder.js";
+import { EnemyFinder, scoutAhead } from "./tactics/EnemyFinder.js";
 import { findRallyPoint } from "./tactics/rallyPoint.js";
 import { createMicroControllerForDifficulty, extractMicroSnapshot } from "./tactics/UnitMicroController.js";
 
@@ -1744,10 +1744,19 @@ export class SkirmishMatchAI {
         const aimChanged = ctrl.waveAim?.id !== target.id
             || ctrl.waveAim.direct !== direct
             || (!direct && (Math.abs((ctrl.waveAim.wx ?? wx) - wx) > 3 || Math.abs((ctrl.waveAim.wy ?? wy) - wy) > 3));
+        // One with far sight drives ahead: most guns reach farther than their own crew sees (C25).
+        // Not on the march, where the wave would stop again and again to close up with it.
+        const ahead = waves.phase === "assault" ? scoutAhead(waveUnits.filter(({ id }) => !ctrl.wreckers.has(id)), dest, this.tileMap.tileSize) : null;
+        const scoutUnit = ahead && waveUnits.find(({ id }) => id === ahead.id);
+        const isWithTheRest = ({ id }) => id !== ahead?.id;
+        if (ahead && (command || aimChanged || isIdle(scoutUnit)) && dist(scoutUnit.x, scoutUnit.y, ahead.x, ahead.y) > this.tileMap.tileSize) {
+            this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [ahead.id], x: ahead.x, y: ahead.y }, tick);
+        }
         const waiting = waveUnits
+            .filter(isWithTheRest)
             .filter((unit) => (ctrl.wreckers.has(unit.id) ? unit.currentTargetId !== target.id : isIdle(unit) && !hasArrived(unit)))
             .map(({ id }) => id);
-        const entityIds = command || aimChanged ? waveUnits.map(({ id }) => id) : waiting;
+        const entityIds = command || aimChanged ? waveUnits.filter(isWithTheRest).map(({ id }) => id) : waiting;
         if (entityIds.length === 0) return;
         ctrl.waveAim = { id: target.id, direct, wx, wy };
         const order = command?.type === COMMAND_TYPES.MOVE ? COMMAND_TYPES.MOVE : COMMAND_TYPES.ATTACK;

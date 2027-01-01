@@ -100,8 +100,10 @@ function createArena({ width = 48, height = 32, buildTerrain = null } = {}) {
             h.maxHealth = opts.hp;
             h.currentHealth = opts.hp;
         }
-        if (opts.rangeTiles !== undefined) {
-            e.getComponent(CombatComponent).range = opts.rangeTiles * TILE;
+        // The distances below are laid out for a tank that reaches 5 tiles, whatever its gun does in the data
+        const rangeTiles = opts.rangeTiles ?? (unitType === "main-tank" ? 5 : undefined);
+        if (rangeTiles !== undefined) {
+            e.getComponent(CombatComponent).range = rangeTiles * TILE;
         }
         if (opts.damage !== undefined) {
             e.getComponent(CombatComponent).damage = opts.damage;
@@ -286,7 +288,7 @@ describe("U63: Shot at from out of reach", () => {
         const idleTruck = arena.spawnUnit("supply-truck", 18, 15, "factionA");
         const movingTruck = arena.spawnUnit("supply-truck", 18, 17, "factionA");
         arena.issue(COMMAND_TYPES.MOVE, { entityIds: [movingTruck.id], x: 32.5 * TILE, y: 17.5 * TILE });
-        const gun = arena.spawnGun(24.5, 15, "factionB", { rangeTiles: 8, hp: 300, damage: 5, attackSpeed: 1.5 });
+        const gun = arena.spawnGun(27.5, 15, "factionB", { rangeTiles: 11, hp: 300, damage: 5, attackSpeed: 1.5 });
 
         const idleStartDist = distTiles(idleTruck, gun);
         arena.run(6);

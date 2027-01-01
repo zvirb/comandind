@@ -92,6 +92,17 @@ export function describeDefencePowerNote(def) {
     return `Radar-predicted: requires ${mw} MW base power`;
 }
 
+/** How far it sees and shoots, in tiles. What shoots farther than it sees needs somebody to look for it (C25). */
+export function describeReach(def, gameData = null) {
+    const sight = Number(def?.sight) || 0;
+    const weapon = typeof def?.weapon === "string" ? lookupDef(gameData?.weapons, def.weapon) : def?.weapon;
+    const range = Number(weapon?.range) || 0;
+    const parts = [];
+    if (sight > 0) parts.push(`Sees ${sight} tiles`);
+    if (range > 0) parts.push(`${sight > 0 ? "shoots" : "Shoots"} ${range} tiles`);
+    return parts.join(", ") + (sight > 0 && range > sight ? ": scouts let it use its full range" : "");
+}
+
 /** Concise role label for a buildable unit, building, or upgrade. */
 export function describeRole(def, category = "building") {
     if (!def) return category === "upgrade" ? "Upgrade" : category === "unit" ? "Unit" : "Structure";
@@ -158,6 +169,7 @@ export function buildTooltipModel({
         buildTimeSeconds,
         buildTimeText: buildTimeSeconds > 0 ? formatBuildTime(buildTimeSeconds) : "",
         role: describeRole(def, category),
+        reach: category === "unit" || def?.weapon ? describeReach(def, gameData) : "",
         strongAgainst,
         weakAgainst,
         description: description || def?.text || def?.description || "",
@@ -285,6 +297,9 @@ export class BuildTooltip {
         ];
         if (model.role) {
             nodes.push(el("div", { class: "build-tooltip__role" }, model.role));
+        }
+        if (model.reach) {
+            nodes.push(el("div", { class: "build-tooltip__role", "data-tooltip-reach": "" }, model.reach));
         }
         if (model.recipe.length > 0) {
             const rows = model.recipe.map((entry) => el(

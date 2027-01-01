@@ -8067,6 +8067,18 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-01", "job": "C25", "question": "How much farther do weapons reach, and what else has to change with them?",
+        "chose": "Every weapon reaches 1.6 times as far, with its minimum range and accurate range, except bombs and charges that are dropped or laid by hand. Work vehicles see 7 tiles and builders 8, and a unit without a gun runs from shots at more than 8.3 tiles instead of 5.2. Guard distances stay as they are",
+        "instead_of": ["Set a new range for each weapon by hand", "Leave work vehicles at 5 and 6 tiles, so that they run across the whole map from a scout they can't see"],
+        "why": "One factor gives rifles 4.8 tiles, tank guns 8 and howitzers 14.4, as the row asks, and keeps the order between all units. With the old distances for work vehicles computer players needed one to three minutes longer to beat an idle opponent.",
+    },
+    {
+        "date": "2027-01-01", "job": "C25", "question": "When does a computer player's scout drive ahead of its wave?",
+        "chose": "Only in the attack itself, where it stops as soon as it sees the target. On the march it drives with the others",
+        "instead_of": ["Ahead all the way, which made the wave stop every few seconds to close up with its own scout"],
+        "why": "Guns can use their whole range at the target, and the wave arrives together.",
+    },
+    {
         "date": "2027-01-01", "job": "P03", "question": "When is the simulation pass done, with 2.1 ms in `npm run bench` but 10.2 ms with every system running?",
         "chose": "Close it with changes that leave every match exactly as it was, and add `npm run bench:battle` for the full battle. The rest goes with P10, armies of 2,000",
         "instead_of": ["Let feelings, night light and targets update less often, which changes how matches play out"],
@@ -11106,7 +11118,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["C25", "E11"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["E11"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11119,6 +11131,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "C25": "the PR \"C25: Each unit has its own sight, and guns reach farther\"",
     "P03": "the PR \"P03: Simulation steps take a third less time in a full battle\"",
     **dict.fromkeys(["GA-W34", "SA-W34", "GB-W33", "SB-W33", "GC-W32", "SC-W32"],
                     "PR #866 \"GA-W34, SA-W34, GB-W33, SB-W33, GC-W32, SC-W32: Add 1950s tall guard towers with night searchlights and flares\""),

@@ -42,7 +42,7 @@ export const NEW_1950_SOLDIER_IDS = Object.freeze([
 export const ALPINE_MARKSMAN_HERO_SPEC = Object.freeze({
     id: "alpine-marksman",
     tier: 4,
-    minRangeTiles: 8.5,
+    minRangeTiles: 13.6,
     maxReloadSeconds: 1.8,
     minDamage: 52
 });
