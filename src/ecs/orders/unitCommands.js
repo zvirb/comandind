@@ -256,6 +256,8 @@ export function updateEscortGuard(world, entity, ai, orders, movement, {
     const myPos = entity?.getComponent?.(TransformComponent);
     if (!targetPos || !myPos) return { active: false };
 
+    // It has a place of its own around that unit (U47)
+    if (world.escortSystem && !entity.hasComponent("AircraftComponent")) return { active: true, targetId, targetPos: { x: targetPos.x, y: targetPos.y } };
     ai.setPost(targetPos);
 
     const combat = entity?.getComponent?.(CombatComponent);

@@ -54,7 +54,7 @@ export class PathfindingSystem extends System {
                 ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
                 : movement.speed) * getRaidLeaderSpeedMultiplier(entity, this.world, this.tileMap?.tileSize ?? 48)),
             // A leader that waits for its group has the cap 0, but it can still be asked aside
-            capOf: (entity) => this.plans.get(entity.id)?.speedCap ?? Infinity
+            capOf: (entity) => Math.min(this.plans.get(entity.id)?.speedCap ?? Infinity, entity.getComponent(MovementComponent)?.escortCap ?? Infinity)
         };
 
         // Group movement
@@ -343,6 +343,24 @@ export class PathfindingSystem extends System {
         movement.pathIndex = 0;
         movement.pathPlanned = true;
         this.knots.rerouted(entity.id, points);
+    }
+
+    /** Give a unit a way that somebody else has worked out, such as the one of the unit that it escorts (U47). It doesn't stop for it. */
+    takeRoute(entity, points) {
+        const movement = entity.getComponent(MovementComponent);
+        const end = points[points.length - 1];
+        const rank = this.plans.get(entity.id)?.rank ?? this.nextRank++;
+        movement.setTarget(end.x, end.y);
+        movement.path = points;
+        movement.pathPlanned = true;
+        movement.planRank = rank;
+        movement.arrivalDistance = WAYPOINT_DISTANCE;
+        movement.groupArrivalDistance = 0;
+        this.knots.leave(entity.id);
+        this.groupOrders.delete(entity.id);
+        this.plans.set(entity.id, {
+            targetX: end.x, targetY: end.y, group: null, slot: null, marchRole: null, speedCap: null, rank, path: points, route: points, index: 0, stale: false
+        });
     }
 
     /**
@@ -681,7 +699,7 @@ export class PathfindingSystem extends System {
             ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
             : movement.speed) * getRaidLeaderSpeedMultiplier(entity, this.world, this.tileMap?.tileSize ?? 48);
         const speedCap = this.plans.get(entity.id)?.speedCap;
-        const effectiveSpeed = speedCap !== null && speedCap !== undefined ? Math.min(baseSpeed, speedCap) : baseSpeed;
+        const effectiveSpeed = Math.min(baseSpeed, speedCap ?? Infinity, movement.escortCap ?? Infinity);
         if (velocity && hasHandling(movement)) {
             const next = movement.path[movement.pathIndex + 1];
             const point = movement.path[movement.pathIndex];
