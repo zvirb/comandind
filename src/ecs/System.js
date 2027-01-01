@@ -1,4 +1,5 @@
 import { log } from "../utils/logger.js";
+import { hasTurn, roundOfTurns } from "./takingTurns.js";
 import * as PIXI from "pixi.js";
 import { toFixed, fromFixed, fpMul } from "../core/fixedPoint.js";
 import { 
@@ -672,6 +673,7 @@ export class CombatSystem extends System {
         this.wallLookup = null;
         this.obstacleLookup = null;
         const speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2;
+        const round = roundOfTurns(this.entities.size);
         for (const entity of this.entities) {
             if (!entity.active) continue;
             const combat = entity.getComponent(CombatComponent);
@@ -741,7 +743,9 @@ export class CombatSystem extends System {
                 continue;
             }
             const ordered = this.followAttackOrder(entity, combat, speedThresholdPx);
-            if (!ordered) {
+            // In a very large battle it goes on with what it does until its turn comes, unless its target is gone
+            const goesOn = !hasTurn(entity, this.world, round) && (!combat.target || (combat.target.active && areEnemies(entity, combat.target)));
+            if (!ordered && !goesOn) {
                 combat.target = this.chooseTarget(entity, combat, speedThresholdPx);
                 if (combat.target) {
                     if (combat.repositioning) {

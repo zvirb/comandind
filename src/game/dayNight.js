@@ -9,6 +9,7 @@
  * as the single source of truth for how light a tile is (0..1).
  */
 
+import { hasTurn, roundOfTurns } from "../ecs/takingTurns.js";
 import {
     BuildingComponent,
     CombatComponent,
@@ -1078,6 +1079,7 @@ export function syncNightVisibility(visibilityGrid, entities, lighting, {
     visibilityGrid._nightSyncGen = syncGen;
     const observersByFaction = needObservers ? new Map() : null;
     let updatedCount = 0;
+    const round = roundOfTurns(entities.size ?? entities.length ?? 0);
 
     for (const entity of entities) {
         if (!entity || !entity.active || entity.destroyed) continue;
@@ -1087,6 +1089,14 @@ export function syncNightVisibility(visibilityGrid, entities, lighting, {
         const building = entity.getComponent(BuildingComponent);
         const owner = unit?.playerId ?? unit?.faction ?? building?.playerId ?? building?.faction ?? null;
         if (!owner || owner === NEUTRAL_FACTION) continue;
+
+        if (!needObservers && !hasTurn(entity, entity.world, round)) {
+            const known = visibilityGrid.sources.get(entity.id);
+            if (known?.playerId === String(owner)) {
+                known._syncGen = syncGen;
+                continue;
+            }
+        }
 
         const tx = Math.floor(transform.x / tileSize);
         const ty = Math.floor(transform.y / tileSize);
