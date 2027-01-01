@@ -11209,7 +11209,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U49"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U50"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11223,6 +11223,7 @@ HOLDS = {
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
+    "U49": "the PR \"U49: Teams that stay together, fill up and have a name\"",
     "C27": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
     "FU03": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
     "FU02": "the PR \"FU02: Aircraft burn fuel and turn back while they can still land\"",
@@ -11538,4 +11539,39 @@ RUN_CHOICES.append({
     "chose": "The normal cursor, with a label that says how many stay",
     "instead_of": ["The blocked cursor"],
     "why": "The others do take the order.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U49", "question": "Who may join a team besides units with guns?",
+    "chose": "Units that go along with fighters, such as medics, once two with guns are in it",
+    "instead_of": ["Only units with guns"],
+    "why": "A group without its medic would fall apart on the first order. Trucks, harvesters and builders stay out.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U49", "question": "When does a new unit that fills up count as a member?",
+    "chose": "As soon as its way is known to be safe and it sets off",
+    "instead_of": ["When it arrives"],
+    "why": "The player sees it on the card, and it goes along when the team gets an order meanwhile.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U49", "question": "What if Ctrl and a number is pressed that a team has?",
+    "chose": "The number goes to the group, and the team stays without one",
+    "instead_of": ["The team keeps it and the group is refused"],
+    "why": "Ctrl and a number has always worked for groups of anything.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U49", "question": "Does driving to the rally point count as an order of its own?",
+    "chose": "No",
+    "instead_of": ["Yes"],
+    "why": "Otherwise a factory with a rally point could never fill up a team.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U49", "question": "In what shape does a new team move?",
+    "chose": "Auto: as a group without a team does",
+    "instead_of": ["Box"],
+    "why": "Making a team changes nothing that the player did not ask for.",
 })

@@ -48,6 +48,8 @@ export const KEY_ACTIONS = Object.freeze([
     { id: "nextIdle", group: "select", label: "Next idle builder or truck", key: "Period" },
     { id: "pickGroup", group: "select", label: "Pick a group, twice to go there", keys: ROW("Digit", 9) },
     { id: "setGroup", group: "select", label: "Make a group of what is picked", keys: ROW("Ctrl+Digit", 9) },
+    { id: "makeTeam", group: "select", label: "Make a team of what is picked", keys: ["Ctrl+KeyG"] },
+    { id: "splitTeam", group: "select", label: "Split up the team", keys: ["Ctrl+Shift+KeyG"] },
     { id: "addToGroup", group: "select", label: "Add what is picked to a group", keys: ROW("Shift+Digit", 9) },
 
     { id: "attackMove", group: "orders", label: "Attack-move: go there and fight on the way", key: "KeyA" },
@@ -162,7 +164,8 @@ export function chordOf(event) {
 }
 
 const BROWSER_CODES = new Set(["F5", "F11", "F12"]);
-const BROWSER_CTRL = new Set([..."DFGHJKLMNOPQRTUWYZ"].map((letter) => `Key${letter}`).concat("Tab"));
+// Without G: a page may keep that one from the browser's search, and the match does (U49)
+const BROWSER_CTRL = new Set([..."DFHJKLMNOPQRTUWYZ"].map((letter) => `Key${letter}`).concat("Tab"));
 
 /** Keys that the browser or the system keeps for itself, so the game would never get them, or would lose the page. */
 export function isBrowserChord(chord) {

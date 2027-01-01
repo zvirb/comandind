@@ -462,7 +462,7 @@ export class SelectionSystem extends System {
         );
 
         if (isDoubleClick) {
-            this.selectSameType(clickedEntity, event.shiftKey);
+            if (!this.selectTeamOf(clickedEntity, event.shiftKey)) this.selectSameType(clickedEntity, event.shiftKey);
             this.lastClick = { time: -Infinity, x: 0, y: 0, entityId: null };
         this.lastRightClick = { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 };
             return;
@@ -915,6 +915,20 @@ export class SelectionSystem extends System {
             this.selectEntity(entity);
         }
         return matches;
+    }
+
+    /** Everybody of a team who is out on the map (U49). */
+    selectTeam(teamId, addToSelection = false) {
+        if (!addToSelection) this.clearSelection();
+        const members = [...this.entities].filter((entity) => entity.active && entity.getComponent(UnitComponent)?.teamId === teamId && isOwnSelectable(entity, this.playerFaction));
+        for (const entity of members) this.selectEntity(entity);
+        return members;
+    }
+
+    /** Double-click on a member: its team, or null for a unit without one. */
+    selectTeamOf(entity, addToSelection = false) {
+        const teamId = entity.getComponent(UnitComponent)?.teamId ?? null;
+        return teamId === null || !isOwnSelectable(entity, this.playerFaction) ? null : this.selectTeam(teamId, addToSelection);
     }
 
     /**

@@ -50,6 +50,7 @@ import { BattleViews } from "../ui/BattleViews.js";
 import { RadarContacts } from "../fog/RadarContacts.js";
 import { FogCover, FogMap } from "../fog/FogCover.js";
 import { EscortSystem } from "../ecs/orders/EscortSystem.js";
+import { TeamSystem } from "../ecs/teams/TeamSystem.js";
 import { CarrierDismountSystem } from "../ecs/transport/CarrierDismountSystem.js";
 import { GoneBuildings } from "../fog/GoneBuildings.js";
 import { VisibilityGrid } from "../fog/VisibilityGrid.js";
@@ -572,6 +573,7 @@ export class GameScene {
         })));
         this.world.addSystem(new CarrierDismountSystem(this.world, { tileMap: this.tileMap, unitDefs: gameData.units }));
         this.world.addSystem(new EscortSystem(this.world, { tileMap: this.tileMap, rules: gameData.rules.escort }));
+        this.world.addSystem(new TeamSystem(this.world, { match: this.match, pathfinding: this.pathfindingSystem, tileMap: this.tileMap }));
         this.world.addSystem(this.pathfindingSystem);
         this.world.addSystem(new UnitMovementSystem(this.world));
         this.selectionSystem = new SelectionSystem(
@@ -1171,6 +1173,8 @@ export class GameScene {
                 onOrder: (orderId) => {
                     if (orderId === "unpack") this.orderUnpack();
                     else if (orderId === "refuel") this.orderRefuel();
+                    else if (orderId === "makeTeam") this.shortcuts.makeTeam();
+                    else if (orderId === "joinTeam") this.shortcuts.pickTeamToJoin();
                     else if (orderId === "hunt") this.orderHunt();
                     else if (orderId === "airDrop") this.orderAirDrop();
                     else this.shortcuts?.run({ id: orderId });

@@ -10,6 +10,7 @@ import { areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
+import { canJoinTeam, freeTeamNumber, teamMates, teamOfUnit, teamWithNumber } from "../ecs/teams/teams.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { HarvesterComponent } from "../ecs/ResourceComponents.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
@@ -61,6 +62,8 @@ export class MatchShortcuts {
             pickGroup: (index) => this.pickGroup(index),
             setGroup: (index) => this.setGroup(index, false),
             addToGroup: (index) => this.setGroup(index, true),
+            makeTeam: () => this.makeTeam(),
+            splitTeam: () => this.splitTeam(),
             attackMove: () => this.orderAttackMove(),
             stop: () => this.orderStop(),
             guard: () => this.orderGuard(),
@@ -240,6 +243,12 @@ export class MatchShortcuts {
             this.say("Pick some units first, then make them a group.");
             return;
         }
+        const team = this.teamAt(index);
+        if (team && add) {
+            this.joinTeam(team);
+            return;
+        }
+        if (team) this.send(COMMAND_TYPES.TEAM, { action: "number", teamId: team.id, number: null }); // the player wants it for this group
         this.selection.createControlGroup(index + 1, { add });
         this.say(add ? `Added to group ${index + 1}.` : `Group ${index + 1} is set. ${index + 1} picks it, twice goes there.`);
     }
@@ -248,7 +257,8 @@ export class MatchShortcuts {
         const time = this.now();
         const twice = this.group.index === index && time - this.group.time <= DOUBLE_PRESS_MS;
         this.group = { index, time };
-        const units = this.selection.selectControlGroup(index + 1);
+        const team = this.teamAt(index);
+        const units = team ? this.selection.selectTeam(team.id) : this.selection.selectControlGroup(index + 1);
         this.pick(units, `Group ${index + 1} is empty. Ctrl and ${index + 1} puts what you picked in it.`);
         if (!twice || units.length === 0) return;
         // The one nearest the middle, since the middle of two far-off halves shows neither
@@ -256,6 +266,52 @@ export class MatchShortcuts {
         const middle = { x: places.reduce((sum, { x }) => sum + x, 0) / places.length, y: places.reduce((sum, { y }) => sum + y, 0) / places.length };
         const off = ({ x, y }) => Math.hypot(x - middle.x, y - middle.y);
         this.goTo(places.reduce((best, place) => (off(place) < off(best) ? place : best)));
+    }
+
+    // ---- teams (U49) --------------------------------------------------------
+
+    teamAt(index) {
+        return teamWithNumber(this.scene.match, this.scene.playerId, index + 1);
+    }
+
+    makeTeam() {
+        if (this.selection.commandsDisabled) return;
+        const mates = teamMates([...this.selection.selectedEntities].filter(({ active }) => active));
+        if (mates.length === 0) {
+            this.say("Pick at least two units with guns first, then make them a team.");
+            return;
+        }
+        const groups = Array.from({ length: 9 }, (_, i) => i + 1).filter((number) => this.selection.controlGroup(number).length > 0);
+        const number = freeTeamNumber(this.scene.match, this.scene.playerId, groups);
+        this.send(COMMAND_TYPES.TEAM, { action: "make", entityIds: mates.map(({ id }) => id), number });
+        this.say(number ? `They are a team now. ${number} or a double-click picks all of it.` : "They are a team now. A double-click on one picks all of them.");
+    }
+
+    splitTeam() {
+        if (this.selection.commandsDisabled) return;
+        const teams = new Set([...this.selection.selectedEntities].map((entity) => teamOfUnit(this.scene.match, entity)).filter(Boolean));
+        for (const { id } of teams) this.send(COMMAND_TYPES.TEAM, { action: "split", teamId: id });
+        if (teams.size === 0) this.say("Pick a team first.");
+    }
+
+    joinTeam(team) {
+        const entityIds = this.ids(canJoinTeam, "Work vehicles and buildings can't join a team.");
+        if (!entityIds) return;
+        this.send(COMMAND_TYPES.TEAM, { action: "join", teamId: team.id, entityIds });
+        this.say(`Joined ${team.name}.`);
+    }
+
+    /** The next click picks the team to join. */
+    pickTeamToJoin() {
+        if (!this.ids(canJoinTeam, "Work vehicles and buildings can't join a team.")) return;
+        this.scene.baseControls?.endTool();
+        this.say("Click a member of the team to join. Right-click to cancel.");
+        this.selection.pickPoint(({ x, y }) => {
+            const hit = this.selection.getEntityAtPosition(x, y);
+            const team = hit && sideOf(hit) === this.scene.playerId ? teamOfUnit(this.scene.match, hit) : null;
+            if (team) this.joinTeam(team);
+            else this.say("That unit has no team.");
+        });
     }
 
     // ---- orders --------------------------------------------------------------

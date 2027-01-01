@@ -295,3 +295,81 @@ test("P pauses, arrows scroll until they are let go, and the browser asks before
     scene.ending = true;
     expect(leave()).toBe(false);
 });
+
+describe("teams (U49)", () => {
+    const teams = () => scene.match.teams?.list ?? [];
+    const pick = (units) => {
+        scene.selectionSystem.clearSelection();
+        for (const unit of units) scene.selectionSystem.selectEntity(unit);
+    };
+    const ctrl = (code, more) => key(code.replace(/^Key|^Digit/, "").toLowerCase(), { code, ctrlKey: true, ...more });
+
+    test("Ctrl+G makes one with the lowest free number, its number picks it, and Ctrl+Shift+G ends it", () => {
+        const rifles = scene.spawnUnits("rifle", 4, "factionA");
+        const truck = scene.spawnUnits("supply-truck", 1, "factionA")[0];
+        pick([truck]);
+        ctrl("Digit1");
+        pick([rifles[0], truck]);
+        expect(ctrl("KeyG")).toBe(true);
+        expect(notice()).toMatch(/at least two units with guns/);
+        pick([...rifles.slice(0, 3), truck]);
+        ctrl("KeyG");
+        run(2);
+        expect(teams()).toMatchObject([{ number: 2, name: "1st Rifles" }]); // 1 is a group of the player's
+        scene.selectionSystem.clearSelection();
+        key("2", { code: "Digit2" });
+        expect(picked().map(({ id }) => id).sort()).toEqual(rifles.slice(0, 3).map(({ id }) => id).sort());
+
+        // Shift and the number: who is picked joins
+        pick([rifles[3]]);
+        key("@", { code: "Digit2", shiftKey: true });
+        run(2);
+        key("2", { code: "Digit2" });
+        expect(picked()).toHaveLength(4);
+
+        // Ctrl and the number: the player wants it for a group; the team stays
+        pick([rifles[0]]);
+        ctrl("Digit2");
+        run(2);
+        expect(teams()).toMatchObject([{ number: null }]);
+        scene.selectionSystem.clearSelection();
+        key("2", { code: "Digit2" });
+        expect(picked()).toEqual([rifles[0]]);
+
+        expect(ctrl("KeyG", { shiftKey: true })).toBe(true);
+        run(2);
+        expect(teams()).toEqual([]);
+        ctrl("KeyG", { shiftKey: true });
+        expect(notice()).toBe("Pick a team first.");
+    });
+
+    test("a double-click on a member picks its whole team, and on another unit all of its kind", () => {
+        const rifles = scene.spawnUnits("rifle", 3, "factionA");
+        const tank = scene.spawnUnits("main-tank", 1, "factionA")[0];
+        pick([rifles[0], tank]);
+        ctrl("KeyG");
+        run(2);
+        const { selectionSystem } = scene;
+        expect(selectionSystem.selectTeamOf(rifles[0])).toHaveLength(2);
+        expect(picked()).toContain(tank);
+        expect(selectionSystem.selectTeamOf(rifles[1])).toBeNull();
+    });
+
+    test("join by a click on a member", () => {
+        const rifles = scene.spawnUnits("rifle", 4, "factionA");
+        pick(rifles.slice(0, 2));
+        ctrl("KeyG");
+        run(2);
+        pick([rifles[2]]);
+        scene.shortcuts.pickTeamToJoin();
+        const hit = jest.spyOn(scene.selectionSystem, "getEntityAtPosition").mockReturnValue(rifles[3]);
+        scene.selectionSystem.onPointPicked({ x: 0, y: 0 });
+        expect(notice()).toBe("That unit has no team.");
+        scene.shortcuts.pickTeamToJoin();
+        hit.mockReturnValue(rifles[0]);
+        scene.selectionSystem.onPointPicked({ x: 0, y: 0 });
+        run(2);
+        expect(rifles[2].getComponent(UnitComponent).teamId).toBe(teams()[0].id);
+        hit.mockRestore();
+    });
+});
