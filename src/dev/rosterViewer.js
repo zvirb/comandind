@@ -13,7 +13,7 @@
 import { ROSTER_1950 } from "../data/roster1950.js";
 import { turretScreenOffset } from "../ecs/combat/turretAndFlank.js";
 import { REGIONAL_CLOTH_PALETTES, applyClothTintPixels } from "../rendering/clothTint.js";
-import { TEAM_COLORS } from "../theme/colors.js";
+import { BIOME_COLORS, TEAM_COLORS } from "../theme/colors.js";
 
 const FACTION_META = [
     { prefix: "a", id: "factionA", label: "UN Containment Command" },
@@ -134,7 +134,8 @@ export async function openRosterViewer() {
         anim: params.get("anim") || "idle",
         set: ["1950", "2050"].includes(params.get("set")) ? params.get("set") : "both",
         team: Math.max(0, Math.min(TEAM_COLORS.length - 1, Number(params.get("team") ?? 0) || 0)),
-        turretOffset: ((Math.trunc(Number(params.get("turretOffset") ?? 0)) || 0) % 16 + 16) % 16
+        turretOffset: ((Math.trunc(Number(params.get("turretOffset") ?? 0)) || 0) % 16 + 16) % 16,
+        ground: ["temperate", "desert", "winter"].includes(params.get("ground")) ? params.get("ground") : "dark"
     };
 
     const root = document.createElement("div");
@@ -420,7 +421,23 @@ export async function openRosterViewer() {
         }
 
         if (state.view === "shared") {
-            const filter = new URLSearchParams(window.location.search).get("filter") || "";
+            const urlParams = new URLSearchParams(window.location.search);
+            const filter = urlParams.get("filter") || "";
+            const animFilter = urlParams.get("anims") ? urlParams.get("anims").split(",").map((s) => s.trim()).filter(Boolean) : null;
+            const groundBar = document.createElement("div");
+            groundBar.className = "rv-bar";
+            groundBar.style.marginTop = "-6px";
+            groundBar.appendChild(mkGroup(
+                "Ground",
+                [["dark", "Dark"], ["temperate", "Grass"], ["desert", "Sand"], ["winter", "Snow"]],
+                state.ground,
+                (k) => { state.ground = k; render(); }
+            ));
+            root.appendChild(groundBar);
+
+            const groundHex = state.ground === "dark" ? "#1e2421" : BIOME_COLORS[state.ground].ground;
+            const groundText = state.ground === "winter" ? "#101318" : "#f2efe6";
+
             const sSprites = Object.entries(manifest.sprites)
                 .filter(([id, s]) => s.group === "shared" && (!filter || id.startsWith(filter)))
                 .sort(([a], [b]) => a.localeCompare(b));
@@ -429,7 +446,7 @@ export async function openRosterViewer() {
             const isFullBleed = (id) => id.startsWith("terrain-") || id === "strip-mine-pit" || id.startsWith("n-cliffs-") || id.startsWith("n-quarry-");
             for (const [id, sprite] of sSprites) {
                 const row = document.createElement("div");
-                row.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#1e2421;border:1px solid #3b443c;border-radius:2px;padding:6px 8px;";
+                row.style.cssText = `display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:${groundHex};color:${groundText};border:1px solid #3b443c;border-radius:2px;padding:6px 8px;`;
                 const animEntries = Object.entries(sprite.animations);
                 let clipped = 0;
                 const checkClip = !isFullBleed(id);
@@ -459,17 +476,31 @@ export async function openRosterViewer() {
                 const lbl = document.createElement("div");
                 lbl.className = "rv-facing-label";
                 lbl.style.minWidth = "210px";
+                lbl.style.color = groundText;
                 lbl.textContent = `${id} (${sprite.size[0]}×${sprite.size[1]})${checkClip ? ` · ${clipped} clipped cells` : " · full-bleed"}`;
                 row.appendChild(lbl);
-                for (const [animName, anim] of animEntries.slice(0, 8)) {
+                const shownAnims = animFilter
+                    ? animFilter.map((name) => [name, sprite.animations[name]]).filter(([, anim]) => Boolean(anim))
+                    : animEntries.slice(0, 8);
+                const thumbMax = animFilter ? 144 : 56;
+                for (const [animName, anim] of shownAnims) {
+                    const wrap = document.createElement("div");
+                    wrap.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-family:'IBM Plex Mono',monospace;";
                     const c = document.createElement("canvas");
-                    const scale = Math.min(1, 56 / Math.max(sprite.size[0], sprite.size[1]));
+                    const scale = Math.min(1, thumbMax / Math.max(sprite.size[0], sprite.size[1]));
                     c.width = Math.round(sprite.size[0] * scale);
                     c.height = Math.round(sprite.size[1] * scale);
                     const lastFrame = Math.max(0, (anim.frames[0]?.length || 1) - 1);
                     drawCompositeFrame(c.getContext("2d"), manifest, pages, sprite, animName, 0, lastFrame, tintHex, { scale });
                     c.title = animName;
-                    row.appendChild(c);
+                    wrap.appendChild(c);
+                    if (animFilter) {
+                        const cap = document.createElement("span");
+                        cap.textContent = animName;
+                        cap.style.color = groundText;
+                        wrap.appendChild(cap);
+                    }
+                    row.appendChild(wrap);
                 }
                 list.appendChild(row);
             }
