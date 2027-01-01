@@ -8067,6 +8067,18 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-01", "job": "E13", "question": "Does a match pause when its tab is hidden, but a battlefield window of it is open on another screen?",
+        "chose": "No. It pauses when that window is closed or hidden too",
+        "instead_of": ["Pause anyway, and let players with two screens switch the setting off"],
+        "why": "The player can see the match and give orders in that window.",
+    },
+    {
+        "date": "2027-01-01", "job": "E13", "question": "What is put away when the player leaves?",
+        "chose": "Losing the window drops held keys, drags and the selection box. Hiding the tab also puts away a building that was about to be placed. A line being planned stays",
+        "instead_of": ["Put away every tool, which would lose a long line planned point by point"],
+        "why": "The row asks for no placing ghost after coming back, and a planned line can take a minute to draw.",
+    },
+    {
         "date": "2027-01-01", "job": "C26", "question": "Which vehicles do bullets not hurt?",
         "chose": "Tanks and vehicles on a tank's hull: a switch `hatches` in units.json. Builders, harvesters and other work vehicles with heavy armour are still hurt as before",
         "instead_of": ["Everything with heavy armour, which would leave a base's work vehicles safe from every rifle"],
@@ -11136,7 +11148,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["E13"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["M42", "P10"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11149,6 +11161,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "E13": "the PR \"E13: A hidden tab or a lost window doesn't spoil the match\"",
     "C26": "the PR \"C26: Rifles blind a tank and don't shoot it to pieces\"",
     "C25": "the PR \"C25: Each unit has its own sight, and guns reach farther\"",
     "E11": "the PR \"E11: Saves are packed, and saving no longer stops the match\"",

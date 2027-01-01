@@ -49,7 +49,7 @@ export const DEFAULT_HOTKEYS = KEY_SETS[DEFAULT_KEY_SET].keys;
 export function defaultSection(section) {
     switch (section) {
     case "controls":
-        return { scrollSpeed: 1.0, edgeScroll: true, invertZoom: false };
+        return { scrollSpeed: 1.0, edgeScroll: true, invertZoom: false, pauseWhenHidden: true };
     case "hotkeys":
         return { ...DEFAULT_HOTKEYS };
     case "sound":
@@ -73,7 +73,8 @@ export function createSettings(raw = {}) {
     const controls = {
         scrollSpeed: Number(clampScrollMultiplier(Number(c.scrollSpeed ?? 1)).toFixed(2)),
         edgeScroll: c.edgeScroll !== false,
-        invertZoom: Boolean(c.invertZoom)
+        invertZoom: Boolean(c.invertZoom),
+        pauseWhenHidden: c.pauseWhenHidden !== false
     };
 
     // Settings from before the key map have no set, and write down every key under its old name
@@ -232,6 +233,7 @@ export const SETTING_READERS = Object.freeze({
     "controls.scrollSpeed": "GameScene.applySettings -> Camera.setScrollSpeedMultiplier",
     "controls.edgeScroll": "GameScene.applySettings -> Camera.setEdgeScrollEnabled",
     "controls.invertZoom": "GameScene.applySettings -> GameScene.invertZoom wheelzoom handler",
+    "controls.pauseWhenHidden": "GameScene.applySettings -> GameScene.pauseWhenHidden (MatchAttention)",
     keySet: "SettingsScreen / keyMap preset selector",
     "hotkeys.*": "GameScene.applySettings -> keyMap.use",
     "sound.muted": "GameAudio.applySettings -> AudioEngine.setMuted",

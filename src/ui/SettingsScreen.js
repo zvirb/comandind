@@ -330,6 +330,15 @@ export class SettingsScreen {
                         this.settings.controls.invertZoom = on;
                         this.persistAndNotify();
                     }
+                }),
+                el("span", {}, "Hidden tab"),
+                toggle({
+                    label: "Pause while another tab is in front",
+                    on: this.settings.controls.pauseWhenHidden,
+                    onChange: (on) => {
+                        this.settings.controls.pauseWhenHidden = on;
+                        this.persistAndNotify();
+                    }
                 })
             );
             this.bodyEl.appendChild(fields);

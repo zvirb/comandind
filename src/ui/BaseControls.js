@@ -1874,6 +1874,17 @@ export class BaseControls {
         if (this.lineTool) this.lineTool.release();
     }
 
+    /** The button was let go in another window: nothing is built where the pointer last was. */
+    cancelDrag() {
+        if (this.ghost.dragStart) this.ghost.endDrag();
+        this.lineTool?.release();
+    }
+
+    /** The tab was left: no building is carried along until the player is back. */
+    putAway() {
+        if (this.tool === "place") this.endTool();
+    }
+
     onKeyDown(event) {
         if (this.locked) return false;
         if (event.key === "Escape" && this.tool) {
