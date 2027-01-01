@@ -5,7 +5,7 @@ import path from "path";
 import { createCanvas, loadImage } from "canvas";
 import { downscaleRGBA, scaledLength } from "../../scripts/atlas/downscale.js";
 import { buildAtlases, FULL_SIZE_SET } from "../../scripts/atlas/buildAtlases.js";
-import { PICTURE_SETS, pictureScale, pictureSetFolder, pictureStep, resolvePictureSet } from "../../src/rendering/pictureSets.js";
+import { PICTURE_SETS, pictureScale, pictureSetFallbacks, pictureSetFolder, pictureSetsThatFit, pictureStep, resolvePictureSet } from "../../src/rendering/pictureSets.js";
 import { frameGeometry, spriteFrameIndexes } from "../../src/rendering/atlasManifest.js";
 
 const rgba = (width, height, fill) => {
@@ -21,7 +21,7 @@ const pixel = ({ data, width }, x, y) => [...data.slice((y * width + x) * 4, (y 
 const SETS = PICTURE_SETS.map(({ id }) => ({
     id,
     folder: pictureSetFolder(id),
-    scaleFor: (config) => pictureScale(id, config.density ?? 1),
+    scaleFor: (config, group) => pictureScale(id, config.density ?? 1, group),
     stepFor: (group, animation, frames) => pictureStep(id, group, animation, frames)
 }));
 
@@ -31,6 +31,7 @@ describe("picture sets", () => {
         expect(PICTURE_SETS.map(({ id }) => pictureScale(id, 2))).toEqual([1, 0.75, 0.5, 0.375, 0.25]);
         expect(PICTURE_SETS.map(({ id }) => pictureScale(id, 1))).toEqual([1, 1, 0.75, 0.5, 0.375]);
         expect(pictureScale("medium")).toBe(0.75);
+        expect(pictureScale("very-low", 1, "cameos")).toBe(1);
         expect(() => pictureScale("huge", 1)).toThrow("huge");
     });
 
@@ -50,6 +51,26 @@ describe("picture sets", () => {
         expect(resolvePictureSet(undefined)).toBe("ultra");
         expect(pictureSetFolder("ultra")).toBe("");
         expect(pictureSetFolder("high")).toBe("high");
+    });
+});
+
+describe("a site that can't hold all five", () => {
+    // Sizes of 2 Jan 2027 without the drawings no match shows, in MB
+    const sizes = { ultra: 627, high: 529, medium: 307, low: 163, "very-low": 95 };
+
+    test("keeps the full-size set and as many small ones as fit, smallest first", () => {
+        expect(pictureSetsThatFit(sizes, 2000)).toEqual(["ultra", "high", "medium", "low", "very-low"]);
+        expect(pictureSetsThatFit(sizes, 900)).toEqual(["ultra", "low", "very-low"]);
+        expect(pictureSetsThatFit(sizes, 790)).toEqual(["ultra", "very-low"]);
+        expect(pictureSetsThatFit(sizes, 100)).toEqual(["ultra"]);
+        expect(pictureSetsThatFit({ ultra: 1 }, 100)).toEqual(["ultra"]);
+    });
+
+    test("a missing set gives way to the nearest, the smaller one first", () => {
+        expect(pictureSetFallbacks("medium")).toEqual(["medium", "low", "high", "very-low", "ultra"]);
+        expect(pictureSetFallbacks("high")).toEqual(["high", "medium", "ultra", "low", "very-low"]);
+        expect(pictureSetFallbacks("ultra")).toEqual(["ultra", "high", "medium", "low", "very-low"]);
+        expect(pictureSetFallbacks("very-low")).toEqual(["very-low", "low", "medium", "high", "ultra"]);
     });
 });
 
@@ -186,7 +207,7 @@ describe("five picture sets from one art folder", () => {
             for (const [spriteId, sprite] of Object.entries(manifest.sprites)) {
                 const fullSprite = full.sprites[spriteId];
                 const scale = sprite.pictureScale ?? 1;
-                expect(scale).toBe(pictureScale(id, fullSprite.density ?? 1));
+                expect(scale).toBe(pictureScale(id, fullSprite.density ?? 1, fullSprite.group));
                 expect(sprite.density ?? 1).toBeCloseTo((fullSprite.density ?? 1) * scale, 9);
                 for (const [name, animation] of Object.entries(sprite.animations)) {
                     const step = pictureStep(id, sprite.group, name, fullSprite.animations[name].frames[0].length);

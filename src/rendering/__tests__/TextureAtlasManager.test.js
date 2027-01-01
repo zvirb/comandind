@@ -118,13 +118,15 @@ describe("TextureAtlasManager", () => {
         sprite.destroy({ children: true });
     });
 
-    test("a build without the picture set falls back to the full-size pictures", async () => {
+    test("a build without the picture set falls back to the nearest one it has", async () => {
         const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
-        const fetchFn = jest.fn(async (url) => (url.includes("/very-low/") ? { ok: false, status: 404 } : { ok: true, json: async () => manifest }));
+        const fetchFn = jest.fn(async (url) => (url === "/assets/atlases/manifest.json" ? { ok: true, json: async () => manifest } : { ok: false, status: 404 }));
         const manager = new TextureAtlasManager({ fetchFn, loadTexture: jest.fn(async () => pageTexture()), pictureSet: "very-low" });
         await manager.initialize();
         expect(manager.pictureSet).toBe("ultra");
         expect(manager.pageUrl(0)).toBe("/assets/atlases/units-0.png");
+        expect(fetchFn.mock.calls.map(([url]) => url)).toEqual(["very-low", "low", "medium", "high"].map((set) => `/assets/atlases/${set}/manifest.json`)
+            .concat("/assets/atlases/manifest.json"));
         expect(warn).toHaveBeenCalledWith(expect.stringContaining("very-low"));
         warn.mockRestore();
         expect(new TextureAtlasManager({ pictureSet: "nonsense" }).pictureSet).toBe("ultra");

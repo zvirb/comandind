@@ -92,6 +92,20 @@ function cutPixels(data, width, { x, y, width: cutWidth, height: cutHeight }) {
     return out;
 }
 
+/** RGBA with its outermost pixels repeated once more on every side. */
+export function extrude(data, width, height) {
+    const outWidth = width + 2;
+    const out = new Uint8ClampedArray(outWidth * (height + 2) * 4);
+    for (let y = -1; y <= height; y++) {
+        const from = Math.min(height - 1, Math.max(0, y)) * width * 4;
+        const row = (y + 1) * outWidth * 4;
+        out.set(data.subarray(from, from + width * 4), row + 4);
+        out.set(data.subarray(from, from + 4), row);
+        out.set(data.subarray(from + (width - 1) * 4, from + width * 4), row + (width + 1) * 4);
+    }
+    return out;
+}
+
 /** Collects trimmed frames for one bundle of pages; identical pixels are stored once. */
 class FrameStore {
     /** @param {Array} manifestFrames list of all bundles together, in which each new frame takes a place */
@@ -305,9 +319,12 @@ export async function buildAtlases({
                     store.rects.forEach(({ width: rectWidth, height: rectHeight, pixels }, r) => {
                         const at = placements[r];
                         if (at.page !== index) return;
-                        const image = ctx.createImageData(rectWidth, rectHeight);
-                        image.data.set(pixels);
-                        ctx.putImageData(image, at.x, at.y);
+                        // One more pixel of its own edge all round, in the padding: a picture drawn larger than it is stored
+                        // (a smaller set, or a zoom) reads its own edge there and not the gap, so ground tiles show no seams
+                        const edge = padding >= 2 ? 1 : 0;
+                        const image = ctx.createImageData(rectWidth + 2 * edge, rectHeight + 2 * edge);
+                        image.data.set(edge ? extrude(pixels, rectWidth, rectHeight) : pixels);
+                        ctx.putImageData(image, at.x - edge, at.y - edge);
                     });
                     const png = canvas.toBuffer("image/png");
                     canvas.width = 0;

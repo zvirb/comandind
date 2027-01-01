@@ -3,7 +3,7 @@ import { AtlasSprite } from "./AtlasSprite.js";
 import { fetchWithRetries, withRetries } from "../utils/retry.js";
 import { civilianMatchArtIds, matchArtIds, suitsShared } from "../data/matchArt.js";
 import { ATLAS_BASE_PATH, ATLAS_MANIFEST_VERSION, frameGeometry, spriteFrameIndexes, spritePages, spritePagesForFacings } from "./atlasManifest.js";
-import { FULL_PICTURE_SET, pictureSetFolder, resolvePictureSet } from "./pictureSets.js";
+import { FULL_PICTURE_SET, pictureSetFallbacks, pictureSetFolder, resolvePictureSet } from "./pictureSets.js";
 
 /**
  * Loads the atlases packed by `npm run atlas` and creates sprites from them by
@@ -42,18 +42,21 @@ export class TextureAtlasManager {
 
     /** Read the manifest. Without one the game still runs, on placeholders. */
     async initialize() {
-        try {
-            this.manifest = await this.readManifest(this.basePath);
-        } catch (error) {
-            if (this.pictureSet !== FULL_PICTURE_SET) {
-                // An older build has the full-size pictures only
-                console.warn(`No '${this.pictureSet}' pictures (${error.message}), using the full-size ones`);
-                this.pictureSet = FULL_PICTURE_SET;
-                this.basePath = atlasPath(FULL_PICTURE_SET);
-                return this.initialize();
+        const wanted = this.pictureSet;
+        let firstError = null;
+        // A site may leave some sets out to stay small; then the nearest one that is there
+        for (const id of pictureSetFallbacks(wanted)) {
+            try {
+                this.manifest = await this.readManifest(atlasPath(id));
+                this.pictureSet = id;
+                this.basePath = atlasPath(id);
+                if (id !== wanted) console.warn(`No '${wanted}' pictures (${firstError.message}), using '${id}'`);
+                return;
+            } catch (error) {
+                firstError ??= error;
             }
-            console.warn(`No sprite atlases (run \`npm run atlas\`), using placeholders: ${error.message}`);
         }
+        console.warn(`No sprite atlases (run \`npm run atlas\`), using placeholders: ${firstError.message}`);
     }
 
     async readManifest(basePath) {

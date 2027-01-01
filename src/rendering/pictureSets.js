@@ -39,10 +39,14 @@ export function pictureSetFolder(id) {
     return id === FULL_PICTURE_SET ? "" : id;
 }
 
-/** Share of the full width and height that a set keeps of one sprite, from its sprite.json `density`. */
-export function pictureScale(setId, density = 1) {
+/**
+ * Share of the full width and height that a set keeps of one sprite, from its sprite.json `density`.
+ * The build menu's thumbnails (`cameos`) are drawn by the page, not the match, and stay full size.
+ */
+export function pictureScale(setId, density = 1, group = "") {
     const set = pictureSet(setId);
     if (!set) throw new Error(`Unknown picture set '${setId}'`);
+    if (group === "cameos") return 1;
     return density >= 2 ? set.sharp : set.plain;
 }
 
@@ -54,4 +58,35 @@ export function pictureScale(setId, density = 1) {
 export function pictureStep(setId, group, animation, frames) {
     if (!THIN_RUN_SETS.has(setId)) return 1;
     return group === "units" && animation === "move" && frames >= 12 && frames % 2 === 0 ? 2 : 1;
+}
+
+/**
+ * The sets to try, best first, when `id` is missing (a site that leaves some out
+ * to stay within its size limit): `id`, then the nearest ones, a smaller one
+ * before a larger one at the same distance, as a weak computer needs it more.
+ */
+export function pictureSetFallbacks(id) {
+    const at = Math.max(0, PICTURE_SETS.findIndex((set) => set.id === resolvePictureSet(id)));
+    return PICTURE_SETS.map((set, index) => ({ set, index }))
+        .sort((a, b) => Math.abs(a.index - at) - Math.abs(b.index - at) || b.index - a.index)
+        .map(({ set }) => set.id);
+}
+
+/**
+ * Which sets a site of at most `budget` bytes can hold: always the full-size
+ * one, then the smaller ones from the smallest up while they fit.
+ * @param {Object<string, number>} sizes bytes of each set
+ * @param {number} budget bytes for all sets together
+ * @returns {string[]} set ids, in PICTURE_SETS order
+ */
+export function pictureSetsThatFit(sizes, budget) {
+    const kept = new Set([FULL_PICTURE_SET]);
+    let used = sizes[FULL_PICTURE_SET] ?? 0;
+    for (const { id } of [...PICTURE_SETS].reverse()) {
+        if (kept.has(id) || !(id in sizes)) continue;
+        if (used + sizes[id] > budget) break;
+        kept.add(id);
+        used += sizes[id];
+    }
+    return PICTURE_SETS.map(({ id }) => id).filter((id) => kept.has(id));
 }

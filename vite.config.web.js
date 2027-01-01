@@ -5,6 +5,10 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import { defineConfig, mergeConfig } from 'vite';
 import production from './vite.config.prod.js';
+import { FULL_PICTURE_SET, PICTURE_SETS, pictureSetFolder, pictureSetsThatFit } from './src/rendering/pictureSets.js';
+
+/** GitHub Pages: "Published GitHub Pages sites may be no larger than 1 GB". */
+const SITE_LIMIT = 1e9;
 
 const outDir = 'dist-web';
 const git = (...args) => execFileSync('git', args, { cwd: import.meta.dirname, encoding: 'utf8' }).trim();
@@ -21,9 +25,35 @@ const finishSite = {
     for (const name of fs.readdirSync(atlases, { recursive: true })) {
       if (/-unused-\d+-[0-9a-f]+\.png$/.test(name)) fs.rmSync(path.join(atlases, name));
     }
+    keepSetsThatFit(root, atlases);
     fs.writeFileSync(path.join(root, 'version.json'), JSON.stringify({ version, commit: git('rev-parse', 'HEAD') }));
   }
 };
+
+/** Bytes of the files in a folder, below it too unless `shallow`. */
+const folderBytes = (folder, shallow = false) => fs.readdirSync(folder, { withFileTypes: true, recursive: !shallow })
+  .filter((entry) => entry.isFile())
+  .reduce((sum, entry) => sum + fs.statSync(path.join(entry.parentPath, entry.name)).size, 0);
+
+/**
+ * GitHub Pages holds sites of up to 1 GB, and all five picture sets together are larger. Keeps the full-size set
+ * and as many smaller ones as fit with a tenth to spare; the game falls back to the nearest set that is there.
+ */
+function keepSetsThatFit(root, atlases) {
+  const sizes = Object.fromEntries(PICTURE_SETS.map(({ id }) => {
+    const folder = path.join(atlases, pictureSetFolder(id));
+    return [id, fs.existsSync(folder) ? folderBytes(folder, id === FULL_PICTURE_SET) : 0];
+  }).filter(([, bytes]) => bytes > 0));
+  const rest = folderBytes(root) - Object.values(sizes).reduce((sum, bytes) => sum + bytes, 0);
+  const kept = pictureSetsThatFit(sizes, SITE_LIMIT * 0.9 - rest);
+  for (const id of Object.keys(sizes)) {
+    if (!kept.includes(id)) fs.rmSync(path.join(atlases, pictureSetFolder(id)), { recursive: true });
+  }
+  const mb = (bytes) => `${Math.round(bytes / 1e6)} MB`;
+  console.log(`Picture sets on the site: ${kept.map((id) => `${id} ${mb(sizes[id])}`).join(', ')}; `
+    + `left out: ${Object.keys(sizes).filter((id) => !kept.includes(id)).map((id) => `${id} ${mb(sizes[id])}`).join(', ') || 'none'}; `
+    + `site ${mb(folderBytes(root))} of ${mb(SITE_LIMIT)}`);
+}
 
 const config = mergeConfig(production, defineConfig({
   base: './',

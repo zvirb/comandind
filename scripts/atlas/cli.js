@@ -109,7 +109,7 @@ const bundleForFrame = (group, id, frame) => {
 const sets = PICTURE_SETS.map(({ id }) => ({
     id,
     folder: pictureSetFolder(id),
-    scaleFor: (config) => pictureScale(id, config.density ?? 1),
+    scaleFor: (config, group) => pictureScale(id, config.density ?? 1, group),
     stepFor: (group, animation, frames) => pictureStep(id, group, animation, frames)
 }));
 
