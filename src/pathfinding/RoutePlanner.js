@@ -363,8 +363,9 @@ export class RoutePlanner {
             waiting.delete(tile);
             const x = tile % w;
             const y = (tile - x) / w;
+            const steps = layer.stepsFrom(x, y);
             for (let d = 0; d < 8; d++) {
-                if (!layer.canStep(x, y, d)) continue;
+                if ((steps >> d & 1) === 0) continue;
                 const next = tile + layer.delta[d];
                 let total = cost + layer.stepCost(tile, next, d);
                 if (avoid.length > 0 && avoid.some((spot) => isInside(spot, x + DIR_X[d], y + DIR_Y[d]))) total += AVOID_COST;
@@ -409,8 +410,9 @@ export class RoutePlanner {
             job.order.push(tile);
             const x = tile % w;
             const y = (tile - x) / w;
+            const steps = layer.stepsFrom(x, y);
             for (let d = 0; d < 8; d++) {
-                if (!layer.canStep(x, y, d)) continue;
+                if ((steps >> d & 1) === 0) continue;
                 const next = tile + layer.delta[d];
                 const total = cost + layer.stepCost(tile, next, d);
                 if (total > limit || (parking.has(next) && parking.dist[next] <= total)) continue;

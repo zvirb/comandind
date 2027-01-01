@@ -235,17 +235,17 @@ export class InfantrySuppressionSystem extends System {
         const attackerSide = impact.attackerSide ?? null;
 
         for (const entity of this.entities) {
+            // How far away it is comes first: that rules out nearly everybody
+            const pos = entity?.getComponent(TransformComponent);
+            if (!pos) continue;
+            const dx = pos.x - impact.x;
+            const dy = pos.y - impact.y;
+            if (!(dx * dx + dy * dy <= nearSq + 1e-6)) continue;
             if (!isSuppressibleInfantry(entity, this.unitDefs)) continue;
             if (directHitIds.has(entity.id)) continue;
             if (impact.attackerId != null && entity.id === impact.attackerId) continue;
             if (!explosive && attackerSide && sideOf(entity) === attackerSide) continue;
-            const pos = entity.getComponent(TransformComponent);
-            if (!pos) continue;
-            const dx = pos.x - impact.x;
-            const dy = pos.y - impact.y;
-            if (dx * dx + dy * dy <= nearSq + 1e-6) {
-                this.addSuppression(entity, nearAmount, now);
-            }
+            this.addSuppression(entity, nearAmount, now);
         }
     }
 

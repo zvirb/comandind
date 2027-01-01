@@ -438,6 +438,9 @@ export class Crowd {
 
     canDriveOver(body, other) {
         if (!body || !other || body.isWreck || other.isWreck || body.air || other.air) return false;
+        // Asked for every pair that meets, and most are two soldiers or two vehicles: settle those here
+        if (body.movement.movementClass !== "tracked") return false;
+        if (other.movement.movementClass !== "infantry" && other.unit?.unitClass !== "infantry") return false;
         return canCrushInfantry(body.entity, other.entity, this.world ?? body.entity?.world ?? null);
     }
 
@@ -447,12 +450,12 @@ export class Crowd {
         let y = 0;
         let depth = 0;
         for (const other of others) {
-            if (body.moving && this.canDriveOver(body, other)) continue;
             const dx = body.x - other.x;
             const dy = body.y - other.y;
             const room = body.r + other.r;
             const distance = Math.sqrt(dx * dx + dy * dy);
             if (distance >= room - 0.5) continue;
+            if (body.moving && this.canDriveOver(body, other)) continue;
             const [ex, ey] = distance > EPS ? [dx / distance, dy / distance] : this.spread(body, other);
             x += ex * (room - distance);
             y += ey * (room - distance);
@@ -483,10 +486,11 @@ export class Crowd {
         let overlapNow = 0;
         let overlapThen = 0;
         for (const other of body.around) {
-            if (this.canDriveOver(body, other)) continue;
             const room = body.r + other.r;
             const now = squareTo(other.x, other.y, body.x, body.y);
             const then = squareTo(other.x, other.y, x, y);
+            if (now >= room * room && then >= room * room) continue;
+            if (this.canDriveOver(body, other)) continue;
             if (now < (room - 0.5) * (room - 0.5)) overlapNow += room - Math.sqrt(now);
             if (then >= room * room) continue;
             const depth = room - Math.sqrt(then);
@@ -682,13 +686,14 @@ export class Crowd {
         const dx = to.x - body.x;
         const dy = to.y - body.y;
         const length = dx * dx + dy * dy || 1;
-        return this.list.every((other) => {
-            if (other === body || other.moving || other.air !== body.air) return true;
-            if (this.canDriveOver(body, other)) return true;
+        for (const other of this.list) {
+            if (other === body || other.moving || other.air !== body.air) continue;
             const t = Math.max(0, Math.min(1, ((other.x - body.x) * dx + (other.y - body.y) * dy) / length));
             const room = body.r + other.r;
-            return squareTo(other.x, other.y, body.x + dx * t, body.y + dy * t) >= room * room;
-        });
+            if (squareTo(other.x, other.y, body.x + dx * t, body.y + dy * t) >= room * room) continue;
+            if (!this.canDriveOver(body, other)) return false;
+        }
+        return true;
     }
 
     // ------------------------------------------------------------ waiting and going round
@@ -720,26 +725,38 @@ export class Crowd {
         const pitch = 2 * body.r + SIDE_GAP;
         let best = null;
         let least = Infinity;
+        const taken = this.placesTaken(body);
         for (const [x, y] of RINGS) {
             const spot = { x: body.goalX + x * pitch, y: body.goalY + y * pitch };
-            const cost = Math.sqrt(squareTo(spot.x, spot.y, body.goalX, body.goalY))
-                + Math.sqrt(squareTo(spot.x, spot.y, body.x, body.y)) * OWN_SIDE;
-            if (cost >= least || !this.isOpen(body, spot) || !this.groundIsClear(body, spot.x, spot.y)) continue;
+            const away = Math.sqrt(squareTo(spot.x, spot.y, body.goalX, body.goalY));
+            if (away > least + 1) break; // the places come nearest first, so none after this one can be better
+            const cost = away + Math.sqrt(squareTo(spot.x, spot.y, body.x, body.y)) * OWN_SIDE;
+            if (cost >= least || !this.isOpen(body, spot, taken) || !this.groundIsClear(body, spot.x, spot.y)) continue;
             best = spot;
             least = cost;
         }
         return best;
     }
 
-    /** Does nobody stand there, and is nobody else with the same goal on the way there? */
-    isOpen(body, spot) {
-        return this.list.every((other) => {
-            if (other === body || other.air !== body.air) return true;
-            if (this.canDriveOver(body, other)) return true;
+    /** Where the others stand, or will stand if they are on the way to the same goal. */
+    placesTaken(body) {
+        const taken = [];
+        for (const other of this.list) {
+            if (other === body || other.air !== body.air) continue;
             const at = other.movement.isMoving ? sameGoal(body, other) && other.spot : other;
+            if (at) taken.push({ other, at });
+        }
+        return taken;
+    }
+
+    /** Does nobody stand there, and is nobody else with the same goal on the way there? */
+    isOpen(body, spot, taken = this.placesTaken(body)) {
+        for (const { other, at } of taken) {
             const room = body.r + other.r;
-            return !at || squareTo(at.x, at.y, spot.x, spot.y) >= room * room;
-        });
+            if (squareTo(at.x, at.y, spot.x, spot.y) >= room * room) continue;
+            if (!this.canDriveOver(body, other)) return false;
+        }
+        return true;
     }
 
     /** Time how long the unit has gone without getting nearer to its next path point. */
@@ -836,7 +853,7 @@ export class Crowd {
     goRound(body, inTheWay, lost) {
         if (!this.detour) return;
         const { movement } = body;
-        const obstacles = this.list.filter((other) => other !== body && !other.air && !this.canDriveOver(body, other) && inTheWay(other));
+        const obstacles = this.list.filter((other) => other !== body && !other.air && inTheWay(other) && !this.canDriveOver(body, other));
         if (!lost && obstacles.length === 0) return;
         const points = this.detour.find({
             movement, x: body.x, y: body.y, r: body.r, obstacles, wide: body.tries > 2

@@ -102,13 +102,13 @@ export function findUnmovableBlockerAhead(entity, world = entity?.world, tileSiz
     let bestDistSq = Infinity;
     for (const other of pool) {
         if (!other || other === entity || other.id === ignoreEntityId || !other.active || other.destroyed) continue;
-        if (other.getComponent(HealthComponent)?.isDead) continue;
         const ot = other.getComponent(TransformComponent);
         if (!ot) continue;
         const ox = ot.x - at.x;
         const oy = ot.y - at.y;
         const distSq = ox * ox + oy * oy;
         if (distSq > reachSq || distSq >= bestDistSq) continue;
+        if (other.getComponent(HealthComponent)?.isDead) continue;
         const dist = Math.sqrt(distSq);
         const dot = ox * ux + oy * uy;
         if (dist < 1 || dot < dist * 0.65) continue; // must lie ahead inside a forward bumper cone

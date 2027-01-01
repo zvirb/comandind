@@ -12,6 +12,7 @@
 
 import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import {
+    anyHigherTile,
     effectiveCliffElevation,
     hasElevationData,
     hasSightLineToTile,
@@ -222,6 +223,9 @@ export class VisibilityGrid {
         const maxRSq = maxR * maxR;
         const raw = circleOffsets(maxR);
         const coords = [];
+        // On level ground nothing can stand in the way, so there is no line to follow to every tile
+        const hasCliffs = anyHigherTile(this.tileMap, obsElev, Math.max(0, cx - maxR), Math.max(0, cy - maxR),
+            Math.min(this.width - 1, cx + maxR), Math.min(this.height - 1, cy + maxR));
 
         for (let i = 0; i < raw.length; i += 2) {
             const dx = raw[i];
@@ -233,7 +237,7 @@ export class VisibilityGrid {
             if (distSq > baseRSq) {
                 if (distSq > maxRSq || obsElev <= effectiveCliffElevation(this.tileMap, tx, ty)) continue;
             }
-            if (!hasSightLineToTile(this.tileMap, cx, cy, obsElev, tx, ty)) continue;
+            if (hasCliffs && !hasSightLineToTile(this.tileMap, cx, cy, obsElev, tx, ty)) continue;
             coords.push(dx, dy);
         }
 
