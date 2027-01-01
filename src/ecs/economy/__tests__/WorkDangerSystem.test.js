@@ -47,7 +47,7 @@ function newGame({ walls = [], match = createMatchState({ startingCredits: 0, st
     const supply = new SupplySystem(world, { match, rules: gameData.rules.supply, upgrades: gameData.rules.upgrades, tileMap: map });
     for (const system of [
         new MovementSystem(world), pathfinding, new UnitMovementSystem(world), new CombatSystem(world), new AISystem(world),
-        new WorkDangerSystem(world, { match, tileMap: map, rules: gameData.rules }), harvesterAISystem,
+        new WorkDangerSystem(world, { match, tileMap: map, pathfinding, rules: gameData.rules }), harvesterAISystem,
         new FoodHarvesterSystem(world, shared), new MetalTruckSystem(world, shared), supply, herds
     ]) world.addSystem(system);
     return { world, map, match, pathfinding, supply, factory, commands: new CommandSystem() };
@@ -168,16 +168,20 @@ test("a loaded truck flees to the refinery, an empty one to the nearest guns", (
     expect(flight(empty).goal.x / T).toBeGreaterThan(30);
 });
 
-test("with no friends anywhere it drives away, and in a corner it works on", () => {
+test("with no friends anywhere, or in a corner, it has nowhere to flee to and works on", () => {
     const worker = unit("builder", 50, 30);
-    const enemy = raider(56, 30);
-    run(8);
-    expect(apart(worker, enemy)).toBeGreaterThan(9);
+    raider(56, 30);
+    run(2);
+    expect(healthOf(worker).currentHealth).toBeLessThan(healthOf(worker).maxHealth);
+    expect(isFleeing(worker)).toBe(false); // else it leads whoever hunts it across the whole map
+    expect(x(worker)).toBeCloseTo(50, 0);
 
-    game = newGame({ walls: [[5, 5, 14, 7], [5, 13, 14, 15], [5, 5, 7, 15]] });
+    game = newGame({ walls: [[5, 5, 14, 7], [5, 13, 14, 15], [5, 5, 7, 15], [15, 5, 16, 15]] });
+    building("refinery", 60, 10); // on the other side of the gun
     const cornered = unit("builder", 9.5, 10.5);
     raider(14, 10.5);
-    run(0.6);
+    run(2);
+    expect(healthOf(cornered).currentHealth).toBeLessThan(healthOf(cornered).maxHealth);
     expect(isFleeing(cornered)).toBe(false);
 });
 

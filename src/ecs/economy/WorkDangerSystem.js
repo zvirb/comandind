@@ -17,6 +17,7 @@ import { areSidesEnemies, distanceToEdge, halfSize, hitOn, sideOf } from "../com
 import { canChaseInStance, stanceChaseLimitPx, stanceOf } from "../combat/stances.js";
 import { isUnitPanicking } from "../emotion/panic.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
+import { canReach } from "./dockAccess.js";
 import { getWorkVehicleRules, isWorkVehicle } from "./workVehicleRules.js";
 
 const LOOK_STEPS = 3;
@@ -89,12 +90,13 @@ const FARTHER_TILES = 25;
 export const isWorthTheWay = (way, dangerousWay, tileSize = DEFAULT_TILE_SIZE) => way <= dangerousWay + FARTHER_TILES * tileSize;
 
 export class WorkDangerSystem extends System {
-    constructor(world, { match = null, tileMap = null, rules = null } = {}) {
+    constructor(world, { match = null, tileMap = null, pathfinding = null, rules = null } = {}) {
         super(world);
         this.priority = 2.9; // before the vehicles decide on their work, and before PathfindingSystem
         this.requiredComponents = [TransformComponent, UnitComponent];
         this.match = match ?? {};
         this.tileMap = tileMap;
+        this.pathfinding = pathfinding;
         this.rules = getWorkVehicleRules(rules);
         if (world) world.workDangerSystem = this;
     }
@@ -360,7 +362,9 @@ export class WorkDangerSystem extends System {
         const now = this.world.simTimeMs ?? 0;
         let best = null;
         const homes = [];
+        let hasFriends = false;
         const offer = (friend, rank) => {
+            hasFriends = true;
             const { x, y } = at(friend);
             const gap = length(x - danger.x, y - danger.y) || 1;
             const size = halfSize(friend);
@@ -383,7 +387,7 @@ export class WorkDangerSystem extends System {
             offer(building, isLoaded && component.isDropoff ? 0 : 1);
         }
         if (best) return { x: best.x, y: best.y };
-        if (!hasShooter) return null;
+        if (!hasShooter || !hasFriends) return null; // a side without a gun or a building has nowhere to flee to
         // Nobody to flee to on this side of it: away from it, in a curve towards home
         const gap = length(here.x - danger.x, here.y - danger.y);
         const [ux, uy] = gap > 0 ? [(here.x - danger.x) / gap, (here.y - danger.y) / gap] : [1, 0];
@@ -405,7 +409,8 @@ export class WorkDangerSystem extends System {
         const { tileMap } = this;
         if (!tileMap) return true;
         const [tx, ty] = [Math.floor(x / tileMap.tileSize), Math.floor(y / tileMap.tileSize)];
-        return tileMap.inBounds(tx, ty) && tileMap.isPassable(tx, ty, entity.getComponent(MovementComponent).movementClass, this.world);
+        return tileMap.inBounds(tx, ty) && tileMap.isPassable(tx, ty, entity.getComponent(MovementComponent).movementClass, this.world)
+            && canReach(entity, x, y, this.pathfinding?.nav);
     }
 
     /** Own guards nearby go for the shooter when their stance allows it, and find it by its trail as after a chase. */

@@ -88,7 +88,7 @@ export class MatchEconomy {
             onFiniteTileDepleted: (tx, ty) => this.terrain.invalidateTile(tx, ty)
         });
         this.fireSystem = new OilFireSystem(world, { tileSize, versus: entityFactory?.gameData?.warheads?.get("fire")?.versus ?? null });
-        this.dangerSystem = new WorkDangerSystem(world, { match, tileMap, rules: entityFactory?.gameData?.rules ?? null });
+        this.dangerSystem = new WorkDangerSystem(world, { match, tileMap, pathfinding, rules: entityFactory?.gameData?.rules ?? null });
         this.harvesterSystem = new HarvesterAISystem(world, null, tileMap, {
             matchState: match,
             pathfinding,
