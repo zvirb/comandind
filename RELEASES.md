@@ -1,8 +1,16 @@
 # Versions for friends
 
-Play: <https://zvirb.github.io/comandind/>, in Chrome or Edge on a computer. The first match loads about 156 MB.
+Play: <https://zvirb.github.io/comandind/>, in Chrome or Edge on a computer. The first match loads about 255 MB, or 335 MB with a sea.
 
 A new entry here publishes the game when it reaches `master` ([how](docs/playtesting.md)). Newest first; write what a player will notice.
+
+## 2 January 2027, sixth version
+
+- Three campaigns of four missions, one for each side, and a tutorial that shows you the basics.
+- "Across the water": a skirmish on maps parted by sea, with ships, landing craft and docks. You can also pick the map size.
+- Towns are alive: people work, trade and run for cover, and a town you look after can help you.
+- Save and load your match. The game also saves by itself.
+- 16 new pieces of music, and new pictures behind the menus.
 
 ## 29 December 2026, fifth version
 

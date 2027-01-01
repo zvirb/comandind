@@ -8,6 +8,7 @@
 import { BIOME_LABELS, normalizeSeed } from "../mapgen/index.js";
 import { applyTheme, installTheme } from "../theme/index.js";
 import { button, el, panel } from "./kit/controls.js";
+import { sceneBackdrop } from "./kit/sceneBackdrop.js";
 import { loadSettings } from "./settingsStore.js";
 
 const STYLE_ID = "loading-screen-styles";
@@ -56,14 +57,6 @@ const LOADING_CSS = `
     background: var(--color-void);
 }
 .loading-overlay[hidden] { display: none; }
-.loading-backdrop {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    pointer-events: none;
-}
 .loading-panel {
     position: relative;
     z-index: 1;
@@ -190,44 +183,6 @@ function injectStyles(doc) {
     doc.head.appendChild(style);
 }
 
-function getSafeContext(canvas) {
-    try {
-        return canvas.getContext("2d");
-    } catch {
-        return null;
-    }
-}
-
-function drawBackdrop(canvas) {
-    const w = 1280;
-    const h = 720;
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = getSafeContext(canvas);
-    if (!ctx) return;
-
-    const sky = ctx.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, "#151d26");
-    sky.addColorStop(0.45, "#2f3d48");
-    sky.addColorStop(0.62, "#6a5846");
-    sky.addColorStop(0.65, "#2e352d");
-    sky.addColorStop(1, "#121614");
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, h);
-
-    const glow = ctx.createRadialGradient(w * 0.5, h * 0.62, 40, w * 0.5, h * 0.62, 480);
-    glow.addColorStop(0, "rgba(76, 184, 255, 0.22)");
-    glow.addColorStop(1, "rgba(76, 184, 255, 0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, w, h);
-
-    const vignette = ctx.createRadialGradient(w / 2, h / 2, 180, w / 2, h / 2, 760);
-    vignette.addColorStop(0, "rgba(11, 13, 16, 0.16)");
-    vignette.addColorStop(1, "rgba(11, 13, 16, 0.88)");
-    ctx.fillStyle = vignette;
-    ctx.fillRect(0, 0, w, h);
-}
-
 function buildRulesSummary(params = {}) {
     const parts = [];
     if (Number.isFinite(params.playerCount) && params.playerCount > 0) {
@@ -283,8 +238,7 @@ export class LoadingScreen {
     }
 
     build() {
-        const backdrop = el("canvas", { class: "loading-backdrop", "aria-hidden": "true" });
-        drawBackdrop(backdrop);
+        const backdrop = sceneBackdrop("crater", this.doc);
 
         const mapName = this.params.mapName || this.params.mapData?.metadata?.name || "Random Battlefield";
         const rules = el("p", { class: "loading-rules" }, buildRulesSummary(this.params));

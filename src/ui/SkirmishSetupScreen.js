@@ -31,6 +31,7 @@ import {
 import { effectiveShapeCues, loadSettings } from "./settingsStore.js";
 import { openDialog } from "./kit/dialog.js";
 import { button, dropdown, el, panel, toggle } from "./kit/controls.js";
+import { sceneBackdrop } from "./kit/sceneBackdrop.js";
 import {
     ACROSS_WATER_KIND_OPTIONS,
     AI_SLOT_TYPES,
@@ -78,14 +79,6 @@ const SETUP_CSS = `
 }
 .skirmish-overlay[hidden] {
     display: none;
-}
-.skirmish-backdrop {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    pointer-events: none;
 }
 .skirmish-panel {
     position: relative;
@@ -412,49 +405,6 @@ function getSafeContext(canvas) {
     }
 }
 
-/** Dusk horizon backdrop following DS23 (simplified so no gallery dependency). */
-function drawBackdrop(canvas) {
-    const w = 1280;
-    const h = 720;
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = getSafeContext(canvas);
-    if (!ctx) return;
-
-    const sky = ctx.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, "#1b242d");
-    sky.addColorStop(0.58, "#46525a");
-    sky.addColorStop(0.61, "#343a33");
-    sky.addColorStop(1, "#141815");
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, h);
-
-    ctx.fillStyle = "rgba(11, 13, 16, 0.72)";
-    ctx.fillRect(90, 390, 120, 48);
-    ctx.fillRect(118, 360, 40, 30);
-    ctx.fillRect(280, 404, 96, 34);
-    ctx.fillRect(980, 386, 110, 52);
-    ctx.fillRect(1022, 344, 24, 42);
-
-    ctx.fillStyle = "rgba(76, 184, 255, 0.25)";
-    for (let i = 0; i < 8; i++) {
-        const x = 110 + i * 38;
-        const y = 595 + (i % 3) * 16;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + 8, y - 22 - (i % 2) * 10);
-        ctx.lineTo(x + 16, y);
-        ctx.closePath();
-        ctx.fill();
-    }
-
-    const vignette = ctx.createRadialGradient(w / 2, h / 2, 180, w / 2, h / 2, 760);
-    vignette.addColorStop(0, "rgba(11, 13, 16, 0.22)");
-    vignette.addColorStop(1, "rgba(11, 13, 16, 0.86)");
-    ctx.fillStyle = vignette;
-    ctx.fillRect(0, 0, w, h);
-}
-
 /**
  * Draw aspect-accurate live map preview for either a hand-made pool map or
  * seeded random map, with clickable numbered start positions.
@@ -757,8 +707,7 @@ export class SkirmishSetupScreen {
     }
 
     build() {
-        const backdrop = el("canvas", { class: "skirmish-backdrop", "aria-hidden": "true" });
-        drawBackdrop(backdrop);
+        const backdrop = sceneBackdrop("valley", this.doc);
 
         this.subtitleEl = el("span", { class: "skirmish-subtitle font-caption" });
         const header = el(
