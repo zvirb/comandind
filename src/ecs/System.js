@@ -580,6 +580,8 @@ export class UnitMovementSystem extends System {
 }
 
 /** How often a unit with an attack order looks again where its target went. */
+/** More than height, rangefinders and spotters add to a weapon's range together. */
+const MOST_RANGE_BONUS_TILES = 12;
 const CHASE_INTERVAL_MS = 500;
 /** How often a blocked unit searches for a nearby firing position. */
 const REPOSITION_INTERVAL_MS = 400;
@@ -765,6 +767,10 @@ export class CombatSystem extends System {
         if (!transform) return;
         // Through the slits the crew takes longer to lay the gun (C26)
         if (areHatchesClosed(entity, this.world?.simTimeMs ?? 0)) deltaTime *= CLOSED_HATCHES.traverseShare;
+        if (!combat.target?.active) {
+            this.restGuns(transform, combat, deltaTime);
+            return;
+        }
         const speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2;
         const aimToleranceDeg = this.combatRules?.turretFireToleranceDeg ?? 8;
         const inRange = Boolean(combat.target?.active) && (!ordered || (isInRange(entity, combat.target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx) && this.canFireAt(entity, combat.target)));
@@ -798,7 +804,7 @@ export class CombatSystem extends System {
                 const mount = combat.turrets[i];
                 const mountPos = turretWorldMount(transform, mount, tileSize);
                 const restCenter = wrapAngleRad(transform.rotation + (mount.restAngleRad || 0));
-                if (combat.target?.active) {
+                if (combat.target?.active) { // the mount before it may have destroyed it
                     const tPos = combat.target.getComponent(TransformComponent);
                     const aimRad = Math.atan2(tPos.y - mountPos.y, tPos.x - mountPos.x);
                     const clamped = clampAngleToArc(aimRad, restCenter, mount.fireArcDeg ?? 360);
@@ -864,6 +870,22 @@ export class CombatSystem extends System {
         }
     }
 
+    /** Nothing to shoot at: turrets go back to where they point at rest. */
+    restGuns(transform, combat, deltaTime) {
+        if (Array.isArray(combat.turrets) && combat.turrets.length > 0) {
+            for (const mount of combat.turrets) {
+                const rest = wrapAngleRad(transform.rotation + (mount.restAngleRad || 0));
+                mount.fRotation = toFixed(stepAngleTowards(fromFixed(mount.fRotation), rest, mount.traverseRate ?? combat.turretTraverseRate, deltaTime));
+            }
+            combat.fTurretRotation = combat.turrets[0].fRotation;
+        } else if (combat.hasTurret !== false) {
+            const rest = wrapAngleRad(transform.rotation + (combat.restAngleRad || 0));
+            combat.turretRotation = stepAngleTowards(combat.turretRotation, rest, combat.turretTraverseRate, deltaTime);
+        } else {
+            combat.fTurretRotation = transform.fRotation;
+        }
+    }
+
     /**
      * Carry out an attack order on one target: drive until it is in range, stop
      * and shoot, and follow it when it leaves.
@@ -912,6 +934,7 @@ export class CombatSystem extends System {
      */
     chooseTarget(entity, combat, speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2) {
         const { target } = combat;
+        if (!target) return this.findTarget(entity, speedThresholdPx);
         const canSee = typeof this.world?.canSeeEntity === "function"
             ? this.world.canSeeEntity(sideOf(entity), target)
             : true;
@@ -982,6 +1005,7 @@ export class CombatSystem extends System {
         const side = sideOf(entity);
         const canSee = typeof this.world?.canSeeEntity === "function";
         const tileSize = this.tileMap?.tileSize || 48;
+        if (this.targets.isQuiet(side, x, y, range + MOST_RANGE_BONUS_TILES * tileSize)) return null;
         const maxOptBonus = maxPossibleRangefinderBonusPx(entity, { world: this.world, tileSize, speedThresholdPx })
             + maxPossibleSoldierRangeBonusPx(entity, { world: this.world, tileMap: this.tileMap, tileSize });
         let elevMaxBonus = 0;

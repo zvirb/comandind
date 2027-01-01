@@ -194,47 +194,50 @@ export function shapeMarchRoute(spinePoints, slot, group, tileMap, canDriveFn) {
     return out;
 }
 
-/** Build a lightweight spatial cell index of combat-capable/visible entities for O(1) contact checks. */
+const ownerKey = (unit) => `${unit.playerId ?? unit.faction}|${unit.team ?? ""}`;
+const cellKey = (cx, cy) => cx * 65536 + cy;
+
+/** All units by owner and then by square of the map, for quick contact checks. */
 function buildEnemyCells(world) {
-    const cells = new Map();
-    if (!world?.entities) return cells;
+    const sides = new Map();
+    if (!world?.entities) return sides;
     for (const entity of world.entities) {
         if (!entity.active || entity.destroyed) continue;
         const unit = entity.getComponent(UnitComponent);
         if (!unit) continue;
         const transform = entity.getComponent(TransformComponent);
         if (!transform) continue;
-        const key = `${Math.floor(transform.x / ENEMY_CELL_PX)},${Math.floor(transform.y / ENEMY_CELL_PX)}`;
-        let bucket = cells.get(key);
-        if (!bucket) {
-            bucket = [];
-            cells.set(key, bucket);
-        }
-        bucket.push({ entity, x: transform.x, y: transform.y, faction: unit.faction });
+        // Whoever has the same owner and team is an enemy of the same others
+        const owner = ownerKey(unit);
+        let side = sides.get(owner);
+        if (!side) sides.set(owner, side = { anyone: entity, enemyOf: new Map(), cells: new Map() });
+        const key = cellKey(Math.floor(transform.x / ENEMY_CELL_PX), Math.floor(transform.y / ENEMY_CELL_PX));
+        const bucket = side.cells.get(key);
+        if (bucket) bucket.push(transform);
+        else side.cells.set(key, [transform]);
     }
-    return cells;
+    return sides;
 }
 
-function hasNearbyEnemy(entity, transform, combat, unit, cells, tileSize) {
+function hasNearbyEnemy(entity, transform, combat, unit, sides, tileSize) {
     if (combat?.target?.active && areEnemies(entity, combat.target)) return true;
-    if (!cells || cells.size === 0 || !unit?.faction) return false;
+    if (!sides || sides.size === 0 || !unit?.faction) return false;
     const detectPx = Math.max(combat?.range || 0, (unit.sight || 6) * tileSize);
     if (detectPx <= 0) return false;
     const detectSq = detectPx * detectPx;
     const rCells = Math.ceil(detectPx / ENEMY_CELL_PX);
     const cx = Math.floor(transform.x / ENEMY_CELL_PX);
     const cy = Math.floor(transform.y / ENEMY_CELL_PX);
-    for (let dy = -rCells; dy <= rCells; dy++) {
-        for (let dx = -rCells; dx <= rCells; dx++) {
-            const bucket = cells.get(`${cx + dx},${cy + dy}`);
-            if (!bucket) continue;
-            for (const other of bucket) {
-                if (other.entity === entity || !areEnemies(entity, other.entity)) continue;
-                const ddx = other.x - transform.x;
-                const ddy = other.y - transform.y;
-                if (ddx * ddx + ddy * ddy <= detectSq) {
-                    return true;
-                }
+    const own = ownerKey(unit);
+    for (const [owner, side] of sides) {
+        if (owner === own) continue;
+        let isEnemy = side.enemyOf.get(own);
+        if (isEnemy === undefined) side.enemyOf.set(own, isEnemy = areEnemies(entity, side.anyone));
+        if (!isEnemy) continue;
+        for (let dy = -rCells; dy <= rCells; dy++) {
+            for (let dx = -rCells; dx <= rCells; dx++) {
+                const bucket = side.cells.get(cellKey(cx + dx, cy + dy));
+                if (bucket?.some(({ x, y }) => (x - transform.x) ** 2 + (y - transform.y) ** 2 <= detectSq)) return true;
             }
         }
     }

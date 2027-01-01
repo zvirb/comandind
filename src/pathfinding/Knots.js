@@ -181,17 +181,23 @@ export class Knots {
     findKnot(stuck) {
         if (stuck.size === 0) return null;
         // Some in a knot still shuffle about, so they count too
-        const going = this.crowd.list.filter((body) => !this.members.has(body.id) && this.wantsOn(body));
+        const going = new Map(); // body -> its place in the list, as who is asked first counts
+        this.crowd.list.forEach((body, order) => {
+            if (!this.members.has(body.id) && this.wantsOn(body)) going.set(body, order);
+        });
         const seen = new Set();
         for (const start of stuck) {
             if (seen.has(start)) continue;
             seen.add(start);
             const group = [start];
             for (const body of group) {
-                for (const other of going) {
-                    if (seen.has(other) || !this.crowd.isFriend(start, other)) continue;
+                const touching = [];
+                this.crowd.near(body, TOUCH, (other) => {
                     const room = body.r + other.r + TOUCH;
-                    if (squareTo(body.x, body.y, other.x, other.y) >= room * room) continue;
+                    if (squareTo(body.x, body.y, other.x, other.y) >= room * room) return;
+                    if (going.has(other) && !seen.has(other) && this.crowd.isFriend(start, other)) touching.push(other);
+                });
+                for (const other of touching.sort((a, b) => going.get(a) - going.get(b))) {
                     seen.add(other);
                     group.push(other);
                 }

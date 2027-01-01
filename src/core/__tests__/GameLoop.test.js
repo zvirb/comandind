@@ -172,6 +172,17 @@ describe("GameLoop", () => {
             expect(warn).not.toHaveBeenCalled();
         });
 
+        test("a computer that is too slow draws after each step and runs the match evenly slower (P10)", () => {
+            let now = 1100;
+            performance.now = jest.fn(() => now);
+            loop.setTargetFPS(15);
+            update.mockImplementation(() => { now += 100; }); // a step takes longer than the time it stands for
+            for (let frame = 0; frame < 20; frame++) loop.loop(now += 10);
+            expect(render).toHaveBeenCalledTimes(20);
+            expect(update.mock.calls.length).toBe(20); // one each
+            expect(loop.accumulator).toBeLessThan(loop.fixedDeltaTime);
+        });
+
         test("does nothing once stopped", () => {
             loop.isRunning = false;
             loop.loop(2000);

@@ -225,6 +225,7 @@ export class TileMap {
         this.terrain = new Uint8Array(total);
         this.terrain.fill(baseTerrain);
         this._terrainVersion = 0;
+        this._flagVersion = 0;
         this.terrainHeight = new Int8Array(total);
         this.flags = new Uint8Array(total);
         this.waterDepth = new Uint8Array(total);
@@ -257,6 +258,12 @@ export class TileMap {
             this._terrainVersion++;
             this._heightStatsDirty = true;
         }
+    }
+
+    /** Call it after writing into `terrain` or `flags` directly, so that nobody goes on with what it knew of them. */
+    touchGround() {
+        this._terrainVersion++;
+        this._flagVersion++;
     }
 
     /** Light and sight also depend on terrain types and directional ramp flags. */
@@ -480,6 +487,7 @@ export class TileMap {
         if (!this.inBounds(tx, ty)) return false;
         const idx = this.index(tx, ty);
         if ((~this.flags[idx] & flag & RAMP_FLAGS) !== 0) this._terrainVersion++;
+        if ((~this.flags[idx] & flag) !== 0) this._flagVersion++;
         this.flags[idx] |= flag;
         return true;
     }
@@ -488,6 +496,7 @@ export class TileMap {
         if (!this.inBounds(tx, ty)) return false;
         const idx = this.index(tx, ty);
         if ((this.flags[idx] & flag & RAMP_FLAGS) !== 0) this._terrainVersion++;
+        if ((this.flags[idx] & flag) !== 0) this._flagVersion++;
         this.flags[idx] &= ~flag;
         return true;
     }

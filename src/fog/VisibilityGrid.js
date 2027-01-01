@@ -29,6 +29,8 @@ export const VISIBILITY_STATE = Object.freeze({
 });
 
 const circleCache = new Map();
+/** About 1 KB each. */
+const MAX_KEPT_SIGHTS = 8192;
 
 /**
  * Cached flat integer offset list `[dx0, dy0, dx1, dy1, ...]` for all tiles
@@ -206,16 +208,35 @@ export class VisibilityGrid {
         this.highGroundBonusTiles = Math.max(0, Math.floor(Number(highGroundBonusTiles) || 0));
         this.layers = new Map(); // playerId -> PlayerVisibilityLayer
         this.sources = new Map(); // entityId -> { playerId, tx, ty, radius, aerial, offsets }
+        this._sightGround = null;
+        this._sightFrom = new Map(); // tile and radius -> offsets, for the ground of `_sightGround`
     }
 
     setTileMap(tileMap) {
         this.tileMap = tileMap;
+        this._sightGround = null;
     }
 
     _offsetsForSource(cx, cy, r, aerial) {
         if (!hasElevationData(this.tileMap) || aerial) {
             return { offsets: circleOffsets(r), custom: false };
         }
+        // Columns of units drive over the same tiles, and the ground hardly ever changes
+        const ground = this.tileMap.terrainHeightVersion;
+        if (this._sightGround !== ground || this._sightFrom.size >= MAX_KEPT_SIGHTS) {
+            this._sightGround = ground;
+            this._sightFrom.clear();
+        }
+        const key = ground === undefined ? null : (cy * this.width + cx) * 256 + r;
+        const known = key === null ? undefined : this._sightFrom.get(key);
+        if (known) return { offsets: known, custom: true };
+        const offsets = this._findOffsets(cx, cy, r);
+        if (key !== null) this._sightFrom.set(key, offsets);
+        return { offsets, custom: true };
+    }
+
+    /** The tiles in sight from (cx, cy), as offsets from it. */
+    _findOffsets(cx, cy, r) {
         const obsElev = tileElevationOf(this.tileMap, cx, cy);
         const bonus = (r > 0 && obsElev > -3) ? this.highGroundBonusTiles : 0;
         const maxR = r + bonus;
@@ -241,7 +262,7 @@ export class VisibilityGrid {
             coords.push(dx, dy);
         }
 
-        return { offsets: new Int16Array(coords), custom: true };
+        return new Int16Array(coords);
     }
 
     getPlayerLayer(playerId) {
@@ -426,6 +447,7 @@ export class VisibilityGrid {
 
     /** Resize all player layers and shift stored sources by `(shiftX, shiftY)`. */
     resize(newWidth, newHeight, shiftX = 0, shiftY = 0) {
+        this._sightGround = null;
         this.width = newWidth;
         this.height = newHeight;
         for (const layer of this.layers.values()) {

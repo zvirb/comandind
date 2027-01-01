@@ -79,6 +79,21 @@ export function pointToSegmentDistSq(px, py, ax, ay, bx, by) {
     return ex * ex + ey * ey;
 }
 
+const CELL_PX = 192;
+const cellKey = (cx, cy) => cx * 65536 + cy;
+
+/** The soldiers of all cells that the box touches, by id. */
+function soldiersIn(cells, minX, minY, maxX, maxY) {
+    const found = [];
+    for (let cx = Math.floor(minX / CELL_PX); cx <= Math.floor(maxX / CELL_PX); cx++) {
+        for (let cy = Math.floor(minY / CELL_PX); cy <= Math.floor(maxY / CELL_PX); cy++) {
+            const cell = cells.get(cellKey(cx, cy));
+            if (cell) found.push(...cell);
+        }
+    }
+    return found.length > 1 ? found.sort((a, b) => a.id - b.id) : found;
+}
+
 /**
  * Deterministically resolve swept crushing collisions between moving tracked
  * vehicles and exposed enemy infantry. Returns the number of infantry crushed.
@@ -112,6 +127,17 @@ export function resolveTrackedInfantryCrushes(world, entities, { tileSize } = {}
     if (crushers.length > 1) crushers.sort((a, b) => a.id - b.id);
     if (infantry.length > 1) infantry.sort((a, b) => a.id - b.id);
 
+    // Soldiers by place, so that each vehicle only looks at those beside it. Lists keep the order by id.
+    const cells = new Map();
+    for (const target of infantry) {
+        const at = target.getComponent(TransformComponent);
+        if (!at) continue;
+        const key = cellKey(Math.floor(at.x / CELL_PX), Math.floor(at.y / CELL_PX));
+        const cell = cells.get(key);
+        if (cell) cell.push(target);
+        else cells.set(key, [target]);
+    }
+
     let crushed = 0;
     for (const crusher of crushers) {
         const cPos = crusher.getComponent(TransformComponent);
@@ -128,7 +154,7 @@ export function resolveTrackedInfantryCrushes(world, entities, { tileSize } = {}
         const maxY = Math.max(ay, by) + radius;
         const attackerSide = sideOf(crusher);
 
-        for (const target of infantry) {
+        for (const target of soldiersIn(cells, minX, minY, maxX, maxY)) {
             if (!target.active || target.destroyed) continue;
             const hp = target.getComponent(HealthComponent);
             if (!hp || hp.isDead) continue;

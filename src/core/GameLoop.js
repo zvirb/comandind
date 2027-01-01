@@ -5,6 +5,12 @@ export const DEFAULT_SIM_TICK_HZ = 15;
 /** Consecutive failed draw frames before escalating to a step-level crash stop (E12). */
 export const MAX_CONSECUTIVE_RENDER_ERRORS = 30;
 
+/**
+ * Once the steps of a frame have taken this long, it is time to draw. Steps that are still due are left out, so the
+ * match runs slower but evenly, and the picture goes on moving (P10).
+ */
+export const MAX_STEP_TIME_PER_FRAME_MS = 50;
+
 export class GameLoop {
     constructor(updateCallback, renderCallback, targetFPS = 60, { onError = null, maxRenderErrors = MAX_CONSECUTIVE_RENDER_ERRORS } = {}) {
         this.updateCallback = updateCallback;
@@ -96,6 +102,7 @@ export class GameLoop {
             
             // Fixed timestep update loop
             let updateSteps = 0;
+            const stepsStart = performance.now();
             while (this.accumulator >= this.fixedDeltaTime && updateSteps < this.maxUpdateSteps) {
                 try {
                     this.stepTick();
@@ -114,6 +121,9 @@ export class GameLoop {
                 
                 this.accumulator -= this.fixedDeltaTime;
                 updateSteps++;
+                if (this.accumulator >= this.fixedDeltaTime && performance.now() - stepsStart > MAX_STEP_TIME_PER_FRAME_MS) {
+                    this.accumulator = this.fixedDeltaTime * 0.999; // the next step comes with the next frame
+                }
             }
             
             // Note when we're falling behind (debug only: a slow machine hits this every frame)

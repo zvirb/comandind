@@ -1928,6 +1928,8 @@ export class GameScene {
             }
         }
 
+        this.tileMap.touchGround();
+
         const clearOfPads = (tx, ty) => {
             if (!Number.isFinite(tx) || !Number.isFinite(ty)) return true;
             if (Math.abs(tx - cx) <= 15 && Math.abs(ty - cy) <= 15) return false;
