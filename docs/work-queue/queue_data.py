@@ -11383,3 +11383,34 @@ RUN_CHOICES.append({
     "instead_of": ["One guard for every work vehicle", "Take the guards from the attack itself"],
     "why": "Escorts shouldn't weaken its attacks or its base: with guards at quiet fields too, it beat an idle player 9 seconds too late in the match test. The guarded vehicle keeps its guard until it is back within 9 tiles.",
 })
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M53", "question": "Does the seep beside every start stay now that oil lies in basins?",
+    "chose": "Yes: every start keeps its own seep, and each start also gets an oil basin of three seeps further out, owned by nobody, with a limestone pit at its edge on maps of 128 tiles and more",
+    "instead_of": ["Move all oil into the basins"],
+    "why": "The first diesel, the economy tests and the computer player's opening all rest on the seep by the base; the basins add the oil worth expanding to.",
+})
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M53", "question": "How do the district shares fall on pits that hold only two to four patches?",
+    "chose": "Every pit keeps its own material on its first patch; the other patches of the district go, richest first, to the material furthest below its share. Copper pits get three patches instead of two, so the copper near a start still has two copper patches",
+    "instead_of": ["Split each patch between materials", "Keep the old one-material pits and only colour the districts"],
+    "why": "The row says each patch has one main material. With three patches a copper pit reads as two copper and one iron ore, close to the 60-25-15 of the data file; ironstone country comes to about two thirds iron ore.",
+})
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M53", "question": "What happens to a by-product nobody fetches, and which by-products are built now?",
+    "chose": "It lies on a heap of its own beside the mine, no bigger than the mine's store, and a truck takes it as its own load once half a load waits or the main store is empty. Limestone with iron ore and iron ore with copper are built; helium with oil was already carried by rigs (EC17); stone from widened pits waits, as pits do not widen yet and stone is no material",
+    "instead_of": ["Let the by-product fill the main store and slow the digging", "Mix it into the main load"],
+    "why": "The row wants loads of its own. A full heap never stops the mine, so no player loses output for not fetching it.",
+})
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M53", "question": "Where may copper mountains be raised, and what about a crowded map?",
+    "chose": "A copper pit between the players stands one step up on a plateau of its own reaching 5 tiles past the pit, inside level ground that keeps it apart from other rises so it gets a 4-tile ramp; where it overlaps a start's level ground it stays level with the start, and the wide outer canyons on maps above 256 tiles lie in the low ground. A map too crowded for basins clear of pits and of one another gets none (8 players on 128 tiles); the skirmish sizes always have room",
+    "instead_of": ["Raise copper on the noise plateaus, which left some pits reachable only by narrow routes", "Force basins onto crowded maps over other pits"],
+    "why": "Every patch must stay reachable for a 2-wide mine and truck (the gate); a copper pit joined to a noise plateau was not.",
+})
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M53", "question": "How is the room to haul from a district checked, and where does deep shore go?",
+    "chose": "Every district must be reachable from a start by a 3-wide vehicle (room for a road beside a railway), checked on 10 seeds; no extra way is cut. On skirmish maps with water, the generator deepens the water straight out from the nearest shore when no deep shore lies within 40 tiles of a start or a copper mountain or oil basin",
+    "instead_of": ["Cut a 4-wide cleared way from every district, which broke the map's symmetry and other map checks"],
+    "why": "The plateaus, pit ramps and 3-wide low-ground rule of M70 already leave that room; deepening water changes nothing on land.",
+})

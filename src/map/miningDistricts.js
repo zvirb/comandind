@@ -457,3 +457,78 @@ export function previewDistrictSpots(startPoints = [], width, height) {
     for (const b of basins) spots.push({ kind: "oil", x: b.centerX / scale, y: b.centerY / scale, r: minDim * 0.06 });
     return spots;
 }
+
+/**
+ * True when a stretch of shore within `radius` tiles of `(x, y)` has deep water
+ * (depth 3) within `reach` tiles in front of it: room for a container quay (NV17).
+ * `isWater(x, y)` and `depthAt(x, y)` read the map.
+ */
+export function hasDeepShoreNear({ width, height, isWater, depthAt }, x, y, radius = 24, reach = 10) {
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (let ty = Math.max(0, y - radius); ty <= Math.min(height - 1, y + radius); ty++) {
+        for (let tx = Math.max(0, x - radius); tx <= Math.min(width - 1, x + radius); tx++) {
+            if (isWater(tx, ty) || (tx - x) ** 2 + (ty - y) ** 2 > radius * radius) continue;
+            for (const [dx, dy] of dirs) {
+                if (!isWater(tx + dx, ty + dy)) continue;
+                for (let step = 1; step <= reach; step++) {
+                    const wx = tx + dx * step;
+                    const wy = ty + dy * step;
+                    if (wx < 0 || wy < 0 || wx >= width || wy >= height || !isWater(wx, wy)) break;
+                    if (depthAt(wx, wy) >= 3) return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+/** Where a district's loads leave it: the outer ends of its pits' ramps, else its middle. */
+export function districtExits(district, stripMines = []) {
+    const pits = stripMines.filter((s) => district.siteIds?.includes(s.id));
+    const exits = pits.flatMap((s) => (s.ramps || []).map((r) => r?.tiles?.[r.tiles.length - 1]).filter(Boolean));
+    return exits.length > 0 ? exits.map((t) => ({ x: t.x, y: t.y })) : [{ x: district.centerX, y: district.centerY }];
+}
+
+/**
+ * On maps with a sea (M53, NV17): make sure a stretch of shore near each given
+ * point has deep water in front of it, deepening the water straight out from
+ * the nearest shore when none has. Mutates `waterDepth`; returns how many points needed it.
+ */
+export function ensureDeepShore({ width, height, terrain, waterDepth }, points = [], radius = 40, reach = 10) {
+    if (!waterDepth || !terrain) return 0;
+    const isWater = (x, y) => x >= 0 && y >= 0 && x < width && y < height && String(terrain[y]?.[x] ?? "").startsWith("water");
+    const depthAt = (x, y) => waterDepth[y * width + x];
+    const map = { width, height, isWater, depthAt };
+    let fixed = 0;
+    for (const p of points) {
+        if (hasDeepShoreNear(map, p.x, p.y, radius, reach)) continue;
+        let best = null;
+        for (let ty = Math.max(0, p.y - radius); ty <= Math.min(height - 1, p.y + radius); ty++) {
+            for (let tx = Math.max(0, p.x - radius); tx <= Math.min(width - 1, p.x + radius); tx++) {
+                if (isWater(tx, ty)) continue;
+                const d2 = (tx - p.x) ** 2 + (ty - p.y) ** 2;
+                if (d2 > radius * radius || (best && d2 >= best.d2)) continue;
+                for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                    let run = 0;
+                    while (run < reach && isWater(tx + dx * (run + 1), ty + dy * (run + 1))) run++;
+                    if (run >= 4) best = { d2, tx, ty, dx, dy, run };
+                }
+            }
+        }
+        if (!best) continue;
+        // A berth three tiles wide, deepening outwards from the second tile
+        const px = best.dy !== 0 ? 1 : 0;
+        const py = best.dx !== 0 ? 1 : 0;
+        for (let step = 2; step <= best.run; step++) {
+            for (let side = -1; side <= 1; side++) {
+                const wx = best.tx + best.dx * step + px * side;
+                const wy = best.ty + best.dy * step + py * side;
+                if (!isWater(wx, wy)) continue;
+                const i = wy * width + wx;
+                waterDepth[i] = Math.max(waterDepth[i], step >= 4 ? 3 : 2);
+            }
+        }
+        fixed++;
+    }
+    return fixed;
+}

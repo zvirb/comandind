@@ -11,6 +11,8 @@ import {
     buildMiningDistricts,
     byproductOf,
     checkDistrictMaterials,
+    districtExits,
+    hasDeepShoreNear,
     computeDistrictFairness,
     districtAt,
     materialAmounts,
@@ -142,9 +144,10 @@ describe("Mining districts (M53)", () => {
 
             // Copper mountains stand on a plateau, oil basins lie on the flat
             const heightAt = (x, y) => map.terrainHeight[y * size + x];
-            const copperPits = map.stripMines.filter((s) => s.districtKind === "copper");
-            const raised = copperPits.filter((s) => heightAt(s.centerX, s.centerY) >= 1).length;
-            expect({ label, raisedShare: raised / copperPits.length >= 0.5 }).toEqual({ label, raisedShare: true });
+            // (the copper near a start may share its level ground; the wide outer canyons lie low)
+            for (const pit of map.stripMines.filter((s) => s.id.startsWith("copper-exp-"))) {
+                expect({ label, pit: pit.id, raised: heightAt(pit.centerX, pit.centerY) >= 1 }).toEqual({ label, pit: pit.id, raised: true });
+            }
             for (const oil of map.miningDistricts.filter((d) => d.kind === "oil")) {
                 expect({ label, oil: oil.id, h: heightAt(oil.centerX, oil.centerY) }).toEqual({ label, oil: oil.id, h: 0 });
             }
@@ -166,12 +169,41 @@ describe("Mining districts (M53)", () => {
                     expect({ label, site: site.id, ok: nav.componentOf(tileMap.index(seam.x, seam.y)) === comp }).toEqual({ label, site: site.id, ok: true });
                 }
             }
+            // Room to haul: a 3-wide vehicle (a road beside a railway) gets from every district to a start
+            const wide = new NavMap(tileMap).layer("tracked", 3);
+            const wideStarts = new Set(map.startingPositions.map((p) => wide.componentOf(tileMap.index(p.x, p.y))));
+            for (const district of map.miningDistricts.filter((d) => d.kind !== "ironstone")) {
+                const pits = map.stripMines.filter((s) => district.siteIds.includes(s.id));
+                const points = pits.length > 0 ? pits.flatMap((s) => s.pitTiles) : districtExits(district, map.stripMines);
+                const ok = points.some((e) => wideStarts.has(wide.componentOf(tileMap.index(e.x, e.y))))
+                    || district.seepIds.length > 0 && [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]
+                        .some(([dx, dy]) => wideStarts.has(wide.componentOf(tileMap.index(district.centerX + dx, district.centerY + dy))));
+                expect({ label, district: district.id, ok }).toEqual({ label, district: district.id, ok: true });
+            }
             for (const seep of map.dieselSeeps.filter((s) => s.districtId)) {
                 const near = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => nav.componentOf(tileMap.index(seep.x + dx, seep.y + dy)) === comp);
                 expect({ label, seep: seep.id, near }).toEqual({ label, seep: seep.id, near: true });
             }
         }
     }, 240000);
+
+    test("maps with a sea have deep shore for a container quay near every start and near a district", async () => {
+        for (const [players, size, seed, waterMode] of [[2, 256, 11, "coast"], [4, 384, 12, "coast"], [2, 256, 13, "islands"]]) {
+            const map = await createCompetitiveGenerator(players, { width: size, height: size, seed, waterMode }).generateMap({ seed });
+            const m = {
+                width: size,
+                height: size,
+                isWater: (x, y) => String(map.terrain[y]?.[x] ?? "").startsWith("water"),
+                depthAt: (x, y) => map.waterDepth[y * size + x]
+            };
+            const label = `${waterMode} ${players} players seed ${seed}`;
+            for (const p of map.startingPositions) {
+                expect({ label, start: [p.x, p.y], deep: hasDeepShoreNear(m, p.x, p.y, 40) }).toEqual({ label, start: [p.x, p.y], deep: true });
+            }
+            const near = map.miningDistricts.filter((d) => d.kind !== "ironstone").some((d) => hasDeepShoreNear(m, d.centerX, d.centerY, 40));
+            expect({ label, near }).toEqual({ label, near: true });
+        }
+    }, 120000);
 
     test("saves and grown maps: districts rebuild from the pits and seeps they keep", async () => {
         const map = await createCompetitiveGenerator(2, { seed: 4242, width: 128, height: 128 }).generateMap({ seed: 4242 });

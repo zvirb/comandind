@@ -23,7 +23,7 @@ import MapValidator from './MapValidator.js';
 import { START_DISTANCE, expansionFields, skirmishHeights, skirmishTerrain } from './SkirmishTerrain.js';
 import { createRngFn, generateFreshSeed } from '../core/seededRandom.js';
 import { placeStripMineSites } from '../map/stripMines.js';
-import { buildMiningDistricts } from '../map/miningDistricts.js';
+import { buildMiningDistricts, ensureDeepShore } from '../map/miningDistricts.js';
 import { placeMapFeatures } from '../map/mapFeatures.js';
 import { computeWaterDepth } from '../map/waterDepth.js';
 import { connectMapRoads } from '../map/roadNetwork.js';
@@ -56,13 +56,16 @@ function flatSpotsFor({ resources = [], stripMines = [], features = {} }) {
     for (const site of stripMines || []) {
         add(site, 4);
         // Copper mountains stand one step up (M53)
-        if (site.districtKind === 'copper' && spots.length > 0) {
+        // The wide outer copper canyons lie in the low ground, as canyons do
+        if (site.districtKind === 'copper' && !String(site.id).startsWith('copper-outer-') && spots.length > 0) {
             // Copper mountains stand one step up (M53), inside level ground that a ramp can climb from
+            // The top reaches well past the pit, so a 3-wide truck gets round it to the plateau's ramp
             const around = spots[spots.length - 1];
-            around.radius += 4;
-            around.aroundRise = true;
             const b = site.pitBounds || site;
-            spots.push({ x: around.x, y: around.y, radius: Math.hypot(b.width, b.height) / 2 + 1, level: 1 });
+            const top = Math.hypot(b.width, b.height) / 2 + 5;
+            around.radius = Math.max(around.radius, top + 5);
+            around.aroundRise = true;
+            spots.push({ x: around.x, y: around.y, radius: top, level: 1 });
         }
     }
     // Oil basins lie on flat plains (M53)
@@ -392,6 +395,13 @@ class AdvancedMapGenerator {
             seed: config.seed ?? 1,
             addSandbanks: true
         });
+        // Deep shore for a container quay near every start and near the districts (M53, NV17)
+        if (config.algorithm === 'skirmish') {
+            ensureDeepShore({ width: config.width, height: config.height, terrain: finalizedMap, waterDepth }, [
+                ...startingPositions,
+                ...miningDistricts.filter((d) => d.kind !== 'ironstone').map((d) => ({ x: d.centerX, y: d.centerY }))
+            ]);
+        }
         
         // Step 6: Create complete result
         const acrossWaterResources = acrossWaterKind
