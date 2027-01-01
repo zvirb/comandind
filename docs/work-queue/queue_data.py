@@ -11209,7 +11209,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["C27", "FU03"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["FU04"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11222,6 +11222,8 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "C27": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
+    "FU03": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
     "FU02": "the PR \"FU02: Aircraft burn fuel and turn back while they can still land\"",
     "U48": "the PR \"U48: Troop carriers let their soldiers out on patrol when needed\"",
     "EC34": "the PR \"EC34: Harvesters choose the best field and refinery by road\"",
@@ -11486,4 +11488,32 @@ RUN_CHOICES.append({
     "chose": "On its own airfield if the fuel lasts that far, else on the nearest that takes it",
     "instead_of": ["Always the nearest"],
     "why": "Planes should not spread over all airfields by themselves.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "C27", "question": "How much do the bombs on board add to a crash?",
+    "chose": "35% of the full load, and all damage together stays below 90% of that load",
+    "instead_of": ["The full load", "Nothing"],
+    "why": "A bomber with bombs should be worse than an empty one, but never pay as a weapon that is thrown at a base.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "C27", "question": "Where does the wreck of an aircraft lie that falls on a building?",
+    "chose": "Beside the building, on the side it came from",
+    "instead_of": ["Under or on the building"],
+    "why": "Salvage vehicles can reach it there.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "C27", "question": "What does a wreck on a runway do?",
+    "chose": "It shuts the runway piece that it lies on until it burns out or is cleared away",
+    "instead_of": ["It shuts the whole airfield", "It changes nothing"],
+    "why": "The rest of a long runway is still of use to small planes.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "FU03", "question": "Does an aircraft without fuel burn when it crashes?",
+    "chose": "No: thin smoke, no fire, and a wreck that does not burn",
+    "instead_of": ["The same fire as one that is shot down"],
+    "why": "Its tank is empty.",
 })

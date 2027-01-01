@@ -241,6 +241,9 @@
           "type": "number",
           "exclusiveMinimum": 0
         },
+        "crash": {
+          "enum": ["light", "jet", "helicopter", "cargo", "heavy", "airship"]
+        },
         "minRunwayLength": {
           "type": "number",
           "minimum": 0
@@ -874,6 +877,9 @@
                   "type": "number",
                   "exclusiveMinimum": 0
                 },
+                "crash": {
+                  "enum": ["light", "jet", "helicopter", "cargo", "heavy", "airship"]
+                },
                 "minRunwayLength": {
                   "type": "number",
                   "minimum": 0
@@ -1074,6 +1080,9 @@
                   "type": "number",
                   "exclusiveMinimum": 0
                 },
+                "crash": {
+                  "enum": ["light", "jet", "helicopter", "cargo", "heavy", "airship"]
+                },
                 "minRunwayLength": {
                   "type": "number",
                   "minimum": 0
@@ -1273,6 +1282,9 @@
                 "turnRateDegPerSec": {
                   "type": "number",
                   "exclusiveMinimum": 0
+                },
+                "crash": {
+                  "enum": ["light", "jet", "helicopter", "cargo", "heavy", "airship"]
                 },
                 "minRunwayLength": {
                   "type": "number",

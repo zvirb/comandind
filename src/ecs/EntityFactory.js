@@ -360,6 +360,12 @@ export class EntityFactory {
         return this.spriteComponentOf(this.createDisplayObject("building", type, art, color), this.layerOf(type));
     }
 
+    /** The picture of an aircraft that falls from the sky (C27), in the colour of its side. */
+    createFallingSprite({ unitType, faction, playerId, colorIndex }) {
+        const color = playerId ? colorOfSide(this.world, playerId, this.gameData, colorIndex) : UNOWNED_COLOR;
+        return this.createDisplayObject("unit", unitType, faction, color);
+    }
+
     /** Give a unit, building or animal that has no picture, such as one from a saved match, its sprite. */
     addSprite(entity) {
         this.hydrateCapabilities(entity);

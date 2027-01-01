@@ -847,6 +847,7 @@ export class AirUnitSystem {
             targetHp.takeDamage(damage);
             if (targetHp.currentHealth <= 0 || targetHp.isDead) {
                 targetHp.isDead = true;
+                targetHp.killedBy = fighterAc.faction;
                 targetEntity.active = false;
                 destroyed = true;
             }
@@ -854,6 +855,7 @@ export class AirUnitSystem {
             targetAc.passHealth -= damage;
             if (targetAc.passHealth <= 0) {
                 targetAc.passHealth = 0;
+                this.world.fallingAircraft?.start(targetEntity, { shotBy: fighterAc.faction });
                 targetAc.state = AIR_STATES.COMPLETE;
                 targetEntity.active = false;
                 destroyed = true;

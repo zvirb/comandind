@@ -21,6 +21,7 @@ import { findAirfieldSpot } from "../building/unitExit.js";
 import { sideOf } from "../combat/targeting.js";
 import { REFUEL_COMMAND, FuelComponent } from "../supply/fuel.js";
 import { AIR_STATES, AircraftComponent, HelipadComponent, getRunwayLength } from "./AirUnits.js";
+import { FALL_CAUSES } from "./FallingAircraft.js";
 
 export const OUT_OF_FUEL_RANGE = "out-of-fuel-range";
 export const FUEL_ZONES = Object.freeze({ GREEN: "green", YELLOW: "yellow", RED: "red", BEYOND: "beyond" });
@@ -162,7 +163,11 @@ export class AircraftFuel {
         const ac = entity.getComponent(AircraftComponent);
 
         if (fuel.stranded) {
-            // FU03 lets it fall; until then whoever reaches it can fill it up
+            if (this.world.fallingAircraft) {
+                this.flameOut(entity);
+                return;
+            }
+            // Without the falls of C27 whoever reaches it can fill it up
             if (ac) return;
             this.supply.refuel(entity, fuel, deltaTime);
             this.supply.standOrGo(entity, fuel);
@@ -184,7 +189,9 @@ export class AircraftFuel {
 
         this.burn(entity, fuel, ac, moved, deltaTime);
         if (fuel.amount <= 0) {
-            if (ac) {
+            if (this.world.fallingAircraft) {
+                this.flameOut(entity);
+            } else if (ac) {
                 fuel.stranded = true;
                 this.supply.report("fuel:empty", entity);
             } else {
@@ -199,6 +206,20 @@ export class AircraftFuel {
         } else if (!ac && (isCheck || flight.goalId !== null)) {
             this.flyHome(entity, fuel);
         }
+    }
+
+    /** The engines stop and it falls (FU03). FallingAircraftSystem takes it over in the same step. */
+    flameOut(entity) {
+        this.supply.report("fuel:flameout", entity);
+        const health = entity.getComponent(HealthComponent);
+        if (health) {
+            health.killedBy = null;
+            health.currentHealth = 0;
+            health.isDead = true;
+            return;
+        }
+        this.world.fallingAircraft.start(entity, { cause: FALL_CAUSES.NO_FUEL });
+        entity.active = false;
     }
 
     /** On the way by distance; in the air over one place by time. */

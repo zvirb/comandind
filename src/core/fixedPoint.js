@@ -192,6 +192,10 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
             const { bingo, siteId, goalId, isRisky, isDown, isDiverted } = fu.flight;
             mixStr(`FF:${toFixed(fu.amount)},${toFixed(fu.capacity)},${toFixed(bingo)},${siteId ?? 0},${goalId ?? 0},${isRisky ? 1 : 0}${isDown ? 1 : 0}${isDiverted ? 1 : 0}|`);
         }
+        const fa = entity.getComponent?.("FallingAircraftComponent");
+        if (fa) {
+            mixStr(`FA:${fa.unitType},${fa.cause},${toFixed(fa.x1)},${toFixed(fa.y1)},${Math.trunc(fa.startMs)},${Math.trunc(fa.fallMs)},${Math.trunc(fa.damage)}|`);
+        }
         const ss = entity.getComponent?.("SupplySourceComponent");
         if (ss && (ss.dopedStock > 0 || ss.crystalBuffer > 0)) {
             mixStr(`SD:${toFixed(ss.dopedStock || 0)},${toFixed(ss.crystalBuffer || 0)}|`);
