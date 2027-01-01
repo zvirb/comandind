@@ -17,6 +17,29 @@ const SWEEP_TILES = 24;
 const RESEND_MS = 30000;
 /** How long the place of a fallen building is still worth going to: long enough for the slowest to arrive. */
 const LEAD_MS = 90000;
+/** A scout sees at least this far, and this much farther than it shoots, in tiles. */
+const SCOUT_SIGHT_TILES = 11;
+const SCOUT_MARGIN_TILES = 3;
+
+/** How much ground a unit looks over in a while: one that sees far and drives fast. */
+const scoutWorth = ({ speed, sightTiles = 1 }) => speed * sightTiles;
+
+/**
+ * Where a wave's scout goes: `{ id, x, y }` in pixels, or null if `units` has no scout, or nothing else.
+ * It stops where it just sees `target`, so that the guns behind it can use their whole range.
+ */
+export function scoutAhead(units, target, tileSize) {
+    const eyes = units.filter(({ sightTiles = 0, range = 0, speed, movementClass }) => sightTiles >= SCOUT_SIGHT_TILES
+        && sightTiles - range / tileSize >= SCOUT_MARGIN_TILES && movementClass !== "air" && speed > 0);
+    if (eyes.length === 0 || eyes.length === units.length) return null;
+    const { id, x, y, sightTiles } = eyes.reduce((best, unit) => (scoutWorth(unit) > scoutWorth(best) ? unit : best));
+    const dx = target.x - x;
+    const dy = target.y - y;
+    const distance = Math.hypot(dx, dy);
+    const share = Math.max(0, distance - (sightTiles - 1) * tileSize) / (distance || 1);
+    return { id, x: x + dx * share, y: y + dy * share };
+}
+
 /** How long a unit out of sight is remembered. Its worth as a target fades to nothing until then. */
 export const UNIT_MEMORY_MS = 240000;
 /** The search around a lost trail: rings this many tiles apart, this many of them. */
@@ -202,7 +225,7 @@ export class EnemyFinder {
             this.suspect = { ...goal };
         }
         const scout = units.find(({ id }) => id === this.scoutId)
-            ?? units.reduce((best, unit) => (unit.speed > best.speed ? unit : best));
+            ?? units.reduce((best, unit) => (scoutWorth(unit) > scoutWorth(best) ? unit : best));
         const isNew = scout.id !== this.scoutId;
         const arrived = !this.sentTo || isExplored(this.sentTo.x, this.sentTo.y);
         if (!isNew && !arrived && simTimeMs - this.sentAtMs < RESEND_MS) return null;

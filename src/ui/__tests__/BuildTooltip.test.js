@@ -6,7 +6,8 @@ import {
     TOOLTIP_SHOW_DELAY_MS,
     buildTooltipModel,
     computeTooltipPosition,
-    describeMatchups
+    describeMatchups,
+    describeReach
 } from "../BuildTooltip.js";
 
 describe("BuildTooltip (UI04)", () => {
@@ -52,6 +53,14 @@ describe("BuildTooltip (UI04)", () => {
         })).toEqual({ strongAgainst: ["Aircraft"], weakAgainst: ["Ground targets"] });
 
         expect(describeMatchups({ power: 100 })).toEqual({ strongAgainst: [], weakAgainst: [] });
+    });
+
+    test("describeReach says how far it sees and shoots, and what needs a scout", () => {
+        const gameData = { weapons: { "main-cannon": { range: 8 }, rifle: { range: 4.8 } } };
+        expect(describeReach({ sight: 7, weapon: "rifle" }, gameData)).toBe("Sees 7 tiles, shoots 4.8 tiles");
+        expect(describeReach({ sight: 6, weapon: "main-cannon" }, gameData)).toBe("Sees 6 tiles, shoots 8 tiles: scouts let it use its full range");
+        expect(describeReach({ sight: 5 })).toBe("Sees 5 tiles");
+        expect(describeReach(null)).toBe("");
     });
 
     test("computeTooltipPosition places box beside panel, flips when near edge, and never overlaps panel", () => {

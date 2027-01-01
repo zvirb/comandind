@@ -3,8 +3,8 @@
   "rifle": {
     "name": "Rifle",
     "damage": 10,
-    "range": 3,
-    "accurateRange": 2,
+    "range": 4.8,
+    "accurateRange": 3.2,
     "minRange": 0,
     "reload": 1,
     "targets": [
@@ -20,8 +20,8 @@
   "rocket": {
     "name": "Anti-armour rocket",
     "damage": 22,
-    "range": 4,
-    "accurateRange": 3,
+    "range": 6.4,
+    "accurateRange": 4.8,
     "minRange": 0,
     "reload": 1.5,
     "targets": [
@@ -44,8 +44,8 @@
   "machine-gun": {
     "name": "Vehicle machine gun",
     "damage": 12,
-    "range": 4,
-    "accurateRange": 3,
+    "range": 6.4,
+    "accurateRange": 4.8,
     "minRange": 0,
     "reload": 0.8,
     "targets": [
@@ -61,8 +61,8 @@
   "light-gun": {
     "name": "Light gun",
     "damage": 10,
-    "range": 3,
-    "accurateRange": 2,
+    "range": 4.8,
+    "accurateRange": 3.2,
     "minRange": 0,
     "reload": 1,
     "targets": [
@@ -85,8 +85,8 @@
   "light-cannon": {
     "name": "Light cannon",
     "damage": 25,
-    "range": 4,
-    "accurateRange": 3,
+    "range": 6.4,
+    "accurateRange": 4.8,
     "minRange": 0,
     "reload": 1.2,
     "targets": [
@@ -109,8 +109,8 @@
   "main-cannon": {
     "name": "Main cannon",
     "damage": 30,
-    "range": 5,
-    "accurateRange": 4,
+    "range": 8,
+    "accurateRange": 6.4,
     "minRange": 0,
     "reload": 1.25,
     "targets": [
@@ -127,9 +127,9 @@
   "artillery-shell": {
     "name": "Artillery shell",
     "damage": 50,
-    "range": 8,
-    "accurateRange": 6,
-    "minRange": 3,
+    "range": 12.8,
+    "accurateRange": 9.6,
+    "minRange": 4.8,
     "reload": 3,
     "targets": [
       "ground"
@@ -148,9 +148,9 @@
   "mortar-nest-shell": {
     "name": "82 mm mortar pit shell",
     "damage": 28,
-    "range": 7.5,
-    "accurateRange": 5.8,
-    "minRange": 2,
+    "range": 12,
+    "accurateRange": 9.3,
+    "minRange": 3.2,
     "reload": 3,
     "targets": [
       "ground"
@@ -169,9 +169,9 @@
   "barrage-rocket": {
     "name": "4.5-inch barrage rocket",
     "damage": 34,
-    "range": 9,
-    "accurateRange": 6.5,
-    "minRange": 3,
+    "range": 14.4,
+    "accurateRange": 10.4,
+    "minRange": 4.8,
     "reload": 45,
     "targets": [
       "ground"
@@ -198,8 +198,8 @@
   "flak": {
     "name": "Flak cannon",
     "damage": 23,
-    "range": 6,
-    "accurateRange": 4.5,
+    "range": 9.6,
+    "accurateRange": 7.2,
     "minRange": 0,
     "reload": 1,
     "targets": [
@@ -221,8 +221,8 @@
   "special-1-gun": {
     "name": "Special weapon 1",
     "damage": 42,
-    "range": 5,
-    "accurateRange": 4,
+    "range": 8,
+    "accurateRange": 6.4,
     "minRange": 0,
     "reload": 2,
     "targets": [
@@ -239,8 +239,8 @@
   "special-2-gun": {
     "name": "Special weapon 2",
     "damage": 36,
-    "range": 5,
-    "accurateRange": 4,
+    "range": 8,
+    "accurateRange": 6.4,
     "minRange": 0,
     "reload": 1.5,
     "targets": [
@@ -256,8 +256,8 @@
   "air-missile": {
     "name": "Air-to-ground missile",
     "damage": 36,
-    "range": 5,
-    "accurateRange": 4,
+    "range": 8,
+    "accurateRange": 6.4,
     "minRange": 0,
     "reload": 2,
     "targets": [
@@ -281,8 +281,8 @@
   "turret-gun": {
     "name": "Turret gun",
     "damage": 24,
-    "range": 6,
-    "accurateRange": 4.5,
+    "range": 9.6,
+    "accurateRange": 7.2,
     "minRange": 0,
     "reload": 1.2,
     "targets": [
@@ -304,8 +304,8 @@
   "aa-missile": {
     "name": "Anti-air missile",
     "damage": 24,
-    "range": 6,
-    "accurateRange": 5,
+    "range": 9.6,
+    "accurateRange": 8,
     "minRange": 0,
     "reload": 1,
     "targets": [
@@ -325,8 +325,8 @@
   "heavy-cannon": {
     "name": "Heavy assault cannon",
     "damage": 60,
-    "range": 6,
-    "accurateRange": 4.5,
+    "range": 9.6,
+    "accurateRange": 7.2,
     "minRange": 0,
     "reload": 2,
     "targets": [
@@ -376,9 +376,9 @@
   "mortar-shell": {
     "name": "82 mm mortar shell",
     "damage": 27,
-    "range": 6.5,
-    "accurateRange": 5,
-    "minRange": 2,
+    "range": 10.4,
+    "accurateRange": 8,
+    "minRange": 3.2,
     "reload": 2.4,
     "targets": [
       "ground"
@@ -397,9 +397,9 @@
   "howitzer-shell": {
     "name": "Siege howitzer shell",
     "damage": 56,
-    "range": 9,
-    "accurateRange": 6.5,
-    "minRange": 3,
+    "range": 14.4,
+    "accurateRange": 10.4,
+    "minRange": 4.8,
     "reload": 3.2,
     "targets": [
       "ground"
@@ -418,9 +418,9 @@
   "rocket-salvo": {
     "name": "Artillery rocket salvo",
     "damage": 42,
-    "range": 8.5,
-    "accurateRange": 6,
-    "minRange": 3,
+    "range": 13.6,
+    "accurateRange": 9.6,
+    "minRange": 4.8,
     "reload": 3.5,
     "targets": [
       "ground"
@@ -439,9 +439,9 @@
   "chemical-mortar-shell": {
     "name": "Rocket-assisted chemical mortar shell",
     "damage": 47,
-    "range": 8.5,
-    "accurateRange": 6.5,
-    "minRange": 2.5,
+    "range": 13.6,
+    "accurateRange": 10.4,
+    "minRange": 4,
     "reload": 2.8,
     "targets": [
       "ground"
@@ -460,8 +460,8 @@
   "gunboat-gun": {
     "name": "Rapid deck cannon",
     "damage": 18,
-    "range": 6,
-    "accurateRange": 4.5,
+    "range": 9.6,
+    "accurateRange": 7.2,
     "minRange": 0,
     "reload": 1.1,
     "targets": [
@@ -483,8 +483,8 @@
   "landing-craft-gun": {
     "name": "Ramp machine gun",
     "damage": 8,
-    "range": 3.5,
-    "accurateRange": 2.5,
+    "range": 5.6,
+    "accurateRange": 4,
     "minRange": 0,
     "reload": 1.2,
     "targets": [
@@ -500,8 +500,8 @@
   "frigate-gun": {
     "name": "Dual-purpose frigate gun",
     "damage": 30,
-    "range": 8,
-    "accurateRange": 6.5,
+    "range": 12.8,
+    "accurateRange": 10.4,
     "minRange": 0,
     "reload": 1.1,
     "targets": [
@@ -526,9 +526,9 @@
   "cruiser-gun": {
     "name": "Naval bombardment battery",
     "damage": 72,
-    "range": 11.5,
-    "accurateRange": 8.5,
-    "minRange": 3,
+    "range": 18.4,
+    "accurateRange": 13.6,
+    "minRange": 4.8,
     "reload": 3,
     "targets": [
       "ground"
@@ -552,8 +552,8 @@
   "carrier-defence-gun": {
     "name": "Carrier point-defence flak",
     "damage": 14,
-    "range": 4,
-    "accurateRange": 3,
+    "range": 6.4,
+    "accurateRange": 4.8,
     "minRange": 0,
     "reload": 1,
     "targets": [
@@ -573,8 +573,8 @@
   "flamethrower": {
     "name": "Asbestos-suit flamethrower",
     "damage": 16,
-    "range": 2.8,
-    "accurateRange": 2.2,
+    "range": 4.5,
+    "accurateRange": 3.5,
     "minRange": 0,
     "reload": 0.7,
     "targets": [
@@ -603,8 +603,8 @@
   "heavy-mg": {
     "name": "Tripod .30 heavy machine gun",
     "damage": 11,
-    "range": 5.5,
-    "accurateRange": 4,
+    "range": 8.8,
+    "accurateRange": 6.4,
     "minRange": 0,
     "reload": 0.55,
     "targets": [
@@ -620,9 +620,9 @@
   "rifle-grenade": {
     "name": "Spigot rifle grenade",
     "damage": 28,
-    "range": 4.5,
-    "accurateRange": 3.5,
-    "minRange": 0.8,
+    "range": 7.2,
+    "accurateRange": 5.6,
+    "minRange": 1.3,
     "reload": 2.1,
     "targets": [
       "ground"
@@ -648,9 +648,9 @@
   "trench-mortar-shell": {
     "name": "81 mm infantry mortar shell",
     "damage": 34,
-    "range": 7.5,
-    "accurateRange": 5.5,
-    "minRange": 2,
+    "range": 12,
+    "accurateRange": 8.8,
+    "minRange": 3.2,
     "reload": 2.8,
     "targets": [
       "ground"
@@ -669,8 +669,8 @@
   "spotter-carbine": {
     "name": "Observer carbine",
     "damage": 7,
-    "range": 3.5,
-    "accurateRange": 2.5,
+    "range": 5.6,
+    "accurateRange": 4,
     "minRange": 0,
     "reload": 1.1,
     "targets": [
@@ -686,8 +686,8 @@
   "tank-flamethrower": {
     "name": "Armoured flame projector",
     "damage": 32,
-    "range": 3.8,
-    "accurateRange": 3,
+    "range": 6.1,
+    "accurateRange": 4.8,
     "minRange": 0,
     "reload": 0.9,
     "targets": [
@@ -716,8 +716,8 @@
   "smg": {
     "name": "9 mm submachine gun",
     "damage": 9,
-    "range": 3,
-    "accurateRange": 2.2,
+    "range": 4.8,
+    "accurateRange": 3.5,
     "minRange": 0,
     "reload": 0.55,
     "targets": [
@@ -740,9 +740,9 @@
   "petrol-bomb": {
     "name": "Glass petrol bomb",
     "damage": 22,
-    "range": 3.2,
-    "accurateRange": 2.4,
-    "minRange": 0.5,
+    "range": 5.1,
+    "accurateRange": 3.8,
+    "minRange": 0.8,
     "reload": 2.2,
     "targets": [
       "ground"
@@ -769,8 +769,8 @@
   "scout-carbine": {
     "name": "Short scout carbine",
     "damage": 8,
-    "range": 3.5,
-    "accurateRange": 2.8,
+    "range": 5.6,
+    "accurateRange": 4.5,
     "minRange": 0,
     "reload": 1,
     "targets": [
@@ -786,8 +786,8 @@
   "light-mg": {
     "name": "Captured bipod light machine gun",
     "damage": 10,
-    "range": 5,
-    "accurateRange": 3.8,
+    "range": 8,
+    "accurateRange": 6.1,
     "minRange": 0,
     "reload": 0.6,
     "targets": [
@@ -803,8 +803,8 @@
   "sharpshooter-rifle": {
     "name": "Scoped bolt-action rifle",
     "damage": 34,
-    "range": 6.5,
-    "accurateRange": 5.5,
+    "range": 10.4,
+    "accurateRange": 8.8,
     "minRange": 0,
     "reload": 2.4,
     "targets": [
@@ -827,8 +827,8 @@
   "heavy-aa-mg": {
     "name": "12.7 mm heavy AA machine gun",
     "damage": 14,
-    "range": 6,
-    "accurateRange": 4.5,
+    "range": 9.6,
+    "accurateRange": 7.2,
     "minRange": 0,
     "reload": 0.65,
     "targets": [
@@ -854,8 +854,8 @@
   "chem-sprayer-lance": {
     "name": "Cherenkovite catalyst spray lance",
     "damage": 18,
-    "range": 2.8,
-    "accurateRange": 2.3,
+    "range": 4.5,
+    "accurateRange": 3.7,
     "minRange": 0,
     "reload": 0.75,
     "targets": [
@@ -884,8 +884,8 @@
   "chem-sprayer-jet": {
     "name": "Pressurized Cherenkovite chemical projector",
     "damage": 30,
-    "range": 3.8,
-    "accurateRange": 3.1,
+    "range": 6.1,
+    "accurateRange": 5,
     "minRange": 0,
     "reload": 0.85,
     "targets": [
@@ -914,8 +914,8 @@
   "auto-rifle": {
     "name": "Bipod precision automatic rifle",
     "damage": 11,
-    "range": 5.2,
-    "accurateRange": 4.4,
+    "range": 8.3,
+    "accurateRange": 7,
     "minRange": 0,
     "reload": 0.65,
     "targets": [
@@ -931,8 +931,8 @@
   "rangefinder-pistol": {
     "name": "Officer machine-pistol",
     "damage": 7,
-    "range": 3.2,
-    "accurateRange": 2.5,
+    "range": 5.1,
+    "accurateRange": 4,
     "minRange": 0,
     "reload": 0.9,
     "targets": [
@@ -948,9 +948,9 @@
   "wire-atgm": {
     "name": "Wire-guided anti-tank missile",
     "damage": 78,
-    "range": 7.5,
-    "accurateRange": 6.8,
-    "minRange": 1.5,
+    "range": 12,
+    "accurateRange": 10.9,
+    "minRange": 2.4,
     "reload": 3.4,
     "targets": [
       "ground"
@@ -976,8 +976,8 @@
   "shock-smg": {
     "name": "Facility security SMG",
     "damage": 10,
-    "range": 3.5,
-    "accurateRange": 2.8,
+    "range": 5.6,
+    "accurateRange": 4.5,
     "minRange": 0,
     "reload": 0.6,
     "targets": [
@@ -993,8 +993,8 @@
   "kit-twin-gun": {
     "name": "Twin raider light machine guns",
     "damage": 13,
-    "range": 4.2,
-    "accurateRange": 3.2,
+    "range": 6.7,
+    "accurateRange": 5.1,
     "minRange": 0,
     "reload": 0.55,
     "targets": [
@@ -1010,8 +1010,8 @@
   "kit-recoilless-57": {
     "name": "57 mm recoilless ambush rifle",
     "damage": 40,
-    "range": 5.2,
-    "accurateRange": 4.2,
+    "range": 8.3,
+    "accurateRange": 6.7,
     "minRange": 0,
     "reload": 2.4,
     "targets": [
@@ -1062,8 +1062,8 @@
   "kit-shutter-hmg": {
     "name": "Concealed shutter-port HMG",
     "damage": 14,
-    "range": 4.8,
-    "accurateRange": 3.8,
+    "range": 7.7,
+    "accurateRange": 6.1,
     "minRange": 0,
     "reload": 0.5,
     "targets": [
@@ -1079,9 +1079,9 @@
   "kit-crate-rocket": {
     "name": "Concealed crate rocket",
     "damage": 48,
-    "range": 6.5,
-    "accurateRange": 5,
-    "minRange": 1.5,
+    "range": 10.4,
+    "accurateRange": 8,
+    "minRange": 2.4,
     "reload": 0.85,
     "targets": [
       "ground"
@@ -1100,8 +1100,8 @@
   "kit-dshk-technical": {
     "name": "12.7 mm technical pedestal MG",
     "damage": 15,
-    "range": 5.5,
-    "accurateRange": 4.2,
+    "range": 8.8,
+    "accurateRange": 6.7,
     "minRange": 0,
     "reload": 0.55,
     "targets": [
@@ -1127,8 +1127,8 @@
   "kit-recoilless-106": {
     "name": "106 mm recoilless AT gun",
     "damage": 58,
-    "range": 6,
-    "accurateRange": 4.8,
+    "range": 9.6,
+    "accurateRange": 7.7,
     "minRange": 0,
     "reload": 2.6,
     "targets": [
@@ -1152,9 +1152,9 @@
   "kit-scoot-mortar": {
     "name": "Bed-mounted 82 mm mortar",
     "damage": 38,
-    "range": 7.5,
-    "accurateRange": 5.8,
-    "minRange": 2,
+    "range": 12,
+    "accurateRange": 9.3,
+    "minRange": 3.2,
     "reload": 2.6,
     "targets": [
       "ground"
@@ -1173,9 +1173,9 @@
   "hypergolic-flask": {
     "name": "Pressurized hypergolic glass flask",
     "damage": 44,
-    "range": 4.2,
-    "accurateRange": 3.4,
-    "minRange": 0.8,
+    "range": 6.7,
+    "accurateRange": 5.4,
+    "minRange": 1.3,
     "reload": 2.1,
     "targets": [
       "ground"
@@ -1194,8 +1194,8 @@
   "oerlikon-radar-flak": {
     "name": "Radar-predicted twin 35 mm Oerlikon AA",
     "damage": 32,
-    "range": 7.5,
-    "accurateRange": 6.5,
+    "range": 12,
+    "accurateRange": 10.4,
     "minRange": 0,
     "reload": 0.85,
     "targets": [
@@ -1217,8 +1217,8 @@
   "hypergolic-casemate-gun": {
     "name": "105 mm hypergolic radar-predicted fortress cannon",
     "damage": 78,
-    "range": 8.5,
-    "accurateRange": 7.5,
+    "range": 13.6,
+    "accurateRange": 12,
     "minRange": 0,
     "reload": 2.0,
     "targets": [
@@ -1243,8 +1243,8 @@
   "squash-head-shell": {
     "name": "105 mm squash-head plastic-explosive shell",
     "damage": 56,
-    "range": 5.5,
-    "accurateRange": 4.8,
+    "range": 8.8,
+    "accurateRange": 7.7,
     "minRange": 0,
     "reload": 2.4,
     "targets": [
@@ -1274,8 +1274,8 @@
   "super-bazooka": {
     "name": "3.5-inch Super Bazooka",
     "damage": 26,
-    "range": 3.5,
-    "accurateRange": 2.5,
+    "range": 5.6,
+    "accurateRange": 4,
     "minRange": 0,
     "reload": 1.65,
     "targets": [
@@ -1299,8 +1299,8 @@
   "demolition-petard": {
     "name": "290 mm Demolition Mortar",
     "damage": 88,
-    "range": 3.8,
-    "accurateRange": 3,
+    "range": 6.1,
+    "accurateRange": 4.8,
     "minRange": 0,
     "reload": 2.8,
     "targets": [
@@ -1327,8 +1327,8 @@
   "conqueror-120mm": {
     "name": "120 mm rifled tank gun",
     "damage": 96,
-    "range": 8.5,
-    "accurateRange": 7,
+    "range": 13.6,
+    "accurateRange": 11.2,
     "minRange": 0,
     "reload": 3.2,
     "targets": [
@@ -1352,8 +1352,8 @@
   "twin-40mm-flak": {
     "name": "Twin 40 mm Bofors autocannon",
     "damage": 24,
-    "range": 6.5,
-    "accurateRange": 5,
+    "range": 10.4,
+    "accurateRange": 8,
     "minRange": 0,
     "reload": 0.9,
     "targets": [
@@ -1381,8 +1381,8 @@
   "skyraider-payload": {
     "name": "Wing rockets and napalm",
     "damage": 54,
-    "range": 5.5,
-    "accurateRange": 4.2,
+    "range": 8.8,
+    "accurateRange": 6.7,
     "minRange": 0,
     "reload": 2.2,
     "targets": [
@@ -1409,8 +1409,8 @@
   "meteor-quad-cannon": {
     "name": "Quad 20 mm nose cannon",
     "damage": 34,
-    "range": 6.5,
-    "accurateRange": 5.2,
+    "range": 10.4,
+    "accurateRange": 8.3,
     "minRange": 0,
     "reload": 0.85,
     "targets": [
@@ -1457,8 +1457,8 @@
   "commander-sidearm": {
     "name": "Officer service sidearm",
     "damage": 18,
-    "range": 4.5,
-    "accurateRange": 3.8,
+    "range": 7.2,
+    "accurateRange": 6.1,
     "minRange": 0,
     "reload": 1,
     "targets": [
@@ -1481,8 +1481,8 @@
   "militia-carbine": {
     "name": "Surplus bolt-action carbine",
     "damage": 6,
-    "range": 3.6,
-    "accurateRange": 2.6,
+    "range": 5.8,
+    "accurateRange": 4.2,
     "minRange": 0,
     "reload": 1.25,
     "targets": [
@@ -1498,8 +1498,8 @@
   "recoilless-57mm": {
     "name": "57 mm shoulder recoilless rifle",
     "damage": 22,
-    "range": 4.8,
-    "accurateRange": 3.8,
+    "range": 7.7,
+    "accurateRange": 6.1,
     "minRange": 0,
     "reload": 2.35,
     "targets": [
@@ -1523,8 +1523,8 @@
   "sidecar-mg": {
     "name": "Sidecar machine gun",
     "damage": 8,
-    "range": 3.8,
-    "accurateRange": 2.8,
+    "range": 6.1,
+    "accurateRange": 4.5,
     "minRange": 0,
     "reload": 0.75,
     "targets": [
@@ -1540,8 +1540,8 @@
   "wedge-twin-mg": {
     "name": "Twin raider machine guns",
     "damage": 13,
-    "range": 4.2,
-    "accurateRange": 3.2,
+    "range": 6.7,
+    "accurateRange": 5.1,
     "minRange": 0,
     "reload": 0.7,
     "targets": [
@@ -1564,8 +1564,8 @@
   "jeep-recoilless-106": {
     "name": "Jeep-mounted 106 mm recoilless rifle",
     "damage": 62,
-    "range": 5.8,
-    "accurateRange": 4.6,
+    "range": 9.3,
+    "accurateRange": 7.4,
     "minRange": 0,
     "reload": 2.8,
     "targets": [
@@ -1589,8 +1589,8 @@
   "salvaged-85mm": {
     "name": "Surplus 85 mm tank gun",
     "damage": 38,
-    "range": 5.2,
-    "accurateRange": 4.1,
+    "range": 8.3,
+    "accurateRange": 6.6,
     "minRange": 0,
     "reload": 1.45,
     "targets": [
@@ -1614,8 +1614,8 @@
   "su100-casemate-gun": {
     "name": "100 mm casemate tank-destroyer gun",
     "damage": 84,
-    "range": 7.5,
-    "accurateRange": 6.2,
+    "range": 12,
+    "accurateRange": 9.9,
     "minRange": 0,
     "reload": 2.7,
     "targets": [
@@ -1639,8 +1639,8 @@
   "mirage-ambush-cannon": {
     "name": "Twin recoilless ambush guns",
     "damage": 52,
-    "range": 5.4,
-    "accurateRange": 4.4,
+    "range": 8.6,
+    "accurateRange": 7,
     "minRange": 0,
     "reload": 2.0,
     "targets": [
@@ -1664,8 +1664,8 @@
   "quad-14-5mm": {
     "name": "Quadruple 14.5 mm heavy AA mount",
     "damage": 18,
-    "range": 6.8,
-    "accurateRange": 5.4,
+    "range": 10.9,
+    "accurateRange": 8.6,
     "minRange": 0,
     "reload": 0.48,
     "targets": [
@@ -1690,8 +1690,8 @@
   "mig15-cannon": {
     "name": "37 mm and twin 23 mm jet cannon pack",
     "damage": 42,
-    "range": 6.8,
-    "accurateRange": 5.4,
+    "range": 10.9,
+    "accurateRange": 8.6,
     "minRange": 0,
     "reload": 0.8,
     "targets": [
@@ -1710,8 +1710,8 @@
   "trainer-rockets": {
     "name": "Underwing trainer rockets and gun pods",
     "damage": 30,
-    "range": 5.2,
-    "accurateRange": 3.8,
+    "range": 8.3,
+    "accurateRange": 6.1,
     "minRange": 0,
     "reload": 1.8,
     "targets": [
@@ -1768,8 +1768,8 @@
   "raid-leader-smg": {
     "name": "Raid leader short submachine gun",
     "damage": 14,
-    "range": 4.2,
-    "accurateRange": 3.3,
+    "range": 6.7,
+    "accurateRange": 5.3,
     "minRange": 0,
     "reload": 0.55,
     "targets": [

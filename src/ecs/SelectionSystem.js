@@ -2,7 +2,8 @@ import * as PIXI from "pixi.js";
 import { System } from "./System.js";
 import { BuildingComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, SelectableComponent, TransformComponent, UnitComponent } from "./Component.js";
 import { liftOf } from "./air/flightHeight.js";
-import { areEnemies } from "./combat/targeting.js";
+import { areHatchesClosed } from "./combat/closedHatches.js";
+import { areEnemies, canAffect, hitOn } from "./combat/targeting.js";
 import { canCrushInfantry } from "./combat/infantryCrush.js";
 import { hasHoldSign } from "./combat/outOfReachReaction.js";
 import { getEntityVeterancyRank } from "./combat/veterancy.js";
@@ -72,6 +73,7 @@ export class SelectionSystem extends System {
         this.tileSize = options.tileSize || 48;
         this.doubleClickMs = options.doubleClickMs ?? DEFAULT_DOUBLE_CLICK_MS;
         this.doubleClickRadiusPx = options.doubleClickRadiusPx ?? DEFAULT_DOUBLE_CLICK_RADIUS_PX;
+        this.onNotice = options.onNotice ?? null;
         this.nowFn = typeof options.nowFn === "function" ? options.nowFn : () => performance.now();
 
         // Selection state
@@ -233,8 +235,29 @@ export class SelectionSystem extends System {
         this.trackedHealthBars.delete(entity);
     }
 
-    _ensureHoldSign(entity, transform, spec) {
+    /** A round hatch lid with only the vision slit open, over a tank under rifle fire (C26). */
+    _hatchSign() {
+        const sign = new PIXI.Container();
+        const lid = new PIXI.Graphics();
+        lid.roundRect(-10, -14, 20, 14, 3).fill({ color: 0x0f172a, alpha: 0.92 }).stroke({ width: 1.5, color: 0xf59e0b, alpha: 0.98 });
+        lid.circle(0, -7, 4.8).fill({ color: 0xf59e0b, alpha: 0.98 });
+        lid.rect(-3, -8, 6, 2).fill({ color: 0x0f172a, alpha: 1 });
+        sign.addChild(lid);
+        return sign;
+    }
+
+    _ensureHoldSign(entity, transform, spec, isHatch = false) {
         let sign = this.holdSigns.get(entity);
+        if (sign && Boolean(sign.isHatch) !== isHatch) {
+            this._removeHoldSign(entity);
+            sign = null;
+        }
+        if (!sign && isHatch) {
+            sign = this._hatchSign();
+            sign.isHatch = true;
+            this.selectionGraphics.addChild(sign);
+            this.holdSigns.set(entity, sign);
+        }
         if (!sign) {
             sign = new PIXI.Container();
             const bg = new PIXI.Graphics();
@@ -273,6 +296,12 @@ export class SelectionSystem extends System {
         const offsetY = (spec?.hp?.offsetY ?? -18) - 8;
         sign.position.set(transform.x, transform.y - liftOf(entity) + offsetY);
         sign.visible = true;
+    }
+
+    _isSeen(entity) {
+        return !this.playerFaction
+            || typeof this.world?.canSeeEntity !== "function"
+            || this.world.canSeeEntity(this.playerFaction, entity);
     }
 
     _removeHoldSign(entity) {
@@ -1116,6 +1145,18 @@ export class SelectionSystem extends System {
         this.selectionBoxGraphic.visible = true;
     }
     
+    /** Say once per match that the selected guns can't hurt what they are sent against. */
+    warnIfUseless(targetId) {
+        const target = targetId != null ? this.world?.getEntityById?.(targetId) : null;
+        if (!target || this.saidUseless || !this.onNotice) return;
+        const armed = [...this.selectedEntities].filter((entity) => entity.getComponent(CombatComponent)?.weapon);
+        if (armed.length === 0 || armed.some((entity) => hitOn(entity.getComponent(CombatComponent), target, 1, entity) > 0)) return;
+        this.saidUseless = true;
+        this.onNotice(armed.some((entity) => canAffect(entity.getComponent(CombatComponent), target, entity))
+            ? "Bullets can't get through a tank's armour. They only make the crew close the hatches. Use launchers, grenades or mines."
+            : "These units can't hurt that target.");
+    }
+
     /**
      * Issue command to selected units
      */
@@ -1164,6 +1205,7 @@ export class SelectionSystem extends System {
                 return;
             }
             if (command === "attack" && target) {
+                this.warnIfUseless(target.targetId);
                 this.commandSystem.enqueue(COMMAND_TYPES.ATTACK, { entityIds, ...target, queued }, { tick });
                 return;
             }
@@ -1340,14 +1382,14 @@ export class SelectionSystem extends System {
             if (hasHoldSign(entity, simTimeMs)) {
                 seenHold.add(entity);
                 this._ensureHoldSign(entity, transform, spec);
+            } else if (!health.isDead && areHatchesClosed(entity, simTimeMs) && this._isSeen(entity)) {
+                seenHold.add(entity);
+                this._ensureHoldSign(entity, transform, spec, true);
             }
 
             if (!health.isDead && entity.hasComponent?.(UnitComponent)) {
                 const rank = getEntityVeterancyRank(entity);
-                const canSee = !this.playerFaction
-                    || typeof this.world?.canSeeEntity !== "function"
-                    || this.world.canSeeEntity(this.playerFaction, entity);
-                if (rank >= 1 && canSee) {
+                if (rank >= 1 && this._isSeen(entity)) {
                     seenRanks.add(entity);
                     this._ensureRankBadge(entity, transform, spec, rank);
                 } else if (this.rankBadges.has(entity)) {

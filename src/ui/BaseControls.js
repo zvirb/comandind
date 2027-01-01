@@ -66,6 +66,7 @@ import { describeSelectedUnit, evaluateUnitOrders, evaluateVehicleKitOptions, se
 import { compassOf, nearestFreePit } from "./oreHint.js";
 import { seepsForSelection } from "./SeepOverlay.js";
 import { getFactionResources } from "../game/matchState.js";
+import { sightOf } from "../fog/RadarContacts.js";
 import { FLYING, STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
 import { buildRailwayCenterline, resolvePowerWireStretches, smoothLinePath } from "../ecs/economy/lineGeometry.js";
 import { drawAirLink, drawLine, drawPickedLine, drawPowerLine } from "./kit/lineArt.js";
@@ -2048,6 +2049,7 @@ export class BaseControls {
             }
             drawRangeCircle(g, pos.x, pos.y, maxR, "weapon");
             if (minR > 0) drawRangeCircle(g, pos.x, pos.y, minR, "minimum");
+            drawRangeCircle(g, pos.x, pos.y, sightOf(entity, tileSize), "sight");
         }
         this.drawWaitingSites(g, tileSize);
         if (this.lineTool) this.drawLineTool(g, tileSize);

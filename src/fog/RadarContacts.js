@@ -6,7 +6,7 @@
  * match seconds.
  */
 
-import { BuildingComponent, CombatComponent, MovementComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { BuildingComponent, MovementComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { sideOf } from "../ecs/combat/targeting.js";
 import { NEUTRAL_FACTION } from "../data/gameData.js";
 import { teamOfSide } from "../game/players.js";
@@ -17,7 +17,7 @@ import {
     workingAirWarningRadars
 } from "../ecs/building/radar.js";
 import { getMagneticAnomalyAt, hasOpticalImmunity, normalizeAnomalyRules, scrambleRadarBlip } from "../map/magneticAnomaly.js";
-import { intrinsicSightTiles, isArtilleryAttacker } from "../ecs/combat/artillerySpotting.js";
+import { ownSightTiles } from "../ecs/combat/artillerySpotting.js";
 import { VisibilityGrid } from "./VisibilityGrid.js";
 
 /** Time between two looks at the battlefield. */
@@ -45,13 +45,8 @@ const IGNORED_RADIO_COMMANDS = new Set([
     "set_base_lights"
 ]);
 
-const DEFAULT_SIGHT = 4;
-const BUILDING_SIGHT = 6;
-
-/** Tiles a unit or building sees around itself: direct-fire units see at least as far as they shoot; artillery needs a spotter past its own sight (AB02). */
+/** Tiles a unit or building sees around itself (see `ownSightTiles`), and a little more from high ground. */
 export function sightOf(entity, tileSize, map = null, rimRangeBonusTiles = 1) {
-    const base = intrinsicSightTiles(entity, { defaultUnitSight: DEFAULT_SIGHT, defaultBuildingSight: BUILDING_SIGHT });
-    const range = (entity.getComponent(CombatComponent)?.range || 0) / tileSize;
     let bonus = 0;
     if (map && rimRangeBonusTiles > 0 && entity.getComponent(MovementComponent)?.movementClass !== "air") {
         const at = entity.getComponent(TransformComponent);
@@ -68,7 +63,7 @@ export function sightOf(entity, tileSize, map = null, rimRangeBonusTiles = 1) {
             bonus = elev > 0 ? rimRangeBonusTiles : 0;
         }
     }
-    return (isArtilleryAttacker(entity, tileSize) ? base : Math.max(base, Math.ceil(range))) + bonus;
+    return ownSightTiles(entity, tileSize) + bonus;
 }
 
 export class RadarContacts {

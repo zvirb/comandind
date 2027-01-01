@@ -8067,6 +8067,36 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-01", "job": "C26", "question": "Which vehicles do bullets not hurt?",
+        "chose": "Tanks and vehicles on a tank's hull: a switch `hatches` in units.json. Builders, harvesters and other work vehicles with heavy armour are still hurt as before",
+        "instead_of": ["Everything with heavy armour, which would leave a base's work vehicles safe from every rifle"],
+        "why": "A raid with riflemen on harvesters has to go on working, and a work vehicle has no hatch to close.",
+    },
+    {
+        "date": "2027-01-01", "job": "C26", "question": "What do riflemen do when only a tank is in reach?",
+        "chose": "They shoot at it to keep its hatches closed, and change to any target they can hurt as soon as there is one. An order against a tank that none of the selected units can hurt is explained once per match",
+        "instead_of": ["They hold their fire, which leaves the crew its full sight"],
+        "why": "Closed hatches are what riflemen add to a launcher team, so it has to happen without an order.",
+    },
+    {
+        "date": "2027-01-01", "job": "E11", "question": "What does a packed save look like, and where is it packed?",
+        "chose": "A line `CITSAVE1`, a line of JSON with version, checksum and length, then the gzip bytes. A worker packs it from a copy of the match taken in one step. If the worker can't start, the page packs it itself",
+        "instead_of": ["Bare gzip, which has to be unpacked before anyone knows whether the save is whole or too new", "Hand the match's memory to the worker without a copy, which loses the save when the worker can't start"],
+        "why": "A cut-off, damaged or newer save is refused at once with a message that says which it is. Browsers without CompressionStream go on writing plain saves, and plain saves still load.",
+    },
+    {
+        "date": "2027-01-01", "job": "C25", "question": "How much farther do weapons reach, and what else has to change with them?",
+        "chose": "Every weapon reaches 1.6 times as far, with its minimum range and accurate range, except bombs and charges that are dropped or laid by hand. Work vehicles see 7 tiles and builders 8, and a unit without a gun runs from shots at more than 8.3 tiles instead of 5.2. Guard distances stay as they are",
+        "instead_of": ["Set a new range for each weapon by hand", "Leave work vehicles at 5 and 6 tiles, so that they run across the whole map from a scout they can't see"],
+        "why": "One factor gives rifles 4.8 tiles, tank guns 8 and howitzers 14.4, as the row asks, and keeps the order between all units. With the old distances for work vehicles computer players needed one to three minutes longer to beat an idle opponent.",
+    },
+    {
+        "date": "2027-01-01", "job": "C25", "question": "When does a computer player's scout drive ahead of its wave?",
+        "chose": "Only in the attack itself, where it stops as soon as it sees the target. On the march it drives with the others",
+        "instead_of": ["Ahead all the way, which made the wave stop every few seconds to close up with its own scout"],
+        "why": "Guns can use their whole range at the target, and the wave arrives together.",
+    },
+    {
         "date": "2027-01-01", "job": "P03", "question": "When is the simulation pass done, with 2.1 ms in `npm run bench` but 10.2 ms with every system running?",
         "chose": "Close it with changes that leave every match exactly as it was, and add `npm run bench:battle` for the full battle. The rest goes with P10, armies of 2,000",
         "instead_of": ["Let feelings, night light and targets update less often, which changes how matches play out"],
@@ -11106,7 +11136,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["C25", "E11"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["E13"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11119,6 +11149,9 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "C26": "the PR \"C26: Rifles blind a tank and don't shoot it to pieces\"",
+    "C25": "the PR \"C25: Each unit has its own sight, and guns reach farther\"",
+    "E11": "the PR \"E11: Saves are packed, and saving no longer stops the match\"",
     "P03": "the PR \"P03: Simulation steps take a third less time in a full battle\"",
     **dict.fromkeys(["GA-W34", "SA-W34", "GB-W33", "SB-W33", "GC-W32", "SC-W32"],
                     "PR #866 \"GA-W34, SA-W34, GB-W33, SB-W33, GC-W32, SC-W32: Add 1950s tall guard towers with night searchlights and flares\""),

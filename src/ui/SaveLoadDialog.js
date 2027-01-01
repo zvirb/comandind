@@ -5,6 +5,7 @@
  * trapping, Escape handling, and theming match the rest of the menus.
  */
 
+import { formatUserRefusal } from "../core/formatEnvelope.js";
 import { formatPlayTime, formatSaveDate } from "../core/saveStore.js";
 import { button, el } from "./kit/controls.js";
 import { openDialog } from "./kit/dialog.js";
@@ -289,7 +290,7 @@ export class SaveLoadDialog {
             await fn();
             return true;
         } catch (error) {
-            this.setStatus(error?.message || fallbackMsg, true);
+            this.setStatus(error?.message ? formatUserRefusal(error) : fallbackMsg, true);
             return false;
         } finally {
             this.busy = false;

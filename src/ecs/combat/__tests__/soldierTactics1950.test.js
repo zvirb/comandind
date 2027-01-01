@@ -238,10 +238,10 @@ describe("AB32: 1950s soldier tactical roles", () => {
         expect(chanceAfter).toBeLessThan(chanceBefore);
     });
 
-    test("trench mortar extends from 7.5 to 9.0 tiles with friendly spotter and loses bonus when spotter dies", async () => {
+    test("trench mortar extends from 12 to 13.5 tiles with friendly spotter and loses bonus when spotter dies", async () => {
         const { tileMap, factory } = await makeWorld();
         const mortar = factory.createUnit("trench-mortar", 5 * TILE_SIZE, 10 * TILE_SIZE, "factionA");
-        const target = factory.createUnit("rifle", 13.6 * TILE_SIZE, 10 * TILE_SIZE, "factionB"); // 8.6 tiles (> 7.5, <= 9.0)
+        const target = factory.createUnit("rifle", 18 * TILE_SIZE, 10 * TILE_SIZE, "factionB"); // 13 tiles (> 12, <= 13.5)
 
         expect(isInRange(mortar, target, tileMap)).toBe(false);
         const spotter = factory.createUnit("radio-spotter", 10 * TILE_SIZE, 10 * TILE_SIZE, "factionA");
@@ -379,7 +379,7 @@ describe("AB32: 1950s soldier tactical roles", () => {
     test("foot AA gunner hits aircraft and gains ridge/roof range and accuracy bonuses", async () => {
         const { world, tileMap, factory } = await makeWorld();
         const aa = factory.createUnit("aa-gunner", 5 * TILE_SIZE, 10 * TILE_SIZE, "factionB");
-        const plane = factory.createUnit("air", 11.5 * TILE_SIZE, 10 * TILE_SIZE, "factionA"); // 6.5 tiles (> 6, <= 6.75)
+        const plane = factory.createUnit("air", 15 * TILE_SIZE, 10 * TILE_SIZE, "factionA"); // 10 tiles (> 9.6, <= 10.35)
 
         expect(canReach(aa.getComponent(CombatComponent), plane)).toBe(true);
         expect(isInRange(aa, plane, tileMap)).toBe(false);
@@ -391,7 +391,7 @@ describe("AB32: 1950s soldier tactical roles", () => {
             target: plane,
             combat: aa.getComponent(CombatComponent),
             weapon: aa.getComponent(CombatComponent).weapon,
-            distancePx: 6.5 * TILE_SIZE,
+            distancePx: 10 * TILE_SIZE,
             tileSize: TILE_SIZE
         });
 

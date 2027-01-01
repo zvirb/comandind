@@ -81,13 +81,13 @@ describe("C15 independent turret traverse & multi-turret mounts", () => {
             onFire: (shot) => shots.push({ tick: world.tick, attackerId: shot.attacker.id })
         });
         const tankA = factory.createPlayerUnit("main-tank", at(0), at(0), "factionA");
-        const tankC = factory.createPlayerUnit("main-tank", at(0), at(6), "factionC");
+        const tankC = factory.createPlayerUnit("main-tank", at(0), at(16), "factionC");
         const targetA = factory.createPlayerUnit("harvester", at(0), at(4), "factionB");
-        const targetC = factory.createPlayerUnit("harvester", at(0), at(10), "factionB");
+        const targetC = factory.createPlayerUnit("harvester", at(0), at(20), "factionB");
 
         // Keep both hulls pointed East (0 rad) while driving East past southern targets
         tankA.getComponent(MovementComponent).setTarget(at(2), at(0));
-        tankC.getComponent(MovementComponent).setTarget(at(2), at(6));
+        tankC.getComponent(MovementComponent).setTarget(at(2), at(16));
         tankA.getComponent(CombatComponent).target = targetA;
         tankC.getComponent(CombatComponent).target = targetC;
 
@@ -264,10 +264,10 @@ describe("C15 stationary fire bonus vs moving cadence, range & dispersion", () =
         world.destroy();
     });
 
-    test("stationary GEC Precision Rangefinder Tank engages at 5.5 tiles and loses range bonus when moving", async () => {
+    test("stationary GEC Precision Rangefinder Tank engages at 8.5 tiles and loses range bonus when moving", async () => {
         const { world, factory } = await createMatch();
         const gec = factory.createPlayerUnit("main-tank", at(0), at(0), "factionC");
-        factory.createPlayerUnit("harvester", at(5.5), at(0), "factionA");
+        factory.createPlayerUnit("harvester", at(8.5), at(0), "factionA");
 
         step(world, 2);
         expect(gec.getComponent(CombatComponent).target).not.toBeNull();

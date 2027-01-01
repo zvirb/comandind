@@ -745,7 +745,9 @@ export class TileMap {
         return shift;
     }
 
-    toJSON() {
+    /** `raw` keeps the layers as typed arrays, copied: fast to take during a match, written out later. */
+    toJSON({ raw = false } = {}) {
+        const copy = (layer) => raw ? layer.slice() : Array.from(layer);
         const defWet = climateInitialWetState(this.biome);
         const hasCustomWet = Boolean(
             this.wetState && (
@@ -755,7 +757,7 @@ export class TileMap {
                 || (this.wetState.churnCarry || 0) !== 0
             )
         );
-        const heights = Array.from(this.terrainHeight);
+        const heights = copy(this.terrainHeight);
         const hasWrecks = this.shipWreckMask && this.shipWreckMask.some((v) => v !== 0);
         return {
             version: 1,
@@ -763,12 +765,12 @@ export class TileMap {
             height: this.height,
             tileSize: this.tileSize,
             biome: this.biome,
-            terrain: Array.from(this.terrain),
+            terrain: copy(this.terrain),
             terrainHeight: heights,
             elevation: heights,
-            flags: Array.from(this.flags),
-            waterDepth: Array.from(this.waterDepth),
-            ...(hasWrecks ? { shipWreckMask: Array.from(this.shipWreckMask) } : {}),
+            flags: copy(this.flags),
+            waterDepth: copy(this.waterDepth),
+            ...(hasWrecks ? { shipWreckMask: copy(this.shipWreckMask) } : {}),
             ...(hasCustomWet ? {
                 wetState: {
                     ambient: this.wetState.ambient,

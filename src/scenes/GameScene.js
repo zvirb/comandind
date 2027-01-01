@@ -58,7 +58,8 @@ import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import { Tutorial } from "../game/Tutorial.js";
 import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
-import { captureFastCheckpoint, deserializeMatch, serializeMatch } from "../core/SaveLoad.js";
+import { packInBackground } from "../core/packInBackground.js";
+import { captureFastCheckpoint, deserializeMatch, materializeCheckpoint } from "../core/SaveLoad.js";
 import { placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
 import { initTownResidents, stepTownspeople } from "../game/townspeople.js";
 import { initTownReaction, stepTownReactions } from "../game/townReactions.js";
@@ -533,7 +534,7 @@ export class GameScene {
             application.stage,
             application.view,
             this.commandSystem,
-            { playerFaction: this.playerId, unitsLayer: application.layers?.units, tileSize: gameData.getTileSize() }
+            { playerFaction: this.playerId, unitsLayer: application.layers?.units, tileSize: gameData.getTileSize(), onNotice: (message) => this.showNotice(message) }
         );
         this.selectionSystem.deferEscape = true;
         this.world.addSystem(this.selectionSystem);
@@ -1062,16 +1063,16 @@ export class GameScene {
         }
         if (this.params?.campaign && !saved) {
             try {
-                const startPayload = this.saveMatch();
-                saveCampaignMissionStart({
+                const mapSize = this.tileMap?.width || this.params.campaign.mapSize || 128;
+                this.packMatch().then((savedMatch) => saveCampaignMissionStart({
                     campaignId: this.params.campaign.campaignId,
                     missionNumber: this.params.campaign.missionNumber,
-                    savedMatch: startPayload,
+                    savedMatch,
                     carryOver: this.params.carryOver || null,
-                    mapSize: this.tileMap?.width || this.params.campaign.mapSize || 128,
+                    mapSize,
                     difficulty: campaignDifficulty || "normal",
                     isAutoSnapshot: true
-                }).catch(() => {});
+                })).catch(() => {});
             } catch {
                 // Non-fatal in headless test stubs lacking full serializer state.
             }
@@ -1466,10 +1467,23 @@ export class GameScene {
     }
 
     saveMatch() {
+        return materializeCheckpoint(this.captureMatch());
+    }
+
+    /**
+     * The same as it is stored: packed, on another thread, while the match goes on (E11). Everything is copied before
+     * this returns its promise, so the save is the match of this step.
+     */
+    packMatch() {
+        return packInBackground(this.captureMatch());
+    }
+
+    /** A copy of the whole match as it stands. */
+    captureMatch() {
         const { camera } = this.services;
         const grid = this.terrainRenderer?.grid;
         const { playerId, playerFaction, winCondition, superweaponsEnabled, matchPlayers } = this;
-        return serializeMatch({
+        return captureFastCheckpoint({
             world: this.world,
             match: this.match,
             commandSystem: this.commandSystem,
@@ -3100,8 +3114,9 @@ export class GameScene {
 
     /** Save current match into IndexedDB single slot (UI10). */
     async saveToSlot() {
-        const payload = this.saveMatch();
+        const packing = this.packMatch();
         const saveMeta = this.getSaveMetadata();
+        const payload = await packing;
         const meta = await saveMatchSlot({
             payload,
             ...saveMeta
@@ -3126,8 +3141,9 @@ export class GameScene {
         if (!this.isSinglePlayerMatch() || isSideOut(this.match, this.playerId)) return null;
         this.autosaveInFlight = true;
         try {
-            const payload = this.saveMatch();
+            const packing = this.packMatch();
             const saveMeta = this.getSaveMetadata();
+            const payload = await packing;
             const meta = await saveAutosave({ payload, reason, ...saveMeta });
             if (this.params?.campaign) {
                 saveCampaignActiveMatch({
@@ -3285,8 +3301,9 @@ export class GameScene {
             trigger,
             listSlots: () => listSaveMetas(),
             onSaveNew: async (name) => {
-                const payload = this.saveMatch();
+                const packing = this.packMatch();
                 const saveMeta = this.getSaveMetadata();
+                const payload = await packing;
                 const saved = await saveNamedMatch({
                     name,
                     payload,
@@ -3308,8 +3325,9 @@ export class GameScene {
                 return saved;
             },
             onOverwriteSlot: async (slotId, name) => {
-                const payload = this.saveMatch();
+                const packing = this.packMatch();
                 const saveMeta = this.getSaveMetadata();
+                const payload = await packing;
                 const saved = await saveNamedMatch({
                     slotId,
                     name,
@@ -3834,44 +3852,8 @@ export class GameScene {
 
     captureMemoryCheckpoint() {
         if (!this.world || !this.match || !this.services.crashRecovery) return null;
-        const { camera } = this.services;
-        const grid = this.terrainRenderer?.grid;
-        const { playerId, playerFaction, winCondition, superweaponsEnabled, matchPlayers } = this;
-        const checkpoint = captureFastCheckpoint({
-            world: this.world,
-            match: this.match,
-            commandSystem: this.commandSystem,
-            seed: this.mapSeed,
-            tileMap: this.tileMap,
-            stripMines: grid?.stripMines,
-            dieselSeeps: grid?.dieselSeeps,
-            marineOilSeeps: grid?.marineOilSeeps,
-            bolideCraters: grid?.bolideCraters,
-            meta: {
-                params: {
-                    ...(this.tutorial ? { tutorial: true, trainingProgress: [...this.tutorial.done] } : {}),
-                    playerId,
-                    playerFaction,
-                    biome: this.mapBiome,
-                    mapName: this.params?.mapName || this.mapData?.metadata?.name || this.mapBiome,
-                    mapId: this.params?.mapId || null,
-                    skirmishMode: this.params?.skirmishMode || "normal",
-                    acrossWaterKind: this.params?.acrossWaterKind || null,
-                    winCondition,
-                    superweapons: superweaponsEnabled,
-                    players: matchPlayers,
-                    timeOfDay: this.match?.timeOfDay || "cycle"
-                },
-                features: { blossomTrees: grid?.blossomTrees || [] },
-                pathfinding: this.pathfindingSystem?.toJSON?.() ?? null,
-                view: {
-                    x: camera.x + camera.screenWidth / camera.scale / 2,
-                    y: camera.y + camera.screenHeight / camera.scale / 2
-                }
-            }
-        });
         return this.services.crashRecovery.recordMemoryCheckpoint({
-            checkpoint,
+            checkpoint: this.captureMatch(),
             ...this.getSaveMetadata()
         });
     }

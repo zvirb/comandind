@@ -39,7 +39,7 @@
     "movementClass": "tracked",
     "turnRate": 75,
     "buildTime": 20,
-    "sight": 6,
+    "sight": 8,
     "voiceSet": "builder-vehicle",
     "veterancy": {
       "maxRank": 5
@@ -71,7 +71,7 @@
         "health": 680,
         "speed": 18,
         "turnRate": 70,
-        "sight": 6,
+        "sight": 8,
         "spriteId": "a-1950-builder",
         "voiceSet": "uncc-builder",
         "abilities": {
@@ -102,7 +102,7 @@
         "health": 540,
         "speed": 24,
         "turnRate": 90,
-        "sight": 6,
+        "sight": 8,
         "spriteId": "b-1950-builder",
         "voiceSet": "nalf-engineer-vehicle",
         "abilities": {
@@ -156,7 +156,7 @@
     "movementClass": "tracked",
     "turnRate": 140,
     "buildTime": 14,
-    "sight": 5,
+    "sight": 7,
     "voiceSet": "harvester-crystal",
     "veterancy": {
       "maxRank": 5
@@ -188,7 +188,7 @@
         "health": 820,
         "speed": 18,
         "turnRate": 126,
-        "sight": 5,
+        "sight": 7,
         "spriteId": "a-1950-harvester",
         "voiceSet": "uncc-logistics",
         "abilities": {
@@ -220,7 +220,7 @@
         "health": 560,
         "speed": 21,
         "turnRate": 170,
-        "sight": 6,
+        "sight": 7,
         "spriteId": "b-1950-harvester",
         "voiceSet": "nalf-logistics",
         "abilities": {
@@ -274,7 +274,7 @@
     },
     "turnRate": 140,
     "buildTime": 9,
-    "sight": 5,
+    "sight": 7,
     "voiceSet": "harvester-food",
     "veterancy": {
       "maxRank": 5
@@ -310,7 +310,7 @@
         "health": 540,
         "speed": 22,
         "turnRate": 126,
-        "sight": 5,
+        "sight": 7,
         "spriteId": "a-food-harvester",
         "voiceSet": "uncc-logistics",
         "abilities": {
@@ -343,7 +343,7 @@
         "health": 410,
         "speed": 26,
         "turnRate": 165,
-        "sight": 5,
+        "sight": 7,
         "spriteId": "b-food-harvester",
         "voiceSet": "nalf-logistics",
         "abilities": {
@@ -398,7 +398,7 @@
     },
     "turnRate": 80,
     "buildTime": 14,
-    "sight": 5,
+    "sight": 7,
     "voiceSet": "engineer-vehicle",
     "veterancy": {
       "maxRank": 5
@@ -435,7 +435,7 @@
         "health": 720,
         "speed": 13,
         "turnRate": 75,
-        "sight": 5,
+        "sight": 7,
         "spriteId": "a-mobile-mine",
         "voiceSet": "uncc-engineer-vehicle",
         "abilities": {
@@ -469,7 +469,7 @@
         "health": 530,
         "speed": 17,
         "turnRate": 100,
-        "sight": 5,
+        "sight": 7,
         "spriteId": "b-mobile-mine",
         "voiceSet": "nalf-engineer-vehicle",
         "abilities": {
@@ -526,7 +526,7 @@
     },
     "turnRate": 110,
     "buildTime": 8,
-    "sight": 5,
+    "sight": 7,
     "voiceSet": "logistics-truck",
     "veterancy": {
       "maxRank": 5
@@ -563,7 +563,7 @@
         "health": 500,
         "speed": 23,
         "turnRate": 105,
-        "sight": 5,
+        "sight": 7,
         "spriteId": "a-mine-truck",
         "voiceSet": "uncc-logistics",
         "abilities": {
@@ -597,7 +597,7 @@
         "health": 370,
         "speed": 29,
         "turnRate": 135,
-        "sight": 5,
+        "sight": 7,
         "spriteId": "b-mine-truck",
         "voiceSet": "nalf-logistics",
         "abilities": {
@@ -657,7 +657,7 @@
     },
     "turnRate": 80,
     "buildTime": 16,
-    "sight": 5,
+    "sight": 7,
     "voiceSet": "engineer-vehicle",
     "veterancy": {
       "maxRank": 5
@@ -692,7 +692,7 @@
         "health": 720,
         "speed": 13,
         "turnRate": 75,
-        "sight": 5,
+        "sight": 7,
         "spriteId": "a-oil-rig",
         "voiceSet": "uncc-engineer-vehicle",
         "abilities": {
@@ -724,7 +724,7 @@
         "health": 530,
         "speed": 17,
         "turnRate": 100,
-        "sight": 5,
+        "sight": 7,
         "spriteId": "b-oil-rig",
         "voiceSet": "nalf-engineer-vehicle",
         "abilities": {
@@ -783,7 +783,7 @@
     },
     "turnRate": 105,
     "buildTime": 10,
-    "sight": 5,
+    "sight": 7,
     "voiceSet": "logistics-truck",
     "veterancy": {
       "maxRank": 5
@@ -818,7 +818,7 @@
         "health": 460,
         "speed": 23,
         "turnRate": 100,
-        "sight": 5,
+        "sight": 7,
         "spriteId": "a-oil-tanker",
         "voiceSet": "uncc-logistics",
         "abilities": {
@@ -850,7 +850,7 @@
         "health": 360,
         "speed": 27,
         "turnRate": 120,
-        "sight": 5,
+        "sight": 7,
         "spriteId": "b-oil-tanker",
         "voiceSet": "nalf-logistics",
         "abilities": {
@@ -910,7 +910,7 @@
     },
     "turnRate": 130,
     "buildTime": 7,
-    "sight": 5,
+    "sight": 7,
     "voiceSet": "logistics-truck",
     "veterancy": {
       "maxRank": 5
@@ -942,7 +942,7 @@
         "health": 340,
         "speed": 23,
         "turnRate": 125,
-        "sight": 5,
+        "sight": 7,
         "spriteId": "a-supply-truck",
         "voiceSet": "uncc-logistics",
         "abilities": {
@@ -971,7 +971,7 @@
         "health": 240,
         "speed": 30,
         "turnRate": 160,
-        "sight": 6,
+        "sight": 7,
         "spriteId": "b-supply-truck",
         "voiceSet": "nalf-logistics",
         "abilities": {
@@ -1004,6 +1004,7 @@
     },
     "canHunt": true,
     "health": 80,
+    "sight": 7,
     "speed": 14,
     "armour": "none",
     "weapon": "rifle",
@@ -1032,6 +1033,7 @@
       "clean-energy": 0
     },
     "health": 70,
+    "sight": 7,
     "speed": 12,
     "armour": "none",
     "weapon": "rocket",
@@ -1060,6 +1062,7 @@
       "clean-energy": 0
     },
     "health": 60,
+    "sight": 7,
     "speed": 14,
     "armour": "none",
     "weapon": null,
@@ -1089,6 +1092,7 @@
     },
     "canHunt": true,
     "health": 150,
+    "sight": 11,
     "speed": 40,
     "armour": "light",
     "weapon": "machine-gun",
@@ -1126,6 +1130,7 @@
       "clean-energy": 1
     },
     "health": 300,
+    "sight": 6,
     "speed": 30,
     "weight": "medium",
     "armour": "light",
@@ -1167,6 +1172,7 @@
       "clean-energy": 0
     },
     "health": 300,
+    "sight": 7,
     "speed": 24,
     "weight": "light",
     "armour": "light",
@@ -1223,8 +1229,10 @@
       "clean-energy": 0
     },
     "health": 450,
+    "sight": 6,
     "speed": 18,
     "armour": "heavy",
+    "hatches": true,
     "weapon": "main-cannon",
     "hasTurret": true,
     "stationaryFire": {
@@ -1285,6 +1293,7 @@
       "clean-energy": 2
     },
     "health": 120,
+    "sight": 6,
     "speed": 14,
     "armour": "light",
     "weapon": "artillery-shell",
@@ -1336,6 +1345,7 @@
       "clean-energy": 0
     },
     "health": 200,
+    "sight": 10,
     "speed": 22,
     "armour": "light",
     "weapon": "flak",
@@ -1380,8 +1390,10 @@
       "clean-energy": 2
     },
     "health": 400,
+    "sight": 6,
     "speed": 20,
     "armour": "heavy",
+    "hatches": true,
     "weapon": "special-1-gun",
     "casemateFactions": [
       "factionC"
@@ -1434,6 +1446,7 @@
       "clean-energy": 2
     },
     "health": 250,
+    "sight": 6,
     "speed": 26,
     "armour": "light",
     "weapon": "special-2-gun",
@@ -1479,6 +1492,7 @@
       "clean-energy": 2
     },
     "health": 150,
+    "sight": 12,
     "speed": 45,
     "armour": "aircraft",
     "weapon": "air-missile",
@@ -1564,8 +1578,10 @@
       "clean-energy": 2
     },
     "health": 850,
+    "sight": 6,
     "speed": 14,
     "armour": "heavy",
+    "hatches": true,
     "weapon": "heavy-cannon",
     "casemateFactions": [
       "factionB"
@@ -1617,6 +1633,7 @@
       "clean-energy": 3
     },
     "health": 320,
+    "sight": 12,
     "speed": 40,
     "armour": "aircraft",
     "weapon": "bomb",
@@ -1872,7 +1889,7 @@
       "tank": 14
     },
     "buildTime": 9,
-    "sight": 7,
+    "sight": 9,
     "voiceSet": "naval-patrol",
     "veterancy": {
       "maxRank": 5
@@ -1957,7 +1974,7 @@
     "armour": "naval",
     "weapon": "landing-craft-gun",
     "hasTurret": true,
-    "sight": 6,
+    "sight": 8,
     "voiceSet": "naval-transport",
     "veterancy": {
       "maxRank": 5
@@ -2069,7 +2086,7 @@
     "armour": "naval",
     "weapon": "frigate-gun",
     "hasTurret": true,
-    "sight": 9,
+    "sight": 12,
     "voiceSet": "naval-escort",
     "veterancy": {
       "maxRank": 5
@@ -2172,7 +2189,7 @@
     "armour": "naval",
     "weapon": "cruiser-gun",
     "hasTurret": true,
-    "sight": 12,
+    "sight": 14,
     "voiceSet": "naval-capital",
     "veterancy": {
       "maxRank": 5
@@ -2275,7 +2292,7 @@
     "armour": "naval",
     "weapon": "carrier-defence-gun",
     "hasTurret": true,
-    "sight": 10,
+    "sight": 13,
     "voiceSet": "naval-capital",
     "veterancy": {
       "maxRank": 5
@@ -2412,7 +2429,7 @@
     },
     "armour": "naval",
     "weapon": null,
-    "sight": 7,
+    "sight": 9,
     "voiceSet": "naval-cargo",
     "veterancy": {
       "maxRank": 5
@@ -2511,7 +2528,7 @@
     "armour": "light",
     "movementClass": "wheeled",
     "weapon": null,
-    "sight": 5,
+    "sight": 7,
     "fuel": {
       "range": 520,
       "tank": 2
@@ -2579,7 +2596,7 @@
         "health": 320,
         "speed": 27,
         "turnRate": 135,
-        "sight": 5,
+        "sight": 7,
         "spriteId": "b-cargo-truck",
         "voiceSet": "nalf-logistics",
         "abilities": {
@@ -2627,7 +2644,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": null,
-    "sight": 6,
+    "sight": 8,
     "spriteId": "a-1950-liaison-officer",
     "standIn": {
       "unit": "engineer",
@@ -2740,7 +2757,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "flamethrower",
-    "sight": 5,
+    "sight": 7,
     "spriteId": "a-1950-crystal-burner",
     "standIn": {
       "unit": "rifle",
@@ -2789,7 +2806,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "heavy-mg",
-    "sight": 6,
+    "sight": 7,
     "stationaryFire": {
       "reloadMultiplier": 0.85,
       "rangeBonusTiles": 0.5,
@@ -2845,7 +2862,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "rifle-grenade",
-    "sight": 5,
+    "sight": 7,
     "spriteId": "a-1950-rifle-grenadier",
     "standIn": {
       "unit": "rocket",
@@ -2894,7 +2911,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "trench-mortar-shell",
-    "sight": 5,
+    "sight": 7,
     "stationaryFire": {
       "reloadMultiplier": 0.9,
       "movingCooldownMultiplier": 1.8,
@@ -2947,7 +2964,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "spotter-carbine",
-    "sight": 9,
+    "sight": 12,
     "spriteId": "a-1950-radio-spotter",
     "standIn": {
       "unit": "rifle",
@@ -3001,10 +3018,11 @@
       "width": 1.4
     },
     "armour": "heavy",
+    "hatches": true,
     "movementClass": "tracked",
     "weapon": "tank-flamethrower",
     "hasTurret": true,
-    "sight": 6,
+    "sight": 7,
     "fuel": {
       "range": 260,
       "shots": 45,
@@ -3058,7 +3076,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "smg",
-    "sight": 5,
+    "sight": 7,
     "spriteId": "b-1950-smg-raider",
     "standIn": {
       "unit": "rifle",
@@ -3106,7 +3124,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "petrol-bomb",
-    "sight": 5,
+    "sight": 7,
     "spriteId": "b-1950-petrol-bomber",
     "standIn": {
       "unit": "rocket",
@@ -3154,7 +3172,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "scout-carbine",
-    "sight": 8,
+    "sight": 11,
     "spriteId": "b-1950-wadi-runner",
     "standIn": {
       "unit": "rifle",
@@ -3204,7 +3222,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "light-mg",
-    "sight": 6,
+    "sight": 7,
     "stationaryFire": {
       "reloadMultiplier": 0.85,
       "rangeBonusTiles": 0.4,
@@ -3258,7 +3276,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "sharpshooter-rifle",
-    "sight": 7,
+    "sight": 10,
     "stationaryFire": {
       "reloadMultiplier": 0.9,
       "rangeBonusTiles": 0.5,
@@ -3569,7 +3587,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": null,
-    "sight": 6,
+    "sight": 7,
     "spriteId": "b-1950-street-speaker",
     "standIn": {
       "unit": "engineer",
@@ -3624,7 +3642,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "chem-sprayer-lance",
-    "sight": 5,
+    "sight": 7,
     "spriteId": "c-1950-hazmat-trooper",
     "standIn": {
       "unit": "rifle",
@@ -3682,7 +3700,7 @@
     "movementClass": "tracked",
     "weapon": "chem-sprayer-jet",
     "hasTurret": true,
-    "sight": 6,
+    "sight": 7,
     "fuel": {
       "range": 280,
       "shots": 50,
@@ -3745,7 +3763,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "auto-rifle",
-    "sight": 6,
+    "sight": 7,
     "stationaryFire": {
       "reloadMultiplier": 0.85,
       "rangeBonusTiles": 0.4,
@@ -3799,7 +3817,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "rangefinder-pistol",
-    "sight": 10,
+    "sight": 12,
     "spriteId": "c-1950-rangefinder-spotter",
     "standIn": {
       "unit": "engineer",
@@ -3850,7 +3868,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "wire-atgm",
-    "sight": 8,
+    "sight": 10,
     "stationaryFire": {
       "movingCooldownMultiplier": 2.5,
       "movingDispersionTiles": 2.5
@@ -3902,7 +3920,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "shock-smg",
-    "sight": 6,
+    "sight": 7,
     "spriteId": "c-1950-facility-shock-guard",
     "standIn": {
       "unit": "rifle",
@@ -3952,7 +3970,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "hypergolic-flask",
-    "sight": 5,
+    "sight": 7,
     "volatility": {
       "deathDamage": 65,
       "deathRadius": 1.9,
@@ -4002,7 +4020,7 @@
     "armour": "none",
     "movementClass": "infantry",
     "weapon": null,
-    "sight": 6,
+    "sight": 7,
     "spriteId": "c-1950-sales-representative",
     "standIn": {
       "unit": "engineer",
@@ -4276,7 +4294,7 @@
     "health": 88,
     "speed": 13,
     "turnRate": 360,
-    "sight": 5,
+    "sight": 7,
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "rifle",
@@ -4322,7 +4340,7 @@
     "health": 75,
     "speed": 11.5,
     "turnRate": 320,
-    "sight": 5,
+    "sight": 7,
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "super-bazooka",
@@ -4367,7 +4385,7 @@
     "health": 65,
     "speed": 13.5,
     "turnRate": 340,
-    "sight": 5,
+    "sight": 7,
     "armour": "none",
     "movementClass": "infantry",
     "weapon": null,
@@ -4420,7 +4438,7 @@
     "speed": 31,
     "weight": "light",
     "turnRate": 195,
-    "sight": 8,
+    "sight": 11,
     "size": {
       "length": 1.4,
       "width": 1
@@ -4551,6 +4569,7 @@
       "width": 1.2
     },
     "armour": "heavy",
+    "hatches": true,
     "movementClass": "tracked",
     "weapon": "main-cannon",
     "hasTurret": true,
@@ -4609,12 +4628,13 @@
     "speed": 13,
     "weight": "heavy",
     "turnRate": 82,
-    "sight": 5,
+    "sight": 7,
     "size": {
       "length": 2,
       "width": 1.3
     },
     "armour": "heavy",
+    "hatches": true,
     "movementClass": "tracked",
     "weapon": "demolition-petard",
     "hasTurret": true,
@@ -4677,12 +4697,13 @@
     "speed": 10.5,
     "weight": "heavy",
     "turnRate": 72,
-    "sight": 7,
+    "sight": 6,
     "size": {
       "length": 2.2,
       "width": 1.4
     },
     "armour": "heavy",
+    "hatches": true,
     "movementClass": "tracked",
     "capabilities": [
       "heavy"
@@ -4745,7 +4766,7 @@
     "speed": 13,
     "weight": "heavy",
     "turnRate": 90,
-    "sight": 5,
+    "sight": 6,
     "size": {
       "length": 1.9,
       "width": 1.2
@@ -4809,7 +4830,7 @@
     "speed": 23,
     "weight": "medium",
     "turnRate": 135,
-    "sight": 8,
+    "sight": 11,
     "size": {
       "length": 1.6,
       "width": 1.1
@@ -4872,6 +4893,7 @@
       "width": 1.3
     },
     "armour": "heavy",
+    "hatches": true,
     "movementClass": "tracked",
     "weapon": null,
     "fuel": {
@@ -4930,6 +4952,7 @@
       "width": 1.2
     },
     "armour": "heavy",
+    "hatches": true,
     "movementClass": "tracked",
     "weapon": null,
     "fuel": {
@@ -4982,7 +5005,7 @@
     "health": 115,
     "speed": 36,
     "turnRate": 95,
-    "sight": 12,
+    "sight": 15,
     "armour": "aircraft",
     "movementClass": "air",
     "weapon": null,
@@ -5046,7 +5069,7 @@
     "health": 235,
     "speed": 41,
     "turnRate": 90,
-    "sight": 7,
+    "sight": 12,
     "armour": "aircraft",
     "movementClass": "air",
     "weapon": "skyraider-payload",
@@ -5106,7 +5129,7 @@
     "health": 165,
     "speed": 55,
     "turnRate": 135,
-    "sight": 9,
+    "sight": 12,
     "armour": "aircraft",
     "movementClass": "air",
     "weapon": "meteor-quad-cannon",
@@ -5166,7 +5189,7 @@
     "health": 360,
     "speed": 35,
     "turnRate": 50,
-    "sight": 8,
+    "sight": 12,
     "armour": "aircraft",
     "movementClass": "air",
     "weapon": "carpet-bomb-bay",
@@ -5229,7 +5252,7 @@
     "health": 210,
     "speed": 34,
     "turnRate": 130,
-    "sight": 7,
+    "sight": 12,
     "armour": "aircraft",
     "movementClass": "air",
     "weapon": null,
@@ -5297,7 +5320,7 @@
     "health": 210,
     "speed": 14,
     "turnRate": 360,
-    "sight": 9,
+    "sight": 10,
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "commander-sidearm",
@@ -5349,7 +5372,7 @@
     "health": 85,
     "speed": 14,
     "turnRate": 360,
-    "sight": 6,
+    "sight": 7,
     "armour": "none",
     "movementClass": "infantry",
     "weapon": null,
@@ -5400,7 +5423,7 @@
     "speed": 32,
     "weight": "light",
     "turnRate": 155,
-    "sight": 6,
+    "sight": 7,
     "size": {
       "length": 1.8,
       "width": 1.1
@@ -5466,7 +5489,7 @@
     "health": 72,
     "speed": 15.5,
     "turnRate": 380,
-    "sight": 5,
+    "sight": 7,
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "militia-carbine",
@@ -5512,7 +5535,7 @@
     "health": 68,
     "speed": 13,
     "turnRate": 330,
-    "sight": 6,
+    "sight": 7,
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "recoilless-57mm",
@@ -5558,7 +5581,7 @@
     "health": 60,
     "speed": 14.5,
     "turnRate": 350,
-    "sight": 5,
+    "sight": 7,
     "armour": "none",
     "movementClass": "infantry",
     "weapon": null,
@@ -5613,7 +5636,7 @@
     "health": 65,
     "speed": 15,
     "turnRate": 360,
-    "sight": 6,
+    "sight": 7,
     "armour": "none",
     "movementClass": "infantry",
     "weapon": null,
@@ -5662,7 +5685,7 @@
     "health": 82,
     "speed": 12,
     "turnRate": 320,
-    "sight": 5,
+    "sight": 7,
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "mortar-shell",
@@ -5714,7 +5737,7 @@
     "speed": 46,
     "weight": "light",
     "turnRate": 250,
-    "sight": 8,
+    "sight": 11,
     "size": {
       "length": 1.1,
       "width": 0.75
@@ -5774,7 +5797,7 @@
     "speed": 42,
     "weight": "light",
     "turnRate": 215,
-    "sight": 7,
+    "sight": 9,
     "size": {
       "length": 1.45,
       "width": 0.95
@@ -5835,7 +5858,7 @@
     "speed": 36,
     "weight": "light",
     "turnRate": 210,
-    "sight": 7,
+    "sight": 9,
     "size": {
       "length": 1.35,
       "width": 0.9
@@ -5967,6 +5990,7 @@
       "width": 1.2
     },
     "armour": "heavy",
+    "hatches": true,
     "movementClass": "tracked",
     "weapon": "salvaged-85mm",
     "hasTurret": true,
@@ -6025,12 +6049,13 @@
     "speed": 17,
     "weight": "heavy",
     "turnRate": 105,
-    "sight": 7,
+    "sight": 6,
     "size": {
       "length": 1.9,
       "width": 1.2
     },
     "armour": "heavy",
+    "hatches": true,
     "movementClass": "tracked",
     "weapon": "su100-casemate-gun",
     "hasTurret": false,
@@ -6094,7 +6119,7 @@
     "speed": 35,
     "weight": "light",
     "turnRate": 195,
-    "sight": 7,
+    "sight": 9,
     "size": {
       "length": 1.6,
       "width": 1.0
@@ -6157,7 +6182,7 @@
     "speed": 26,
     "weight": "medium",
     "turnRate": 125,
-    "sight": 7,
+    "sight": 6,
     "size": {
       "length": 2.0,
       "width": 1.2
@@ -6224,7 +6249,7 @@
     "speed": 28,
     "weight": "light",
     "turnRate": 145,
-    "sight": 8,
+    "sight": 11,
     "size": {
       "length": 1.7,
       "width": 1.1
@@ -6400,7 +6425,7 @@
     "health": 175,
     "speed": 61,
     "turnRate": 140,
-    "sight": 9,
+    "sight": 12,
     "armour": "aircraft",
     "movementClass": "air",
     "weapon": "mig15-cannon",
@@ -6462,7 +6487,7 @@
     "health": 135,
     "speed": 38,
     "turnRate": 110,
-    "sight": 9,
+    "sight": 12,
     "armour": "aircraft",
     "movementClass": "air",
     "weapon": "trainer-rockets",
@@ -6525,7 +6550,7 @@
     "health": 295,
     "speed": 34,
     "turnRate": 62,
-    "sight": 8,
+    "sight": 12,
     "armour": "aircraft",
     "movementClass": "air",
     "weapon": "side-door-bombs",
@@ -6586,7 +6611,7 @@
     "health": 195,
     "speed": 16,
     "turnRate": 380,
-    "sight": 9,
+    "sight": 10,
     "armour": "none",
     "movementClass": "infantry",
     "weapon": "raid-leader-smg",

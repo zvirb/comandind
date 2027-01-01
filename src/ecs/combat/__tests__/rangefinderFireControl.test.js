@@ -66,7 +66,7 @@ describe("AB08: Geneva precision rangefinders, oscillating autoloaders and light
         const { world, factory, projectiles } = await createMatch();
         const gecPos = at(10, 20);
         const gec = factory.createPlayerUnit("main-tank", gecPos.x, gecPos.y, "factionC");
-        const target = factory.createPlayerUnit("harvester", at(15.5, 20).x, at(15.5, 20).y, "factionA");
+        const target = factory.createPlayerUnit("harvester", at(18.5, 20).x, at(18.5, 20).y, "factionA");
 
         expect(isRangefinderGunner(gec)).toBe(true);
         expect(isInRange(gec, target, null, 1, 2)).toBe(true);
@@ -102,11 +102,11 @@ describe("AB08: Geneva precision rangefinders, oscillating autoloaders and light
         const { world, factory } = await createMatch(tileMap);
 
         const gec = factory.createPlayerUnit("main-tank", at(10, 20).x, at(10, 20).y, "factionC");
-        const target = factory.createPlayerUnit("harvester", at(16.3, 20).x, at(16.3, 20).y, "factionA");
+        const target = factory.createPlayerUnit("harvester", at(19.3, 20).x, at(19.3, 20).y, "factionA");
         const c = gec.getComponent(CombatComponent);
         const baseVel = c.weapon.projectile.speed;
 
-        // Unspotted at 6.3 tiles: outside stationary 5.75 tile reach.
+        // Unspotted at 9.3 tiles: outside stationary 8.75 tile reach.
         expect(hasRangefinderSpotOnTarget(gec, target, { world, tileMap, tileSize: TILE })).toBe(false);
         expect(isInRange(gec, target, tileMap, 1, 2)).toBe(false);
 

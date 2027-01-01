@@ -675,6 +675,10 @@
       "minimum": 0,
       "description": "Sight radius in tiles."
     },
+    "hatches": {
+      "type": "boolean",
+      "description": "A tank: bullets do it no harm from the front and sides, and make the crew close the hatches."
+    },
     "voiceSet": {
       "type": "string",
       "minLength": 1,
