@@ -207,6 +207,25 @@ function ensureCap(arr, needed, Ctor) {
     return new Ctor(next);
 }
 
+/** The `crystal` targets around one source, as a square of `side` tiles with the source in the middle. */
+function haloFootprint(src, rich, cfg) {
+    const halo = computeCrystalNodeHalo(src.density, { rich: src.rich, rules: cfg });
+    const print = { density: src.density, rich, maxReachTiles: cfg.maxReachTiles, rInt: 0, side: 1, values: null };
+    if (halo.centerTarget <= 0 || halo.reachTiles <= 0) return print;
+    const reachSq = (halo.reachTiles + 1e-6) * (halo.reachTiles + 1e-6);
+    const rInt = mCeil(halo.reachTiles);
+    const side = 2 * rInt + 1;
+    const values = new U8(side * side);
+    for (let dy = -rInt, i = 0; dy <= rInt; dy++) {
+        for (let dx = -rInt; dx <= rInt; dx++, i++) {
+            const distSq = dx * dx + dy * dy;
+            if (distSq > reachSq) continue;
+            values[i] = distSq === 0 ? halo.centerTarget : computeCrystalTargetAtDistance(mHypot(dx, dy), halo);
+        }
+    }
+    return Object.assign(print, { rInt, side, values });
+}
+
 /**
  * Exact memoized target geometry per `TileMap` (omits terrain filtering so roads/buildings
  * placed later are always enforced live without invalidating cached halo geometry).
@@ -275,6 +294,7 @@ function getCompiledTargets(tileMap, sources, warnedTiles, cfg) {
             map: useGrid ? null : new Map(),
             indices: new I32(64),
             values: new U8(64),
+            footprints: [], // per source: the halo it had last time
             count: 0
         };
         TARGET_CACHE.set(tileMap, entry);
@@ -359,28 +379,27 @@ function getCompiledTargets(tileMap, sources, warnedTiles, cfg) {
         sc[b + 2] = src.rich ? 1 : 0;
         sd[i] = Number(src.density) || 0;
 
-        const halo = computeCrystalNodeHalo(src.density, { rich: src.rich, rules: cfg });
-        if (halo.centerTarget <= 0 || halo.reachTiles <= 0) continue;
-        const reach = halo.reachTiles;
-        const reachSq = (reach + 1e-6) * (reach + 1e-6);
-        const rInt = mCeil(reach);
+        // While one node is being mined the others stay as they are, and so do their halos
+        let print = entry.footprints[i];
+        if (!print || print.density !== src.density || print.rich !== sc[b + 2] || print.maxReachTiles !== maxReachTiles) {
+            print = entry.footprints[i] = haloFootprint(src, sc[b + 2], cfg);
+        }
+        const { rInt, side, values } = print;
+        if (rInt === 0) continue;
         const minX = mMax(0, src.tx - rInt);
         const maxX = mMin(w - 1, src.tx + rInt);
         const minY = mMax(0, src.ty - rInt);
         const maxY = mMin(h - 1, src.ty + rInt);
         for (let ty = minY; ty <= maxY; ty++) {
-            const dy = ty - src.ty;
-            const dySq = dy * dy;
             const row = ty * w;
+            const from = (ty - src.ty + rInt) * side + rInt - src.tx;
             for (let tx = minX; tx <= maxX; tx++) {
-                const dx = tx - src.tx;
-                const distSq = dx * dx + dySq;
-                if (distSq > reachSq) continue;
-                const val = distSq === 0 ? halo.centerTarget : computeCrystalTargetAtDistance(mHypot(dx, dy), halo);
+                const val = values[from + tx];
                 if (val > 0) appendOrUpdate(row + tx, val);
             }
         }
     }
+    entry.footprints.length = srcLen;
 
     if (warnLen > 0) {
         const wp = entry.warnPairs;

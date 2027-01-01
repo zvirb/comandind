@@ -240,6 +240,8 @@ export class NavLayer {
         this.below = new Array(count);
         this.sectors = new Array(count); // { nodes, links, dist }
 
+        this.steps = new Uint8Array(map.width * map.height); // see stepsFrom
+
         this.localDist = new Int32Array(SECTOR * SECTOR);
         this.localQueue = new BucketQueue(256);
         this.stack = new Int32Array(SECTOR * SECTOR);
@@ -263,6 +265,35 @@ export class NavLayer {
 
     /** Can the vehicle move one tile in direction `d` from anchor (x, y), where it fits? */
     canStep(x, y, d) {
+        if (x < 0 || y < 0 || x >= this.mapWidth || y >= this.mapHeight) return this.findStep(x, y, d);
+        return (this.stepsFrom(x, y) >> d & 1) === 1;
+    }
+
+    /**
+     * One bit for each direction the vehicle can move in from anchor (x, y). Searches ask this for the same
+     * tiles over and over, so it is kept until the ground there changes. 0 means not worked out yet, or nowhere to go.
+     */
+    stepsFrom(x, y) {
+        const tile = y * this.mapWidth + x;
+        let bits = this.steps[tile];
+        if (bits !== 0) return bits;
+        for (let d = 0; d < 8; d++) if (this.findStep(x, y, d)) bits |= 1 << d;
+        this.steps[tile] = bits;
+        return bits;
+    }
+
+    /** Forget the steps from, into and along tiles x0..x1, y0..y1. */
+    forgetSteps(x0, y0, x1, y1) {
+        const left = Math.max(0, x0 - 1);
+        const right = Math.min(this.mapWidth - 1, x1 + 1);
+        const bottom = Math.min(this.mapHeight - 1, y1 + 1);
+        for (let y = Math.max(0, y0 - 1); y <= bottom; y++) {
+            this.steps.fill(0, y * this.mapWidth + left, y * this.mapWidth + right + 1);
+        }
+    }
+
+    /** What canStep answers, worked out from the ground. */
+    findStep(x, y, d) {
         const dx = DIR_X[d];
         const dy = DIR_Y[d];
         if (!this.fits(x + dx, y + dy)) return false;
@@ -305,6 +336,7 @@ export class NavLayer {
     // ------------------------------------------------------------ building
     /** Tiles x0..x1, y0..y1 changed: rebuild only the sectors that can notice. */
     refresh(x0, y0, x1, y1) {
+        this.forgetSteps(x0, y0, x1, y1);
         const relabel = new Set();
         for (let sy = (y0 / SECTOR) | 0; sy <= ((y1 / SECTOR) | 0); sy++) {
             for (let sx = (x0 / SECTOR) | 0; sx <= ((x1 / SECTOR) | 0); sx++) relabel.add(sy * this.cols + sx);
@@ -500,10 +532,12 @@ export class NavLayer {
             const y = (tile - x) / mapWidth;
             const here = dist[(y - y0) * SECTOR + x - x0];
             if (here !== queue.key) continue;
+            const steps = this.stepsFrom(x, y);
             for (let d = 0; d < 8; d++) {
+                if ((steps >> d & 1) === 0) continue;
                 const nx = x + DIR_X[d];
                 const ny = y + DIR_Y[d];
-                if (nx < x0 || nx > x1 || ny < y0 || ny > y1 || !this.canStep(x, y, d)) continue;
+                if (nx < x0 || nx > x1 || ny < y0 || ny > y1) continue;
                 const next = tile + this.delta[d];
                 const cost = here + this.stepCost(tile, next, d);
                 const local = (ny - y0) * SECTOR + nx - x0;

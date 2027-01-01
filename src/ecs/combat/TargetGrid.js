@@ -49,8 +49,9 @@ export class TargetGrid {
      * The enemy of `side` within `range` of a point with the lowest cost, or
      * null. On a tie the newest one wins.
      *
-     * @param {(entity: Entity, distance: number) => number} costOf - Infinity
-     *   rules an entity out; by default the nearest one wins
+     * @param {(entity: Entity, distance: number, bestCost: number) => number} costOf - Infinity
+     *   rules an entity out; by default the nearest one wins. `bestCost` is the lowest so far: what costs
+     *   more is out anyway, so slow checks can be left out for it
      */
     bestEnemy(side, x, y, range, costOf = (entity, distance) => distance) {
         let best = null;
@@ -60,7 +61,7 @@ export class TargetGrid {
                 if (!target.entity.active) continue;
                 const distance = distanceToEdge(x, y, target);
                 if (distance > range) continue;
-                const cost = costOf(target.entity, distance);
+                const cost = costOf(target.entity, distance, bestCost);
                 if (cost === Infinity || cost > bestCost) continue;
                 if (cost === bestCost && target.order < best.order) continue;
                 best = target;

@@ -8067,6 +8067,12 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-01", "job": "P03", "question": "When is the simulation pass done, with 2.1 ms in `npm run bench` but 10.2 ms with every system running?",
+        "chose": "Close it with changes that leave every match exactly as it was, and add `npm run bench:battle` for the full battle. The rest goes with P10, armies of 2,000",
+        "instead_of": ["Let feelings, night light and targets update less often, which changes how matches play out"],
+        "why": "The cost is now spread thin over about 40 systems. Going under 8 ms in a battle where all 300 units fight without a break needs bigger changes, which P10 has to make anyway.",
+    },
+    {
         "date": "2026-12-30", "job": "P03", "question": "Where do the simulation pass (P03) and the five picture sizes (P06) stand in the queue?",
         "chose": "Right behind the sixteen rows that Markus put first, P03 before P06",
         "instead_of": ["Leave them near the end of the ready rows", "Ahead of the sixteen"],
@@ -11100,7 +11106,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["P03", "C25", "E11"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["C25", "E11"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11113,6 +11119,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "P03": "the PR \"P03: Simulation steps take a third less time in a full battle\"",
     **dict.fromkeys(["GA-W34", "SA-W34", "GB-W33", "SB-W33", "GC-W32", "SC-W32"],
                     "PR #866 \"GA-W34, SA-W34, GB-W33, SB-W33, GC-W32, SC-W32: Add 1950s tall guard towers with night searchlights and flares\""),
     "B34": "the PR \"B34: Units leave a building site first, and none stays stuck inside a building\"",

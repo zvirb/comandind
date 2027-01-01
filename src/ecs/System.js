@@ -990,7 +990,7 @@ export class CombatSystem extends System {
         const stratSpec = getStratosphericGunSpec(entity);
         const salvo = isIndirectDef ? getWeaponSalvo(combat.weapon) : null;
         const safetyRadiusPx = isIndirectDef ? indirectSafetyRadiusPx(combat.weapon, tileSize) : 0;
-        return this.targets.bestEnemy(side, x, y, range + totalMaxBonus, (target, distance) => {
+        return this.targets.bestEnemy(side, x, y, range + totalMaxBonus, (target, distance, bestCost) => {
             if (target.getComponent?.(BuildingComponent)?.crewEmpty) return Infinity;
             if (stratSpec?.buildingsOnly && !target.hasComponent?.(BuildingComponent)) return Infinity;
             if (isAlpineMarksmanEntity(entity) && !canAlpineMarksmanTarget(target)) return Infinity;
@@ -1000,6 +1000,8 @@ export class CombatSystem extends System {
             const exactBonus = (elevMaxBonus > 0 ? elevationRangeBonus(entity, target, this.tileMap, this.rimRangeBonusTiles) : 0)
                 + rangefinderRangeBonusPx(entity, target, { world: this.world, tileMap: this.tileMap, tileSize, speedThresholdPx });
             if (distance > range + exactBonus) return Infinity;
+            const cost = targetCost(entity, target, distance);
+            if (cost === Infinity || cost > bestCost) return Infinity; // before the line of fire, which is slow to follow
             if (!this.canFireAt(entity, target)) return Infinity;
             if (isIndirectDef) {
                 const tPos = target.getComponent?.(TransformComponent);
@@ -1012,7 +1014,7 @@ export class CombatSystem extends System {
                     }
                 }
             }
-            return targetCost(entity, target, distance);
+            return cost;
         });
     }
 

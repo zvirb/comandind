@@ -1,6 +1,7 @@
 import { NavMap, SECTOR } from "../NavMap.js";
 import { TERRAIN, TILE_FLAGS } from "../../map/TileMap.js";
 import { battlefield, mapFrom } from "../../dev/testMaps.js";
+import { createSeededRng } from "../../core/fixedPoint.js";
 
 const tileOf = (map, x, y) => y * map.width + x;
 
@@ -49,6 +50,31 @@ describe("NavMap", () => {
         nav.refresh(1, 3, 1, 3);
         expect(one.canStep(1, 3, 1)).toBe(true);
         expect(one.componentOf(0)).toBe(one.componentOf(3));
+    });
+
+    test("the steps it keeps stay right while the ground changes", () => {
+        const map = mapFrom(Array.from({ length: 24 }, () => ".".repeat(24)));
+        const nav = new NavMap(map);
+        const layers = [1, 2, 3].map((width) => nav.layer("tracked", width));
+        const rng = createSeededRng(5);
+        const pick = (n) => Math.floor(rng() * n);
+        for (let round = 0; round < 40; round++) {
+            const x = pick(24);
+            const y = pick(24);
+            if (round % 3 === 0) map.setElevation(x, y, pick(3));
+            else map.setTerrain(x, y, round % 3 === 1 ? TERRAIN.CLIFF : TERRAIN.GROUND);
+            nav.refresh(x, y, x, y);
+            const wrong = [];
+            for (const layer of layers) {
+                for (let i = 0; i < 24 * 24 * 8; i++) {
+                    const d = i % 8;
+                    const tx = (i >> 3) % 24;
+                    const ty = Math.floor((i >> 3) / 24);
+                    if (layer.canStep(tx, ty, d) !== layer.findStep(tx, ty, d)) wrong.push([layer.width, tx, ty, d]);
+                }
+            }
+            expect(wrong).toEqual([]);
+        }
     });
 
     test("areas joined only by a 2-tile gap are separate for a 3-tile vehicle", () => {

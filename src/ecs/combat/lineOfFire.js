@@ -102,6 +102,16 @@ export function isHigherCliffStep(tileMap, prevX, prevY, curX, curY, baseElev) {
     return false;
 }
 
+/** Is any of the tiles (x0, y0)..(x1, y1) higher than `baseElev`? If not, no cliff there can block a line from it. */
+export function anyHigherTile(tileMap, baseElev, x0, y0, x1, y1) {
+    for (let ty = y0; ty <= y1; ty++) {
+        for (let tx = x0; tx <= x1; tx++) {
+            if (effectiveCliffElevation(tileMap, tx, ty) > baseElev) return true;
+        }
+    }
+    return false;
+}
+
 /** True iff `entity` is a finished solid concrete blast wall that blocks flat direct fire. */
 export function isSolidBlastWall(entity) {
     if (!entity || !entity.active || entity.destroyed) return false;

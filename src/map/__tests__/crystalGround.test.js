@@ -17,6 +17,7 @@ import {
     applyCrystalResidueGroundMark,
     applyCrystalSpreadWarning,
     applySplinterPatchGroundMark,
+    buildCrystalEquilibriumTargets,
     computeCrystalNodeHalo,
     getCrystalGroundStage,
     seedInitialCrystalGround,
@@ -28,6 +29,32 @@ function makeMap(size = 32, biome = "temperate", baseTerrain = TERRAIN.GROUND) {
 }
 
 describe("M22: Ground touched by crystal", () => {
+    test("mining one node gives the same ground as working out every halo again", () => {
+        const kept = makeMap(32);
+        const sources = [
+            { tx: 8, ty: 8, density: 1, rich: false },
+            { tx: 10, ty: 9, density: 0.6, rich: true },
+            { tx: 0, ty: 31, density: 0.8, rich: false }
+        ];
+        for (let step = 1; step <= 60; step++) {
+            const now = sources.map((src, i) => ({ ...src, density: i === 1 ? Math.max(0, src.density - step * 0.015) : src.density }))
+                .slice(0, step > 50 ? 2 : 3);
+            stepCrystalGround(kept, 20, { sources: now, stepSeq: step });
+            // A new map has nothing kept from the step before
+            const targets = buildCrystalEquilibriumTargets(kept, now);
+            const fresh = makeMap(32);
+            stepCrystalGround(fresh, 100000, { sources: now, stepSeq: 1 });
+            const again = makeMap(32);
+            stepCrystalGround(again, 20, { sources, stepSeq: 0 });
+            again.ground.step({ maxBlocks: 99, crystalDecay: 255 });
+            stepCrystalGround(again, 100000, { sources: now, stepSeq: 1 });
+            for (const [i, target] of targets) {
+                expect(fresh.ground.getCrystal(i % 32, Math.floor(i / 32))).toBe(target);
+                expect(again.ground.getCrystal(i % 32, Math.floor(i / 32))).toBe(target);
+            }
+        }
+    });
+
     test("reach and strength scale with crystal density and duration up to 3 tiles", () => {
         const sparseHalo = computeCrystalNodeHalo(0.125, { rich: false });
         const midHalo = computeCrystalNodeHalo(0.5, { rich: false });

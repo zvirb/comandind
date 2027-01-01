@@ -492,8 +492,9 @@ export function stepShelledAndBurntGround(tileMap, deltaSeconds, {
     // Scale elapsed dt by block-sampling ratio so amortized visits match real sim duration.
     const blockDt = dt * (ground.blockCount / limit);
 
-    const wheatTiles = collectWheatTiles(world);
-    const pitTiles = collectPitTiles(tileMap);
+    // Worked out at the first burnt tile: in most steps there is none
+    let wheatTiles;
+    let pitTiles;
     const w = tileMap.width;
     const h = tileMap.height;
 
@@ -534,6 +535,10 @@ export function stepShelledAndBurntGround(tileMap, deltaSeconds, {
                 if (hasBurnt) {
                     const bv = data[burntBase | i];
                     if (bv > 0) {
+                        if (wheatTiles === undefined) {
+                            wheatTiles = collectWheatTiles(world);
+                            pitTiles = collectPitTiles(tileMap);
+                        }
                         const profile = getSurfaceBurnProfile(tileMap, tx, ty, {
                             world: null,
                             wheatTiles,

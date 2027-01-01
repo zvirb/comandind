@@ -97,12 +97,12 @@ export function isDockPointBlocked(dockPoint, vehicle, world, tileSize = 48) {
     const limitSq = limit * limit;
     for (const other of getWorldEntityPools(world)?.blockerCandidates ?? world.entities) {
         if (!other || other === vehicle || !other.active || other.destroyed) continue;
-        if (!isUnmovableBlockerFor(other, viewerSide, world)) continue;
         const ot = other.getComponent(TransformComponent);
         if (!ot) continue;
         const dx = ot.x - dockPoint.x;
         const dy = ot.y - dockPoint.y;
-        if (dx * dx + dy * dy <= limitSq) return true;
+        if (dx * dx + dy * dy > limitSq) continue; // nearly all of them: look closer only at the rest
+        if (isUnmovableBlockerFor(other, viewerSide, world)) return true;
     }
     return false;
 }
