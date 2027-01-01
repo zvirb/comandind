@@ -30,6 +30,10 @@ import { FoodHarvesterComponent } from "../economy/FoodHarvesterSystem.js";
 import { MobileMineComponent } from "../economy/MobileMineSystem.js";
 import { driveTo } from "../economy/haulage.js";
 import { FuelComponent, LOW_FUEL, REFUEL_COMMAND, RESTART_FUEL, SupplySourceComponent } from "./fuel.js";
+import { isFleeing, isTooDangerous } from "../economy/WorkDangerSystem.js";
+
+/** A supply truck stays this far outside the reach of known guns. */
+const WAIT_OUTSIDE_TILES = 2;
 
 /** The order a supply truck gives itself: drive to one vehicle and fill it up. */
 const SERVE_COMMAND = "supply";
@@ -414,7 +418,7 @@ export class SupplySystem extends System {
     // ------------------------------------------------------------ trips for fuel
     steer(entity, fuel, now) {
         const orders = entity.getComponent(CommandComponent);
-        if (!orders || fuel.stranded) return;
+        if (!orders || fuel.stranded || isFleeing(entity)) return;
         if (orders.currentCommand === REFUEL_COMMAND) {
             this.continueTrip(entity, fuel, orders, now);
             return;
@@ -567,7 +571,17 @@ export class SupplySystem extends System {
         const { x, y } = entity.getComponent(TransformComponent);
         const at = customer.getComponent(TransformComponent);
         const inReach = Math.hypot(at.x - x, at.y - y) <= (load.radius - 0.5) * this.tileSize;
-        this.approach(fuel, movement, at, inReach, now);
+        // Under fire, or with guns near it: the truck waits at a safe distance until it is quiet
+        const danger = inReach ? null : this.dangerAround(entity, at, now);
+        const isNearEnough = danger !== null && Math.hypot(at.x - x, at.y - y) <= danger;
+        this.approach(fuel, movement, at, inReach || isNearEnough, now);
+    }
+
+    /** How far to stay from a place with known guns, in pixels, or null where it is quiet. */
+    dangerAround(truck, place, now) {
+        const guns = this.world.workDangerSystem?.gunsAt(truck, place) ?? [];
+        if (guns.length === 0 && !isTooDangerous(truck, place, now)) return null;
+        return Math.max(0, ...guns.map(({ x, y, r }) => Math.hypot(x - place.x, y - place.y) + r)) + WAIT_OUTSIDE_TILES * this.tileSize;
     }
 
     // ------------------------------------------------------------ air drops

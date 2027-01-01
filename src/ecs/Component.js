@@ -650,6 +650,7 @@ export class AIComponent extends Component {
         this.trailX = 0;
         this.trailY = 0;
         this.trailUntil = 0; // later than this it doesn't set out for that place any more
+        this.helpsAgainst = null; // id of the shooter that it was called against by a work vehicle
         // Escort and looping patrol state (U24)
         this.escortTargetId = null;
         // Its place among the guards (U47, see orders/EscortSystem.js)

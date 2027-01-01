@@ -11209,7 +11209,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U31"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U02", "M15"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11223,6 +11223,7 @@ HOLDS = {
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
     "U47": "the PR \"U47: Guards drive ahead of what they escort, and it slows down to let them\"",
+    "U31": "the PR \"U31: Work vehicles flee from danger and come back\"",
     "FW04": "the PR \"FW04: Enemies out of sight are hidden, and the radar has the fog too\"",
     "FW03": "the PR \"FW03: Enemy buildings stay as you last saw them\"",
     "FW02": "the PR \"FW02: Black and grey cover over ground you can't see\"",
@@ -11382,4 +11383,18 @@ RUN_CHOICES.append({
     "chose": "A fifth of its fighting units at most, none before it has six: one for each work vehicle more than 16 tiles from its base while an enemy is known within 30 tiles of it, then one for each slow gun of an attack",
     "instead_of": ["One guard for every work vehicle", "Take the guards from the attack itself"],
     "why": "Escorts shouldn't weaken its attacks or its base: with guards at quiet fields too, it beat an idle player 9 seconds too late in the match test. The guarded vehicle keeps its guard until it is back within 9 tiles.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U31", "question": "How long does a work vehicle wait that only saw an enemy gun and wasn't shot at?",
+    "chose": "5 seconds after it is out of reach; 20 seconds after a shot, as the row says. A place with known guns stays closed until they are gone or 30 seconds out of sight",
+    "instead_of": ["20 seconds in both cases"],
+    "why": "Patrols that only pass by would otherwise stop the work for 20 seconds each time.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U31", "question": "How far does a work vehicle go for other work when its own place is too dangerous?",
+    "chose": "Up to 25 tiles farther than the dangerous work; otherwise it waits at home until it is quiet",
+    "instead_of": ["Any distance, to the nearest safe work on the map", "No other work at all"],
+    "why": "A longer way leads past more enemies and away from its own guns.",
 })

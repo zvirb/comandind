@@ -61,6 +61,7 @@ import {
 } from "./haulage.js";
 import { forgetTrouble, giveUp, isAvoided, noTrouble, shiftTrouble, watch, withoutAvoided } from "./stuckHaulers.js";
 import { isAutoWorkEnabled } from "./workVehicleRules.js";
+import { isTooDangerous, isWorthTheWay } from "./WorkDangerSystem.js";
 
 export const METAL_TRUCK_UNIT_ID = "mine-truck";
 export const OIL_TANKER_UNIT_ID = "oil-tanker";
@@ -488,6 +489,7 @@ export class MetalTruckSystem extends System {
         }
 
         let best = null;
+        let dangerousWay = Infinity;
         for (const candidate of this.entities) {
             if (isContainerQuay(candidate)) {
                 if (sideOf(candidate) !== side) continue;
@@ -514,6 +516,10 @@ export class MetalTruckSystem extends System {
             if (mine.isSpent?.()) continue;
             const { x, y } = candidate.getComponent(TransformComponent);
             const way = Math.hypot(x - at.x, y - at.y);
+            if (isTooDangerous(truckEntity, { x, y }, this.world.simTimeMs ?? 0)) {
+                dangerousWay = Math.min(dangerousWay, way);
+                continue;
+            }
             const dug = (mine.storedAmount || 0) + (mine.yieldPerMinute || 0) * way / speed / 60;
             const left = Math.min(dug, mine.storeCapacity || Infinity) + (mine.heliumStored || 0) - (claimed.get(candidate.id) ?? 0);
             const ready = left >= (truck.maxCapacity - truck.currentLoad) * WORTHWHILE_SHARE;
@@ -527,9 +533,9 @@ export class MetalTruckSystem extends System {
 
             const better = !best || (avoided !== best.avoided ? best.avoided : ready !== best.ready ? ready
                 : cost < best.cost || (cost === best.cost && candidate.id < best.candidate.id));
-            if (better && canReach(truckEntity, x, y, this.pathfinding?.nav)) best = { candidate, avoided, ready, cost };
+            if (better && canReach(truckEntity, x, y, this.pathfinding?.nav)) best = { candidate, avoided, ready, cost, way };
         }
-        return best?.candidate ?? null;
+        return best && isWorthTheWay(best.way ?? 0, dangerousWay, this.tileSize) ? best.candidate : null;
     }
 
     _releaseTruckFromQueues(truckId, now) {
