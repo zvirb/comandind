@@ -106,6 +106,7 @@ export class DayNightSystem extends System {
         world.getWorkSpeedMultiplier = (target, opts) => workLightSpeedMultiplier(this.world, this.match, target, { rules: this.rules, tileSize: this.tileSize, ...opts });
         world.canSeeEntity = (faction, target) => this.canSeeEntity(faction, target);
         world.canSeeTile = (faction, tx, ty) => this.visibilityGrid?.isTileVisible(faction, tx, ty) ?? true;
+        world.hasExploredTile = (faction, tx, ty) => this.visibilityGrid?.isTileExplored(faction, tx, ty) ?? true;
     }
 
     currentStep() {
@@ -407,6 +408,7 @@ export class DayNightSystem extends System {
             delete this.world.getWorkSpeedMultiplier;
             delete this.world.canSeeEntity;
             delete this.world.canSeeTile;
+            delete this.world.hasExploredTile;
         }
         this.observersByFaction.clear();
         this.extraLights = [];

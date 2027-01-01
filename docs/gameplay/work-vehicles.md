@@ -42,7 +42,7 @@ flowchart TD
 
 | Unit | By itself | Today | Click it on | Row |
 |---|---|---|---|---|
-| Crystal harvester | Finds crystal, fills up, unloads at the best refinery, goes again. Field empty: next field. Nothing left: waits at the refinery | Does the round trip. Looks only 41 tiles far for crystal and 83 for a refinery, stands still without a word beyond that, flees from fire (`U31`), and drives off again after Stop | Crystal, refinery | U30, EC34 |
+| Crystal harvester | Finds crystal, fills up, unloads at the best refinery, goes again. Field empty: next field. Nothing left: waits at the refinery | Does the round trip. Takes the field that is nearest by road over the whole explored map, counting the way on to a refinery, and stays with it until it is empty. Takes the refinery where it unloads soonest. Nearly full and far from the next crystal, it goes home first | Crystal, refinery | Done |
 | Food harvester | The same with ripe wheat, then animals. Leaves two animals of each herd, so that it grows back | Does the round trip, to the refinery. Planned: to the food depot (EC54) | Field, herd, food depot | HM03, EC54 |
 | Metal truck | Goes to the mine with the material its base is lowest on, waits until it is at least half full, unloads at the refinery where it is done soonest, goes again | Works, and trucks spread over the mines | Mine, refinery | Done |
 | Oil tanker | The same between oil rigs and the refinery | Does the round trip, by the same rules as the metal truck. Leaves a rig alone while a pipeline takes its oil (`EC67`) | Rig, refinery | Done |

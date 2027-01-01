@@ -380,7 +380,7 @@ export function waitBesideDock(vehicle, component, building, dock, tileSize, now
 }
 
 /** chooseDropoff() among the buildings the vehicle can drive up to, or among all of them while it can reach none. */
-export function chooseReachableDropoff(candidates, at, dropoffTypes, isReachable, delayAt) {
-    return chooseDropoff(candidates.filter(({ entity }) => isReachable(entity)), at, dropoffTypes, delayAt)
-        ?? chooseDropoff(candidates, at, dropoffTypes, delayAt);
+export function chooseReachableDropoff(candidates, at, dropoffTypes, isReachable, delayAt, wayTo) {
+    return chooseDropoff(candidates.filter(({ entity }) => isReachable(entity)), at, dropoffTypes, delayAt, wayTo)
+        ?? chooseDropoff(candidates, at, dropoffTypes, delayAt, wayTo);
 }

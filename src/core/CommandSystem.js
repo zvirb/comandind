@@ -1681,6 +1681,7 @@ export function executeCommand(command, context = {}) {
                     // Explicit click on a refinery unloads immediately, even if half full!
                     if (harv) {
                         harv.homeRefineryId = targetEntity.id;
+                        harv.refineryChosen = true;
                         harv.targetResourceNode = null;
                         harv.state = "returning";
                     }

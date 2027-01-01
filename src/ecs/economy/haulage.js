@@ -117,20 +117,43 @@ export function dropoffRank(candidate, dropoffTypes = DEFAULT_DROPOFF_TYPES) {
 /**
  * The best of `candidates` ({ id, type, x, y, isDropoff?, isHeadquarters? }) to unload at:
  * the type the vehicle prefers, then the nearest, then the oldest. `delayAt(candidate)` adds
- * the wait there to the way, in pixels.
+ * the wait there to the way, in pixels. The way is a straight line unless `wayTo(candidate)` says more.
  */
-export function chooseDropoff(candidates, { x, y }, dropoffTypes, delayAt = () => 0) {
+export function chooseDropoff(candidates, { x, y }, dropoffTypes, delayAt = () => 0, wayTo = null) {
     let best = null;
     for (const candidate of candidates) {
         const rank = dropoffRank(candidate, dropoffTypes);
         if (rank < 0) continue;
-        const distance = Math.hypot(candidate.x - x, candidate.y - y) + delayAt(candidate);
+        const distance = (wayTo ? wayTo(candidate) : Math.hypot(candidate.x - x, candidate.y - y)) + delayAt(candidate);
         const better = !best || rank < best.rank
             || (rank === best.rank && (distance < best.distance
                 || (distance === best.distance && candidate.id < best.candidate.id)));
         if (better) best = { candidate, rank, distance };
     }
     return best?.candidate ?? null;
+}
+
+/**
+ * How long a vehicle waits at a refinery for those who stand there or get there first, as a distance:
+ * how far it would drive in that time.
+ * @param {{x: number, y: number, id: number}} refinery
+ * @param {{x: number, y: number}} at - where the vehicle is
+ * @param {number} speed - in pixels per second
+ * @param {Array<{entity: Entity, refineryId: number, unloadTime: number}>} others - who is bringing a load, and where to
+ */
+export function delayBehindOthers({ queue, refinery, at, speed, others, now }) {
+    const way = Math.hypot(at.x - refinery.x, at.y - refinery.y);
+    const ahead = [];
+    for (const { entity, refineryId, unloadTime } of others) {
+        if (refineryId !== refinery.id || queue.getQueuePosition(entity.id) !== null) continue;
+        const { x, y } = entity.getComponent(TransformComponent);
+        const theirs = Math.hypot(x - refinery.x, y - refinery.y);
+        if (theirs <= way) ahead.push({ way: theirs, unload: unloadTime * (speed || 1) / 1000 });
+    }
+    // When the dock is free again: each one starts when it is there and the one before is done
+    let free = queue.getRemainingMs(now) * (speed || 1) / 1000;
+    for (const { way: theirs, unload } of ahead.sort((a, b) => a.way - b.way)) free = Math.max(free, theirs) + unload;
+    return Math.max(0, free - way);
 }
 
 /**
