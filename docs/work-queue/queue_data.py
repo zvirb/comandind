@@ -11209,7 +11209,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["FW03"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U47"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11223,6 +11223,7 @@ HOLDS = {
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
     "FW04": "the PR \"FW04: Enemies out of sight are hidden, and the radar has the fog too\"",
+    "FW03": "the PR \"FW03: Enemy buildings stay as you last saw them\"",
     "FW02": "the PR \"FW02: Black and grey cover over ground you can't see\"",
     "P08": "the PR \"P08: No stutter when the view moves over new ground\"",
     "P12": "the PR \"P12: The picture stays smooth in large battles\"",
@@ -11353,6 +11354,13 @@ J("GV117", "Supply Dump drawings for all three sides", "Graphics: shared", "art/
   do=["Draw the dump for each side in its own 1950s look: crates, fuel drums and tarpaulins on a cleared 3x3 plot, a team-colour mask, build-up stages, damaged and destroyed states, a cameo.",
       "Register the frames under sprite ids `a-1950-supply-dump`, `b-1950-supply-dump` and `c-1950-supply-dump` via `npm run atlas`."],
   gate="`npm run art:missing` no longer lists `supply-dump`; screenshot of the three dumps in a match.")
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "FW03", "question": "What does the player still see of a building that has gone out of sight?",
+    "chose": "Its last look, standing still: no smoke, flag or work. That goes for town buildings too. One that fell, was sold or changed hands stays in that picture until somebody looks there, and one built since stays hidden",
+    "instead_of": ["Let smoke and flags go on moving", "Remember only the buildings of enemies"],
+    "why": "A flame that goes out, or a flag that vanishes, would tell what nobody has seen. Towns change hands and burn as well.",
+})
 
 RUN_CHOICES.append({
     "date": "2027-01-02", "job": "M70", "question": "Where may generated plateaus rise, and what must the widest vehicle still reach?",

@@ -124,8 +124,8 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, dayNight = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, dayNight, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOpenBigMap, onOrder, onSendMine, getStripMines, getDieselSeeps, onStance, isRadarShown, keyMap });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, dayNight = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], onStance = () => {}, isRadarShown = () => false, isKnown = () => true, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, dayNight, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOpenBigMap, onOrder, onSendMine, getStripMines, getDieselSeeps, onStance, isRadarShown, isKnown, keyMap });
         this.buildTooltip = new BuildTooltip();
         this.tileKeyTimer = null; // runs while digits pick a tile
         this.pinned = false; // the card stays open without a selection, with the building used last
@@ -1985,7 +1985,9 @@ export class BaseControls {
                     this.world.getEntityById(line.from),
                     ...line.tiles.map((_, index) => line.posts.get(index)),
                     this.world.getEntityById(line.to)
-                ];
+                ].map((part) => (!part || faction === this.playerId || this.isKnown(part) ? part : null));
+                // Where the player's knowledge ends, the line isn't torn
+                const isPartlyKnown = chain.some((part) => part === null);
                 if (line.kind === "power-line" && !buried) {
                     const highlighted = this.rangeShown || this.picked === lineKey(line);
                     const stretches = resolvePowerWireStretches(chain, {
@@ -1999,8 +2001,8 @@ export class BaseControls {
                             highlighted,
                             lighting,
                             shadowGraphics: ground,
-                            tornBefore: stretch.tornBefore,
-                            tornAfter: stretch.tornAfter
+                            tornBefore: stretch.tornBefore && !isPartlyKnown,
+                            tornAfter: stretch.tornAfter && !isPartlyKnown
                         });
                     }
                     continue;

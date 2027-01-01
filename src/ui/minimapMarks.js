@@ -30,17 +30,21 @@ export function pingLabelFor(pings) {
 export function markKind(entity) {
     if (entity.hasComponent(UnitComponent)) return "unit";
     const building = entity.getComponent(BuildingComponent);
-    if (!building) return null;
-    if (building.isHeadquarters ?? (building.buildingType === "hq")) return "hq";
-    return (building.isWall || SMALL_BUILDINGS.has(building.buildingType)) ? "small" : "building";
+    return building ? buildingMarkKind(building) : null;
+}
+
+function buildingMarkKind({ buildingType, isHeadquarters = buildingType === "hq", isWall = false }) {
+    if (isHeadquarters) return "hq";
+    return (isWall || SMALL_BUILDINGS.has(buildingType)) ? "small" : "building";
 }
 
 /**
  * Everything the map marks, lowest first: small parts, buildings, units, headquarters.
  * @param {(entity: Entity) => boolean} shows - whether the player may see it on the map
  * @param {((entity: Entity, at: {x: number, y: number}) => {x: number, y: number})|null} [locate] - optional displayed position override for units (e.g. magnetic anomaly jitter)
+ * @param {object[]} [remembered] - buildings out of sight, as `BuildingMemory` last saw them (FW03)
  */
-export function marksFor(entities, shows = () => true, locate = null) {
+export function marksFor(entities, shows = () => true, locate = null, remembered = []) {
     const layers = { small: [], building: [], unit: [], hq: [] };
     for (const entity of entities) {
         if (!entity.active || entity.destroyed) continue;
@@ -53,6 +57,10 @@ export function marksFor(entities, shows = () => true, locate = null) {
         const side = owner.playerId ?? faction;
         const colorIndex = Number.isInteger(owner.colorIndex) ? owner.colorIndex : null;
         layers[kind].push({ kind, x: pos.x, y: pos.y, faction, side, colorIndex });
+    }
+    for (const { type, isHeadquarters, isWall, x, y, faction, side, colorIndex } of remembered) {
+        const kind = buildingMarkKind({ buildingType: type, isHeadquarters, isWall });
+        layers[kind].push({ kind, x, y, faction, side, colorIndex });
     }
     return [...layers.small, ...layers.building, ...layers.unit, ...layers.hq];
 }
