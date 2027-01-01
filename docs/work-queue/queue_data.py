@@ -8067,6 +8067,12 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-01", "job": "E11", "question": "What does a packed save look like, and where is it packed?",
+        "chose": "A line `CITSAVE1`, a line of JSON with version, checksum and length, then the gzip bytes. A worker packs it from a copy of the match taken in one step. If the worker can't start, the page packs it itself",
+        "instead_of": ["Bare gzip, which has to be unpacked before anyone knows whether the save is whole or too new", "Hand the match's memory to the worker without a copy, which loses the save when the worker can't start"],
+        "why": "A cut-off, damaged or newer save is refused at once with a message that says which it is. Browsers without CompressionStream go on writing plain saves, and plain saves still load.",
+    },
+    {
         "date": "2027-01-01", "job": "C25", "question": "How much farther do weapons reach, and what else has to change with them?",
         "chose": "Every weapon reaches 1.6 times as far, with its minimum range and accurate range, except bombs and charges that are dropped or laid by hand. Work vehicles see 7 tiles and builders 8, and a unit without a gun runs from shots at more than 8.3 tiles instead of 5.2. Guard distances stay as they are",
         "instead_of": ["Set a new range for each weapon by hand", "Leave work vehicles at 5 and 6 tiles, so that they run across the whole map from a scout they can't see"],
@@ -11118,7 +11124,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["E11"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["C26", "E13"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11132,6 +11138,7 @@ HOLDS = {
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
     "C25": "the PR \"C25: Each unit has its own sight, and guns reach farther\"",
+    "E11": "the PR \"E11: Saves are packed, and saving no longer stops the match\"",
     "P03": "the PR \"P03: Simulation steps take a third less time in a full battle\"",
     **dict.fromkeys(["GA-W34", "SA-W34", "GB-W33", "SB-W33", "GC-W32", "SC-W32"],
                     "PR #866 \"GA-W34, SA-W34, GB-W33, SB-W33, GC-W32, SC-W32: Add 1950s tall guard towers with night searchlights and flares\""),

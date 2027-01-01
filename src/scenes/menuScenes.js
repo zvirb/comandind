@@ -36,6 +36,7 @@ import {
 } from "../mapgen/index.js";
 import { generateInBackground } from "../mapgen/generateInBackground.js";
 import { RANDOM_MAP_ID, loadHandmadeMapData } from "../map/mapPool.js";
+import { formatUserRefusal } from "../core/formatEnvelope.js";
 import { deleteMatchSlot, listSaveMetas, loadMatchSlot } from "../core/saveStore.js";
 import { SaveLoadDialog } from "../ui/SaveLoadDialog.js";
 import { hasSea, matchClimate, matchFactions } from "../data/matchArt.js";
@@ -111,7 +112,16 @@ export class MainMenuScene extends ScreenScene {
             onCampaign: () => this.go(SCENES.CAMPAIGN),
             onTutorial: () => this.go(SCENES.LOADING, tutorialLaunch(this.services.gameData?.rules?.startingResources)),
             onContinue: async () => {
-                const record = await loadMatchSlot();
+                let record;
+                try {
+                    record = await loadMatchSlot();
+                } catch (error) {
+                    // A damaged newest save must not look like a dead button: say so, with the older ones to choose from
+                    if (this.disposed) return;
+                    this.openLoadDialog(menu);
+                    this.loadDialog?.setStatus(formatUserRefusal(error), true);
+                    return;
+                }
                 if (!record?.payload || this.disposed) return;
                 this.go(SCENES.LOADING, {
                     savedMatch: record.payload,
