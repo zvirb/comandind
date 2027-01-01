@@ -53,7 +53,18 @@ function flatSpotsFor({ resources = [], stripMines = [], features = {} }) {
         spots.push({ x: item.x + w / 2, y: item.y + h / 2, radius: r + pad });
     };
     for (const field of resources || []) for (const node of (Array.isArray(field) ? field : [])) add(node, 3);
-    for (const site of stripMines || []) add(site, 4);
+    for (const site of stripMines || []) {
+        add(site, 4);
+        // Copper mountains stand one step up (M53)
+        if (site.districtKind === 'copper' && spots.length > 0) {
+            // Copper mountains stand one step up (M53), inside level ground that a ramp can climb from
+            const around = spots[spots.length - 1];
+            around.radius += 4;
+            around.aroundRise = true;
+            const b = site.pitBounds || site;
+            spots.push({ x: around.x, y: around.y, radius: Math.hypot(b.width, b.height) / 2 + 1, level: 1 });
+        }
+    }
     // Oil basins lie on flat plains (M53)
     for (const basin of stripMines?.oilBasins || []) spots.push({ x: basin.centerX, y: basin.centerY, radius: basin.radius + 2 });
     for (const key of ['towns', 'dieselSeeps', 'wildHerds', 'blossomTrees', 'marineOilSeeps', 'bolideCraters']) {

@@ -140,6 +140,15 @@ describe("Mining districts (M53)", () => {
                 }
             }
 
+            // Copper mountains stand on a plateau, oil basins lie on the flat
+            const heightAt = (x, y) => map.terrainHeight[y * size + x];
+            const copperPits = map.stripMines.filter((s) => s.districtKind === "copper");
+            const raised = copperPits.filter((s) => heightAt(s.centerX, s.centerY) >= 1).length;
+            expect({ label, raisedShare: raised / copperPits.length >= 0.5 }).toEqual({ label, raisedShare: true });
+            for (const oil of map.miningDistricts.filter((d) => d.kind === "oil")) {
+                expect({ label, oil: oil.id, h: heightAt(oil.centerX, oil.centerY) }).toEqual({ label, oil: oil.id, h: 0 });
+            }
+
             // Value per material and the way to it, per start, equal within 5 percent
             const fairness = computeDistrictFairness(map);
             for (const [key, pct] of Object.entries(fairness.maxDiffPct)) {

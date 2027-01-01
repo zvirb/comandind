@@ -355,13 +355,34 @@ export function skirmishHeights({ width, height, playerCount, terrain, noise, st
         ...keepFlat
     ].flatMap(mirrored);
     const flat = new Uint8Array(n);
-    for (const s of flatSpots) {
+    const startFlat = new Uint8Array(n);
+    // A flat spot with a `level` stands that high (copper mountains, M53); the
+    // ground round it and round every start stays at 0, so the rise is a plateau
+    // of its own that gets a ramp down
+    const raised = new Int8Array(n);
+    const paint = (s, fn) => {
         const r = Math.ceil(s.radius);
         for (let y = max(0, Math.floor(s.y) - r); y <= min(height - 1, Math.floor(s.y) + r); y++) {
             for (let x = max(0, Math.floor(s.x) - r); x <= min(width - 1, Math.floor(s.x) + r); x++) {
-                if ((x - s.x) ** 2 + (y - s.y) ** 2 < s.radius * s.radius) flat[y * width + x] = 1;
+                if ((x - s.x) ** 2 + (y - s.y) ** 2 < s.radius * s.radius) fn(y * width + x);
             }
         }
+    };
+    flatSpots.forEach((s) => {
+        if (Number.isFinite(s.level) && s.level > 0) return;
+        paint(s, (i) => {
+            flat[i] = 1;
+            // Ground kept low: starts, other pits, seeps and basins; only the ring round a rise may be lifted
+            if (!s.aroundRise) startFlat[i] = 1;
+        });
+    });
+    for (const s of flatSpots) {
+        if (!(Number.isFinite(s.level) && s.level > 0)) continue;
+        const level = max(0, min(bounds.maxHeight, Math.trunc(s.level)));
+        paint(s, (i) => {
+            flat[i] = 1;
+            if (!startFlat[i]) raised[i] = level;
+        });
     }
     const scale = max(24, min(90, size / 6));
     const layered = (u, v) => (noise.elevation(u / scale, v / scale)
@@ -383,7 +404,10 @@ export function skirmishHeights({ width, height, playerCount, terrain, noise, st
             if (fixed[i] || nearFixed[i] <= FLAT_MARGIN) continue;
             // The map's edge stays flat, so the height field mirrors exactly
             if (x < EDGE_FLAT || y < EDGE_FLAT || x > width - EDGE_FLAT || y > height - EDGE_FLAT) continue;
-            if (flat[i]) continue;
+            if (flat[i]) {
+                heights[i] = raised[i];
+                continue;
+            }
             canRaise[i] = 1;
             heights[i] = quantizeHeight(layered(u + 2000, v - 1300), { maxHeight: bounds.maxHeight });
         }
