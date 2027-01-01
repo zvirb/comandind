@@ -11209,7 +11209,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["FU04"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U49"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11222,6 +11222,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
     "C27": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
     "FU03": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
     "FU02": "the PR \"FU02: Aircraft burn fuel and turn back while they can still land\"",
@@ -11516,4 +11517,25 @@ RUN_CHOICES.append({
     "chose": "No: thin smoke, no fire, and a wreck that does not burn",
     "instead_of": ["The same fire as one that is shot down"],
     "why": "Its tank is empty.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "FU04", "question": "What shape are the range lines away from the airfield?",
+    "chose": "Exactly where orders stop being taken: circles over the airfield, egg-shaped away from it",
+    "instead_of": ["Always round circles"],
+    "why": "The way back is shorter on the airfield's side, so a circle would show places in reach that the order refuses, or the other way round.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "FU04", "question": "When does an aircraft count as low on fuel?",
+    "chose": "At 1.25 times the fuel that it needs to get home",
+    "instead_of": ["Below a quarter of the tank, as vehicles do"],
+    "why": "Far from home a half-full tank is already low, and over the airfield an almost empty one is no danger.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "FU04", "question": "What does the cursor show when only a part of the group lacks the fuel?",
+    "chose": "The normal cursor, with a label that says how many stay",
+    "instead_of": ["The blocked cursor"],
+    "why": "The others do take the order.",
 })

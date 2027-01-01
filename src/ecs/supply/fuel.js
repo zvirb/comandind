@@ -154,6 +154,17 @@ export class SupplySourceComponent extends Component {
     }
 }
 
+/** An aircraft is low a little before it has to turn back: this many times the fuel for the way home. */
+export const NEAR_BINGO = 1.25;
+
+/** Whether the player is warned: a vehicle below a quarter, an aircraft close to the point at which it turns back. */
+export function isLowOnFuel(fuel) {
+    if (!fuel.flight) return fuel.level() < LOW_FUEL;
+    const { isDown, bingo, siteId } = fuel.flight;
+    if (isDown) return false;
+    return siteId === null ? fuel.level() < LOW_FUEL : fuel.amount <= bingo * NEAR_BINGO;
+}
+
 /** False for a vehicle that ran empty. Everything without a tank or on crystal battery always runs. */
 export function hasPower(entity) {
     const fuel = entity.getComponent(FuelComponent);

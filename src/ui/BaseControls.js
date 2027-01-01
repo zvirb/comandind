@@ -2263,7 +2263,7 @@ export class BaseControls {
             return Boolean(found.workshop || found.mechanic);
         }));
         const key = JSON.stringify([
-            infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.rank, i.feeling]),
+            infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.fuelNote, i.rank, i.feeling]),
             orders.map((o) => [o.id, o.supported, o.label, o.opacity, o.disabled]),
             stance,
             escort,
@@ -2287,7 +2287,7 @@ export class BaseControls {
                 el("span", { class: "unit-card__meter-val" }, `${info.hpPct}%`)
             ));
             if (info.fuelPct !== null) {
-                const fState = info.fuelPct > 40 ? "ok" : info.fuelPct > 15 ? "warn" : "low";
+                const fState = info.fuelNote ? "low" : info.fuelPct > 40 ? "ok" : info.fuelPct > 15 ? "warn" : "low";
                 stats.push(el(
                     "div",
                     { class: "unit-card__meter unit-card__meter--fuel", "data-state": fState, title: `Fuel ${info.fuelPct}%` },
@@ -2296,6 +2296,7 @@ export class BaseControls {
                     el("span", { class: "unit-card__meter-val" }, `${info.fuelPct}%`)
                 ));
             }
+            if (info.fuelNote) stats.push(el("p", { class: "unit-card__fuel-note", role: "status" }, `⚠ ${info.fuelNote}`));
             if (info.rank > 0) {
                 stats.push(el(
                     "div",
@@ -2325,7 +2326,7 @@ export class BaseControls {
                     {
                         type: "button",
                         class: "unit-card__cell",
-                        title: `${info.name}${rankLabel} — ${info.hpPct}% HP (click to select, Shift+click to remove)`,
+                        title: `${info.name}${rankLabel} — ${info.hpPct}% HP${info.fuelNote ? `, ${info.fuelNote.toLowerCase()}` : ""} (click to select, Shift+click to remove)`,
                         "aria-label": `${info.name}${rankLabel}, ${info.hpPct}% health`,
                         onclick: (event) => {
                             if (event.shiftKey) {
@@ -2337,7 +2338,8 @@ export class BaseControls {
                         }
                     },
                     this._makeUnitThumb(info, 40, 30),
-                    el("span", { class: "unit-card__cell-hp", "data-state": info.hpState }, el("i", { style: `width:${info.hpPct}%` }))
+                    el("span", { class: "unit-card__cell-hp", "data-state": info.hpState }, el("i", { style: `width:${info.hpPct}%` })),
+                    info.fuelNote ? el("span", { class: "unit-card__cell-fuel", "aria-hidden": "true" }, "⚠") : null
                 );
                 return cell;
             });
