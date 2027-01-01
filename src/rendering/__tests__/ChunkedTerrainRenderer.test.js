@@ -544,6 +544,106 @@ describe("Drawn terrain tiles in a match", () => {
         expect(drawn.some((t) => /^n-quarry:seam-steel-floor:[45]$/.test(t))).toBe(true);
     });
 
+    test("replaces coloured n-quarry seam tiles with GV69 n-ore-signs when present in atlas (GV69)", () => {
+        const atlases = new TextureAtlasManager();
+        const terrainAnims = {};
+        const terrainTextures = new Map();
+        for (const name of ["water", "shore", "ground", "earth", "road", "water-shore", "shore-ground", "ground-earth", "earth-road", "cliff"]) {
+            terrainTextures.set(terrainTextures.size, `${name}-base`);
+            terrainAnims[name] = { frames: [[terrainTextures.size - 1]] };
+        }
+        atlases.manifest = { sprites: { "terrain-temperate": { animations: terrainAnims } } };
+        atlases.sprites.set("terrain-temperate", terrainTextures);
+
+        const quarryAnims = {};
+        const quarryTextures = new Map();
+        const masks = Array.from({ length: 14 }, (_, i) => i + 1);
+        for (const name of [...masks.map((m) => `bench-m${m}`), ...masks.map((m) => `deep-m${m}`), "bench-flat", "deep-floor", "haul-track"]) {
+            const idx = quarryTextures.size;
+            quarryTextures.set(idx, `n-quarry:${name}:0`);
+            quarryAnims[name] = { frames: [[idx]] };
+        }
+        for (const name of ["ramp-north", "ramp-south", "ramp-east", "ramp-west"]) {
+            const frames = Array.from({ length: 12 }, (_, f) => {
+                const idx = quarryTextures.size;
+                quarryTextures.set(idx, `n-quarry:${name}:${f}`);
+                return idx;
+            });
+            quarryAnims[name] = { frames: [frames] };
+        }
+        for (const res of ["steel", "copper", "concrete"]) {
+            for (const place of ["wall", "floor"]) {
+                const idx = quarryTextures.size;
+                quarryTextures.set(idx, `n-quarry:seam-${res}-${place}:0`);
+                quarryAnims[`seam-${res}-${place}`] = { frames: [[idx]] };
+            }
+        }
+        atlases.manifest.sprites["n-quarry-temperate"] = { size: [48, 48], anchor: [0, 0], animations: quarryAnims };
+        atlases.sprites.set("n-quarry-temperate", quarryTextures);
+
+        const oreSignAnims = {};
+        const oreSignTextures = new Map();
+        for (const name of [
+            "stain-iron", "stain-copper", "stain-limestone",
+            "survey-stakes", "drill-rig",
+            "core-box-iron", "core-box-copper", "core-box-limestone", "core-box-rock",
+            "test-shaft", "patch-rock-floor", "overburden-clearing",
+            "band-iron-wall", "band-copper-wall", "band-limestone-wall", "band-coal-wall"
+        ]) {
+            const frames = [0, 1, 2, 3].map((f) => {
+                const idx = oreSignTextures.size;
+                oreSignTextures.set(idx, `n-ore-signs:${name}:${f}`);
+                return idx;
+            });
+            oreSignAnims[name] = { frames: [frames] };
+        }
+        atlases.manifest.sprites["n-ore-signs-temperate"] = { size: [64, 64], anchor: [0.5, 0.5], animations: oreSignAnims };
+        atlases.sprites.set("n-ore-signs-temperate", oreSignTextures);
+
+        const drawn = [];
+        const renderer = { render: ({ container }) => drawn.push(...(container.children || []).map((s) => s.texture).filter((t) => typeof t === "string")) };
+        const tiles = new Uint8Array(16 * 16).fill(TERRAIN.GROUND);
+        const pitTiles = [];
+        for (let y = 4; y <= 9; y++) {
+            for (let x = 4; x <= 9; x++) {
+                pitTiles.push({ x, y, depth: x >= 5 && x <= 8 && y >= 5 && y <= 8 ? 2 : 1 });
+            }
+        }
+        const seamTiles = [
+            { x: 6, y: 6, pocketId: "p1", resourceType: "copper", band: "floor", amount: 100, maxAmount: 100, depleted: false, surface: "copper" },
+            { x: 7, y: 6, pocketId: "p1", resourceType: "copper", band: "floor", amount: 100, maxAmount: 100, depleted: false, surface: "copper" },
+            { x: 6, y: 7, pocketId: "p1", resourceType: "copper", band: "floor", amount: 40, maxAmount: 100, depleted: false, surface: "copper" },
+            { x: 4, y: 5, pocketId: "p2", resourceType: "steel", band: "wall", amount: 100, maxAmount: 100, depleted: false, surface: "steel" }
+        ];
+        const grid = {
+            width: 16,
+            height: 16,
+            tileSize: 48,
+            biome: "temperate",
+            tiles,
+            stripMines: [{
+                id: "m1", x: 3, y: 3, width: 8, height: 8, centerX: 6, centerY: 6,
+                resourceType: "copper", rampDirection: "north",
+                coreBounds: { x: 5, y: 5, width: 3, height: 3 },
+                pitTiles,
+                ramps: [],
+                rampTiles: [],
+                seamTiles
+            }]
+        };
+        const terrain = new ChunkedTerrainRenderer(renderer, grid, { tileAtlas: new TerrainTileAtlas(atlases) });
+        terrain.updateViewport({ x: 0, y: 0, width: 700, height: 700 });
+
+        expect(drawn.some((t) => /^n-quarry:seam-/.test(t))).toBe(false);
+        expect(drawn.some((t) => /^n-ore-signs:patch-rock-floor:/.test(t))).toBe(true);
+        expect(drawn.some((t) => /^n-ore-signs:stain-copper:/.test(t))).toBe(true);
+        expect(drawn.some((t) => /^n-ore-signs:overburden-clearing:/.test(t))).toBe(true);
+        expect(drawn.some((t) => /^n-ore-signs:band-(iron|coal)-wall:/.test(t))).toBe(true);
+        expect(drawn.some((t) => /^n-ore-signs:survey-stakes:/.test(t))).toBe(true);
+        expect(drawn.some((t) => /^n-ore-signs:core-box-copper:/.test(t))).toBe(true);
+        expect(drawn.some((t) => /^n-ore-signs:(drill-rig|test-shaft):/.test(t))).toBe(true);
+    });
+
     test("renders craters only at local-maximum shelled peaks to prevent honeycomb grids (M21)", () => {
         const atlases = new TextureAtlasManager();
         const cgTextures = new Map();

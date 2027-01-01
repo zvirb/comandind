@@ -1008,6 +1008,221 @@ function buildGv26Showcase() {
     return wrap;
 }
 
+function buildGv69Showcase() {
+    const wrap = el("div", {
+        id: "gv69-ore-signs",
+        style: "scroll-margin-top:64px;display:flex;flex-direction:column;gap:14px;padding:14px;background:#15191f;border:1px solid #353e4a;border-radius:4px;"
+    });
+    const status = el("p", { style: "margin:0;color:#b7c2d0;font-size:12px;" }, "Loading packed GV69 signs of ore, survey gear, plain rock patches, wall bands & country rocks/soil...");
+    wrap.append(
+        el("h3", { class: "font-heading", style: "margin:0;" }, "Signs of ore below the ground (GV69 — M53/M54)"),
+        status
+    );
+
+    (async () => {
+        try {
+            const manifest = await (await fetch("/assets/atlases/manifest.json", { cache: "no-cache" })).json();
+            const tankId = manifest.sprites["a-1950-line-tank"] ? "a-1950-line-tank" : "a-main-tank";
+            const wantedIds = [
+                ...BIOMES.map((c) => `terrain-${c}`),
+                ...BIOMES.map((c) => `n-quarry-${c}`),
+                ...BIOMES.map((c) => `n-ore-signs-${c}`),
+                tankId
+            ];
+            const usedPages = new Set();
+            for (const id of wantedIds) {
+                const sp = manifest.sprites[id];
+                if (!sp) throw new Error(`${id} not found in atlas manifest`);
+                for (const anim of Object.values(sp.animations)) {
+                    for (const fList of anim.frames || []) {
+                        for (const fi of fList || []) usedPages.add(manifest.frames[fi][0]);
+                    }
+                }
+            }
+            const pages = [];
+            for (const p of usedPages) {
+                pages[p] = await loadAtlasImage(`/assets/atlases/${manifest.pages[p].image}`);
+            }
+
+            const drawCentered = (ctx, sprite, animName, frame, cx, cy, scale = 1) => {
+                const anim = sprite.animations[animName];
+                if (!anim) return;
+                const list = anim.frames[0] || [];
+                const fi = list[Math.abs(frame) % list.length];
+                const [page, x, y, w, h, ox, oy] = manifest.frames[fi];
+                const [sw, sh] = sprite.size;
+                const [ax, ay] = sprite.anchor || [0.5, 0.5];
+                ctx.drawImage(pages[page], x, y, w, h, cx + (ox - sw * ax) * scale, cy + (oy - sh * ay) * scale, w * scale, h * scale);
+            };
+
+            const drawEntity = (ctx, sprite, animName, facing, dx, dy, scale = 1) => {
+                const anim = sprite.animations[animName] || sprite.animations.idle;
+                if (!anim) return;
+                const list = anim.frames[facing] || anim.frames[0];
+                const [page, x, y, w, h, ox, oy] = manifest.frames[list[0]];
+                const [sw, sh] = sprite.size;
+                const [ax, ay] = sprite.anchor || [0.5, 0.5];
+                ctx.drawImage(pages[page], x, y, w, h, dx + (ox - sw * ax) * scale, dy + (oy - sh * ay) * scale, w * scale, h * scale);
+            };
+
+            // 1. Country dioramas per climate (Ironstone country | Copper mountain | Oil basin)
+            const drawClimateDiorama = (climate) => {
+                const cols = 15;
+                const rows = 5;
+                const c = document.createElement("canvas");
+                c.width = cols * TILE;
+                c.height = rows * TILE;
+                const ctx = c.getContext("2d");
+                const base = manifest.sprites[`terrain-${climate}`];
+                const quarry = manifest.sprites[`n-quarry-${climate}`];
+                const signs = manifest.sprites[`n-ore-signs-${climate}`];
+
+                for (let y = 0; y < rows; y++) {
+                    for (let x = 0; x < cols; x++) {
+                        drawPackedTile(ctx, manifest, pages, base, "ground", (x * 3 + y * 7) & 15, x * TILE, y * TILE);
+                    }
+                }
+                // Subtle dividing rules between the 3 country columns
+                ctx.fillStyle = "rgba(18,22,26,0.45)";
+                ctx.fillRect(5 * TILE - 1, 0, 2, rows * TILE);
+                ctx.fillRect(10 * TILE - 1, 0, 2, rows * TILE);
+
+                // --- Ironstone country (cols 0..4) ---
+                drawCentered(ctx, signs, "soil-ironstone", 0, 1.4 * TILE, 1.5 * TILE);
+                drawCentered(ctx, signs, "soil-ironstone", 2, 3.6 * TILE, 3.8 * TILE);
+                drawCentered(ctx, signs, "rocks-ironstone", 0, 0.8 * TILE, 1.1 * TILE);
+                drawCentered(ctx, signs, "rocks-ironstone", 2, 4.1 * TILE, 1.2 * TILE);
+                for (let py = 2; py <= 3; py++) {
+                    for (let px = 1; px <= 3; px++) {
+                        drawPackedTile(ctx, manifest, pages, quarry, "deep-floor", (px + py) & 3, px * TILE, py * TILE);
+                        drawCentered(ctx, signs, "patch-rock-floor", (px * 3 + py) & 3, (px + 0.5) * TILE, (py + 0.5) * TILE);
+                    }
+                }
+                drawCentered(ctx, signs, "stain-iron", 0, 1.5 * TILE, 2.5 * TILE);
+                drawCentered(ctx, signs, "stain-iron", 2, 2.5 * TILE, 3.5 * TILE);
+                drawCentered(ctx, signs, "band-iron-wall", 0, 1.5 * TILE, 2.0 * TILE);
+                drawCentered(ctx, signs, "band-coal-wall", 1, 2.5 * TILE, 2.0 * TILE);
+                drawCentered(ctx, signs, "survey-stakes", 0, 1.3 * TILE, 2.5 * TILE);
+                drawCentered(ctx, signs, "core-box-iron", 0, 2.5 * TILE, 2.6 * TILE);
+                drawCentered(ctx, signs, "test-shaft", 0, 3.6 * TILE, 2.6 * TILE);
+                drawCentered(ctx, signs, "overburden-clearing", 2, 2.5 * TILE, 3.5 * TILE);
+
+                // --- Copper mountain (cols 5..9) ---
+                drawCentered(ctx, signs, "soil-copper-mountain", 0, 6.2 * TILE, 1.4 * TILE);
+                drawCentered(ctx, signs, "soil-copper-mountain", 3, 8.8 * TILE, 3.9 * TILE);
+                drawCentered(ctx, signs, "rocks-copper-mountain", 1, 5.8 * TILE, 1.2 * TILE);
+                drawCentered(ctx, signs, "rocks-copper-mountain", 3, 9.1 * TILE, 1.3 * TILE);
+                for (let py = 2; py <= 3; py++) {
+                    for (let px = 6; px <= 8; px++) {
+                        drawPackedTile(ctx, manifest, pages, quarry, "deep-floor", (px + py) & 3, px * TILE, py * TILE);
+                        drawCentered(ctx, signs, "patch-rock-floor", (px + py * 2) & 3, (px + 0.5) * TILE, (py + 0.5) * TILE);
+                    }
+                }
+                drawCentered(ctx, signs, "stain-copper", 1, 6.5 * TILE, 2.5 * TILE);
+                drawCentered(ctx, signs, "stain-copper", 3, 7.5 * TILE, 3.5 * TILE);
+                drawCentered(ctx, signs, "band-copper-wall", 0, 6.5 * TILE, 2.0 * TILE);
+                drawCentered(ctx, signs, "band-limestone-wall", 2, 8.5 * TILE, 2.0 * TILE);
+                drawCentered(ctx, signs, "survey-stakes", 1, 6.3 * TILE, 2.6 * TILE);
+                drawCentered(ctx, signs, "core-box-copper", 0, 7.5 * TILE, 2.6 * TILE);
+                drawCentered(ctx, signs, "drill-rig", 0, 8.5 * TILE, 2.6 * TILE);
+                drawEntity(ctx, manifest.sprites[tankId], "idle", 4, 7.5 * TILE, 4.15 * TILE, 0.92);
+
+                // --- Oil basin (cols 10..14) ---
+                drawCentered(ctx, signs, "soil-oil-basin", 0, 11.4 * TILE, 1.6 * TILE);
+                drawCentered(ctx, signs, "soil-oil-basin", 1, 12.6 * TILE, 2.9 * TILE);
+                drawCentered(ctx, signs, "soil-oil-basin", 3, 13.7 * TILE, 2.0 * TILE);
+                drawCentered(ctx, signs, "rocks-oil-basin", 0, 10.9 * TILE, 1.3 * TILE);
+                drawCentered(ctx, signs, "rocks-oil-basin", 2, 14.0 * TILE, 3.5 * TILE);
+                drawCentered(ctx, signs, "stain-limestone", 0, 11.4 * TILE, 3.4 * TILE);
+                drawCentered(ctx, signs, "survey-stakes", 2, 11.4 * TILE, 3.3 * TILE);
+                drawCentered(ctx, signs, "core-box-limestone", 0, 12.5 * TILE, 3.5 * TILE);
+                drawCentered(ctx, signs, "core-box-rock", 1, 13.6 * TILE, 3.5 * TILE);
+
+                // Column labels
+                ctx.font = "700 10px 'IBM Plex Mono',monospace";
+                ctx.fillStyle = "rgba(18,22,26,0.72)";
+                ctx.fillRect(6, 5, 138, 16);
+                ctx.fillRect(5 * TILE + 6, 5, 138, 16);
+                ctx.fillRect(10 * TILE + 6, 5, 118, 16);
+                ctx.fillStyle = "#f2efe6";
+                ctx.fillText("IRONSTONE COUNTRY", 12, 16);
+                ctx.fillText("COPPER MOUNTAIN", 5 * TILE + 12, 16);
+                ctx.fillText("OIL BASIN", 10 * TILE + 12, 16);
+                return c;
+            };
+
+            const climateWrap = el("div", { style: "display:flex;flex-direction:column;gap:12px;" });
+            for (const climate of BIOMES) {
+                climateWrap.append(figure(
+                    drawClimateDiorama(climate),
+                    `${climate} — Ironstone (rust stain, coal/iron bands, stakes, core box, shaft), Copper mountain (ochre gossan, drill rig, copper cores, ${tankId}), Oil basin (salt patches, seep, shale slabs, limestone cores)`
+                ));
+            }
+
+            // 2. Contact sheet of all 22 GV69 animations (temperate) on neutral ground backing
+            const tempSigns = manifest.sprites["n-ore-signs-temperate"];
+            const animNames = Object.keys(tempSigns.animations);
+            const cell = 68;
+            const labelW = 168;
+            const cols = 4;
+            const sheet = document.createElement("canvas");
+            sheet.width = labelW + cols * cell + 8;
+            sheet.height = animNames.length * cell;
+            const sCtx = sheet.getContext("2d");
+            sCtx.fillStyle = "#2b302a";
+            sCtx.fillRect(0, 0, sheet.width, sheet.height);
+            animNames.forEach((name, ri) => {
+                const count = tempSigns.animations[name].frames[0]?.length || 0;
+                sCtx.fillStyle = "#e8e4da";
+                sCtx.font = "600 10px 'IBM Plex Mono',monospace";
+                sCtx.fillText(name, 8, ri * cell + 38);
+                for (let f = 0; f < count; f++) {
+                    const cx = labelW + f * cell + cell / 2;
+                    const cy = ri * cell + cell / 2;
+                    sCtx.fillStyle = "#3a4035";
+                    sCtx.fillRect(cx - 28, cy - 28, 56, 56);
+                    drawCentered(sCtx, tempSigns, name, f, cx, cy, 1);
+                }
+            });
+
+            // 3. 4x close-up comparing copper ground stain (no green) vs copper core box (trace green inside cores only)
+            const zoom = document.createElement("canvas");
+            zoom.width = 4 * 128;
+            zoom.height = 148;
+            const zCtx = zoom.getContext("2d");
+            zCtx.fillStyle = "#2f332c";
+            zCtx.fillRect(0, 0, zoom.width, zoom.height);
+            const closeItems = [
+                ["stain-copper", 0, "Copper stain (NO green)"],
+                ["core-box-copper", 0, "Copper cores (trace green)"],
+                ["drill-rig", 0, "1950s drill rig"],
+                ["test-shaft", 0, "Old test shaft"]
+            ];
+            closeItems.forEach(([animName, f, lbl], i) => {
+                const cx = i * 128 + 64;
+                drawCentered(zCtx, tempSigns, animName, f, cx, 66, 2);
+                zCtx.fillStyle = "#e8e4da";
+                zCtx.font = "600 9px 'IBM Plex Mono',monospace";
+                zCtx.textAlign = "center";
+                zCtx.fillText(lbl, cx, 138);
+            });
+
+            status.textContent = "Live packed GV69 n-ore-signs-<climate> (3 climates × 22 animations @ 64×64, anchor [0.5, 0.5]). Old n-quarry-* files remain intact.";
+            wrap.append(
+                figure(zoom, "2× detail check: rust/ochre copper ground stain (no green), trace malachite inside core box only, 1950s drill rig & test shaft"),
+                climateWrap,
+                figure(sheet, "All 22 GV69 animations (temperate, 1× 64×64 cells)")
+            );
+            wrap.dataset.gv69Ready = "true";
+        } catch (err) {
+            status.textContent = `GV69 atlas failed to load: ${err.message}`;
+            wrap.dataset.gv69Error = String(err);
+        }
+    })();
+
+    return wrap;
+}
+
 function terrain(body) {
     const heading = (text) => el("h3", { class: "font-heading" }, text);
     const field = (rich, label) => figure(art(4 * 84, 92, (ctx) => {
@@ -1016,6 +1231,7 @@ function terrain(body) {
     }), label);
     body.append(
         el("p", {}, "Block-outs that show the rules. Live packed temperate tiles (GT01), changed ground (GT13), 3D cliffs/quarries (RA04), and the M03 autotiling test map are shown below."),
+        buildGv69Showcase(),
         buildRa04Showcase(),
         buildGv26Showcase(),
         buildGt13Showcase(),
@@ -1031,5 +1247,6 @@ export const sections = {
     terrain: { title: "Terrain", row: "DS15", render: terrain },
     "changed-ground": { title: "Changed ground & tracks", row: "GT13", render: (body) => body.append(buildGt13Showcase()) },
     "quarry-cliffs": { title: "3D strip mines, seams & cliffs", row: "RA04", render: (body) => body.append(buildRa04Showcase()) },
+    "ore-signs": { title: "Signs of ore below the ground", row: "GV69", render: (body) => body.append(buildGv69Showcase()) },
     "wetland-jungle": { title: "Wetland & jungle", row: "GV26", render: (body) => body.append(buildGv26Showcase()) }
 };
