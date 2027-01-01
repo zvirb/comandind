@@ -135,7 +135,9 @@ export class CivilianLookSystem extends System {
             }
         }
         if (typeof this.gameData?.getPlaceholderTexture === "function") {
-            const tex = this.gameData.getPlaceholderTexture("unit", "civilian", NEUTRAL_FACTION);
+            // A stand-in without a name on it (B31), or the plain square where there are none
+            const tex = this.gameData.getStandInTexture?.("unit", "civilian", NEUTRAL_FACTION)
+                ?? this.gameData.getPlaceholderTexture("unit", "civilian", NEUTRAL_FACTION);
             if (tex) {
                 const sprite = new PIXI.Sprite({ texture: tex, roundPixels: true });
                 sprite.anchor?.set?.(0.5, 0.5);
@@ -151,7 +153,9 @@ export class CivilianLookSystem extends System {
             if (anim) return this._attachSprite(anim);
         }
         if (typeof this.gameData?.getPlaceholderTexture === "function") {
-            const tex = this.gameData.getPlaceholderTexture("unit", "cargo-truck", NEUTRAL_FACTION);
+            // A stand-in without a name on it (B31), or the plain square where there are none
+            const tex = this.gameData.getStandInTexture?.("unit", "cargo-truck", NEUTRAL_FACTION)
+                ?? this.gameData.getPlaceholderTexture("unit", "cargo-truck", NEUTRAL_FACTION);
             if (tex) {
                 const sprite = new PIXI.Sprite({ texture: tex, roundPixels: true });
                 sprite.anchor?.set?.(0.5, 0.5);

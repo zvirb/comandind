@@ -26,6 +26,8 @@ import {
     hasUnitCapability,
     headquartersIdForFaction,
     matchSpriteIds,
+    otherSideSpriteIds,
+    wantsPlainPlaceholders,
     resolveForFaction,
     standInTint,
     handlingOf,
@@ -114,6 +116,7 @@ export class EntityFactory {
         this.gameData = gameData;
         this.textureAtlasManager = textureAtlasManager;
         this.options = options;
+        this.plainPlaceholders = options.plainPlaceholders ?? wantsPlainPlaceholders();
         this.headless = Boolean(options.headless || (!textureAtlasManager && typeof gameData?.getPlaceholderTexture !== "function"));
     }
 
@@ -138,7 +141,7 @@ export class EntityFactory {
         const variantSpriteId = kind === "unit" ? resolvePaintVariantSpriteId(id, faction, paintVariant) : null;
         const spriteId = (variantSpriteId && this.textureAtlasManager?.getSpriteConfig?.(variantSpriteId))
             ? variantSpriteId
-            : matchSpriteIds(faction, id, def)
+            : [...matchSpriteIds(faction, id, def), ...otherSideSpriteIds(faction, id)]
                 .find((candidate) => this.textureAtlasManager?.getSpriteConfig?.(candidate));
         const usingVariantSheet = Boolean(variantSpriteId && spriteId === variantSpriteId);
         const teamColor = Number.isFinite(teamColorOverride)
@@ -187,7 +190,18 @@ export class EntityFactory {
                 return animated;
             }
         }
-        return new PIXI.Sprite({ texture: this.gameData.getPlaceholderTexture(kind, id, faction, teamColor), roundPixels: true });
+        return new PIXI.Sprite({ texture: this.placeholderTexture(kind, id, faction, teamColor, def), roundPixels: true });
+    }
+
+    /**
+     * Nothing drawn for it yet: a stand-in in its size and kind (B31). The debug pages keep the
+     * plain square with the name on it, and so do data loaders that have no stand-ins.
+     */
+    placeholderTexture(kind, id, faction, teamColor, def = null) {
+        if ((kind === "unit" || kind === "building") && !this.plainPlaceholders && typeof this.gameData.getStandInTexture === "function") {
+            return this.gameData.getStandInTexture(kind, id, faction, teamColor, def);
+        }
+        return this.gameData.getPlaceholderTexture(kind, id, faction, teamColor);
     }
 
     /** Build a locomotive or carriage sprite, resolving dedicated split art first and falling back to split-half masking on legacy combined train sheets (EC77). */
