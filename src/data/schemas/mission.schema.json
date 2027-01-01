@@ -50,6 +50,10 @@
     "allowSaveAnytime": {
       "type": "boolean"
     },
+    "resolvedDifficulty": {
+      "description": "Written by the game: the difficulty this copy of the mission is already adjusted to.",
+      "enum": ["easy", "normal", "hard", "brutal"]
+    },
     "practiceWindowSeconds": {
       "type": "number",
       "minimum": 0
