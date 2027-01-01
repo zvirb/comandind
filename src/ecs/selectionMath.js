@@ -223,7 +223,7 @@ export function entityContainsPoint(entity, x, y) {
  * Orders matches by `selectable.selectionPriority` descending, then closest
  * center distance, then entity ID ascending for strict determinism.
  */
-export function hitTestPoint(entities, x, y, { playerFaction = null, requireOwn = false } = {}) {
+export function hitTestPoint(entities, x, y, { playerFaction = null, requireOwn = false, accept = () => true } = {}) {
     let best = null;
     let bestPriority = -Infinity;
     let bestDistSq = Infinity;
@@ -237,7 +237,7 @@ export function hitTestPoint(entities, x, y, { playerFaction = null, requireOwn 
             if (health && (health.isDead || health.currentHealth <= 0)) continue;
         }
 
-        if (!entityContainsPoint(entity, x, y)) continue;
+        if (!entityContainsPoint(entity, x, y) || !accept(entity)) continue;
 
         const transform = entity.getComponent(TransformComponent);
         const selectable = entity.getComponent(SelectableComponent);

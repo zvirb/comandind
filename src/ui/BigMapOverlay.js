@@ -53,6 +53,7 @@ export class BigMapOverlay {
         camera,
         selectionSystem = null,
         contacts = null,
+        fogMap = null,
         getSeeps = () => [],
         getAlertPings = () => [],
         isRadarAvailable = () => true,
@@ -70,6 +71,7 @@ export class BigMapOverlay {
             camera,
             selectionSystem,
             contacts,
+            fogMap,
             getSeeps,
             getAlertPings,
             isRadarAvailable,
@@ -343,6 +345,7 @@ export class BigMapOverlay {
         if (this.terrainCanvas && this.terrainCanvas.width > 0) {
             ctx.imageSmoothingEnabled = false;
             ctx.drawImage(this.terrainCanvas, -v.panX, -v.panY, w * v.zoom, h * v.zoom);
+            this.fogMap?.draw(ctx, -v.panX, -v.panY, w * v.zoom, h * v.zoom);
         }
 
         const place = (wx, wy) => worldToBigMapPoint(

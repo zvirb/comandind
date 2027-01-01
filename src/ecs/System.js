@@ -352,8 +352,10 @@ export class MovementSystem extends System {
  * Rendering System - Updates sprite positions and visual properties
  */
 export class RenderingSystem extends System {
-    constructor(world, application) {
+    /** @param {(entity: Entity) => boolean} [isShown] - false for what the fog hides from the player (FW04) */
+    constructor(world, application, isShown = () => true) {
         super(world);
+        this.isShown = isShown;
         this.requiredComponents = [TransformComponent, SpriteComponent];
 
         // Instead of adding sprites directly to the root stage, keep a
@@ -445,7 +447,7 @@ export class RenderingSystem extends System {
                     spriteComp.sprite.scale.set(transform.scaleX * artScale, transform.scaleY * artScale);
                     spriteComp.sprite.alpha = spriteComp.alpha;
                     spriteComp.sprite.tint = spriteComp.tint;
-                    spriteComp.sprite.visible = true;
+                    spriteComp.sprite.visible = this.isShown(entity);
                 } catch (error) {
                     log.error(`Error rendering entity ${entity.id}:`, error);
                     // Remove broken sprite to prevent further errors
