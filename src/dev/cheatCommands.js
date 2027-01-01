@@ -186,7 +186,7 @@ export const COMMANDS = {
         help: "Reveal the whole map",
         run(scene, [state]) {
             scene.match.revealMap = parseSwitch(state, scene.match.revealMap);
-            return `Reveal map: ${scene.match.revealMap ? "on" : "off"} (no visible effect until fog of war exists)`;
+            return `Reveal map: ${scene.match.revealMap ? "on" : "off"}`;
         }
     },
     instant: {

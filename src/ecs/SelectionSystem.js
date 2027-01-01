@@ -74,6 +74,7 @@ export class SelectionSystem extends System {
         this.doubleClickMs = options.doubleClickMs ?? DEFAULT_DOUBLE_CLICK_MS;
         this.doubleClickRadiusPx = options.doubleClickRadiusPx ?? DEFAULT_DOUBLE_CLICK_RADIUS_PX;
         this.onNotice = options.onNotice ?? null;
+        this.isShown = options.isShown ?? (() => true); // the fog hides the rest
         this.nowFn = typeof options.nowFn === "function" ? options.nowFn : () => performance.now();
 
         // Selection state
@@ -1075,7 +1076,7 @@ export class SelectionSystem extends System {
         const health = entity.getComponent(HealthComponent);
         if (health) {
             const pct = Math.max(0, Math.min(1, health.getHealthPercentage()));
-            if (shouldShowHealthBar(this.healthBarMode, { selected: true, hovered: this.hoveredEntity === entity, pct })) {
+            if (this.isShown(entity) && shouldShowHealthBar(this.healthBarMode, { selected: true, hovered: this.hoveredEntity === entity, pct })) {
                 this._ensureHealthBar(entity, selectable, transform, spec, pct);
             } else {
                 this._removeHealthBar(entity);
@@ -1378,7 +1379,7 @@ export class SelectionSystem extends System {
             if (!health || !transform || !selectable) continue;
             const spec = getSelectionShapeSpec(entity);
             const pct = Math.max(0, Math.min(1, health.getHealthPercentage()));
-            const show = shouldShowHealthBar(this.healthBarMode, {
+            const show = this.isShown(entity) && shouldShowHealthBar(this.healthBarMode, {
                 selected: this.selectedEntities.has(entity),
                 hovered: this.hoveredEntity === entity,
                 pct

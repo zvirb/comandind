@@ -8074,6 +8074,18 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-01", "job": "FW02", "question": "What lies above the fog?",
+        "chose": "Only what the player put there or picked: orders, rally points, a building being placed, map marks and the signs of selected things",
+        "instead_of": ["Nothing at all", "All effects, with explosions and smoke too"],
+        "why": "The design rules say that a marker in the fog still shows, because the player put it there. Explosions and smoke would give away what nobody sees.",
+    },
+    {
+        "date": "2027-01-01", "job": "FW02", "question": "How are the edges of the fog made round?",
+        "chose": "Each corner between tiles is as covered as the four tiles around it on average, and the cover blends from corner to corner",
+        "instead_of": ["Blending from tile to tile, which still showed stairs", "Drawn edge tiles like those of the ground"],
+        "why": "It is the corner rule of the ground, needs no drawings and costs about 0.1 ms a picture.",
+    },
+    {
         "date": "2027-01-01", "job": "P08", "question": "What does ground show that isn't painted yet when the view moves very fast?",
         "chose": "A soft picture of the map in the colours of grass, earth, road and shore, one dot for each tile, until the block is painted",
         "instead_of": ["One flat ground colour", "Painting the whole screen at once"],
@@ -11191,7 +11203,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["FW02"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["FW04"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11204,6 +11216,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "FW02": "the PR \"FW02: Black and grey cover over ground you can't see\"",
     "P08": "the PR \"P08: No stutter when the view moves over new ground\"",
     "P12": "the PR \"P12: The picture stays smooth in large battles\"",
     "P10": "the PR \"P10: Armies of 2,000 take turns with decisions\"",

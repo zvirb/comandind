@@ -45,6 +45,7 @@ import { PollutionSystem } from "../ecs/economy/PollutionSystem.js";
 import { TransportSystem } from "../ecs/economy/TransportSystem.js";
 import { BattleViews } from "../ui/BattleViews.js";
 import { RadarContacts } from "../fog/RadarContacts.js";
+import { FogCover } from "../fog/FogCover.js";
 import { VisibilityGrid } from "../fog/VisibilityGrid.js";
 import { hasWorkingRadar } from "../ecs/building/radar.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
@@ -246,6 +247,7 @@ export class GameScene {
         this.tileMap = null; // the ground units drive on
         this.terrainRenderer = null;
         this.minimap = null;
+        this.fog = null; // the cover over ground out of sight
         this.contacts = null; // which enemies the radar map may show
         this.dayNight = null;
         this.stealthSystem = null; // deterministic day/night cycle and tile lighting (M16)
@@ -547,7 +549,7 @@ export class GameScene {
             application.stage,
             application.view,
             this.commandSystem,
-            { playerFaction: this.playerId, unitsLayer: application.layers?.units, tileSize: gameData.getTileSize(), onNotice: (message) => this.showNotice(message) }
+            { playerFaction: this.playerId, unitsLayer: application.layers?.units, tileSize: gameData.getTileSize(), onNotice: (message) => this.showNotice(message), isShown: (entity) => this.contacts?.shows(entity) ?? true }
         );
         this.selectionSystem.deferEscape = true;
         this.world.addSystem(this.selectionSystem);
@@ -814,11 +816,12 @@ export class GameScene {
                 seeWholeMap: () => this.getLocalSightMode().wholeMap
             });
             this.terrainRenderer?.setSightFilter?.({
-                getVisibilityGrid: () => this.contacts?.grid || this.dayNight?.visibilityGrid || null,
+                getVisibilityGrid: () => this.sightGrid(),
                 getViewerSides: () => this.getLocalSightMode().viewerSides,
                 seeWholeMap: () => this.getLocalSightMode().wholeMap,
                 getNowMs: () => this.world?.simTimeMs ?? 0
             });
+            this.addFog();
             const getSeeps = () => seepsForSelection({
                 selected: this.selectionSystem.selectedEntities,
                 seeps: this.terrainRenderer.grid.dieselSeeps,
@@ -1266,7 +1269,7 @@ export class GameScene {
         if (this.economy) {
             this.world.addSystem(new WildlifeLook(this.world, {
                 application, textures, match: this.match, tileSize,
-                sight: () => ({ ...this.getLocalSightMode(), grid: this.contacts?.grid })
+                sight: () => ({ ...this.getLocalSightMode(), grid: this.sightGrid() })
             }));
             this.world.addSystem(new FarmLookSystem(this.world, {
                 application,
@@ -1450,7 +1453,7 @@ export class GameScene {
             isVisible: (tx, ty) => {
                 const mode = this.getLocalSightMode();
                 if (mode.wholeMap) return true;
-                const grid = this.contacts?.grid;
+                const grid = this.sightGrid();
                 if (!grid) return false;
                 return mode.viewerSides.some((side) => grid.isTileVisible(side, tx, ty));
             },
@@ -2337,13 +2340,32 @@ export class GameScene {
         this.cursorController.update();
     }
 
+    /** The cover over ground out of sight: above everything in the world, and below the player's own marks (FW02). */
+    addFog() {
+        const { stage, layers } = this.services.application;
+        if (!stage?.addChildAt || !layers?.ui) return;
+        this.fog = new FogCover({
+            getGrid: () => this.sightGrid(),
+            getSight: () => this.getLocalSightMode(),
+            tileSize: this.tileMap.tileSize,
+            reducedMotion: loadSettings().accessibility.reducedMotion || prefersReducedMotion()
+        });
+        stage.addChildAt(this.fog.container, stage.getChildIndex(layers.ui));
+    }
+
+    /** What every side sees now and has seen: one grid for the whole match. */
+    sightGrid() {
+        return this.dayNight?.visibilityGrid || this.contacts?.grid || null;
+    }
+
     /** Whether `worldPos` has been explored by the player (never leaks unexplored terrain). */
     isExploredAt(worldPos) {
-        if (!this.contacts || this.contacts._isWholeMap?.() || !this.contacts.grid || !this.tileMap) return true;
+        const grid = this.contacts && this.sightGrid();
+        if (!grid || this.contacts._isWholeMap?.() || !this.tileMap) return true;
         const tile = this.tileMap.worldToTile(worldPos.x, worldPos.y);
         if (!this.tileMap.inBounds(tile.tx, tile.ty)) return false;
         const viewers = this.contacts._activeViewerSides?.() || [this.playerId];
-        return this.contacts.grid.isExploredByTeam(viewers, tile.tx, tile.ty);
+        return grid.isExploredByTeam(viewers, tile.tx, tile.ty);
     }
 
     resolveCursorForState(state, camera, canvas) {
@@ -3642,7 +3664,7 @@ export class GameScene {
         if (!this.mapMarksGraphic && this.services?.application?.addToLayer) {
             this.mapMarksGraphic = new PIXI.Graphics();
             this.mapMarksGraphic.eventMode = "none";
-            this.services.application.addToLayer(this.mapMarksGraphic, "effects");
+            this.services.application.addToLayer(this.mapMarksGraphic, "ui"); // above the fog
         }
         if (!this.mapMarksGraphic) return;
         const g = this.mapMarksGraphic;
@@ -4137,6 +4159,15 @@ export class GameScene {
                 height: camera.screenHeight / camera.scale
             });
         }
+        if (this.fog) {
+            const { camera } = this.services;
+            this.fog.update({
+                x: camera.x,
+                y: camera.y,
+                width: camera.screenWidth / camera.scale,
+                height: camera.screenHeight / camera.scale
+            }, renderDtSec * 1000);
+        }
         if (this.minimap) this.minimap.update();
         if (this.bigMap?.isOpen()) this.bigMap.render();
         this.renderMapMarks();
@@ -4441,6 +4472,7 @@ export class GameScene {
         if (!this.world) return;
         if (this.terrainRenderer) {
             this.terrainRenderer.restoreAfterContextLoss();
+            this.fog?.restoreAfterContextLoss();
             if (camera) {
                 this.terrainRenderer.updateViewport({
                     x: camera.x,
@@ -4567,6 +4599,8 @@ export class GameScene {
         this.supply = null;
         this.supplyOverlay?.destroy();
         this.supplyOverlay = null;
+        this.fog?.destroy();
+        this.fog = null;
         this.seepOverlay?.destroy();
         this.seepOverlay = null;
         this.base = null;

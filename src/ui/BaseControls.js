@@ -183,7 +183,7 @@ export class BaseControls {
         this.graphics = [this.rangeArea, this.rangeEdge, this.placeRange, this.lines, this.rallyGraphics, this.ghostGraphics];
         for (const graphic of this.graphics) {
             graphic.eventMode = "none";
-            application.addToLayer(graphic, "effects");
+            application.addToLayer(graphic, "ui"); // the player put it there, so it shows above the fog too
         }
 
         this.ghost = new PlacementGhost({
