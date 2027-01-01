@@ -1,0 +1,3222 @@
+{
+  "spriteId": "n-cliff-pieces-temperate",
+  "tilePx": 48,
+  "piecePx": 216,
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "anchorPx": [
+    108,
+    108
+  ],
+  "coordConvention": "Tile (tx, ty) covers frame pixel box [anchorPx[0] + tx*tilePx, anchorPx[0] + (tx+1)*tilePx) x [anchorPx[1] + ty*tilePx, anchorPx[1] + (ty+1)*tilePx).",
+  "pieces": {
+    "south-2": {
+      "kind": "straight",
+      "side": "south",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 0,
+        "width": 4,
+        "height": 2
+      },
+      "blockedCount": 8,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        }
+      ]
+    },
+    "south-3": {
+      "kind": "straight",
+      "side": "south",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 0,
+        "width": 4,
+        "height": 2
+      },
+      "blockedCount": 8,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        }
+      ]
+    },
+    "south-4": {
+      "kind": "straight",
+      "side": "south",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 0,
+        "width": 4,
+        "height": 2
+      },
+      "blockedCount": 8,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        }
+      ]
+    },
+    "west-2": {
+      "kind": "straight",
+      "side": "west",
+      "depth": 0,
+      "bounds": {
+        "minTx": -1,
+        "maxTx": 0,
+        "minTy": -1,
+        "maxTy": 0,
+        "width": 2,
+        "height": 2
+      },
+      "blockedCount": 4,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        }
+      ]
+    },
+    "west-3": {
+      "kind": "straight",
+      "side": "west",
+      "depth": 0,
+      "bounds": {
+        "minTx": -1,
+        "maxTx": 0,
+        "minTy": -1,
+        "maxTy": 1,
+        "width": 2,
+        "height": 3
+      },
+      "blockedCount": 6,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        }
+      ]
+    },
+    "west-4": {
+      "kind": "straight",
+      "side": "west",
+      "depth": 0,
+      "bounds": {
+        "minTx": -1,
+        "maxTx": 0,
+        "minTy": -2,
+        "maxTy": 1,
+        "width": 2,
+        "height": 4
+      },
+      "blockedCount": 8,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -2,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -2,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        }
+      ]
+    },
+    "east-2": {
+      "kind": "straight",
+      "side": "east",
+      "depth": 0,
+      "bounds": {
+        "minTx": -1,
+        "maxTx": 0,
+        "minTy": -1,
+        "maxTy": 0,
+        "width": 2,
+        "height": 2
+      },
+      "blockedCount": 4,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        }
+      ]
+    },
+    "east-3": {
+      "kind": "straight",
+      "side": "east",
+      "depth": 0,
+      "bounds": {
+        "minTx": -1,
+        "maxTx": 0,
+        "minTy": -1,
+        "maxTy": 1,
+        "width": 2,
+        "height": 3
+      },
+      "blockedCount": 6,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        }
+      ]
+    },
+    "east-4": {
+      "kind": "straight",
+      "side": "east",
+      "depth": 0,
+      "bounds": {
+        "minTx": -1,
+        "maxTx": 0,
+        "minTy": -2,
+        "maxTy": 1,
+        "width": 2,
+        "height": 4
+      },
+      "blockedCount": 8,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -2,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -2,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        }
+      ]
+    },
+    "north-2": {
+      "kind": "straight",
+      "side": "north",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 0,
+        "width": 4,
+        "height": 2
+      },
+      "blockedCount": 7,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        }
+      ]
+    },
+    "north-3": {
+      "kind": "straight",
+      "side": "north",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 0,
+        "width": 4,
+        "height": 2
+      },
+      "blockedCount": 8,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        }
+      ]
+    },
+    "north-4": {
+      "kind": "straight",
+      "side": "north",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 0,
+        "width": 4,
+        "height": 2
+      },
+      "blockedCount": 8,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        }
+      ]
+    },
+    "slant-se": {
+      "kind": "slant",
+      "side": "se",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -2,
+        "maxTy": 1,
+        "width": 4,
+        "height": 4
+      },
+      "blockedCount": 10,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": 0,
+          "ty": -2,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        }
+      ]
+    },
+    "slant-sw": {
+      "kind": "slant",
+      "side": "sw",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -2,
+        "maxTy": 1,
+        "width": 4,
+        "height": 4
+      },
+      "blockedCount": 10,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -2,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        }
+      ]
+    },
+    "slant-ne": {
+      "kind": "slant",
+      "side": "ne",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -2,
+        "maxTy": 1,
+        "width": 4,
+        "height": 4
+      },
+      "blockedCount": 8,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -2,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        }
+      ]
+    },
+    "slant-nw": {
+      "kind": "slant",
+      "side": "nw",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 1,
+        "width": 4,
+        "height": 3
+      },
+      "blockedCount": 7,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        }
+      ]
+    },
+    "outer-nw": {
+      "kind": "outer",
+      "side": "nw",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 1,
+        "width": 4,
+        "height": 3
+      },
+      "blockedCount": 11,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -2,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        }
+      ]
+    },
+    "outer-ne": {
+      "kind": "outer",
+      "side": "ne",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 1,
+        "width": 4,
+        "height": 3
+      },
+      "blockedCount": 11,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        }
+      ]
+    },
+    "outer-sw": {
+      "kind": "outer",
+      "side": "sw",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -2,
+        "maxTy": 1,
+        "width": 4,
+        "height": 4
+      },
+      "blockedCount": 14,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -2,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": -2,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -2,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        }
+      ]
+    },
+    "outer-se": {
+      "kind": "outer",
+      "side": "se",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -2,
+        "maxTy": 1,
+        "width": 4,
+        "height": 4
+      },
+      "blockedCount": 15,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -2,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -2,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": -2,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -2,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        }
+      ]
+    },
+    "inner-nw": {
+      "kind": "inner",
+      "side": "nw",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 0,
+        "minTy": -2,
+        "maxTy": 0,
+        "width": 3,
+        "height": 3
+      },
+      "blockedCount": 8,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -2,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -2,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        }
+      ]
+    },
+    "inner-ne": {
+      "kind": "inner",
+      "side": "ne",
+      "depth": 0,
+      "bounds": {
+        "minTx": -1,
+        "maxTx": 1,
+        "minTy": -2,
+        "maxTy": 0,
+        "width": 3,
+        "height": 3
+      },
+      "blockedCount": 9,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -2,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -2,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": -2,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        }
+      ]
+    },
+    "inner-sw": {
+      "kind": "inner",
+      "side": "sw",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 0,
+        "minTy": -1,
+        "maxTy": 1,
+        "width": 3,
+        "height": 3
+      },
+      "blockedCount": 9,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -2,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        }
+      ]
+    },
+    "inner-se": {
+      "kind": "inner",
+      "side": "se",
+      "depth": 0,
+      "bounds": {
+        "minTx": -1,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 1,
+        "width": 3,
+        "height": 3
+      },
+      "blockedCount": 9,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        }
+      ]
+    },
+    "end-west": {
+      "kind": "end",
+      "side": "west",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 0,
+        "width": 4,
+        "height": 2
+      },
+      "blockedCount": 8,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        }
+      ]
+    },
+    "end-east": {
+      "kind": "end",
+      "side": "east",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 0,
+        "width": 4,
+        "height": 2
+      },
+      "blockedCount": 8,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        }
+      ]
+    },
+    "end-north": {
+      "kind": "end",
+      "side": "north",
+      "depth": 0,
+      "bounds": {
+        "minTx": -1,
+        "maxTx": 0,
+        "minTy": -1,
+        "maxTy": 1,
+        "width": 2,
+        "height": 3
+      },
+      "blockedCount": 6,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        }
+      ]
+    },
+    "end-south": {
+      "kind": "end",
+      "side": "south",
+      "depth": 0,
+      "bounds": {
+        "minTx": -1,
+        "maxTx": 0,
+        "minTy": -2,
+        "maxTy": 1,
+        "width": 2,
+        "height": 4
+      },
+      "blockedCount": 8,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -2,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -2,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        }
+      ]
+    },
+    "gap-ew": {
+      "kind": "gap",
+      "side": "ew",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 1,
+        "width": 4,
+        "height": 3
+      },
+      "blockedCount": 5,
+      "freeCount": 6,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": false,
+          "ramp": false,
+          "role": "gap"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": false,
+          "ramp": false,
+          "role": "gap"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": false,
+          "ramp": false,
+          "role": "gap"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": false,
+          "ramp": false,
+          "role": "gap"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": false,
+          "ramp": false,
+          "role": "gap"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": false,
+          "ramp": false,
+          "role": "gap"
+        },
+        {
+          "tx": 1,
+          "ty": 1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        }
+      ]
+    },
+    "gap-ns": {
+      "kind": "gap",
+      "side": "ns",
+      "depth": 0,
+      "bounds": {
+        "minTx": -1,
+        "maxTx": 0,
+        "minTy": -2,
+        "maxTy": 1,
+        "width": 2,
+        "height": 4
+      },
+      "blockedCount": 6,
+      "freeCount": 2,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -2,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": 0,
+          "ty": -2,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": false,
+          "ramp": false,
+          "role": "gap"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": false,
+          "ramp": false,
+          "role": "gap"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        }
+      ]
+    },
+    "ramp-south": {
+      "kind": "ramp",
+      "side": "south",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 0,
+        "width": 4,
+        "height": 2
+      },
+      "blockedCount": 4,
+      "freeCount": 4,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": false,
+          "ramp": true,
+          "role": "ramp"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": false,
+          "ramp": true,
+          "role": "ramp"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": false,
+          "ramp": true,
+          "role": "ramp"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": false,
+          "ramp": true,
+          "role": "ramp"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        }
+      ]
+    },
+    "ramp-north": {
+      "kind": "ramp",
+      "side": "north",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 0,
+        "width": 4,
+        "height": 2
+      },
+      "blockedCount": 4,
+      "freeCount": 4,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": false,
+          "ramp": true,
+          "role": "ramp"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": false,
+          "ramp": true,
+          "role": "ramp"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": false,
+          "ramp": true,
+          "role": "ramp"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": false,
+          "ramp": true,
+          "role": "ramp"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        }
+      ]
+    },
+    "ramp-east": {
+      "kind": "ramp",
+      "side": "east",
+      "depth": 0,
+      "bounds": {
+        "minTx": -1,
+        "maxTx": 0,
+        "minTy": -2,
+        "maxTy": 1,
+        "width": 2,
+        "height": 4
+      },
+      "blockedCount": 6,
+      "freeCount": 2,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -2,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": 0,
+          "ty": -2,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": false,
+          "ramp": true,
+          "role": "ramp"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": false,
+          "ramp": true,
+          "role": "ramp"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        }
+      ]
+    },
+    "ramp-west": {
+      "kind": "ramp",
+      "side": "west",
+      "depth": 0,
+      "bounds": {
+        "minTx": -1,
+        "maxTx": 0,
+        "minTy": -2,
+        "maxTy": 1,
+        "width": 2,
+        "height": 4
+      },
+      "blockedCount": 6,
+      "freeCount": 2,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -2,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": 0,
+          "ty": -2,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": false,
+          "ramp": true,
+          "role": "ramp"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": false,
+          "ramp": true,
+          "role": "ramp"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "shoulder"
+        }
+      ]
+    },
+    "terrace-south": {
+      "kind": "terrace",
+      "side": "south",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 1,
+        "width": 4,
+        "height": 3
+      },
+      "blockedCount": 11,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 2,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 2,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 2,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 2,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "bench"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "bench"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "bench"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "bench"
+        },
+        {
+          "tx": -2,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        }
+      ]
+    },
+    "terrace-west": {
+      "kind": "terrace",
+      "side": "west",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 0,
+        "minTy": -1,
+        "maxTy": 1,
+        "width": 3,
+        "height": 3
+      },
+      "blockedCount": 8,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "bench"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 2,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 2,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        }
+      ]
+    },
+    "terrace-east": {
+      "kind": "terrace",
+      "side": "east",
+      "depth": 0,
+      "bounds": {
+        "minTx": -1,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 1,
+        "width": 3,
+        "height": 3
+      },
+      "blockedCount": 8,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 2,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "bench"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": 1,
+          "heightStep": 1,
+          "blocked": true,
+          "ramp": false,
+          "role": "bench"
+        },
+        {
+          "tx": 0,
+          "ty": 1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        }
+      ]
+    },
+    "terrace-north": {
+      "kind": "terrace",
+      "side": "north",
+      "depth": 0,
+      "bounds": {
+        "minTx": -2,
+        "maxTx": 1,
+        "minTy": -1,
+        "maxTy": 0,
+        "width": 4,
+        "height": 2
+      },
+      "blockedCount": 8,
+      "freeCount": 0,
+      "tiles": [
+        {
+          "tx": -2,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 0,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": 1,
+          "ty": -1,
+          "heightStep": 0,
+          "blocked": true,
+          "ramp": false,
+          "role": "face"
+        },
+        {
+          "tx": -2,
+          "ty": 0,
+          "heightStep": 2,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": -1,
+          "ty": 0,
+          "heightStep": 2,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 0,
+          "ty": 0,
+          "heightStep": 2,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        },
+        {
+          "tx": 1,
+          "ty": 0,
+          "heightStep": 2,
+          "blocked": true,
+          "ramp": false,
+          "role": "lip"
+        }
+      ]
+    }
+  }
+}
