@@ -8074,6 +8074,18 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-01", "job": "P08", "question": "What does ground show that isn't painted yet when the view moves very fast?",
+        "chose": "A soft picture of the map in the colours of grass, earth, road and shore, one dot for each tile, until the block is painted",
+        "instead_of": ["One flat ground colour", "Painting the whole screen at once"],
+        "why": "One flat colour looked like a hole beside painted ground, and painting everything at once is the stutter this job removes.",
+    },
+    {
+        "date": "2027-01-01", "job": "P08", "question": "What becomes of the ground under crystals that grow on earth, shore or a road?",
+        "chose": "It stays as it was. Only its block is painted again",
+        "instead_of": ["Turning it to grass and working out the edges of the whole map again, as before"],
+        "why": "Before, each new crystal made the edges of the whole map be worked out again, about 90 to 185 ms on a 512 x 512 map.",
+    },
+    {
         "date": "2027-01-01", "job": "P12", "question": "How much of its speed may a match lose so that the picture stays smooth?",
         "chose": "Up to a fifth. Where pictures themselves are slow, steps are worked out in one go as before, and the match keeps its speed",
         "instead_of": ["Always spread long steps", "Never slow the match"],
@@ -11179,7 +11191,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["P08"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["FW02"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11192,6 +11204,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "P08": "the PR \"P08: No stutter when the view moves over new ground\"",
     "P12": "the PR \"P12: The picture stays smooth in large battles\"",
     "P10": "the PR \"P10: Armies of 2,000 take turns with decisions\"",
     "M42": "the PR \"M42: A working opponent in matches from the map editor\"",

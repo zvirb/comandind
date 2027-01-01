@@ -841,4 +841,129 @@ describe("ChunkedTerrainRenderer static cache & per-frame rebuild cap", () => {
             globalThis.Worker = prevWorker;
         }
     });
+
+    describe("painting in steps (P08)", () => {
+        const screen = (tx) => ({ x: tx * 48, y: 0, width: 16 * 48 - 1, height: 16 * 48 - 1 });
+        const key = (cx) => cx;
+        let clock;
+        let perRead;
+
+        beforeEach(() => {
+            clock = 0;
+            perRead = 1;
+            jest.spyOn(performance, "now").mockImplementation(() => { clock += perRead; return clock; });
+        });
+        afterEach(() => jest.restoreAllMocks());
+
+        function make(options = {}) {
+            const tiles = new Uint8Array(96 * 16).fill(TERRAIN.GROUND);
+            const grid = { width: 96, height: 16, tileSize: 48, biome: "temperate", tiles, stripMines: [] };
+            const terrain = new ChunkedTerrainRenderer(createMockPixiRenderer(), grid, { chunkTiles: 16, paintBudgetMs: 4, ...options });
+            terrain.updateViewport(screen(0));
+            return terrain;
+        }
+        const untilDone = (terrain, viewport) => {
+            let pictures = 0;
+            do { terrain.updateViewport(viewport); pictures++; } while (terrain._painting && pictures < 500);
+            return pictures;
+        };
+
+        test("a new chunk takes several pictures and shows plain ground until it is finished", () => {
+            const terrain = make();
+            terrain.updateViewport(screen(1));
+            expect(terrain.chunks.has(key(1))).toBe(false);
+            expect([...terrain._plainGround.keys()]).toEqual([key(1)]);
+            expect(untilDone(terrain, screen(1))).toBeGreaterThan(1);
+            expect(terrain.chunks.get(key(1)).sprite.visible).toBe(true);
+            expect(terrain._plainGround.size).toBe(0);
+            terrain.destroy();
+        });
+
+        test("a repaint is asked for once for many changes, and the old picture stays until the new one is finished", () => {
+            const terrain = make();
+            const paint = jest.spyOn(terrain, "_paintChunk");
+            const entry = terrain.chunks.get(key(0));
+            const old = entry.texture;
+            for (let x = 2; x < 12; x++) terrain.invalidateGroundTile(x, 5);
+            terrain.updateViewport(screen(0));
+            expect(terrain._painting).not.toBeNull();
+            expect(entry.sprite.texture).toBe(old);
+            untilDone(terrain, screen(0));
+            expect(entry.sprite.texture).not.toBe(old);
+            for (let i = 0; i < 20; i++) terrain.updateViewport(screen(0));
+            expect(paint).toHaveBeenCalledTimes(1);
+            terrain.destroy();
+        });
+
+        test("a change while a chunk is being painted asks for one more", () => {
+            const terrain = make();
+            const paint = jest.spyOn(terrain, "_paintChunk");
+            terrain.invalidateGroundTile(5, 5);
+            terrain.updateViewport(screen(0));
+            terrain.updateViewport(screen(0));
+            terrain.updateViewport(screen(0));
+            expect(terrain._painting).not.toBeNull();
+            terrain.invalidateGroundTile(6, 5);
+            for (let i = 0; i < 200; i++) terrain.updateViewport(screen(0));
+            expect(paint).toHaveBeenCalledTimes(2);
+            expect(terrain.dirtyChunks.size).toBe(0);
+            terrain.destroy();
+        });
+
+        test("the ring is painted ahead, first where the view is going", () => {
+            const terrain = make({ prefetchMargin: 1 });
+            terrain.updateViewport(screen(32)); // a jump
+            terrain.updateViewport(screen(31.9));
+            terrain.updateViewport(screen(32));
+            terrain.updateViewport(screen(32));
+            const order = [];
+            const start = terrain._startPainting;
+            terrain._dropPainting();
+            for (const k of [1, 3]) if (terrain.chunks.has(k)) terrain._evictChunk(k);
+            terrain._startPainting = function (c, ...rest) { order.push(c.cx); return start.call(this, c, ...rest); };
+            terrain.updateViewport(screen(32.01));
+            expect(order[0]).toBe(3);
+            terrain.destroy();
+        });
+
+        test("a jump paints the screen in one go", () => {
+            const terrain = make();
+            terrain.updateViewport(screen(64));
+            expect(terrain.chunks.has(key(4))).toBe(true);
+            expect(terrain._plainGround.size).toBe(0);
+            terrain.destroy();
+        });
+
+        test("new crystals repaint their chunk without working out the edges of the whole map again", () => {
+            const terrain = make();
+            const corners = jest.spyOn(terrain.waterSurface, "updateShoreField");
+            const grid = terrain._ensureAutotileGrid();
+            terrain.grid.tiles[5 * 96 + 5] = TERRAIN.CRYSTAL;
+            terrain.invalidateTile(5, 5);
+            expect(terrain.dirtyChunks.has(key(0))).toBe(true);
+            terrain.updateViewport(screen(0));
+            expect(terrain._ensureAutotileGrid()).toBe(grid);
+            expect(corners).not.toHaveBeenCalled();
+
+            terrain.grid.tiles[5 * 96 + 5] = TERRAIN.WATER;
+            terrain.invalidateTile(5, 5);
+            terrain.updateViewport(screen(0));
+            expect(terrain._ensureAutotileGrid()).not.toBe(grid);
+            expect(corners).toHaveBeenCalledTimes(1);
+            terrain.destroy();
+        });
+
+        test("a change of the ground drops a half painted chunk, and clearing the map leaves nothing behind", () => {
+            const terrain = make();
+            terrain.updateViewport(screen(1));
+            terrain.updateViewport(screen(1));
+            terrain.invalidateChunk(1, 0);
+            expect(terrain._painting).toBeNull();
+            untilDone(terrain, screen(1));
+            expect(terrain.chunks.has(key(1))).toBe(true);
+            terrain.clearChunks();
+            expect(terrain._plainGround.size).toBe(0);
+            terrain.destroy();
+        });
+    });
 });
