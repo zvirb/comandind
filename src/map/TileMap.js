@@ -833,12 +833,22 @@ export class TileMap {
     }
 
     /** Build a map from the renderer's grid ({ width, height, tileSize, biome, tiles, richMask, waterDepth, terrainHeight, stripMines, bolideCraters, acrossWaterKind }). */
-    static fromTileGrid({ width, height, tileSize, biome, tiles, richMask, waterDepth, terrainHeight, stripMines, bolideCraters, acrossWaterKind = null }) {
+    static fromTileGrid({ width, height, tileSize, biome, tiles, richMask, waterDepth, terrainHeight, rampAxes, stripMines, bolideCraters, acrossWaterKind = null }) {
         const map = new TileMap({ width, height, tileSize, biome });
         if (acrossWaterKind) map.acrossWaterKind = acrossWaterKind;
         map.terrain.set(tiles);
         if (terrainHeight instanceof Int8Array && terrainHeight.length === map.terrainHeight.length) {
             map.terrainHeight.set(terrainHeight);
+            for (let i = 0; i < map.terrain.length; i++) {
+                if (map.terrain[i] === TERRAIN.WATER) map.terrainHeight[i] = 0;
+            }
+        }
+        // Generated plateau ramps (M70): 1 = north-south, 2 = east-west
+        if (rampAxes instanceof Uint8Array && rampAxes.length === map.flags.length) {
+            for (let i = 0; i < rampAxes.length; i++) {
+                if (rampAxes[i] === 1) map.flags[i] |= TILE_FLAGS.RAMP | TILE_FLAGS.RAMP_NS;
+                else if (rampAxes[i] === 2) map.flags[i] |= TILE_FLAGS.RAMP | TILE_FLAGS.RAMP_EW;
+            }
         }
         if (waterDepth instanceof Uint8Array && waterDepth.length === map.waterDepth.length) {
             map.waterDepth.set(waterDepth);
