@@ -29,7 +29,9 @@ describe("Diesel seeps, wild herds and Blossom Trees (HM05 gate)", () => {
             const gen = createCompetitiveGenerator(playerCount, { seed, biome });
             const map = await gen.generateMap({ seed });
 
-            expect(map.dieselSeeps.length).toBe(playerCount);
+            // One seep by every start, and the seeps of one oil basin per start further out (M53)
+            expect(map.dieselSeeps.filter((s) => s.ownerPlayerId !== null).length).toBe(playerCount);
+            expect(map.dieselSeeps.filter((s) => s.districtId).length).toBe(playerCount * 3);
             expect(map.wildHerds.length).toBe(playerCount);
 
             // Fairness within 5%

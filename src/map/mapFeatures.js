@@ -13,6 +13,7 @@
  */
 
 import { DEFAULT_TILE_SIZE } from "./TileMap.js";
+import { oilBasinSeepTiles } from "./miningDistricts.js";
 
 export const DIESEL_SEEP_DEFAULTS = Object.freeze({
     resourceType: "diesel",
@@ -1190,6 +1191,20 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
         wildHerds.push(herd);
         occupiedRects.push({ x: hPos.x, y: hPos.y, width: 2, height: 2 });
         clearRect(terrain, { x: hPos.x - 1, y: hPos.y - 1, width: 4, height: 4 }, "sand-1");
+    }
+
+    // 2b. Oil basins (M53): several seeps close together, nobody's, further out
+    const oilBasins = Array.isArray(options.oilBasins) ? options.oilBasins : (stripMines.oilBasins || []);
+    for (const basin of oilBasins) {
+        oilBasinSeepTiles(basin).forEach((tile, k) => {
+            const spot = findFreeSpot(tile.x - 1, tile.y - 1, 3, 3);
+            const seep = createDieselSeep({ id: `${basin.id}-seep-${k}`, x: spot.x + 1, y: spot.y + 1, ownerPlayerId: null });
+            seep.districtId = basin.id;
+            seep.expansion = true;
+            dieselSeeps.push(seep);
+            occupiedRects.push({ x: spot.x, y: spot.y, width: 3, height: 3 });
+            clearRect(terrain, { x: spot.x, y: spot.y, width: 3, height: 3 }, "sand-1");
+        });
     }
 
     // 3. One Blossom Tree at every green crystal field (never on blue rich fields)

@@ -12,6 +12,7 @@
  */
 
 import { createSeededRng } from "../core/seededRandom.js";
+import { MINING_DISTRICT_DATA, assignDistrictPockets, planOilBasins } from "./miningDistricts.js";
 
 export const MIN_STRIP_MINE_SIZE = 12;
 export const STRIP_MINE_SIZE = MIN_STRIP_MINE_SIZE;
@@ -177,9 +178,10 @@ function pickShapeSpec(roleKey, seed, compact = false) {
         const variants = {
             steel: { shapeId: "compact-lobed-steel", width: 12, height: 12, rampCount: 1, pocketCount: 2, lobeMode: "wings" },
             concrete: { shapeId: "compact-lobed-concrete", width: 12, height: 12, rampCount: 1, pocketCount: 2, lobeMode: "wings" },
-            "copper-near": { shapeId: "compact-near-copper", width: 12, height: 12, rampCount: 1, pocketCount: 2, lobeMode: "wings" },
-            "copper-exp": { shapeId: "compact-basin-copper", width: 12, height: 12, rampCount: 2, pocketCount: 2, lobeMode: "cross" },
-            "copper-outer": { shapeId: "compact-canyon-copper", width: 12, height: 12, rampCount: 2, pocketCount: 2, lobeMode: "canyon" }
+            "copper-near": { shapeId: "compact-near-copper", width: 12, height: 12, rampCount: 1, pocketCount: 3, lobeMode: "wings" },
+            "copper-exp": { shapeId: "compact-basin-copper", width: 12, height: 12, rampCount: 2, pocketCount: 3, lobeMode: "cross" },
+            "copper-outer": { shapeId: "compact-canyon-copper", width: 12, height: 12, rampCount: 2, pocketCount: 3, lobeMode: "canyon" },
+            "oil-limestone": { shapeId: "compact-basin-limestone", width: 12, height: 12, rampCount: 1, pocketCount: 2, lobeMode: "canyon" }
         };
         return variants[roleKey] || variants.steel;
     }
@@ -200,7 +202,10 @@ function pickShapeSpec(roleKey, seed, compact = false) {
     }
     const rng = createSeededRng(hashRoleSeed(seed, roleKey));
     if (roleKey === "copper-near") {
-        return { shapeId: "copper-near-14x14", width: 14, height: 14, rampCount: 1, pocketCount: 2, lobeMode: "wings" };
+        return { shapeId: "copper-near-14x14", width: 14, height: 14, rampCount: 1, pocketCount: 3, lobeMode: "wings" };
+    }
+    if (roleKey === "oil-limestone") {
+        return { shapeId: "limestone-basin-edge-12x12", width: 12, height: 12, rampCount: 1, pocketCount: 2, lobeMode: "canyon" };
     }
     if (roleKey === "copper-outer") {
         const width = rng.nextInt(20, 27);
@@ -980,6 +985,18 @@ function rectsOverlap(a, b, pad = 1) {
     );
 }
 
+/** 2 for water, cliffs and the map's edge, 1 for woods, rock and shore, 0 for open ground (M53 basins want open ground). */
+function basinTerrainCost(terrain, width, height) {
+    if (!Array.isArray(terrain) || terrain.length === 0) return null;
+    return (x, y) => {
+        if (x < 0 || y < 0 || x >= width || y >= height) return 2;
+        const t = String(terrain[y]?.[x] ?? "");
+        if (t.startsWith("water") || t.startsWith("cliff") || t.startsWith("bridge")) return 2;
+        if (t.startsWith("sand") || t.startsWith("dirt") || t.startsWith("road")) return 0;
+        return 1;
+    };
+}
+
 /**
  * Place fair organic strip mine sites on a generated map (HM01, HM06, HM07).
  * Uses role-keyed deterministic templates so twin players mirror cleanly.
@@ -1175,6 +1192,41 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
             }
         }
     }
+
+    // 3. Oil basins (M53): one for every start, further out; limestone at the border on larger maps
+    const basins = options.oilBasins !== false
+        ? planOilBasins(width, height, startingPositions, sites
+            .filter((s) => s.resourceType === "copper")
+            .map((s) => ({ x: s.centerX, y: s.centerY })), sites
+            .filter((s) => s.resourceType === "steel" || s.resourceType === "copper")
+            .map((s) => ({ x: s.centerX, y: s.centerY, r: Math.hypot(s.width, s.height) / 2 })), basinTerrainCost(terrain, width, height))
+        : [];
+    if (minDim >= MINING_DISTRICT_DATA.oilBasin.limestoneMinMapTiles) {
+        basins.forEach((basin, i) => {
+            const pos = startingPositions[basin.startIndex];
+            const toStart = Math.atan2(pos.y - basin.centerY, pos.x - basin.centerX) + Math.PI / 3;
+            const reach = basin.radius + 8;
+            const site = tryPlace(
+                basin.centerX + symRound(Math.cos(toStart) * reach),
+                basin.centerY + symRound(Math.sin(toStart) * reach),
+                "concrete",
+                "oil-limestone",
+                { id: `oil-limestone-${i}`, expansion: true, rampTargetX: pos.x, rampTargetY: pos.y }
+            );
+            if (site) site.districtId = basin.id;
+        });
+    }
+
+    // 4. Every patch takes the materials of its country (M53)
+    startingPositions.forEach((pos) => {
+        const pid = pos.playerId ?? pos.id ?? 0;
+        assignDistrictPockets(sites.filter((s) => s.ownerPlayerId === pid && (s.id === `steel-p${pid}` || s.id === `concrete-p${pid}`)), "ironstone");
+    });
+    for (const site of sites) {
+        if (site.id.startsWith("copper-")) assignDistrictPockets([site], "copper");
+        if (site.id.startsWith("oil-limestone-")) assignDistrictPockets([site], "oil");
+    }
+    Object.defineProperty(sites, "oilBasins", { value: basins, enumerable: false });
 
     return sites;
 }

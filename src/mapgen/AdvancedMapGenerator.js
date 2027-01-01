@@ -23,6 +23,7 @@ import MapValidator from './MapValidator.js';
 import { START_DISTANCE, expansionFields, skirmishHeights, skirmishTerrain } from './SkirmishTerrain.js';
 import { createRngFn, generateFreshSeed } from '../core/seededRandom.js';
 import { placeStripMineSites } from '../map/stripMines.js';
+import { buildMiningDistricts } from '../map/miningDistricts.js';
 import { placeMapFeatures } from '../map/mapFeatures.js';
 import { computeWaterDepth } from '../map/waterDepth.js';
 import { connectMapRoads } from '../map/roadNetwork.js';
@@ -53,6 +54,8 @@ function flatSpotsFor({ resources = [], stripMines = [], features = {} }) {
     };
     for (const field of resources || []) for (const node of (Array.isArray(field) ? field : [])) add(node, 3);
     for (const site of stripMines || []) add(site, 4);
+    // Oil basins lie on flat plains (M53)
+    for (const basin of stripMines?.oilBasins || []) spots.push({ x: basin.centerX, y: basin.centerY, radius: basin.radius + 2 });
     for (const key of ['towns', 'dieselSeeps', 'wildHerds', 'blossomTrees', 'marineOilSeeps', 'bolideCraters']) {
         for (const item of features?.[key] || []) add(item, 4);
     }
@@ -328,9 +331,16 @@ class AdvancedMapGenerator {
                 climate: config.climate,
                 resources,
                 stripMines,
+                oilBasins: stripMines.oilBasins || [],
                 seed: config.seed ?? 1
             })
             : { dieselSeeps: [], wildHerds: [], roamingHerds: [], blossomTrees: [], marineOilSeeps: [], bolideCraters: [] };
+        // Step 5c2: The kinds of country the pits and seeps lie in (M53)
+        const miningDistricts = buildMiningDistricts({
+            stripMines,
+            dieselSeeps: features.dieselSeeps || [],
+            startingPositions
+        });
         if (config.algorithm === 'skirmish' && waterMode === 'land' && !acrossWaterKind) {
             connectMapRoads(finalizedMap, {
                 startingPositions,
@@ -392,6 +402,7 @@ class AdvancedMapGenerator {
             acrossWaterResources: acrossWaterResources,
             coastOf: coastOf,
             stripMines: stripMines,
+            miningDistricts: miningDistricts,
             dieselSeeps: features.dieselSeeps,
             wildHerds: features.wildHerds,
             roamingHerds: features.roamingHerds || [],

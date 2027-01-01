@@ -152,6 +152,7 @@ import { Minimap } from "../ui/Minimap.js";
 import { BigMapOverlay } from "../ui/BigMapOverlay.js";
 import { generateCampaignGround, growMap, growMapAsync } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
+import { buildMiningDistricts } from "../map/miningDistricts.js";
 import { compassOf, nearestFreePit, oreHint, oreWaitedFor } from "../ui/oreHint.js";
 import { shiftBolideCrater, shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
 import { mapDataToTileGrid, normalizeBiome } from "../rendering/terrainChunkMath.js";
@@ -1615,7 +1616,12 @@ export class GameScene {
             marineOilSeeps,
             bolideCraters,
             blossomTrees,
-            startingPositions: startingPositions ?? this.terrainRenderer?.grid?.startingPositions ?? []
+            startingPositions: startingPositions ?? this.terrainRenderer?.grid?.startingPositions ?? [],
+            miningDistricts: buildMiningDistricts({
+                stripMines,
+                dieselSeeps,
+                startingPositions: startingPositions ?? this.terrainRenderer?.grid?.startingPositions ?? []
+            })
         };
     }
 
