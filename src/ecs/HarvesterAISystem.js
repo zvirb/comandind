@@ -52,6 +52,46 @@ function reachOf(node, { navWidth }) {
  * harvesters (EC02), grain trucks (HM03), and metal trucks (HM04) share this loop.
  * Handles lost/depleted fields and destroyed refineries without stalling or dropping cargo.
  */
+/** Past this many tiles the nearest crystal is in another field, and the way on to a refinery counts too (M56). */
+export const FIELD_SWITCH_TILES = 10;
+
+/**
+ * Of `candidates` ([{ nodeData: { x, y }, dist }]), the node with the shortest
+ * way there plus on to the nearest of `refineries` ([{ x, y }]). Ties keep the
+ * order given. Pure, for tests.
+ */
+export function pickFieldByRoundTrip(candidates, refineries) {
+    let best = null;
+    let bestCost = Infinity;
+    for (const { nodeData, dist } of candidates) {
+        let back = Infinity;
+        for (const r of refineries) back = Math.min(back, Math.hypot(nodeData.x - r.x, nodeData.y - r.y));
+        const cost = dist + back;
+        if (cost < bestCost) {
+            bestCost = cost;
+            best = nodeData;
+        }
+    }
+    return best;
+}
+
+/** Own harvesters waiting with no crystal in reach: { ids, x, y } or null (M56, EC52). */
+export function harvestersWithoutCrystal(entities, side, sideOfEntity) {
+    const ids = [];
+    let x = 0;
+    let y = 0;
+    for (const e of entities) {
+        if (!e?.active || e.destroyed) continue;
+        const h = e.getComponent?.(HarvesterComponent);
+        if (!h?.noCrystalInReach || sideOfEntity(e) !== side) continue;
+        const t = e.getComponent(TransformComponent);
+        ids.push(e.id);
+        x += t?.x ?? 0;
+        y += t?.y ?? 0;
+    }
+    return ids.length > 0 ? { ids, x: x / ids.length, y: y / ids.length } : null;
+}
+
 export class HarvesterAISystem extends System {
     constructor(world, economyManager = null, tileMap = null, options = {}) {
         super(world);
@@ -299,6 +339,7 @@ export class HarvesterAISystem extends System {
         let nearestDistance = Infinity;
         let nearestRank = Infinity;
         const now = this.world?.simTimeMs ?? 0;
+        const ranked = [];
 
         for (const nodeData of nearbyNodes) {
             const nodeEntity = nodeData.entity;
@@ -311,6 +352,7 @@ export class HarvesterAISystem extends System {
             const isCloser = dist < nearestDistance || (dist === nearestDistance && nodeEntity.id < nearestNode.entity.id);
             let rank = isAvoided(harvester, nodeData, now) ? 1 : 0;
             if (rank === 1 && !harvester.isEmpty()) continue;
+            if (rank === 0) ranked.push({ nodeData, dist });
             if (rank > nearestRank || (rank === nearestRank && !isCloser)) continue;
             if (!canReach(entity, nodeData.x, nodeData.y, this.pathfinding?.nav)) rank = 2;
             if (rank < nearestRank || (rank === nearestRank && isCloser)) {
@@ -320,8 +362,29 @@ export class HarvesterAISystem extends System {
             }
         }
 
+        // Its field is bare (M56): of the fields in reach, take the one with the shortest way there and
+        // on to a refinery of its own, so it works a field beside a second base rather than drive home
+        if (nearestNode && nearestRank === 0 && nearestDistance > FIELD_SWITCH_TILES * this.tileSize) {
+            const refineries = this.ownRefineryPositions(entity);
+            if (refineries.length > 0) {
+                const nav = this.pathfinding?.nav;
+                const reachable = ranked.filter(({ nodeData }) => canReach(entity, nodeData.x, nodeData.y, nav));
+                const choice = pickFieldByRoundTrip(reachable, refineries);
+                if (choice) nearestNode = choice;
+            }
+        }
+
         this.performanceStats.resourceSearches++;
         return nearestNode?.entity || null;
+    }
+
+    /** Where this harvester's own finished refineries stand: [{ x, y }]. */
+    ownRefineryPositions(entity) {
+        const out = [];
+        for (const data of this.refineries.values()) {
+            if (this._isValidRefineryFor(entity, data.entity)) out.push({ x: data.x, y: data.y });
+        }
+        return out;
     }
 
     findNearestRefinery(entity, maxDistance = 4000) {
@@ -369,6 +432,7 @@ export class HarvesterAISystem extends System {
         if (!harvester.canSearch(now)) return;
 
         const resourceEntity = this.findNearestResourceNode(entity);
+        if (resourceEntity) harvester.noCrystalInReach = false;
         if (resourceEntity) {
             const res = resourceEntity.getComponent(ResourceNodeComponent);
             if (res && res.reserve(entity.id)) {
@@ -389,6 +453,8 @@ export class HarvesterAISystem extends System {
             // No remaining matching fields, but we are carrying cargo — bring it home!
             harvester.state = "returning";
         } else {
+            // Nothing within its search range: it waits, and the player is told (M56, EC52)
+            harvester.noCrystalInReach = true;
             harvester.progress = null;
             const base = this.findNearestRefinery(entity);
             if (base) {

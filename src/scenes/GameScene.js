@@ -29,6 +29,8 @@ import {
     formatUnitPanicStatus
 } from "../ecs/index.js";
 import { HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
+import { harvestersWithoutCrystal } from "../ecs/HarvesterAISystem.js";
+import { sideOf } from "../ecs/combat/targeting.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
@@ -2766,6 +2768,22 @@ export class GameScene {
                 entityIds: ep.entityIds,
                 warningId: ep.warningId,
                 severity: ep.resource === "power" || ep.stopsDefence ? "critical" : "warn"
+            });
+        }
+        // Harvesters with no crystal within their search range wait, and say so (M56, EC52)
+        const NO_CRYSTAL_KEY = "no-crystal-in-reach";
+        const stranded = harvestersWithoutCrystal(this.world.getEntitiesWith(HarvesterComponent), this.playerId, sideOf);
+        if (stranded) {
+            keepKeys.add(NO_CRYSTAL_KEY);
+            this.alertManager.upsertShortage({
+                key: NO_CRYSTAL_KEY,
+                title: "No crystal in reach",
+                detail: `${stranded.ids.length} harvester${stranded.ids.length === 1 ? " is" : "s are"} waiting`,
+                help: "Build a refinery beside a field further out, or send the harvester there yourself.",
+                x: stranded.x,
+                y: stranded.y,
+                entityIds: stranded.ids,
+                severity: "warn"
             });
         }
         for (const entry of [...this.alertManager.active]) {
