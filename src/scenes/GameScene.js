@@ -897,25 +897,6 @@ export class GameScene {
                     camera.updateStagePosition();
                 }
             }
-        } else if (params.fromEditor && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
-            const tileSize = this.tileMap?.tileSize || DEFAULT_TILE_SIZE;
-            const squads = [
-                { faction: FACTION_IDS[0], units: ["builder", "mobile-mine", "mine-truck", "main-tank", "scout"] },
-                { faction: FACTION_IDS[1], units: ["builder", "mobile-mine", "mine-truck", "main-tank", "scout"] }
-            ];
-            for (let i = 0; i < Math.min(squads.length, this.mapData.startingPositions.length); i++) {
-                const start = this.mapData.startingPositions[i];
-                const squad = squads[i];
-                squad.units.forEach((unitId, uIdx) => {
-                    const ox = (uIdx % 2 === 0 ? -2.2 : 2.2) * tileSize;
-                    const oy = (uIdx < 2 ? -1.2 : 1.8) * tileSize;
-                    try {
-                        this.entityFactory.createUnit(unitId, (start.x + 0.5) * tileSize + ox, (start.y + 0.5) * tileSize + oy, squad.faction);
-                    } catch {
-                        // Ignore optional missing unit defs
-                    }
-                });
-            }
         } else if (!isSpriteTest() && !params.christmas && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
             this.spawnStartingUnits();
         }

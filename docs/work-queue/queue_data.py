@@ -8067,6 +8067,12 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-01", "job": "M42", "question": "Which factions do the opponents on an editor map play, and what does everybody start with?",
+        "chose": "The other factions in turn after the player's own, each on its own team, with the same starting units and materials as in a skirmish",
+        "instead_of": ["Ask for every opponent by itself, which is what the skirmish setup is for"],
+        "why": "Play is for trying a map quickly. Today's extra tank and scout are gone, so the match shows how the map really starts.",
+    },
+    {
         "date": "2027-01-01", "job": "E13", "question": "Does a match pause when its tab is hidden, but a battlefield window of it is open on another screen?",
         "chose": "No. It pauses when that window is closed or hidden too",
         "instead_of": ["Pause anyway, and let players with two screens switch the setting off"],
@@ -11148,7 +11154,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["M42", "P10"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["P10"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11161,6 +11167,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "M42": "the PR \"M42: A working opponent in matches from the map editor\"",
     "E13": "the PR \"E13: A hidden tab or a lost window doesn't spoil the match\"",
     "C26": "the PR \"C26: Rifles blind a tank and don't shoot it to pieces\"",
     "C25": "the PR \"C25: Each unit has its own sight, and guns reach farther\"",
