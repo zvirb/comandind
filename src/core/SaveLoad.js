@@ -77,8 +77,9 @@ import {
     safeJsonParse,
     verifyEnvelopeChecksum
 } from "./formatEnvelope.js";
+import { SAVE_FORMAT_VERSION, extractSavePayload, materializeCheckpoint } from "./savePack.js";
 
-export const SAVE_FORMAT_VERSION = 2;
+export { SAVE_FORMAT_VERSION, materializeCheckpoint };
 
 const SAVE_MIGRATIONS = Object.freeze({
     1: (legacy) => {
@@ -104,24 +105,6 @@ const SAVE_MIGRATIONS = Object.freeze({
         };
     }
 });
-
-function extractSavePayload(data) {
-    return {
-        seed: data.seed ?? null,
-        world: data.world,
-        match: data.match ?? null,
-        commandQueue: data.commandQueue ?? [],
-        tileMap: data.tileMap ?? null,
-        groundState: data.groundState ?? null,
-        stripMines: data.stripMines ?? [],
-        dieselSeeps: data.dieselSeeps ?? [],
-        marineOilSeeps: data.marineOilSeeps ?? [],
-        bolideCraters: data.bolideCraters ?? [],
-        meta: data.meta ?? null,
-        ...(data.pathfinding ? { pathfinding: data.pathfinding } : {}),
-        ...(data.navalRepairs ? { navalRepairs: data.navalRepairs } : {})
-    };
-}
 
 function collectSaveUnitIds(data) {
     const ids = [];
@@ -315,9 +298,10 @@ function serializeEntity(entity) {
 }
 
 /**
- * Serialize full simulation state to a versioned JSON string.
+ * Copies the whole state of a match, so it can go on while `materializeCheckpoint` writes the copy out as a save.
+ * Tile layers are copied as they are in memory, which takes a few milliseconds even on the largest maps.
  */
-export function serializeMatch({
+export function captureFastCheckpoint({
     world,
     match = null,
     commandSystem = null,
@@ -338,7 +322,7 @@ export function serializeMatch({
     stateHash = null
 } = {}) {
     if (!world) {
-        throw new Error("serializeMatch requires an ECS world");
+        throw new Error("captureFastCheckpoint requires an ECS world");
     }
 
     const entities = Array.from(world.entities)
@@ -361,7 +345,7 @@ export function serializeMatch({
     const navalRepairs = serializedRepairs && Object.keys(serializedRepairs.queues || {}).length > 0
         ? clonePlain(serializedRepairs)
         : null;
-    const payload = {
+    return {
         version: SAVE_FORMAT_VERSION,
         seed: seed === null || seed === undefined ? null : Math.trunc(Number(seed)),
         world: {
@@ -386,7 +370,7 @@ export function serializeMatch({
             ...(serializeFloatingCrates(match) ? { floatingCrates: serializeFloatingCrates(match) } : {})
         } : null,
         commandQueue: queue ? JSON.parse(queue.toJSON()) : [],
-        tileMap: tileMap && typeof tileMap.toJSON === "function" ? tileMap.toJSON() : null,
+        tileMap: tileMap && typeof tileMap.toJSON === "function" ? tileMap.toJSON({ raw: true }) : null,
         groundState: resolvedGround && typeof resolvedGround.toJSON === "function" ? resolvedGround.toJSON() : null,
         pathfinding: pfSystem ? clonePlain(pfSystem.toJSON()) : null,
         ...(navalRepairs ? { navalRepairs } : {}),
@@ -394,22 +378,17 @@ export function serializeMatch({
         dieselSeeps: Array.isArray(dieselSeeps) ? clonePlain(dieselSeeps) : [],
         marineOilSeeps: Array.isArray(marineOilSeeps) ? clonePlain(marineOilSeeps) : [],
         bolideCraters: Array.isArray(bolideCraters) ? clonePlain(bolideCraters) : [],
-        meta: meta ? clonePlain(meta) : null
+        meta: meta ? clonePlain(meta) : null,
+        envelope: { gameVersion, era, campaign, rulesHash, customRulesPatch, stateHash }
     };
+}
 
-    payload.envelope = buildEnvelope({
-        kind: "save",
-        formatVersion: SAVE_FORMAT_VERSION,
-        gameVersion,
-        era,
-        campaign,
-        rulesHash,
-        customRulesPatch,
-        stateHash,
-        payload: extractSavePayload(payload)
-    });
-
-    return JSON.stringify(payload);
+/** Serialize full simulation state to a versioned JSON string. */
+export function serializeMatch(state = {}) {
+    if (!state.world) {
+        throw new Error("serializeMatch requires an ECS world");
+    }
+    return materializeCheckpoint(captureFastCheckpoint(state));
 }
 
 /**
@@ -617,152 +596,6 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
         bolideCraters: Array.isArray(data.bolideCraters) ? clonePlain(data.bolideCraters) : [],
         meta: data.meta ? clonePlain(data.meta) : null
     };
-}
-
-/**
- * Capture a fast, atomic tick-boundary in-memory checkpoint (E12).
- * Copies TileMap TypedArrays via `.slice()` instead of `Array.from` + JSON
- * serialization so a 1-minute copy on a 512x512 map completes well under one step.
- */
-export function captureFastCheckpoint({
-    world,
-    match = null,
-    commandSystem = null,
-    commandQueue = null,
-    seed = null,
-    tileMap = null,
-    groundState = null,
-    stripMines = null,
-    dieselSeeps = null,
-    marineOilSeeps = null,
-    bolideCraters = null,
-    meta = null,
-    gameVersion = DEFAULT_GAME_VERSION,
-    era = DEFAULT_ERA,
-    campaign = null,
-    rulesHash = null,
-    customRulesPatch = null,
-    stateHash = null
-} = {}) {
-    if (!world) {
-        throw new Error("captureFastCheckpoint requires an ECS world");
-    }
-    const entities = Array.from(world.entities)
-        .filter((e) => e && !e.destroyed)
-        .sort((a, b) => a.id - b.id)
-        .map(serializeEntity);
-
-    const projectileSystem = Array.from(world.systems ?? []).find(
-        (s) => s && typeof s.fire === "function" && Number.isInteger(s.nextProjectileId)
-    );
-    const resolvedGround = groundState ?? tileMap?.ground ?? world?.ground ?? null;
-    const queue = commandQueue || commandSystem?.queue || null;
-    const pfSystem = Array.isArray(world.systems)
-        ? world.systems.find((s) => s && !s.destroyed && s.crowd && typeof s.toJSON === "function")
-        : null;
-    const repairOwner = Array.isArray(world.systems)
-        ? world.systems.find((s) => s && !s.destroyed && s.navalRepairs && typeof s.navalRepairs.toJSON === "function")
-        : null;
-    const serializedRepairs = repairOwner ? repairOwner.navalRepairs.toJSON() : null;
-    const navalRepairs = serializedRepairs && Object.keys(serializedRepairs.queues || {}).length > 0
-        ? clonePlain(serializedRepairs)
-        : null;
-
-    return {
-        version: SAVE_FORMAT_VERSION,
-        seed: seed === null || seed === undefined ? null : Math.trunc(Number(seed)),
-        world: {
-            tick: Math.trunc(world.tick ?? 0),
-            simTimeMs: Math.trunc(world.simTimeMs ?? 0),
-            creationTime: Math.trunc(world.creationTime ?? 0),
-            nextEntityId: Math.trunc(Entity.nextId),
-            rngSeed: world.seed ?? null,
-            rngState: world.rng ? world.rng.getState() : null,
-            nextProjectileId: projectileSystem ? Math.trunc(projectileSystem.nextProjectileId) : null,
-            ...(world.chemicalResidueSystem?.hasActiveState?.() ? { chemicalResidue: world.chemicalResidueSystem.toJSON() } : {}),
-            ...(world.superweaponSystem?.hasActiveState?.() ? { superweapons: world.superweaponSystem.toJSON() } : {}),
-            entities
-        },
-        match: match ? { ...clonePlain(match), neutralTowns: serializeNeutralTowns(match), civilianSide: serializeCivilianSide(match) } : null,
-        commandQueue: queue ? JSON.parse(queue.toJSON()) : [],
-        tileMapSnapshot: tileMap && tileMap.terrain && (tileMap.terrainHeight || tileMap.elevation) && tileMap.flags ? {
-            version: 1,
-            width: tileMap.width,
-            height: tileMap.height,
-            tileSize: tileMap.tileSize,
-            biome: tileMap.biome,
-            terrainBytes: tileMap.terrain.slice(),
-            terrainHeightBytes: (tileMap.terrainHeight ?? tileMap.elevation).slice(),
-            elevationBytes: (tileMap.terrainHeight ?? tileMap.elevation).slice(),
-            flagsBytes: tileMap.flags.slice(),
-            ...(tileMap.waterDepth ? { waterDepthBytes: tileMap.waterDepth.slice() } : {})
-        } : null,
-        groundState: resolvedGround && typeof resolvedGround.toJSON === "function" ? resolvedGround.toJSON() : null,
-        pathfinding: pfSystem ? clonePlain(pfSystem.toJSON()) : null,
-        ...(navalRepairs ? { navalRepairs } : {}),
-        stripMines: Array.isArray(stripMines) ? clonePlain(stripMines) : [],
-        dieselSeeps: Array.isArray(dieselSeeps) ? clonePlain(dieselSeeps) : [],
-        marineOilSeeps: Array.isArray(marineOilSeeps) ? clonePlain(marineOilSeeps) : [],
-        bolideCraters: Array.isArray(bolideCraters) ? clonePlain(bolideCraters) : [],
-        meta: meta ? clonePlain(meta) : null,
-        gameVersion,
-        era,
-        campaign,
-        rulesHash,
-        customRulesPatch,
-        stateHash
-    };
-}
-
-/**
- * Convert an in-memory checkpoint captured by `captureFastCheckpoint` into the
- * standard versioned save JSON string produced by `serializeMatch`.
- */
-export function materializeCheckpoint(checkpoint) {
-    if (!checkpoint || !checkpoint.world) {
-        throw new Error("materializeCheckpoint requires a valid checkpoint");
-    }
-    const snap = checkpoint.tileMapSnapshot;
-    const snapHeights = snap ? Array.from(snap.terrainHeightBytes ?? snap.elevationBytes) : null;
-    const payload = {
-        version: SAVE_FORMAT_VERSION,
-        seed: checkpoint.seed ?? null,
-        world: checkpoint.world,
-        match: checkpoint.match ?? null,
-        commandQueue: checkpoint.commandQueue ?? [],
-        tileMap: snap ? {
-            version: snap.version ?? 1,
-            width: snap.width,
-            height: snap.height,
-            tileSize: snap.tileSize,
-            biome: snap.biome,
-            terrain: Array.from(snap.terrainBytes),
-            terrainHeight: snapHeights,
-            elevation: snapHeights,
-            flags: Array.from(snap.flagsBytes),
-            ...(snap.waterDepthBytes ? { waterDepth: Array.from(snap.waterDepthBytes) } : {})
-        } : null,
-        groundState: checkpoint.groundState ?? null,
-        pathfinding: checkpoint.pathfinding ?? null,
-        ...(checkpoint.navalRepairs ? { navalRepairs: checkpoint.navalRepairs } : {}),
-        stripMines: checkpoint.stripMines ?? [],
-        dieselSeeps: checkpoint.dieselSeeps ?? [],
-        marineOilSeeps: checkpoint.marineOilSeeps ?? [],
-        bolideCraters: checkpoint.bolideCraters ?? [],
-        meta: checkpoint.meta ?? null
-    };
-    payload.envelope = buildEnvelope({
-        kind: "save",
-        formatVersion: SAVE_FORMAT_VERSION,
-        gameVersion: checkpoint.gameVersion ?? DEFAULT_GAME_VERSION,
-        era: checkpoint.era ?? DEFAULT_ERA,
-        campaign: checkpoint.campaign ?? null,
-        rulesHash: checkpoint.rulesHash ?? null,
-        customRulesPatch: checkpoint.customRulesPatch ?? null,
-        stateHash: checkpoint.stateHash ?? null,
-        payload: extractSavePayload(payload)
-    });
-    return JSON.stringify(payload);
 }
 
 /**

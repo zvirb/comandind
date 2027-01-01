@@ -10,6 +10,7 @@
 
 import { CAMPAIGN_MISSION_SIZES } from "../map/growMap.js";
 import { serializeCampaignCarryOver } from "./carryOver.js";
+import { packSave, unpackSave } from "../core/savePack.js";
 import {
     CAMPAIGN_ORDER,
     buildStarterMissionFile,
@@ -221,6 +222,15 @@ function openCampaignDatabase(idb) {
     });
 }
 
+/** What a blob holds of a whole match, stored packed (E11). Blobs from before that hold plain text. */
+const PACKED_FIELDS = ["savedMatch", "payload"];
+
+async function withMatches(value, change) {
+    const out = { ...value };
+    for (const field of PACKED_FIELDS) if (out[field]) out[field] = await change(out[field]);
+    return out;
+}
+
 export async function putCampaignBlob(key, value, { idb, fallbackMap = memoryBlobs } = {}) {
     const dbApi = defaultIdb(idb);
     if (!dbApi || typeof dbApi.open !== "function") {
@@ -228,12 +238,13 @@ export async function putCampaignBlob(key, value, { idb, fallbackMap = memoryBlo
         return true;
     }
     try {
+        const packed = await withMatches(value, packSave);
         const db = await openCampaignDatabase(dbApi);
         try {
             await new Promise((resolve, reject) => {
                 const tx = db.transaction(CAMPAIGN_STORE_NAME, "readwrite");
                 const store = tx.objectStore(CAMPAIGN_STORE_NAME);
-                const req = store.put({ key, value });
+                const req = store.put({ key, value: packed });
                 req.onerror = () => reject(req.error || new Error("Campaign blob write failed"));
                 tx.oncomplete = () => resolve();
                 tx.onerror = () => reject(tx.error || new Error("Campaign transaction failed"));
@@ -264,7 +275,8 @@ export async function getCampaignBlob(key, { idb, fallbackMap = memoryBlobs } = 
                 req.onsuccess = () => resolve(req.result ? req.result.value : null);
                 req.onerror = () => reject(req.error || new Error("Campaign blob read failed"));
             });
-            return result ?? (fallbackMap.has(key) ? fallbackMap.get(key) : null);
+            if (result) return await withMatches(result, unpackSave);
+            return fallbackMap.has(key) ? fallbackMap.get(key) : null;
         } finally {
             db.close?.();
         }
@@ -503,7 +515,7 @@ export async function saveCampaignActiveMatch(
 ) {
     assertValidCampaign(campaignId);
     const meta = assertValidMission(campaignId, missionNumber);
-    if (typeof payload !== "string" || payload.length === 0) {
+    if (!payload?.length) {
         throw new Error("Could not save campaign match: save data is empty.");
     }
     const num = meta.missionNumber;

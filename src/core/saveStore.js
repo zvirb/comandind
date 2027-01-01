@@ -6,6 +6,8 @@
  * next boot) and reports quota/storage-full failures in plain language.
  */
 
+import { packSave, unpackSave } from "./savePack.js";
+
 export const SAVE_DB_NAME = "cit.saves.v1";
 export const SAVE_DB_VERSION = 1;
 export const SAVE_STORE_NAME = "slots";
@@ -125,8 +127,11 @@ function makeSlotSuffix() {
     return Math.random().toString(36).slice(2, 6);
 }
 
+/** A save is the JSON text of a match, or that text packed by `packSave`. */
+const isSavePayload = (payload) => (typeof payload === "string" || payload instanceof Uint8Array) && payload.length > 0;
+
 /**
- * Save a serialized match JSON string into IndexedDB.
+ * Save a match into IndexedDB, packed (E11). `payload` is its JSON text or what `packInBackground` made of it.
  * Rejects with a plain human-readable Error on any storage failure.
  */
 export async function saveMatchSlot(
@@ -142,11 +147,12 @@ export async function saveMatchSlot(
         tick = 0,
         savedAt = Date.now()
     } = {},
-    { slotId = LATEST_SAVE_SLOT, idb = globalThis.indexedDB } = {}
+    { slotId = LATEST_SAVE_SLOT, idb = globalThis.indexedDB, pack = true } = {}
 ) {
-    if (typeof payload !== "string" || payload.length === 0) {
+    if (!isSavePayload(payload)) {
         throw new Error("Could not save match: save data is empty.");
     }
+    const packed = pack ? await packSave(payload) : payload;
     const db = await openSaveDatabase(idb);
     const resolvedKind = kind === "autosave" || String(slotId).startsWith("autosave") ? "autosave" : "manual";
     const record = {
@@ -160,7 +166,7 @@ export async function saveMatchSlot(
         faction: faction || "factionA",
         playTimeMs: Math.max(0, Math.round(Number(playTimeMs) || 0)),
         tick: Math.max(0, Math.trunc(Number(tick) || 0)),
-        payload
+        payload: packed
     };
 
     try {
@@ -218,13 +224,13 @@ export async function saveAutosave(
         tick = 0,
         savedAt = Date.now()
     } = {},
-    { idb = globalThis.indexedDB, maxAutosaves = MAX_AUTOSAVES } = {}
+    { idb = globalThis.indexedDB, maxAutosaves = MAX_AUTOSAVES, pack = true } = {}
 ) {
     const slotId = `autosave-${savedAt}-${makeSlotSuffix()}`;
     const name = reason === "close" ? "Autosave (session closed)" : "Autosave";
     const meta = await saveMatchSlot(
         { payload, name, kind: "autosave", reason, mapName, biome, faction, playTimeMs, tick, savedAt },
-        { slotId, idb }
+        { slotId, idb, pack }
     );
     try {
         const metas = await listAllMetasRaw(idb);
@@ -299,7 +305,8 @@ export function stashUnloadAutosave(
             stashed = false;
         }
     }
-    saveAutosave(record, { idb, maxAutosaves })
+    // A save too large for the stash has only this write, which has to start before the page is gone: no packing then
+    saveAutosave(record, { idb, maxAutosaves, pack: stashed })
         .then(() => {
             if (stashed) {
                 try { storage?.removeItem?.(UNLOAD_AUTOSAVE_STORAGE_KEY); } catch { /* ignore */ }
@@ -322,7 +329,7 @@ export async function listSaveMetas({
     }
 }
 
-/** Load a full saved match record (including `payload`) or null if missing. */
+/** Load a full saved match record (with `payload` unpacked to its JSON text) or null if missing. */
 export async function loadMatchSlot({
     slotId = null,
     idb = globalThis.indexedDB,
@@ -336,8 +343,9 @@ export async function loadMatchSlot({
         targetId = metas[0]?.id || LATEST_SAVE_SLOT;
     }
     const db = await openSaveDatabase(idb);
+    let record;
     try {
-        return await new Promise((resolve, reject) => {
+        record = await new Promise((resolve, reject) => {
             const tx = db.transaction(SAVE_STORE_NAME, "readonly");
             const store = tx.objectStore(SAVE_STORE_NAME);
             const req = store.get(targetId);
@@ -347,6 +355,7 @@ export async function loadMatchSlot({
     } finally {
         db.close?.();
     }
+    return record && { ...record, payload: await unpackSave(record.payload) };
 }
 
 /** Read metadata only for the Continue button (returns null safely if unavailable). */
