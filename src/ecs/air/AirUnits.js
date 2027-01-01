@@ -26,6 +26,11 @@ export const AIR_STATES = Object.freeze({
     COMPLETE: "complete"
 });
 
+/** Aircraft that a sandstorm has nothing to ask of: they stand, land or are leaving the map. */
+const IS_DOWN_OR_LANDING = new Set([
+    AIR_STATES.PARKED, AIR_STATES.REARMING, AIR_STATES.RETURNING_TO_PAD, AIR_STATES.OFF_MAP_PASS, AIR_STATES.COMPLETE
+]);
+
 export const FLIGHT_MODES = Object.freeze({
     RUNWAY: "runway",
     LOITER: "loiter",
@@ -675,10 +680,25 @@ export class AirUnitSystem {
         return best;
     }
 
+    /** Whether the weather keeps every aircraft on the ground (M15). */
+    isGrounded() {
+        return this.world?.getWeather?.().effects.grounded === true;
+    }
+
+    /** In a sandstorm whoever is in the air turns back, if there is a place to land. */
+    turnBack(entity, ac) {
+        if (ac.kind === "support-pass" || IS_DOWN_OR_LANDING.has(ac.state)) return;
+        if (ac.homeCarrierId == null && !this._findAvailablePad(entity, ac)) return;
+        ac.interceptTargetId = null;
+        ac.escortTargetId = null;
+        ac.state = AIR_STATES.RETURNING_TO_PAD;
+    }
+
     /** Order an aircraft to fly directly to `(x, y)` over any terrain. */
     orderMove(entity, x, y) {
         const ac = entity?.getComponent(AircraftComponent);
         if (!ac || ac.kind === "support-pass") return false;
+        if (this.isGrounded()) return false;
         const oldPad = this._findEntity(ac.homePadId);
         oldPad?.getComponent(HelipadComponent)?.undock(entity.id);
         ac.interceptTargetId = null;
@@ -697,6 +717,7 @@ export class AirUnitSystem {
     orderLoiter(entity, x, y, radius = null) {
         const ac = entity?.getComponent(AircraftComponent);
         if (!ac || ac.kind === "support-pass") return false;
+        if (this.isGrounded()) return false;
         const oldPad = this._findEntity(ac.homePadId);
         oldPad?.getComponent(HelipadComponent)?.undock(entity.id);
         ac.interceptTargetId = null;
@@ -717,6 +738,7 @@ export class AirUnitSystem {
         const ac = fighterEntity?.getComponent(AircraftComponent);
         const tac = targetAirEntity?.getComponent(AircraftComponent);
         if (!ac || !tac || ac.faction === tac.faction || !ac.canInterceptAir) return false;
+        if (this.isGrounded()) return false;
         const oldPad = this._findEntity(ac.homePadId);
         oldPad?.getComponent(HelipadComponent)?.undock(fighterEntity.id);
         ac.escortTargetId = null;
@@ -730,6 +752,7 @@ export class AirUnitSystem {
         const ac = fighterEntity?.getComponent(AircraftComponent);
         const fac = friendlyAirEntity?.getComponent(AircraftComponent);
         if (!ac || !fac || ac.faction !== fac.faction || fighterEntity.id === friendlyAirEntity.id) return false;
+        if (this.isGrounded()) return false;
         const oldPad = this._findEntity(ac.homePadId);
         oldPad?.getComponent(HelipadComponent)?.undock(fighterEntity.id);
         ac.interceptTargetId = null;
@@ -842,6 +865,7 @@ export class AirUnitSystem {
     update(dtSec) {
         const stepSec = Math.max(0, Number(dtSec) || 0);
         if (stepSec <= 0) return;
+        const grounded = this.isGrounded();
         const wings = new Map(); // guarded aircraft id -> escorts that have their place
 
         for (const entity of this._iterEntities()) {
@@ -854,6 +878,7 @@ export class AirUnitSystem {
                 ac.airWeaponTimer = Math.max(0, ac.airWeaponTimer - stepSec);
             }
             const stepDist = ac.speed * stepSec;
+            if (grounded) this.turnBack(entity, ac);
 
             // Automatic air-to-air intercept acquisition while airborne
             if (ac.canInterceptAir && ac.ammo > 0 && ac.state !== AIR_STATES.PARKED && ac.state !== AIR_STATES.REARMING && ac.state !== AIR_STATES.RETURNING_TO_PAD && ac.state !== AIR_STATES.INTERCEPTING) {

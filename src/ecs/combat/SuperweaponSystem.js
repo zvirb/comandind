@@ -548,6 +548,7 @@ export class SuperweaponSystem extends System {
         onIntercepted = null,
         onDetonate = null,
         onAborted = null,
+        onRefused = null,
         onDartImpact = null
     } = {}) {
         super(world);
@@ -571,6 +572,7 @@ export class SuperweaponSystem extends System {
         this.onIntercepted = typeof onIntercepted === "function" ? onIntercepted : null;
         this.onDetonate = typeof onDetonate === "function" ? onDetonate : null;
         this.onAborted = typeof onAborted === "function" ? onAborted : null;
+        this.onRefused = typeof onRefused === "function" ? onRefused : null;
         this.onDartImpact = typeof onDartImpact === "function" ? onDartImpact : null;
 
         this.nextStrikeId = 1;
@@ -774,6 +776,12 @@ export class SuperweaponSystem extends System {
         const resolvedWeapon = weaponId && SUPERWEAPON_META[weaponId]
             ? weaponId
             : (slot?.weaponId ?? (aliveBuilding ? resolveSuperweaponKind(aliveBuilding, this.buildingDefs, faction) : superweaponKindForFaction(faction)));
+
+        // The bomber is an aircraft: it waits for the end of a sandstorm and stays ready (M15)
+        if (!force && resolvedWeapon === SUPERWEAPON_KINDS.ATOMIC_BOMBER && this.world?.getWeather?.().effects.grounded) {
+            this.onRefused?.({ sideId, reason: "sandstorm" });
+            return { ok: false, reason: "sandstorm" };
+        }
 
         const { widthPx, heightPx } = this._mapBoundsPx();
         const targetX = Math.max(0, Math.min(widthPx, x));

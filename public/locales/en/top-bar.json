@@ -71,6 +71,17 @@
     "wind": {
       "name": "Wind",
       "use": "Current wind direction and strength. Dashed arrow previews the next shift."
+    },
+    "weather": {
+      "name": "Weather",
+      "use": "The weather now, and up to three minutes ahead what comes next.",
+      "kinds": {
+        "clear": "Clear sky.",
+        "overcast": "Clouds: no moonlight at night.",
+        "rain": "Rain: wet ground turns to mud under vehicles, crystal grows faster, and fires and gas die down.",
+        "snow": "Snow: wheels drive slower and burn more fuel, tracks a little. Trains don't mind.",
+        "sandstorm": "Sandstorm: everyone sees half as far, aircraft stay on the ground, and the wind is strong."
+      }
     }
   },
   "controls": {

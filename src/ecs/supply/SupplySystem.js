@@ -61,6 +61,7 @@ export const AIR_DROP_REASONS = Object.freeze({
     NO_BASE: "no_base",
     NOT_READY: "not_ready",
     TOO_EXPENSIVE: "too_expensive",
+    SANDSTORM: "sandstorm",
     BAD_GROUND: "bad_ground"
 });
 
@@ -110,12 +111,13 @@ export class SupplySystem extends System {
         const inOrder = [...this.entities].filter((entity) => entity.active).sort((a, b) => a.id - b.id);
         this.findSources(inOrder, now);
 
+        const weatherBurn = this.world.getWeather?.().effects.burn;
         const vehicles = [];
         for (const entity of inOrder) {
             const fuel = entity.getComponent(FuelComponent);
             // An unpacked mine never drives again, and runs off the grid (Q63)
             if (!fuel || entity.getComponent(MobileMineComponent)?.unpacked) continue;
-            fuel.burnScale = this.burnMultiplierFor(sideOf(entity));
+            fuel.burnScale = this.burnMultiplierFor(sideOf(entity)) * (weatherBurn?.[entity.getComponent(MovementComponent)?.movementClass] ?? 1);
             const { fx, fy, prevFx, prevFy, x, y, prevX, prevY } = entity.getComponent(TransformComponent);
             if (fx !== prevFx || fy !== prevFy) fuel.burn(Math.hypot(x - prevX, y - prevY) / this.tileSize);
             this.refuel(entity, fuel, deltaTime);
@@ -616,6 +618,7 @@ export class SupplySystem extends System {
             return { ok: false, reason };
         };
         if (!base) return refuse(AIR_DROP_REASONS.NO_BASE);
+        if (this.world.getWeather?.().effects.grounded) return refuse(AIR_DROP_REASONS.SANDSTORM);
         if (waitMs > 0) return refuse(AIR_DROP_REASONS.NOT_READY);
         const tile = this.tileMap?.worldToTile(x, y);
         if (tile && !(this.tileMap.inBounds(tile.tx, tile.ty) && this.tileMap.isPassable(tile.tx, tile.ty, "wheeled"))) {

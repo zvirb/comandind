@@ -942,11 +942,12 @@ function entityObserverElevation(entity, tileSize, tileMap, cfg) {
     return terrainHeightLevelAt(tileMap, tx, ty) + mount;
 }
 
-/** Effective sight radius in tiles right now, scaled down at night (unless standing in a lit base/town) and eased by moonlight and high ground. */
+/** Effective sight radius in tiles right now, scaled down at night (unless standing in a lit base/town) eased by moonlight and high ground, and shortened by the weather (M15). */
 export function effectiveSightOf(entity, tileSize, clock, rules = DAY_NIGHT_DEFAULTS, lighting = null, tileMap = null, _isFlat = undefined) {
-    const daySight = baseSightOf(entity, tileSize);
-    if (!clock || clock.sunlight >= 1) return daySight;
     const cfg = mergeRules(rules);
+    const weatherSight = cfg.weatherSight ?? 1;
+    const daySight = weatherSight === 1 ? baseSightOf(entity, tileSize) : Math.max(1, Math.round(baseSightOf(entity, tileSize) * weatherSight));
+    if (!clock || clock.sunlight >= 1) return daySight;
     const map = tileMap ?? lighting?.tileMap ?? null;
     const isFlat = _isFlat !== undefined ? _isFlat : isFlatLightMap(map);
     const base = (lighting && isEntityInFriendlyLitPlace(entity, tileSize, lighting, cfg, map, isFlat))

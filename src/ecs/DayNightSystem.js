@@ -138,6 +138,13 @@ export class DayNightSystem extends System {
         this.refreshNow();
     }
 
+    /** The share of their sight that everyone keeps in this weather (M15). */
+    setWeatherSight(share) {
+        if (share === (this.rules.weatherSight ?? 1)) return;
+        this.rules = { ...this.rules, weatherSight: share };
+        this.refreshNow();
+    }
+
     setMoon(moon) {
         this.moon = moon;
         this.lastLightSig = null;

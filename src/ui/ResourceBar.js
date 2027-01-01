@@ -11,6 +11,7 @@ import { DEFAULT_TRADE_RATIO } from "../game/resources.js";
 import { getResourceColors } from "../theme/colors.js";
 import { formatClock } from "../theme/typography.js";
 import { KeyMap } from "../core/keyMap.js";
+import { formatWeatherTime } from "../map/weather.js";
 import { button, el, icon } from "./kit/controls.js";
 import { createPanelFrame } from "./kit/panelFrame.js";
 import {
@@ -297,6 +298,15 @@ export class ResourceBar {
         );
         this._wireExplain(this.windBadge, "wind", { toggleOnClick: true });
 
+        // The weather and, when a change is near, what comes and when (M15)
+        this.weatherTextEl = el("span", { "data-role": "weather-text" }, "");
+        this.weatherBadge = el(
+            "span",
+            { id: "weather-hud", class: "resource-bar__meta resource-bar__weather", tabIndex: 0, "aria-label": "Weather", hidden: true },
+            this.weatherTextEl
+        );
+        this._wireExplain(this.weatherBadge, "weather", { toggleOnClick: true });
+
         // Right-side controls
         this.pauseBtn = button({
             label: "Pause",
@@ -360,6 +370,7 @@ export class ResourceBar {
             this.armyBadge,
             this.clockBadge,
             this.windBadge,
+            this.weatherBadge,
             sep(),
             controls
         ];
@@ -697,6 +708,7 @@ export class ResourceBar {
         simTimeSeconds = 0,
         clock = null,
         wind = null,
+        weather = null,
         tradeRatio = DEFAULT_TRADE_RATIO,
         orders = null,
         shortageResources = null
@@ -865,6 +877,16 @@ export class ResourceBar {
             this.explanations.set("wind", buildTopBarExplanation("wind", { text: windText }));
         } else {
             this.windBadge.hidden = true;
+        }
+
+        this.weatherBadge.hidden = !weather;
+        if (weather) {
+            const { kind, label, next, hudText } = weather;
+            const text = next ? `${label} › ${next.label} ${formatWeatherTime(next.secondsLeft)}` : label;
+            if (this.weatherTextEl.textContent !== text) this.weatherTextEl.textContent = text;
+            this.weatherBadge.dataset.forecast = next?.kind ?? "";
+            this.weatherBadge.setAttribute("aria-label", `Weather: ${hudText}`);
+            this.explanations.set("weather", buildTopBarExplanation("weather", { text: hudText, kind, nextKind: next?.kind }));
         }
         if (this.activeTipKey && this.activeTipAnchor && this.tipEl && !this.tipEl.hidden) {
             this.showExplanation(this.activeTipKey, this.activeTipAnchor);

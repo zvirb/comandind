@@ -127,7 +127,7 @@ export class MatchEconomy {
             tileSize,
             startingPositions: terrain.grid.startingPositions || [],
             startClearRadiusTiles,
-            getRegrowthMultiplier: () => getSmogTier(match.pollution || 0).regrowthMultiplier,
+            getRegrowthMultiplier: () => getSmogTier(match.pollution || 0).regrowthMultiplier * (world.getWeather?.().effects.crystalGrowth ?? 1),
             onSeedCrystal: ({ tx, ty, amount }) => {
                 this.addCrystal(tx, ty, { amount });
                 this.drawCrystal(tx, ty, false);

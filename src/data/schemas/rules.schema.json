@@ -3264,6 +3264,543 @@
         }
       }
     },
+    "weather": {
+      "type": "object",
+      "description": "Weather and its forecast (M15).",
+      "additionalProperties": false,
+      "required": [
+        "slotMinutes",
+        "calmStartMinutes",
+        "spellStartShare",
+        "spellMinutes",
+        "forecastMinutes",
+        "chances",
+        "effects"
+      ],
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "slotMinutes": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "calmStartMinutes": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spellStartShare": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "spellMinutes": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "forecastMinutes": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "chances": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "temperate",
+            "desert",
+            "winter",
+            "wetland"
+          ],
+          "properties": {
+            "temperate": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "clear": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "overcast": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "rain": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "snow": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "sandstorm": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "desert": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "clear": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "overcast": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "rain": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "snow": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "sandstorm": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "winter": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "clear": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "overcast": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "rain": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "snow": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "sandstorm": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "wetland": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "clear": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "overcast": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "rain": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "snow": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "sandstorm": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "effects": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "overcast",
+            "rain",
+            "snow",
+            "sandstorm"
+          ],
+          "properties": {
+            "overcast": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "speed": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "infantry": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "wheeled": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "tracked": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "naval": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "air": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "burn": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "infantry": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "wheeled": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "tracked": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "naval": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "air": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "sight": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1
+                },
+                "rain": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "snow": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "overcast": {
+                  "type": "boolean"
+                },
+                "grounded": {
+                  "type": "boolean"
+                },
+                "crystalGrowth": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "windMin": {
+                  "enum": [
+                    "calm",
+                    "breeze",
+                    "strong"
+                  ]
+                }
+              }
+            },
+            "rain": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "speed": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "infantry": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "wheeled": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "tracked": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "naval": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "air": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "burn": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "infantry": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "wheeled": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "tracked": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "naval": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "air": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "sight": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1
+                },
+                "rain": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "snow": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "overcast": {
+                  "type": "boolean"
+                },
+                "grounded": {
+                  "type": "boolean"
+                },
+                "crystalGrowth": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "windMin": {
+                  "enum": [
+                    "calm",
+                    "breeze",
+                    "strong"
+                  ]
+                }
+              }
+            },
+            "snow": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "speed": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "infantry": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "wheeled": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "tracked": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "naval": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "air": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "burn": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "infantry": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "wheeled": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "tracked": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "naval": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "air": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "sight": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1
+                },
+                "rain": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "snow": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "overcast": {
+                  "type": "boolean"
+                },
+                "grounded": {
+                  "type": "boolean"
+                },
+                "crystalGrowth": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "windMin": {
+                  "enum": [
+                    "calm",
+                    "breeze",
+                    "strong"
+                  ]
+                }
+              }
+            },
+            "sandstorm": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "speed": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "infantry": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "wheeled": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "tracked": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "naval": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "air": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "burn": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "infantry": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "wheeled": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "tracked": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "naval": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "air": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "sight": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1
+                },
+                "rain": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "snow": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "overcast": {
+                  "type": "boolean"
+                },
+                "grounded": {
+                  "type": "boolean"
+                },
+                "crystalGrowth": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "windMin": {
+                  "enum": [
+                    "calm",
+                    "breeze",
+                    "strong"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "escort": {
       "type": "object",
       "description": "Guards around a moving unit, and how it waits for them (U47).",

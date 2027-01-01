@@ -11209,7 +11209,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U02", "M15"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["EC34"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11222,6 +11222,8 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "M15": "the PR \"M15: Rain, snow, sandstorms and clouds, with a forecast\"",
+    "U02": "src/scenes/matchShortcuts.js, with the match shortcuts",
     "U47": "the PR \"U47: Guards drive ahead of what they escort, and it slows down to let them\"",
     "U31": "the PR \"U31: Work vehicles flee from danger and come back\"",
     "FW04": "the PR \"FW04: Enemies out of sight are hidden, and the radar has the fog too\"",
@@ -11397,4 +11399,25 @@ RUN_CHOICES.append({
     "chose": "Up to 25 tiles farther than the dangerous work; otherwise it waits at home until it is quiet",
     "instead_of": ["Any distance, to the nearest safe work on the map", "No other work at all"],
     "why": "A longer way leads past more enemies and away from its own guns.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M15", "question": "How often does weather come, and how long does it last?",
+    "chose": "At most one spell in each 8 minutes, 2 to 4 minutes long, none in the first 3 minutes, announced up to 3 minutes ahead",
+    "instead_of": ["Weather all the time", "One long spell in a match"],
+    "why": "A spell is long enough to use for an attack, and there is clear weather in between to fly and drive as planned.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M15", "question": "Is weather on or off at first?",
+    "chose": "On in a skirmish, with a switch at match setup. Off in campaign missions",
+    "instead_of": ["Off at first", "On in missions too"],
+    "why": "Missions are tuned without it, and nobody would find weather that is off.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M15", "question": "What does a sandstorm do to aircraft in the air?",
+    "chose": "They turn back and land; a superweapon bomber waits and stays ready, and air drops are refused until it is over",
+    "instead_of": ["They crash", "They fly on, but see less"],
+    "why": "It is announced, so it should cost time and not aircraft.",
 })
