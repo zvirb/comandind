@@ -8,6 +8,7 @@
 import {
     CAMPAIGNS_1950,
     CAMPAIGN_ORDER,
+    buildCampaignLaunchParams,
     buildStarterMissionFile,
     computeGrowingMapLayout,
     getCampaignById,
@@ -92,6 +93,18 @@ describe("Campaign catalog and growing-map layout (CM04)", () => {
                     expect(mission.grow?.direction).toBe(getCampaignById(campaign.id).missions[m - 1].growDirection);
                 } else {
                     expect(mission.grow).toBeUndefined();
+                }
+            }
+        }
+    });
+
+    test("a match accepts the mission that the campaign screen hands it, at every difficulty", () => {
+        for (const campaignId of CAMPAIGN_ORDER) {
+            for (const missionNumber of [1, 2, 3, 4]) {
+                for (const difficulty of ["easy", "normal", "hard", "brutal"]) {
+                    const { mission, campaign } = buildCampaignLaunchParams({ campaignId, missionNumber, difficulty });
+                    expect(campaign.difficulty).toBe(difficulty);
+                    expect(validateMissionFile(mission).errors).toEqual([]);
                 }
             }
         }

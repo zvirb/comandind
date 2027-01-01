@@ -12,6 +12,7 @@ import { openDialog } from "./kit/dialog.js";
 import { version } from "../../package.json";
 import { applyTheme, installTheme } from "../theme/index.js";
 import { button, el, panel } from "./kit/controls.js";
+import { sceneBackdrop } from "./kit/sceneBackdrop.js";
 import { loadSettings } from "./settingsStore.js";
 
 const STYLE_ID = "main-menu-styles";
@@ -29,51 +30,6 @@ const MAIN_MENU_CSS = `
     background: var(--color-void);
 }
 .mainmenu-overlay[hidden] { display: none; }
-.mainmenu-backdrop {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-    display: grid;
-    place-items: center;
-    container-type: size;
-}
-.title-valley {
-    position: absolute;
-    width: max(100cqw, 177.68cqh);
-    aspect-ratio: 1672 / 941;
-    background: url("./assets/title-valley.png") center / cover;
-}
-.mainmenu-backdrop::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(ellipse at center, #10171c55, transparent 55%, #060b1299);
-}
-.title-valley::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(ellipse 16% 18% at 10% 76%, #4cb8ff70, transparent);
-    animation: blueglass-pulse 6s ease-in-out infinite alternate;
-}
-.title-beam {
-    position: absolute;
-    top: 16%;
-    right: 10.8%;
-    width: 32%;
-    height: 16%;
-    transform-origin: right center;
-    background: linear-gradient(90deg, transparent, #c9edff52);
-    clip-path: polygon(0 0, 100% 49%, 100% 51%, 0 100%);
-    animation: valley-sweep 19s ease-in-out infinite alternate;
-}
-@keyframes blueglass-pulse { from { opacity: .12; } to { opacity: .85; } }
-@keyframes valley-sweep { from { transform: rotate(-12deg); } to { transform: rotate(17deg); } }
-[data-motion="reduced"] .title-valley::after, [data-motion="reduced"] .title-beam { animation: none; }
-@media (prefers-reduced-motion: reduce) {
-    .title-valley::after, .title-beam { animation: none; }
-}
 .mainmenu-content {
     position: relative;
     z-index: 1;
@@ -204,8 +160,7 @@ function injectStyles(doc) {
 /** Shared by the real menu and the screen gallery. */
 export function titleBackdrop(doc = document) {
     injectStyles(doc);
-    return el("div", { class: "mainmenu-backdrop", "aria-hidden": "true" },
-        el("div", { class: "title-valley" }, el("div", { class: "title-beam" })));
+    return sceneBackdrop("crater", doc);
 }
 
 export function titlePlate() {

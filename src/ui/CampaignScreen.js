@@ -25,6 +25,7 @@ import { GROW_DIRECTIONS } from "../map/TileMap.js";
 import { applyTheme, installTheme } from "../theme/index.js";
 import { formatClock } from "../theme/typography.js";
 import { button, dropdown, el, panel, stepIndex } from "./kit/controls.js";
+import { sceneBackdrop } from "./kit/sceneBackdrop.js";
 import { loadSettings } from "./settingsStore.js";
 
 const STYLE_ID = "campaign-screen-styles";
@@ -54,14 +55,6 @@ const CAMPAIGN_CSS = `
     background: var(--color-void);
 }
 .campaign-overlay[hidden] { display: none; }
-.campaign-backdrop {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    pointer-events: none;
-}
 .campaign-panel {
     position: relative;
     z-index: 1;
@@ -382,47 +375,6 @@ function injectStyles(doc) {
     doc.head.appendChild(style);
 }
 
-function getSafeContext(canvas) {
-    try {
-        return canvas.getContext("2d");
-    } catch {
-        return null;
-    }
-}
-
-function drawBackdrop(canvas) {
-    const w = 1280;
-    const h = 720;
-    const win = canvas.ownerDocument.defaultView;
-    const scale = Math.min(4, Math.max(1, (win?.innerWidth || w) / w, (win?.innerHeight || h) / h) * (win?.devicePixelRatio || 1));
-    canvas.width = Math.ceil(w * scale);
-    canvas.height = Math.ceil(h * scale);
-    const ctx = getSafeContext(canvas);
-    if (!ctx) return;
-    ctx.scale(canvas.width / w, canvas.height / h);
-
-    const sky = ctx.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, "#151d26");
-    sky.addColorStop(0.45, "#2b3843");
-    sky.addColorStop(0.62, "#594b3e");
-    sky.addColorStop(0.65, "#252b26");
-    sky.addColorStop(1, "#101412");
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, h);
-
-    const glow = ctx.createRadialGradient(w * 0.5, h * 0.62, 40, w * 0.5, h * 0.62, 520);
-    glow.addColorStop(0, "rgba(76, 184, 255, 0.16)");
-    glow.addColorStop(1, "rgba(76, 184, 255, 0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, w, h);
-
-    const vignette = ctx.createRadialGradient(w / 2, h / 2, 200, w / 2, h / 2, 790);
-    vignette.addColorStop(0, "rgba(11, 13, 16, 0.18)");
-    vignette.addColorStop(1, "rgba(11, 13, 16, 0.88)");
-    ctx.fillStyle = vignette;
-    ctx.fillRect(0, 0, w, h);
-}
-
 function svgEl(doc, tag, attrs = {}) {
     const node = doc.createElementNS(SVG_NS, tag);
     for (const [k, v] of Object.entries(attrs)) {
@@ -626,7 +578,6 @@ export class CampaignScreen {
             : fallbackMission;
 
         this.root = null;
-        this.backdrop = null;
         this.contentHost = null;
         this.primaryBtn = null;
 
@@ -702,8 +653,6 @@ export class CampaignScreen {
     }
 
     build() {
-        this.backdrop = el("canvas", { class: "campaign-backdrop", "aria-hidden": "true" });
-        this.resize();
         this.contentHost = el("div", { class: "campaign-host" });
         this.root = el(
             "div",
@@ -715,7 +664,7 @@ export class CampaignScreen {
                 "aria-label": "Campaign",
                 hidden: true
             },
-            this.backdrop,
+            sceneBackdrop("crater", this.doc),
             this.contentHost
         );
         this.doc.body.appendChild(this.root);
@@ -1025,16 +974,13 @@ export class CampaignScreen {
         this.doc.defaultView?.removeEventListener("keydown", this.handleKeyDown);
     }
 
-    resize() {
-        if (this.backdrop) drawBackdrop(this.backdrop);
-    }
+    resize() {}
 
     destroy() {
         this.doc.defaultView?.removeEventListener("keydown", this.handleKeyDown);
         if (this.root?.parentNode) this.root.parentNode.removeChild(this.root);
         this.root = null;
         this.contentHost = null;
-        this.backdrop = null;
         this.primaryBtn = null;
     }
 }
