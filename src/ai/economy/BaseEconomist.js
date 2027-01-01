@@ -275,7 +275,7 @@ export function takeCensus(world, baseSystem, side, stock = null) {
         if (entity.hasComponent(FoodHarvesterComponent)) census.foodHarvesters++;
         const def = uDefs?.get(unit.unitType);
         if (def?.weapon) census.army++;
-        if (def?.weapon && def?.fuel) census.combatVehicles++;
+        if (def?.weapon && def?.fuel && def.class !== "air") census.combatVehicles++;
         if (unit.isBuilder || hasUnitCapability(unit.unitType, "builder", uDefs)) census.builders++;
         const fuel = entity.getComponent(FuelComponent);
         if (fuel && !mine?.unpacked && (fuel.stranded || fuel.level() < 0.5)) census.needsFuel = true;

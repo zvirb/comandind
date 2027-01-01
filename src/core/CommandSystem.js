@@ -26,6 +26,7 @@ import {
     VelocityComponent
 } from "../ecs/Component.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
+import { OUT_OF_FUEL_RANGE } from "../ecs/air/AircraftFuel.js";
 import { setCrystalBatteryMode } from "../ecs/supply/crystalBattery.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
 import { buildSavedUnitOrder, isUnitPanicking } from "../ecs/emotion/panic.js";
@@ -988,6 +989,16 @@ function resolveEntities(world, entityIds, playerId, enforceOwnership) {
     return matched;
 }
 
+/** Orders that send something to a place; those that aircraft take need the fuel for the way back. */
+const FLIGHT_ORDERS = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.PATROL, COMMAND_TYPES.GUARD, COMMAND_TYPES.UNLOAD_TRANSPORT]);
+
+/** The place on the map that an order is about, or null for one that leaves everybody where they are. */
+function goalOfOrder(world, { targetId, x, y }) {
+    const target = targetId ? world.getEntityById(targetId) : null;
+    if (target?.active) return target.getComponent(TransformComponent);
+    return isFiniteNum(x) && isFiniteNum(y) ? { x, y } : null;
+}
+
 /**
  * Execute a single validated command against the ECS world.
  * Returns `{ ok, type, tick, playerId, seq, affectedIds, reason?, details? }`.
@@ -1042,7 +1053,8 @@ export function executeCommand(command, context = {}) {
         return true;
     };
 
-    const { type, tick, playerId, seq, payload } = command;
+    const { type, tick, playerId, seq } = command;
+    let { payload } = command;
     const base = { type, tick, playerId, seq };
     const commandSide = match ? resolveSideId(match, playerId) : playerId;
 
@@ -1058,6 +1070,25 @@ export function executeCommand(command, context = {}) {
         if (!allowed) {
             return { ...base, ok: false, affectedIds: [], reason: "side_eliminated" };
         }
+    }
+
+    // Aircraft don't take an order that they can't come back from (FU02)
+    const goal = world.aircraftFuel && FLIGHT_ORDERS.has(type) ? goalOfOrder(world, payload) : null;
+    if (goal) {
+        const refused = [];
+        const risky = [];
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
+            const fuel = world.aircraftFuel.accept(entity, goal.x, goal.y);
+            if (fuel && !fuel.ok) refused.push(entity.id);
+            else if (fuel?.isRisky) risky.push(entity.id);
+        }
+        if (refused.length > 0) {
+            const entityIds = payload.entityIds.filter((id) => !refused.includes(id));
+            if (entityIds.length === 0) return { ...base, ok: false, affectedIds: [], reason: OUT_OF_FUEL_RANGE, refusedIds: refused };
+            payload = { ...payload, entityIds };
+            base.refusedIds = refused;
+        }
+        if (risky.length > 0) base.riskyFuelIds = risky;
     }
 
     if (NEW_ORDERS.has(type) && world.carrierDismountSystem) {

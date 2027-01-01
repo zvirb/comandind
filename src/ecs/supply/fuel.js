@@ -14,6 +14,26 @@ export const LOW_FUEL = 0.25;
 /** An empty vehicle beside a supply drives off again from this share on, not at the first drop. */
 export const RESTART_FUEL = 0.2;
 
+/** What AircraftFuel.js keeps about a tank that flies. */
+const createFlight = (waitBurnPerSec, reserveRatio) => ({
+    waitBurnPerSec,
+    reserveRatio,
+    bingo: 0, // with this much left it has to turn back
+    isRisky: false, // sent so far that the reserve is part of the way home
+    isDown: false, // on the ground, where it burns nothing and fills up
+    isDiverted: false, // on its way to another airfield than its own
+    x: null, // where it was in the last step
+    y: null,
+    siteId: null, // the nearest place that it can land on
+    siteX: null,
+    siteY: null,
+    home: null, // its own airfield, while that can take it
+    goalId: null, // the airfield it is landing on, and the place there
+    spotX: null,
+    spotY: null,
+    tab: { fromStockpile: true, buffer: 0, crystalBuffer: 0, fillSeconds: 8 } // what the base has paid in advance
+});
+
 /** The tank (or battery) of a vehicle. It counts in tiles: a full tank drives `capacity` tiles. */
 export class FuelComponent extends Component {
     /**
@@ -21,8 +41,14 @@ export class FuelComponent extends Component {
      * @param {number} [fuel.range] - tiles on a full tank
      * @param {number} [fuel.shots] - shots on a full tank, when it does not drive; left out for unarmed vehicles
      * @param {number} [fuel.tank] - diesel (or energy) it takes to fill it
+     * @param {string|null} [fuel.flightMode] - of an aircraft: `runway`, `loiter` or `hover`
+     * @param {number} [fuel.loiterBurnPerSec] - tiles' worth of fuel a second while it circles
+     * @param {number} [fuel.hoverBurnPerSec] - the same while it hovers
+     * @param {number} [fuel.reserveRatio] - share on top of the way home that an aircraft keeps
      */
-    constructor({ range = 200, shots = 0, tank = 1, burnScale = 1 } = {}) {
+    constructor({
+        range = 200, shots = 0, tank = 1, burnScale = 1, flightMode = null, loiterBurnPerSec = 1, hoverBurnPerSec = loiterBurnPerSec, reserveRatio = 0.1
+    } = {}) {
         super();
         this.capacity = range;
         this.amount = range;
@@ -39,6 +65,7 @@ export class FuelComponent extends Component {
         this.returnTo = null; // where it goes back to after a trip of its own
         this.driveOrder = null; // where it was last sent, so it asks for a route only once
         this.nextCheck = 0;
+        this.flight = flightMode === null ? null : createFlight(flightMode === "hover" ? hoverBurnPerSec : loiterBurnPerSec, reserveRatio);
     }
 
     level() {
@@ -77,6 +104,11 @@ export class FuelComponent extends Component {
         this.heldTarget = shift.point(this.heldTarget);
         this.returnTo = shift.point(this.returnTo);
         this.driveOrder = shift.point(this.driveOrder);
+        for (const [x, y] of this.flight ? [["x", "y"], ["siteX", "siteY"], ["spotX", "spotY"]] : []) {
+            if (this.flight[x] === null) continue;
+            this.flight[x] += shift.x;
+            this.flight[y] += shift.y;
+        }
     }
 }
 

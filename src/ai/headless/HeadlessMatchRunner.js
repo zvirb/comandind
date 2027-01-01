@@ -537,6 +537,8 @@ export function runHeadlessMatch({
         rules: gameData.rules.supply,
         upgrades: gameData.rules.upgrades,
         tileMap,
+        buildingDefs: gameData.buildings,
+        unitDefs: gameData.units,
         onEvent: (event) => shortageTracker.notifySupplyEvent(event, match, world.simTimeMs)
     });
     world.addSystem(supplySystem);

@@ -24,6 +24,7 @@ import {
 import { HarvesterComponent } from "../ResourceComponents.js";
 import { System } from "../System.js";
 import { AIR_STATES, AircraftComponent, AirUnitSystem } from "../air/AirUnits.js";
+import { AircraftFuel } from "../air/AircraftFuel.js";
 import { distanceToEdge, halfSize, sideOf } from "../combat/targeting.js";
 import { MetalTruckComponent } from "../economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "../economy/FoodHarvesterSystem.js";
@@ -84,8 +85,12 @@ export class SupplySystem extends System {
      * @param {object|null} [options.tileMap]
      * @param {number} [options.tileSize]
      * @param {(event: object) => void} [options.onEvent]
+     * @param {Map} [options.buildingDefs] - runways and places of airfields, for aircraft
+     * @param {Map} [options.unitDefs]
      */
-    constructor(world, { match = null, rules, upgrades = null, tileMap = null, tileSize = tileMap?.tileSize ?? 48, onEvent = null }) {
+    constructor(world, {
+        match = null, rules, upgrades = null, tileMap = null, tileSize = tileMap?.tileSize ?? 48, onEvent = null, buildingDefs = null, unitDefs = null
+    }) {
         super(world);
         this.priority = 3.5; // after units got their speed and fired, before trucks and AI plan
         this.match = match;
@@ -95,6 +100,7 @@ export class SupplySystem extends System {
         this.tileSize = tileSize;
         this.onEvent = onEvent;
         this.sources = [];
+        this.aircraftFuel = world.aircraftFuel = new AircraftFuel(this, { buildingDefs, unitDefs });
         this.air = new AirUnitSystem(world, {
             onPayloadDrop: ({ aircraft, x, y }) => this.landCrate(aircraft.faction, x, y),
             onPassComplete: ({ entity }) => { entity.active = false; }
@@ -117,7 +123,11 @@ export class SupplySystem extends System {
             const fuel = entity.getComponent(FuelComponent);
             // An unpacked mine never drives again, and runs off the grid (Q63)
             if (!fuel || entity.getComponent(MobileMineComponent)?.unpacked) continue;
-            fuel.burnScale = this.burnMultiplierFor(sideOf(entity)) * (weatherBurn?.[entity.getComponent(MovementComponent)?.movementClass] ?? 1);
+            fuel.burnScale = this.burnMultiplierFor(sideOf(entity) ?? entity.getComponent(AircraftComponent)?.faction) * (weatherBurn?.[entity.getComponent(MovementComponent)?.movementClass] ?? 1);
+            if (fuel.flight) {
+                this.aircraftFuel.step(entity, fuel, deltaTime, now);
+                continue;
+            }
             const { fx, fy, prevFx, prevFy, x, y, prevX, prevY } = entity.getComponent(TransformComponent);
             if (fx !== prevFx || fy !== prevFy) fuel.burn(Math.hypot(x - prevX, y - prevY) / this.tileSize);
             this.refuel(entity, fuel, deltaTime);
@@ -279,7 +289,11 @@ export class SupplySystem extends System {
         const source = this.sources.find((s) => s.faction === side && s.entity !== entity && s.supply.hasFuel()
                 && distanceToEdge(x, y, s) <= s.reach)
             ?? this.sources.find((s) => s.entity === entity && s.supply.hasFuel());
-        if (!source) return;
+        if (source) this.fillFrom(entity, fuel, source, deltaTime);
+    }
+
+    fillFrom(entity, fuel, source, deltaTime) {
+        const missing = fuel.capacity - fuel.amount;
         fuel.dopedAmount = Math.min(Math.max(0, Number(fuel.dopedAmount) || 0), Math.max(0, fuel.amount));
         const tiles = Math.min(missing, (fuel.capacity * deltaTime) / source.supply.fillSeconds);
         const perTile = fuel.tank / fuel.capacity;
@@ -413,7 +427,8 @@ export class SupplySystem extends System {
 
     report(type, entity) {
         this.onEvent?.({
-            type, entityId: entity.id, faction: sideOf(entity), unitType: entity.getComponent(UnitComponent)?.unitType
+            type, entityId: entity.id, faction: sideOf(entity) ?? entity.getComponent(AircraftComponent)?.faction ?? null,
+            unitType: entity.getComponent(UnitComponent)?.unitType ?? entity.getComponent(AircraftComponent)?.aircraftId
         });
     }
 

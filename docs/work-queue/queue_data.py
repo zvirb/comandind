@@ -11209,7 +11209,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["FU02"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["C27", "FU03"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11222,6 +11222,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "FU02": "the PR \"FU02: Aircraft burn fuel and turn back while they can still land\"",
     "U48": "the PR \"U48: Troop carriers let their soldiers out on patrol when needed\"",
     "EC34": "the PR \"EC34: Harvesters choose the best field and refinery by road\"",
     "M15": "the PR \"M15: Rain, snow, sandstorms and clouds, with a forecast\"",
@@ -11457,4 +11458,32 @@ RUN_CHOICES.append({
     "chose": "Only of those in sight, or in woods and gun buildings up to 8 tiles ahead",
     "instead_of": ["Every enemy near by, seen or not"],
     "why": "It should be careful near likely places, not see through the fog.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "FU02", "question": "How far do aircraft fly on one tank?",
+    "chose": "400 to 640 tiles there and back, by kind",
+    "instead_of": ["A short range of about 100 tiles"],
+    "why": "The usual map is 256 tiles wide, so a plane crosses it and comes back, but can not stay for ever.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "FU02", "question": "What happens to an aircraft at an airfield without power?",
+    "chose": "It is filled by hand, at a quarter of the speed",
+    "instead_of": ["No fuel until the power is back"],
+    "why": "A plane has nowhere else to go for fuel.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "FU02", "question": "May aircraft fly when their side has no airfield left?",
+    "chose": "Yes, as far as the fuel lasts one way, with a warning",
+    "instead_of": ["No orders at all"],
+    "why": "There is no way back to save fuel for, and the player should decide what the last planes do.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "FU02", "question": "Where does an aircraft land that is low on fuel?",
+    "chose": "On its own airfield if the fuel lasts that far, else on the nearest that takes it",
+    "instead_of": ["Always the nearest"],
+    "why": "Planes should not spread over all airfields by themselves.",
 })

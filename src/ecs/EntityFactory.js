@@ -515,6 +515,7 @@ export class EntityFactory {
             const efficiency = this.gameData.rules?.supply?.fuelEfficiency?.[faction] ?? 1;
             entity.addComponent(new FuelComponent({
                 ...unitInfo.fuel,
+                flightMode: movementClassOf(unitInfo) === "air" ? unitInfo.flightMode ?? "runway" : null,
                 burnScale: 1 / Math.max(0.1, efficiency)
             }));
         }

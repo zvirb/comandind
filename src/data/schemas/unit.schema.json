@@ -462,6 +462,22 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "description": "Diesel, or energy for faction C, that fills it."
+        },
+        "loiterBurnPerSec": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Aircraft only: tiles of range it burns a second while it circles over one place."
+        },
+        "hoverBurnPerSec": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Helicopters only: the same while it hovers."
+        },
+        "reserveRatio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Aircraft only: share on top of the way home that it keeps in the tank. Left out: 0.1."
         }
       },
       "description": "Without fuel the unit neither drives nor shoots. Left out: it needs none."
