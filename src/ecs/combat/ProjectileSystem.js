@@ -30,6 +30,7 @@ import {
     tileElevationOf,
     traceDirectFireObstacle
 } from "./lineOfFire.js";
+import { closeHatches } from "./closedHatches.js";
 import { computeMovementDispersion, directionalArmourMultiplier } from "./turretAndFlank.js";
 import {
     effectiveProjectileSpeedTiles,
@@ -1024,6 +1025,9 @@ export class ProjectileSystem extends System {
             }
         } else {
             found = [];
+        }
+        if (hitEntity?.active && closeHatches(hitEntity, shot.weapon, this.world?.simTimeMs ?? 0)) {
+            recordIncomingFire(hitEntity, shot.attackerId, shot.attackerSide, this.world?.simTimeMs ?? 0);
         }
         const hits = [];
         for (const { target, damage } of found) {

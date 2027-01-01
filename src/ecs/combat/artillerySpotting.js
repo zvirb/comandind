@@ -17,6 +17,7 @@ import {
     TransformComponent,
     UnitComponent
 } from "../Component.js";
+import { areHatchesClosed, CLOSED_HATCHES } from "./closedHatches.js";
 import { areSidesAllied, distanceToEdge, halfSize, sideOf } from "./targeting.js";
 import { TRAJECTORIES, weaponTrajectory } from "./weapons.js";
 import {
@@ -118,8 +119,10 @@ export function isArtilleryAttacker(entity, tileSize = 48) {
  * that is no artillery sees at least as far as it shoots.
  */
 export function ownSightTiles(entity, tileSize = 48) {
-    const own = intrinsicSightTiles(entity);
     const unit = entity.getComponent?.(UnitComponent);
+    const own = areHatchesClosed(entity)
+        ? Math.max(1, Math.round(intrinsicSightTiles(entity) * CLOSED_HATCHES.sightShare))
+        : intrinsicSightTiles(entity);
     const inData = unit ? unit.sight : entity.getComponent?.(BuildingComponent)?.sight;
     if (inData > 0 && !(unit && inData === DEFAULT_UNIT_SIGHT)) return own;
     if (isArtilleryAttacker(entity, tileSize)) return own;
