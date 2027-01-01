@@ -38,6 +38,7 @@ import { BuildingFireComponent } from "../ecs/combat/BuildingFireSystem.js";
 import { PierDockComponent } from "../ecs/building/pier.js";
 import { ContainerQuayComponent } from "../ecs/building/containerQuay.js";
 import { WreckComponent } from "../ecs/combat/UnitDeathSystem.js";
+import { FallingAircraftComponent } from "../ecs/air/FallingAircraft.js";
 import { FuelComponent, SupplySourceComponent } from "../ecs/supply/fuel.js";
 import { CrystalBatteryComponent } from "../ecs/supply/crystalBattery.js";
 import { VolatileComponent } from "../ecs/combat/volatility.js";
@@ -191,6 +192,7 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     PierDockComponent,
     ContainerQuayComponent,
     WreckComponent,
+    FallingAircraftComponent,
     FuelComponent,
     CrystalBatteryComponent,
     SupplySourceComponent,

@@ -1279,5 +1279,90 @@
     "sameSidePickupGraceMs": 800,
     "maxRaiderCarryUnits": 24,
     "maxActiveCrates": 64
+  },
+  "aircraftCrashes": {
+    "_note": "Aircraft that fall from the sky (C27, docs/gameplay/aircraft-crashes.md). Each aircraft names its family in units.json, aircraft.crash. Radius and slide are in tiles; carry is the share of its speed that it keeps.",
+    "families": {
+      "light": {
+        "fallSeconds": [
+          1.6,
+          3
+        ],
+        "carry": 0.8,
+        "radius": 0.7,
+        "damage": 24,
+        "fuelDamage": 8,
+        "slideTiles": 1.5
+      },
+      "jet": {
+        "fallSeconds": [
+          1.2,
+          2.4
+        ],
+        "carry": 1,
+        "radius": 1,
+        "damage": 48,
+        "fuelDamage": 20,
+        "slideTiles": 3
+      },
+      "helicopter": {
+        "fallSeconds": [
+          1,
+          2.2
+        ],
+        "carry": 0.5,
+        "radius": 1.4,
+        "damage": 50,
+        "fuelDamage": 20,
+        "slideTiles": 0
+      },
+      "cargo": {
+        "fallSeconds": [
+          2.4,
+          4.5
+        ],
+        "carry": 0.9,
+        "radius": 1.5,
+        "damage": 70,
+        "fuelDamage": 30,
+        "slideTiles": 3
+      },
+      "heavy": {
+        "fallSeconds": [
+          3,
+          6
+        ],
+        "carry": 0.9,
+        "radius": 2.4,
+        "damage": 110,
+        "fuelDamage": 50,
+        "slideTiles": 5
+      },
+      "airship": {
+        "fallSeconds": [
+          5,
+          6
+        ],
+        "carry": 0.6,
+        "radius": 3.5,
+        "damage": 45,
+        "fuelDamage": 0,
+        "slideTiles": 0
+      }
+    },
+    "edgeDamage": 0.25,
+    "slideShare": 0.5,
+    "bombShare": 0.35,
+    "mostOfOwnBombs": 0.9,
+    "turnDegrees": 12,
+    "leastTiles": 1.5,
+    "flightLevels": 8,
+    "fire": {
+      "seconds": 5,
+      "radiusShare": 0.7,
+      "damagePerSecond": 6
+    },
+    "townTrustDamage": 20,
+    "runAsideTiles": 2
   }
 }

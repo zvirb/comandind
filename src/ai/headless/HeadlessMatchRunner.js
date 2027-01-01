@@ -31,6 +31,7 @@ import {
     startingLoadoutForFaction
 } from "../../data/gameData.js";
 import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../../ecs/Component.js";
+import { FallingAircraftSystem } from "../../ecs/air/FallingAircraft.js";
 import { BuildingDamageSystem } from "../../ecs/combat/BuildingDamageSystem.js";
 import { InfantrySuppressionSystem } from "../../ecs/combat/InfantrySuppressionSystem.js";
 import { ProjectileSystem } from "../../ecs/combat/ProjectileSystem.js";
@@ -458,6 +459,10 @@ export function runHeadlessMatch({
         tileSize,
         unitDefs: gameData.units,
         projectileSystem
+    }));
+    world.addSystem(new FallingAircraftSystem(world, {
+        rules: gameData.rules.aircraftCrashes, unitDefs: gameData.units, buildingDefs: gameData.buildings,
+        tileMap, tileSize, versus: gameData.warheads?.get("high-explosive")?.versus ?? null
     }));
     const buildingDamageSystem = new BuildingDamageSystem(world);
     world.addSystem(buildingDamageSystem);

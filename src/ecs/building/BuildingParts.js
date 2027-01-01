@@ -749,7 +749,22 @@ export function getEffectiveRunwayLength(world, airfieldEntity, buildingDefs = n
     if (!airfieldEntity) return computeRunwaySummary(null, [], buildingDefs, tileSize);
     const side = sideOf(airfieldEntity);
     const parts = partsOfParent(world, side, airfieldEntity.id, buildingDefs);
-    return computeRunwaySummary(airfieldEntity, parts, buildingDefs, tileSize);
+    return computeRunwaySummary(airfieldEntity, withoutBlockedRunway(world, parts, buildingDefs, tileSize), buildingDefs, tileSize);
+}
+
+/** A runway piece with the wreck of an aircraft on it is shut until the wreck is gone (C27). */
+function withoutBlockedRunway(world, parts, buildingDefs, tileSize) {
+    const wrecks = activeEntitiesOf(world).filter((entity) => entity.getComponent("WreckComponent")?.isAir);
+    if (wrecks.length === 0) return parts;
+    return parts.filter((part) => {
+        if (lookupDef(buildingDefs, part.getComponent(BuildingComponent).buildingType)?.partKind !== "runway") return true;
+        const { tx, ty, width, height } = footprintOfEntity(part, buildingDefs, tileSize);
+        return !wrecks.some((wreck) => {
+            const at = wreck.getComponent(TransformComponent);
+            const [x, y] = [at.x / tileSize, at.y / tileSize];
+            return x >= tx && x < tx + width && y >= ty && y < ty + height;
+        });
+    });
 }
 
 /** Public query: parking pad counts, repair bays, rearm multiplier, and current aircraft usage. */

@@ -2,7 +2,7 @@
 
 Markus, 28 Dec 2026: "aircraft crash falling from the sky and do damage to whatever they land on.  This requires a number of different versions of each crash to ensure that they don't all look the same."
 
-Until now a downed aircraft blows up in the air, and a wreck lies under it at once. Nothing below is hurt.
+What is built so far (`C27`, `FU03`) is under [In the game now](#in-the-game-now). The many versions of each crash are still to come (`C28`).
 
 ```mermaid
 flowchart LR
@@ -70,3 +70,24 @@ It grows with weight, fuel and bombs still on board, and is greatest where it hi
 - Reduced motion: a plain short glide, no shaking and no tumbling pieces.
 
 The queue rows are `C27` (fall and damage), `C28` (versions), `U41` (crews who get out), `GV59` and `GV60` (pictures) and `AU22` (sounds).
+
+## In the game now
+
+Code: `src/ecs/air/FallingAircraft.js` (the fall and the landing) and `src/rendering/FallingAircraftLookSystem.js` (what you see). Numbers: `aircraftCrashes` in `rules.json`; each aircraft names its family in `units.json` under `aircraft.crash`.
+
+| Family | Falls for | Damage in the middle: aircraft, full tank | Reach in tiles | Slides |
+|---|---|---|---|---|
+| `light`: spotter, armed trainer | 1.6 to 3 s | 24 + 8 | 0.7 | 1.5 tiles |
+| `jet`: fighters, attack planes | 1.2 to 2.4 s | 48 + 20 | 1 | 3 tiles |
+| `helicopter` | 1 to 2.2 s | 50 + 20 | 1.4 | stays where it hits |
+| `cargo` | 2.4 to 4.5 s | 70 + 30 | 1.5 | 3 tiles |
+| `heavy`: bombers | 3 to 6 s | 110 + 50 | 2.4 | 5 tiles |
+| `airship` | 5 to 6 s | 45, no fuel | 3.5 | stays where it hits |
+
+- **Bombs on board** add 35% of what the full load would do, and everything together stays below 90% of that load, the fire included.
+- **The place** is chosen at the moment of the hit: on in the same direction, up to 12 degrees to either side, always on the map. A cliff on the way ends the fall early.
+- **On a building** it stops there, and the wreck lies beside it. In **water** it is gone, without a wreck. On a **runway** the wreck shuts that piece until it is gone or cleared away.
+- **Out of fuel** is the same fall, but without fire. The smoke is thin, and the owner is told once.
+- **On the ground** (on its airfield, a pad or a deck) an aircraft burns where it stands.
+- **Towns:** a warplane on a house of a town costs the one who shot it down as much trust as one shell. For a civil plane the code is ready (`isCivil`), but civil flights are not things on the map yet; shooting one down costs the trust that `TW16` takes.
+- **Trees** are not broken yet: that comes with `M24`.

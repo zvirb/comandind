@@ -164,7 +164,9 @@ export {
     resolveCarrierDeckSpec,
     CarrierDeckComponent,
     getCarrierDeckSummary,
-    CarrierSystem
+    CarrierSystem,
+    FallingAircraftComponent,
+    FallingAircraftSystem
 } from "./air/index.js";
 export {
     REFUEL_COMMAND,

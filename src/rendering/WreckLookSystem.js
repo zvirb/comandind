@@ -166,7 +166,7 @@ export class WreckLookSystem extends System {
             }
 
             if (entry.fire) {
-                const showFire = age < WRECK_BURN_MS;
+                const showFire = age < WRECK_BURN_MS && !wreck.isCold;
                 entry.fire.visible = showFire;
                 if (showFire) {
                     const fireCfg = this.textures.getSpriteConfig("fx-fire");

@@ -48,7 +48,8 @@ export class WreckComponent extends Component {
         durationMs = DEFAULT_WRECK_DURATION_MS,
         salvageValue = 1,
         isAir = false,
-        isNaval = false
+        isNaval = false,
+        isCold = false
     } = {}) {
         super();
         this.unitType = unitType;
@@ -62,7 +63,19 @@ export class WreckComponent extends Component {
         this.salvageValue = salvageValue;
         this.isAir = Boolean(isAir);
         this.isNaval = Boolean(isNaval);
+        this.isCold = Boolean(isCold); // nothing in it burns, as after a crash without fuel
     }
+}
+
+/** Put a wreck on the map that burns for a while and can be salvaged. Everything but the place is a field of WreckComponent. */
+export function spawnWreck(world, { x, y, ...fields }) {
+    const entity = world.createEntity();
+    entity.addComponent(new TransformComponent(x, y, fields.rotation ?? 0));
+    const wreck = new WreckComponent({ ...fields, createdAtMs: world.simTimeMs });
+    if (!wreck.isCold) wreck.nextGroundBurnMs = world.simTimeMs + 1000;
+    entity.addComponent(wreck);
+    world.refreshEntity(entity);
+    return entity;
 }
 
 /** Classify how a dying unit explodes and whether it leaves a light, medium, or heavy wreck. */
@@ -184,7 +197,9 @@ export class UnitDeathSystem extends System {
             const salvageValue = Math.max(1, Math.floor(metalCost * 0.25));
             let wreckEntity = null;
             // A ship with an active sinking sequence already has its own wreck lifecycle.
-            if (info.leavesWreck && this.world && !sinking) {
+            // One that falls from the sky leaves it where it lands (C27).
+            const isFalling = Boolean(this.world?.fallingAircraft?.hasFallen(entity));
+            if (info.leavesWreck && this.world && !sinking && !isFalling) {
                 if (this.world.tileMap?.ground) {
                     const ts = this.world.tileMap.tileSize || 48;
                     const shellRadius = info.wreckClass === WRECK_CLASSES.HEAVY ? 1.45 : (info.wreckClass === WRECK_CLASSES.MEDIUM ? 1.05 : 0.75);
@@ -205,24 +220,20 @@ export class UnitDeathSystem extends System {
                         world: this.world
                     });
                 }
-                wreckEntity = this.world.createEntity();
-                wreckEntity.addComponent(new TransformComponent(transform.x, transform.y, transform.rotation));
-                const wreckComp = new WreckComponent({
+                wreckEntity = spawnWreck(this.world, {
+                    x: transform.x,
+                    y: transform.y,
                     unitType: unit.unitType,
                     faction: unit.faction,
                     playerId: unit.playerId ?? unit.faction,
                     wreckClass: info.wreckClass,
                     variant: Math.abs(entity.id) % 3,
                     rotation: transform.rotation,
-                    createdAtMs: nowMs,
                     durationMs: this.wreckDurationMs,
                     salvageValue,
                     isAir: info.isAir,
                     isNaval: unitDef?.movementClass === "naval"
                 });
-                wreckComp.nextGroundBurnMs = nowMs + 1000;
-                wreckEntity.addComponent(wreckComp);
-                this.world.refreshEntity(wreckEntity);
             }
 
             if (this.onUnitDeath) {
@@ -235,6 +246,7 @@ export class UnitDeathSystem extends System {
                     unitType: unit.unitType,
                     faction: unit.faction,
                     playerId: unit.playerId ?? unit.faction,
+                    isFalling,
                     ...info
                 });
             }

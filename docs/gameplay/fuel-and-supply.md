@@ -55,7 +55,7 @@ Row `FU02`. Code: `src/ecs/air/AircraftFuel.js`. `range` in `units.json` is tile
 - **Turning back** happens by itself when the fuel is just enough for the nearest airfield and the reserve. It goes to its own airfield if the fuel lasts that far, or else to the nearest one with a free place and enough runway, also when its own is lost on the way.
 - **On the ground** it burns nothing and fills up in 8 seconds out of the stock of that airfield's base. Without diesel, or without power at the airfield, that takes four times as long.
 - Off-map planes, such as the one that brings a fuel crate, need no fuel.
-- One that runs dry in the air stays there until someone fills it up. `FU03` lets it fall, and `FU04` draws the three ranges on the map.
+- One that runs dry in the air falls from the sky and hurts what it lands on, without a fire: see [aircraft-crashes.md](aircraft-crashes.md). `FU04` will draw the three ranges on the map.
 
 ## In the code
 

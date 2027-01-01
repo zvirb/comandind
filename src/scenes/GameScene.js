@@ -8,6 +8,7 @@ import {
     CombatSystem,
     ProjectileSystem,
     UnitDeathSystem,
+    FallingAircraftSystem,
     UnitTransportSystem,
     BuildingDamageSystem,
     NavalCombatSystem,
@@ -26,8 +27,10 @@ import {
     EmotionComponent,
     EmotionSystem,
     VeterancySystem,
-    formatUnitPanicStatus
+    formatUnitPanicStatus,
+    HealthComponent
 } from "../ecs/index.js";
+import { sideOf } from "../ecs/combat/targeting.js";
 import { AnimalComponent, HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
@@ -124,6 +127,7 @@ import { StepPacer } from "../core/StepPacer.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
 import { AircraftLookSystem } from "../rendering/AircraftLookSystem.js";
+import { FallingAircraftLookSystem } from "../rendering/FallingAircraftLookSystem.js";
 import { VehicleLookSystem } from "../rendering/VehicleLookSystem.js";
 import { WildlifeSystem } from "../ecs/economy/WildlifeSystem.js";
 import { WildlifeLook } from "../rendering/WildlifeLook.js";
@@ -279,6 +283,7 @@ export class GameScene {
         this._windowCursorCleanup = null;
         this.skirmishAI = null;
         this.unitDeathSystem = null;
+        this.fallingAircraft = null;
         this.transportSystem = null;
         this.emotionSystem = null;
         this.christmas = null; // only while params.christmas is set
@@ -658,6 +663,11 @@ export class GameScene {
             airUnitSystem: this.airUnitSystem
         });
         this.world.addSystem(this.carrierSystem);
+        this.fallingAircraft = new FallingAircraftSystem(this.world, {
+            rules: gameData.rules?.aircraftCrashes, unitDefs: gameData.units, buildingDefs: gameData.buildings,
+            tileMap: this.tileMap, tileSize: gameData.getTileSize(), versus: gameData.warheads?.get("high-explosive")?.versus ?? null
+        });
+        this.world.addSystem(this.fallingAircraft);
         this.unitDeathSystem = new UnitDeathSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.unitDeathSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
@@ -1306,6 +1316,11 @@ export class GameScene {
         this.world.addSystem(new AircraftLookSystem(this.world, {
             application, getSunlight: () => this.dayNight?.lighting?.clock?.sunlight ?? 1
         }));
+        this.world.addSystem(new FallingAircraftLookSystem(this.world, {
+            application, textures, reducedMotion,
+            makeSprite: (fall) => this.entityFactory.createFallingSprite(fall),
+            getSunlight: () => this.dayNight?.lighting?.clock?.sunlight ?? 1
+        }));
         if (this.economy) {
             this.world.addSystem(new WildlifeLook(this.world, {
                 application, textures, match: this.match, tileSize,
@@ -1430,12 +1445,15 @@ export class GameScene {
                 this.emitAlert({ kind: "under-long-range-fire", x: ev.x, y: ev.y });
             }
         };
+        if (this.fallingAircraft) this.fallingAircraft.onCrash = (crash) => this.onAircraftCrash(crash, effects, wreckLooks);
         if (this.unitDeathSystem) {
             this.unitDeathSystem.onUnitDeath = (death) => {
                 this.transportSystem?.handleTransportDeath(death.entity);
-                effects.unitDied(death);
-                this.vehicleLooks?.notifyUnitDeath(death);
-                if (!death.isInfantry && gameData.getUnitInfo(death.unitType)?.movementClass !== "naval") {
+                // Fuel that ran out does not explode; the crash comes with the landing
+                if (!death.isFalling) effects.unitDied(death);
+                else if (death.entity.getComponent(HealthComponent)?.killedBy) effects.unitDied({ ...death, explosionSize: "small" });
+                if (!death.isFalling) this.vehicleLooks?.notifyUnitDeath(death);
+                if (!death.isInfantry && !death.isFalling && gameData.getUnitInfo(death.unitType)?.movementClass !== "naval") {
                     wreckLooks.addScorch({ x: death.x, y: death.y, heavy: death.wreckClass === "heavy" });
                 }
                 const side = death.playerId ?? death.faction;
@@ -2774,8 +2792,28 @@ export class GameScene {
         }
     }
 
+    /** An aircraft has come down (C27): fire, noise and a burnt patch, and a warning if it hit the player's base. */
+    onAircraftCrash({ fall, x, y, hits, isOnWater }, effects, wreckLooks) {
+        const isLarge = fall.radius >= 1.4 * this.tileMap.tileSize;
+        effects.crashed({ x, y, size: isLarge ? "large" : "medium", burns: !isOnWater && fall.cause !== "out-of-fuel" });
+        this.sounds?.crashed({ x, y, isLarge });
+        if (!isOnWater) wreckLooks.addScorch({ x, y, heavy: isLarge });
+        const ours = hits.find(({ target }) => target.getComponent(BuildingComponent) && sideOf(target) === this.playerId);
+        if (ours) {
+            this.showNotice("An aircraft has crashed into your base.");
+            this.emitAlert({ kind: "base-under-attack", x, y });
+        }
+    }
+
     onSupplyEvent(event) {
         const { type, faction, reason } = event;
+        if (type === "fuel:flameout") {
+            if (faction === this.playerId) {
+                const name = this.services.gameData?.units?.get(event.unitType)?.name ?? "An aircraft";
+                this.showNotice(`${name} is out of fuel and falls.`);
+            }
+            return;
+        }
         if (type === "fuel:bingo") {
             if (faction === this.playerId) {
                 const name = this.services.gameData?.units?.get(event.unitType)?.name ?? "An aircraft";
@@ -4722,6 +4760,7 @@ export class GameScene {
         this.civilianLooks = null;
         this.superweaponLook = null;
         this.unitDeathSystem = null;
+        this.fallingAircraft = null;
         this.transportSystem = null;
         this.navalCombatSystem = null;
         this.airUnitSystem = null;
