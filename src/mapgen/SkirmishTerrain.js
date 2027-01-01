@@ -3,8 +3,9 @@
  *
  * The map is one wedge, mirrored round the centre like a kaleidoscope, so every
  * player gets the same ground. Each tile is folded into that wedge and its
- * terrain is read from noise there: lakes with a shore, cliff ridges with gaps,
- * groves and patches of earth. Roads run from the centre through every start,
+ * terrain is read from noise there: lakes with a shore, groves and patches of
+ * earth. High ground is a stepped height field (`skirmishHeights`, M70), not
+ * rock strips: every cliff is a step between a plateau and lower ground. Roads run from the centre through every start,
  * between the starts and to the corners, with a lane
  * kept clear that is wide enough for the largest vehicle, so everything on the map can be reached.
  *
@@ -12,6 +13,9 @@
  * those may differ in the last digit between browsers, and players in one match
  * must get the same map from the same seed.
  */
+
+import { terrainHeightBoundsForMapSize } from "../map/terrainHeight.js";
+import { chebyshevDistance, closeLowGaps, ensurePlateauAccess, keepWideGroundReachable, limitHeightSteps, openHeightLevels, quantizeHeight } from "../map/heightField.js";
 
 const { sqrt, abs, max, min } = Math;
 
@@ -224,8 +228,6 @@ export function skirmishTerrain({ width, height, playerCount, climate, noise, on
             if (road < ROAD) row[x] = waterHere ? "bridge-1" : "road-1";
             else if (waterHere) row[x] = "water-1";
             else if (shoreHere) row[x] = "shore-1";
-            else if (!open && abs(noise.moisture(u / 60, v / 60)) < 0.05
-                && noise.moisture(u / 35 + 700, v / 35) > 0) row[x] = "rock-1";
             else if (!open && layered(noise.temperature, u, v, 34) > look.trees) row[x] = "tree-1";
             else row[x] = layered(noise.temperature, u + 900, v, 40) > 0.15 ? look.earth : look.ground;
         }
@@ -295,4 +297,144 @@ export function skirmishTerrain({ width, height, playerCount, climate, noise, on
         }
     }
     return terrain;
+}
+
+/** Tiles high ground may rise on: plain ground and earth, 3 tiles clear of woods so corridors stay wide. */
+const RAISABLE = /^(sand|dirt)-/;
+const BLOCKING = /^(water|rock|cliff|tree)-/;
+/** Flat margin kept round roads, water, fields and other placed things. */
+const FLAT_MARGIN = 3;
+/** Flat ground kept round each start, beyond its clearing. */
+const START_FLAT = START_CLEARING + 4;
+/** Flat band round the map's edge, the same on both sides of the centre. */
+const EDGE_FLAT = 6;
+/** Footprint of the widest ground vehicle, in tiles. */
+const LARGEST_VEHICLE = 3;
+
+/**
+ * Stepped, wedge-symmetric height field for a finished skirmish map (M70, Q89, Q90).
+ *
+ * Each tile is folded into the wedge like the terrain, so every player gets the
+ * same high ground. Plateaus (`+1`, and stepped terraces up to the map size's
+ * cap) rise from noise only on open ground, away from starts, woods, roads,
+ * water, crystal and placed features. Slivers thinner than 3 tiles are removed,
+ * then every plateau gets a 4-tile ramp (or is flattened) so trucks and
+ * builders can reach it. Strip-mine pits are stamped below `0` later, by
+ * `stampStripMineOnTileMap`.
+ *
+ * `terrain` is the rows of tile ids; `keepFlat` is `[{ x, y, radius }]`.
+ * Returns `{ terrainHeight: Int8Array, rampAxes: Uint8Array, ramps, flattened }`.
+ */
+export function skirmishHeights({ width, height, playerCount, terrain, noise, startingPositions = [], keepFlat = [] }) {
+    const n = width * height;
+    const { mirrors } = WEDGES[playerCount] || WEDGES[2];
+    const bounds = terrainHeightBoundsForMapSize(width, height);
+    const cx = Math.floor(width / 2);
+    const cy = Math.floor(height / 2);
+    const size = min(width, height);
+    const heights = new Int8Array(n);
+    const rampAxes = new Uint8Array(n);
+    const fixed = new Uint8Array(n);
+    const blocked = new Uint8Array(n);
+    const bridge = new Uint8Array(n);
+    for (let y = 0; y < height; y++) {
+        const row = terrain[y] || [];
+        for (let x = 0; x < width; x++) {
+            const t = String(row[x] ?? "");
+            const i = y * width + x;
+            if (!RAISABLE.test(t)) fixed[i] = 1;
+            if (BLOCKING.test(t)) blocked[i] = 1;
+            if (t.startsWith("bridge-")) bridge[i] = 1;
+        }
+    }
+    // Fold the masks over both mirror axes, so small clean-ups in the terrain
+    // (bridge shoulders, lone water tiles) cannot make the heights lopsided
+    for (const mask of [fixed, blocked]) {
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                const i = y * width + x;
+                if (mask[i]) continue;
+                const mx = 2 * cx - x;
+                const my = 2 * cy - y;
+                const inX = mx >= 0 && mx < width;
+                const inY = my >= 0 && my < height;
+                if ((inX && mask[y * width + mx]) || (inY && mask[my * width + x])
+                    || (inX && inY && mask[my * width + mx])) mask[i] = 2;
+            }
+        }
+        for (let i = 0; i < n; i++) if (mask[i]) mask[i] = 1;
+    }
+    const nearFixed = chebyshevDistance(fixed, width, height, FLAT_MARGIN + 1);
+    // Starts and features round to whole tiles a little differently on each
+    // side; their mirror images keep the flat ground and the ramps symmetric
+    const mirrored = (p) => [p, { ...p, x: 2 * cx - p.x }, { ...p, y: 2 * cy - p.y }, { ...p, x: 2 * cx - p.x, y: 2 * cy - p.y }];
+    const flatSpots = [
+        ...startingPositions.map((p) => ({ x: p.x, y: p.y, radius: min(START_FLAT, max(10, Math.floor(size * 0.18))) })),
+        ...keepFlat
+    ].flatMap(mirrored);
+    const flat = new Uint8Array(n);
+    for (const s of flatSpots) {
+        const r = Math.ceil(s.radius);
+        for (let y = max(0, Math.floor(s.y) - r); y <= min(height - 1, Math.floor(s.y) + r); y++) {
+            for (let x = max(0, Math.floor(s.x) - r); x <= min(width - 1, Math.floor(s.x) + r); x++) {
+                if ((x - s.x) ** 2 + (y - s.y) ** 2 < s.radius * s.radius) flat[y * width + x] = 1;
+            }
+        }
+    }
+    const scale = max(24, min(90, size / 6));
+    const layered = (u, v) => (noise.elevation(u / scale, v / scale)
+        + 0.5 * noise.elevation(2 * u / scale + 37, 2 * v / scale - 11)) / 1.5;
+    const canRaise = new Uint8Array(n);
+    const classOf = new Int32Array(n);
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            const i = y * width + x;
+            const [u, v] = fold(x - cx, y - cy, mirrors);
+            // Changes are copied to the tile's exact mirror images across both axes
+            const mx = 2 * cx - x;
+            const my = 2 * cy - y;
+            let c = i;
+            if (mx >= 0 && mx < width) c = min(c, y * width + mx);
+            if (my >= 0 && my < height) c = min(c, my * width + x);
+            if (mx >= 0 && mx < width && my >= 0 && my < height) c = min(c, my * width + mx);
+            classOf[i] = c;
+            if (fixed[i] || nearFixed[i] <= FLAT_MARGIN) continue;
+            // The map's edge stays flat, so the height field mirrors exactly
+            if (x < EDGE_FLAT || y < EDGE_FLAT || x > width - EDGE_FLAT || y > height - EDGE_FLAT) continue;
+            if (flat[i]) continue;
+            canRaise[i] = 1;
+            heights[i] = quantizeHeight(layered(u + 2000, v - 1300), { maxHeight: bounds.maxHeight });
+        }
+    }
+    limitHeightSteps(heights, width, height);
+    openHeightLevels(heights, width, height);
+    closeLowGaps(heights, width, height, canRaise);
+    limitHeightSteps(heights, width, height);
+    const access = {
+        width,
+        height,
+        heights,
+        ramp: rampAxes,
+        passable: (i) => !blocked[i],
+        isBridge: (i) => bridge[i] === 1,
+        anchors: startingPositions.flatMap(mirrored)
+            .filter((p) => p.x >= 0 && p.y >= 0 && p.x < width && p.y < height),
+        classOf
+    };
+    let ramps = 0;
+    let flattened = 0;
+    for (let round = 0; round < 12; round++) {
+        const done = ensurePlateauAccess(access);
+        ramps += done.ramps;
+        flattened += done.flattened;
+        // The largest vehicle must still reach all the low ground it reached on flat ground
+        if (keepWideGroundReachable({ ...access, vehicleWidth: LARGEST_VEHICLE }) === 0) break;
+        limitHeightSteps(heights, width, height);
+        if (round === 11) {
+            // Out of rounds: drop every plateau rather than leave one unreachable
+            heights.fill(0);
+            rampAxes.fill(0);
+        }
+    }
+    return { terrainHeight: heights, rampAxes, ramps, flattened };
 }

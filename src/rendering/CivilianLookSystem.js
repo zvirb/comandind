@@ -94,7 +94,8 @@ export class CivilianLookSystem extends System {
         dayNight = null,
         getClimate = () => "temperate",
         tileSize = 48,
-        getQuality = () => "high"
+        getQuality = () => "high",
+        isTileSeen = () => true
     } = {}) {
         super(world);
         this.priority = 9.6;
@@ -107,7 +108,8 @@ export class CivilianLookSystem extends System {
             dayNight,
             getClimate,
             tileSize,
-            getQuality
+            getQuality,
+            isTileSeen
         });
         this.peoplePool = new Map(); // residentId -> { sprite, spriteId, prevX, prevY, heading }
         this.vehiclePool = new Map(); // vehicleId -> { sprite, spriteId }
@@ -225,6 +227,7 @@ export class CivilianLookSystem extends System {
                 const wx = (Number(p.x) || 0) * tileSize;
                 const wy = (Number(p.y) || 0) * tileSize;
                 if (view && !isPointInView(view, wx, wy, tileSize * 2)) continue;
+                if (!this.isTileSeen(Math.floor(wx / tileSize), Math.floor(wy / tileSize))) continue;
 
                 const identity = this._identityFor(matchSeed, town, p, i, region);
                 const spriteId = resolveTownspersonSpriteId(identity, region, this.textures);
@@ -290,6 +293,7 @@ export class CivilianLookSystem extends System {
                     const wx = (Number(v.x) || 0) * tileSize;
                     const wy = (Number(v.y) || 0) * tileSize;
                     if (view && !isPointInView(view, wx, wy, tileSize * 2)) continue;
+                    if (!this.isTileSeen(Math.floor(wx / tileSize), Math.floor(wy / tileSize))) continue;
 
                     const spriteId = resolveTownVehicleSpriteId(v, this.textures);
                     let entry = this.vehiclePool.get(v.id);

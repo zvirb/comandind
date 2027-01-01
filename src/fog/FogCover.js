@@ -14,6 +14,22 @@ import { WORLD_COLORS, toPixi } from "../theme/colors.js";
 const SHROUD = 255;
 const GREY = Math.round(toPixi(WORLD_COLORS["fog-dim"]).alpha * 255);
 const { color: COLOR } = toPixi(WORLD_COLORS["fog-shroud"]);
+const COLOR_PARTS = [COLOR >> 16, (COLOR >> 8) & 255, COLOR & 255];
+/** A radar map is small, so it takes over what changed a few times a second. */
+const MAP_REFRESH_MS = 250;
+
+/** How covered a tile is for the sides that share these layers, 0 to 255. */
+function coverOf(layers, tile) {
+    let cover = SHROUD;
+    for (let i = 0; i < layers.length; i++) {
+        if (layers[i].refCounts[tile] > 0) return 0;
+        if (layers[i].explored[tile] !== 0) cover = GREY;
+    }
+    return cover;
+}
+
+const layersOf = (grid, sides) => sides.map((side) => grid.layers.get(String(side))).filter(Boolean);
+const stampOf = (sides, layers) => `${sides} ${layers.map((layer) => layer.version)}`;
 /** The picture grows in steps, so that zooming doesn't ask for a new one all the time. */
 const GROW_TILES = 16;
 
@@ -77,8 +93,8 @@ export class FogCover {
         this._makeRoom(Math.ceil(viewport.width / tileSize) + 3, Math.ceil(viewport.height / tileSize) + 3);
         const x = Math.floor(viewport.x / tileSize) - 1;
         const y = Math.floor(viewport.y / tileSize) - 1;
-        const layers = viewerSides.map((side) => grid.layers.get(String(side))).filter(Boolean);
-        const stamp = `${viewerSides} ${layers.map((layer) => layer.version)}`;
+        const layers = layersOf(grid, viewerSides);
+        const stamp = stampOf(viewerSides, layers);
         const moved = x !== this.area.x || y !== this.area.y;
         if (!moved && !this.fading && stamp === this.stamp) return;
 
@@ -126,11 +142,7 @@ export class FogCover {
             const freshRow = fresh.all || row < fresh.top || row >= height - fresh.bottom;
             for (let column = 0; column < width; column++) {
                 const tile = from + Math.max(0, Math.min(grid.width - 1, x + column));
-                let goal = SHROUD;
-                for (let i = 0; i < layers.length && goal > 0; i++) {
-                    if (layers[i].refCounts[tile] > 0) goal = 0;
-                    else if (layers[i].explored[tile] !== 0) goal = GREY;
-                }
+                const goal = coverOf(layers, tile);
                 const at = row * width + column;
                 const now = cover[at];
                 if (now === goal) continue;
@@ -148,7 +160,7 @@ export class FogCover {
 
     _paint() {
         const { cover, pixels, area: { width, height } } = this;
-        const [r, g, b] = [COLOR >> 16, (COLOR >> 8) & 255, COLOR & 255];
+        const [r, g, b] = COLOR_PARTS;
         for (let row = 0, at = 0; row < height; row++) {
             const below = row + 1 < height ? width : 0;
             for (let column = 0; column < width; column++, at++) {
@@ -173,5 +185,50 @@ export class FogCover {
         this._clear();
         this.container.parent?.removeChild(this.container);
         this.container.destroy({ children: true });
+    }
+}
+
+/** The same cover for the radar map and the big map, over the whole map at once (FW04). */
+export class FogMap {
+    /** Takes the same `getGrid` and `getSight` as `FogCover`. */
+    constructor({ getGrid, getSight }) {
+        Object.assign(this, { getGrid, getSight });
+        this.canvas = null;
+        this.stamp = null;
+        this.drawnAt = -Infinity;
+    }
+
+    /** Lay it over a map that is drawn in this box. */
+    draw(ctx, x, y, width, height, now = performance.now()) {
+        const grid = this.getGrid();
+        const { wholeMap, viewerSides } = this.getSight();
+        if (!grid || wholeMap) return;
+        this._refresh(grid, viewerSides, now);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(this.canvas, x, y, width, height);
+    }
+
+    _refresh(grid, viewerSides, now) {
+        const { width, height } = grid;
+        const layers = layersOf(grid, viewerSides);
+        const stamp = stampOf(viewerSides, layers);
+        const isSameMap = this.canvas?.width === width && this.canvas.height === height;
+        if (isSameMap && (stamp === this.stamp || now - this.drawnAt < MAP_REFRESH_MS)) return;
+        this.canvas ??= document.createElement("canvas");
+        if (!isSameMap) Object.assign(this.canvas, { width, height });
+        const ctx = this.canvas.getContext("2d");
+        const image = ctx.createImageData(width, height);
+        const { data } = image;
+        for (let tile = 0; tile < width * height; tile++) {
+            const cover = coverOf(layers, tile);
+            if (cover === 0) continue;
+            data[tile * 4] = COLOR_PARTS[0];
+            data[tile * 4 + 1] = COLOR_PARTS[1];
+            data[tile * 4 + 2] = COLOR_PARTS[2];
+            data[tile * 4 + 3] = cover;
+        }
+        ctx.putImageData(image, 0, 0);
+        this.stamp = stamp;
+        this.drawnAt = now;
     }
 }

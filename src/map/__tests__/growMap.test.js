@@ -11,7 +11,7 @@ import { COMMAND_TYPES, CommandSystem } from "../../core/CommandSystem.js";
 import { NavMap } from "../../pathfinding/NavMap.js";
 import { battlefield, mapFrom } from "../../dev/testMaps.js";
 import { GROW_DIRECTIONS, TERRAIN, TILE_FLAGS, TileMap } from "../TileMap.js";
-import { LARGEST_VEHICLE_WIDTH, growMap } from "../growMap.js";
+import { LARGEST_VEHICLE_WIDTH, SEAM_RAMP_WIDTH, growMap } from "../growMap.js";
 import { createStripMineSite, shiftStripMineSite } from "../stripMines.js";
 
 const T = 48;
@@ -142,7 +142,8 @@ describe("growMap seam", () => {
             const { dx, dy, seam, seamCrossings } = growMap(map, direction);
             expect(seam.open).toBe(true);
             expect(seamCrossings.length).toBeGreaterThanOrEqual(2);
-            expect(seam.changed).toHaveLength(4 * LARGEST_VEHICLE_WIDTH);
+            // M70: seam crossings are opened 4 tiles wide, like plateau ramps
+            expect(seam.changed).toHaveLength(4 * SEAM_RAMP_WIDTH);
             const pass = name === "WATER" ? TERRAIN.BRIDGE : TERRAIN.GROUND;
             for (const { tx, ty } of seam.changed) expect(map.getTerrain(tx, ty)).toBe(pass);
             expect(canDrive(map, [8 + dx, 6 + dy], newGround(direction, map))).toBe(true);

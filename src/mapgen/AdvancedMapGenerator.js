@@ -20,7 +20,7 @@ import AutoTiler from './AutoTiler.js';
 import ResourcePlacer from './ResourcePlacer.js';
 import SymmetricGenerator from './SymmetricGenerator.js';
 import MapValidator from './MapValidator.js';
-import { START_DISTANCE, expansionFields, skirmishTerrain } from './SkirmishTerrain.js';
+import { START_DISTANCE, expansionFields, skirmishHeights, skirmishTerrain } from './SkirmishTerrain.js';
 import { createRngFn, generateFreshSeed } from '../core/seededRandom.js';
 import { placeStripMineSites } from '../map/stripMines.js';
 import { placeMapFeatures } from '../map/mapFeatures.js';
@@ -31,6 +31,35 @@ import { carveCoastSea, carveIslandsSea, normalizeWaterMode } from './SeaMapBuil
 import { buildOceanIslandsMap, buildTwoShoresMap, normalizeAcrossWaterKind } from './AcrossTheWaterBuilder.js';
 import { buildGreatRiverMap } from './GreatRiverBuilder.js';
 import { planAcrossWaterResources } from './AcrossWaterResources.js';
+
+/**
+ * Places that stay at level 0 when plateaus rise (M70): crystal, pits and map
+ * features, each as `{ x, y, radius }` in tiles.
+ */
+function flatSpotsFor({ resources = [], stripMines = [], features = {}, fields = [] }) {
+    const spots = [];
+    // Level ground beside each outer field for a refinery, its dock and guards (M56)
+    for (const f of fields) spots.push({ x: f.x, y: f.y, radius: f.radius + 8 });
+    const add = (item, pad) => {
+        if (!item) return;
+        const b = item.pitBounds || item.bounds;
+        if (b && Number.isFinite(b.x)) {
+            spots.push({ x: b.x + b.width / 2, y: b.y + b.height / 2, radius: Math.hypot(b.width, b.height) / 2 + pad });
+            return;
+        }
+        if (!Number.isFinite(item.x) || !Number.isFinite(item.y)) return;
+        const w = Number(item.width ?? item.w) || 0;
+        const h = Number(item.height ?? item.h) || 0;
+        const r = Number(item.radius) || Math.hypot(w, h) / 2 || 1;
+        spots.push({ x: item.x + w / 2, y: item.y + h / 2, radius: r + pad });
+    };
+    for (const field of resources || []) for (const node of (Array.isArray(field) ? field : [])) add(node, 3);
+    for (const site of stripMines || []) add(site, 4);
+    for (const key of ['towns', 'dieselSeeps', 'wildHerds', 'blossomTrees', 'marineOilSeeps', 'bolideCraters']) {
+        for (const item of features?.[key] || []) add(item, 4);
+    }
+    return spots;
+}
 
 class AdvancedMapGenerator {
     constructor(options = {}) {
@@ -318,6 +347,18 @@ class AdvancedMapGenerator {
                 seed: config.seed ?? 1
             });
         }
+        // Step 5d: Stepped plateaus with 4-tile ramps instead of rock strips (M70)
+        const heightField = config.algorithm === 'skirmish'
+            ? skirmishHeights({
+                width: config.width,
+                height: config.height,
+                playerCount: config.playerCount,
+                terrain: finalizedMap,
+                noise: { elevation: this.elevationNoise },
+                startingPositions,
+                keepFlat: flatSpotsFor({ resources, stripMines, features, fields: expansionFields(config.width, config.height, config.playerCount) })
+            })
+            : null;
         this.onProgress(0.8);
 
         // Compute deterministic per-tile water depth including open-water sandbanks (M46)
@@ -343,6 +384,7 @@ class AdvancedMapGenerator {
         return {
             terrain: finalizedMap,
             waterDepth: waterDepth,
+            ...(heightField ? { terrainHeight: heightField.terrainHeight, rampAxes: heightField.rampAxes } : {}),
             resources: resources,
             startingPositions: startingPositions,
             beaches: beaches,

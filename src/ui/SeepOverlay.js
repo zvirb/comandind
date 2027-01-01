@@ -122,7 +122,7 @@ export class SeepOverlay {
         this.labelsLayer.label = "seam-labels";
         this.labelPool = new Map();
         this.container.addChild(this.graphics, this.labelsLayer);
-        application.addToLayer(this.container, "effects");
+        application.addToLayer(this.container, "ui"); // above the fog, as on the radar map
         this._wasEmpty = false;
     }
 

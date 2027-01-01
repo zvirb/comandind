@@ -39,7 +39,7 @@ function createExpandIcon(doc = document) {
 }
 
 export class Minimap {
-    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, getSeeps = () => [], reducedMotion = false, shapeCues = true, onOpenBigMap = null, onOpenView = null, panelManager = null, faction = "factionA", keyMap = null } = {}) {
+    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, fogMap = null, getSeeps = () => [], reducedMotion = false, shapeCues = true, onOpenBigMap = null, onOpenView = null, panelManager = null, faction = "factionA", keyMap = null } = {}) {
         this.grid = grid;
         this.world = world;
         this.camera = camera;
@@ -47,6 +47,7 @@ export class Minimap {
         this.selectionSystem = selectionSystem;
         this.parent = parent || (typeof document !== "undefined" ? document.body : null);
         this.isVisible = isVisible;
+        this.fogMap = fogMap;
         this.contacts = contacts; // RadarContacts: which enemies the player sees; without it all show
         this.getSeeps = getSeeps; // oil seeps to light up while an oil rig is selected
         this.reducedMotion = Boolean(reducedMotion);
@@ -343,6 +344,7 @@ export class Minimap {
         if (this.fit.drawWidth > 0 && this.fit.drawHeight > 0) {
             ctx.imageSmoothingEnabled = false;
             ctx.drawImage(this.terrainCanvas, this.fit.drawX, this.fit.drawY);
+            this.fogMap?.draw(ctx, this.fit.drawX, this.fit.drawY, this.fit.drawWidth, this.fit.drawHeight);
         }
 
         // Crisp camera viewport box
