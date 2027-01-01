@@ -120,6 +120,7 @@ docs/reports/
 
 # Packed sprite atlases (npm run atlas)
 public/assets/atlases/
+public/assets/atlases.building/
 
 # SpannerCG local scratch state and SCIP build artifacts
 .spannercg/

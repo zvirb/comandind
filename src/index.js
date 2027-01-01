@@ -108,7 +108,11 @@ class CommandAndIndependentThought {
             
             // Sprite atlases packed by `npm run atlas`. Only the manifest is read here;
             // the loading scene loads the images. Ids without art draw as placeholders.
-            this.textureAtlasManager = new TextureAtlasManager();
+            // One picture set per visit (P06): `?pictures=high|medium|low|very-low`, full size without it.
+            // P04 puts the choice in Settings > Display.
+            this.textureAtlasManager = new TextureAtlasManager({
+                pictureSet: new URLSearchParams(window.location.search).get("pictures") ?? undefined
+            });
             await this.textureAtlasManager.initialize();
             this.application.setTextureAtlasManager?.(this.textureAtlasManager);
 

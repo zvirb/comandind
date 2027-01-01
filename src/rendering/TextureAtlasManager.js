@@ -2,13 +2,17 @@ import * as PIXI from "pixi.js";
 import { AtlasSprite } from "./AtlasSprite.js";
 import { fetchWithRetries, withRetries } from "../utils/retry.js";
 import { civilianMatchArtIds, matchArtIds, suitsShared } from "../data/matchArt.js";
-import { ATLAS_BASE_PATH, ATLAS_MANIFEST_VERSION, spriteFrameIndexes, spritePages, spritePagesForFacings } from "./atlasManifest.js";
+import { ATLAS_BASE_PATH, ATLAS_MANIFEST_VERSION, frameGeometry, spriteFrameIndexes, spritePages, spritePagesForFacings } from "./atlasManifest.js";
+import { FULL_PICTURE_SET, pictureSetFallbacks, pictureSetFolder, resolvePictureSet } from "./pictureSets.js";
 
 /**
  * Loads the atlases packed by `npm run atlas` and creates sprites from them by
  * sprite id (`a-main-tank`, see spriteIdFor). A sprite with no art, or whose
  * page failed to load, is simply not available: callers draw the labelled
  * placeholder from GameDataLoader instead.
+ *
+ * It reads one picture set (P06, see pictureSets.js): the full-size pictures or
+ * one of the smaller copies, all drawn the same size on the map.
  */
 export class TextureAtlasManager {
     /**
@@ -16,8 +20,10 @@ export class TextureAtlasManager {
      * @param {typeof fetch} [options.fetchFn]
      * @param {(url: string) => Promise<PIXI.Texture>} [options.loadTexture]
      * @param {(url: string) => Promise<void>} [options.unloadTexture]
+     * @param {string} [options.pictureSet] `ultra` (default), `high`, `medium`, `low` or `very-low`
      */
     constructor({
+        pictureSet = FULL_PICTURE_SET,
         fetchFn = fetchWithRetries,
         // Over the internet one of the many pages can fail for a moment; without it whole units would be placeholders
         loadTexture = (url) => withRetries(() => PIXI.Assets.load(url)),
@@ -28,23 +34,39 @@ export class TextureAtlasManager {
         this.unloadTexture = unloadTexture;
         this.lastSwap = Promise.resolve();
         this.manifest = null;
+        this.pictureSet = resolvePictureSet(pictureSet);
+        this.basePath = atlasPath(this.pictureSet);
         this.pages = new Map(); // page index -> Promise<PIXI.Texture>
         this.sprites = new Map(); // sprite id -> Map(frame index -> PIXI.Texture)
     }
 
     /** Read the manifest. Without one the game still runs, on placeholders. */
     async initialize() {
-        try {
-            const response = await this.fetchFn(`${ATLAS_BASE_PATH}/manifest.json`, { cache: "no-cache" });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const manifest = await response.json();
-            if (manifest.version !== ATLAS_MANIFEST_VERSION) {
-                throw new Error(`manifest version ${manifest.version}, expected ${ATLAS_MANIFEST_VERSION}`);
+        const wanted = this.pictureSet;
+        let firstError = null;
+        // A site may leave some sets out to stay small; then the nearest one that is there
+        for (const id of pictureSetFallbacks(wanted)) {
+            try {
+                this.manifest = await this.readManifest(atlasPath(id));
+                this.pictureSet = id;
+                this.basePath = atlasPath(id);
+                if (id !== wanted) console.warn(`No '${wanted}' pictures (${firstError.message}), using '${id}'`);
+                return;
+            } catch (error) {
+                firstError ??= error;
             }
-            this.manifest = manifest;
-        } catch (error) {
-            console.warn(`No sprite atlases (run \`npm run atlas\`), using placeholders: ${error.message}`);
         }
+        console.warn(`No sprite atlases (run \`npm run atlas\`), using placeholders: ${firstError.message}`);
+    }
+
+    async readManifest(basePath) {
+        const response = await this.fetchFn(`${basePath}/manifest.json`, { cache: "no-cache" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const manifest = await response.json();
+        if (manifest.version !== ATLAS_MANIFEST_VERSION) {
+            throw new Error(`manifest version ${manifest.version}, expected ${ATLAS_MANIFEST_VERSION}`);
+        }
+        return manifest;
     }
 
     /** Ids that have packed art, loaded or not. */
@@ -165,7 +187,7 @@ export class TextureAtlasManager {
     }
 
     pageUrl(index) {
-        return `${ATLAS_BASE_PATH}/${this.manifest.pages[index].image}`;
+        return `${this.basePath}/${this.manifest.pages[index].image}`;
     }
 
     async loadSprite(id) {
@@ -179,7 +201,7 @@ export class TextureAtlasManager {
             for (const index of spriteFrameIndexes(sprite)) {
                 const frame = this.manifest.frames[index];
                 if (!frame || !pages.has(frame[0])) continue;
-                textures.set(index, this.createFrameTexture(frame, sprite.size, pages));
+                textures.set(index, this.createFrameTexture(frame, sprite.size, pages, sprite.pictureScale));
             }
             if (!this.sprites.has(id)) this.sprites.set(id, textures);
         } catch (error) {
@@ -197,13 +219,10 @@ export class TextureAtlasManager {
         return this.pages.get(index);
     }
 
-    createFrameTexture([page, x, y, width, height, offsetX, offsetY], [fullWidth, fullHeight], pages) {
-        return new PIXI.Texture({
-            source: pages.get(page).source,
-            frame: new PIXI.Rectangle(x, y, width, height),
-            orig: new PIXI.Rectangle(0, 0, fullWidth, fullHeight),
-            trim: new PIXI.Rectangle(offsetX, offsetY, width, height)
-        });
+    createFrameTexture(frame, size, pages, scale = 1) {
+        const { page, frame: at, orig, trim } = frameGeometry(frame, size, scale);
+        const rect = ({ x, y, width, height }) => new PIXI.Rectangle(x, y, width, height);
+        return new PIXI.Texture({ source: pages.get(page).source, frame: rect(at), orig: rect(orig), trim: rect(trim) });
     }
 
     /** Manifest entry for a sprite that is loaded and ready to draw, or null. */
@@ -227,4 +246,10 @@ export class TextureAtlasManager {
         const config = this.getSpriteConfig(id);
         return config ? new AtlasSprite(config, this.sprites.get(id), { animation, teamColor }) : null;
     }
+}
+
+/** Folder of a picture set's manifest and pages. */
+function atlasPath(pictureSet) {
+    const folder = pictureSetFolder(pictureSet);
+    return folder ? `${ATLAS_BASE_PATH}/${folder}` : ATLAS_BASE_PATH;
 }

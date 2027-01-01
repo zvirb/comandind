@@ -157,6 +157,8 @@ export class BaseControls {
         this.drawnCameos = [];
         this.cameos = new CameoSheet({
             manifest: textures?.manifest ?? null,
+            // The pages of the picture set the match uses (P06)
+            ...(textures?.basePath ? { baseUrl: textures.basePath } : {}),
             onLoad: () => this.repaintCameos()
         });
         this.cameos.preload();

@@ -94,6 +94,44 @@ describe("TextureAtlasManager", () => {
         sprite.destroy({ children: true });
     });
 
+    test("a smaller picture set is read from its own folder and drawn over the same ground (P06)", async () => {
+        const half = {
+            ...manifest,
+            pictureSet: "low",
+            // The tank at half size: frame 0 is 2x3 on the page, trimmed at 0,1 of a 5x6 picture
+            frames: manifest.frames.map(([page, x, y]) => [page, x, y, 2, 3, 0, 1]),
+            sprites: { ...manifest.sprites, "a-tank": { ...manifest.sprites["a-tank"], pictureScale: 0.5, density: 0.5 } }
+        };
+        const fetchFn = jest.fn(async () => ({ ok: true, json: async () => half }));
+        const loadTexture = jest.fn(async () => pageTexture());
+        const manager = new TextureAtlasManager({ fetchFn, loadTexture, pictureSet: "low" });
+        await manager.initialize();
+        expect(fetchFn.mock.calls[0][0]).toBe("/assets/atlases/low/manifest.json");
+        await manager.loadSprites(["a-tank"]);
+        expect(loadTexture.mock.calls).toEqual([["/assets/atlases/low/units-0.png"]]);
+        const sprite = manager.createAnimatedSprite("a-tank", "move");
+        const { frame, orig, trim } = sprite.texture;
+        expect([frame.width, frame.height]).toEqual([2, 3]);
+        expect([orig.width, orig.height]).toEqual([10, 12]);
+        expect([trim.x, trim.y, trim.width, trim.height]).toEqual([0, 2, 4, 6]);
+        expect([sprite.width, sprite.height]).toEqual([10, 12]);
+        sprite.destroy({ children: true });
+    });
+
+    test("a build without the picture set falls back to the nearest one it has", async () => {
+        const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+        const fetchFn = jest.fn(async (url) => (url === "/assets/atlases/manifest.json" ? { ok: true, json: async () => manifest } : { ok: false, status: 404 }));
+        const manager = new TextureAtlasManager({ fetchFn, loadTexture: jest.fn(async () => pageTexture()), pictureSet: "very-low" });
+        await manager.initialize();
+        expect(manager.pictureSet).toBe("ultra");
+        expect(manager.pageUrl(0)).toBe("/assets/atlases/units-0.png");
+        expect(fetchFn.mock.calls.map(([url]) => url)).toEqual(["very-low", "low", "medium", "high"].map((set) => `/assets/atlases/${set}/manifest.json`)
+            .concat("/assets/atlases/manifest.json"));
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("very-low"));
+        warn.mockRestore();
+        expect(new TextureAtlasManager({ pictureSet: "nonsense" }).pictureSet).toBe("ultra");
+    });
+
     test("setAnimation switches speed and loop", async () => {
         const manager = await createManager();
         await manager.loadSprites();

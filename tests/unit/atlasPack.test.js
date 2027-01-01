@@ -4,7 +4,7 @@ import os from "os";
 import path from "path";
 import { createCanvas, loadImage } from "canvas";
 import { expectedFrames, formatBytes, normalizeSpriteConfig, packRects, trimBounds } from "../../scripts/atlas/pack.js";
-import { buildAtlases } from "../../scripts/atlas/buildAtlases.js";
+import { buildAtlases, extrude } from "../../scripts/atlas/buildAtlases.js";
 
 const overlaps = (a, b) => a.page === b.page
     && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -61,6 +61,15 @@ describe("packRects", () => {
     });
 });
 
+test("extrude repeats the outermost pixels once on every side", () => {
+    const data = new Uint8ClampedArray([1, 1, 1, 1, 2, 2, 2, 2]); // 2x1
+    const out = extrude(data, 2, 1);
+    const at = (x, y) => out[(y * 4 + x) * 4];
+    expect([0, 1, 2, 3].map((x) => at(x, 0))).toEqual([1, 1, 2, 2]);
+    expect([0, 1, 2, 3].map((x) => at(x, 1))).toEqual([1, 1, 2, 2]);
+    expect([0, 1, 2, 3].map((x) => at(x, 2))).toEqual([1, 1, 2, 2]);
+});
+
 test("formatBytes", () => {
     expect([512, 1536, 2097152].map(formatBytes)).toEqual(["512 B", "1.5 KB", "2.00 MB"]);
 });
@@ -113,7 +122,10 @@ describe("buildAtlases", () => {
         const pixel = (px, py) => [...canvas.getContext("2d").getImageData(px, py, 1, 1).data];
         expect(pixel(x, y)).toEqual([255, 0, 0, 255]);
         expect(pixel(x + w - 1, y + h - 1)).toEqual([255, 0, 0, 255]);
-        expect(pixel(x + w, y)[3]).toBe(0);
+        // The edge is repeated once into the padding (no seams when drawn larger), then the gap stays empty
+        expect(pixel(x + w, y)).toEqual([255, 0, 0, 255]);
+        expect(pixel(x - 1, y - 1)).toEqual([255, 0, 0, 255]);
+        expect(pixel(x + w + 1, y)[3]).toBe(0);
 
         const written = fs.readdirSync(outDir);
         expect(written.sort()).toEqual([manifest.pages[0].image, "manifest.json"].sort());

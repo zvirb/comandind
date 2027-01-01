@@ -1,8 +1,10 @@
-// `npm run atlas`: packs art/ into public/assets/atlases/ (generated, not committed).
+// `npm run atlas`: packs art/ into public/assets/atlases/ (generated, not committed): the full-size pictures (Ultra)
+// at the top and four smaller sets, one folder each (P06). A match loads one set.
 import fs from "fs";
 import path from "path";
 import { fileURLToPath, pathToFileURL } from "url";
 import { buildAtlases } from "./buildAtlases.js";
+import { PICTURE_SETS, pictureScale, pictureSetFolder, pictureStep } from "../../src/rendering/pictureSets.js";
 import { formatBytes } from "./pack.js";
 import { BUILDING_ROLES, CIVILIAN_BUILDING_IDS_1950 } from "../art/buildingCatalog.js";
 import { WORKING_UNIT_ROLES } from "../art/unitCatalog.js";
@@ -104,8 +106,16 @@ const bundleForFrame = (group, id, frame) => {
     return base;
 };
 
+const sets = PICTURE_SETS.map(({ id }) => ({
+    id,
+    folder: pictureSetFolder(id),
+    scaleFor: (config, group) => pictureScale(id, config.density ?? 1, group),
+    stepFor: (group, animation, frames) => pictureStep(id, group, animation, frames)
+}));
+
 try {
-    const { manifest, report } = await buildAtlases({
+    const started = Date.now();
+    const built = await buildAtlases({
         artDir: path.join(root, "art"),
         outDir: path.join(root, "public/assets/atlases"),
         importModule: (file) => import(pathToFileURL(file).href),
@@ -114,24 +124,30 @@ try {
             buildings: new Set([...spriteIds("buildings", BUILDING_ROLES), ...CIVILIAN_BUILDING_IDS_1950])
         },
         bundleFor,
-        bundleForFrame
+        bundleForFrame,
+        sets
     });
+    const { report } = built;
     for (const { id, group, frames, placeholder } of report.sprites) {
         console.log(`  ${group}/${id}: ${frames} frames${placeholder ? " (placeholder art)" : ""}`);
     }
     for (const { image, width, height, bytes } of report.pages) {
         console.log(`  ${image}: ${width}x${height}, ${formatBytes(bytes)}`);
     }
-    console.log(`Atlases: ${report.sprites.length} sprites, ${report.pages.length} pages, `
-        + `${formatBytes(report.totalBytes)} download (manifest ${formatBytes(report.manifestBytes)}), `
-        + `${formatBytes(report.textureBytes)} texture memory`);
-    // Every size below is for a grassland map; the pages of the other climates are about as large
-    FACTION_IDS.forEach((faction, index) => {
-        const factions = [faction, FACTION_IDS[(index + 1) % FACTION_IDS.length]];
-        for (const sea of [false, true]) {
-            console.log(`Match of ${factions.join(" and ")}, ${sea ? "with a sea" : "on land"}: ${matchSize({ manifest, report }, { factions, sea, climate: "temperate" })}`);
-        }
-    });
+    console.log(`Atlases: ${report.sprites.length} sprites in ${built.sets.length} picture sets, ${Math.round((Date.now() - started) / 1000)} s`);
+    for (const { id, manifest, report: setReport } of built.sets) {
+        const name = PICTURE_SETS.find((set) => set.id === id).name;
+        console.log(`${name} (${pictureSetFolder(id) || "top folder"}): ${setReport.pages.length} pages, `
+            + `${formatBytes(setReport.totalBytes)} download (manifest ${formatBytes(setReport.manifestBytes)}), `
+            + `${formatBytes(setReport.textureBytes)} texture memory`);
+        // Every size below is for a grassland map; the pages of the other climates are about as large
+        FACTION_IDS.forEach((faction, index) => {
+            const factions = [faction, FACTION_IDS[(index + 1) % FACTION_IDS.length]];
+            for (const sea of [false, true]) {
+                console.log(`  Match of ${factions.join(" and ")}, ${sea ? "with a sea" : "on land"}: ${matchSize({ manifest, report: setReport }, { factions, sea, climate: "temperate" })}`);
+            }
+        });
+    }
 } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
