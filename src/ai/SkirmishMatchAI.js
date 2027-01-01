@@ -314,6 +314,9 @@ function collectBaseFootprintHints(baseSystem, playerId) {
     return { tileSize, aprons, farmBuffers, unitTiles, guns };
 }
 
+/** Tiles round the unit searched for ground a vehicle fits on (an HQ's footprint is 5x5). */
+const START_FIT_RADIUS = 6;
+
 /**
  * Find a reachable level 5x5 expansion HQ site near free strip mines or crystal fields,
  * well clear of existing HQs and remembered enemy positions (AI41).
@@ -351,7 +354,8 @@ export function findExpansionBaseSpot(entity, tileMap, {
     const layer = navMap.layer(movementClass, navWidth);
     const ax = Math.round(t.x / tileSize - layer.width / 2);
     const ay = Math.round(t.y / tileSize - layer.width / 2);
-    const startAnchor = layer.nearestFit(ax, ay, -1, 1);
+    // From an HQ's middle the nearest fit lies outside its 5x5 footprint (M56): look a few tiles out
+    const startAnchor = layer.nearestFit(ax, ay, -1, START_FIT_RADIUS);
     if (startAnchor < 0) return null;
     const startComp = layer.componentOf(startAnchor);
     if (startComp < 0) return null;

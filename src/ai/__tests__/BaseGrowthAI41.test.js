@@ -6,7 +6,7 @@ import fs from "node:fs";
 import { BuildingComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent, World } from "../../ecs/index.js";
 import { MobileMineComponent } from "../../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../../ecs/economy/MetalTruckSystem.js";
-import { TileMap } from "../../map/TileMap.js";
+import { TERRAIN, TileMap } from "../../map/TileMap.js";
 import { createMatchState } from "../../game/matchState.js";
 import { GameDataLoader } from "../../rendering/GameDataLoader.js";
 import { BuildOrderExecutor, selectBuildOrder } from "../buildOrders/buildOrders.js";
@@ -242,6 +242,32 @@ describe("expansion and defence placement helpers (AI41)", () => {
         expect(spot.resourceType).toBe("copper");
         expect(Math.hypot(spot.x - hqPos.x, spot.y - hqPos.y) / 48).toBeGreaterThanOrEqual(23);
         expect(Math.hypot(spot.x - 52.5 * 48, spot.y - 24.5 * 48) / 48).toBeGreaterThanOrEqual(18);
+    });
+
+    test("findExpansionBaseSpot still finds a site when probed from the middle of a 5x5 HQ (M56)", () => {
+        const tileMap = new TileMap({ width: 128, height: 128, tileSize: 48 });
+        const world = new World();
+        const hqPos = { x: 20.5 * 48, y: 20.5 * 48 };
+        // The HQ's footprint blocks the probe's own tiles, as a real one does
+        for (let y = 18; y <= 22; y++) for (let x = 18; x <= 22; x++) tileMap.setTerrain(x, y, TERRAIN.CLIFF);
+        const probe = world.createEntity();
+        probe.addComponent(new TransformComponent(hqPos.x, hqPos.y));
+        const unit = new UnitComponent("builder", "factionA");
+        unit.isBuilder = true;
+        probe.addComponent(unit);
+        probe.addComponent(new HealthComponent(600));
+        const mc = new MovementComponent(20);
+        mc.movementClass = "tracked";
+        mc.navWidth = 3;
+        probe.addComponent(mc);
+        const spot = findExpansionBaseSpot(probe, tileMap, {
+            world,
+            playerId: "factionA",
+            hqs: [hqPos],
+            stripMines: [{ id: "far", resourceType: "copper", seamTiles: [{ x: 56, y: 52, amount: 250, pocketId: "p3" }] }],
+            activeMineTypes: new Set()
+        });
+        expect(spot).not.toBeNull();
     });
 
     test("findDefencePlacement faces threat point and respects faction spacing", () => {
