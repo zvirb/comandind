@@ -113,13 +113,42 @@ async function testEnhancedMapGeneration() {
             
             // Traditional validation results
             if (mapResult.validation) {
-                console.log(`📊 Validation Score: ${mapResult.validation.overall.score}/100 (${mapResult.validation.overall.grade})`);\n                
-                if (mapResult.validation.details) {\n                    const details = mapResult.validation.details;\n                    console.log('   Detailed Scores:');\n                    Object.entries(details).forEach(([key, value]) => {\n                        if (typeof value === 'object' && value.score) {\n                            console.log(`     ${key}: ${value.score}/100`);\n                        }\n                    });\n                }\n            }
+                console.log(`📊 Validation Score: ${mapResult.validation.overall.score}/100 (${mapResult.validation.overall.grade})`);
+                
+                if (mapResult.validation.details) {
+                    const details = mapResult.validation.details;
+                    console.log('   Detailed Scores:');
+                    Object.entries(details).forEach(([key, value]) => {
+                        if (typeof value === 'object' && value.score) {
+                            console.log(`     ${key}: ${value.score}/100`);
+                        }
+                    });
+                }
+            }
             
             // ML evaluation results
             if (mapResult.mlEvaluation) {
                 const ml = mapResult.mlEvaluation;
-                console.log(`🧠 ML Evaluation Score: ${ml.overall.score}/100 (${ml.overall.grade})`);\n                console.log(`🎯 Confidence: ${ml.confidence}%`);\n                \n                if (ml.details) {\n                    console.log('   ML Detailed Analysis:');\n                    Object.entries(ml.details).forEach(([aspect, data]) => {\n                        console.log(`     ${aspect}: ${data.score}/100 (weight: ${data.weight})`);\n                    });\n                }\n                \n                if (ml.recommendations && ml.recommendations.length > 0) {\n                    console.log('   🔍 ML Recommendations:');\n                    ml.recommendations.forEach((rec, index) => {\n                        console.log(`     ${index + 1}. [${rec.priority}] ${rec.message}`);\n                    });\n                }\n                \n                console.log(`   ⚡ Evaluation Time: ${ml.metadata.evaluationTime.toFixed(2)}ms`);\n                console.log(`   🔧 Backend: ${ml.metadata.tensorflowBackend || 'fallback'}`);\n            }
+                console.log(`🧠 ML Evaluation Score: ${ml.overall.score}/100 (${ml.overall.grade})`);
+                console.log(`🎯 Confidence: ${ml.confidence}%`);
+                
+                if (ml.details) {
+                    console.log('   ML Detailed Analysis:');
+                    Object.entries(ml.details).forEach(([aspect, data]) => {
+                        console.log(`     ${aspect}: ${data.score}/100 (weight: ${data.weight})`);
+                    });
+                }
+                
+                if (ml.recommendations && ml.recommendations.length > 0) {
+                    console.log('   🔍 ML Recommendations:');
+                    ml.recommendations.forEach((rec, index) => {
+                        console.log(`     ${index + 1}. [${rec.priority}] ${rec.message}`);
+                    });
+                }
+                
+                console.log(`   ⚡ Evaluation Time: ${ml.metadata.evaluationTime.toFixed(2)}ms`);
+                console.log(`   🔧 Backend: ${ml.metadata.tensorflowBackend || 'fallback'}`);
+            }
             
             // Combined score
             if (mapResult.combinedScore) {
@@ -128,17 +157,34 @@ async function testEnhancedMapGeneration() {
             
             // Resource analysis
             if (mapResult.resources) {
-                console.log(`💎 Resources Placed: ${mapResult.resources.length}`);\n                \n                const resourceTypes = {};\n                mapResult.resources.forEach(res => {\n                    resourceTypes[res.type] = (resourceTypes[res.type] || 0) + 1;\n                });\n                \n                console.log('   Resource Distribution:');\n                Object.entries(resourceTypes).forEach(([type, count]) => {\n                    console.log(`     ${type}: ${count}`);\n                });\n            }
+                console.log(`💎 Resources Placed: ${mapResult.resources.length}`);
+                
+                const resourceTypes = {};
+                mapResult.resources.forEach(res => {
+                    resourceTypes[res.type] = (resourceTypes[res.type] || 0) + 1;
+                });
+                
+                console.log('   Resource Distribution:');
+                Object.entries(resourceTypes).forEach(([type, count]) => {
+                    console.log(`     ${type}: ${count}`);
+                });
+            }
             
             // Terrain analysis
             if (mapResult.terrain) {
                 const terrainStats = analyzeTerrainComposition(mapResult.terrain);
-                console.log(`🌍 Terrain Composition:`);\n                Object.entries(terrainStats).forEach(([type, percentage]) => {\n                    console.log(`     ${type}: ${percentage.toFixed(1)}%`);\n                });\n            }
+                console.log(`🌍 Terrain Composition:`);
+                Object.entries(terrainStats).forEach(([type, percentage]) => {
+                    console.log(`     ${type}: ${percentage.toFixed(1)}%`);
+                });
+            }
             
             // Performance metrics
             const stats = generator.getStats();
             if (stats.averageGenerationTime > 0) {
-                console.log(`⏱️ Avg Generation Time: ${stats.averageGenerationTime.toFixed(2)}ms`);\n                console.log(`📈 Success Rate: ${(stats.successRate * 100).toFixed(1)}%`);\n            }
+                console.log(`⏱️ Avg Generation Time: ${stats.averageGenerationTime.toFixed(2)}ms`);
+                console.log(`📈 Success Rate: ${(stats.successRate * 100).toFixed(1)}%`);
+            }
         }
         
         console.log('\n' + '='.repeat(50));

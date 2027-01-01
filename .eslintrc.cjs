@@ -112,7 +112,5 @@ module.exports = {
             }
         }
     ],
-    "ignorePatterns": ["dist/", "node_modules/", "vite.config.js", "vite.config.prod.js", "mcp_servers/",
-        // Unused example with literal \n characters pasted into the source; not imported anywhere.
-        "src/mapgen/enhanced-example.js"]
+    "ignorePatterns": ["dist/", "node_modules/", "vite.config.js", "vite.config.prod.js", "mcp_servers/"]
 };
