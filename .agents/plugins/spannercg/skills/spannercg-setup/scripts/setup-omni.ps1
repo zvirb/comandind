@@ -49,9 +49,11 @@ Set-Location $RepoRoot
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
     throw "Error: node >= 22.16.0 is required."
 }
-& node -e 'const [maj, min] = process.versions.node.split(".").map(Number); process.exit((maj > 22 || (maj === 22 && min >= 16)) ? 0 : 1);'
-if ($LASTEXITCODE -ne 0) {
-    $nodeVer = & node --version
+$nodeVer = (& node --version).Trim()
+$verParts = $nodeVer.TrimStart("v") -split "\."
+$maj = [int]$verParts[0]
+$min = if ($verParts.Length -gt 1) { [int]$verParts[1] } else { 0 }
+if (-not ($maj -gt 22 -or ($maj -eq 22 -and $min -ge 16))) {
     throw "Error: node $nodeVer is too old; SpannerCG requires >= 22.16.0."
 }
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
