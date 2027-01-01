@@ -103,43 +103,23 @@ class FrameStore {
         this.frameByKey = new Map();
     }
 
-    /** @returns {number} index into the manifest's frames */
-    add(canvas) {
-        const { width, height } = canvas;
-        const trim = trimBounds(canvas.getContext("2d").getImageData(0, 0, width, height).data, width, height);
-        const pixels = canvas.getContext("2d").getImageData(trim.x, trim.y, trim.width, trim.height).data;
-        const index = this.place(trim, pixels, () => {
-            // Only the part with a drawing is kept: whole frames of all the art together don't fit in 16 GB of memory
-            const cut = createCanvas(trim.width, trim.height);
-            cut.getContext("2d").drawImage(canvas, trim.x, trim.y, trim.width, trim.height, 0, 0, trim.width, trim.height);
-            return cut;
-        });
-        // Gives the pixels back at once; the garbage collector sees too little of them to hurry
-        canvas.width = 0;
-        canvas.height = 0;
-        return index;
-    }
-
-    /** The same for RGBA pixels, as a smaller copy gives them: `width` x `height` of them at `x`, `y` in the frame. */
+    /**
+     * @param {Uint8ClampedArray} data RGBA, `width` x `height` of them at `x`, `y` in the frame (a smaller copy gives a part)
+     * @returns {number} index into the manifest's frames
+     */
     addPixels(data, width, height, x = 0, y = 0) {
         const inBlock = trimBounds(data, width, height);
+        // Only the part with a drawing is kept: whole frames of all the art together don't fit in 16 GB of memory.
+        // Kept as plain pixels, not canvases, whose memory the garbage collector can't see and the system doesn't get back
         const pixels = cutPixels(data, width, inBlock);
-        const trim = { ...inBlock, x: inBlock.x + x, y: inBlock.y + y };
-        return this.place(trim, pixels, () => {
-            const cut = createCanvas(trim.width, trim.height);
-            const ctx = cut.getContext("2d");
-            const image = ctx.createImageData(trim.width, trim.height);
-            image.data.set(pixels);
-            ctx.putImageData(image, 0, 0);
-            return cut;
-        });
+        return this.place({ ...inBlock, x: inBlock.x + x, y: inBlock.y + y }, pixels);
     }
 
-    place(trim, pixels, cut) {
+    place(trim, pixels) {
         const hash = sha(`${trim.width}x${trim.height}:`, pixels);
         if (!this.rectByHash.has(hash)) {
             this.rectByHash.set(hash, this.rects.length);
-            this.rects.push({ width: trim.width, height: trim.height, canvas: cut() });
+            this.rects.push({ width: trim.width, height: trim.height, pixels });
         }
         const rect = this.rectByHash.get(hash);
         const key = `${rect}:${trim.x}:${trim.y}`;
@@ -295,19 +275,19 @@ export async function buildAtlases({
                             const step = outputs[i].set.stepFor(group, frame.animation, config.animations[frame.animation].frames);
                             animation[layer === "team" ? "team" : "frames"][frame.facing][frame.frame / step] = index;
                         };
-                        // The first set takes the canvas itself, last, as it gives the canvas's memory back
-                        for (let i = outputs.length - 1; i >= 0; i--) {
-                            const step = outputs[i].set.stepFor(group, frame.animation, config.animations[frame.animation].frames);
-                            if (frame.frame % step !== 0) continue;
-                            if (i === 0 && scales[0] === 1) {
-                                place(0, stores[0].add(canvas));
-                                continue;
+                        // Gives the pixels back at once; the garbage collector sees too little of them to hurry
+                        canvas.width = 0;
+                        canvas.height = 0;
+                        outputs.forEach(({ set }, i) => {
+                            const step = set.stepFor(group, frame.animation, config.animations[frame.animation].frames);
+                            if (frame.frame % step !== 0) return;
+                            if (scales[i] === 1) {
+                                place(i, stores[i].addPixels(data, width, height));
+                                return;
                             }
                             const copy = downscaleRGBA(data, width, height, scales[i], drawn);
                             place(i, stores[i].addPixels(copy.data, copy.width, copy.height, copy.x, copy.y));
-                        }
-                        canvas.width = 0;
-                        canvas.height = 0;
+                        });
                     }
                 } catch (error) {
                     errors.push(`${group}/${id}: ${error.message}`);
@@ -322,10 +302,12 @@ export async function buildAtlases({
                 pages.forEach(({ width, height }, index) => {
                     const canvas = createCanvas(width, height);
                     const ctx = canvas.getContext("2d");
-                    store.rects.forEach(({ canvas: source }, r) => {
+                    store.rects.forEach(({ width: rectWidth, height: rectHeight, pixels }, r) => {
                         const at = placements[r];
                         if (at.page !== index) return;
-                        ctx.drawImage(source, at.x, at.y);
+                        const image = ctx.createImageData(rectWidth, rectHeight);
+                        image.data.set(pixels);
+                        ctx.putImageData(image, at.x, at.y);
                     });
                     const png = canvas.toBuffer("image/png");
                     canvas.width = 0;
@@ -344,14 +326,11 @@ export async function buildAtlases({
                     // [page, x, y, width, height, offset inside the untrimmed frame x, y]
                     manifest.frames[index] = [pageOffset + at.page, at.x, at.y, width, height, x, y];
                 }
-                // The garbage collector doesn't see how large a canvas is: give the pictures back now
-                for (const { canvas } of store.rects) {
-                    canvas.width = 0;
-                    canvas.height = 0;
-                }
             });
             if (process.env.ATLAS_PROGRESS) {
-                console.log(`${bundle}: ${tasks.length} frames, ${Math.round(process.memoryUsage().rss / 1048576)} MB in use`);
+                const mb = (bytes) => Math.round(bytes / 1048576);
+                const { rss, heapUsed, external } = process.memoryUsage();
+                console.log(`${bundle}: ${tasks.length} frames, ${mb(rss)} MB in use (${mb(heapUsed)} MB scripts, ${mb(external)} MB buffers)`);
             }
         }
         if (errors.length > 0) {

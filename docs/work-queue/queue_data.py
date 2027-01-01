@@ -11219,3 +11219,10 @@ RUN_CHOICES.append({
     "instead_of": ["Treat every animal as huntable livestock"],
     "why": "Animals should match their habitats without increasing starting food. M35 retains its specialist behaviours.",
 })
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "P06", "question": "How does a smaller picture cover the same ground as the full-size one?",
+    "chose": "Each set's manifest keeps the full-size `size`, `anchor` and `displayScale` and adds `pictureScale`; the game takes a smaller frame from the page but gives PIXI the full-size `orig` and `trim`, and `density` is lowered by the same factor",
+    "instead_of": ["Raise `displayScale` and shrink `size` in each set, as the row says"],
+    "why": "The ground, cliffs, trees, standing layers and the roster viewer read `size` and the texture's size directly without `displayScale`, so they would draw smaller pictures too small. Through the texture every reader, the anchor, selection boxes and clicks see the full size at every set with no other change.",
+})
