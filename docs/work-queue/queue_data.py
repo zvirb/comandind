@@ -11307,3 +11307,10 @@ J("GV117", "Supply Dump drawings for all three sides", "Graphics: shared", "art/
   do=["Draw the dump for each side in its own 1950s look: crates, fuel drums and tarpaulins on a cleared 3x3 plot, a team-colour mask, build-up stages, damaged and destroyed states, a cameo.",
       "Register the frames under sprite ids `a-1950-supply-dump`, `b-1950-supply-dump` and `c-1950-supply-dump` via `npm run atlas`."],
   gate="`npm run art:missing` no longer lists `supply-dump`; screenshot of the three dumps in a match.")
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M70", "question": "Where may generated plateaus rise, and what must the widest vehicle still reach?",
+    "chose": "Plateaus rise only on open ground and earth, at least 3 tiles clear of woods, water, roads, crystal, pits, features, starts and a 6-tile band round the map edge. Every plateau gets a 4-tile ramp or is flattened; all low ground the 3-tile vehicle reached on a flat map stays reachable, but a plateau top may keep parts narrower than 3 tiles",
+    "instead_of": ["Raise woods with the plateaus, which narrowed corridors between rims and trees", "Require every plateau tile to be reachable by the widest vehicle, which flattened almost every plateau"],
+    "why": "Keeps every start, field, corner and road open to builders and trucks (LM01 reach tests unchanged) while leaving real high ground on maps of 256 tiles and more.",
+})
