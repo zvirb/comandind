@@ -11360,3 +11360,10 @@ RUN_CHOICES.append({
     "instead_of": ["Raise woods with the plateaus, which narrowed corridors between rims and trees", "Require every plateau tile to be reachable by the widest vehicle, which flattened almost every plateau"],
     "why": "Keeps every start, field, corner and road open to builders and trucks (LM01 reach tests unchanged) while leaving real high ground on maps of 256 tiles and more.",
 })
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M56", "question": "How big are the outer crystal fields, and where do harvesters go when theirs is bare?",
+    "chose": "Round fields of 25, 37 and 49 tiles (second, third, shared ring), the same shape for every player. A harvester that has left its field takes the field with the shortest way there and on to one of its own drop-offs; with nothing within 2,000 pixels it waits by its drop-off and the 'No crystal in reach' alert names it",
+    "instead_of": ["Exactly 25, 35 and 50 tiles, which can't be made the same shape for every player", "Always the nearest crystal, which sends harvesters past a second base"],
+    "why": "Equal fields keep starts fair to the tile; the round-trip choice makes a second base pay without new orders.",
+})
