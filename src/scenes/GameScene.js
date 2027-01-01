@@ -8,6 +8,7 @@ import {
     CombatSystem,
     ProjectileSystem,
     UnitDeathSystem,
+    FallingAircraftSystem,
     UnitTransportSystem,
     BuildingDamageSystem,
     NavalCombatSystem,
@@ -26,8 +27,10 @@ import {
     EmotionComponent,
     EmotionSystem,
     VeterancySystem,
-    formatUnitPanicStatus
+    formatUnitPanicStatus,
+    HealthComponent
 } from "../ecs/index.js";
+import { sideOf } from "../ecs/combat/targeting.js";
 import { AnimalComponent, HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
@@ -47,6 +50,7 @@ import { BattleViews } from "../ui/BattleViews.js";
 import { RadarContacts } from "../fog/RadarContacts.js";
 import { FogCover, FogMap } from "../fog/FogCover.js";
 import { EscortSystem } from "../ecs/orders/EscortSystem.js";
+import { CarrierDismountSystem } from "../ecs/transport/CarrierDismountSystem.js";
 import { GoneBuildings } from "../fog/GoneBuildings.js";
 import { VisibilityGrid } from "../fog/VisibilityGrid.js";
 import { hasWorkingRadar } from "../ecs/building/radar.js";
@@ -123,6 +127,7 @@ import { StepPacer } from "../core/StepPacer.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
 import { AircraftLookSystem } from "../rendering/AircraftLookSystem.js";
+import { FallingAircraftLookSystem } from "../rendering/FallingAircraftLookSystem.js";
 import { VehicleLookSystem } from "../rendering/VehicleLookSystem.js";
 import { WildlifeSystem } from "../ecs/economy/WildlifeSystem.js";
 import { WildlifeLook } from "../rendering/WildlifeLook.js";
@@ -142,6 +147,9 @@ import { DayNightSystem } from "../ecs/DayNightSystem.js";
 import { StealthSystem } from "../ecs/StealthSystem.js";
 import { GroundSystem } from "../ecs/GroundSystem.js";
 import { WindSystem } from "../ecs/WindSystem.js";
+import { WeatherSystem } from "../ecs/WeatherSystem.js";
+import { WeatherLook } from "../rendering/WeatherLook.js";
+import { TOWN_WEATHER } from "../map/weather.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
 import { BaseControls, powerReading } from "../ui/BaseControls.js";
 import { PanelManager } from "../ui/PanelManager.js";
@@ -256,6 +264,8 @@ export class GameScene {
         this.contacts = null; // which enemies the radar map may show
         this.dayNight = null;
         this.stealthSystem = null; // deterministic day/night cycle and tile lighting (M16)
+        this.weather = null; // rain, snow and sandstorms (M15)
+        this.weatherLook = null;
         this.nightLook = null; // blue night tint and pooled light overlays
         this.windSystem = null; // deterministic map-wide wind (M31)
         this.groundSystem = null; // sparse persistent ground state ticker (M19)
@@ -274,6 +284,7 @@ export class GameScene {
         this._windowCursorCleanup = null;
         this.skirmishAI = null;
         this.unitDeathSystem = null;
+        this.fallingAircraft = null;
         this.transportSystem = null;
         this.emotionSystem = null;
         this.christmas = null; // only while params.christmas is set
@@ -399,6 +410,7 @@ export class GameScene {
             speed: initialSpeed,
             timeOfDay: params.timeOfDay || "cycle",
             superweapons: params.superweapons !== false,
+            weather: params.weather === true,
             online: Boolean(params.online)
         });
         if (campaignDifficulty && !saved && !carryData && this.match.resources?.[this.playerId]) {
@@ -538,6 +550,15 @@ export class GameScene {
             })
             : null;
         if (this.groundSystem) this.world.addSystem(this.groundSystem);
+        this.weather = new WeatherSystem(this.world, {
+            match: this.match,
+            getSeed: () => this.mapSeed ?? 1,
+            biome: this.mapBiome,
+            rules: gameData.rules.weather,
+            groundSystem: this.groundSystem,
+            dayNight: this.dayNight
+        });
+        this.world.addSystem(this.weather);
         this.world.addSystem(new MovementSystem(this.world));
         this.pathfindingSystem = new PathfindingSystem(this.world, this.tileMap);
         if (this.groundSystem) this.groundSystem.nav = this.pathfindingSystem.nav;
@@ -545,6 +566,7 @@ export class GameScene {
             movementClass: movementClassOf(unit),
             navWidth: navWidthOf(unit)
         })));
+        this.world.addSystem(new CarrierDismountSystem(this.world, { tileMap: this.tileMap, unitDefs: gameData.units }));
         this.world.addSystem(new EscortSystem(this.world, { tileMap: this.tileMap, rules: gameData.rules.escort }));
         this.world.addSystem(this.pathfindingSystem);
         this.world.addSystem(new UnitMovementSystem(this.world));
@@ -629,6 +651,9 @@ export class GameScene {
                     this.showNotice("Atomic bomber shot down — payload lost!");
                 }
             },
+            onRefused: ({ sideId }) => {
+                if (sideId === this.playerId) this.showNotice("No aircraft can fly in a sandstorm. The bomber stays ready.");
+            },
             onAborted: ({ weaponName }) => {
                 this.showNotice(`${weaponName || "Crystal Gas Rocket"} aborted — launch site destroyed.`);
             }
@@ -639,6 +664,11 @@ export class GameScene {
             airUnitSystem: this.airUnitSystem
         });
         this.world.addSystem(this.carrierSystem);
+        this.fallingAircraft = new FallingAircraftSystem(this.world, {
+            rules: gameData.rules?.aircraftCrashes, unitDefs: gameData.units, buildingDefs: gameData.buildings,
+            tileMap: this.tileMap, tileSize: gameData.getTileSize(), versus: gameData.warheads?.get("high-explosive")?.versus ?? null
+        });
+        this.world.addSystem(this.fallingAircraft);
         this.unitDeathSystem = new UnitDeathSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.unitDeathSystem);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
@@ -785,6 +815,8 @@ export class GameScene {
                 rules: gameData.rules.supply,
                 upgrades: gameData.rules.upgrades,
                 tileMap: this.tileMap,
+                buildingDefs: gameData.buildings,
+                unitDefs: gameData.units,
                 onEvent: (event) => this.onSupplyEvent(event)
             });
             this.world.addSystem(this.supply);
@@ -1285,6 +1317,11 @@ export class GameScene {
         this.world.addSystem(new AircraftLookSystem(this.world, {
             application, getSunlight: () => this.dayNight?.lighting?.clock?.sunlight ?? 1
         }));
+        this.world.addSystem(new FallingAircraftLookSystem(this.world, {
+            application, textures, reducedMotion,
+            makeSprite: (fall) => this.entityFactory.createFallingSprite(fall),
+            getSunlight: () => this.dayNight?.lighting?.clock?.sunlight ?? 1
+        }));
         if (this.economy) {
             this.world.addSystem(new WildlifeLook(this.world, {
                 application, textures, match: this.match, tileSize,
@@ -1301,6 +1338,7 @@ export class GameScene {
                 reducedMotion
             }));
         }
+        this.weatherLook = new WeatherLook({ application, camera, reducedMotion });
         if (this.dayNight) {
             this.nightLook = new NightLookSystem(this.world, {
                 application,
@@ -1408,12 +1446,15 @@ export class GameScene {
                 this.emitAlert({ kind: "under-long-range-fire", x: ev.x, y: ev.y });
             }
         };
+        if (this.fallingAircraft) this.fallingAircraft.onCrash = (crash) => this.onAircraftCrash(crash, effects, wreckLooks);
         if (this.unitDeathSystem) {
             this.unitDeathSystem.onUnitDeath = (death) => {
                 this.transportSystem?.handleTransportDeath(death.entity);
-                effects.unitDied(death);
-                this.vehicleLooks?.notifyUnitDeath(death);
-                if (!death.isInfantry && gameData.getUnitInfo(death.unitType)?.movementClass !== "naval") {
+                // Fuel that ran out does not explode; the crash comes with the landing
+                if (!death.isFalling) effects.unitDied(death);
+                else if (death.entity.getComponent(HealthComponent)?.killedBy) effects.unitDied({ ...death, explosionSize: "small" });
+                if (!death.isFalling) this.vehicleLooks?.notifyUnitDeath(death);
+                if (!death.isInfantry && !death.isFalling && gameData.getUnitInfo(death.unitType)?.movementClass !== "naval") {
                     wreckLooks.addScorch({ x: death.x, y: death.y, heavy: death.wreckClass === "heavy" });
                 }
                 const side = death.playerId ?? death.faction;
@@ -1522,7 +1563,8 @@ export class GameScene {
                     winCondition,
                     superweapons: superweaponsEnabled,
                     players: matchPlayers,
-                    timeOfDay: this.match?.timeOfDay || "cycle"
+                    timeOfDay: this.match?.timeOfDay || "cycle",
+                    weather: this.match?.weatherOn === true
                 },
                 missionRuntime: this.missionRuntime ? this.missionRuntime.toJSON() : null,
                 features: { blossomTrees: grid?.blossomTrees || [] },
@@ -2739,12 +2781,52 @@ export class GameScene {
             [AIR_DROP_REASONS.NO_BASE]: "An air drop needs a headquarters or an airfield.",
             [AIR_DROP_REASONS.NOT_READY]: `The next plane is ready in ${Math.ceil(waitMs / 1000)} seconds.`,
             [AIR_DROP_REASONS.TOO_EXPENSIVE]: `An air drop costs ${price}.`,
+            [AIR_DROP_REASONS.SANDSTORM]: "No plane can fly in a sandstorm.",
             [AIR_DROP_REASONS.BAD_GROUND]: "Vehicles can't reach fuel dropped there."
         }[reason];
     }
 
+    /** What became of an order for aircraft that is far for their tanks (FU02). */
+    tellFlightFuel({ refusedIds, riskyFuelIds }) {
+        if (refusedIds) {
+            this.services.audio?.play("ui-blocked");
+            this.showNotice(refusedIds.length === 1
+                ? "Too far: that aircraft has no fuel for the way back."
+                : `Too far: ${refusedIds.length} aircraft have no fuel for the way back.`);
+        } else if (riskyFuelIds) {
+            this.showNotice("Just in range: no fuel to spare for the way back.");
+        }
+    }
+
+    /** An aircraft has come down (C27): fire, noise and a burnt patch, and a warning if it hit the player's base. */
+    onAircraftCrash({ fall, x, y, hits, isOnWater }, effects, wreckLooks) {
+        const isLarge = fall.radius >= 1.4 * this.tileMap.tileSize;
+        effects.crashed({ x, y, size: isLarge ? "large" : "medium", burns: !isOnWater && fall.cause !== "out-of-fuel" });
+        this.sounds?.crashed({ x, y, isLarge });
+        if (!isOnWater) wreckLooks.addScorch({ x, y, heavy: isLarge });
+        const ours = hits.find(({ target }) => target.getComponent(BuildingComponent) && sideOf(target) === this.playerId);
+        if (ours) {
+            this.showNotice("An aircraft has crashed into your base.");
+            this.emitAlert({ kind: "base-under-attack", x, y });
+        }
+    }
+
     onSupplyEvent(event) {
         const { type, faction, reason } = event;
+        if (type === "fuel:flameout") {
+            if (faction === this.playerId) {
+                const name = this.services.gameData?.units?.get(event.unitType)?.name ?? "An aircraft";
+                this.showNotice(`${name} is out of fuel and falls.`);
+            }
+            return;
+        }
+        if (type === "fuel:bingo") {
+            if (faction === this.playerId) {
+                const name = this.services.gameData?.units?.get(event.unitType)?.name ?? "An aircraft";
+                this.showNotice(`${name} turns back for fuel.`);
+            }
+            return;
+        }
         if (type === "fuel:low" || type === "fuel:empty" || type === "fuel:no_supply") {
             this.shortageTracker?.notifySupplyEvent(event, this.match, this.world?.simTimeMs ?? 0);
             return;
@@ -4075,6 +4157,7 @@ export class GameScene {
                 onCommandExecuted: (cmd, res) => this.contacts?.recordOrderCommand?.(cmd, res)
             });
             for (const res of results) {
+                if (res.playerId === this.playerId && (res.refusedIds || res.riskyFuelIds)) this.tellFlightFuel(res);
                 if (!res.ok && res.playerId === this.playerId && res.reason === "insufficient_resources") {
                     if (res.type === COMMAND_TYPES.TRADE_RESOURCES) {
                         this.showNotice(`Need ${res.details.required} ${res.details.giveType} to trade (${res.details.ratio}:1).`);
@@ -4106,7 +4189,7 @@ export class GameScene {
             : [];
         stepTownspeople(this.match, deltaTime, {
             hourOfDay: this.dayNight?.hour ?? 12,
-            weather: "sunny",
+            weather: TOWN_WEATHER[this.weather?.weather.kind] ?? "sunny",
             viewBounds: townViewBounds,
             vehiclePositions
         });
@@ -4243,6 +4326,9 @@ export class GameScene {
         this.battleViews?.render();
         this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
         this.seepOverlay?.render(this.world.simTimeMs);
+        this.weatherLook?.render({
+            weather: this.weather?.weather, wind: this.windSystem?.wind, simTimeMs: this.world.simTimeMs, deltaSeconds: renderDtSec
+        });
         this.baseControls?.render(stepInterpolation(this.match, interpolation));
         if (this.christmas) this.christmas.render();
         this.pacer.notePicture(performance.now() - drawnFrom + (this.services.application?.drawMs ?? 0), betweenMs);
@@ -4413,6 +4499,7 @@ export class GameScene {
             simTimeSeconds: nowMs / 1000,
             clock: this.dayNight ? this.dayNight.getClock() : null,
             wind: this.windSystem ? this.getWind() : null,
+            weather: this.weather?.isOn ? this.weather.weather : null,
             tradeRatio: getFactionTradeRatio(this.world, this.playerId, {
                 buildingDefs: this.services.gameData?.buildings
             }) || DEFAULT_TRADE_RATIO,
@@ -4679,6 +4766,7 @@ export class GameScene {
         this.civilianLooks = null;
         this.superweaponLook = null;
         this.unitDeathSystem = null;
+        this.fallingAircraft = null;
         this.transportSystem = null;
         this.navalCombatSystem = null;
         this.airUnitSystem = null;
@@ -4688,6 +4776,9 @@ export class GameScene {
         this.dayNight = null;
         this.stealthSystem = null;
         this.nightLook = null;
+        this.weatherLook?.destroy();
+        this.weatherLook = null;
+        this.weather = null;
         this.buildingFireSystem = null;
         this.pierSystem = null;
         this.windSystem = null;

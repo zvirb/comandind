@@ -430,7 +430,8 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
 .resource-bar__meta[hidden] { display: none; }
 .resource-bar__clock { font: 600 11px/1 var(--font-mono); color: var(--hud-ink-primary); }
 .resource-bar__wind-svg { display: block; width: 13px !important; height: 13px !important; }
-.resource-bar__wind span { font: 600 10px/1 var(--font-mono); }
+.resource-bar__wind span, .resource-bar__weather span { font: 600 10px/1 var(--font-mono); }
+.resource-bar__weather:not([data-forecast=""]) { color: #fbbf24; }
 
 .resource-bar__controls { display: inline-flex; align-items: center; gap: 3px; flex: none; }
 .resource-bar__btn {

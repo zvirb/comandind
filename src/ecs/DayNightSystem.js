@@ -105,6 +105,8 @@ export class DayNightSystem extends System {
         world.getSpeedMultiplier = (entity, movement, transform) => this.getSpeedMultiplier(entity, movement, transform);
         world.getWorkSpeedMultiplier = (target, opts) => workLightSpeedMultiplier(this.world, this.match, target, { rules: this.rules, tileSize: this.tileSize, ...opts });
         world.canSeeEntity = (faction, target) => this.canSeeEntity(faction, target);
+        world.canSeeTile = (faction, tx, ty) => this.visibilityGrid?.isTileVisible(faction, tx, ty) ?? true;
+        world.hasExploredTile = (faction, tx, ty) => this.visibilityGrid?.isTileExplored(faction, tx, ty) ?? true;
     }
 
     currentStep() {
@@ -134,6 +136,13 @@ export class DayNightSystem extends System {
         if (next === this.overcast) return;
         this.overcast = next;
         this.lastLightSig = null;
+        this.refreshNow();
+    }
+
+    /** The share of their sight that everyone keeps in this weather (M15). */
+    setWeatherSight(share) {
+        if (share === (this.rules.weatherSight ?? 1)) return;
+        this.rules = { ...this.rules, weatherSight: share };
         this.refreshNow();
     }
 
@@ -398,6 +407,8 @@ export class DayNightSystem extends System {
             delete this.world.getSpeedMultiplier;
             delete this.world.getWorkSpeedMultiplier;
             delete this.world.canSeeEntity;
+            delete this.world.canSeeTile;
+            delete this.world.hasExploredTile;
         }
         this.observersByFaction.clear();
         this.extraLights = [];

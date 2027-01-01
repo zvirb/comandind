@@ -328,9 +328,10 @@ export class CarrierSystem {
             if (!ac || !pt) continue;
 
             ac.homeCarrierId = null;
-            const maxRange = ac.fuel !== null && Number.isFinite(ac.fuel)
-                ? Math.max(0, ac.fuel) * Math.max(1, ac.speed)
-                : Infinity;
+            const tank = plane.getComponent(FuelComponent);
+            const maxRange = tank
+                ? (tank.amount / tank.burnScale) * (this.world.tileMap?.tileSize ?? 48)
+                : ac.fuel !== null && Number.isFinite(ac.fuel) ? Math.max(0, ac.fuel) * Math.max(1, ac.speed) : Infinity;
 
             let bestCarrier = null;
             let bestAirfield = null;
@@ -488,7 +489,7 @@ export class CarrierSystem {
                         targetX: null,
                         targetY: null
                     };
-                } else if (deck.launchQueue.length > 0) {
+                } else if (deck.launchQueue.length > 0 && this.world.getWeather?.().effects.grounded !== true) {
                     const req = deck.launchQueue.shift();
                     deck.lockedHeading = ct.rotation;
                     deck.activeOp = {

@@ -117,6 +117,15 @@ export class MatchSounds {
         if (heard) this.animals.notifyCombat({ x, y }, this.audio.now());
     }
 
+    /** An aircraft has hit the ground (C27). */
+    crashed({ x, y, isLarge }) {
+        this.audio.play(`explosion-${isLarge ? "large" : "medium"}`, { at: { x, y }, carries: true });
+        this.audio.play("vehicle-wrecked", { at: { x, y } });
+        const heard = this.isHeard(x, y);
+        this.fought(HEAT.kill, heard, false);
+        if (heard) this.animals.notifyCombat({ x, y }, this.audio.now());
+    }
+
     ordered({ type, playerId, payload }) {
         if (playerId !== this.faction) return;
         if (type === COMMAND_TYPES.SELL) {

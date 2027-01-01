@@ -188,6 +188,14 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
         if (fu && fu.dopedAmount > 0) {
             mixStr(`FD:${toFixed(fu.dopedAmount)},${toFixed(fu.dopedRangeMultiplier || 1)}|`);
         }
+        if (fu?.flight) {
+            const { bingo, siteId, goalId, isRisky, isDown, isDiverted } = fu.flight;
+            mixStr(`FF:${toFixed(fu.amount)},${toFixed(fu.capacity)},${toFixed(bingo)},${siteId ?? 0},${goalId ?? 0},${isRisky ? 1 : 0}${isDown ? 1 : 0}${isDiverted ? 1 : 0}|`);
+        }
+        const fa = entity.getComponent?.("FallingAircraftComponent");
+        if (fa) {
+            mixStr(`FA:${fa.unitType},${fa.cause},${toFixed(fa.x1)},${toFixed(fa.y1)},${Math.trunc(fa.startMs)},${Math.trunc(fa.fallMs)},${Math.trunc(fa.damage)}|`);
+        }
         const ss = entity.getComponent?.("SupplySourceComponent");
         if (ss && (ss.dopedStock > 0 || ss.crystalBuffer > 0)) {
             mixStr(`SD:${toFixed(ss.dopedStock || 0)},${toFixed(ss.crystalBuffer || 0)}|`);
@@ -199,6 +207,7 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
                 ? Object.keys(tr.cargo).sort().map((k) => `${k}=${Math.trunc(Number(tr.cargo[k]) || 0)}`).join(",")
                 : "";
             mixStr(`TR:${pids};${cargo}|`);
+            if (tr.sortie) mixStr(`TS:${tr.sortie.phase},${tr.sortie.outIds.join(",")}|`);
         }
         const pd = entity.getComponent?.("PierDockComponent");
         if (pd) {

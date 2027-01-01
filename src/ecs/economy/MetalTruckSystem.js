@@ -53,7 +53,7 @@ import { beginDockExit, canReach, chooseReachableDropoff, findDock, stepDockExit
 import {
     DEFAULT_DROPOFF_RADIUS,
     DEFAULT_DROPOFF_TYPES,
-    createDockQueue,
+    createDockQueue, delayBehindOthers,
     distanceToEdge,
     driveTo,
     dropoffRank,
@@ -61,6 +61,7 @@ import {
 } from "./haulage.js";
 import { forgetTrouble, giveUp, isAvoided, noTrouble, shiftTrouble, watch, withoutAvoided } from "./stuckHaulers.js";
 import { isAutoWorkEnabled } from "./workVehicleRules.js";
+import { isTooDangerous, isWorthTheWay } from "./WorkDangerSystem.js";
 
 export const METAL_TRUCK_UNIT_ID = "mine-truck";
 export const OIL_TANKER_UNIT_ID = "oil-tanker";
@@ -455,20 +456,18 @@ export class MetalTruckSystem extends System {
         const side = this._getFaction(truckEntity);
         const at = truckEntity.getComponent(TransformComponent);
         const speed = truckEntity.getComponent(MovementComponent).speed || 1;
-        const wayTo = (from, candidate) => Math.hypot(from.x - candidate.x, from.y - candidate.y);
-        const onTheirWay = this._trucksOf(side).filter(({ entity, truck }) => entity !== truckEntity
-            && truck.refineryChosen && (truck.state === "returning" || truck.state === "waiting_for_refinery"));
-        /** The wait as a distance: how far the truck would drive in that time. */
-        const delayAt = (candidate) => {
-            const queue = this._getDockQueue(candidate.entity);
-            const own = wayTo(at, candidate);
-            let ms = queue.getRemainingMs(now);
-            for (const { entity, truck } of onTheirWay) {
-                if (truck.homeRefineryId !== candidate.id || queue.getQueuePosition(entity.id) !== null) continue;
-                if (wayTo(entity.getComponent(TransformComponent), candidate) < own) ms += truck.unloadTime;
-            }
-            return Math.max(0, ms * speed / 1000 - own);
-        };
+        const others = this._trucksOf(side)
+            .filter(({ entity, truck }) => entity !== truckEntity
+                && truck.refineryChosen && (truck.state === "returning" || truck.state === "waiting_for_refinery"))
+            .map(({ entity, truck }) => ({ entity, refineryId: truck.homeRefineryId, unloadTime: truck.unloadTime }));
+        const delayAt = (candidate) => delayBehindOthers({
+            queue: this._getDockQueue(candidate.entity),
+            refinery: candidate,
+            at,
+            speed,
+            others,
+            now
+        });
         const candidates = this._dropoffsFor(truckEntity);
         const mine = this.world.getEntityById(truckEntity.getComponent(MetalTruckComponent).targetExtractorId);
         const base = mine && this._baseNear(side, mine);
@@ -521,6 +520,7 @@ export class MetalTruckSystem extends System {
         }
 
         let best = null;
+        let dangerousWay = Infinity;
         for (const candidate of this.entities) {
             if (isContainerQuay(candidate)) {
                 if (sideOf(candidate) !== side) continue;
@@ -547,6 +547,10 @@ export class MetalTruckSystem extends System {
             if (mine.isSpent?.()) continue;
             const { x, y } = candidate.getComponent(TransformComponent);
             const way = Math.hypot(x - at.x, y - at.y);
+            if (isTooDangerous(truckEntity, { x, y }, this.world.simTimeMs ?? 0)) {
+                dangerousWay = Math.min(dangerousWay, way);
+                continue;
+            }
             const dug = (mine.storedAmount || 0) + (mine.yieldPerMinute || 0) * way / speed / 60;
             const left = Math.min(dug, mine.storeCapacity || Infinity) + (mine.heliumStored || 0) - (claimed.get(candidate.id) ?? 0);
             const ready = left >= (truck.maxCapacity - truck.currentLoad) * WORTHWHILE_SHARE;
@@ -560,9 +564,9 @@ export class MetalTruckSystem extends System {
 
             const better = !best || (avoided !== best.avoided ? best.avoided : ready !== best.ready ? ready
                 : cost < best.cost || (cost === best.cost && candidate.id < best.candidate.id));
-            if (better && canReach(truckEntity, x, y, this.pathfinding?.nav)) best = { candidate, avoided, ready, cost };
+            if (better && canReach(truckEntity, x, y, this.pathfinding?.nav)) best = { candidate, avoided, ready, cost, way };
         }
-        return best?.candidate ?? null;
+        return best && isWorthTheWay(best.way ?? 0, dangerousWay, this.tileSize) ? best.candidate : null;
     }
 
     _releaseTruckFromQueues(truckId, now) {

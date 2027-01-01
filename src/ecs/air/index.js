@@ -15,3 +15,8 @@ export {
     getCarrierDeckSummary,
     CarrierSystem
 } from "./CarrierSystem.js";
+export {
+    FALL_CAUSES,
+    FallingAircraftComponent,
+    FallingAircraftSystem
+} from "./FallingAircraft.js";

@@ -100,6 +100,16 @@ export function buildTopBarExplanation(key, state = {}) {
         };
     }
 
+    if (key === "weather") {
+        const { name, use, kinds } = indicators.weather;
+        return {
+            title: name,
+            lines: [state.text, kinds[state.kind], ...(state.nextKind ? [`Next: ${kinds[state.nextKind]}`] : [])].filter(Boolean),
+            detail: use,
+            hint: ""
+        };
+    }
+
     if (controls[key]) {
         return { title: controls[key].name, lines: [], detail: controls[key].use, hint: "" };
     }

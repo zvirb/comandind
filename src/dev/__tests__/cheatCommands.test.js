@@ -1,3 +1,4 @@
+import { WeatherSystem } from "../../ecs/WeatherSystem.js";
 import { FuelComponent } from "../../ecs/supply/fuel.js";
 import { BuildingComponent, CommandComponent, HealthComponent, TransformComponent, UnitComponent } from "../../ecs/Component.js";
 import { runCheat, COMMANDS, MAX_SPAWN } from "../cheatCommands.js";
@@ -166,6 +167,21 @@ describe("wind", () => {
         expect(scene.match.windOffsetSteps).toBe(0);
         expect(runCheat("wind sideways", scene).ok).toBe(false);
         expect(runCheat("wind E hurricane", scene).ok).toBe(false);
+    });
+});
+
+describe("weather", () => {
+    test("sets one kind, goes back to the map's own, and switches it off", () => {
+        expect(runCheat("weather rain", scene).ok).toBe(false); // no weather system here
+        scene.world = { tick: 0 };
+        scene.match.weatherOn = false;
+        scene.weather = new WeatherSystem(scene.world, { match: scene.match, getSeed: () => 7 });
+        expect(runCheat("weather", scene)).toEqual({ ok: true, text: "Weather: off" });
+        expect(runCheat("weather snow", scene)).toEqual({ ok: true, text: "Weather: Snow" });
+        expect(runCheat("weather auto", scene)).toEqual({ ok: true, text: expect.stringContaining("Clear") });
+        expect(scene.match).toMatchObject({ weatherOn: true, weatherOverride: null });
+        expect(runCheat("weather off", scene)).toEqual({ ok: true, text: "Weather: off" });
+        expect(runCheat("weather hail", scene).ok).toBe(false);
     });
 });
 

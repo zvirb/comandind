@@ -11,6 +11,7 @@
 
 import { Component, HealthComponent, TransformComponent } from "../Component.js";
 import { LAYERS, canTarget } from "../combat/weapons.js";
+import { FuelComponent } from "../supply/fuel.js";
 import { applyExplosionGroundMark, applyFireGroundMark } from "../../map/shelledAndBurntGround.js";
 
 export const AIR_STATES = Object.freeze({
@@ -25,6 +26,11 @@ export const AIR_STATES = Object.freeze({
     OFF_MAP_PASS: "off-map-pass",
     COMPLETE: "complete"
 });
+
+/** Aircraft that a sandstorm has nothing to ask of: they stand, land or are leaving the map. */
+const IS_DOWN_OR_LANDING = new Set([
+    AIR_STATES.PARKED, AIR_STATES.REARMING, AIR_STATES.RETURNING_TO_PAD, AIR_STATES.OFF_MAP_PASS, AIR_STATES.COMPLETE
+]);
 
 export const FLIGHT_MODES = Object.freeze({
     RUNWAY: "runway",
@@ -434,7 +440,8 @@ export function resolveAircraftSpec(aircraftId, faction = null, unitDefs = null)
         interceptRange: fovAc.interceptRange ?? ac.interceptRange ?? legacy?.interceptRange ?? 0,
         airWeaponDamage: fovAc.airWeaponDamage ?? ac.airWeaponDamage ?? legacy?.airWeaponDamage ?? 0,
         airWeaponCooldown: fovAc.airWeaponCooldown ?? ac.airWeaponCooldown ?? legacy?.airWeaponCooldown ?? 1,
-        carrierCapable: Boolean(fovAc.carrierCapable ?? ac.carrierCapable ?? legacy?.carrierCapable ?? false)
+        carrierCapable: Boolean(fovAc.carrierCapable ?? ac.carrierCapable ?? legacy?.carrierCapable ?? false),
+        fuel: flightMode === FLIGHT_MODES.SUPPORT_PASS || !(fov?.fuel ?? def.fuel) ? null : { ...(fov?.fuel ?? def.fuel), flightMode }
     };
 }
 
@@ -609,6 +616,7 @@ export class AirUnitSystem {
         onPayloadDrop = NOOP_CB,
         onPassComplete = NOOP_CB,
         onAirIntercept = NOOP_CB,
+        onFuelCheck = NOOP_CB,
         arrivalDist = 8
     } = {}) {
         this.world = world;
@@ -621,6 +629,7 @@ export class AirUnitSystem {
         this.onPayloadDrop = onPayloadDrop;
         this.onPassComplete = onPassComplete;
         this.onAirIntercept = onAirIntercept;
+        this.onFuelCheck = onFuelCheck;
         this.arrivalDist = Math.max(1, Number(arrivalDist) || 8);
     }
 
@@ -675,10 +684,33 @@ export class AirUnitSystem {
         return best;
     }
 
+    /** Whether the weather keeps every aircraft on the ground (M15). */
+    isGrounded() {
+        return this.world?.getWeather?.().effects.grounded === true;
+    }
+
+    /** In a sandstorm whoever is in the air turns back, if there is a place to land. */
+    turnBack(entity, ac) {
+        if (ac.kind === "support-pass" || IS_DOWN_OR_LANDING.has(ac.state)) return;
+        if (ac.homeCarrierId == null && !this._findAvailablePad(entity, ac)) return;
+        ac.interceptTargetId = null;
+        ac.escortTargetId = null;
+        ac.state = AIR_STATES.RETURNING_TO_PAD;
+    }
+
+    /** Whether it gets to (x, y) and back (FU02). The answer, with its zone, goes to `onFuelCheck`. */
+    hasFuelFor(entity, x, y) {
+        const answer = this.world?.aircraftFuel?.accept(entity, x, y);
+        if (!answer) return true;
+        if (!answer.ok || answer.isRisky) this.onFuelCheck({ entity, ...answer });
+        return answer.ok;
+    }
+
     /** Order an aircraft to fly directly to `(x, y)` over any terrain. */
     orderMove(entity, x, y) {
         const ac = entity?.getComponent(AircraftComponent);
         if (!ac || ac.kind === "support-pass") return false;
+        if (this.isGrounded() || !this.hasFuelFor(entity, x, y)) return false;
         const oldPad = this._findEntity(ac.homePadId);
         oldPad?.getComponent(HelipadComponent)?.undock(entity.id);
         ac.interceptTargetId = null;
@@ -697,6 +729,7 @@ export class AirUnitSystem {
     orderLoiter(entity, x, y, radius = null) {
         const ac = entity?.getComponent(AircraftComponent);
         if (!ac || ac.kind === "support-pass") return false;
+        if (this.isGrounded() || !this.hasFuelFor(entity, x, y)) return false;
         const oldPad = this._findEntity(ac.homePadId);
         oldPad?.getComponent(HelipadComponent)?.undock(entity.id);
         ac.interceptTargetId = null;
@@ -717,6 +750,7 @@ export class AirUnitSystem {
         const ac = fighterEntity?.getComponent(AircraftComponent);
         const tac = targetAirEntity?.getComponent(AircraftComponent);
         if (!ac || !tac || ac.faction === tac.faction || !ac.canInterceptAir) return false;
+        if (this.isGrounded() || !this.hasFuelFor(fighterEntity, targetAirEntity.getComponent(TransformComponent).x, targetAirEntity.getComponent(TransformComponent).y)) return false;
         const oldPad = this._findEntity(ac.homePadId);
         oldPad?.getComponent(HelipadComponent)?.undock(fighterEntity.id);
         ac.escortTargetId = null;
@@ -730,6 +764,7 @@ export class AirUnitSystem {
         const ac = fighterEntity?.getComponent(AircraftComponent);
         const fac = friendlyAirEntity?.getComponent(AircraftComponent);
         if (!ac || !fac || ac.faction !== fac.faction || fighterEntity.id === friendlyAirEntity.id) return false;
+        if (this.isGrounded() || !this.hasFuelFor(fighterEntity, friendlyAirEntity.getComponent(TransformComponent).x, friendlyAirEntity.getComponent(TransformComponent).y)) return false;
         const oldPad = this._findEntity(ac.homePadId);
         oldPad?.getComponent(HelipadComponent)?.undock(fighterEntity.id);
         ac.interceptTargetId = null;
@@ -812,6 +847,7 @@ export class AirUnitSystem {
             targetHp.takeDamage(damage);
             if (targetHp.currentHealth <= 0 || targetHp.isDead) {
                 targetHp.isDead = true;
+                targetHp.killedBy = fighterAc.faction;
                 targetEntity.active = false;
                 destroyed = true;
             }
@@ -819,6 +855,7 @@ export class AirUnitSystem {
             targetAc.passHealth -= damage;
             if (targetAc.passHealth <= 0) {
                 targetAc.passHealth = 0;
+                this.world.fallingAircraft?.start(targetEntity, { shotBy: fighterAc.faction });
                 targetAc.state = AIR_STATES.COMPLETE;
                 targetEntity.active = false;
                 destroyed = true;
@@ -842,6 +879,7 @@ export class AirUnitSystem {
     update(dtSec) {
         const stepSec = Math.max(0, Number(dtSec) || 0);
         if (stepSec <= 0) return;
+        const grounded = this.isGrounded();
         const wings = new Map(); // guarded aircraft id -> escorts that have their place
 
         for (const entity of this._iterEntities()) {
@@ -849,11 +887,14 @@ export class AirUnitSystem {
             const ac = entity.getComponent(AircraftComponent);
             const t = entity.getComponent(TransformComponent);
             if (!ac || !t) continue;
+            const fuel = entity.getComponent(FuelComponent);
+            if (fuel?.stranded) continue; // out of fuel in the air: FU03
 
             if (ac.airWeaponTimer > 0) {
                 ac.airWeaponTimer = Math.max(0, ac.airWeaponTimer - stepSec);
             }
             const stepDist = ac.speed * stepSec;
+            if (grounded) this.turnBack(entity, ac);
 
             // Automatic air-to-air intercept acquisition while airborne
             if (ac.canInterceptAir && ac.ammo > 0 && ac.state !== AIR_STATES.PARKED && ac.state !== AIR_STATES.REARMING && ac.state !== AIR_STATES.RETURNING_TO_PAD && ac.state !== AIR_STATES.INTERCEPTING) {
@@ -961,7 +1002,7 @@ export class AirUnitSystem {
                 if (ac.ammo >= ac.maxAmmo) {
                     ac.ammo = ac.maxAmmo;
                     ac.ammoProgress = 0;
-                    ac.state = AIR_STATES.PARKED;
+                    if (!fuel || fuel.level() >= 0.999) ac.state = AIR_STATES.PARKED;
                 }
             } else if (ac.state === AIR_STATES.OFF_MAP_PASS) {
                 // Support passes launched by another AirUnitSystem (e.g. SupplySystem's

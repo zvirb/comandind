@@ -24,12 +24,17 @@ import {
 import { HarvesterComponent } from "../ResourceComponents.js";
 import { System } from "../System.js";
 import { AIR_STATES, AircraftComponent, AirUnitSystem } from "../air/AirUnits.js";
+import { AircraftFuel } from "../air/AircraftFuel.js";
 import { distanceToEdge, halfSize, sideOf } from "../combat/targeting.js";
 import { MetalTruckComponent } from "../economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "../economy/FoodHarvesterSystem.js";
 import { MobileMineComponent } from "../economy/MobileMineSystem.js";
 import { driveTo } from "../economy/haulage.js";
 import { FuelComponent, LOW_FUEL, REFUEL_COMMAND, RESTART_FUEL, SupplySourceComponent } from "./fuel.js";
+import { isFleeing, isTooDangerous } from "../economy/WorkDangerSystem.js";
+
+/** A supply truck stays this far outside the reach of known guns. */
+const WAIT_OUTSIDE_TILES = 2;
 
 /** The order a supply truck gives itself: drive to one vehicle and fill it up. */
 const SERVE_COMMAND = "supply";
@@ -57,6 +62,7 @@ export const AIR_DROP_REASONS = Object.freeze({
     NO_BASE: "no_base",
     NOT_READY: "not_ready",
     TOO_EXPENSIVE: "too_expensive",
+    SANDSTORM: "sandstorm",
     BAD_GROUND: "bad_ground"
 });
 
@@ -79,8 +85,12 @@ export class SupplySystem extends System {
      * @param {object|null} [options.tileMap]
      * @param {number} [options.tileSize]
      * @param {(event: object) => void} [options.onEvent]
+     * @param {Map} [options.buildingDefs] - runways and places of airfields, for aircraft
+     * @param {Map} [options.unitDefs]
      */
-    constructor(world, { match = null, rules, upgrades = null, tileMap = null, tileSize = tileMap?.tileSize ?? 48, onEvent = null }) {
+    constructor(world, {
+        match = null, rules, upgrades = null, tileMap = null, tileSize = tileMap?.tileSize ?? 48, onEvent = null, buildingDefs = null, unitDefs = null
+    }) {
         super(world);
         this.priority = 3.5; // after units got their speed and fired, before trucks and AI plan
         this.match = match;
@@ -90,6 +100,7 @@ export class SupplySystem extends System {
         this.tileSize = tileSize;
         this.onEvent = onEvent;
         this.sources = [];
+        this.aircraftFuel = world.aircraftFuel = new AircraftFuel(this, { buildingDefs, unitDefs });
         this.air = new AirUnitSystem(world, {
             onPayloadDrop: ({ aircraft, x, y }) => this.landCrate(aircraft.faction, x, y),
             onPassComplete: ({ entity }) => { entity.active = false; }
@@ -106,12 +117,17 @@ export class SupplySystem extends System {
         const inOrder = [...this.entities].filter((entity) => entity.active).sort((a, b) => a.id - b.id);
         this.findSources(inOrder, now);
 
+        const weatherBurn = this.world.getWeather?.().effects.burn;
         const vehicles = [];
         for (const entity of inOrder) {
             const fuel = entity.getComponent(FuelComponent);
             // An unpacked mine never drives again, and runs off the grid (Q63)
             if (!fuel || entity.getComponent(MobileMineComponent)?.unpacked) continue;
-            fuel.burnScale = this.burnMultiplierFor(sideOf(entity));
+            fuel.burnScale = this.burnMultiplierFor(sideOf(entity) ?? entity.getComponent(AircraftComponent)?.faction) * (weatherBurn?.[entity.getComponent(MovementComponent)?.movementClass] ?? 1);
+            if (fuel.flight) {
+                this.aircraftFuel.step(entity, fuel, deltaTime, now);
+                continue;
+            }
             const { fx, fy, prevFx, prevFy, x, y, prevX, prevY } = entity.getComponent(TransformComponent);
             if (fx !== prevFx || fy !== prevFy) fuel.burn(Math.hypot(x - prevX, y - prevY) / this.tileSize);
             this.refuel(entity, fuel, deltaTime);
@@ -273,7 +289,11 @@ export class SupplySystem extends System {
         const source = this.sources.find((s) => s.faction === side && s.entity !== entity && s.supply.hasFuel()
                 && distanceToEdge(x, y, s) <= s.reach)
             ?? this.sources.find((s) => s.entity === entity && s.supply.hasFuel());
-        if (!source) return;
+        if (source) this.fillFrom(entity, fuel, source, deltaTime);
+    }
+
+    fillFrom(entity, fuel, source, deltaTime) {
+        const missing = fuel.capacity - fuel.amount;
         fuel.dopedAmount = Math.min(Math.max(0, Number(fuel.dopedAmount) || 0), Math.max(0, fuel.amount));
         const tiles = Math.min(missing, (fuel.capacity * deltaTime) / source.supply.fillSeconds);
         const perTile = fuel.tank / fuel.capacity;
@@ -407,14 +427,15 @@ export class SupplySystem extends System {
 
     report(type, entity) {
         this.onEvent?.({
-            type, entityId: entity.id, faction: sideOf(entity), unitType: entity.getComponent(UnitComponent)?.unitType
+            type, entityId: entity.id, faction: sideOf(entity) ?? entity.getComponent(AircraftComponent)?.faction ?? null,
+            unitType: entity.getComponent(UnitComponent)?.unitType ?? entity.getComponent(AircraftComponent)?.aircraftId
         });
     }
 
     // ------------------------------------------------------------ trips for fuel
     steer(entity, fuel, now) {
         const orders = entity.getComponent(CommandComponent);
-        if (!orders || fuel.stranded) return;
+        if (!orders || fuel.stranded || isFleeing(entity)) return;
         if (orders.currentCommand === REFUEL_COMMAND) {
             this.continueTrip(entity, fuel, orders, now);
             return;
@@ -567,7 +588,17 @@ export class SupplySystem extends System {
         const { x, y } = entity.getComponent(TransformComponent);
         const at = customer.getComponent(TransformComponent);
         const inReach = Math.hypot(at.x - x, at.y - y) <= (load.radius - 0.5) * this.tileSize;
-        this.approach(fuel, movement, at, inReach, now);
+        // Under fire, or with guns near it: the truck waits at a safe distance until it is quiet
+        const danger = inReach ? null : this.dangerAround(entity, at, now);
+        const isNearEnough = danger !== null && Math.hypot(at.x - x, at.y - y) <= danger;
+        this.approach(fuel, movement, at, inReach || isNearEnough, now);
+    }
+
+    /** How far to stay from a place with known guns, in pixels, or null where it is quiet. */
+    dangerAround(truck, place, now) {
+        const guns = this.world.workDangerSystem?.gunsAt(truck, place) ?? [];
+        if (guns.length === 0 && !isTooDangerous(truck, place, now)) return null;
+        return Math.max(0, ...guns.map(({ x, y, r }) => Math.hypot(x - place.x, y - place.y) + r)) + WAIT_OUTSIDE_TILES * this.tileSize;
     }
 
     // ------------------------------------------------------------ air drops
@@ -602,6 +633,7 @@ export class SupplySystem extends System {
             return { ok: false, reason };
         };
         if (!base) return refuse(AIR_DROP_REASONS.NO_BASE);
+        if (this.world.getWeather?.().effects.grounded) return refuse(AIR_DROP_REASONS.SANDSTORM);
         if (waitMs > 0) return refuse(AIR_DROP_REASONS.NOT_READY);
         const tile = this.tileMap?.worldToTile(x, y);
         if (tile && !(this.tileMap.inBounds(tile.tx, tile.ty) && this.tileMap.isPassable(tile.tx, tile.ty, "wheeled"))) {

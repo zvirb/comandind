@@ -156,6 +156,14 @@ export class TransportComponent extends Component {
         this.unloadRadiusTiles = Number(unloadRadiusTiles) > 0 ? Number(unloadRadiusTiles) : DEFAULT_UNLOAD_RADIUS_TILES;
         this.passengerIds = [];
         this.unloadTarget = null;
+        // Soldiers that get out by themselves (U48, see CarrierDismountSystem.js)
+        this.letOut = "auto"; // or "stay", as the player chose
+        this.sortie = null; // what it is doing about an enemy now
+        this.nextSortieMs = 0; // not before this does it let anybody out again
+        this.lateIds = []; // its soldiers that follow on foot and get in at the next stop
+        this.seenHealth = null;
+        this.hitMs = null; // when it was last hurt
+        this.stoodAt = null; // { x, y, ms }: where it is and since when
     }
 
     hasRoom() {
@@ -169,6 +177,10 @@ export class TransportComponent extends Component {
     shiftPosition(shift) {
         if (this.unloadTarget) {
             this.unloadTarget = shift.point(this.unloadTarget);
+        }
+        if (this.sortie) {
+            this.sortie.threat = shift.point(this.sortie.threat);
+            this.sortie.goal = shift.point(this.sortie.goal);
         }
     }
 }
@@ -243,6 +255,34 @@ export function boardPassenger(world, transport, passenger, { unitDefs = null } 
     return { ok: true, passengerId: passenger.id, transportId: transport.id };
 }
 
+/** Put a passenger on the ground at `spot`. Whoever calls this takes it off the list of passengers. */
+export function setDown(world, passenger, spot) {
+    const pos = passenger.getComponent(TransformComponent);
+    pos.x = spot.x;
+    pos.y = spot.y;
+    pos.storePrevious();
+    passenger.getComponent(UnitComponent).embarkedInId = null;
+    passenger.active = true;
+    world.refreshEntity?.(passenger);
+    const sprite = passenger.getComponent(SpriteComponent);
+    if (sprite) sprite.visible = true;
+    passenger.getComponent(MovementComponent)?.stop();
+}
+
+/** Everybody that stands near enough to be in the way of who gets out. */
+export function bodiesAround(world, transport, tileSize = DEFAULT_TILE_SIZE) {
+    const taken = [];
+    for (const ent of world.entities) {
+        if (!ent || !ent.active || ent.destroyed || ent.id === transport.id) continue;
+        const move = ent.getComponent?.(MovementComponent);
+        const pos = ent.getComponent?.(TransformComponent);
+        const health = ent.getComponent?.(HealthComponent);
+        if (!move || !pos || health?.isDead) continue;
+        taken.push({ x: pos.x, y: pos.y, r: bodyRadius(move, tileSize) });
+    }
+    return taken;
+}
+
 /**
  * Unload all embarked passengers onto free ground near `(targetX, targetY)`.
  */
@@ -261,15 +301,7 @@ export function unloadPassengers(world, transport, {
 
     const originX = Number.isFinite(targetX) ? targetX : tPos.x;
     const originY = Number.isFinite(targetY) ? targetY : tPos.y;
-    const taken = [];
-    for (const ent of world.entities) {
-        if (!ent || !ent.active || ent.destroyed || ent.id === transport.id) continue;
-        const move = ent.getComponent?.(MovementComponent);
-        const pos = ent.getComponent?.(TransformComponent);
-        const health = ent.getComponent?.(HealthComponent);
-        if (!move || !pos || health?.isDead) continue;
-        taken.push({ x: pos.x, y: pos.y, r: bodyRadius(move, tileSize) });
-    }
+    const taken = bodiesAround(world, transport, tileSize);
 
     const unloadedIds = [];
     const remainingIds = [];
@@ -283,7 +315,6 @@ export function unloadPassengers(world, transport, {
         const pHealth = passenger.getComponent?.(HealthComponent);
         const pPos = passenger.getComponent?.(TransformComponent);
         const pMove = passenger.getComponent?.(MovementComponent);
-        const pSprite = passenger.getComponent?.(SpriteComponent);
 
         if (!pUnit || pHealth?.isDead || !pPos) continue;
 
@@ -314,17 +345,8 @@ export function unloadPassengers(world, transport, {
             continue;
         }
 
-        pPos.x = spot.x;
-        pPos.y = spot.y;
-        pPos.storePrevious();
-        pUnit.embarkedInId = null;
-        passenger.active = true;
-        world.refreshEntity?.(passenger);
-        if (pSprite) pSprite.visible = true;
-        if (pMove) {
-            pMove.stop();
-            taken.push({ x: spot.x, y: spot.y, r: bodyRadius(pMove, tileSize) });
-        }
+        setDown(world, passenger, spot);
+        if (pMove) taken.push({ x: spot.x, y: spot.y, r: bodyRadius(pMove, tileSize) });
         unloadedIds.push(id);
         onUnload?.({ transport, passenger, x: spot.x, y: spot.y });
     }
@@ -431,6 +453,13 @@ export class UnitTransportSystem extends System {
             waitingByTransport.get(targetId).push(unit);
         }
 
+        // Wounded ones get in first
+        const healthShare = (unit) => {
+            const health = unit.getComponent(HealthComponent);
+            return health ? health.currentHealth / health.maxHealth : 1;
+        };
+        for (const units of waitingByTransport.values()) units.sort((a, b) => healthShare(a) - healthShare(b) || a.id - b.id);
+
         for (const transport of transports) {
             if (!transport || transport.destroyed) continue;
             const transportComp = transport.getComponent(TransportComponent);
@@ -439,8 +468,10 @@ export class UnitTransportSystem extends System {
             if (!transportComp || !tPos) continue;
 
             if (tHealth?.isDead) {
+                this.world.carrierDismountSystem?.carrierLost(transport);
                 killPassengers(this.world, transport);
                 for (const unit of waitingByTransport.get(transport.id) || []) {
+                    if (unit.getComponent(CommandComponent)?.currentCommand !== "load_transport") continue; // went on with its order
                     unit.getComponent(CommandComponent)?.clearCommands();
                     unit.getComponent(MovementComponent)?.stop();
                 }

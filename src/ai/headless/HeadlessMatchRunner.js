@@ -31,6 +31,7 @@ import {
     startingLoadoutForFaction
 } from "../../data/gameData.js";
 import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../../ecs/Component.js";
+import { FallingAircraftSystem } from "../../ecs/air/FallingAircraft.js";
 import { BuildingDamageSystem } from "../../ecs/combat/BuildingDamageSystem.js";
 import { InfantrySuppressionSystem } from "../../ecs/combat/InfantrySuppressionSystem.js";
 import { ProjectileSystem } from "../../ecs/combat/ProjectileSystem.js";
@@ -61,6 +62,7 @@ import { PowerSystem } from "../../ecs/economy/PowerSystem.js";
 import { TransportSystem } from "../../ecs/economy/TransportSystem.js";
 import { GroundSystem } from "../../ecs/GroundSystem.js";
 import { PathfindingSystem } from "../../ecs/PathfindingSystem.js";
+import { WeatherSystem } from "../../ecs/WeatherSystem.js";
 import { WindSystem } from "../../ecs/WindSystem.js";
 import { createMatchState, getFactionResources, getStartingUnitSpecs } from "../../game/matchState.js";
 import { ShortageTracker } from "../../game/shortageWarnings.js";
@@ -135,7 +137,7 @@ function ensureWeaponsResolved(defs, weaponsMap) {
     return out;
 }
 
-function createHeadlessGameData(overrides = {}) {
+export function createHeadlessGameData(overrides = {}) {
     const defaults = loadDefaultRawData();
     const rawWeapons = overrides.weapons ?? defaults.weapons;
     const rawWarheads = overrides.warheads ?? defaults.warheads;
@@ -352,6 +354,7 @@ export function runHeadlessMatch({
     enableMicro = true,
     biome = "temperate",
     timeOfDay = "cycle",
+    weather = false,
     winCondition = "destroy-buildings",
     stopAfterTier2Minutes = null,
     stopWhen = null
@@ -390,7 +393,8 @@ export function runHeadlessMatch({
         startingCredits: gameData.rules.startingCredits,
         startingResources: gameData.rules.startingResources,
         factions,
-        timeOfDay
+        timeOfDay,
+        weather
     });
     const commandSystem = new CommandSystem({ defaultPlayerId: factions[0] });
     const entityFactory = new EntityFactory(world, gameData, null, { headless: true });
@@ -413,12 +417,21 @@ export function runHeadlessMatch({
         match,
         rules: gameData.rules?.wind
     }));
-    world.addSystem(new GroundSystem(world, tileMap.ground, {
+    const groundSystem = new GroundSystem(world, tileMap.ground, {
         tileMap,
         rules: gameData.rules?.wetGround,
         battleGroundRules: gameData.rules?.battleGround,
         crystalGroundRules: gameData.rules?.crystalGround,
         trackRules: gameData.rules?.tracksAndTrails
+    });
+    world.addSystem(groundSystem);
+    world.addSystem(new WeatherSystem(world, {
+        match,
+        getSeed: () => mapData.metadata?.seed ?? seed,
+        biome: tileMap.biome,
+        rules: gameData.rules.weather,
+        groundSystem,
+        dayNight: world.dayNight
     }));
     world.addSystem(new MovementSystem(world));
     const pathfindingSystem = new PathfindingSystem(world, tileMap);
@@ -446,6 +459,10 @@ export function runHeadlessMatch({
         tileSize,
         unitDefs: gameData.units,
         projectileSystem
+    }));
+    world.addSystem(new FallingAircraftSystem(world, {
+        rules: gameData.rules.aircraftCrashes, unitDefs: gameData.units, buildingDefs: gameData.buildings,
+        tileMap, tileSize, versus: gameData.warheads?.get("high-explosive")?.versus ?? null
     }));
     const buildingDamageSystem = new BuildingDamageSystem(world);
     world.addSystem(buildingDamageSystem);
@@ -525,6 +542,8 @@ export function runHeadlessMatch({
         rules: gameData.rules.supply,
         upgrades: gameData.rules.upgrades,
         tileMap,
+        buildingDefs: gameData.buildings,
+        unitDefs: gameData.units,
         onEvent: (event) => shortageTracker.notifySupplyEvent(event, match, world.simTimeMs)
     });
     world.addSystem(supplySystem);

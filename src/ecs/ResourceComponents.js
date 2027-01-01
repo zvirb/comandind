@@ -192,6 +192,8 @@ export class HarvesterComponent extends Component {
         this.state = "idle"; // idle, seeking, moving_to_resource, harvesting, returning, waiting_for_refinery, queued_for_dock, unloading
         this.targetResourceNode = null;
         this.homeRefineryId = null;
+        this.refineryChosen = false; // whether homeRefineryId was picked for this load
+        this.lastField = null; // where it gathered last
         this.harvestStartTime = 0;
 
         // Performance optimization
@@ -215,6 +217,7 @@ export class HarvesterComponent extends Component {
     /** The map grew: the last drive order points at the same ground. */
     shiftPosition(shift) {
         this.driveOrder = shift.point(this.driveOrder);
+        this.lastField = shift.point(this.lastField);
         if (this.leavingDock) {
             const p = shift.point({ x: this.leavingDock.x, y: this.leavingDock.y });
             const d = shift.point({ x: this.leavingDock.dockX, y: this.leavingDock.dockY });

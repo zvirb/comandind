@@ -30,6 +30,7 @@ import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSyste
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
+import { FlightComponent } from "../ecs/economy/WorkDangerSystem.js";
 import { BlossomTreeComponent } from "../ecs/economy/ResourceFieldSystem.js";
 import { AnimalComponent, FarmComponent, HarvesterComponent, MineComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
@@ -37,6 +38,7 @@ import { BuildingFireComponent } from "../ecs/combat/BuildingFireSystem.js";
 import { PierDockComponent } from "../ecs/building/pier.js";
 import { ContainerQuayComponent } from "../ecs/building/containerQuay.js";
 import { WreckComponent } from "../ecs/combat/UnitDeathSystem.js";
+import { FallingAircraftComponent } from "../ecs/air/FallingAircraft.js";
 import { FuelComponent, SupplySourceComponent } from "../ecs/supply/fuel.js";
 import { CrystalBatteryComponent } from "../ecs/supply/crystalBattery.js";
 import { VolatileComponent } from "../ecs/combat/volatility.js";
@@ -47,6 +49,7 @@ import { CarrierDeckComponent } from "../ecs/air/CarrierSystem.js";
 import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
 import { TransportComponent } from "../ecs/transport/UnitTransportSystem.js";
+import { CarrierDismountSystem } from "../ecs/transport/CarrierDismountSystem.js";
 import { ShipTurretComponent, SinkingShipComponent } from "../ecs/combat/navalCombat.js";
 import { SeaDebrisComponent, ShipWreckComponent, rebuildTileMapShipWrecks } from "../ecs/combat/shipWrecks.js";
 import { OffshoreRigComponent, TankerBargeComponent } from "../ecs/economy/OffshoreOilSystem.js";
@@ -177,6 +180,7 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     MobileMineComponent,
     MetalTruckComponent,
     FoodHarvesterComponent,
+    FlightComponent,
     HarvesterComponent,
     FarmComponent,
     MineComponent,
@@ -188,6 +192,7 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     PierDockComponent,
     ContainerQuayComponent,
     WreckComponent,
+    FallingAircraftComponent,
     FuelComponent,
     CrystalBatteryComponent,
     SupplySourceComponent,
@@ -485,6 +490,8 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
             const { x, y } = entity.getComponent(TransformComponent);
             entity.addComponent(guardPost(x, y));
         }
+        // And trucks for soldiers, which can go on patrol since U48
+        if (CarrierDismountSystem.isCarrier(entity) && !entity.hasComponent(AIComponent)) entity.addComponent(guardPost(entity.getComponent(TransformComponent).x, entity.getComponent(TransformComponent).y));
         world.refreshEntity(entity);
     }
 

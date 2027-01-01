@@ -11209,7 +11209,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U31"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["FU04"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11222,7 +11222,15 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "C27": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
+    "FU03": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
+    "FU02": "the PR \"FU02: Aircraft burn fuel and turn back while they can still land\"",
+    "U48": "the PR \"U48: Troop carriers let their soldiers out on patrol when needed\"",
+    "EC34": "the PR \"EC34: Harvesters choose the best field and refinery by road\"",
+    "M15": "the PR \"M15: Rain, snow, sandstorms and clouds, with a forecast\"",
+    "U02": "src/scenes/matchShortcuts.js, with the match shortcuts",
     "U47": "the PR \"U47: Guards drive ahead of what they escort, and it slows down to let them\"",
+    "U31": "the PR \"U31: Work vehicles flee from danger and come back\"",
     "FW04": "the PR \"FW04: Enemies out of sight are hidden, and the radar has the fog too\"",
     "FW03": "the PR \"FW03: Enemy buildings stay as you last saw them\"",
     "FW02": "the PR \"FW02: Black and grey cover over ground you can't see\"",
@@ -11413,4 +11421,127 @@ RUN_CHOICES.append({
     "chose": "Every district must be reachable from a start by a 3-wide vehicle (room for a road beside a railway), checked on 10 seeds; no extra way is cut. On skirmish maps with water, the generator deepens the water straight out from the nearest shore when no deep shore lies within 40 tiles of a start or a copper mountain or oil basin",
     "instead_of": ["Cut a 4-wide cleared way from every district, which broke the map's symmetry and other map checks"],
     "why": "The plateaus, pit ramps and 3-wide low-ground rule of M70 already leave that room; deepening water changes nothing on land.",
+    "date": "2027-01-02", "job": "U31", "question": "How long does a work vehicle wait that only saw an enemy gun and wasn't shot at?",
+    "chose": "5 seconds after it is out of reach; 20 seconds after a shot, as the row says. A place with known guns stays closed until they are gone or 30 seconds out of sight",
+    "instead_of": ["20 seconds in both cases"],
+    "why": "Patrols that only pass by would otherwise stop the work for 20 seconds each time.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U31", "question": "How far does a work vehicle go for other work when its own place is too dangerous?",
+    "chose": "Up to 25 tiles farther than the dangerous work; otherwise it waits at home until it is quiet",
+    "instead_of": ["Any distance, to the nearest safe work on the map", "No other work at all"],
+    "why": "A longer way leads past more enemies and away from its own guns.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M15", "question": "How often does weather come, and how long does it last?",
+    "chose": "At most one spell in each 8 minutes, 2 to 4 minutes long, none in the first 3 minutes, announced up to 3 minutes ahead",
+    "instead_of": ["Weather all the time", "One long spell in a match"],
+    "why": "A spell is long enough to use for an attack, and there is clear weather in between to fly and drive as planned.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M15", "question": "Is weather on or off at first?",
+    "chose": "On in a skirmish, with a switch at match setup. Off in campaign missions",
+    "instead_of": ["Off at first", "On in missions too"],
+    "why": "Missions are tuned without it, and nobody would find weather that is off.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M15", "question": "What does a sandstorm do to aircraft in the air?",
+    "chose": "They turn back and land; a superweapon bomber waits and stays ready, and air drops are refused until it is over",
+    "instead_of": ["They crash", "They fly on, but see less"],
+    "why": "It is announced, so it should cost time and not aircraft.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC34", "question": "When does a harvester leave the field where it works for another?",
+    "chose": "When its field is nearly empty, or another saves it 12 tiles or more on the way there and back to a refinery",
+    "instead_of": ["Every time another is nearer", "Only when its field is empty"],
+    "why": "Small differences would send harvesters to and fro between two fields.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC34", "question": "Does a harvester know of crystal that its side hasn't seen yet?",
+    "chose": "Only near by. Farther than it used to look, only on ground that its side has explored",
+    "instead_of": ["Everywhere on the map", "Only on explored ground, also near by"],
+    "why": "It should not find secret fields, and a new harvester near unexplored crystal should still start by itself.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U48", "question": "Do carriers with firing slits stay closed against rifles, although soldiers can not shoot from inside yet (U25)?",
+    "chose": "Yes, they stay closed against rifles and machine guns only, and the turret fights",
+    "instead_of": ["They unload until U25 is built"],
+    "why": "Their armour stops rifle fire, and this needs no change when U25 comes.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U48", "question": "Which weapons count as anti-tank for a carrier?",
+    "chose": "Any single shot that takes a tenth or more of its health",
+    "instead_of": ["A fixed list of weapons"],
+    "why": "New units count by themselves, and a pickup fears more than a half-track.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U48", "question": "Does a carrier know of hidden enemies?",
+    "chose": "Only of those in sight, or in woods and gun buildings up to 8 tiles ahead",
+    "instead_of": ["Every enemy near by, seen or not"],
+    "why": "It should be careful near likely places, not see through the fog.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "FU02", "question": "How far do aircraft fly on one tank?",
+    "chose": "400 to 640 tiles there and back, by kind",
+    "instead_of": ["A short range of about 100 tiles"],
+    "why": "The usual map is 256 tiles wide, so a plane crosses it and comes back, but can not stay for ever.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "FU02", "question": "What happens to an aircraft at an airfield without power?",
+    "chose": "It is filled by hand, at a quarter of the speed",
+    "instead_of": ["No fuel until the power is back"],
+    "why": "A plane has nowhere else to go for fuel.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "FU02", "question": "May aircraft fly when their side has no airfield left?",
+    "chose": "Yes, as far as the fuel lasts one way, with a warning",
+    "instead_of": ["No orders at all"],
+    "why": "There is no way back to save fuel for, and the player should decide what the last planes do.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "FU02", "question": "Where does an aircraft land that is low on fuel?",
+    "chose": "On its own airfield if the fuel lasts that far, else on the nearest that takes it",
+    "instead_of": ["Always the nearest"],
+    "why": "Planes should not spread over all airfields by themselves.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "C27", "question": "How much do the bombs on board add to a crash?",
+    "chose": "35% of the full load, and all damage together stays below 90% of that load",
+    "instead_of": ["The full load", "Nothing"],
+    "why": "A bomber with bombs should be worse than an empty one, but never pay as a weapon that is thrown at a base.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "C27", "question": "Where does the wreck of an aircraft lie that falls on a building?",
+    "chose": "Beside the building, on the side it came from",
+    "instead_of": ["Under or on the building"],
+    "why": "Salvage vehicles can reach it there.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "C27", "question": "What does a wreck on a runway do?",
+    "chose": "It shuts the runway piece that it lies on until it burns out or is cleared away",
+    "instead_of": ["It shuts the whole airfield", "It changes nothing"],
+    "why": "The rest of a long runway is still of use to small planes.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "FU03", "question": "Does an aircraft without fuel burn when it crashes?",
+    "chose": "No: thin smoke, no fire, and a wreck that does not burn",
+    "instead_of": ["The same fire as one that is shot down"],
+    "why": "Its tank is empty.",
 })

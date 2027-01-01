@@ -1213,6 +1213,31 @@
       "splitHeightPx": 240
     }
   },
+  "weather": {
+    "_note": "Weather of skirmish matches (M15, src/map/weather.js). Each slot of slotMinutes holds at most one spell: chances picks its kind by biome, spellStartShare says where in the slot it starts, spellMinutes how long it lasts. Nothing comes in the first calmStartMinutes. Effects that a kind leaves out don't change.",
+    "slotMinutes": 8,
+    "calmStartMinutes": 3,
+    "spellStartShare": [0.25, 0.5],
+    "spellMinutes": [2, 4],
+    "forecastMinutes": 3,
+    "chances": {
+      "temperate": { "clear": 3, "overcast": 2, "rain": 3 },
+      "desert": { "clear": 4, "overcast": 1, "sandstorm": 3 },
+      "winter": { "clear": 2, "overcast": 2, "snow": 4 },
+      "wetland": { "clear": 2, "overcast": 2, "rain": 4 }
+    },
+    "effects": {
+      "overcast": { "overcast": true },
+      "rain": { "overcast": true, "rain": 1, "crystalGrowth": 1.5 },
+      "snow": {
+        "overcast": true,
+        "snow": 1,
+        "speed": { "wheeled": 0.8, "tracked": 0.92 },
+        "burn": { "wheeled": 1.25, "tracked": 1.1 }
+      },
+      "sandstorm": { "overcast": true, "sight": 0.5, "grounded": true, "windMin": "strong" }
+    }
+  },
   "escort": {
     "_note": "Guards around a moving unit (U47, src/ecs/orders/EscortSystem.js). Distances in tiles. The guarded unit drives at slowShare of its speed while a guard is not in its place, for maxWaitSeconds at most, and stops for a fight ahead for contactWaitSeconds at most.",
     "leadTiles": { "scout": 7, "tank": 4.5, "gun": 3, "infantry": 2.5, "truck": 3 },
@@ -1254,5 +1279,90 @@
     "sameSidePickupGraceMs": 800,
     "maxRaiderCarryUnits": 24,
     "maxActiveCrates": 64
+  },
+  "aircraftCrashes": {
+    "_note": "Aircraft that fall from the sky (C27, docs/gameplay/aircraft-crashes.md). Each aircraft names its family in units.json, aircraft.crash. Radius and slide are in tiles; carry is the share of its speed that it keeps.",
+    "families": {
+      "light": {
+        "fallSeconds": [
+          1.6,
+          3
+        ],
+        "carry": 0.8,
+        "radius": 0.7,
+        "damage": 24,
+        "fuelDamage": 8,
+        "slideTiles": 1.5
+      },
+      "jet": {
+        "fallSeconds": [
+          1.2,
+          2.4
+        ],
+        "carry": 1,
+        "radius": 1,
+        "damage": 48,
+        "fuelDamage": 20,
+        "slideTiles": 3
+      },
+      "helicopter": {
+        "fallSeconds": [
+          1,
+          2.2
+        ],
+        "carry": 0.5,
+        "radius": 1.4,
+        "damage": 50,
+        "fuelDamage": 20,
+        "slideTiles": 0
+      },
+      "cargo": {
+        "fallSeconds": [
+          2.4,
+          4.5
+        ],
+        "carry": 0.9,
+        "radius": 1.5,
+        "damage": 70,
+        "fuelDamage": 30,
+        "slideTiles": 3
+      },
+      "heavy": {
+        "fallSeconds": [
+          3,
+          6
+        ],
+        "carry": 0.9,
+        "radius": 2.4,
+        "damage": 110,
+        "fuelDamage": 50,
+        "slideTiles": 5
+      },
+      "airship": {
+        "fallSeconds": [
+          5,
+          6
+        ],
+        "carry": 0.6,
+        "radius": 3.5,
+        "damage": 45,
+        "fuelDamage": 0,
+        "slideTiles": 0
+      }
+    },
+    "edgeDamage": 0.25,
+    "slideShare": 0.5,
+    "bombShare": 0.35,
+    "mostOfOwnBombs": 0.9,
+    "turnDegrees": 12,
+    "leastTiles": 1.5,
+    "flightLevels": 8,
+    "fire": {
+      "seconds": 5,
+      "radiusShare": 0.7,
+      "damagePerSecond": 6
+    },
+    "townTrustDamage": 20,
+    "runAsideTiles": 2
   }
 }

@@ -10,6 +10,7 @@
  * Pure module with no DOM, PIXI, or wall-clock dependencies.
  */
 
+import { CARRIER_MODES } from "../ecs/transport/carrierModes.js";
 import { ESCORT_PLACES } from "../ecs/orders/escortPlaces.js";
 import { LINE_MODES } from "../game/lineOrders.js";
 import { setUpgradeEnabled } from "../game/upgrades.js";
@@ -25,6 +26,7 @@ import {
     VelocityComponent
 } from "../ecs/Component.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
+import { OUT_OF_FUEL_RANGE } from "../ecs/air/AircraftFuel.js";
 import { setCrystalBatteryMode } from "../ecs/supply/crystalBattery.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
 import { buildSavedUnitOrder, isUnitPanicking } from "../ecs/emotion/panic.js";
@@ -106,6 +108,7 @@ export const COMMAND_TYPES = Object.freeze({
     ATTACK: "attack",
     STOP: "stop",
     GUARD: "guard",
+    CARRIER_MODE: "carrier_mode", // whether a troop carrier lets its soldiers out by itself (U48)
     ESCORT: "escort", // where guards drive, and whether the unit that they guard slows down for them (U47)
     PATROL: "patrol",
     SCATTER: "scatter",
@@ -161,6 +164,8 @@ const VALID_ENERGY_MODES = Object.freeze(["dirty"]);
 const VALID_TYPE_SET = new Set(Object.values(COMMAND_TYPES));
 export const VALID_STANCES = STANCE_LIST;
 /** Orders after which a unit no longer holds its position. */
+/** What a unit does after one of these is the player's choice: a carrier no longer calls its soldiers back (U48). */
+const NEW_ORDERS = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT, COMMAND_TYPES.UNLOAD_TRANSPORT]);
 const ENDS_HOLD = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT]);
 export const VALID_BUILD_CATEGORIES = Object.freeze(["unit", "building", "upgrade"]);
 export const DEFAULT_SELL_REFUND_RATE = 0.5;
@@ -292,6 +297,8 @@ function sanitizePayload(type, rawPayload = {}) {
             y: p.y,
             queued: Boolean(p.queued)
         };
+    case COMMAND_TYPES.CARRIER_MODE:
+        return { entityIds: normalizeEntityIds(p.entityIds), mode: p.mode };
     case COMMAND_TYPES.ESCORT:
         return {
             entityIds: normalizeEntityIds(p.entityIds),
@@ -632,6 +639,10 @@ export function validateCommand(cmd) {
         if ((p.x !== undefined || p.y !== undefined) && (!isFiniteNum(p.x) || !isFiniteNum(p.y))) {
             errors.push("guard coordinates must both be finite numbers when provided");
         }
+        break;
+    case COMMAND_TYPES.CARRIER_MODE:
+        validateEntityIds(p, errors);
+        if (!CARRIER_MODES.includes(p.mode)) errors.push(`carrier mode must be one of: ${CARRIER_MODES.join(", ")}`);
         break;
     case COMMAND_TYPES.ESCORT:
         validateEntityIds(p, errors);
@@ -978,6 +989,16 @@ function resolveEntities(world, entityIds, playerId, enforceOwnership) {
     return matched;
 }
 
+/** Orders that send something to a place; those that aircraft take need the fuel for the way back. */
+const FLIGHT_ORDERS = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.PATROL, COMMAND_TYPES.GUARD, COMMAND_TYPES.UNLOAD_TRANSPORT]);
+
+/** The place on the map that an order is about, or null for one that leaves everybody where they are. */
+function goalOfOrder(world, { targetId, x, y }) {
+    const target = targetId ? world.getEntityById(targetId) : null;
+    if (target?.active) return target.getComponent(TransformComponent);
+    return isFiniteNum(x) && isFiniteNum(y) ? { x, y } : null;
+}
+
 /**
  * Execute a single validated command against the ECS world.
  * Returns `{ ok, type, tick, playerId, seq, affectedIds, reason?, details? }`.
@@ -1032,7 +1053,8 @@ export function executeCommand(command, context = {}) {
         return true;
     };
 
-    const { type, tick, playerId, seq, payload } = command;
+    const { type, tick, playerId, seq } = command;
+    let { payload } = command;
     const base = { type, tick, playerId, seq };
     const commandSide = match ? resolveSideId(match, playerId) : playerId;
 
@@ -1048,6 +1070,29 @@ export function executeCommand(command, context = {}) {
         if (!allowed) {
             return { ...base, ok: false, affectedIds: [], reason: "side_eliminated" };
         }
+    }
+
+    // Aircraft don't take an order that they can't come back from (FU02)
+    const goal = world.aircraftFuel && FLIGHT_ORDERS.has(type) ? goalOfOrder(world, payload) : null;
+    if (goal) {
+        const refused = [];
+        const risky = [];
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
+            const fuel = world.aircraftFuel.accept(entity, goal.x, goal.y);
+            if (fuel && !fuel.ok) refused.push(entity.id);
+            else if (fuel?.isRisky) risky.push(entity.id);
+        }
+        if (refused.length > 0) {
+            const entityIds = payload.entityIds.filter((id) => !refused.includes(id));
+            if (entityIds.length === 0) return { ...base, ok: false, affectedIds: [], reason: OUT_OF_FUEL_RANGE, refusedIds: refused };
+            payload = { ...payload, entityIds };
+            base.refusedIds = refused;
+        }
+        if (risky.length > 0) base.riskyFuelIds = risky;
+    }
+
+    if (NEW_ORDERS.has(type) && world.carrierDismountSystem) {
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) world.carrierDismountSystem.orderGiven(entity);
     }
 
     // Units that hold their position do so until the next order
@@ -1443,6 +1488,17 @@ export function executeCommand(command, context = {}) {
         return { ...base, ok: affectedIds.length > 0, affectedIds };
     }
 
+    case COMMAND_TYPES.CARRIER_MODE: {
+        const affectedIds = [];
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
+            const transport = entity.getComponent(TransportComponent);
+            if (!transport) continue;
+            transport.letOut = payload.mode;
+            affectedIds.push(entity.id);
+        }
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
     case COMMAND_TYPES.ESCORT: {
         const affectedIds = [];
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
@@ -1681,6 +1737,7 @@ export function executeCommand(command, context = {}) {
                     // Explicit click on a refinery unloads immediately, even if half full!
                     if (harv) {
                         harv.homeRefineryId = targetEntity.id;
+                        harv.refineryChosen = true;
                         harv.targetResourceNode = null;
                         harv.state = "returning";
                     }

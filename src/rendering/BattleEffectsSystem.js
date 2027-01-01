@@ -133,6 +133,12 @@ export class BattleEffectsSystem extends System {
         }
     }
 
+    /** An aircraft has hit the ground (C27). Without fuel, or in water, it only throws up what it lands in. */
+    crashed({ x, y, size = "medium", burns = true }) {
+        const { clear, burst, ...picture } = explosionPicture(burns ? size : "medium", { kind: burns ? "fire" : "ground", pick: this.nextVersion() });
+        this.add({ picture, burst: burns ? burst : undefined, x, y, ms: clear });
+    }
+
     /** Which version of a picture comes next. It is only for show, so it need not be the same on every computer. */
     nextVersion() {
         this.count = (this.count + 1) % 1e6;
