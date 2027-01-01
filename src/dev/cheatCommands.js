@@ -16,6 +16,7 @@ import { isPumpingRig } from "../ecs/economy/NetworkLines.js";
 import { canEndLine, resolveForFaction } from "../data/capabilities.js";
 import { surrenderSide } from "../game/winConditions.js";
 import { WIND_DIRECTIONS, WIND_STRENGTHS, getWind } from "../map/wind.js";
+import { WEATHER_KINDS } from "../map/weather.js";
 import { climateInitialWetState } from "../map/wetGround.js";
 import { applyExplosionGroundMark, applyFireGroundMark } from "../map/shelledAndBurntGround.js";
 import { applyCrystalSpreadWarning, seedInitialCrystalGround } from "../map/crystalGround.js";
@@ -271,6 +272,31 @@ export const COMMANDS = {
             return `Queued lights=${mode} for ${side} (${baseId})`;
         }
     },
+    weather: {
+        usage: `weather [auto|off|${WEATHER_KINDS.join("|")}]`,
+        help: "Show the weather, set one kind for good, go back to the map's own weather, or switch it off",
+        run(scene, [kindRaw]) {
+            if (!scene.weather) throw new CheatError("There is no weather in this match.");
+            const kind = kindRaw?.toLowerCase();
+            if (kind && !["auto", "off", ...WEATHER_KINDS].includes(kind)) {
+                throw new CheatError(`Unknown weather "${kindRaw}". Use auto, off, or one of: ${WEATHER_KINDS.join(", ")}`);
+            }
+            if (kind === "off") {
+                // One step of clear sky first, so that sight, light and ground go back to normal
+                scene.match.weatherOn = true;
+                scene.match.weatherOverride = "clear";
+                scene.weather.update();
+            }
+            if (kind) {
+                scene.match.weatherOn = kind !== "off";
+                scene.match.weatherOverride = WEATHER_KINDS.includes(kind) ? kind : null;
+            }
+            scene.weather.refresh();
+            scene.updateResourceHud?.();
+            return `Weather: ${scene.match.weatherOn ? scene.weather.weather.hudText : "off"}`;
+        }
+    },
+
     wind: {
         usage: "wind [forecast|auto|<E|SE|S|SW|W|NW|N|NE> [calm|breeze|strong]]",
         help: "Inspect or change the map wind, or jump to a forecast turn",
@@ -962,8 +988,10 @@ export const COMMANDS = {
             const wy = (dy) => (cy + dy + 0.5) * ts;
             if (mode === "clear") {
                 map.ground.clearAll();
+                if (scene.match?.weatherOn) scene.match.weatherOverride = null;
                 scene.groundSystem?.setRain?.(null);
             } else if (mode === "rain") {
+                if (scene.match?.weatherOn) scene.match.weatherOverride = "rain";
                 scene.groundSystem?.setRain?.(1);
                 scene.groundSystem?.applyRain?.(1, 35);
             } else if (mode === "shell") {
@@ -1067,6 +1095,7 @@ export const COMMANDS = {
             if (mode === "clear") {
                 map.ground.clearAll();
             } else if (mode === "rain") {
+                if (scene.match?.weatherOn) scene.match.weatherOverride = "rain";
                 scene.groundSystem?.setRain?.(1.0);
                 scene.terrainRenderer?.invalidateAll?.();
                 return "Rain enabled (1.0) on groundSystem";

@@ -82,6 +82,7 @@ export function createMatchState({
     timeOfDay = "cycle",
     timeOffsetSteps = 0,
     superweapons = true,
+    weather = false,
     online = false
 } = {}) {
     if (!Number.isFinite(speed)) {
@@ -132,6 +133,8 @@ export function createMatchState({
         timeOffsetSteps: Math.trunc(Number(timeOffsetSteps) || 0),
         windOffsetSteps: 0,
         windOverride: null,
+        weatherOn: Boolean(weather),
+        weatherOverride: null,
         speed: Math.min(MAX_SPEED, Math.max(MIN_SPEED, speed)),
         paused: Boolean(paused),
         stepCarry: 0

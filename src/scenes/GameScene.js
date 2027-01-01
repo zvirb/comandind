@@ -142,6 +142,9 @@ import { DayNightSystem } from "../ecs/DayNightSystem.js";
 import { StealthSystem } from "../ecs/StealthSystem.js";
 import { GroundSystem } from "../ecs/GroundSystem.js";
 import { WindSystem } from "../ecs/WindSystem.js";
+import { WeatherSystem } from "../ecs/WeatherSystem.js";
+import { WeatherLook } from "../rendering/WeatherLook.js";
+import { TOWN_WEATHER } from "../map/weather.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
 import { BaseControls, powerReading } from "../ui/BaseControls.js";
 import { PanelManager } from "../ui/PanelManager.js";
@@ -255,6 +258,8 @@ export class GameScene {
         this.contacts = null; // which enemies the radar map may show
         this.dayNight = null;
         this.stealthSystem = null; // deterministic day/night cycle and tile lighting (M16)
+        this.weather = null; // rain, snow and sandstorms (M15)
+        this.weatherLook = null;
         this.nightLook = null; // blue night tint and pooled light overlays
         this.windSystem = null; // deterministic map-wide wind (M31)
         this.groundSystem = null; // sparse persistent ground state ticker (M19)
@@ -398,6 +403,7 @@ export class GameScene {
             speed: initialSpeed,
             timeOfDay: params.timeOfDay || "cycle",
             superweapons: params.superweapons !== false,
+            weather: params.weather === true,
             online: Boolean(params.online)
         });
         if (campaignDifficulty && !saved && !carryData && this.match.resources?.[this.playerId]) {
@@ -537,6 +543,15 @@ export class GameScene {
             })
             : null;
         if (this.groundSystem) this.world.addSystem(this.groundSystem);
+        this.weather = new WeatherSystem(this.world, {
+            match: this.match,
+            getSeed: () => this.mapSeed ?? 1,
+            biome: this.mapBiome,
+            rules: gameData.rules.weather,
+            groundSystem: this.groundSystem,
+            dayNight: this.dayNight
+        });
+        this.world.addSystem(this.weather);
         this.world.addSystem(new MovementSystem(this.world));
         this.pathfindingSystem = new PathfindingSystem(this.world, this.tileMap);
         if (this.groundSystem) this.groundSystem.nav = this.pathfindingSystem.nav;
@@ -627,6 +642,9 @@ export class GameScene {
                 if (weaponId === "atomic-bomber") {
                     this.showNotice("Atomic bomber shot down — payload lost!");
                 }
+            },
+            onRefused: ({ sideId }) => {
+                if (sideId === this.playerId) this.showNotice("No aircraft can fly in a sandstorm. The bomber stays ready.");
             },
             onAborted: ({ weaponName }) => {
                 this.showNotice(`${weaponName || "Crystal Gas Rocket"} aborted — launch site destroyed.`);
@@ -1300,6 +1318,7 @@ export class GameScene {
                 reducedMotion
             }));
         }
+        this.weatherLook = new WeatherLook({ application, camera, reducedMotion });
         if (this.dayNight) {
             this.nightLook = new NightLookSystem(this.world, {
                 application,
@@ -1521,7 +1540,8 @@ export class GameScene {
                     winCondition,
                     superweapons: superweaponsEnabled,
                     players: matchPlayers,
-                    timeOfDay: this.match?.timeOfDay || "cycle"
+                    timeOfDay: this.match?.timeOfDay || "cycle",
+                    weather: this.match?.weatherOn === true
                 },
                 missionRuntime: this.missionRuntime ? this.missionRuntime.toJSON() : null,
                 features: { blossomTrees: grid?.blossomTrees || [] },
@@ -2733,6 +2753,7 @@ export class GameScene {
             [AIR_DROP_REASONS.NO_BASE]: "An air drop needs a headquarters or an airfield.",
             [AIR_DROP_REASONS.NOT_READY]: `The next plane is ready in ${Math.ceil(waitMs / 1000)} seconds.`,
             [AIR_DROP_REASONS.TOO_EXPENSIVE]: `An air drop costs ${price}.`,
+            [AIR_DROP_REASONS.SANDSTORM]: "No plane can fly in a sandstorm.",
             [AIR_DROP_REASONS.BAD_GROUND]: "Vehicles can't reach fuel dropped there."
         }[reason];
     }
@@ -4100,7 +4121,7 @@ export class GameScene {
             : [];
         stepTownspeople(this.match, deltaTime, {
             hourOfDay: this.dayNight?.hour ?? 12,
-            weather: "sunny",
+            weather: TOWN_WEATHER[this.weather?.weather.kind] ?? "sunny",
             viewBounds: townViewBounds,
             vehiclePositions
         });
@@ -4237,6 +4258,9 @@ export class GameScene {
         this.battleViews?.render();
         this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
         this.seepOverlay?.render(this.world.simTimeMs);
+        this.weatherLook?.render({
+            weather: this.weather?.weather, wind: this.windSystem?.wind, simTimeMs: this.world.simTimeMs, deltaSeconds: renderDtSec
+        });
         this.baseControls?.render(stepInterpolation(this.match, interpolation));
         if (this.christmas) this.christmas.render();
         this.pacer.notePicture(performance.now() - drawnFrom + (this.services.application?.drawMs ?? 0), betweenMs);
@@ -4407,6 +4431,7 @@ export class GameScene {
             simTimeSeconds: nowMs / 1000,
             clock: this.dayNight ? this.dayNight.getClock() : null,
             wind: this.windSystem ? this.getWind() : null,
+            weather: this.weather?.isOn ? this.weather.weather : null,
             tradeRatio: getFactionTradeRatio(this.world, this.playerId, {
                 buildingDefs: this.services.gameData?.buildings
             }) || DEFAULT_TRADE_RATIO,
@@ -4682,6 +4707,9 @@ export class GameScene {
         this.dayNight = null;
         this.stealthSystem = null;
         this.nightLook = null;
+        this.weatherLook?.destroy();
+        this.weatherLook = null;
+        this.weather = null;
         this.buildingFireSystem = null;
         this.pierSystem = null;
         this.windSystem = null;

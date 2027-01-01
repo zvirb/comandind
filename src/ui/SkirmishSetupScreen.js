@@ -284,7 +284,7 @@ const SETUP_CSS = `
     border-radius: var(--radius-sm);
     background: var(--hud-surface-sunken);
 }
-@media (max-height: 750px) {
+@media (max-height: 850px) {
     .skirmish-preview { max-height: 92px; }
 }
 .skirmish-start-hint {
@@ -362,7 +362,7 @@ const SETUP_CSS = `
 .skirmish-toggles {
     display: flex;
     flex-direction: row;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 0.25rem 0.625rem;
     padding-top: 0.125rem;
     font-size: 0.75rem;
@@ -952,6 +952,14 @@ export class SkirmishSetupScreen {
                 on: Boolean(this.setup.superweapons),
                 onChange: (on) => {
                     this.setup.superweapons = on;
+                    this.notifyChange();
+                }
+            }),
+            toggle({
+                label: "Weather",
+                on: this.setup.weather !== false,
+                onChange: (on) => {
+                    this.setup.weather = on;
                     this.notifyChange();
                 }
             }),

@@ -61,6 +61,7 @@ import { PowerSystem } from "../../ecs/economy/PowerSystem.js";
 import { TransportSystem } from "../../ecs/economy/TransportSystem.js";
 import { GroundSystem } from "../../ecs/GroundSystem.js";
 import { PathfindingSystem } from "../../ecs/PathfindingSystem.js";
+import { WeatherSystem } from "../../ecs/WeatherSystem.js";
 import { WindSystem } from "../../ecs/WindSystem.js";
 import { createMatchState, getFactionResources, getStartingUnitSpecs } from "../../game/matchState.js";
 import { ShortageTracker } from "../../game/shortageWarnings.js";
@@ -352,6 +353,7 @@ export function runHeadlessMatch({
     enableMicro = true,
     biome = "temperate",
     timeOfDay = "cycle",
+    weather = false,
     winCondition = "destroy-buildings",
     stopAfterTier2Minutes = null,
     stopWhen = null
@@ -390,7 +392,8 @@ export function runHeadlessMatch({
         startingCredits: gameData.rules.startingCredits,
         startingResources: gameData.rules.startingResources,
         factions,
-        timeOfDay
+        timeOfDay,
+        weather
     });
     const commandSystem = new CommandSystem({ defaultPlayerId: factions[0] });
     const entityFactory = new EntityFactory(world, gameData, null, { headless: true });
@@ -413,12 +416,21 @@ export function runHeadlessMatch({
         match,
         rules: gameData.rules?.wind
     }));
-    world.addSystem(new GroundSystem(world, tileMap.ground, {
+    const groundSystem = new GroundSystem(world, tileMap.ground, {
         tileMap,
         rules: gameData.rules?.wetGround,
         battleGroundRules: gameData.rules?.battleGround,
         crystalGroundRules: gameData.rules?.crystalGround,
         trackRules: gameData.rules?.tracksAndTrails
+    });
+    world.addSystem(groundSystem);
+    world.addSystem(new WeatherSystem(world, {
+        match,
+        getSeed: () => mapData.metadata?.seed ?? seed,
+        biome: tileMap.biome,
+        rules: gameData.rules.weather,
+        groundSystem,
+        dayNight: world.dayNight
     }));
     world.addSystem(new MovementSystem(world));
     const pathfindingSystem = new PathfindingSystem(world, tileMap);

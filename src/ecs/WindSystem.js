@@ -35,7 +35,7 @@ export class WindSystem extends System {
         const seed = this.getSeed();
         const step = Math.max(0, Math.trunc((this.world?.tick ?? 0) + (this.match?.windOffsetSteps ?? 0)));
         const override = this.match?.windOverride || null;
-        const minStrength = this.match?.windMinStrength ?? null;
+        const minStrength = this.match?.windMinStrength ?? this.world?.getWeather?.().effects.windMin ?? null;
         this.wind = getWind(seed, step, {
             ...(this.rules || {}),
             minStrength,

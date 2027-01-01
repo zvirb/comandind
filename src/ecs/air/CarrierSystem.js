@@ -488,7 +488,7 @@ export class CarrierSystem {
                         targetX: null,
                         targetY: null
                     };
-                } else if (deck.launchQueue.length > 0) {
+                } else if (deck.launchQueue.length > 0 && this.world.getWeather?.().effects.grounded !== true) {
                     const req = deck.launchQueue.shift();
                     deck.lockedHeading = ct.rotation;
                     deck.activeOp = {
