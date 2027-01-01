@@ -62,15 +62,24 @@ function layout(width, height, playerCount) {
     const corner = fold(HALF, HALF, mirrors);
     const start = Math.floor(size * START_DISTANCE);
     const directions = [axis, edge];
+    // Rings round each start (M56): second fields about 31 tiles out, third ones about 52,
+    // shared ones between neighbours; the further out, the bigger (25, 37 and 49 tiles). Rich crystal only from the third ring on.
     const fields = [
-        { along: axis, r: start + 24, type: "green", radius: 3 }, // safe, behind the base
-        { along: edge, r: size * 0.4, type: "green", radius: 3 }, // shared with the neighbour
-        { along: axis, r: size * 0.12, type: "blue", radius: 2 } // rich, out in the middle
+        { along: axis, r: start + 5, offset: 30, type: "green", radius: 3, ring: "second" },
+        { along: axis, r: start - 14, offset: 50, type: "green", radius: 4, disc: 10, ring: "third" },
+        { along: edge, r: size * 0.4, type: "green", radius: 4, disc: 16, ring: "shared" },
     ];
+    // Rich, out in the middle, but never nearer a start than the third ring
+    const richR = min(size * 0.12, start - 48);
+    if (richR >= 6) fields.push({ along: axis, r: richR, type: "blue", radius: 2, ring: "third" });
+    if (size >= 384) {
+        // Large maps: one more third-ring field, on the side towards the middle
+        fields.push({ along: axis, r: start - 40, offset: 33, type: "green", radius: 4, disc: 10, ring: "third" });
+    }
     const isNew = directions.every(([c, s]) => abs(c - corner[0]) + abs(s - corner[1]) > 0.01);
     if (isNew) {
         directions.push(corner);
-        fields.push({ along: corner, r: size * 0.5, type: "green", radius: 3 });
+        fields.push({ along: corner, r: size * 0.5, type: "green", radius: 4, disc: 10, ring: "outer" });
     }
     return { size, mirrors, edge, start, directions, fields };
 }
@@ -79,9 +88,12 @@ function layout(width, height, playerCount) {
 const inward = (along, edge) => (along === edge ? -1 : 1);
 
 /** Middle of a field inside the wedge, relative to the centre. */
-function fieldPosition({ along: [c, s], r }, side) {
-    return [c * r - s * FIELD_OFFSET * side, s * r + c * FIELD_OFFSET * side];
+function fieldPosition({ along: [c, s], r, offset = FIELD_OFFSET }, side) {
+    return [c * r - s * offset * side, s * r + c * offset * side];
 }
+
+/** Open ground kept round a field: room for a refinery, its dock and a few guards (M56). */
+const fieldClearing = (field) => max(FIELD_CLEARING, field.radius + 8);
 
 /** Every crystal field away from the starts, for all players: [{ x, y, type, radius }] in tiles. */
 export function expansionFields(width, height, playerCount) {
@@ -98,6 +110,8 @@ export function expansionFields(width, height, playerCount) {
     const out = [];
     for (const field of fields) {
         const [u, v] = fieldPosition(field, inward(field.along, edge));
+        // Keep each field inside its own wedge, so neighbours' copies never meet
+        if (edge[1] * u - edge[0] * v < field.radius + 2) continue;
         const ws = v === 0 ? [0] : [v, -v];
         const margin = field.radius + 1;
         const minStartClear = size >= 128
@@ -123,7 +137,11 @@ export function expansionFields(width, height, playerCount) {
                     valid = false;
                     break;
                 }
-                orbit.push({ x, y, type: field.type, radius: field.radius });
+                if (out.some((f) => Math.abs(f.x - x) + Math.abs(f.y - y) <= f.radius + field.radius + 2)) {
+                    valid = false;
+                    break;
+                }
+                orbit.push({ x, y, type: field.type, radius: field.radius, ...(field.disc ? { disc: field.disc } : {}), ring: field.ring });
             }
             if (valid) out.push(...orbit);
         }
@@ -172,7 +190,7 @@ export function skirmishTerrain({ width, height, playerCount, climate, noise, on
     const clearings = [
         [start, 0, START_CLEARING],
         [edge[0] * size * 0.28, edge[1] * size * 0.28, 12], // the copper mines
-        ...plan.fields.map((field) => [...fieldPosition(field, inward(field.along, edge)), FIELD_CLEARING])
+        ...plan.fields.map((field) => [...fieldPosition(field, inward(field.along, edge)), fieldClearing(field)])
     ];
     const layered = (f, u, v, scale) => (f(u / scale, v / scale) + 0.5 * f(2 * u / scale, 2 * v / scale + 50)) / 1.5;
 

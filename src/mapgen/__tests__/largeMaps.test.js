@@ -69,7 +69,9 @@ test("every player has the same fields at the same distances, the first ones clo
         for (const list of distances) {
             expect(list[0].distance).toBeGreaterThanOrEqual(13);
             expect(list[0].distance).toBeLessThan(16);
-            expect(list[2].distance).toBeLessThan(28);
+            // M56: the second ring lies 28 to 34 tiles out
+            expect(list[2].distance).toBeGreaterThanOrEqual(28);
+            expect(list[2].distance).toBeLessThan(35);
             // Starts and fields are rounded to whole tiles
             list.forEach(({ distance }, i) => expect(Math.abs(distance - distances[0][i].distance)).toBeLessThan(3));
         }
