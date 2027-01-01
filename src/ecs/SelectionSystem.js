@@ -741,6 +741,13 @@ export class SelectionSystem extends System {
         }
     }
 
+    /** Drop a selection box or a formation being drawn, without selecting or ordering anything. */
+    cancelDrags() {
+        this.isBoxSelecting = false;
+        if (this.selectionBoxGraphic) this.selectionBoxGraphic.visible = false;
+        this.cancelFormationDrag();
+    }
+
     /** Cancel any active right-drag formation preview immediately (DS19 §1). */
     cancelFormationDrag() {
         this.isFormationDragging = false;

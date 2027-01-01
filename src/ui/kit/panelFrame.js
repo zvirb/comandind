@@ -148,6 +148,7 @@ export function createPanelFrame({
         root.classList.remove("is-dragging");
         doc.defaultView?.removeEventListener("pointermove", onPointerMoveDrag);
         doc.defaultView?.removeEventListener("pointerup", onPointerUpDrag);
+        doc.defaultView?.removeEventListener("blur", onPointerUpDrag);
         onDragEnd?.();
     };
     header.addEventListener("pointerdown", (event) => {
@@ -160,6 +161,7 @@ export function createPanelFrame({
         onDragStart?.();
         doc.defaultView?.addEventListener("pointermove", onPointerMoveDrag);
         doc.defaultView?.addEventListener("pointerup", onPointerUpDrag);
+        doc.defaultView?.addEventListener("blur", onPointerUpDrag);
     });
 
     // Keyboard movement on focused header

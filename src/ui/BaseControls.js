@@ -157,6 +157,8 @@ export class BaseControls {
         this.drawnCameos = [];
         this.cameos = new CameoSheet({
             manifest: textures?.manifest ?? null,
+            // The pages of the picture set the match uses (P06)
+            ...(textures?.basePath ? { baseUrl: textures.basePath } : {}),
             onLoad: () => this.repaintCameos()
         });
         this.cameos.preload();
@@ -1872,6 +1874,17 @@ export class BaseControls {
             return;
         }
         if (this.lineTool) this.lineTool.release();
+    }
+
+    /** The button was let go in another window: nothing is built where the pointer last was. */
+    cancelDrag() {
+        if (this.ghost.dragStart) this.ghost.endDrag();
+        this.lineTool?.release();
+    }
+
+    /** The tab was left: no building is carried along until the player is back. */
+    putAway() {
+        if (this.tool === "place") this.endTool();
     }
 
     onKeyDown(event) {

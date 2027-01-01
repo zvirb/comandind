@@ -13,6 +13,9 @@ import { TERRAIN, WATER_DEPTH } from "../map/TileMap.js";
 import { BIOME_PALETTES, normalizeBiome } from "../rendering/terrainChunkMath.js";
 import { ATLAS_BASE_PATH } from "../rendering/atlasManifest.js";
 import { button, el } from "../ui/kit/controls.js";
+import { openDialog } from "../ui/kit/dialog.js";
+import { getPlayableFactions } from "../ui/skirmishSetupModel.js";
+import { EDITOR_OPPONENTS, loadEditorPlayChoice, saveEditorPlayChoice } from "./playSetup.js";
 import {
     BRUSH_SIZES,
     EDITOR_BIOMES,
@@ -37,6 +40,8 @@ const EDITOR_CSS = `
     overflow: hidden;
 }
 .maped-overlay[hidden] { display: none; }
+.maped-play-fields { display: grid; gap: 8px; }
+.maped-play-options { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .maped-topbar {
     display: flex;
     align-items: center;
@@ -206,13 +211,16 @@ function safeCtx(canvas) {
 export class MapEditorScreen {
     constructor({
         model = null,
+        factions = null,
         onPlay = null,
         onBack = null,
         doc = typeof document !== "undefined" ? document : null
     } = {}) {
         this.doc = doc;
         this.model = model instanceof MapEditorModel ? model : new MapEditorModel();
+        this.factions = factions;
         this.onPlay = onPlay;
+        this.playDialog = null;
         this.onBack = onBack;
 
         this.activeTool = "ground";
@@ -237,6 +245,7 @@ export class MapEditorScreen {
         this.slotButtons = new Map();
 
         this._onKeyDown = (event) => {
+            if (this.playDialog) return; // its own keys
             if (event.key === "Escape") {
                 event.preventDefault();
                 this.onBack?.();
@@ -678,7 +687,48 @@ export class MapEditorScreen {
             this.setStatus(check.errors[0], true);
             return;
         }
-        this.onPlay?.(this.model.toPlayableMapData());
+        this.askOpponents();
+    }
+
+    /** Your faction and the level of the others, one for each start on the map. */
+    askOpponents() {
+        if (this.playDialog) return;
+        const choice = loadEditorPlayChoice();
+        const others = this.model.startingPositions.length - 1;
+        const oneOf = (label, options, key) => {
+            const buttons = options.map((option) => button({
+                label: option.label,
+                pressed: option.id === choice[key],
+                onClick: () => {
+                    choice[key] = option.id;
+                    buttons.forEach((node, i) => node.setAttribute("aria-pressed", String(options[i].id === option.id)));
+                }
+            }));
+            return el("div", { class: "maped-play-options", role: "group", "aria-label": label }, ...buttons);
+        };
+        const body = el("div", { class: "maped-play-fields" },
+            el("span", {}, "You play"),
+            oneOf("You play", getPlayableFactions(this.factions), "faction"),
+            el("span", {}, others === 1 ? "Opponent" : `${others} opponents`),
+            oneOf("Opponents", EDITOR_OPPONENTS, "opponents")
+        );
+        this.playDialog = openDialog({
+            id: "editor-play-dialog",
+            title: "Play this map",
+            body,
+            initialFocusSelector: "#editor-play-start",
+            actions: [
+                { id: "editor-play-cancel", label: "Cancel", onClick: () => this.playDialog?.close() },
+                {
+                    id: "editor-play-start", label: "Play", kind: "primary", onClick: () => {
+                        saveEditorPlayChoice(choice);
+                        this.playDialog?.close();
+                        this.onPlay?.(this.model.toPlayableMapData(), choice);
+                    }
+                }
+            ],
+            onClose: () => { this.playDialog = null; }
+        });
     }
 
     async loadAtlasAsync() {
@@ -972,6 +1022,7 @@ export class MapEditorScreen {
 
     destroy() {
         this.destroyed = true;
+        this.playDialog?.close();
         this.unsubscribeSettings?.();
         this.unsubscribeSettings = null;
         window.removeEventListener("keydown", this._onKeyDown);

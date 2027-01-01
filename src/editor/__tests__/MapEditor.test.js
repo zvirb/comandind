@@ -4,7 +4,7 @@
 
 import { TERRAIN } from "../../map/TileMap.js";
 import { mapDataToTileGrid } from "../../rendering/terrainChunkMath.js";
-import { EDITOR_STORAGE_KEY, MapEditorModel, MapEditorScreen } from "../index.js";
+import { EDITOR_STORAGE_KEY, loadEditorPlayChoice, MapEditorModel, MapEditorScreen } from "../index.js";
 
 describe("MapEditorModel (M10)", () => {
     test("paints terrain across brush sizes, resources, seeps, starts, props, and erases cleanly", () => {
@@ -143,7 +143,20 @@ describe("MapEditorScreen (M10 jsdom)", () => {
 
         // Play Map launches with playable mapData
         document.getElementById("editor-play-btn").click();
+        expect(onPlay).not.toHaveBeenCalled();
+        // Escape closes the question, not the editor
+        document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        expect(document.getElementById("editor-play-dialog")).toBeNull();
+        expect(onBack).not.toHaveBeenCalled();
+
+        document.getElementById("editor-play-btn").click();
+        const pick = (label) => [...document.querySelectorAll("#editor-play-dialog [role=group] button")].find((node) => node.textContent === label).click();
+        pick("Geneva Energetics Commission");
+        pick("Hard AI");
+        document.getElementById("editor-play-start").click();
         expect(onPlay).toHaveBeenCalledTimes(1);
+        expect(onPlay.mock.calls[0][1]).toEqual({ faction: "factionC", opponents: "hard" });
+        expect(loadEditorPlayChoice()).toEqual({ faction: "factionC", opponents: "hard" });
         expect(onPlay.mock.calls[0][0].startingPositions).toHaveLength(2);
         expect(onPlay.mock.calls[0][0].metadata.name).toBe("Arena Test");
 

@@ -8,6 +8,26 @@ export const ATLAS_BASE_PATH = `${BASE_URL}assets/atlases`;
 export const ATLAS_MANIFEST_VERSION = 1;
 
 /**
+ * Where one packed frame lies on its page and where it is drawn, as PIXI's
+ * `frame`, `orig` and `trim` rectangles. A smaller picture set (P06) keeps a
+ * sprite at `pictureScale` of its size: its frame on the page is smaller, but
+ * `orig` and `trim` stay in full-size pixels, so the picture covers the same
+ * ground, with the same anchor, selection box and click area, at every size.
+ *
+ * @param {number[]} frame manifest frame `[page, x, y, width, height, offsetX, offsetY]`
+ * @param {number[]} size the sprite's full-size `[width, height]`
+ * @param {number} [scale] the sprite's `pictureScale`
+ */
+export function frameGeometry([page, x, y, width, height, offsetX, offsetY], [fullWidth, fullHeight], scale = 1) {
+    return {
+        page,
+        frame: { x, y, width, height },
+        orig: { x: 0, y: 0, width: fullWidth, height: fullHeight },
+        trim: { x: offsetX / scale, y: offsetY / scale, width: width / scale, height: height / scale }
+    };
+}
+
+/**
  * Nearest drawn facing for a heading.
  * @param {number} rotation radians as used by TransformComponent: 0 is right, clockwise on screen
  * @param {number} facings how many directions the sprite has (0 is up, clockwise)

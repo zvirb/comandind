@@ -8067,6 +8067,24 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-01", "job": "M42", "question": "Which factions do the opponents on an editor map play, and what does everybody start with?",
+        "chose": "The other factions in turn after the player's own, each on its own team, with the same starting units and materials as in a skirmish",
+        "instead_of": ["Ask for every opponent by itself, which is what the skirmish setup is for"],
+        "why": "Play is for trying a map quickly. Today's extra tank and scout are gone, so the match shows how the map really starts.",
+    },
+    {
+        "date": "2027-01-01", "job": "E13", "question": "Does a match pause when its tab is hidden, but a battlefield window of it is open on another screen?",
+        "chose": "No. It pauses when that window is closed or hidden too",
+        "instead_of": ["Pause anyway, and let players with two screens switch the setting off"],
+        "why": "The player can see the match and give orders in that window.",
+    },
+    {
+        "date": "2027-01-01", "job": "E13", "question": "What is put away when the player leaves?",
+        "chose": "Losing the window drops held keys, drags and the selection box. Hiding the tab also puts away a building that was about to be placed. A line being planned stays",
+        "instead_of": ["Put away every tool, which would lose a long line planned point by point"],
+        "why": "The row asks for no placing ghost after coming back, and a planned line can take a minute to draw.",
+    },
+    {
         "date": "2027-01-01", "job": "C26", "question": "Which vehicles do bullets not hurt?",
         "chose": "Tanks and vehicles on a tank's hull: a switch `hatches` in units.json. Builders, harvesters and other work vehicles with heavy armour are still hurt as before",
         "instead_of": ["Everything with heavy armour, which would leave a base's work vehicles safe from every rifle"],
@@ -11136,7 +11154,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["E13"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["P10"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11149,6 +11167,8 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "M42": "the PR \"M42: A working opponent in matches from the map editor\"",
+    "E13": "the PR \"E13: A hidden tab or a lost window doesn't spoil the match\"",
     "C26": "the PR \"C26: Rifles blind a tank and don't shoot it to pieces\"",
     "C25": "the PR \"C25: Each unit has its own sight, and guns reach farther\"",
     "E11": "the PR \"E11: Saves are packed, and saving no longer stops the match\"",
@@ -11251,6 +11271,20 @@ RUN_CHOICES.append({
     "chose": "Use the existing regional sheets and deterministic patrols. Keep passive animals and birds when predators are off. Limit attacks to nearby livestock and exposed infantry, with an opening buffer",
     "instead_of": ["Treat every animal as huntable livestock"],
     "why": "Animals should match their habitats without increasing starting food. M35 retains its specialist behaviours.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "P06", "question": "How does a smaller picture cover the same ground as the full-size one?",
+    "chose": "Each set's manifest keeps the full-size `size`, `anchor` and `displayScale` and adds `pictureScale`; the game takes a smaller frame from the page but gives PIXI the full-size `orig` and `trim`, and `density` is lowered by the same factor",
+    "instead_of": ["Raise `displayScale` and shrink `size` in each set, as the row says"],
+    "why": "The ground, cliffs, trees, standing layers and the roster viewer read `size` and the texture's size directly without `displayScale`, so they would draw smaller pictures too small. Through the texture every reader, the anchor, selection boxes and clicks see the full size at every set with no other change.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "P06", "question": "The five picture sets don't fit GitHub Pages' 1 GB even without the drawings no match shows (about 1.8 GB with the rest of the site). Which go on the web link?",
+    "chose": "`npm run build:web` keeps the full-size set and then the smallest sets while the site stays under 900 MB: today Ultra and Very low (892 MB). A player who asks for a set the site lacks gets the nearest one, the smaller one first",
+    "instead_of": ["Publish all five and risk a refused deploy", "Drop Ultra from the web link", "Host the pictures somewhere else"],
+    "why": "The link keeps working and keeps today's pictures; weak computers still get a small set. Other hosting costs money and is Markus's to choose.",
 })
 
 J("GV117", "Supply Dump drawings for all three sides", "Graphics: shared", "art/buildings, scripts/art/hd", "M", ["DS-OK", "F09"],

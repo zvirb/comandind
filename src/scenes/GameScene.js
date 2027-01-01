@@ -158,6 +158,7 @@ import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { GroundDebugController, isGroundDebug, seedGroundDebugSample } from "../dev/groundDebug.js";
 import { cameraScroll } from "./cameraScroll.js";
+import { MatchAttention } from "./matchAttention.js";
 import { SCROLL_AXES, edgeScrollVelocity, resolveEscapeAction } from "./gameInput.js";
 import { CursorController, edgeScrollCursor, resolveMatchCursor } from "../ui/cursorResolver.js";
 import { MatchShortcuts } from "./matchShortcuts.js";
@@ -780,6 +781,7 @@ export class GameScene {
         // Sprites go into the Application's layers for correct z-order
         this.world.addSystem(new RenderingSystem(this.world, application));
         this.battleViews = new BattleViews(this);
+        this.watchAttention();
         this.showBattle(application, camera);
         this.startSounds(camera);
 
@@ -894,25 +896,6 @@ export class GameScene {
                     if (camera.bounds) camera.applyBounds();
                     camera.updateStagePosition();
                 }
-            }
-        } else if (params.fromEditor && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
-            const tileSize = this.tileMap?.tileSize || DEFAULT_TILE_SIZE;
-            const squads = [
-                { faction: FACTION_IDS[0], units: ["builder", "mobile-mine", "mine-truck", "main-tank", "scout"] },
-                { faction: FACTION_IDS[1], units: ["builder", "mobile-mine", "mine-truck", "main-tank", "scout"] }
-            ];
-            for (let i = 0; i < Math.min(squads.length, this.mapData.startingPositions.length); i++) {
-                const start = this.mapData.startingPositions[i];
-                const squad = squads[i];
-                squad.units.forEach((unitId, uIdx) => {
-                    const ox = (uIdx % 2 === 0 ? -2.2 : 2.2) * tileSize;
-                    const oy = (uIdx < 2 ? -1.2 : 1.8) * tileSize;
-                    try {
-                        this.entityFactory.createUnit(unitId, (start.x + 0.5) * tileSize + ox, (start.y + 0.5) * tileSize + oy, squad.faction);
-                    } catch {
-                        // Ignore optional missing unit defs
-                    }
-                });
             }
         } else if (!isSpriteTest() && !params.christmas && this.mapData?.startingPositions?.length > 0 && this.entityFactory) {
             this.spawnStartingUnits();
@@ -3201,6 +3184,7 @@ export class GameScene {
             camera.setReducedMotion?.(reducedMotion);
         }
         this.invertZoom = Boolean(settings.controls?.invertZoom);
+        this.pauseWhenHidden = settings.controls?.pauseWhenHidden !== false;
 
         if (typeof document !== "undefined" && document.documentElement) {
             applyTheme({
@@ -4267,9 +4251,44 @@ export class GameScene {
     togglePause() {
         if (!this.match) return false;
         this.autoPausedForContextLoss = false;
+        this.attention?.forgetPause();
         const paused = toggleMatchPause(this.match);
         this.updatePauseUi();
         return paused;
+    }
+
+    /** Pause, go on and let go of keys and drags when the tab or the window is left (E13). */
+    watchAttention() {
+        if (typeof document === "undefined") return;
+        this.attention?.destroy();
+        const setPaused = (paused) => {
+            setMatchPaused(this.match, paused);
+            this.updatePauseUi();
+        };
+        this.attention = new MatchAttention({
+            loop: () => this.services.gameLoop,
+            canPause: () => this.pauseWhenHidden !== false && this.isSinglePlayerMatch(),
+            isSeenElsewhere: () => Boolean(this.battleViews?.isSeen()),
+            pause: () => {
+                if (!this.match || this.match.paused) return false;
+                setPaused(true);
+                return true;
+            },
+            resume: async () => {
+                await this._growingMap; // it holds the match still itself, and puts the pause back at its end
+                if (this.match && !this.attention?.paused) setPaused(false);
+            },
+            letGo: () => {
+                this.services.inputHandler?.releaseAll?.();
+                this.scrollInput?.reset();
+                this.selectionSystem?.cancelDrags();
+                this.baseControls?.cancelDrag();
+                this.cursorController?.forget();
+                if (this.minimap) this.minimap.dragging = false;
+                if (this.bigMap) this.bigMap.dragState = null;
+            },
+            leave: () => this.baseControls?.putAway()
+        });
     }
 
     isSinglePlayerMatch() {
@@ -4418,6 +4437,8 @@ export class GameScene {
         this._windowCursorCleanup = null;
         this._lastRenderNowMs = null;
         this._renderedSinceLastTick = false;
+        this.attention?.destroy();
+        this.attention = null;
         this.battleViews?.destroy();
         this.battleViews = null;
         this.cursorController?.destroy();

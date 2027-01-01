@@ -189,12 +189,6 @@ export class BattleViews {
         };
         if (typeof window === "undefined") return;
         window.addEventListener("pagehide", this.closeAll);
-        if (scene.match.online && typeof Worker !== "undefined") {
-            this.clock = new Worker("/onlineClock.js");
-            this.clock.onmessage = () => {
-                if (document.hidden) scene.services.gameLoop?.wake();
-            };
-        }
     }
 
     open(point) {
@@ -310,6 +304,11 @@ export class BattleViews {
         }
     }
 
+    /** True if a window of its own shows the battlefield now, for a player with two screens. */
+    isSeen() {
+        return [...this.views].some(({ popup }) => popup && !popup.closed && !popup.document.hidden);
+    }
+
     shiftPosition(shift) {
         for (const view of this.views) view.camera.shiftPosition(shift);
     }
@@ -326,7 +325,6 @@ export class BattleViews {
 
     destroy() {
         this.closeAll();
-        this.clock?.terminate();
         if (typeof window !== "undefined") window.removeEventListener("pagehide", this.closeAll);
     }
 }

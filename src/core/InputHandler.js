@@ -175,6 +175,14 @@ export class InputHandler {
         callbacks.forEach(callback => callback(data));
     }
     
+    /** Forget held keys, buttons and fingers: they were let go in another window. */
+    releaseAll() {
+        this.keys.clear();
+        this.mouseButtons.clear();
+        this.touches.clear();
+        this.isPinching = this.isPanning = false;
+    }
+
     isKeyPressed(key) {
         return this.keys.has(key);
     }

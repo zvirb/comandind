@@ -35,6 +35,7 @@ export function cameraScroll(camera, canvas, win = window) {
     for (const [name, fn] of Object.entries(listeners)) win.addEventListener(name, fn, name !== "blur");
     canvas?.addEventListener?.("blur", reset);
     return {
+        reset,
         key(axis, value) {
             keys[axis] = value;
             apply();

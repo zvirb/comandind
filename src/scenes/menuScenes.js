@@ -5,7 +5,7 @@ import { LoadingScreen, combineLoadProgress } from "../ui/LoadingScreen.js";
 import { ResultsScreen } from "../ui/ResultsScreen.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { SkirmishSetupScreen } from "../ui/SkirmishSetupScreen.js";
-import { MapEditorModel, MapEditorScreen } from "../editor/index.js";
+import { MapEditorModel, MapEditorScreen, buildEditorLaunchParams } from "../editor/index.js";
 import { getNextCampaignId } from "../campaign/campaignCatalog.js";
 import { normalizeCampaignDifficulty } from "../campaign/campaignDifficulty.js";
 import {
@@ -266,14 +266,12 @@ export class MapEditorScene extends ScreenScene {
         }
         return new MapEditorScreen({
             model: this.services.editorModel,
-            onPlay: (mapData) => {
+            factions: this.services.gameData?.factions,
+            onPlay: (mapData, choice) => {
                 this.services.mapBiome = mapData.biome;
-                this.go(SCENES.LOADING, {
-                    mapData,
-                    biome: mapData.biome,
-                    playerCount: Math.max(2, mapData.startingPositions.length),
-                    fromEditor: true
-                });
+                this.go(SCENES.LOADING, buildEditorLaunchParams(mapData, choice, {
+                    baseStartingResources: this.services.gameData?.rules?.startingResources
+                }));
             },
             onBack: () => this.go(SCENES.MENU)
         });
