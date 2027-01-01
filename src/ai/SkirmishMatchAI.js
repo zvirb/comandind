@@ -31,6 +31,7 @@ import {
     isSeamPocketOccupied
 } from "../ecs/economy/MobileMineSystem.js";
 import { isFiniteStripMineSite } from "../map/stripMines.js";
+import { buildMiningDistricts } from "../map/miningDistricts.js";
 import { areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
 import { VisibilityGrid } from "../fog/VisibilityGrid.js";
 import { sightOf } from "../fog/RadarContacts.js";
@@ -327,6 +328,7 @@ export function findExpansionBaseSpot(entity, tileMap, {
     hqs = [],
     enemyPoints = [],
     stripMines = [],
+    miningDistricts = [],
     activeMineTypes = new Set(),
     excludedSites = null,
     blockedUnitIds = null,
@@ -413,6 +415,11 @@ export function findExpansionBaseSpot(entity, tileMap, {
             if (pushedRamp) continue;
         }
         for (const s of fallbackSeams) pushAnchor(s.x, s.y, s.type);
+    }
+    // The next base goes to a kind of country (M53): a copper mountain or an oil basin
+    for (const district of miningDistricts || []) {
+        if (district?.kind === "copper") pushAnchor(Math.round(district.centerX), Math.round(district.centerY), "copper");
+        else if (district?.kind === "oil") pushAnchor(Math.round(district.centerX), Math.round(district.centerY), "diesel");
     }
     if (world?.entities) {
         for (const candidate of world.entities) {
@@ -699,6 +706,7 @@ export class SkirmishMatchAI {
         tileMap,
         stripMines = [],
         dieselSeeps = [],
+        miningDistricts = null,
         startingPositions = [],
         players = [],
         humanPlayerId = null,
@@ -717,6 +725,9 @@ export class SkirmishMatchAI {
         this.tileMap = tileMap;
         this.stripMines = stripMines;
         this.dieselSeeps = dieselSeeps;
+        this.miningDistricts = Array.isArray(miningDistricts)
+            ? miningDistricts
+            : buildMiningDistricts({ stripMines, dieselSeeps, startingPositions });
         this.controllers = [];
 
         const aiSlots = resolveAiSlots(players, humanPlayerId, humanPlayerFaction);
@@ -833,9 +844,12 @@ export class SkirmishMatchAI {
         return null;
     }
 
-    setSites({ stripMines, dieselSeeps }) {
+    setSites({ stripMines, dieselSeeps, miningDistricts, startingPositions }) {
         this.stripMines = stripMines ?? [];
         this.dieselSeeps = dieselSeeps ?? [];
+        this.miningDistricts = Array.isArray(miningDistricts)
+            ? miningDistricts
+            : buildMiningDistricts({ stripMines: this.stripMines, dieselSeeps: this.dieselSeeps, startingPositions });
     }
 
     /** The map grew: everything lies `shift` further. */
@@ -1228,6 +1242,7 @@ export class SkirmishMatchAI {
             hqs,
             enemyPoints,
             stripMines: this.stripMines,
+            miningDistricts: this.miningDistricts,
             activeMineTypes,
             excludedSites: state.excludedSites,
             blockedUnitIds: state.blockedUnitIds
@@ -1432,6 +1447,7 @@ export class SkirmishMatchAI {
                 hqs,
                 enemyPoints,
                 stripMines: this.stripMines,
+                miningDistricts: this.miningDistricts,
                 activeMineTypes
             });
             const occupiedPockets = new Set();

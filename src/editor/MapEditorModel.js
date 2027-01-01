@@ -11,6 +11,7 @@
 import { DEFAULT_TILE_SIZE, TERRAIN, TileMap, WATER_DEPTH } from "../map/TileMap.js";
 import { createDieselSeep, createMarineOilSeep, createWildHerd } from "../map/mapFeatures.js";
 import { createStripMineSite } from "../map/stripMines.js";
+import { assignDistrictPockets, oilBasinSeepTiles } from "../map/miningDistricts.js";
 import { loadMapFile, saveMapFile } from "../map/mapFormat.js";
 import { START_CRYSTAL_CLEAR_RADIUS } from "../mapgen/ResourcePlacer.js";
 import { resolveAutotileGrid } from "../mapgen/AutoTiler.js";
@@ -43,6 +44,9 @@ export const EDITOR_TOOLS = Object.freeze({
     "steel-mine": Object.freeze({ id: "steel-mine", label: "Steel Pit", category: "resource", resourceType: "steel", swatch: "#6E9BB8" }),
     "concrete-mine": Object.freeze({ id: "concrete-mine", label: "Concrete Pit", category: "resource", resourceType: "concrete", swatch: "#94A3B8" }),
     "copper-mine": Object.freeze({ id: "copper-mine", label: "Copper Pit", category: "resource", resourceType: "copper", swatch: "#D97B4F" }),
+    "ironstone-district": Object.freeze({ id: "ironstone-district", label: "Ironstone", category: "resource", district: "ironstone", swatch: "#A0522D" }),
+    "copper-district": Object.freeze({ id: "copper-district", label: "Copper Mountain", category: "resource", district: "copper", swatch: "#8A8F98" }),
+    "oil-district": Object.freeze({ id: "oil-district", label: "Oil Basin", category: "resource", district: "oil", swatch: "#E8DCC0" }),
     "diesel-seep": Object.freeze({ id: "diesel-seep", label: "Diesel Seep", category: "resource", swatch: "#D97706" }),
     "marine-seep": Object.freeze({ id: "marine-seep", label: "Marine Seep", category: "resource", swatch: "#38BDF8" }),
     "wild-herd": Object.freeze({ id: "wild-herd", label: "Wild Herd", category: "resource", resourceType: "food", swatch: "#EAB308" }),
@@ -240,6 +244,81 @@ export class MapEditorModel {
         this.revision++;
     }
 
+    /** Dig a 12x12 pit of `resourceType` centred on `(cx, cy)`, replacing pits it overlaps. */
+    placePit(resourceType, cx, cy, pocketCount = 2) {
+        const pitW = Math.min(12, this.width);
+        const pitH = Math.min(12, this.height);
+        const px = clampInt(cx - Math.floor(pitW / 2), 0, Math.max(0, this.width - pitW));
+        const py = clampInt(cy - Math.floor(pitH / 2), 0, Math.max(0, this.height - pitH));
+        for (let y = py; y < py + pitH; y++) {
+            for (let x = px; x < px + pitW; x++) {
+                if (this.tileMap.getTerrain(x, y) === TERRAIN.WATER || this.tileMap.getTerrain(x, y) === TERRAIN.CLIFF) {
+                    this.tileMap.setTerrain(x, y, TERRAIN.GROUND);
+                }
+                this.resources.delete(keyOf(x, y));
+            }
+        }
+        this.stripMines = this.stripMines.filter(
+            (s) => (s.x + s.width <= px || px + pitW <= s.x || s.y + s.height <= py || py + pitH <= s.y)
+        );
+        const site = createStripMineSite({
+            id: `${resourceType}-ed-${px}-${py}`,
+            x: px,
+            y: py,
+            width: pitW,
+            height: pitH,
+            resourceType,
+            expansion: resourceType === "copper",
+            lobeMode: resourceType === "concrete" ? "canyon" : "wings",
+            rampCount: 1,
+            pocketCount
+        });
+        this.stripMines.push(site);
+        return site;
+    }
+
+    /**
+     * Place a whole mining district (M53): ironstone (an iron ore pit and a
+     * limestone pit side by side), a copper mountain, or an oil basin (three
+     * seeps and a limestone pit at its edge). Its patches take the district's shares.
+     */
+    placeDistrict(kind, cx, cy) {
+        const districtId = `${kind}-ed-${cx}-${cy}`;
+        if (kind === "ironstone") {
+            const pits = [this.placePit("steel", cx - 7, cy, 3), this.placePit("concrete", cx + 7, cy, 3)];
+            for (const pit of pits) pit.districtId = districtId;
+            assignDistrictPockets(pits, "ironstone");
+            return true;
+        }
+        if (kind === "copper") {
+            const pit = this.placePit("copper", cx, cy, 4);
+            pit.districtId = districtId;
+            assignDistrictPockets([pit], "copper");
+            return true;
+        }
+        if (kind === "oil") {
+            const pit = this.placePit("concrete", cx, cy + 14, 2);
+            pit.districtId = districtId;
+            assignDistrictPockets([pit], "oil");
+            for (const [k, tile] of oilBasinSeepTiles({ centerX: cx, centerY: cy }).entries()) {
+                if (!this.inBounds(tile.x, tile.y)) continue;
+                for (let dy = -1; dy <= 1; dy++) {
+                    for (let dx = -1; dx <= 1; dx++) {
+                        if (!this.inBounds(tile.x + dx, tile.y + dy)) continue;
+                        this.tileMap.setTerrain(tile.x + dx, tile.y + dy, TERRAIN.GROUND);
+                        this.resources.delete(keyOf(tile.x + dx, tile.y + dy));
+                    }
+                }
+                this.dieselSeeps = this.dieselSeeps.filter((seep) => !(seep.x === tile.x && seep.y === tile.y));
+                const seep = createDieselSeep({ id: `${districtId}-seep-${k}`, x: tile.x, y: tile.y });
+                seep.districtId = districtId;
+                this.dieselSeeps.push(seep);
+            }
+            return true;
+        }
+        return false;
+    }
+
     /**
      * Apply the active editor tool at tile `(tx, ty)`.
      * Returns `true` if the map state changed.
@@ -290,35 +369,10 @@ export class MapEditorModel {
                 });
                 changed = true;
             }
+        } else if (spec.district) {
+            changed = this.placeDistrict(spec.district, cx, cy);
         } else if (tool === "steel-mine" || tool === "concrete-mine" || tool === "copper-mine") {
-            const resourceType = spec.resourceType;
-            const pitW = Math.min(12, this.width);
-            const pitH = Math.min(12, this.height);
-            const px = clampInt(cx - Math.floor(pitW / 2), 0, Math.max(0, this.width - pitW));
-            const py = clampInt(cy - Math.floor(pitH / 2), 0, Math.max(0, this.height - pitH));
-            for (let y = py; y < py + pitH; y++) {
-                for (let x = px; x < px + pitW; x++) {
-                    if (this.tileMap.getTerrain(x, y) === TERRAIN.WATER || this.tileMap.getTerrain(x, y) === TERRAIN.CLIFF) {
-                        this.tileMap.setTerrain(x, y, TERRAIN.GROUND);
-                    }
-                    this.resources.delete(keyOf(x, y));
-                }
-            }
-            this.stripMines = this.stripMines.filter(
-                (s) => (s.x + s.width <= px || px + pitW <= s.x || s.y + s.height <= py || py + pitH <= s.y)
-            );
-            this.stripMines.push(createStripMineSite({
-                id: `${resourceType}-ed-${px}-${py}`,
-                x: px,
-                y: py,
-                width: pitW,
-                height: pitH,
-                resourceType,
-                expansion: resourceType === "copper",
-                lobeMode: resourceType === "concrete" ? "canyon" : "wings",
-                rampCount: 1,
-                pocketCount: 2
-            }));
+            this.placePit(spec.resourceType, cx, cy);
             changed = true;
         } else if (tool === "wild-herd") {
             const hx = clampInt(cx, 0, Math.max(0, this.width - 2));

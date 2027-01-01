@@ -220,7 +220,9 @@ export function buildMiningDistricts({ stripMines = [], dieselSeeps = [], starti
     startingPositions = Array.isArray(startingPositions) ? startingPositions : [];
     if (!Array.isArray(oilBasins) || oilBasins.length === 0) oilBasins = oilBasinsFromSeeps(dieselSeeps);
     if (startingPositions.length === 0) {
-        const owners = [...new Set(stripMines.filter((s) => districtKindOfSite(s) === "ironstone").map((s) => s.ownerPlayerId))];
+        const owners = [...new Set(stripMines
+            .filter((s) => districtKindOfSite(s) === "ironstone" && s.ownerPlayerId !== null && s.ownerPlayerId !== undefined)
+            .map((s) => s.ownerPlayerId))];
         startingPositions = owners.map((pid) => {
             const own = stripMines.filter((s) => districtKindOfSite(s) === "ironstone" && s.ownerPlayerId === pid);
             return {
@@ -244,6 +246,28 @@ export function buildMiningDistricts({ stripMines = [], dieselSeeps = [], starti
             ownerPlayerId: pid
         });
     });
+    // Ironstone placed by hand (the editor): its pits name their district
+    const handIron = new Map();
+    for (const site of stripMines) {
+        if (districtKindOfSite(site) !== "ironstone" || !site.districtId) continue;
+        if (districts.some((dd) => dd.siteIds.includes(site.id))) continue;
+        if (!handIron.has(site.districtId)) handIron.set(site.districtId, []);
+        handIron.get(site.districtId).push(site);
+    }
+    for (const [id, sites] of handIron) {
+        const cx = round(sites.reduce((sum, s) => sum + s.centerX, 0) / sites.length);
+        const cy = round(sites.reduce((sum, s) => sum + s.centerY, 0) / sites.length);
+        districts.push({
+            id,
+            kind: "ironstone",
+            centerX: cx,
+            centerY: cy,
+            radius: radiusAround(cx, cy, sites, d.ironstoneRadiusPadTiles),
+            siteIds: sites.map((s) => s.id),
+            seepIds: [],
+            ownerPlayerId: null
+        });
+    }
     for (const site of stripMines) {
         if (districtKindOfSite(site) !== "copper") continue;
         districts.push({
@@ -402,4 +426,34 @@ export function tintDistrictsRGBA(rgba, w, h, mapW, mapH, districts = [], alpha 
             }
         }
     }
+}
+
+/**
+ * Where the three kinds of country lie in a small picture of a random map
+ * (the skirmish preview), from the start points alone: ironstone round every
+ * start, copper mountains on the ring between them, an oil basin for each start.
+ */
+export function previewDistrictSpots(startPoints = [], width, height) {
+    const minDim = Math.min(width, height);
+    if (!Array.isArray(startPoints) || startPoints.length === 0 || !(minDim > 0)) return [];
+    const cx = width / 2;
+    const cy = height / 2;
+    const spots = startPoints.map((p) => ({ kind: "ironstone", x: p.x, y: p.y, r: minDim * 0.09 }));
+    const n = startPoints.length;
+    const copper = [];
+    const angles = startPoints.map((p) => Math.atan2(p.y - cy, p.x - cx)).sort((a, b) => a - b);
+    for (let i = 0; i < n; i++) {
+        let a0 = angles[i];
+        let a1 = angles[(i + 1) % n];
+        if (a1 <= a0) a1 += Math.PI * 2;
+        const mid = (a0 + a1) / 2;
+        copper.push({ x: cx + Math.cos(mid) * minDim * 0.21, y: cy + Math.sin(mid) * minDim * 0.21 });
+    }
+    for (const c of copper) spots.push({ kind: "copper", x: c.x, y: c.y, r: minDim * 0.06 });
+    const starts = startPoints.map((p, i) => ({ x: Math.round(p.x), y: Math.round(p.y), playerId: i }));
+    const scale = 256 / minDim;
+    const basins = planOilBasins(256, 256, starts.map((s) => ({ ...s, x: Math.round(s.x * scale), y: Math.round(s.y * scale) })),
+        copper.map((c) => ({ x: c.x * scale, y: c.y * scale })));
+    for (const b of basins) spots.push({ kind: "oil", x: b.centerX / scale, y: b.centerY / scale, r: minDim * 0.06 });
+    return spots;
 }

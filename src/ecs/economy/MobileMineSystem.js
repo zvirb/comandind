@@ -79,6 +79,11 @@ export class MobileMineComponent extends Component {
         this.yieldPerMinute = Number.isFinite(options.yieldPerMinute) && options.yieldPerMinute > 0
             ? options.yieldPerMinute
             : null;
+        // What comes up with the main material (M53): its own heap and its own loads
+        this.byproductType = options.byproductType ?? null;
+        this.byproductShare = Number.isFinite(options.byproductShare) ? Math.max(0, options.byproductShare) : 0;
+        this.byproductStored = Math.max(0, options.byproductStored ?? 0);
+        this.byproductCarry = Number.isFinite(options.byproductCarry) ? Math.max(0, options.byproductCarry) : 0;
         this.exhausted = Boolean(options.exhausted);
         this.piped = Boolean(options.piped); // a pipe takes what a rig pumps, so no tanker comes (TransportSystem)
         this.explicitCapacity = Boolean(options.explicitCapacity || options.storeCapacity !== undefined);
@@ -345,6 +350,9 @@ export function unpackMobileMine({
     mine.stripMineId = check.site.id;
     mine.pocketId = check.pocketId;
     mine.resourceType = check.resourceType;
+    const by = isOilRig(mine) ? null : byproductOfPocket(check.site, check.pocketId);
+    mine.byproductType = by?.material ?? null;
+    mine.byproductShare = by?.share ?? 0;
     mine.yieldPerMinute = isOilRig(mine)
         ? getOilSeepYieldPerMinute(check.site)
         : getPocketYieldPerMinute(check.site, check.pocketId);
@@ -366,6 +374,25 @@ export function unpackMobileMine({
     if (typeof onEvent === "function") onEvent(event);
 
     return { ok: true, reason: MOBILE_MINE_REASONS.OK, check };
+}
+
+/** The second material of a patch (M53): the patch's own, else by its material's rule. */
+export function byproductOfPocket(site, pocketId) {
+    const pocket = Array.isArray(site?.seamPockets) ? site.seamPockets.find((p) => p?.id === pocketId) : null;
+    if (pocket && pocket.byproduct !== undefined) return pocket.byproduct && pocket.byproduct.share > 0 ? pocket.byproduct : null;
+    return null;
+}
+
+/** Some of a second material comes up with what is dug, on a heap of its own no bigger than the store. */
+export function addByproduct(mine, harvested) {
+    if (!mine?.byproductType || mine.byproductType === mine.resourceType || !(mine.byproductShare > 0) || !(harvested > 0)) return 0;
+    const raw = harvested * mine.byproductShare + (mine.byproductCarry || 0);
+    const whole = Math.floor(raw + 1e-9);
+    mine.byproductCarry = Math.max(0, raw - whole);
+    const room = Math.max(0, mine.storeCapacity - mine.byproductStored);
+    const added = Math.min(whole, room);
+    mine.byproductStored += added;
+    return added;
 }
 
 /**
@@ -640,6 +667,7 @@ export class MobileMineSystem extends System {
         } else if (want > 0) {
             const { harvested, depleted } = harvestSeamTile(site, seam.x, seam.y, want);
             mine.storedAmount += harvested;
+            addByproduct(mine, harvested);
             if (finite && depleted && typeof this.onFiniteTileDepleted === "function") {
                 this.onFiniteTileDepleted(seam.x, seam.y);
             }

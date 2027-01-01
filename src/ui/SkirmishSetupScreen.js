@@ -6,6 +6,7 @@
  * layout styles are injected once into `document.head`.
  */
 
+import { districtTintRgb, previewDistrictSpots } from "../map/miningDistricts.js";
 import { SPEED_PRESETS, formatSpeedLabel } from "../core/gameSpeed.js";
 import { createSeededRng } from "../core/seededRandom.js";
 import {
@@ -571,6 +572,16 @@ export function drawSkirmishPreview(
             ctx.fill();
         }
         ctx.globalAlpha = 1;
+
+        // The kinds of country as light tints: ironstone, copper mountains, oil basins (M53)
+        for (const spot of previewDistrictSpots(getPreviewStartPoints(setup, pw, ph), pw, ph)) {
+            const rgb = districtTintRgb(spot.kind);
+            if (!rgb) continue;
+            ctx.fillStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.38)`;
+            ctx.beginPath();
+            ctx.arc(spot.x, spot.y, spot.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
 
         const cx = pw / 2;
         const cy = ph / 2;

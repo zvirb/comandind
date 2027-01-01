@@ -22,12 +22,18 @@ import { MOBILE_MINE_WIDTH, createStripMineSite, shiftStripMineSite } from "../.
 import { shiftDieselSeep } from "../../map/mapFeatures.js";
 import { deserializeMatch, serializeMatch } from "../../core/SaveLoad.js";
 import { World } from "../../ecs/World.js";
+import { HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../../ecs/Component.js";
 import { TileMap } from "../../map/TileMap.js";
 import { NavMap } from "../../pathfinding/NavMap.js";
 import { mapDataToTileGrid } from "../../rendering/terrainChunkMath.js";
 import { loadMapFile, saveMapFile } from "../../map/mapFormat.js";
 import { createCompetitiveGenerator } from "../index.js";
 import districtJson from "../../../public/assets/data/mining-districts.json";
+import { previewDistrictSpots } from "../../map/miningDistricts.js";
+import { rasterizeTerrainToRGBA } from "../../ui/minimapMath.js";
+import { districtGroundTintAt, districtTintsFor } from "../../rendering/groundBorderSurface.js";
+import { MapEditorModel } from "../../editor/MapEditorModel.js";
+import { findExpansionBaseSpot } from "../../ai/SkirmishMatchAI.js";
 
 const TEN_SEEDS = [101010, 202020, 303030, 404040, 505050, 606060, 707070, 808080, 909090, 123456];
 // The skirmish sizes (rules.json mapSizes): 256 for two, 384 for four, 512 for up to eight
@@ -179,4 +185,74 @@ describe("Mining districts (M53)", () => {
         });
         expect(grown).toEqual(map.miningDistricts.map((d) => shiftMiningDistrict(d, shift)));
     }, 60000);
+
+    test("the minimap, the ground and the setup preview show the three kinds of country", () => {
+        const districts = [
+            { id: "ironstone-0", kind: "ironstone", centerX: 16, centerY: 16, radius: 10 },
+            { id: "oil-basin-0", kind: "oil", centerX: 48, centerY: 48, radius: 9 }
+        ];
+        const grid = { width: 64, height: 64, tileSize: 48, biome: "temperate", tiles: new Uint8Array(64 * 64), stripMines: [], dieselSeeps: [] };
+        const plain = rasterizeTerrainToRGBA(grid, 64, 64);
+        const tinted = rasterizeTerrainToRGBA({ ...grid, miningDistricts: districts }, 64, 64);
+        const at = (buf, x, y) => Array.from(buf.slice((y * 64 + x) * 4, (y * 64 + x) * 4 + 3));
+        expect(at(tinted, 16, 16)).not.toEqual(at(plain, 16, 16));
+        expect(at(tinted, 48, 48)).not.toEqual(at(plain, 48, 48));
+        expect(at(tinted, 32, 2)).toEqual(at(plain, 32, 2));
+
+        // The ground: strongest in the middle, nothing outside
+        const list = districtTintsFor(districts, { x0: 0, y0: 0, width: 32, height: 32 });
+        expect(list).toHaveLength(1);
+        expect(districtGroundTintAt(list, 16.5, 16.5).alpha).toBeGreaterThan(districtGroundTintAt(list, 24, 16.5).alpha);
+        expect(districtGroundTintAt(list, 30, 30)).toBeNull();
+        expect(districtTintsFor([], { x0: 0, y0: 0, width: 32, height: 32 })).toBeNull();
+
+        // The setup preview: ironstone round every start, a copper mountain between each two, an oil basin each
+        const spots = previewDistrictSpots([{ x: 40, y: 40 }, { x: 180, y: 110 }], 220, 150);
+        expect(spots.filter((p) => p.kind === "ironstone")).toHaveLength(2);
+        expect(spots.filter((p) => p.kind === "copper")).toHaveLength(2);
+        expect(spots.filter((p) => p.kind === "oil")).toHaveLength(2);
+    });
+
+    test("the editor places a whole district, and the districts rebuild from what it placed", () => {
+        const model = new MapEditorModel({ name: "Districts", width: 96, height: 96, biome: "temperate" });
+        expect(model.paintAt(30, 30, { tool: "ironstone-district" })).toBe(true);
+        expect(model.paintAt(70, 30, { tool: "copper-district" })).toBe(true);
+        expect(model.paintAt(48, 66, { tool: "oil-district" })).toBe(true);
+        const districts = buildMiningDistricts({ stripMines: model.stripMines, dieselSeeps: model.dieselSeeps });
+        expect(districts.map((d) => d.kind).sort()).toEqual(["copper", "ironstone", "oil"]);
+        expect(checkDistrictMaterials(model.stripMines)).toEqual([]);
+        const oil = districts.find((d) => d.kind === "oil");
+        expect(oil.seepIds).toHaveLength(MINING_DISTRICT_DATA.oilBasin.seeps);
+        expect(oil.siteIds).toHaveLength(1);
+        const iron = districts.find((d) => d.kind === "ironstone");
+        expect(iron.siteIds).toHaveLength(2);
+    });
+
+    test("the computer player looks at copper mountains and oil basins for its next base", () => {
+        const tileMap = new TileMap({ width: 128, height: 128, tileSize: 48 });
+        const world = new World();
+        const hqPos = { x: 20.5 * 48, y: 20.5 * 48 };
+        const builder = world.createEntity();
+        builder.addComponent(new TransformComponent(hqPos.x, hqPos.y));
+        builder.addComponent(new UnitComponent("builder", "factionA"));
+        builder.addComponent(new HealthComponent(600));
+        const mc = new MovementComponent(20);
+        mc.movementClass = "tracked";
+        mc.navWidth = 3;
+        builder.addComponent(mc);
+        const options = {
+            world,
+            playerId: "factionA",
+            hqs: [hqPos],
+            stripMines: [{ id: "mid-steel", resourceType: "steel", seamTiles: [{ x: 52, y: 24, amount: 250, pocketId: "p2" }] }],
+            activeMineTypes: new Set(["steel"])
+        };
+        expect(findExpansionBaseSpot(builder, tileMap, options).resourceType).toBe("steel");
+        const spot = findExpansionBaseSpot(builder, tileMap, {
+            ...options,
+            miningDistricts: [{ id: "oil-basin-0", kind: "oil", centerX: 56, centerY: 52, radius: 9 }]
+        });
+        expect(spot.resourceType).toBe("diesel");
+        expect(Math.hypot(spot.cx - 56, spot.cy - 52)).toBeLessThan(16);
+    });
 });

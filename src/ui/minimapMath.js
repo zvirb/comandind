@@ -8,6 +8,7 @@
 
 import { TERRAIN } from "../map/TileMap.js";
 import { STRIP_MINE_DEFAULTS } from "../map/stripMines.js";
+import { tintDistrictsRGBA } from "../map/miningDistricts.js";
 import { BIOME_PALETTES, normalizeBiome } from "../rendering/terrainChunkMath.js";
 import { TEAM_COLORS, NEUTRAL_COLOR } from "../theme/colors.js";
 
@@ -138,6 +139,9 @@ export function rasterizeTerrainToRGBA(grid, outWidth, outHeight) {
             rgba[o + 3] = 255;
         }
     }
+
+    // Light tints for the kinds of country: ironstone, copper mountains, oil basins (M53)
+    tintDistrictsRGBA(rgba, w, h, mapW, mapH, grid.miningDistricts);
 
     // Stamp strip mines preserving organic pitTile silhouettes (HM07)
     if (Array.isArray(grid.stripMines)) {
