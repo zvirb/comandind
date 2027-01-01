@@ -1417,6 +1417,13 @@ J("P10", "Armies of 2,000 stay smooth", "Performance", "src/ecs, src/rendering, 
       "Never solve it with a limit on units. When a computer is too slow the graphics level goes down first (RA rows), then the match slows evenly for everybody.",
       "Selecting, control groups and the unit panel stay usable with 500 selected."],
   gate="Benchmark in the repository with the three sizes, before and after. Same result twice for 2,000 units over five minutes. Saves of such a match load.")
+J("P12", "The picture stays smooth while 2,000 units fight", "Performance", "src/core/GameLoop.js, src/ecs/World.js, src/ecs/Component.js, src/rendering", "M", ["P10"],
+  read=["scripts/bench/full-battle.mjs", "src/core/GameLoop.js", "src/ecs/World.js"],
+  goal="P10 took a step with 2,000 units fighting from 144 to about 65 ms on a test computer, and standing from 55 to about 22. Its goal of 12 ms is not reached: the rest is spread evenly over forty systems. The whole step still runs inside one picture, so a large battle jerks fifteen times a second even where the computer could keep up.",
+  do=["Spread one game step over the pictures until the next one: run systems in their usual order until the picture's share of time is used, and go on in the next picture. Pictures meanwhile show the way from the last finished step to the one before it, never a half finished step.",
+      "Orders, saves, the match hash and lockstep only see finished steps. A match plays out exactly as before: same hash from `full-battle.mjs`, and replays still match.",
+      "Small matches, where a step fits into one picture, keep today's path and today's delay between order and movement."],
+  gate="Longest time between two pictures in a real browser with 300, 1,000 and 2,000 units fighting, before and after. Same hashes. Test: an order given in the middle of a step counts from the next step.")
 
 # ---- Long matches (Markus, 27 Dec 2026: Q72-Q74, Q76)
 J("B10", "Research the next tier with resources", "Base building", "src/ecs/building, src/ui, src/ai/buildOrders", "M", ["B01", "B04", "EC04"], decisions=["Q17", "Q59", "Q73", "Q74"],
@@ -8067,6 +8074,12 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-01", "job": "P10", "question": "How do very large armies save time without changing ordinary matches?",
+        "chose": "With more than 600 units, each looks for a new target, for room and for what it sees in every second step, and with more than 1,200 in every fourth",
+        "instead_of": ["Units far from any enemy think less often in every match", "A limit on units, which Markus ruled out"],
+        "why": "The longest wait is about a quarter of a second. Matches up to 600 units play out exactly as before, so balance and replays stay as they are.",
+    },
+    {
         "date": "2027-01-01", "job": "M42", "question": "Which factions do the opponents on an editor map play, and what does everybody start with?",
         "chose": "The other factions in turn after the player's own, each on its own team, with the same starting units and materials as in a skirmish",
         "instead_of": ["Ask for every opponent by itself, which is what the skirmish setup is for"],
@@ -11127,7 +11140,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "P03", "P06",  # matches got slower and take more memory every day
          "UI68",
          "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "EC77", "UR103", "M59", "UI54", "UI56", "B31", "B32", "B38", "RA13", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "M72", "M69", "U67", "U44", "B39", "M70", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
-         "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
+         "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "P12", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
          "F24"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
@@ -11154,7 +11167,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["P10"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["P12"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11167,6 +11180,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "P10": "the PR \"P10: Armies of 2,000 take turns with decisions\"",
     "M42": "the PR \"M42: A working opponent in matches from the map editor\"",
     "E13": "the PR \"E13: A hidden tab or a lost window doesn't spoil the match\"",
     "C26": "the PR \"C26: Rifles blind a tank and don't shoot it to pieces\"",

@@ -8,6 +8,7 @@
  * Deterministic: no DOM, PIXI, wall-clock timers, or Math.random().
  */
 
+import { hasTurn, roundOfTurns } from "./takingTurns.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 import { bodyRadius } from "../pathfinding/Crowd.js";
 import {
@@ -275,7 +276,9 @@ export class VehicleClearanceSystem extends System {
         this._vehicleCells = null;
         const places = { list: null }; // where everybody is, for all searches for a parking spot in this step
 
+        const round = roundOfTurns(vehicles.length);
         for (const entity of vehicles) {
+            if (!hasTurn(entity, world, round)) continue;
             const unit = entity.getComponent(UnitComponent);
             const tr = entity.getComponent(TransformComponent);
             const movement = entity.getComponent(MovementComponent);

@@ -18,6 +18,7 @@
  * Only plain arithmetic and square roots, so every computer in a match gets
  * the same answer.
  */
+import { hasTurn, roundOfTurns } from "../ecs/takingTurns.js";
 import { CommandComponent, MovementComponent, TransformComponent, UnitComponent, VelocityComponent } from "../ecs/Component.js";
 import { HarvesterComponent } from "../ecs/ResourceComponents.js";
 import { teamKeyOf } from "../ecs/combat/targeting.js";
@@ -139,8 +140,9 @@ export class Crowd {
         const movers = this.list.filter((body) => body.moving && body.free)
             .sort(goesFirst);
         for (const body of movers) this.drive(body);
+        const round = roundOfTurns(this.list.length);
         for (const body of this.list) {
-            if (!body.moving && body.free) this.stand(body);
+            if (!body.moving && body.free) this.stand(body, hasTurn(body.entity, body.entity.world, round));
         }
         for (const body of this.list) {
             if (body.post) this.returnToPost(body);
@@ -407,8 +409,11 @@ export class Crowd {
         return false;
     }
 
-    /** A unit without orders: make room when asked, or when it stands on someone. */
-    stand(body) {
+    /**
+     * A unit without orders: make room when asked, or when it stands on someone.
+     * `looks`: whether it checks for that in this step; in a very large army they take turns.
+     */
+    stand(body, looks = true) {
         body.held = false;
         body.movement.askedX = body.movement.askedY = 0;
         if (body.yieldTime > 0) {
@@ -420,6 +425,7 @@ export class Crowd {
         if (body.yieldHoldTime > 0) {
             body.yieldHoldTime = Math.max(0, body.yieldHoldTime - this.deltaTime);
         }
+        if (!looks) return;
         const touching = [];
         this.near(body, 0, (other) => touching.push(other));
         body.around = touching;
