@@ -11286,3 +11286,10 @@ RUN_CHOICES.append({
     "instead_of": ["Publish all five and risk a refused deploy", "Drop Ultra from the web link", "Host the pictures somewhere else"],
     "why": "The link keeps working and keeps today's pictures; weak computers still get a small set. Other hosting costs money and is Markus's to choose.",
 })
+
+J("GV117", "Supply Dump drawings for all three sides", "Graphics: shared", "art/buildings, scripts/art/hd", "M", ["DS-OK", "F09"],
+  read=["src/ecs/economy/SupplyDumpSystem.js", "docs/art/missing-drawings.md", "docs/gameplay/buildings-1950.md"],
+  goal="Every side's 3x3 Supply Dump (`supply-dump`) appears in matches with no drawing and no row that draws it, so it shows the B31 stand-in. Found by the missing-drawings list (B31).",
+  do=["Draw the dump for each side in its own 1950s look: crates, fuel drums and tarpaulins on a cleared 3x3 plot, a team-colour mask, build-up stages, damaged and destroyed states, a cameo.",
+      "Register the frames under sprite ids `a-1950-supply-dump`, `b-1950-supply-dump` and `c-1950-supply-dump` via `npm run atlas`."],
+  gate="`npm run art:missing` no longer lists `supply-dump`; screenshot of the three dumps in a match.")

@@ -1,7 +1,7 @@
 /** Which sprites a match can draw, so that it loads no others. Plain logic: the game and the atlas packer both use it. */
 import { animalSpriteId, wildSpeciesForBiome } from "../game/livestock.js";
 import { ROSTER_1950 } from "./roster1950.js";
-import { FACTION_IDS, matchSpriteIds, rosterForFaction } from "./gameData.js";
+import { FACTION_IDS, matchSpriteIds, otherSideSpriteIds, rosterForFaction } from "./gameData.js";
 import { CIVILIAN_BUILDING_CATALOG } from "../mapgen/civilianBuildingCatalog.js";
 import { TOWN_TECH_TREE } from "../game/townTechData.js";
 import { BIOMES, TERRAIN } from "../map/TileMap.js";
@@ -172,7 +172,8 @@ export function matchArtIds(spriteIds, { factions = FACTION_IDS, defs, sea = tru
             ? rosterForFaction(wanted, faction)
             : [...rosterForFaction(units, faction, "units"), ...rosterForFaction(buildings, faction, "buildings")];
         return list.flatMap((def) => {
-            const picked = matchSpriteIds(faction, def.id, def).find((id) => drawn.has(id));
+            const picked = matchSpriteIds(faction, def.id, def).find((id) => drawn.has(id))
+                ?? otherSideSpriteIds(faction, def.id).find((id) => drawn.has(id));
             if (!picked) return [];
             const extras = [];
             if (drawn.has(`${picked}-turret`)) extras.push(`${picked}-turret`);
