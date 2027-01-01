@@ -427,7 +427,7 @@ export class BigMapOverlay {
             const locate = this.contacts
                 ? (entity, at) => this.contacts.blipPosition(entity, at)
                 : null;
-            for (const mark of marksFor(this.world.entities, (entity) => this.contacts?.shows(entity) ?? true, locate)) {
+            for (const mark of marksFor(this.world.entities, (entity) => this.contacts?.shows(entity) ?? true, locate, this.contacts?.memory?.outOfSight())) {
                 const at = place(mark.x, mark.y);
                 drawMark(ctx, mark, at.x, at.y, this.world);
             }

@@ -62,11 +62,17 @@ export class BuildingLookSystem extends System {
         teamColor = () => 0xffffff,
         tileSize = 48,
         getWind = () => world?.getWind?.() ?? null,
-        reducedMotion = false
+        reducedMotion = false,
+        lookOf = (entity) => entity.getComponent(BuildingComponent),
+        showsRubble = () => true,
+        isPlaceSeen = () => true,
+        gone = null
     }) {
         super(world);
         this.priority = 9.5; // before RenderingSystem, which applies tint and alpha
         Object.assign(this, { application, textures, camera, base, economy, repairs, buildingDefs, teamColor, tileSize, getWind, reducedMotion });
+        // What the fog leaves of other sides' buildings (FW03)
+        Object.assign(this, { lookOf, showsRubble, isPlaceSeen, gone });
         this.smoke = new Map(); // entity to { key, parts: [{ sprite, id, animation, x, y, baseScale }] }
         this.flags = new Map(); // entity to PIXI.Graphics pennant
         this.quayStacks = new Map(); // entity to PIXI.Graphics container stacks (NV17)
@@ -237,6 +243,10 @@ export class BuildingLookSystem extends System {
             }
             const oilFire = entity.getComponent(OilFireComponent);
             if (oilFire) {
+                if (!this.isPlaceSeen(entity)) {
+                    this.clearSmoke(entity);
+                    continue;
+                }
                 // Burning oil looks like a burning building of the same size, without the building
                 const size = oilFire.radius * 2 * this.tileSize * FIRE_SPREAD;
                 this.showSmoke(entity, { damageState: "critical", footprintWidth: size, footprintHeight: size }, wind);
@@ -248,6 +258,11 @@ export class BuildingLookSystem extends System {
             if (!isPointInView(view, transform.x, transform.y, pad)) {
                 culledOffScreen++;
                 if (!building.constructing) this.clearRising(entity);
+                continue;
+            }
+            const known = this.lookOf(entity);
+            if (known !== building) {
+                this.showRemembered(entity, known, interpolation);
                 continue;
             }
             rendered++;
@@ -282,8 +297,18 @@ export class BuildingLookSystem extends System {
             if (quay) this.showQuayStacks(entity, building, quay);
             else this.clearQuayStacks(entity);
         }
+        this.gone?.render(this);
         this.stats.rendered = rendered;
         this.stats.culledOffScreen = culledOffScreen;
+    }
+
+    /** Out of sight it stands still as it was last seen, without smoke, flag or work. Nothing at all if nobody has seen it. */
+    showRemembered(entity, known, interpolation) {
+        this.clearSmoke(entity);
+        this.clearFlag(entity);
+        this.clearQuayStacks(entity);
+        if (known) this.showStage(entity, known, interpolation);
+        else this.clearRising(entity);
     }
 
     /** Progress between two match steps, so a building rises at the speed of the screen. */
@@ -565,6 +590,7 @@ export class BuildingLookSystem extends System {
         }
         const ruin = this.rubble.get(entity);
         if (!ruin) return;
+        ruin.visible = this.showsRubble(entity, rubble);
         const { x, y } = entity.getComponent(TransformComponent);
         ruin.position.set(x, y);
         const left = rubble.createdAtMs + rubble.durationMs - this.world.simTimeMs;
@@ -573,6 +599,7 @@ export class BuildingLookSystem extends System {
 
     destroy() {
         for (const entity of [...this.entities]) this.onEntityRemoved(entity);
+        this.gone?.destroy(this);
         super.destroy();
         this.container.destroy({ children: true });
     }
