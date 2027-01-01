@@ -63,6 +63,8 @@ export class TrainComponent extends Component {
         this.heading = 1; // 1 to the younger station, -1 back
         this.moving = false;
         this.wait = 0; // seconds until it is loaded
+        this.escortShare = 1; // of its speed, while it waits for its guards (U47)
+        this.ownPace = 0; // tiles a second without them
         this.justUnloadedCargo = false; // EC69: true only right after unloading cargo at a station
         this.cargo = {};
         // EC77 articulated consist metadata (car 0 = locomotive)
@@ -1301,10 +1303,11 @@ export class TransportSystem extends System {
             return;
         }
 
+        train.ownPace = tilesPerSecond * line.effects.speed;
         const step = stepConsistDistance(
             train.distance,
             train.heading,
-            tilesPerSecond * line.effects.speed * seconds,
+            tilesPerSecond * line.effects.speed * (train.escortShare ?? 1) * seconds,
             bounds,
             null
         );

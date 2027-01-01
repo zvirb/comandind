@@ -1426,7 +1426,7 @@ export class AISystem extends System {
             return;
         }
 
-        if (stance === STANCES.AGGRESSIVE) {
+        if (stance === STANCES.AGGRESSIVE && !(ai.escortTargetId && this.world.escortSystem)) {
             this.handleAggressiveBehavior(entity);
             return;
         }
@@ -1467,7 +1467,8 @@ export class AISystem extends System {
         const movement = entity.getComponent(MovementComponent);
         const combat = entity.getComponent(CombatComponent);
         const alertRadius = stanceAlertRadiusPx(ai, stance);
-        const leash = stanceChaseLimitPx(ai, stance);
+        const escorts = Boolean(ai.escortTargetId) && this.world.escortSystem; // which then sends it to its place
+        const leash = Math.min(stanceChaseLimitPx(ai, stance), escorts ? escorts.leashPx : Infinity);
         const hasPostLeash = stance === STANCES.RETURN_FIRE
             || ai.behaviorType !== "idle"
             || entity.hasComponent(CommandComponent);
@@ -1476,7 +1477,7 @@ export class AISystem extends System {
         const dy = transform.y - ai.spawnY;
         const distanceFromPost = Math.sqrt(dx * dx + dy * dy);
 
-        if (hasPostLeash && distanceFromPost > leash) {
+        if (hasPostLeash && distanceFromPost > leash && !(escorts && ai.behaviorType === "guard")) {
             ai.behaviorType = "guard";
             if (movement && (!movement.isMoving || movement.targetX !== ai.spawnX || movement.targetY !== ai.spawnY)) {
                 movement.setTarget(ai.spawnX, ai.spawnY);
@@ -1511,7 +1512,7 @@ export class AISystem extends System {
             }
             const strictPost = stance === STANCES.RETURN_FIRE
                 || entity.getComponent(CommandComponent)?.currentCommand === "guard";
-            if (strictPost && hasPostLeash && ai.behaviorType === "guard" && movement) {
+            if (!escorts && strictPost && hasPostLeash && ai.behaviorType === "guard" && movement) {
                 const arrival = movement.arrivalDistance ?? 5;
                 if (distanceFromPost > arrival && (!movement.isMoving || movement.targetX !== ai.spawnX || movement.targetY !== ai.spawnY)) {
                     movement.setTarget(ai.spawnX, ai.spawnY);

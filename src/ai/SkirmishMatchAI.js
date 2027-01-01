@@ -44,6 +44,7 @@ import { BuildOrderExecutor, selectBuildOrder } from "./buildOrders/buildOrders.
 import { applyDifficultyStartingBonus, getDifficultyProfile } from "./difficulty/AIDifficulty.js";
 import { LineNetworkController, findBuildingPlacementNearBase } from "./logistics/LineNetworkController.js";
 import { FuelSupplyController } from "./supply/FuelSupplyController.js";
+import { chooseEscorts, wardIdOf } from "./tactics/escorts.js";
 import { AttackWavePlanner, WAVE_STATES } from "./tactics/AttackWavePlanner.js";
 import { BaseDefenceResponder } from "./tactics/BaseDefenceResponder.js";
 import { EnemyFinder, scoutAhead } from "./tactics/EnemyFinder.js";
@@ -1623,11 +1624,11 @@ export class SkirmishMatchAI {
             if (ctrl.expansionEscortIds.size > 0 && builderPos && simTimeMs - ctrl.lastEscortOrderMs >= 2000) {
                 const farEscorts = [...ctrl.expansionEscortIds].filter((eid) => {
                     const u = activeUnits.find((unit) => unit.id === eid);
-                    return u && dist(u.x, u.y, builderPos.x, builderPos.y) > 6 * this.tileMap.tileSize;
+                    return u && wardIdOf(u.entity) !== builderEntity.id;
                 });
                 if (farEscorts.length > 0) {
                     ctrl.lastEscortOrderMs = simTimeMs;
-                    this._enqueue(ctrl, COMMAND_TYPES.ATTACK, { entityIds: farEscorts, x: builderPos.x, y: builderPos.y }, tick);
+                    this._enqueue(ctrl, COMMAND_TYPES.GUARD, { entityIds: farEscorts, targetId: builderEntity.id }, tick);
                 }
             }
         }
@@ -1653,8 +1654,26 @@ export class SkirmishMatchAI {
         // An order stays with a unit after it has arrived, or after its target has fallen
         const isIdle = ({ currentCommand, currentTargetId, entity }) => !currentCommand || currentCommand === "guard" || currentCommand === "stop"
             || (!entity.getComponent(MovementComponent)?.isMoving && !isAlive(this.world.getEntityById(currentTargetId)));
+        const escorts = chooseEscorts({
+            entities: this.world.entities,
+            playerId: ctrl.playerId,
+            buildings: friendlyBuildings,
+            armed: activeUnits.filter(({ id }) => !busyDefenderIds.has(id) && !ctrl.expansionEscortIds.has(id)),
+            isFree: (unit) => isIdle(unit) && unit.id !== ctrl.finder.scoutId && unit.id !== ctrl.expansionBuilderId && !ctrl.wreckers.has(unit.id),
+            attackers: ctrl.waves.state === WAVE_STATES.ATTACKING ? ctrl.waves.waveIds : new Set(),
+            dangers: ctrl.finder.fighters(),
+            tileSize: this.tileMap.tileSize,
+            skip: ctrl.expansionBuilderId
+        });
+        const escortIds = new Set(escorts.guards.map(({ id }) => id));
+        for (const { id, wardId } of escorts.sent) {
+            ctrl.waves.waveIds.delete(id);
+            this._enqueue(ctrl, COMMAND_TYPES.GUARD, { entityIds: [id], targetId: wardId }, tick);
+        }
+        if (escorts.released.length > 0) this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: escorts.released, x: rallyPoint.x, y: rallyPoint.y }, tick);
         const free = activeUnits.filter(({ id }) => (
             !busyDefenderIds.has(id)
+            && !escortIds.has(id)
             && id !== ctrl.expansionBuilderId
             && !ctrl.expansionEscortIds.has(id)
         ));
@@ -1669,9 +1688,8 @@ export class SkirmishMatchAI {
         if (scout) this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [scout.id], x: scout.x, y: scout.y }, tick);
 
         const runMicro = () => {
-            const microUnits = ctrl.waves.state === WAVE_STATES.RETREATING
-                ? activeUnits.filter((u) => !ctrl.waves.waveIds.has(u.id))
-                : activeUnits;
+            const microUnits = activeUnits.filter(({ id }) => !escortIds.has(id)
+                && !(ctrl.waves.state === WAVE_STATES.RETREATING && ctrl.waves.waveIds.has(id)));
             if (microUnits.length === 0 || snap.enemyTargets.length === 0) return;
             const microRes = ctrl.micro.update({
                 simTimeMs,

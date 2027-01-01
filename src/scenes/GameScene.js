@@ -46,6 +46,7 @@ import { TransportSystem } from "../ecs/economy/TransportSystem.js";
 import { BattleViews } from "../ui/BattleViews.js";
 import { RadarContacts } from "../fog/RadarContacts.js";
 import { FogCover, FogMap } from "../fog/FogCover.js";
+import { EscortSystem } from "../ecs/orders/EscortSystem.js";
 import { GoneBuildings } from "../fog/GoneBuildings.js";
 import { VisibilityGrid } from "../fog/VisibilityGrid.js";
 import { hasWorkingRadar } from "../ecs/building/radar.js";
@@ -543,6 +544,7 @@ export class GameScene {
             movementClass: movementClassOf(unit),
             navWidth: navWidthOf(unit)
         })));
+        this.world.addSystem(new EscortSystem(this.world, { tileMap: this.tileMap, rules: gameData.rules.escort }));
         this.world.addSystem(this.pathfindingSystem);
         this.world.addSystem(new UnitMovementSystem(this.world));
         this.selectionSystem = new SelectionSystem(

@@ -19,7 +19,7 @@ import { lineKey, lineOrder } from "../game/lineOrders.js";
 import { hasUpgrade, isUpgradeEnabled, upgradesFor } from "../game/upgrades.js";
 import { explainLinePanelReasons } from "../game/supplyReasons.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { BuildingComponent, CommandComponent, HealthComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { AIComponent, BuildingComponent, CommandComponent, HealthComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
 import { refundOf } from "../ecs/building/BuildingProgressSystem.js";
 import { REPAIR_STATES, repairCost } from "../ecs/combat/RepairSystem.js";
@@ -57,7 +57,7 @@ import { button, el, tabs } from "./kit/controls.js";
 import { createPanelFrame } from "./kit/panelFrame.js";
 import { hudLayout } from "../theme/layout.js";
 import { KeyMap, chordOf } from "../core/keyMap.js";
-import { CARD_KINDS, STANCE_WORDS, pageOf } from "./cardKinds.js";
+import { CARD_KINDS, ESCORT_WORDS, STANCE_WORDS, pageOf } from "./cardKinds.js";
 import { CardStrip } from "./CardStrip.js";
 import { cameo, formatCostTooltip } from "./kit/cameo.js";
 import { BuildTooltip, buildTooltipModel } from "./BuildTooltip.js";
@@ -1292,6 +1292,51 @@ export class BaseControls {
         return [...nodes, el("div", { class: "base-panel__row", id: "unit-stances", role: "group", "aria-label": "How they act by themselves" }, ...buttons)];
     }
 
+    /** What the card says about escorts: the places of those who guard, and how much slower a guarded one is. */
+    escortOfUnits(units) {
+        const escorts = this.world?.escortSystem;
+        if (!escorts) return null;
+        const guards = units.filter((unit) => unit.getComponent(AIComponent)?.escortTargetId && unit.getComponent(CommandComponent)?.currentCommand === "guard");
+        const places = new Set(guards.map((unit) => unit.getComponent(AIComponent).escortPlace));
+        const wards = units.filter((unit) => unit.hasComponent(MovementComponent) && escorts.guardsOf.has(unit.id));
+        if (guards.length === 0 && wards.length === 0) return null;
+        const slowed = wards.map((unit) => unit.getComponent(MovementComponent)).find(({ escortCap }) => escortCap !== null);
+        const slowest = slowed && wards.find((unit) => unit.getComponent(MovementComponent) === slowed);
+        const waitsFor = slowed && this.world.getEntityById(slowed.escortWaitsFor);
+        const waitType = waitsFor?.getComponent(UnitComponent)?.unitType;
+        const share = slowed ? Math.round(slowed.escortCap / Math.max(1, escorts.speedOf(slowest)) * 20) * 5 : 100;
+        return {
+            place: guards.length === 0 ? undefined : places.size === 1 ? [...places][0] : null,
+            slows: wards.length === 0 ? undefined : wards.every((unit) => unit.getComponent(MovementComponent).slowsForGuards),
+            text: slowed && waitType ? `${share > 0 ? `Speed ${share}%` : "Stopped"}, waits for the ${(this.base?.unitDefs?.get(waitType)?.name ?? waitType).toLowerCase()}` : ""
+        };
+    }
+
+    escortNodes(units, escort) {
+        const order = (payload) => {
+            this.commandSystem?.enqueue?.(COMMAND_TYPES.ESCORT, { entityIds: units.map(({ id }) => id), ...payload }, { tick: (this.world?.tick ?? 0) + 1, playerId: this.playerId });
+        };
+        const nodes = [];
+        if (escort.place !== undefined) {
+            const buttons = Object.entries(ESCORT_WORDS).map(([place, { label, text }]) => {
+                const node = button({ label, pressed: escort.place === place, onClick: () => order({ place }) });
+                node.dataset.escortPlace = place;
+                node.title = text;
+                return node;
+            });
+            nodes.push(el("p", {}, "As an escort"));
+            nodes.push(el("div", { class: "base-panel__row", id: "unit-escort-places", role: "group", "aria-label": "Where they drive as an escort" }, ...buttons));
+        }
+        if (escort.slows !== undefined) {
+            const node = button({ label: "Slow down for guards", pressed: escort.slows, onClick: () => order({ slows: !escort.slows }) });
+            node.id = "unit-slows-for-guards";
+            node.title = "It drives slower until its guards are in front, for 10 seconds at most.";
+            nodes.push(el("div", { class: "base-panel__row" }, node));
+            if (escort.text) nodes.push(el("p", { id: "unit-escort-speed", role: "status" }, escort.text));
+        }
+        return nodes;
+    }
+
     stanceOfUnits(units) {
         const stances = new Set(units.filter((unit) => isHunter(unit) && unit.hasComponent(MovementComponent))
             .map((unit) => unit.getComponent(CommandComponent)?.stance));
@@ -2152,6 +2197,7 @@ export class BaseControls {
             keyMap: this.keyMap
         });
         const stance = this.stanceOfUnits(mode.units);
+        const escort = this.escortOfUnits(mode.units);
         const mineSummary = mode.units.map((u) => {
             const m = u.getComponent(MobileMineComponent);
             return m ? [m.unitType, m.unpacked, m.resourceType, Math.floor(m.storedAmount || 0), m.storeCapacity] : null;
@@ -2176,6 +2222,7 @@ export class BaseControls {
             infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.rank, i.feeling]),
             orders.map((o) => [o.id, o.supported, o.label, o.opacity, o.disabled]),
             stance,
+            escort,
             mineSummary,
             kitSummary,
             kitConverterOk
@@ -2270,11 +2317,12 @@ export class BaseControls {
         });
         const ordersGrid = el("div", { class: "unit-card__orders", role: "toolbar", "aria-label": "Unit orders" }, ...orderCells);
         const stanceNodes = stance ? this.unitNodes(null, stance) : [];
+        const escortNodes = escort ? this.escortNodes(mode.units, escort) : [];
         const mineNodes = this._buildMineGuideNodes(mode.units);
         const batteryNodes = this._buildCrystalBatteryNodes(mode.units);
         const kitNodes = this._buildVehicleKitNodes(mode.units, convSystem, kitConverterOk);
 
-        this.unitCard.replaceChildren(...rosterNodes, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ordersGrid);
+        this.unitCard.replaceChildren(...rosterNodes, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ordersGrid);
         this.unitCard.hidden = false;
     }
 

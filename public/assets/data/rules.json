@@ -1213,6 +1213,18 @@
       "splitHeightPx": 240
     }
   },
+  "escort": {
+    "_note": "Guards around a moving unit (U47, src/ecs/orders/EscortSystem.js). Distances in tiles. The guarded unit drives at slowShare of its speed while a guard is not in its place, for maxWaitSeconds at most, and stops for a fight ahead for contactWaitSeconds at most.",
+    "leadTiles": { "scout": 7, "tank": 4.5, "gun": 3, "infantry": 2.5, "truck": 3 },
+    "sideTiles": 2.25,
+    "behindTiles": 3,
+    "ringTiles": 3.5,
+    "slowShare": 0.5,
+    "maxWaitSeconds": 10,
+    "contactWaitSeconds": 20,
+    "leashTiles": 8,
+    "underFireSeconds": 4
+  },
   "convoyRaiding": {
     "defaultCrateDropShare": 0.7,
     "harvesterDropShareByFaction": {
