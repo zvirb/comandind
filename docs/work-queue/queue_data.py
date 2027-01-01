@@ -11383,3 +11383,10 @@ RUN_CHOICES.append({
     "instead_of": ["One guard for every work vehicle", "Take the guards from the attack itself"],
     "why": "Escorts shouldn't weaken its attacks or its base: with guards at quiet fields too, it beat an idle player 9 seconds too late in the match test. The guarded vehicle keeps its guard until it is back within 9 tiles.",
 })
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M56", "question": "How big are the outer crystal fields, and where do harvesters go when theirs is bare?",
+    "chose": "Round fields of 25, 37 and 49 tiles (second, third, shared ring), the same shape for every player. A harvester that has left its field takes the field with the shortest way there and on to one of its own drop-offs; with nothing within 2,000 pixels it waits by its drop-off and the 'No crystal in reach' alert names it",
+    "instead_of": ["Exactly 25, 35 and 50 tiles, which can't be made the same shape for every player", "Always the nearest crystal, which sends harvesters past a second base"],
+    "why": "Equal fields keep starts fair to the tile; the round-trip choice makes a second base pay without new orders.",
+})

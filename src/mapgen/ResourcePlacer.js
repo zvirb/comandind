@@ -373,12 +373,13 @@ class ResourcePlacer {
         }
 
         // 3. Expansion fields spread over the map (LM01)
-        for (const { x, y, type, radius } of this.options.expansionFields) {
+        for (const { x, y, type, radius, disc = null } of this.options.expansionFields) {
             const { tiles, regrows } = this.resourceTypes[type];
             const field = [];
+            // A diamond, or a round field of squared radius `disc` (M56): both the same shape for every player
             for (let oy = -radius; oy <= radius; oy++) {
-                const reach = radius - Math.abs(oy);
-                for (let ox = -reach; ox <= reach; ox++) {
+                for (let ox = -radius; ox <= radius; ox++) {
+                    if (disc ? ox * ox + oy * oy > disc : Math.abs(ox) + Math.abs(oy) > radius) continue;
                     const tx = x + ox;
                     const ty = y + oy;
                     if (!this.isInBounds(tx, ty) || isInsideClearRing(tx, ty)) continue;

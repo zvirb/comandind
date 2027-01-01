@@ -353,13 +353,14 @@ describe("deterministic road network and unchanged movement costs (M30)", () => 
         const grid = mapDataToTileGrid(mapData, 48);
 
         const expected = new Map([
-            ["0,1", { g: "13cd20e2b8a608fe", b: "33eb54ace229b496" }],
-            ["1,1", { g: "41334fed1da385c4", b: "none" }],
-            ["2,1", { g: "ece98bf94c01e852", b: "none" }],
+            // M56 moved the crystal fields, and the roads with them
+            ["0,1", { g: "fda3255437987fcd", b: "none" }],
+            ["1,1", { g: "ad2a603e1ef3361f", b: "none" }],
+            ["2,1", { g: "a65875aa040396fd", b: "none" }],
             ["3,1", { g: "55625505364e504e", b: "none" }],
-            ["0,2", { g: "9951a58785c11174", b: "c2dc294c406d97ba" }],
-            ["1,2", { g: "166c52eaa0153a27", b: "none" }],
-            ["2,2", { g: "efe4fcdf4fbcce47", b: "none" }],
+            ["0,2", { g: "24b63b7555d84dc6", b: "none" }],
+            ["1,2", { g: "58310487e9ab21c6", b: "none" }],
+            ["2,2", { g: "b4bf09bdbbbd88bc", b: "a053a6d77aa4541b" }],
             ["3,2", { g: "e9995116b82a9a1c", b: "none" }]
         ]);
 

@@ -36,8 +36,10 @@ import { planAcrossWaterResources } from './AcrossWaterResources.js';
  * Places that stay at level 0 when plateaus rise (M70): crystal, pits and map
  * features, each as `{ x, y, radius }` in tiles.
  */
-function flatSpotsFor({ resources = [], stripMines = [], features = {} }) {
+function flatSpotsFor({ resources = [], stripMines = [], features = {}, fields = [] }) {
     const spots = [];
+    // Level ground beside each outer field for a refinery, its dock and guards (M56)
+    for (const f of fields) spots.push({ x: f.x, y: f.y, radius: f.radius + 8 });
     const add = (item, pad) => {
         if (!item) return;
         const b = item.pitBounds || item.bounds;
@@ -354,7 +356,7 @@ class AdvancedMapGenerator {
                 terrain: finalizedMap,
                 noise: { elevation: this.elevationNoise },
                 startingPositions,
-                keepFlat: flatSpotsFor({ resources, stripMines, features })
+                keepFlat: flatSpotsFor({ resources, stripMines, features, fields: expansionFields(config.width, config.height, config.playerCount) })
             })
             : null;
         this.onProgress(0.8);
