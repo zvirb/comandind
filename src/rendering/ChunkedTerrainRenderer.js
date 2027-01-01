@@ -52,12 +52,16 @@ import { WaterSurface, getWaterCutoutTextures } from "./WaterSurface.js";
 import { isWaterAnimated } from "./waterMath.js";
 import { renderRoadChunk } from "./roadSurface.js";
 import { renderStripMineChunk } from "./stripMineSurface.js";
-import { prepareGroundBorderStaticChunk, renderGroundBorderChunk } from "./groundBorderSurface.js";
+import { GROUND_BORDER_PALETTES, prepareGroundBorderStaticChunk, groundBorderChunkSteps } from "./groundBorderSurface.js";
 
 const SKIP_PIECE_KINDS = new Set(["scorch", "crater"]);
 
 /** How far, in tiles, one tile can change the blended edges around it. */
 const BLEND_REACH = 4;
+/** How many pictures of chunks that were thrown away wait for a new chunk. */
+const MAX_SPARE_TEXTURES = 4;
+/** Terrain that stays to be seen under the crystals that grow on it. */
+const UNDER_CRYSTALS = new Set([TERRAIN.SHORE, TERRAIN.GROUND, TERRAIN.EARTH, TERRAIN.ROAD, TERRAIN.TREES, TERRAIN.CRYSTAL]);
 /** Terrain with no tile of its own: it is drawn on top of the tile underneath. */
 const DRAWN_OVER = new Set([TERRAIN.TREES, TERRAIN.CRYSTAL, TERRAIN.BRIDGE]);
 /** Names matching `CLIFF_FRAME_INDEX` in `AutoTiler.js` and `n-cliffs-<biome>/sprite.json`. */
@@ -97,6 +101,16 @@ export class ChunkedTerrainRenderer {
         // The share of the time that painting new marks may take. In a battle tracks and craters change the ground in
         // every step, and one block can take as long to paint as a whole picture (P12)
         this.repaintShare = options.repaintShare ?? Infinity;
+        // Painting may take this long in one picture, at 60 pictures a second. Chunks are then painted in steps, also ahead of the view, and a
+        // chunk that isn't finished shows what it showed before, or plain ground (P08). 0 paints each chunk in one go
+        this.paintBudgetMs = Math.max(0, options.paintBudgetMs ?? 0);
+        this._painting = null; // the chunk that is being painted in steps
+        this._lastPaintMs = 0;
+        this._stepMs = []; // how long each step of a chunk takes, on average
+        this._spareTextures = []; // pictures that nothing uses now: a new one costs the graphics card more than an old one
+        this._plainGround = new Map(); // key -> sprite in the colours of the ground, for chunks without a picture
+        this._plainMapTexture = null;
+        this._lastCenter = null;
         const rawMaxFull = Number(options.maxFullBuildsPerFrame);
         this.maxFullBuildsPerFrame = Number.isFinite(rawMaxFull) && rawMaxFull >= 1
             ? Math.floor(rawMaxFull)
@@ -150,6 +164,7 @@ export class ChunkedTerrainRenderer {
             this.surfacePool = null;
         }
         this.scratch = new PIXI.Graphics();
+        this.stepScratch = new PIXI.Graphics(); // of the chunk that is painted in steps
         this.visibleSet = new Set();
         this.sightFilter = null;
         this.sightMemory = null;
@@ -206,6 +221,7 @@ export class ChunkedTerrainRenderer {
         for (const entry of this.chunks.values()) {
             entry.sprite.tint = tint;
         }
+        for (const sprite of this._plainGround.values()) sprite.tint = this._plainGroundTint();
     }
 
     /** Morning mist opacity over wetland water tiles (M37). */
@@ -277,6 +293,8 @@ export class ChunkedTerrainRenderer {
     }
 
     _clearAllStaticCaches() {
+        this._dropPainting();
+        this._clearPlainMap();
         this._clearPendingPrefetch();
         this._clearPrewarmedStatic();
         for (const entry of this.chunks.values()) {
@@ -292,22 +310,27 @@ export class ChunkedTerrainRenderer {
         }
         if (msg.needRoad && !target.roadChecked) {
             const road = msg.road;
-            target.roadGroundTex = road?.hasGround
-                ? this._pixelsToTexture(road.groundPixels, road.width, road.height, "linear")
-                : null;
-            target.roadBridgeTex = road?.hasBridge
-                ? this._pixelsToTexture(road.bridgePixels, road.width, road.height, "linear")
-                : null;
+            target.roadGroundArt = road?.hasGround ? { pixels: road.groundPixels, width: road.width, height: road.height } : null;
+            target.roadBridgeArt = road?.hasBridge ? { pixels: road.bridgePixels, width: road.width, height: road.height } : null;
             target.roadChecked = true;
         }
         if (msg.needStripMine && !target.stripMineChecked) {
             const sm = msg.stripMine;
-            target.stripMineSurfaceTex = sm
-                ? this._pixelsToTexture(sm.pixels, sm.width, sm.height, "linear")
-                : null;
+            target.stripMineSurfaceArt = sm ? { pixels: sm.pixels, width: sm.width, height: sm.height } : null;
             target.stripMineChecked = true;
         }
         return target;
+    }
+
+    /** What the worker drew becomes a texture only when the chunk is painted, so that its message costs nothing. */
+    *_staticTextureSteps(staticCache) {
+        for (const name of ["roadGround", "roadBridge", "stripMineSurface"]) {
+            const art = staticCache[`${name}Art`];
+            if (!art) continue;
+            staticCache[`${name}Tex`] = this._pixelsToTexture(art.pixels, art.width, art.height, "linear");
+            staticCache[`${name}Art`] = null;
+            yield;
+        }
     }
 
     _onSurfaceChunkReady(msg) {
@@ -388,6 +411,7 @@ export class ChunkedTerrainRenderer {
         this.clearChunks();
         this.autotileGrid = null;
         this._shoreFieldDirty = false;
+        this._tilesSeen = grid?.tiles ? Uint8Array.from(grid.tiles) : null;
         this.grid = grid;
         if (grid) {
             this.biome = normalizeBiome(grid.biome ?? this.biome);
@@ -413,6 +437,7 @@ export class ChunkedTerrainRenderer {
         this.clearChunks();
         this.autotileGrid = null;
         this._shoreFieldDirty = false;
+        this._tilesSeen = nextGrid?.tiles ? Uint8Array.from(nextGrid.tiles) : null;
         this.grid = nextGrid;
         if (nextGrid) {
             this.biome = normalizeBiome(nextGrid.biome ?? this.biome);
@@ -449,6 +474,7 @@ export class ChunkedTerrainRenderer {
         const dims = this._getGridDims();
         if (cx < 0 || cy < 0 || cx >= dims.cols || cy >= dims.rows) return;
         const key = this._chunkKey(cx, cy);
+        if (this._painting?.key === key) this._dropPainting();
         if (this._pendingPrefetch?.key === key) {
             this._clearPendingPrefetch();
         }
@@ -465,15 +491,36 @@ export class ChunkedTerrainRenderer {
         if (!this.grid || tx < 0 || ty < 0 || tx >= this.grid.width || ty >= this.grid.height) return;
         // A tile's blended edges reach a few tiles around it, so into the next chunk
         const reach = this.tileAtlas ? BLEND_REACH : 0;
+        this.treeVersion++;
+        if (this._onlyCrystalsChanged(tx, ty)) {
+            // Crystals grow and are mined all match long. The ground under them stays as it was, so this block is painted
+            // again, but the edges of the whole map needn't be worked out again (P08)
+            for (let cy = Math.floor((ty - reach) / this.chunkTiles); cy <= Math.floor((ty + reach) / this.chunkTiles); cy++) {
+                for (let cx = Math.floor((tx - reach) / this.chunkTiles); cx <= Math.floor((tx + reach) / this.chunkTiles); cx++) {
+                    const key = this._chunkKey(cx, cy);
+                    if (this.chunks.has(key) || this._painting?.key === key) this.dirtyChunks.add(key);
+                }
+            }
+            return;
+        }
         this.autotileGrid = null;
         this._shoreFieldDirty = true;
         this._surfaceMapDirty = true;
-        this.treeVersion++;
         for (let cy = Math.floor((ty - reach) / this.chunkTiles); cy <= Math.floor((ty + reach) / this.chunkTiles); cy++) {
             for (let cx = Math.floor((tx - reach) / this.chunkTiles); cx <= Math.floor((tx + reach) / this.chunkTiles); cx++) {
                 this.invalidateChunk(cx, cy);
             }
         }
+    }
+
+    /** Whether crystals came up on a tile, were mined out there, or were cleared for a building. */
+    _onlyCrystalsChanged(tx, ty) {
+        const { tiles, width } = this.grid;
+        const seen = this._tilesSeen;
+        const index = ty * width + tx;
+        const before = seen[index];
+        const now = seen[index] = tiles[index];
+        return now === TERRAIN.CRYSTAL ? UNDER_CRYSTALS.has(before) : before === TERRAIN.CRYSTAL && now === TERRAIN.GROUND;
     }
 
     /** Attach a persistent `GroundState` whose dirty tiles invalidate only affected chunks (M19). */
@@ -631,7 +678,7 @@ export class ChunkedTerrainRenderer {
     }
 
     /** Build disposable continuous world-space border & macro-tone overlay sprite (M60). */
-    _createGroundBorderSurfaceSprite(rect, staticCache = null, deferStaticOverlays = false) {
+    *_groundBorderSurfaceSteps(rect, staticCache = null, deferStaticOverlays = false) {
         if (typeof document === "undefined") return null;
         const getWorn = this.sightMemory
             ? (tx, ty) => this.sightMemory.getPerceivedWorn({ ground: this.ground }, tx, ty)
@@ -646,7 +693,7 @@ export class ChunkedTerrainRenderer {
             staticChunk = staticCache.borderStatic;
             if (!staticChunk) return null;
         }
-        const rendered = renderGroundBorderChunk(this.grid, rect, {
+        const rendered = yield* groundBorderChunkSteps(this.grid, rect, {
             biome: this.biome,
             ground: this.ground,
             skipWetCore: false,
@@ -668,6 +715,7 @@ export class ChunkedTerrainRenderer {
             if (!staticCache.borderStaticTex) return null;
             return wrap(staticCache.borderStaticTex, false);
         }
+        yield;
         const texture = this._pixelsToTexture(rendered.pixels, rendered.width, rendered.height, "linear");
         if (!texture) return null;
         return wrap(texture, true);
@@ -677,7 +725,7 @@ export class ChunkedTerrainRenderer {
      * Trees and ground details that show in a chunk, also those that reach
      * into it from the tiles around it. The lower on the screen, the later drawn.
      */
-    _createPlants(rect) {
+    *_plantSteps(rect) {
         const { tiles, width, height, tileSize } = this.grid;
         const seed = this.grid.seed ?? 0;
         const ag = this._ensureAutotileGrid();
@@ -690,6 +738,7 @@ export class ChunkedTerrainRenderer {
         const detailOpts = rockAt ? { seed, rockAt } : { seed };
         const plants = [];
         for (let ty = rect.y0 - VARIETY_REACH; ty < rect.y0 + rect.height + VARIETY_REACH; ty++) {
+            if (ty % 4 === 0) yield;
             for (let tx = rect.x0 - VARIETY_REACH; tx < rect.x0 + rect.width + VARIETY_REACH; tx++) {
                 if (tx < 0 || ty < 0 || tx >= width || ty >= height) continue;
                 const isWood = terrainAt(tx, ty) === TERRAIN.TREES;
@@ -1204,10 +1253,21 @@ export class ChunkedTerrainRenderer {
             : null;
     }
 
+    /** Draw one chunk into its cached RenderTexture, all at once. */
+    _buildChunk(cx, cy, options = {}) {
+        if (this._painting?.key === this._chunkKey(cx, cy)) this._dropPainting();
+        const steps = this._paintChunk(cx, cy, options);
+        let step = steps.next();
+        while (!step.done) step = steps.next();
+        return step.value;
+    }
+
     /**
-     * Draw one chunk into its cached RenderTexture using the reusable scratch Graphics.
+     * Draw one chunk in small steps: each `yield` is a place where the rest may wait for the next picture.
+     * With a `job` the chunk is drawn into a picture of its own, and what was on the screen stays until that one is
+     * finished (P08).
      */
-    _buildChunk(cx, cy, { deferStaticOverlays = false, prewarmedStaticCache = null, asyncRequest = false } = {}) {
+    *_paintChunk(cx, cy, { deferStaticOverlays = false, prewarmedStaticCache = null, asyncRequest = false, job = null } = {}) {
         const rect = getChunkTileRect(cx, cy, this.grid.width, this.grid.height, this.chunkTiles);
         const tileSize = this.grid.tileSize;
         const pxW = Math.max(1, rect.width * tileSize);
@@ -1215,7 +1275,7 @@ export class ChunkedTerrainRenderer {
         const key = this._chunkKey(cx, cy);
         const palette = BIOME_PALETTES[this.biome] || BIOME_PALETTES.temperate;
 
-        const g = this.scratch;
+        const g = job ? job.scratch : this.scratch;
         g.clear();
 
         const tiles = this.grid.tiles;
@@ -1268,6 +1328,7 @@ export class ChunkedTerrainRenderer {
         };
 
         for (let ly = 0; ly < rect.height; ly++) {
+            if (ly > 0 && ly % 4 === 0) yield;
             const ty = rect.y0 + ly;
             const py = ly * tileSize;
             const rowBase = ty * mapW;
@@ -1339,6 +1400,7 @@ export class ChunkedTerrainRenderer {
             }
         }
 
+        yield;
         if (has3dCliffs) {
             for (let ly = -1; ly <= rect.height; ly++) {
                 const ty = rect.y0 + ly;
@@ -1379,15 +1441,12 @@ export class ChunkedTerrainRenderer {
             }
             this.structuralDirtyChunks.delete(key);
         }
-        if (!entry) {
-            const texture = PIXI.RenderTexture.create({ width: pxW, height: pxH, resolution: 1 });
-            const sprite = new PIXI.Sprite({ texture, roundPixels: true }); // no seams between chunks
-            sprite.tint = this.tint;
-            sprite.x = rect.x0 * tileSize;
-            sprite.y = rect.y0 * tileSize;
-            this.groundLayer.addChild(sprite);
-            entry = { key, cx, cy, texture, sprite, lastUsed: this.frameSeq, lastRebuiltFrame: this.frameSeq, staticCache: adoptedCache || {}, staticDeferred: false };
-            this.chunks.set(key, entry);
+        let target = null;
+        if (job) {
+            job.staticCache = entry?.staticCache || adoptedCache || {};
+            target = job.texture = this._takeSpareTexture(pxW, pxH);
+        } else if (!entry) {
+            entry = this._addChunk(cx, cy, rect, PIXI.RenderTexture.create({ width: pxW, height: pxH, resolution: 1 }), adoptedCache);
         } else if (entry.texture.width !== pxW || entry.texture.height !== pxH) {
             this._clearEntryStaticCache(entry);
             entry.texture.resize(pxW, pxH);
@@ -1397,12 +1456,18 @@ export class ChunkedTerrainRenderer {
         } else if (!entry.staticCache) {
             entry.staticCache = adoptedCache || {};
         }
-        const staticCache = entry.staticCache;
+        target ??= entry.texture;
+        const staticCache = job ? job.staticCache : entry.staticCache;
         let deferredStatic = false;
-        entry.lastUsed = this.frameSeq;
-        entry.lastRebuiltFrame = this.frameSeq;
+        if (entry) {
+            entry.lastUsed = this.frameSeq;
+            entry.lastRebuiltFrame = this.frameSeq;
+        }
+        // What changes from here on asks for another repaint
+        if (job) this.dirtyChunks.delete(key);
 
-        this.renderer.render({ container: g, target: entry.texture, clear: true });
+        this.renderer.render({ container: g, target, clear: true });
+        yield;
         if (!staticCache.roadChecked) {
             if (deferStaticOverlays) {
                 deferredStatic = true;
@@ -1413,44 +1478,52 @@ export class ChunkedTerrainRenderer {
                 staticCache.roadChecked = true;
             }
         }
+        yield* this._staticTextureSteps(staticCache);
         let plants = [];
         if (atlasSprites.length > 0 || waterCutouts.length > 0) {
             if (deferStaticOverlays && !staticCache.borderChecked) {
                 deferredStatic = true;
             }
-            const borderSurface = this._createGroundBorderSurfaceSprite(rect, staticCache, deferStaticOverlays);
+            const borderSurface = yield* this._groundBorderSurfaceSteps(rect, staticCache, deferStaticOverlays);
             const batch = borderSurface
                 ? [...atlasSprites, borderSurface.sprite, ...this._createPatches(rect, pxW, pxH)]
                 : [...atlasSprites, ...this._createPatches(rect, pxW, pxH)];
-            this._stamp(entry.texture, batch);
+            this._stamp(target, batch);
+            yield;
             if (borderSurface?.ownsTexture) borderSurface.texture.destroy(true);
         }
         const wetOverlay = this._createWetGroundOverlay(rect, tileSize);
+        yield;
         if (wetOverlay) {
             if (wetOverlay.wash) {
                 g.clear();
                 g.rect(0, 0, pxW, pxH).fill(wetOverlay.wash);
-                this.renderer.render({ container: g, target: entry.texture, clear: false });
+                this.renderer.render({ container: g, target, clear: false });
+                yield;
             }
             if (wetOverlay.mudRects.length > 0) {
                 g.clear();
                 for (const { px, py, alpha } of wetOverlay.mudRects) {
                     g.circle(px + tileSize * 0.5, py + tileSize * 0.5, tileSize * 0.68).fill({ color: 0x322518, alpha });
                 }
-                this.renderer.render({ container: g, target: entry.texture, clear: false });
+                this.renderer.render({ container: g, target, clear: false });
+                yield;
             }
             if (wetOverlay.sprites.length > 0) {
-                this._stamp(entry.texture, wetOverlay.sprites);
+                this._stamp(target, wetOverlay.sprites);
+                yield;
             }
             if (wetOverlay.wetRoads.length > 0) {
                 g.clear();
                 for (const { px, py } of wetOverlay.wetRoads) {
                     g.rect(px, py, tileSize, tileSize).fill({ color: 0x0e1820, alpha: 0.22 });
                 }
-                this.renderer.render({ container: g, target: entry.texture, clear: false });
+                this.renderer.render({ container: g, target, clear: false });
+                yield;
             }
         }
         const tracksOverlay = this._createTracksAndTrailsOverlay(rect, tileSize);
+        yield;
         if (tracksOverlay) {
             if (tracksOverlay.fallbackTracks.length > 0) {
                 g.clear();
@@ -1473,16 +1546,20 @@ export class ChunkedTerrainRenderer {
                         }
                     }
                 }
-                this.renderer.render({ container: g, target: entry.texture, clear: false });
+                this.renderer.render({ container: g, target, clear: false });
+                yield;
             }
             if (tracksOverlay.sprites.length > 0) {
-                this._stamp(entry.texture, tracksOverlay.sprites);
+                this._stamp(target, tracksOverlay.sprites);
+                yield;
             }
         }
         if (staticCache.roadGroundTex) {
-            this._stamp(entry.texture, [new PIXI.Sprite({ texture: staticCache.roadGroundTex })]);
+            this._stamp(target, [new PIXI.Sprite({ texture: staticCache.roadGroundTex })]);
+            yield;
         }
         const battleOverlay = this._createBattleGroundOverlay(rect, tileSize);
+        yield;
         if (battleOverlay) {
             if (battleOverlay.fallbackBurns.length > 0 || battleOverlay.fallbackCraters.length > 0 || battleOverlay.fallbackCrystals.length > 0) {
                 g.clear();
@@ -1500,10 +1577,12 @@ export class ChunkedTerrainRenderer {
                         g.circle(c.x, c.y, c.r * 0.85).fill({ color: c.wet ? 0x203542 : 0x25201b, alpha: 0.9 });
                     }
                 }
-                this.renderer.render({ container: g, target: entry.texture, clear: false });
+                this.renderer.render({ container: g, target, clear: false });
+                yield;
             }
             if (battleOverlay.sprites.length > 0) {
-                this._stamp(entry.texture, battleOverlay.sprites);
+                this._stamp(target, battleOverlay.sprites);
+                yield;
             }
         }
         if (atlasSprites.length > 0 || waterCutouts.length > 0) {
@@ -1523,17 +1602,20 @@ export class ChunkedTerrainRenderer {
                         s.setSize(tileSize, tileSize);
                         eraseSprites.push(s);
                     }
-                    this._stamp(entry.texture, eraseSprites);
+                    this._stamp(target, eraseSprites);
+                    yield;
                 }
             }
-            if (cliffSprites.length > 0) this._stamp(entry.texture, cliffSprites);
-            plants = this._createPlants(rect);
+            if (cliffSprites.length > 0) { this._stamp(target, cliffSprites); yield; }
+            plants = yield* this._plantSteps(rect);
         }
         if (this._drawBolideCratersOverlay(g, rect, tileSize)) {
-            this.renderer.render({ container: g, target: entry.texture, clear: false });
+            this.renderer.render({ container: g, target, clear: false });
+            yield;
         }
         if (staticCache.roadBridgeTex) {
-            this._stamp(entry.texture, [new PIXI.Sprite({ texture: staticCache.roadBridgeTex })]);
+            this._stamp(target, [new PIXI.Sprite({ texture: staticCache.roadBridgeTex })]);
+            yield;
         }
         if (drawnOver.length > 0) {
             g.clear();
@@ -1545,13 +1627,15 @@ export class ChunkedTerrainRenderer {
                 if (t === TERRAIN.BRIDGE) g.rect(px, py, tileSize, tileSize).fill(blendColor(entry.base, entry.alt, h));
                 this._drawOverTile(g, entry, t, px, py, idx, h);
             }
-            this.renderer.render({ container: g, target: entry.texture, clear: false });
+            this.renderer.render({ container: g, target, clear: false });
+            yield;
         }
-        this._stamp(entry.texture, plants);
+        this._stamp(target, plants);
+        yield;
         if (this.grid.stripMines && this.grid.stripMines.length > 0) {
             if (this.tileAtlas?.hasSprite?.("n-quarry", this.biome)) {
                 const { baseSprites, seamSprites } = this._createStripMineSprites(rect, { splitSeams: true });
-                if (baseSprites.length > 0) this._stamp(entry.texture, baseSprites);
+                if (baseSprites.length > 0) { this._stamp(target, baseSprites); yield; }
                 if (!staticCache.stripMineChecked) {
                     if (deferStaticOverlays) {
                         deferredStatic = true;
@@ -1561,26 +1645,49 @@ export class ChunkedTerrainRenderer {
                     }
                 }
                 if (staticCache.stripMineSurfaceTex) {
-                    this._stamp(entry.texture, [new PIXI.Sprite({ texture: staticCache.stripMineSurfaceTex })]);
+                    this._stamp(target, [new PIXI.Sprite({ texture: staticCache.stripMineSurfaceTex })]);
+                    yield;
                 }
-                if (seamSprites.length > 0) this._stamp(entry.texture, seamSprites);
+                if (seamSprites.length > 0) { this._stamp(target, seamSprites); yield; }
             } else {
                 this._drawStripMinesOverlay(g, rect, tileSize);
-                this.renderer.render({ container: g, target: entry.texture, clear: false });
+                this.renderer.render({ container: g, target, clear: false });
+                yield;
             }
         }
         if (this._drawMapFeaturesOverlay(g, rect, tileSize)) {
-            this.renderer.render({ container: g, target: entry.texture, clear: false });
+            this.renderer.render({ container: g, target, clear: false });
+            yield;
         }
         if (this.debugGround && this.ground && drawGroundDebugChunk(g, this.ground, rect, tileSize)) {
-            this.renderer.render({ container: g, target: entry.texture, clear: false });
+            this.renderer.render({ container: g, target, clear: false });
+            yield;
         }
         if (this.mistOpacity > 0) {
             const mistSprite = this._createMistSprite(rect, tileSize);
             if (mistSprite) {
-                this._stamp(entry.texture, [mistSprite.sprite]);
+                this._stamp(target, [mistSprite.sprite]);
+                yield;
                 mistSprite.texture.destroy(true);
             }
+        }
+        if (job) {
+            if (!entry) {
+                entry = this._addChunk(cx, cy, rect, target, staticCache);
+            } else {
+                this._keepSpareTexture(entry.texture);
+                entry.texture = target;
+                entry.sprite.texture = target;
+                entry.staticCache = staticCache;
+                entry.lastRebuiltFrame = this.frameSeq;
+            }
+            entry.staticDeferred = deferredStatic;
+            entry.staticPending = false;
+            if (deferredStatic) this.dirtyChunks.add(key);
+            job.texture = null;
+            job.staticCache = null;
+            this.stats.rebuilds++;
+            return entry;
         }
         entry.staticDeferred = deferredStatic;
         if (deferredStatic && !asyncRequest) {
@@ -1610,6 +1717,32 @@ export class ChunkedTerrainRenderer {
             this.stats.peakCachedChunks = this.chunks.size;
         }
         return entry;
+    }
+
+    _addChunk(cx, cy, rect, texture, staticCache) {
+        const key = this._chunkKey(cx, cy);
+        const sprite = new PIXI.Sprite({ texture, roundPixels: true }); // no seams between chunks
+        sprite.tint = this.tint;
+        sprite.x = rect.x0 * this.grid.tileSize;
+        sprite.y = rect.y0 * this.grid.tileSize;
+        this.groundLayer.addChild(sprite);
+        const entry = { key, cx, cy, texture, sprite, lastUsed: this.frameSeq, lastRebuiltFrame: this.frameSeq, staticCache: staticCache || {}, staticDeferred: false };
+        this.chunks.set(key, entry);
+        this.stats.cachedChunks = this.chunks.size;
+        if (this.chunks.size > this.stats.peakCachedChunks) this.stats.peakCachedChunks = this.chunks.size;
+        return entry;
+    }
+
+    /** A picture to draw the next chunk into: one that nothing uses any more, if there is one of the right size. */
+    _takeSpareTexture(width, height) {
+        const at = this._spareTextures.findIndex((spare) => spare.width === width && spare.height === height);
+        if (at >= 0) return this._spareTextures.splice(at, 1)[0];
+        return PIXI.RenderTexture.create({ width, height, resolution: 1 });
+    }
+
+    _keepSpareTexture(texture) {
+        if (this.paintBudgetMs > 0 && this._spareTextures.length < MAX_SPARE_TEXTURES) this._spareTextures.push(texture);
+        else texture.destroy(true);
     }
 
     /** Smooth, seamless morning mist layer lying over water and damp river banks (M37). */
@@ -2224,6 +2357,14 @@ export class ChunkedTerrainRenderer {
         const chunkPx = this.chunkTiles * this.grid.tileSize;
         const centerCx = (viewport.x + viewport.width / 2) / chunkPx;
         const centerCy = (viewport.y + viewport.height / 2) / chunkPx;
+        const jumped = ![...nextVisible].some((key) => this.visibleSet.has(key));
+        if (this.paintBudgetMs > 0 && !jumped) {
+            this._paintInSteps(viewport, nextVisible, centerCx, centerCy, t0);
+            return this._finishViewport(nextVisible, t0);
+        }
+        this._showPlainGround(new Set());
+        if (this.paintBudgetMs > 0) this._plainMap(); // now, where a moment more isn't seen
+        this._lastCenter = { x: centerCx, y: centerCy };
         const fullBuildLimit = this.frameSeq <= 1 ? Infinity : this.maxFullBuildsPerFrame;
         const useAsyncWorkers = Boolean(this.surfacePool?.isAvailable && this.frameSeq > 1);
         const pendingBuilds = [];
@@ -2334,14 +2475,7 @@ export class ChunkedTerrainRenderer {
             }
         }
 
-        for (const key of this.visibleSet) {
-            if (!nextVisible.has(key)) {
-                const prev = this.chunks.get(key);
-                if (prev) prev.sprite.visible = false;
-            }
-        }
-
-        this.visibleSet = nextVisible;
+        this._hideChunksOutside(nextVisible);
 
         if (this.prefetchMargin > 0 && useAsyncWorkers) {
             const pfBounds = getVisibleChunkBounds(
@@ -2480,6 +2614,20 @@ export class ChunkedTerrainRenderer {
             }
         }
 
+        return this._finishViewport(nextVisible, t0);
+    }
+
+    _hideChunksOutside(nextVisible) {
+        for (const key of this.visibleSet) {
+            if (!nextVisible.has(key)) {
+                const prev = this.chunks.get(key);
+                if (prev) prev.sprite.visible = false;
+            }
+        }
+        this.visibleSet = nextVisible;
+    }
+
+    _finishViewport(nextVisible, t0) {
         this.stats.visibleChunks = nextVisible.size;
         this.stats.cachedChunks = this.chunks.size;
         if (this.chunks.size > this.stats.peakCachedChunks) {
@@ -2489,7 +2637,232 @@ export class ChunkedTerrainRenderer {
         return this.stats;
     }
 
+    /**
+     * Paint for at most `paintBudgetMs`: first chunks on the screen that have no picture, then those that changed, then
+     * the ring around the screen, beginning where the view is going (P08).
+     */
+    _paintInSteps(viewport, nextVisible, centerCx, centerCy, t0) {
+        const moved = this._lastCenter ? { x: centerCx - this._lastCenter.x, y: centerCy - this._lastCenter.y } : { x: 0, y: 0 };
+        this._lastCenter = { x: centerCx, y: centerCy };
+        const way = Math.hypot(moved.x, moved.y);
+        // Two chunks ahead of the middle of the screen: what lies there comes before what lies behind
+        const aimCx = centerCx + (way > 0 ? moved.x / way * 2 : 0) - 0.5;
+        const aimCy = centerCy + (way > 0 ? moved.y / way * 2 : 0) - 0.5;
+        const ring = this._ringAround(viewport, nextVisible, aimCx, aimCy);
+
+        this._hideChunksOutside(nextVisible);
+        const plain = new Set();
+        for (const key of nextVisible) {
+            const entry = this.chunks.get(key);
+            if (!entry) { plain.add(key); continue; }
+            entry.lastUsed = this.frameSeq;
+            entry.sprite.visible = true;
+        }
+
+        // All of it only while ground on the screen is missing. The rest may come a little later
+        const slower = Math.max(1, Math.min(6, (t0 - this._lastPaintMs) / (1000 / 60))); // the same share of a longer picture
+        this._lastPaintMs = t0;
+        const until = t0 + this.paintBudgetMs * slower * (plain.size > 0 ? 1 : 0.7);
+        let now = performance.now();
+        const began = now;
+        while (now < until) {
+            this._painting ??= this._nextPainting(nextVisible, plain, ring, aimCx, aimCy, t0);
+            const job = this._painting;
+            if (!job) break;
+            // A step that took long in other chunks waits for the next picture, unless it would be the first in this one
+            if (now > began && now + (this._stepMs[job.step] ?? 0) > until) break;
+            const { done, value } = job.steps.next();
+            const took = performance.now() - now;
+            now += took;
+            job.ms += took;
+            this._stepMs[job.step] = (this._stepMs[job.step] ?? took) * 0.8 + took * 0.2;
+            job.step++;
+            if (!done) continue;
+            this._painting = null;
+            value.sprite.visible = nextVisible.has(job.key);
+            plain.delete(job.key);
+            if (job.marksOnly) this._repaintAfterMs = now + job.ms / this.repaintShare;
+        }
+        this._showPlainGround(plain);
+
+        if (!this.surfacePool?.isAvailable) return;
+        for (const { key, cx, cy } of ring) {
+            if (this.surfacePool.pendingCount >= 4) break;
+            if (this.chunks.has(key) || this._isStaticCacheComplete(this._prewarmedStaticByKey.get(key))) continue;
+            this._requestStatic(key, cx, cy, 0);
+        }
+    }
+
+    /** The chunks around the screen, sorted by how near they are to where the view is going. */
+    _ringAround(viewport, nextVisible, aimCx, aimCy) {
+        if (this.prefetchMargin <= 0) return [];
+        const b = getVisibleChunkBounds(
+            viewport, this.grid.width, this.grid.height, this.grid.tileSize, this.chunkTiles, this.margin + this.prefetchMargin
+        );
+        const ring = [];
+        for (let cy = b.minCy; cy <= b.maxCy; cy++) {
+            for (let cx = b.minCx; cx <= b.maxCx; cx++) {
+                const key = this._chunkKey(cx, cy);
+                if (!nextVisible.has(key)) ring.push({ key, cx, cy, distSq: (cx - aimCx) ** 2 + (cy - aimCy) ** 2 });
+            }
+        }
+        return ring.sort((a, c) => a.distSq - c.distSq);
+    }
+
+    /** Choose the chunk to paint next, or null where nothing is ready or needed. */
+    _nextPainting(nextVisible, plain, ring, aimCx, aimCy, nowMs) {
+        const at = (key) => ({ key, cx: key & 0xffff, cy: key >> 16 });
+        const near = (a, b) => (a.cx - aimCx) ** 2 + (a.cy - aimCy) ** 2 - (b.cx - aimCx) ** 2 - (b.cy - aimCy) ** 2;
+        const empty = [...plain].map(at).sort(near);
+        for (const c of empty) {
+            if (this._staticReady(c)) return this._startPainting(c, nextVisible, null);
+        }
+        // Better the ground without its soft edges and roads than a plain colour until the worker is done
+        if (empty.length > 0) return this._startPainting(empty[0], nextVisible, null, { light: true });
+        const changed = [];
+        for (const key of nextVisible) {
+            if (this.chunks.has(key) && (this.dirtyChunks.has(key) || this.structuralDirtyChunks.has(key))) changed.push(at(key));
+        }
+        // Other ground first, then new marks, and of those the one that has waited longest
+        const marks = (c) => (this.structuralDirtyChunks.has(c.key) || this.chunks.get(c.key).staticDeferred ? 0 : 1);
+        changed.sort((a, b) => marks(a) - marks(b) || this.chunks.get(a.key).lastRebuiltFrame - this.chunks.get(b.key).lastRebuiltFrame);
+        for (const c of changed) {
+            const marksOnly = marks(c) === 1;
+            if (marksOnly && nowMs < this._repaintAfterMs) break;
+            if (this._staticReady(c)) return this._startPainting(c, nextVisible, null, { marksOnly });
+        }
+        for (const c of ring) {
+            if (this.chunks.has(c.key) && !this.structuralDirtyChunks.has(c.key)) continue;
+            if (!this.chunks.has(c.key) && !this._isStaticCacheComplete(this._prewarmedStaticByKey.get(c.key)) && this.surfacePool?.isAvailable) continue;
+            if (this._staticReady(c)) return this._startPainting(c, nextVisible, ring);
+        }
+        return null;
+    }
+
+    /** Whether the worker has done its part of a chunk. Asks for it where it hasn't. Without a worker the part is done here. */
+    _staticReady({ key, cx, cy }) {
+        if (!this.surfacePool?.isAvailable) return true;
+        const entry = this.chunks.get(key);
+        if (entry && this.structuralDirtyChunks.has(key)) {
+            // The ground itself changed, so what is stored for it is out of date; the picture on the screen stays
+            this._clearEntryStaticCache(entry);
+            this.structuralDirtyChunks.delete(key);
+            this.dirtyChunks.add(key);
+            entry.staticDeferred = true;
+        }
+        if (!entry) this.structuralDirtyChunks.delete(key); // nothing older than that change is stored
+        const stored = this._prewarmedStaticByKey.get(key);
+        if (entry && stored && !this._isStaticCacheComplete(entry.staticCache)) {
+            this._clearEntryStaticCache(entry);
+            entry.staticCache = stored;
+            this._prewarmedStaticByKey.delete(key);
+        }
+        const cache = entry ? entry.staticCache : stored;
+        if (this._isStaticCacheComplete(cache)) return true;
+        this._requestStatic(key, cx, cy, 1);
+        return false;
+    }
+
+    _requestStatic(key, cx, cy, priority) {
+        this.surfacePool.requestChunk({
+            key,
+            rect: getChunkTileRect(cx, cy, this.grid.width, this.grid.height, this.chunkTiles),
+            biome: this.biome,
+            tileSize: this.grid.tileSize,
+            needBorder: Boolean(this.tileAtlas?.hasBiome?.(this.biome)),
+            needRoad: true,
+            needStripMine: Boolean(this.grid.stripMines?.length > 0 && this.tileAtlas?.hasSprite?.("n-quarry", this.biome)),
+            priority
+        });
+    }
+
+    /** Make room for a chunk and begin with it. For a chunk of the ring nothing on the screen or in the ring gives way. */
+    _startPainting({ key, cx, cy }, nextVisible, ring, { marksOnly = false, light = false } = {}) {
+        if (!this.chunks.has(key) && this.chunks.size >= this.maxCachedChunks) {
+            const keep = ring ? new Set([...nextVisible, ...ring.map((c) => c.key)]) : nextVisible;
+            for (const old of selectChunksToEvict([...this.chunks.values()], keep, cx, cy, this.maxCachedChunks - 1)) {
+                this._evictChunk(old);
+            }
+            if (ring && this.chunks.size >= this.maxCachedChunks) return null;
+        }
+        const job = { key, cx, cy, ms: 0, step: 0, marksOnly, scratch: this.stepScratch, texture: null, staticCache: null, steps: null };
+        job.steps = this._paintChunk(cx, cy, { job, deferStaticOverlays: light });
+        return job;
+    }
+
+    /** Forget a chunk that is half painted: its ground changed, or it is no longer wanted. */
+    _dropPainting() {
+        const job = this._painting;
+        if (!job) return;
+        this._painting = null;
+        job.steps.return();
+        if (job.texture) this._keepSpareTexture(job.texture);
+        const entry = this.chunks.get(job.key);
+        if (entry) this.dirtyChunks.add(job.key);
+        else if (job.staticCache) this._clearStaticCacheObject(job.staticCache);
+    }
+
+    /** The whole map with one dot for each tile, to stand in for chunks that aren't painted yet. Null where there is no art. */
+    _plainMap() {
+        if (this._plainMapTexture || !this.tileAtlas?.hasBiome?.(this.biome) || typeof document === "undefined") return this._plainMapTexture;
+        const { tiles, width, height } = this.grid;
+        const colors = GROUND_BORDER_PALETTES[this.biome] || GROUND_BORDER_PALETTES.temperate;
+        const water = (BIOME_PALETTES[this.biome] || BIOME_PALETTES.temperate)[TERRAIN.WATER].base;
+        const pixels = new Uint8ClampedArray(width * height * 4);
+        for (let i = 0; i < width * height; i++) {
+            const t = tiles[i];
+            if (t === TERRAIN.WATER && this.waterAnimated) continue; // the moving water shows from below
+            const [r, g, b] = t === TERRAIN.WATER ? [water >> 16, (water >> 8) & 255, water & 255]
+                : t === TERRAIN.SHORE ? colors.shore
+                    : t === TERRAIN.EARTH ? colors.earth
+                        : t === TERRAIN.ROAD || t === TERRAIN.CLIFF || t === TERRAIN.BRIDGE ? colors.rock : colors.ground;
+            pixels[i * 4] = r;
+            pixels[i * 4 + 1] = g;
+            pixels[i * 4 + 2] = b;
+            pixels[i * 4 + 3] = 255;
+        }
+        this._plainMapTexture = this._pixelsToTexture(pixels, width, height, "linear");
+        return this._plainMapTexture;
+    }
+
+    _clearPlainMap() {
+        this._showPlainGround(new Set());
+        this._plainMapTexture?.destroy(true);
+        this._plainMapTexture = null;
+    }
+
+    _plainGroundTint() {
+        if (this._plainMapTexture) return this.tint;
+        const palette = BIOME_PALETTES[this.biome] || BIOME_PALETTES.temperate;
+        return multiplyTint(palette[TERRAIN.GROUND].base, this.tint);
+    }
+
+    /** Plain ground for exactly these chunks. */
+    _showPlainGround(keys) {
+        const map = keys.size > 0 ? this._plainMap() : null;
+        for (const [key, sprite] of this._plainGround) {
+            if (keys.has(key)) continue;
+            if (sprite.texture !== PIXI.Texture.WHITE) sprite.texture.destroy(false);
+            sprite.destroy();
+            this._plainGround.delete(key);
+        }
+        for (const key of keys) {
+            if (this._plainGround.has(key)) continue;
+            const { tileSize } = this.grid;
+            const rect = getChunkTileRect(key & 0xffff, key >> 16, this.grid.width, this.grid.height, this.chunkTiles);
+            const texture = map
+                ? new PIXI.Texture({ source: map.source, frame: new PIXI.Rectangle(rect.x0, rect.y0, rect.width, rect.height) })
+                : PIXI.Texture.WHITE;
+            const sprite = new PIXI.Sprite({ texture, tint: this._plainGroundTint(), roundPixels: true });
+            sprite.position.set(rect.x0 * tileSize, rect.y0 * tileSize);
+            sprite.setSize(rect.width * tileSize, rect.height * tileSize);
+            this.groundLayer.addChild(sprite);
+            this._plainGround.set(key, sprite);
+        }
+    }
+
     _evictChunk(key) {
+        if (this._painting?.key === key) this._dropPainting();
         const entry = this.chunks.get(key);
         if (!entry) return;
         this._clearEntryStaticCache(entry);
@@ -2497,7 +2870,7 @@ export class ChunkedTerrainRenderer {
             entry.sprite.parent.removeChild(entry.sprite);
         }
         entry.sprite.destroy();
-        entry.texture.destroy(true);
+        this._keepSpareTexture(entry.texture);
         this.chunks.delete(key);
         this.dirtyChunks.delete(key);
         this.structuralDirtyChunks.delete(key);
@@ -2509,6 +2882,9 @@ export class ChunkedTerrainRenderer {
     }
 
     clearChunks() {
+        this._dropPainting();
+        this._clearPlainMap();
+        this._lastCenter = null;
         this._clearPendingPrefetch();
         this._clearPrewarmedStatic();
         for (const entry of this.chunks.values()) {
@@ -2540,6 +2916,10 @@ export class ChunkedTerrainRenderer {
         this.patches = null;
         this.scratch.destroy();
         this.scratch = null;
+        this.stepScratch.destroy();
+        this.stepScratch = null;
+        for (const spare of this._spareTextures) spare.destroy(true);
+        this._spareTextures.length = 0;
         if (this.container.parent) {
             this.container.parent.removeChild(this.container);
         }

@@ -465,6 +465,7 @@ export class GameScene {
                 debugGround: isGroundDebug(),
                 treesStand: true,
                 repaintShare: 0.1,
+                paintBudgetMs: 3,
                 maxCachedChunks: 80,
                 maxDirtyRebuildsPerFrame: 2,
                 maxFullBuildsPerFrame: 1,

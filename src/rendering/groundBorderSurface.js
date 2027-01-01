@@ -464,7 +464,15 @@ export function prepareGroundBorderStaticChunk(grid, rect, {
  * Output dimensions are `(rect.width * sub + 2) x (rect.height * sub + 2)` with a
  * 1-sub-texel border pad so linear sampling matches identically across chunk seams.
  */
-export function renderGroundBorderChunk(grid, rect, {
+export function renderGroundBorderChunk(grid, rect, options) {
+    const steps = groundBorderChunkSteps(grid, rect, options);
+    let step = steps.next();
+    while (!step.done) step = steps.next();
+    return step.value;
+}
+
+/** The same in small steps: each `yield` is a place where the rest may wait for the next picture (P08). */
+export function* groundBorderChunkSteps(grid, rect, {
     biome = "temperate",
     ground = null,
     sub = GROUND_BORDER_SUB,
@@ -608,6 +616,7 @@ export function renderGroundBorderChunk(grid, rect, {
         const screeMax = palette.screeMaxAlpha;
 
         for (let iy = 0; iy < outH; iy++) {
+            if (iy > 0 && iy % 16 === 0) yield;
             const wy = rect.y0 + (iy - 0.5) * invSub;
             const fy = wy - 0.5 - y0;
             const rty = fastFloor(wy) - y0;
