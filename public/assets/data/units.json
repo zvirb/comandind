@@ -1232,6 +1232,7 @@
     "sight": 6,
     "speed": 18,
     "armour": "heavy",
+    "hatches": true,
     "weapon": "main-cannon",
     "hasTurret": true,
     "stationaryFire": {
@@ -1392,6 +1393,7 @@
     "sight": 6,
     "speed": 20,
     "armour": "heavy",
+    "hatches": true,
     "weapon": "special-1-gun",
     "casemateFactions": [
       "factionC"
@@ -1579,6 +1581,7 @@
     "sight": 6,
     "speed": 14,
     "armour": "heavy",
+    "hatches": true,
     "weapon": "heavy-cannon",
     "casemateFactions": [
       "factionB"
@@ -3015,6 +3018,7 @@
       "width": 1.4
     },
     "armour": "heavy",
+    "hatches": true,
     "movementClass": "tracked",
     "weapon": "tank-flamethrower",
     "hasTurret": true,
@@ -4565,6 +4569,7 @@
       "width": 1.2
     },
     "armour": "heavy",
+    "hatches": true,
     "movementClass": "tracked",
     "weapon": "main-cannon",
     "hasTurret": true,
@@ -4629,6 +4634,7 @@
       "width": 1.3
     },
     "armour": "heavy",
+    "hatches": true,
     "movementClass": "tracked",
     "weapon": "demolition-petard",
     "hasTurret": true,
@@ -4697,6 +4703,7 @@
       "width": 1.4
     },
     "armour": "heavy",
+    "hatches": true,
     "movementClass": "tracked",
     "capabilities": [
       "heavy"
@@ -4886,6 +4893,7 @@
       "width": 1.3
     },
     "armour": "heavy",
+    "hatches": true,
     "movementClass": "tracked",
     "weapon": null,
     "fuel": {
@@ -4944,6 +4952,7 @@
       "width": 1.2
     },
     "armour": "heavy",
+    "hatches": true,
     "movementClass": "tracked",
     "weapon": null,
     "fuel": {
@@ -5981,6 +5990,7 @@
       "width": 1.2
     },
     "armour": "heavy",
+    "hatches": true,
     "movementClass": "tracked",
     "weapon": "salvaged-85mm",
     "hasTurret": true,
@@ -6045,6 +6055,7 @@
       "width": 1.2
     },
     "armour": "heavy",
+    "hatches": true,
     "movementClass": "tracked",
     "weapon": "su100-casemate-gun",
     "hasTurret": false,

@@ -7,6 +7,7 @@ import {
 } from "../Component.js";
 import { NEUTRAL_FACTION } from "../../data/gameData.js";
 import { getDiplomacyRelation, teamOfSide } from "../../game/players.js";
+import { bulletShare, canCloseHatches, isInBlindSpot } from "./closedHatches.js";
 import { damageAgainst } from "./damage.js";
 import { TRAJECTORIES, weaponTrajectory } from "./weapons.js";
 import { isAirEntity, tileElevationOf, traceDirectFireObstacle } from "./lineOfFire.js";
@@ -177,7 +178,7 @@ export function hitOn(combat, target, share = 1, attacker = null) {
             ? damageAgainst(combat.weapon, effectiveArmour, share)
             : (share === 1 ? combat.damage : (combat.damage * share > 0 ? Math.max(1, Math.round(combat.damage * share)) : 0));
     } else if (combat.weapon) {
-        damage = damageAgainst(combat.weapon, health.armorType, share);
+        damage = damageAgainst(combat.weapon, health.armorType, share * bulletShare(combat, target, attacker ?? combat.attacker ?? null));
     } else if (share === 1) {
         damage = combat.damage;
     } else {
@@ -194,6 +195,12 @@ export function hitOn(combat, target, share = 1, attacker = null) {
         if (mult !== 1) damage = Math.max(1, Math.round(damage * mult));
     }
     return damage;
+}
+
+/** True if shooting at `target` is of any use: it does harm, or makes the crew of a tank close the hatches (C26). */
+export function canAffect(combat, target, attacker = null) {
+    return hitOn(combat, target, 1, attacker) > 0
+        || (canCloseHatches(combat?.weapon, target) && canReach(combat, target) && !target.getComponent(HealthComponent)?.isDead);
 }
 
 /** Half the width and height of the ground something covers; units count as a point. */
@@ -301,8 +308,10 @@ export function targetCost(attacker, target, distance) {
     const targetBuilding = target.getComponent(BuildingComponent);
     if (targetBuilding && (targetBuilding.isWall ?? (targetBuilding.buildingType === "wall"))) return Infinity;
     if (attacker?.world?.stealthSystem?.shouldSkipAutoTarget?.(attacker, target)) return Infinity;
-    const hit = hitOn(combat, target);
-    if (hit <= 0) return Infinity;
+    if (isInBlindSpot(attacker, target, distance)) return Infinity;
+    const hit = hitOn(combat, target, 1, attacker);
+    // Blinding a tank is better than doing nothing, and worse than any target that can be hurt
+    if (hit <= 0) return canAffect(combat, target, attacker) ? 3 + distance / combat.range : Infinity;
     // The second part is at most 2, as a hit takes at least 1 health
     return (1 + distance / combat.range) / hit - 10 * threatOf(attacker, target);
 }

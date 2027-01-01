@@ -14,7 +14,8 @@ import {
     UnitComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { THREAT, areEnemies, distanceToEdge, elevationRangeBonus, halfSize, hasDirectLineOfFire, hitOn, isInRange, sideOf, targetCost, teamKeyForSide, threatOf } from "./combat/targeting.js";
+import { areHatchesClosed, CLOSED_HATCHES, closeHatches } from "./combat/closedHatches.js";
+import { THREAT, areEnemies, canAffect, distanceToEdge, elevationRangeBonus, halfSize, hasDirectLineOfFire, hitOn, isInRange, sideOf, targetCost, teamKeyForSide, threatOf } from "./combat/targeting.js";
 import {
     buildWallLookup,
     getWorldObstacleLookup,
@@ -762,6 +763,8 @@ export class CombatSystem extends System {
     aimAndAttack(entity, combat, ordered, deltaTime) {
         const transform = entity.getComponent(TransformComponent);
         if (!transform) return;
+        // Through the slits the crew takes longer to lay the gun (C26)
+        if (areHatchesClosed(entity, this.world?.simTimeMs ?? 0)) deltaTime *= CLOSED_HATCHES.traverseShare;
         const speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2;
         const aimToleranceDeg = this.combatRules?.turretFireToleranceDeg ?? 8;
         const inRange = Boolean(combat.target?.active) && (!ordered || (isInRange(entity, combat.target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx) && this.canFireAt(entity, combat.target)));
@@ -879,7 +882,7 @@ export class CombatSystem extends System {
             return true;
         }
         const stratSpec = getStratosphericGunSpec(entity);
-        if (target?.id !== targetId || !target.active || hitOn(combat, target) <= 0
+        if (target?.id !== targetId || !target.active || !canAffect(combat, target, entity)
             || (stratSpec?.buildingsOnly && !target.hasComponent?.(BuildingComponent))
             || (isAlpineMarksmanEntity(entity) && !canAlpineMarksmanTarget(target))) {
             if (!command.nextCommand()) command.clearCommands();
@@ -940,12 +943,13 @@ export class CombatSystem extends System {
             && areEnemies(entity, target)
             && canSee
             && canAutoTargetInStance(entity, target, combat.simNow())
-            && hitOn(combat, target) > 0
+            && canAffect(combat, target, entity)
             && isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx)
             && this.canFireAt(entity, target)
             && autoSafe;
         if (!keeps) return this.findTarget(entity, speedThresholdPx);
         if (hasActiveWireMissile(this.getProjectileSystem(), entity.id)) return target;
+        if (hitOn(combat, target, 1, entity) <= 0) return this.findTarget(entity, speedThresholdPx) ?? target; // only blinds it
         const threat = threatOf(entity, target);
         const cooldownCtx = {
             world: this.world,
@@ -1231,9 +1235,10 @@ export class CombatSystem extends System {
         const flank = directionalArmourMultiplier({ attacker }, target, this.combatRules);
         const { damagePermille } = getUnitCombatModifiers(attacker, this.combatRules?.veterancy);
         const damage = health.takeDamage(
-            hitOn(combat, target, (options.damageScale ?? 1) * flank.multiplier * (damagePermille / 1000)),
+            hitOn(combat, target, (options.damageScale ?? 1) * flank.multiplier * (damagePermille / 1000), attacker),
             combat.damageType
         );
+        closeHatches(target, combat.weapon, this.world?.simTimeMs ?? combat.simNow());
         if (damage > 0) {
             this.world?.stealthSystem?.notifyEntityDamaged(target);
             const nowMs = this.world?.simTimeMs ?? combat.simNow();

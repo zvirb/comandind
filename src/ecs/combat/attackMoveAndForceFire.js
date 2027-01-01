@@ -16,6 +16,7 @@ import {
     areEnemies,
     distanceToEdge,
     halfSize,
+    canAffect,
     hitOn,
     isInRange,
     targetCost
@@ -139,8 +140,8 @@ export function resolveForceFireShot(attacker, target) {
         if (dist > combat.range || dist < combat.minRange) {
             return { ok: false, reason: "out_of_range" };
         }
-        const damage = hitOn(combat, tEntity);
-        if (damage <= 0) {
+        const damage = hitOn(combat, tEntity, 1, attacker);
+        if (damage <= 0 && !canAffect(combat, tEntity, attacker)) {
             return { ok: false, reason: "cannot_hit" };
         }
         return { ok: true, mode: "entity", target: tEntity, damage };

@@ -534,7 +534,7 @@ export class GameScene {
             application.stage,
             application.view,
             this.commandSystem,
-            { playerFaction: this.playerId, unitsLayer: application.layers?.units, tileSize: gameData.getTileSize() }
+            { playerFaction: this.playerId, unitsLayer: application.layers?.units, tileSize: gameData.getTileSize(), onNotice: (message) => this.showNotice(message) }
         );
         this.selectionSystem.deferEscape = true;
         this.world.addSystem(this.selectionSystem);

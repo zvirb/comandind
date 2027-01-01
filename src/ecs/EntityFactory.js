@@ -454,6 +454,7 @@ export class EntityFactory {
         unitComp.isBuilder = hasUnitCapability(unitInfo, "builder");
         unitComp.isEngineer = hasUnitCapability(unitInfo, "engineer");
         unitComp.isHeavy = hasUnitCapability(unitInfo, "heavy");
+        unitComp.hatches = unitInfo.hatches === true;
         unitComp.flankArmour = resolvedFlankArmour;
         if (unitInfo.abilities) unitComp.abilities = JSON.parse(JSON.stringify(unitInfo.abilities));
         if (Number.isFinite(unitInfo.sight) && unitInfo.sight > 0) unitComp.sight = unitInfo.sight;

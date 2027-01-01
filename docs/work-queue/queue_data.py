@@ -8067,6 +8067,18 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-01", "job": "C26", "question": "Which vehicles do bullets not hurt?",
+        "chose": "Tanks and vehicles on a tank's hull: a switch `hatches` in units.json. Builders, harvesters and other work vehicles with heavy armour are still hurt as before",
+        "instead_of": ["Everything with heavy armour, which would leave a base's work vehicles safe from every rifle"],
+        "why": "A raid with riflemen on harvesters has to go on working, and a work vehicle has no hatch to close.",
+    },
+    {
+        "date": "2027-01-01", "job": "C26", "question": "What do riflemen do when only a tank is in reach?",
+        "chose": "They shoot at it to keep its hatches closed, and change to any target they can hurt as soon as there is one. An order against a tank that none of the selected units can hurt is explained once per match",
+        "instead_of": ["They hold their fire, which leaves the crew its full sight"],
+        "why": "Closed hatches are what riflemen add to a launcher team, so it has to happen without an order.",
+    },
+    {
         "date": "2027-01-01", "job": "E11", "question": "What does a packed save look like, and where is it packed?",
         "chose": "A line `CITSAVE1`, a line of JSON with version, checksum and length, then the gzip bytes. A worker packs it from a copy of the match taken in one step. If the worker can't start, the page packs it itself",
         "instead_of": ["Bare gzip, which has to be unpacked before anyone knows whether the save is whole or too new", "Hand the match's memory to the worker without a copy, which loses the save when the worker can't start"],
@@ -11124,7 +11136,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["C26", "E13"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["E13"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11137,6 +11149,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "C26": "the PR \"C26: Rifles blind a tank and don't shoot it to pieces\"",
     "C25": "the PR \"C25: Each unit has its own sight, and guns reach farther\"",
     "E11": "the PR \"E11: Saves are packed, and saving no longer stops the match\"",
     "P03": "the PR \"P03: Simulation steps take a third less time in a full battle\"",
