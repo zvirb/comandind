@@ -20,6 +20,7 @@ export class TargetGrid {
     constructor(entities) {
         this.sides = new Map(); // side id or null -> squares of the map -> targets
         this.teamOfSide = new Map(); // side id -> team key ("team:<n>" | "side:<id>")
+        this.quiet = new Map(); // side -> what `isQuiet` found out
         this.size = 0;
         this.largestHalf = 0; // a building's edge can be in range when its centre is not
         const pool = getPoolsForEntitiesSet(entities)?.damageableTargets ?? entities;
@@ -69,6 +70,7 @@ export class TargetGrid {
             }
         };
 
+        if (this.isQuiet(side, x, y, range)) return null;
         const myTeam = side === null ? null : (this.teamOfSide.get(side) ?? `side:${side}`);
         for (const [other, cells] of this.sides) {
             if (side === null || other === null || other === side) continue;
@@ -76,6 +78,40 @@ export class TargetGrid {
             this.lookAround(cells, x, y, range, look);
         }
         return best ? best.entity : null;
+    }
+
+    /**
+     * Is there surely no enemy of `side` within `range` of a point? Looks at whole squares and remembers the
+     * answer, so an army that stands far from the front asks once per square and not once per unit.
+     */
+    isQuiet(side, x, y, range) {
+        if (side === null) return true;
+        const squares = Math.ceil((range + this.largestHalf) / CELL);
+        const cx = cellOf(x);
+        const cy = cellOf(y);
+        if (!(squares <= 64)) return false; // the whole map
+        let known = this.quiet.get(side);
+        if (!known) this.quiet.set(side, known = new Map());
+        const key = keyOf(cx, cy) * 128 + squares;
+        let quiet = known.get(key);
+        if (quiet === undefined) {
+            quiet = !this.hasEnemyInSquares(side, cx, cy, squares);
+            known.set(key, quiet);
+        }
+        return quiet;
+    }
+
+    hasEnemyInSquares(side, cx, cy, squares) {
+        const myTeam = this.teamOfSide.get(side) ?? `side:${side}`;
+        for (const [other, cells] of this.sides) {
+            if (other === null || other === side || (this.teamOfSide.get(other) ?? `side:${other}`) === myTeam) continue;
+            for (let y = cy - squares; y <= cy + squares; y++) {
+                for (let x = cx - squares; x <= cx + squares; x++) {
+                    if (cells.has(keyOf(x, y))) return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -117,7 +153,7 @@ export class TargetGrid {
      * Visit every active enemy entity of `side` within `range` pixels with zero array allocation.
      */
     forEachEnemy(side, x, y, range, visit) {
-        if (side === null) return;
+        if (this.isQuiet(side, x, y, range)) return;
         const myTeam = this.teamOfSide.get(side) ?? `side:${side}`;
         for (const [other, cells] of this.sides) {
             if (other === null || other === side) continue;

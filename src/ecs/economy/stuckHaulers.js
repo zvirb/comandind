@@ -74,6 +74,9 @@ export function withoutAvoided(candidates, vehicle, now, isReachable) {
     return others.some(({ entity }) => isReachable(entity)) ? others : candidates;
 }
 
+/** How far ahead `findUnmovableBlockerAhead` looks. */
+export const blockerReachPx = (movement, tileSize) => ((movement.navWidth || 1) * 0.5 + 1.8) * tileSize;
+
 /**
  * Find the nearest unmovable blocker directly ahead of `entity` along its route
  * (unpacked builder/mine, ground wreck, stranded unit, enemy, or stationary foreign unit).
@@ -94,7 +97,7 @@ export function findUnmovableBlockerAhead(entity, world = entity?.world, tileSiz
     if (len < 1) return null;
     const ux = dx / len;
     const uy = dy / len;
-    const reach = ((movement.navWidth || 1) * 0.5 + 1.8) * tileSize;
+    const reach = blockerReachPx(movement, tileSize);
     const reachSq = reach * reach;
     const mySide = sideOf(entity);
 

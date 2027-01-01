@@ -1211,6 +1211,7 @@ export function growMap(map, direction, ground = null, features = null) {
         else if (map.waterDepth[idx] === 0) map.waterDepth[idx] = 1;
         map.ground?.sanitizeTile(tx, ty);
     }
+    map.touchGround();
 
     if (features && Array.isArray(features.marineOilSeeps)) {
         shift.marineOilSeeps = features.marineOilSeeps.map((seep) => shiftMarineOilSeep(seep, shift));
@@ -1276,6 +1277,7 @@ export async function growMapAsync(map, direction, ground = null, {
         else if (map.waterDepth[idx] === 0) map.waterDepth[idx] = 1;
         map.ground?.sanitizeTile(tx, ty);
     }
+    map.touchGround();
 
     onProgress(0.3, "Connecting border crossings...");
     await pause();
@@ -1316,6 +1318,7 @@ export async function growMapAsync(map, direction, ground = null, {
         shift.seam = { open: false, changed: [], skipped: true };
         shift.seamCrossings = [];
     }
+    map.touchGround();
     shift.seamBlended = seamBlended;
     shift.newFeatures = newFeatures;
     shift.allChangedTiles = collectUniqueTiles(shift.seam.changed, shift.waterSeam.changed, seamBlended, borderCleared);

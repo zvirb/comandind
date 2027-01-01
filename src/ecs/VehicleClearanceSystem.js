@@ -25,7 +25,7 @@ import { areSidesEnemies, sideOf } from "./combat/targeting.js";
 import { FoodHarvesterComponent } from "./economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "./economy/MetalTruckSystem.js";
 import { MobileMineComponent } from "./economy/MobileMineSystem.js";
-import { UNMOVABLE_STUCK_MS, findUnmovableBlockerAhead } from "./economy/stuckHaulers.js";
+import { UNMOVABLE_STUCK_MS, blockerReachPx, findUnmovableBlockerAhead } from "./economy/stuckHaulers.js";
 import {
     collectKeepClearZones,
     findClearParkingSpot,
@@ -45,6 +45,7 @@ export const NON_HAULER_REROUTE_MS = 10000;
 /** Time blocked before notifying the player once about what is in the way and where. */
 export const BLOCKED_NOTICE_MS = 15000;
 
+const CELL_PX = 128;
 const APPROACH_TILES = 3.8;
 const RETURN_SPOT_SLACK_TILES = 1.5;
 const RETREAT_TILES = 4;
@@ -174,6 +175,40 @@ function addAvoidDisc(movement, x, y, r, now) {
     movement.avoid = existing;
 }
 
+/** Entities by square of the map, each with its place in `pool`. */
+function sortIntoCells(pool) {
+    const cells = new Map();
+    let order = 0;
+    for (const entity of pool) {
+        const at = entity?.getComponent(TransformComponent);
+        const entry = { entity, order: order++, x: at?.x, y: at?.y };
+        if (!at) continue;
+        const key = Math.floor(at.x / CELL_PX) * 65536 + Math.floor(at.y / CELL_PX);
+        const cell = cells.get(key);
+        if (cell) cell.push(entry);
+        else cells.set(key, [entry]);
+    }
+    return cells;
+}
+
+/** All within `reach` of a point. */
+function fromCells(cells, x, y, reach) {
+    const found = [];
+    const y1 = Math.floor((y + reach) / CELL_PX);
+    for (let cx = Math.floor((x - reach) / CELL_PX); cx <= Math.floor((x + reach) / CELL_PX); cx++) {
+        for (let cy = Math.floor((y - reach) / CELL_PX); cy <= y1; cy++) {
+            const cell = cells.get(cx * 65536 + cy);
+            if (!cell) continue;
+            for (const entry of cell) {
+                const dx = entry.x - x;
+                const dy = entry.y - y;
+                if (dx * dx + dy * dy <= reach * reach) found.push(entry);
+            }
+        }
+    }
+    return found;
+}
+
 export class VehicleClearanceSystem extends System {
     constructor(world, {
         tileMap = null,
@@ -235,7 +270,10 @@ export class VehicleClearanceSystem extends System {
         const vehicles = [...this.entities]
             .filter((entity) => entity && entity.active && !entity.destroyed && !entity.getComponent(HealthComponent)?.isDead)
             .sort((a, b) => a.id - b.id);
-        this._blockerPool = pools?.blockerCandidates ?? [...vehicles];
+        this._blockerPool = pools?.blockerCandidates ?? vehicles;
+        this._blockerCells = null;
+        this._vehicleCells = null;
+        const places = { list: null }; // where everybody is, for all searches for a parking spot in this step
 
         for (const entity of vehicles) {
             const unit = entity.getComponent(UnitComponent);
@@ -289,7 +327,7 @@ export class VehicleClearanceSystem extends System {
             const belongs = zone ? unitBelongsInZone(entity, zone, { repairSystem: this.repairSystem }) : false;
             const workingInPlace = standing && isActivelyWorkingInPlace(entity, command);
 
-            if (hasJustBuilt && this.stepJustBuilt(entity, unit, tr, movement, command, zone, activeZones, nav, now)) {
+            if (hasJustBuilt && this.stepJustBuilt(entity, unit, tr, movement, command, zone, activeZones, nav, now, places)) {
                 continue;
             }
 
@@ -308,7 +346,8 @@ export class VehicleClearanceSystem extends System {
                             zones: activeZones,
                             tileMap: this.tileMap,
                             nav,
-                            world
+                            world,
+                            places
                         });
                         if (spot) {
                             unit.yieldReturnPost = { x: unit.assignedPost.x, y: unit.assignedPost.y };
@@ -326,7 +365,8 @@ export class VehicleClearanceSystem extends System {
                             zones: activeZones,
                             tileMap: this.tileMap,
                             nav,
-                            world
+                            world,
+                            places
                         });
                         if (spot) {
                             movement.setTarget(spot.x, spot.y);
@@ -342,7 +382,8 @@ export class VehicleClearanceSystem extends System {
                             zones: activeZones,
                             tileMap: this.tileMap,
                             nav,
-                            world
+                            world,
+                            places
                         });
                         if (spot) {
                             movement.setTarget(spot.x, spot.y);
@@ -375,7 +416,7 @@ export class VehicleClearanceSystem extends System {
         }
     }
 
-    stepJustBuilt(entity, unit, tr, movement, command, zone, zones, nav, now) {
+    stepJustBuilt(entity, unit, tr, movement, command, zone, zones, nav, now, places = null) {
         if (unit.justBuiltAtMs === null || unit.justBuiltAtMs === undefined) return false;
         if (movement.isMoving || command?.currentCommand) {
             unit.justBuiltAtMs = null;
@@ -394,6 +435,7 @@ export class VehicleClearanceSystem extends System {
                 tileMap: this.tileMap,
                 nav,
                 world: this.world,
+                places,
                 preferredDir: zone.dir ?? null
             });
             if (spot) {
@@ -415,7 +457,7 @@ export class VehicleClearanceSystem extends System {
         if (!post) return false;
         const approachPx = APPROACH_TILES * tileSize;
         const mySide = sideOf(entity);
-        const busy = vehicles.some((other) => {
+        const busy = this.vehiclesNear(post.x, post.y, approachPx, vehicles).some(({ entity: other }) => {
             if (other === entity) return false;
             const otherSide = sideOf(other);
             if (otherSide === null || mySide === null || areSidesEnemies(mySide, otherSide, this.world)) return false;
@@ -431,7 +473,7 @@ export class VehicleClearanceSystem extends System {
         if (now < (unit.yieldClearAtMs || 0) || movement.isMoving) {
             return true;
         }
-        const postOccupied = vehicles.some((other) => {
+        const postOccupied = this.vehiclesNear(post.x, post.y, approachPx, vehicles).some(({ entity: other }) => {
             if (other === entity) return false;
             const ot = other.getComponent(TransformComponent);
             return ot && nearPoint(ot.x, ot.y, post.x, post.y, 1.2 * tileSize);
@@ -449,7 +491,7 @@ export class VehicleClearanceSystem extends System {
         const mySide = sideOf(entity);
         if (mySide === null) return false;
         const reach = APPROACH_TILES * tileSize;
-        for (const other of vehicles) {
+        for (const { entity: other } of this.vehiclesNear(tr.x, tr.y, reach, vehicles)) {
             if (other === entity) continue;
             const otherSide = sideOf(other);
             if (otherSide === null || areSidesEnemies(mySide, otherSide, this.world)) continue;
@@ -479,6 +521,22 @@ export class VehicleClearanceSystem extends System {
         return false;
     }
 
+    /** What could stand in the way of this vehicle, in the order of the pool. Nobody moves while this system runs. */
+    blockersNear(tr, movement, tileSize) {
+        if (!this._blockerCells) {
+            this._blockerCells = sortIntoCells(this._blockerPool);
+        }
+        const reach = blockerReachPx(movement, tileSize);
+        const found = fromCells(this._blockerCells, tr.x, tr.y, reach);
+        return found.sort((a, b) => a.order - b.order).map(({ entity }) => entity);
+    }
+
+    /** The vehicles that may be within `reach` of a point, in no order. */
+    vehiclesNear(x, y, reach, vehicles) {
+        this._vehicleCells ??= sortIntoCells(vehicles);
+        return fromCells(this._vehicleCells, x, y, reach);
+    }
+
     stepJamAndEnemies(entity, unit, tr, movement, command, combat, now, tileSize) {
         if (!movement.isMoving || combat?.target?.active) {
             unit.jamCheck = null;
@@ -491,7 +549,7 @@ export class VehicleClearanceSystem extends System {
         const ignoreId = (command?.currentCommand === "supply" || command?.currentCommand === "attack")
             ? (command.commandTarget?.targetId ?? null)
             : null;
-        const blocker = findUnmovableBlockerAhead(entity, this.world, tileSize, ignoreId, this._blockerPool);
+        const blocker = findUnmovableBlockerAhead(entity, this.world, tileSize, ignoreId, this.blockersNear(tr, movement, tileSize));
         const blockerSide = blocker ? sideOf(blocker) : null;
         const enemyAhead = Boolean(
             blocker && mySide !== null && blockerSide !== null && areSidesEnemies(mySide, blockerSide, this.world)

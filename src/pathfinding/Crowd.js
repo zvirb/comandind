@@ -224,6 +224,7 @@ export class Crowd {
             body.r = bodyRadius(movement, this.tileSize);
             body.air = movement.movementClass === "air";
             body.faction = unit ? (unit.playerId ?? unit.faction) : null;
+            body.team = null; // looked up when somebody asks
             body.speed = speedOf ? speedOf(entity, movement, transform) : movement.speed;
             body.pace = capOf ? Math.min(body.speed, capOf(entity)) : body.speed; // what its march order lets it do
             // Unpacked mines and the like stay where they are
@@ -596,7 +597,10 @@ export class Crowd {
     /** Units of one side, and of allies, make way for each other. */
     isFriend(a, b) {
         if (a.faction === null || b.faction === null) return false;
-        return a.faction === b.faction || (teamKeyOf(a.entity) !== null && teamKeyOf(a.entity) === teamKeyOf(b.entity));
+        if (a.faction === b.faction) return true;
+        a.team ??= teamKeyOf(a.entity);
+        b.team ??= teamKeyOf(b.entity);
+        return a.team !== null && a.team === b.team;
     }
 
     /** `asker` is the unit that has to get through; `body` may only be passing its request on. */

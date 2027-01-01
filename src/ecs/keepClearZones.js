@@ -189,8 +189,11 @@ function isTerrainBlockedForGround(tileMap, tx, ty) {
  * between opposing cliffs, walls, or impassable terrain (a natural gateway).
  */
 export function isNarrowGatewayTile(tileMap, tx, ty) {
-    if (!tileMap || isBlockedForGround(tileMap, tx, ty)) return false;
+    return Boolean(tileMap) && !isBlockedForGround(tileMap, tx, ty) && isBetweenWalls(tileMap, tx, ty);
+}
 
+/** The ground around `(tx, ty)` is a gateway, whatever stands on it. */
+function isBetweenWalls(tileMap, tx, ty) {
     const findGapAlong = (dx, dy) => {
         let neg = 0;
         let pos = 0;
@@ -417,8 +420,48 @@ function pointTouchesRect(x, y, pad, r) {
     return x + pad > r.minX && x - pad < r.maxX && y + pad > r.minY && y - pad < r.maxY;
 }
 
+/** What the ground alone says about each tile, by map. Worked out once per tile, as units stand on few of them. */
+const groundKinds = new WeakMap();
+const KINDS = [null, "bridge", "ramp", "gate"];
+/** On the tile itself: counts also under a building. */
+const ALWAYS = 4;
+const UNKNOWN = 255;
+
+function groundKindCode(tileMap, tx, ty) {
+    let known = groundKinds.get(tileMap);
+    if (!known || known.terrain !== tileMap.terrain || known.flags !== tileMap.flags
+        || known.terrainVersion !== tileMap._terrainVersion || known.flagVersion !== tileMap._flagVersion) {
+        const codes = known?.codes.length === tileMap.terrain.length ? known.codes : new Uint8Array(tileMap.terrain.length);
+        codes.fill(UNKNOWN);
+        known = {
+            codes, terrain: tileMap.terrain, flags: tileMap.flags,
+            terrainVersion: tileMap._terrainVersion, flagVersion: tileMap._flagVersion
+        };
+        groundKinds.set(tileMap, known);
+    }
+    const index = tileMap.index(tx, ty);
+    if (known.codes[index] === UNKNOWN) known.codes[index] = readGroundKind(tileMap, tx, ty);
+    return known.codes[index];
+}
+
+function readGroundKind(tileMap, tx, ty) {
+    if (tileMap.getTerrain(tx, ty) === TERRAIN.BRIDGE) return 1 | ALWAYS;
+    if (tileMap.hasFlag(tx, ty, TILE_FLAGS.RAMP)) return 2 | ALWAYS;
+    for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) {
+        if (!tileMap.inBounds(tx + dx, ty + dy)) continue;
+        if (tileMap.getTerrain(tx + dx, ty + dy) === TERRAIN.BRIDGE) return 1;
+        if (tileMap.hasFlag(tx + dx, ty + dy, TILE_FLAGS.RAMP)) return 2;
+    }
+    return isBetweenWalls(tileMap, tx, ty) ? 3 : 0;
+}
+
 function tileKeepClearKind(tileMap, tx, ty) {
     if (!tileMap || !tileMap.inBounds(tx, ty)) return null;
+    if (tileMap.terrain) {
+        const code = groundKindCode(tileMap, tx, ty);
+        if (code === 0 || (code & ALWAYS) === 0 && isBlockedForGround(tileMap, tx, ty)) return null;
+        return KINDS[code & 3];
+    }
     if (tileMap.getTerrain(tx, ty) === TERRAIN.BRIDGE) return "bridge";
     if (tileMap.hasFlag(tx, ty, TILE_FLAGS.RAMP)) return "ramp";
     for (let dy = -1; dy <= 1; dy++) {
@@ -534,9 +577,24 @@ export function isForbiddenParkingSpot(zones, tileMap, x, y, navWidth = 1, { for
     return false;
 }
 
+/** Everybody who stands or drives on the ground, and how much room they take. */
+function placesOfMovers(world, tileSize) {
+    const list = [];
+    for (const entity of getWorldEntityPools(world)?.movers ?? world?.entities ?? []) {
+        if (!entity || !entity.active || entity.destroyed) continue;
+        const movement = entity.getComponent(MovementComponent);
+        const at = entity.getComponent(TransformComponent);
+        if (!movement || !at || movement.movementClass === "air" || entity.getComponent(HealthComponent)?.isDead) continue;
+        list.push({ entity, movement, x: at.x, y: at.y, r: bodyRadius(movement, tileSize) });
+    }
+    return list;
+}
+
 /**
  * Search outward rings (`1..maxRadiusTiles`) for the nearest free, reachable parking spot
  * outside all keep-clear zones, roads, ramps, bridges, gates, and other units.
+ *
+ * `places` ({ list: null }) keeps where everybody is for further searches, as long as nobody moves.
  */
 export function findClearParkingSpot({
     entity,
@@ -547,7 +605,8 @@ export function findClearParkingSpot({
     nav = null,
     world = null,
     maxRadiusTiles = DEFAULT_PARKING_RADIUS_TILES,
-    preferredDir = null
+    preferredDir = null,
+    places = null
 }) {
     const movement = entity?.getComponent?.(MovementComponent);
     if (!movement) return null;
@@ -561,19 +620,16 @@ export function findClearParkingSpot({
     const startComp = layer && startIdx >= 0 ? layer.componentOf(startIdx) : -1;
 
     const taken = [];
-    const moverPool = getWorldEntityPools(world)?.movers ?? world?.entities;
-    if (moverPool) {
-        for (const other of moverPool) {
-            if (!other || other === entity || !other.active || other.destroyed) continue;
-            const om = other.getComponent(MovementComponent);
-            const ot = other.getComponent(TransformComponent);
-            if (!om || !ot || om.movementClass === "air" || other.getComponent(HealthComponent)?.isDead) continue;
-            const r = bodyRadius(om, ts);
-            taken.push({ x: ot.x, y: ot.y, r });
-            if (om.isMoving && om.targetX !== null && om.targetY !== null) {
-                taken.push({ x: om.targetX, y: om.targetY, r });
-            }
-        }
+    const everybody = places?.list ?? placesOfMovers(world, ts);
+    if (places) places.list = everybody;
+    const reach = (maxRadiusTiles + size + 1) * ts + selfRadius + PARKING_GAP_PX;
+    const takes = (px, py, r) => {
+        if (Math.abs(px - x) <= reach + r && Math.abs(py - y) <= reach + r) taken.push({ x: px, y: py, r });
+    };
+    for (const { entity: other, movement: om, x: ox, y: oy, r } of everybody) {
+        if (other === entity) continue;
+        takes(ox, oy, r);
+        if (om.isMoving && om.targetX !== null && om.targetY !== null) takes(om.targetX, om.targetY, r);
     }
 
     const cx = anchor(x);
