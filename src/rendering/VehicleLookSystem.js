@@ -531,6 +531,7 @@ export class VehicleLookSystem extends System {
             const chain = [{ entity, meta: train, lengthTiles: 1.45, isEngine: true }];
             for (const carId of train.carriageIds) {
                 const car = this.world?.getEntityById?.(carId);
+                if (car?.getComponent?.(SpriteComponent)?.sprite?.visible === false) continue; // out of the player's sight
                 const carMeta = car?.active ? car.getComponent(TrainCarComponent) : null;
                 if (car && carMeta) {
                     chain.push({ entity: car, meta: carMeta, lengthTiles: carMeta.lengthTiles || 1.4, isEngine: false });

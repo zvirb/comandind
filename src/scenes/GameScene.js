@@ -28,7 +28,7 @@ import {
     VeterancySystem,
     formatUnitPanicStatus
 } from "../ecs/index.js";
-import { HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
+import { AnimalComponent, HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
@@ -45,7 +45,7 @@ import { PollutionSystem } from "../ecs/economy/PollutionSystem.js";
 import { TransportSystem } from "../ecs/economy/TransportSystem.js";
 import { BattleViews } from "../ui/BattleViews.js";
 import { RadarContacts } from "../fog/RadarContacts.js";
-import { FogCover } from "../fog/FogCover.js";
+import { FogCover, FogMap } from "../fog/FogCover.js";
 import { VisibilityGrid } from "../fog/VisibilityGrid.js";
 import { hasWorkingRadar } from "../ecs/building/radar.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
@@ -549,7 +549,7 @@ export class GameScene {
             application.stage,
             application.view,
             this.commandSystem,
-            { playerFaction: this.playerId, unitsLayer: application.layers?.units, tileSize: gameData.getTileSize(), onNotice: (message) => this.showNotice(message), isShown: (entity) => this.contacts?.shows(entity) ?? true }
+            { playerFaction: this.playerId, unitsLayer: application.layers?.units, tileSize: gameData.getTileSize(), onNotice: (message) => this.showNotice(message), isShown: (entity) => this.isInSight(entity) }
         );
         this.selectionSystem.deferEscape = true;
         this.world.addSystem(this.selectionSystem);
@@ -793,7 +793,7 @@ export class GameScene {
             });
         }
         // Sprites go into the Application's layers for correct z-order
-        this.world.addSystem(new RenderingSystem(this.world, application));
+        this.world.addSystem(new RenderingSystem(this.world, application, (entity) => this.isOnBattlefield(entity)));
         this.battleViews = new BattleViews(this);
         this.watchAttention();
         this.showBattle(application, camera);
@@ -851,6 +851,7 @@ export class GameScene {
                 selectionSystem: this.selectionSystem,
                 isVisible: hasRadar,
                 contacts: this.contacts,
+                fogMap: this.fogMap,
                 getSeeps: getMapDepositHighlights,
                 reducedMotion,
                 onOpenView: point => this.battleViews.open(point),
@@ -866,6 +867,7 @@ export class GameScene {
                     camera,
                     selectionSystem: this.selectionSystem,
                     contacts: this.contacts,
+                    fogMap: this.fogMap,
                     getSeeps: getMapDepositHighlights,
                     getAlertPings: () => this.minimap?.alertPings || [],
                     onOpenView: point => this.battleViews.open(point),
@@ -1309,7 +1311,8 @@ export class GameScene {
             dayNight: this.dayNight,
             getClimate: () => this.mapBiome || this.tileMap?.biome || "temperate",
             tileSize,
-            getQuality: () => loadSettings().display?.quality || "high"
+            getQuality: () => loadSettings().display?.quality || "high",
+            isTileSeen: (tx, ty) => this.isTileSeen(tx, ty)
         });
         this.world.addSystem(this.civilianLooks);
         if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion }));
@@ -1450,13 +1453,7 @@ export class GameScene {
             shortageManaged: true,
             tileMap: this.tileMap,
             biome: this.mapBiome,
-            isVisible: (tx, ty) => {
-                const mode = this.getLocalSightMode();
-                if (mode.wholeMap) return true;
-                const grid = this.sightGrid();
-                if (!grid) return false;
-                return mode.viewerSides.some((side) => grid.isTileVisible(side, tx, ty));
-            },
+            isVisible: (tx, ty) => this.isTileSeen(tx, ty),
             getClock: () => this.dayNight?.getClock?.() ?? null,
             getZoom: () => camera.scale ?? 1,
             isOnFoot: (unitType) => gameData.getUnitInfo(unitType)?.class === "infantry"
@@ -2340,17 +2337,39 @@ export class GameScene {
         this.cursorController.update();
     }
 
+    /** Whether the player sees this now. What nobody owns has no place to hide. */
+    isInSight(entity) {
+        return !this.contacts || !(entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent)) || this.contacts.shows(entity);
+    }
+
+    /** Units and animals come and go with the player's sight. Buildings stay, under the grey or black cover (FW03 remembers them). */
+    isOnBattlefield(entity) {
+        if (entity.hasComponent(AnimalComponent)) {
+            const { x, y } = entity.getComponent(TransformComponent);
+            const { tx, ty } = this.tileMap.worldToTile(x, y);
+            return this.isTileSeen(tx, ty);
+        }
+        return !entity.hasComponent(UnitComponent) || this.isInSight(entity);
+    }
+
     /** The cover over ground out of sight: above everything in the world, and below the player's own marks (FW02). */
     addFog() {
         const { stage, layers } = this.services.application;
+        const sight = { getGrid: () => this.sightGrid(), getSight: () => this.getLocalSightMode() };
+        this.fogMap = new FogMap(sight);
         if (!stage?.addChildAt || !layers?.ui) return;
         this.fog = new FogCover({
-            getGrid: () => this.sightGrid(),
-            getSight: () => this.getLocalSightMode(),
+            ...sight,
             tileSize: this.tileMap.tileSize,
             reducedMotion: loadSettings().accessibility.reducedMotion || prefersReducedMotion()
         });
         stage.addChildAt(this.fog.container, stage.getChildIndex(layers.ui));
+    }
+
+    isTileSeen(tx, ty) {
+        const { wholeMap, viewerSides } = this.getLocalSightMode();
+        const grid = this.sightGrid();
+        return wholeMap || viewerSides.some((side) => grid?.isTileVisible(side, tx, ty));
     }
 
     /** What every side sees now and has seen: one grid for the whole match. */
@@ -3499,7 +3518,8 @@ export class GameScene {
             }
             return { wholeMap: false, viewerSides: livingAllies };
         }
-        return { wholeMap: false, viewerSides: livingAllies };
+        // Out and alone, with no role picked yet: what the player saw last, and not a black screen
+        return { wholeMap: false, viewerSides: livingAllies.length > 0 ? livingAllies : [this.playerId] };
     }
 
     /** Disable local unit/build commands after defeat while allowing helper map marks. */

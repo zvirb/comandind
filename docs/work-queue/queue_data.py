@@ -8074,6 +8074,12 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-01", "job": "FW04", "question": "Do the maps show ore and oil under ground that nobody has seen?",
+        "chose": "Yes, as before: on the big map, and on the radar and the battlefield while a mobile mine or oil rig is picked",
+        "instead_of": ["Only where the player has been"],
+        "why": "A player with a mine truck has to know where to drive it. It tells nothing about the enemy.",
+    },
+    {
         "date": "2027-01-01", "job": "FW02", "question": "What lies above the fog?",
         "chose": "Only what the player put there or picked: orders, rally points, a building being placed, map marks and the signs of selected things",
         "instead_of": ["Nothing at all", "All effects, with explosions and smoke too"],
@@ -11203,7 +11209,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["FW04"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["FW03"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11216,6 +11222,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "FW04": "the PR \"FW04: Enemies out of sight are hidden, and the radar has the fog too\"",
     "FW02": "the PR \"FW02: Black and grey cover over ground you can't see\"",
     "P08": "the PR \"P08: No stutter when the view moves over new ground\"",
     "P12": "the PR \"P12: The picture stays smooth in large battles\"",

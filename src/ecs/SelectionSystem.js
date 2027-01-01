@@ -888,7 +888,8 @@ export class SelectionSystem extends System {
         this.performanceStats.spatialQueries++;
         const hit = hitTestPoint(this.entities, x, y, {
             playerFaction: this.playerFaction,
-            requireOwn
+            requireOwn,
+            accept: this.isShown
         });
         const elapsed = (this.world?.simTimeMs ?? 0) - start;
         this.performanceStats.lastSelectionTime = elapsed;
