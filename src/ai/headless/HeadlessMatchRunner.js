@@ -136,7 +136,7 @@ function ensureWeaponsResolved(defs, weaponsMap) {
     return out;
 }
 
-function createHeadlessGameData(overrides = {}) {
+export function createHeadlessGameData(overrides = {}) {
     const defaults = loadDefaultRawData();
     const rawWeapons = overrides.weapons ?? defaults.weapons;
     const rawWarheads = overrides.warheads ?? defaults.warheads;

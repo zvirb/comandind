@@ -63,6 +63,7 @@ import { FuelComponent, SupplySourceComponent } from "./supply/fuel.js";
 import { CrystalBatteryComponent, shouldCarryCrystalBattery } from "./supply/crystalBattery.js";
 import { TrainCarComponent, TrainComponent } from "./economy/TransportSystem.js";
 import { TransportComponent } from "./transport/UnitTransportSystem.js";
+import { CarrierDismountSystem } from "./transport/CarrierDismountSystem.js";
 import { VolatileComponent } from "./combat/volatility.js";
 import { EmotionComponent } from "./emotion/EmotionComponent.js";
 import { doesUnitFeel } from "./emotion/emotionDefaults.js";
@@ -563,6 +564,9 @@ export class EntityFactory {
                 });
             }
             entity.addComponent(combat);
+            entity.addComponent(guardPost(x, y, this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE));
+        } else if (CarrierDismountSystem.isCarrier(entity)) {
+            // A truck for soldiers can go on patrol and escort too
             entity.addComponent(guardPost(x, y, this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE));
         }
         hydrateHeroCombatDefaults(entity, this.gameData.getTileSize ? this.gameData.getTileSize() : DEFAULT_TILE_SIZE);

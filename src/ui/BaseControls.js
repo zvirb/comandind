@@ -19,7 +19,7 @@ import { lineKey, lineOrder } from "../game/lineOrders.js";
 import { hasUpgrade, isUpgradeEnabled, upgradesFor } from "../game/upgrades.js";
 import { explainLinePanelReasons } from "../game/supplyReasons.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { AIComponent, BuildingComponent, CommandComponent, HealthComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { AIComponent, BuildingComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
 import { refundOf } from "../ecs/building/BuildingProgressSystem.js";
 import { REPAIR_STATES, repairCost } from "../ecs/combat/RepairSystem.js";
@@ -57,7 +57,9 @@ import { button, el, tabs } from "./kit/controls.js";
 import { createPanelFrame } from "./kit/panelFrame.js";
 import { hudLayout } from "../theme/layout.js";
 import { KeyMap, chordOf } from "../core/keyMap.js";
-import { CARD_KINDS, ESCORT_WORDS, STANCE_WORDS, pageOf } from "./cardKinds.js";
+import { CarrierDismountSystem } from "../ecs/transport/CarrierDismountSystem.js";
+import { TransportComponent } from "../ecs/transport/UnitTransportSystem.js";
+import { CARD_KINDS, CARRIER_WORDS, ESCORT_WORDS, STANCE_WORDS, pageOf } from "./cardKinds.js";
 import { CardStrip } from "./CardStrip.js";
 import { cameo, formatCostTooltip } from "./kit/cameo.js";
 import { BuildTooltip, buildTooltipModel } from "./BuildTooltip.js";
@@ -1337,6 +1339,47 @@ export class BaseControls {
         return nodes;
     }
 
+    /** What the card says about troop carriers: the seats taken, how many on board have no weapon, and what they do by themselves. */
+    carriersOfUnits(units) {
+        const carriers = units.filter((unit) => CarrierDismountSystem.isCarrier(unit));
+        if (carriers.length === 0) return null;
+        const transports = carriers.map((unit) => unit.getComponent(TransportComponent));
+        const modes = new Set(transports.map(({ letOut }) => letOut));
+        const aboard = transports.flatMap(({ passengerIds }) => passengerIds);
+        const soldiersOut = transports.reduce((sum, { sortie }) => sum + (sortie?.outIds.length ?? 0), 0);
+        return {
+            ids: carriers.map(({ id }) => id),
+            mode: modes.size === 1 ? [...modes][0] : null,
+            taken: aboard.length,
+            seats: transports.reduce((sum, { capacity }) => sum + capacity, 0),
+            unarmed: aboard.filter((id) => !((this.world.getEntityById(id)?.getComponent(CombatComponent)?.damage ?? 0) > 0)).length,
+            soldiersOut,
+            isCallingBack: transports.some(({ sortie }) => sortie?.phase === "recall")
+        };
+    }
+
+    carrierNodes({ ids, mode, taken, seats, unarmed, soldiersOut, isCallingBack }) {
+        const order = (type, payload = {}) => {
+            this.commandSystem?.enqueue?.(type, { entityIds: ids, ...payload }, { tick: (this.world?.tick ?? 0) + 1, playerId: this.playerId });
+        };
+        const buttons = Object.entries(CARRIER_WORDS).map(([id, { label, text }]) => {
+            const node = button({ label, pressed: mode === id, onClick: () => order(COMMAND_TYPES.CARRIER_MODE, { mode: id }) });
+            node.dataset.carrierMode = id;
+            node.title = text;
+            return node;
+        });
+        const now = button({ label: "Unload now", disabled: taken === 0, onClick: () => order(COMMAND_TYPES.UNLOAD_TRANSPORT) });
+        now.id = "unit-unload-now";
+        now.title = "Everybody gets out here, also those without a weapon, and stays out.";
+        const notes = [`Seats ${taken} / ${seats}`];
+        if (unarmed > 0) notes.push(`${unarmed} without a weapon`);
+        if (soldiersOut > 0) notes.push(isCallingBack ? `calling ${soldiersOut} back` : `${soldiersOut} outside`);
+        return [
+            el("p", { id: "unit-carrier-seats", role: "status" }, notes.join(", ")),
+            el("div", { class: "base-panel__row", id: "unit-carrier-mode", role: "group", "aria-label": "What its soldiers do on patrol or as an escort" }, ...buttons, now)
+        ];
+    }
+
     stanceOfUnits(units) {
         const stances = new Set(units.filter((unit) => isHunter(unit) && unit.hasComponent(MovementComponent))
             .map((unit) => unit.getComponent(CommandComponent)?.stance));
@@ -2198,6 +2241,7 @@ export class BaseControls {
         });
         const stance = this.stanceOfUnits(mode.units);
         const escort = this.escortOfUnits(mode.units);
+        const carriers = this.carriersOfUnits(mode.units);
         const mineSummary = mode.units.map((u) => {
             const m = u.getComponent(MobileMineComponent);
             return m ? [m.unitType, m.unpacked, m.resourceType, Math.floor(m.storedAmount || 0), m.storeCapacity] : null;
@@ -2223,6 +2267,7 @@ export class BaseControls {
             orders.map((o) => [o.id, o.supported, o.label, o.opacity, o.disabled]),
             stance,
             escort,
+            carriers,
             mineSummary,
             kitSummary,
             kitConverterOk
@@ -2318,11 +2363,12 @@ export class BaseControls {
         const ordersGrid = el("div", { class: "unit-card__orders", role: "toolbar", "aria-label": "Unit orders" }, ...orderCells);
         const stanceNodes = stance ? this.unitNodes(null, stance) : [];
         const escortNodes = escort ? this.escortNodes(mode.units, escort) : [];
+        const carrierNodes = carriers ? this.carrierNodes(carriers) : [];
         const mineNodes = this._buildMineGuideNodes(mode.units);
         const batteryNodes = this._buildCrystalBatteryNodes(mode.units);
         const kitNodes = this._buildVehicleKitNodes(mode.units, convSystem, kitConverterOk);
 
-        this.unitCard.replaceChildren(...rosterNodes, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ordersGrid);
+        this.unitCard.replaceChildren(...rosterNodes, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ...carrierNodes, ordersGrid);
         this.unitCard.hidden = false;
     }
 

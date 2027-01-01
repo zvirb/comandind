@@ -663,6 +663,7 @@ export class AIComponent extends Component {
         this.patrolLegs = null;
         this.patrolIndex = 0;
         this.patrolDirection = 1;
+        this.patrolWaitUntil = 0; // it stands until then, for a carrier of its patrol (U48)
     }
     
     /** Guard this place from now on, instead of going back to the old one. */

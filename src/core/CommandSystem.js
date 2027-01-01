@@ -10,6 +10,7 @@
  * Pure module with no DOM, PIXI, or wall-clock dependencies.
  */
 
+import { CARRIER_MODES } from "../ecs/transport/carrierModes.js";
 import { ESCORT_PLACES } from "../ecs/orders/escortPlaces.js";
 import { LINE_MODES } from "../game/lineOrders.js";
 import { setUpgradeEnabled } from "../game/upgrades.js";
@@ -106,6 +107,7 @@ export const COMMAND_TYPES = Object.freeze({
     ATTACK: "attack",
     STOP: "stop",
     GUARD: "guard",
+    CARRIER_MODE: "carrier_mode", // whether a troop carrier lets its soldiers out by itself (U48)
     ESCORT: "escort", // where guards drive, and whether the unit that they guard slows down for them (U47)
     PATROL: "patrol",
     SCATTER: "scatter",
@@ -161,6 +163,8 @@ const VALID_ENERGY_MODES = Object.freeze(["dirty"]);
 const VALID_TYPE_SET = new Set(Object.values(COMMAND_TYPES));
 export const VALID_STANCES = STANCE_LIST;
 /** Orders after which a unit no longer holds its position. */
+/** What a unit does after one of these is the player's choice: a carrier no longer calls its soldiers back (U48). */
+const NEW_ORDERS = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT, COMMAND_TYPES.UNLOAD_TRANSPORT]);
 const ENDS_HOLD = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT]);
 export const VALID_BUILD_CATEGORIES = Object.freeze(["unit", "building", "upgrade"]);
 export const DEFAULT_SELL_REFUND_RATE = 0.5;
@@ -292,6 +296,8 @@ function sanitizePayload(type, rawPayload = {}) {
             y: p.y,
             queued: Boolean(p.queued)
         };
+    case COMMAND_TYPES.CARRIER_MODE:
+        return { entityIds: normalizeEntityIds(p.entityIds), mode: p.mode };
     case COMMAND_TYPES.ESCORT:
         return {
             entityIds: normalizeEntityIds(p.entityIds),
@@ -632,6 +638,10 @@ export function validateCommand(cmd) {
         if ((p.x !== undefined || p.y !== undefined) && (!isFiniteNum(p.x) || !isFiniteNum(p.y))) {
             errors.push("guard coordinates must both be finite numbers when provided");
         }
+        break;
+    case COMMAND_TYPES.CARRIER_MODE:
+        validateEntityIds(p, errors);
+        if (!CARRIER_MODES.includes(p.mode)) errors.push(`carrier mode must be one of: ${CARRIER_MODES.join(", ")}`);
         break;
     case COMMAND_TYPES.ESCORT:
         validateEntityIds(p, errors);
@@ -1050,6 +1060,10 @@ export function executeCommand(command, context = {}) {
         }
     }
 
+    if (NEW_ORDERS.has(type) && world.carrierDismountSystem) {
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) world.carrierDismountSystem.orderGiven(entity);
+    }
+
     // Units that hold their position do so until the next order
     if (ENDS_HOLD.has(type)) {
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
@@ -1438,6 +1452,17 @@ export function executeCommand(command, context = {}) {
             }
             if (movement) movement.setTarget(spot.x, spot.y);
             if (cmdComp) cmdComp.issueCommand("move", { x: spot.x, y: spot.y }, false);
+            affectedIds.push(entity.id);
+        }
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.CARRIER_MODE: {
+        const affectedIds = [];
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
+            const transport = entity.getComponent(TransportComponent);
+            if (!transport) continue;
+            transport.letOut = payload.mode;
             affectedIds.push(entity.id);
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
