@@ -199,7 +199,7 @@ export class FuelSupplyController {
             const unit = entity.getComponent(UnitComponent);
             if (!unit || (unit.playerId ?? unit.faction) !== this.playerId) continue;
             const fuel = entity.getComponent(FuelComponent);
-            if (!fuel) continue;
+            if (!fuel || fuel.flight) continue; // aircraft go home by themselves (FU02)
             if (entity.getComponent(MobileMineComponent)?.unpacked) continue;
 
             if (supply) {

@@ -1494,6 +1494,12 @@
     "health": 150,
     "sight": 12,
     "speed": 45,
+    "fuel": {
+      "range": 420,
+      "tank": 6,
+      "loiterBurnPerSec": 2,
+      "reserveRatio": 0.1
+    },
     "armour": "aircraft",
     "weapon": "air-missile",
     "factions": [
@@ -1635,6 +1641,12 @@
     "health": 320,
     "sight": 12,
     "speed": 40,
+    "fuel": {
+      "range": 640,
+      "tank": 12,
+      "loiterBurnPerSec": 1.6,
+      "reserveRatio": 0.1
+    },
     "armour": "aircraft",
     "weapon": "bomb",
     "airship": {
@@ -5004,6 +5016,12 @@
     "buildTime": 7,
     "health": 115,
     "speed": 36,
+    "fuel": {
+      "range": 560,
+      "tank": 2,
+      "loiterBurnPerSec": 1,
+      "reserveRatio": 0.1
+    },
     "turnRate": 95,
     "sight": 15,
     "armour": "aircraft",
@@ -5068,6 +5086,12 @@
     "buildTime": 14,
     "health": 235,
     "speed": 41,
+    "fuel": {
+      "range": 480,
+      "tank": 5,
+      "loiterBurnPerSec": 1.6,
+      "reserveRatio": 0.1
+    },
     "turnRate": 90,
     "sight": 12,
     "armour": "aircraft",
@@ -5128,6 +5152,12 @@
     "buildTime": 15,
     "health": 165,
     "speed": 55,
+    "fuel": {
+      "range": 420,
+      "tank": 6,
+      "loiterBurnPerSec": 2,
+      "reserveRatio": 0.1
+    },
     "turnRate": 135,
     "sight": 12,
     "armour": "aircraft",
@@ -5188,6 +5218,12 @@
     "buildTime": 26,
     "health": 360,
     "speed": 35,
+    "fuel": {
+      "range": 640,
+      "tank": 12,
+      "loiterBurnPerSec": 1.6,
+      "reserveRatio": 0.1
+    },
     "turnRate": 50,
     "sight": 12,
     "armour": "aircraft",
@@ -5251,6 +5287,12 @@
     "buildTime": 12,
     "health": 210,
     "speed": 34,
+    "fuel": {
+      "range": 440,
+      "tank": 5,
+      "hoverBurnPerSec": 1.6,
+      "reserveRatio": 0.1
+    },
     "turnRate": 130,
     "sight": 12,
     "armour": "aircraft",
@@ -6424,6 +6466,12 @@
     "buildTime": 16,
     "health": 175,
     "speed": 61,
+    "fuel": {
+      "range": 400,
+      "tank": 6,
+      "loiterBurnPerSec": 2.2,
+      "reserveRatio": 0.1
+    },
     "turnRate": 140,
     "sight": 12,
     "armour": "aircraft",
@@ -6486,6 +6534,12 @@
     "buildTime": 7.5,
     "health": 135,
     "speed": 38,
+    "fuel": {
+      "range": 440,
+      "tank": 3,
+      "loiterBurnPerSec": 1.2,
+      "reserveRatio": 0.1
+    },
     "turnRate": 110,
     "sight": 12,
     "armour": "aircraft",
@@ -6549,6 +6603,12 @@
     "buildTime": 16,
     "health": 295,
     "speed": 34,
+    "fuel": {
+      "range": 640,
+      "tank": 8,
+      "loiterBurnPerSec": 1.4,
+      "reserveRatio": 0.1
+    },
     "turnRate": 62,
     "sight": 12,
     "armour": "aircraft",

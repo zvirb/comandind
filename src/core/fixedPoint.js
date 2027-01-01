@@ -188,6 +188,10 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
         if (fu && fu.dopedAmount > 0) {
             mixStr(`FD:${toFixed(fu.dopedAmount)},${toFixed(fu.dopedRangeMultiplier || 1)}|`);
         }
+        if (fu?.flight) {
+            const { bingo, siteId, goalId, isRisky, isDown, isDiverted } = fu.flight;
+            mixStr(`FF:${toFixed(fu.amount)},${toFixed(fu.capacity)},${toFixed(bingo)},${siteId ?? 0},${goalId ?? 0},${isRisky ? 1 : 0}${isDown ? 1 : 0}${isDiverted ? 1 : 0}|`);
+        }
         const ss = entity.getComponent?.("SupplySourceComponent");
         if (ss && (ss.dopedStock > 0 || ss.crystalBuffer > 0)) {
             mixStr(`SD:${toFixed(ss.dopedStock || 0)},${toFixed(ss.crystalBuffer || 0)}|`);

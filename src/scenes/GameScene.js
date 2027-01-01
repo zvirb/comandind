@@ -804,6 +804,8 @@ export class GameScene {
                 rules: gameData.rules.supply,
                 upgrades: gameData.rules.upgrades,
                 tileMap: this.tileMap,
+                buildingDefs: gameData.buildings,
+                unitDefs: gameData.units,
                 onEvent: (event) => this.onSupplyEvent(event)
             });
             this.world.addSystem(this.supply);
@@ -2760,8 +2762,27 @@ export class GameScene {
         }[reason];
     }
 
+    /** What became of an order for aircraft that is far for their tanks (FU02). */
+    tellFlightFuel({ refusedIds, riskyFuelIds }) {
+        if (refusedIds) {
+            this.services.audio?.play("ui-blocked");
+            this.showNotice(refusedIds.length === 1
+                ? "Too far: that aircraft has no fuel for the way back."
+                : `Too far: ${refusedIds.length} aircraft have no fuel for the way back.`);
+        } else if (riskyFuelIds) {
+            this.showNotice("Just in range: no fuel to spare for the way back.");
+        }
+    }
+
     onSupplyEvent(event) {
         const { type, faction, reason } = event;
+        if (type === "fuel:bingo") {
+            if (faction === this.playerId) {
+                const name = this.services.gameData?.units?.get(event.unitType)?.name ?? "An aircraft";
+                this.showNotice(`${name} turns back for fuel.`);
+            }
+            return;
+        }
         if (type === "fuel:low" || type === "fuel:empty" || type === "fuel:no_supply") {
             this.shortageTracker?.notifySupplyEvent(event, this.match, this.world?.simTimeMs ?? 0);
             return;
@@ -4092,6 +4113,7 @@ export class GameScene {
                 onCommandExecuted: (cmd, res) => this.contacts?.recordOrderCommand?.(cmd, res)
             });
             for (const res of results) {
+                if (res.playerId === this.playerId && (res.refusedIds || res.riskyFuelIds)) this.tellFlightFuel(res);
                 if (!res.ok && res.playerId === this.playerId && res.reason === "insufficient_resources") {
                     if (res.type === COMMAND_TYPES.TRADE_RESOURCES) {
                         this.showNotice(`Need ${res.details.required} ${res.details.giveType} to trade (${res.details.ratio}:1).`);
