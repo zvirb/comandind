@@ -244,6 +244,7 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
         acrossWaterKind: mapData.metadata?.acrossWaterKind ?? mapData.acrossWaterKind ?? null,
         tiles,
         waterDepth,
+        ...generatedHeights(mapData, width * height),
         richMask,
         stripMines: Array.isArray(mapData.stripMines) ? mapData.stripMines : [],
         dieselSeeps: Array.isArray(mapData.dieselSeeps) ? mapData.dieselSeeps : [],
@@ -254,6 +255,18 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
         bolideCraters: Array.isArray(mapData.bolideCraters) ? mapData.bolideCraters : [],
         startingPositions: Array.isArray(mapData.startingPositions) ? mapData.startingPositions.map((p) => ({ ...p })) : []
     };
+}
+
+/** Generated stepped heights and ramps (M70), when the map data has them at the right size. */
+function generatedHeights(mapData, size) {
+    const out = {};
+    if (mapData.terrainHeight instanceof Int8Array && mapData.terrainHeight.length === size) {
+        out.terrainHeight = mapData.terrainHeight;
+    }
+    if (mapData.rampAxes instanceof Uint8Array && mapData.rampAxes.length === size) {
+        out.rampAxes = mapData.rampAxes;
+    }
+    return out;
 }
 
 /** Return chunk grid dimensions `{ cols, rows, totalChunks }`. */

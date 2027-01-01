@@ -2,6 +2,7 @@ import { createNoise2D } from "simplex-noise";
 import { createRngFn } from "../core/seededRandom.js";
 import { DEFAULT_TILE_SIZE, TERRAIN, TILE_FLAGS, TERRAIN_COST, TileMap, stampStripMineOnTileMap } from "./TileMap.js";
 import { NavMap } from "../pathfinding/NavMap.js";
+import { PLATEAU_RAMP_WIDTH, RAMP_AXIS_EW, RAMP_AXIS_NS, ensurePlateauAccess, limitHeightSteps, openHeightLevels, quantizeHeight } from "./heightField.js";
 import { loadMapFile } from "./mapFormat.js";
 import { createStripMineSite, shiftStripMineSite } from "./stripMines.js";
 import {
@@ -23,6 +24,8 @@ export const CAMPAIGN_MISSION_SIZES = Object.freeze([128, 256, 512, 1024]);
 export const LARGEST_VEHICLE_WIDTH = 3;
 /** Tiles of open water a cruiser needs when keeping a sea connected across a grown map border (NV08). */
 export const CRUISER_SEAM_WIDTH = 4;
+/** Land crossings and ramps opened across a seam: as wide as a plateau ramp (M70). */
+export const SEAM_RAMP_WIDTH = PLATEAU_RAMP_WIDTH;
 /** Minimum passable crossings for the largest vehicle across the seam between old and new ground (CM02). */
 export const MIN_SEAM_CROSSINGS = 2;
 
@@ -240,6 +243,7 @@ function stampCrystalCluster(map, cx, cy, rich = false) {
 
 function fillCampaignTerrainRow(map, y, elevNoise, moistNoise, ridgeNoise, roadX, roadY, { width, height }) {
     const row = y * width;
+    const maxHeight = map.getHeightBounds().maxHeight;
     const isRoadRow = Math.abs(y - roadY) <= 1;
     for (let x = 0; x < width; x++) {
         const idx = row + x;
@@ -259,9 +263,10 @@ function fillCampaignTerrainRow(map, y, elevNoise, moistNoise, ridgeNoise, roadX
             t = TERRAIN.SHORE;
         } else if (elev > 0.56) {
             t = TERRAIN.EARTH;
-            elevation = 1;
+            elevation = quantizeHeight(elev, { start: 0.56, step: 0.08, maxHeight });
         } else if (ridge > 0.72 && !nearRoad) {
-            t = TERRAIN.CLIFF;
+            // A raised mesa, not a 1-tile rock strip (M70)
+            elevation = 1;
         } else if (moist > 0.36 && !nearRoad) {
             t = TERRAIN.TREES;
         } else if (moist < -0.25) {
@@ -284,32 +289,44 @@ function fillCampaignTerrainRow(map, y, elevNoise, moistNoise, ridgeNoise, roadX
         map.waterDepth[idx] = depth;
     }
 
-    // Mark road ramps next to elevated patches cleanly
-    if (y > 0) {
-        const prevRow = (y - 1) * width;
-        for (let x = 0; x < width; x++) {
-            const idx = row + x;
-            const prevIdx = prevRow + x;
-            if (map.terrainHeight[idx] !== map.terrainHeight[prevIdx]
-                && map.terrain[idx] !== TERRAIN.CLIFF && map.terrain[prevIdx] !== TERRAIN.CLIFF
-                && map.terrain[idx] !== TERRAIN.WATER && map.terrain[prevIdx] !== TERRAIN.WATER) {
-                if (map.terrain[idx] === TERRAIN.ROAD || map.terrain[prevIdx] === TERRAIN.ROAD) {
-                    const diff = map.terrainHeight[idx] - map.terrainHeight[prevIdx];
-                    if (Math.abs(diff) > 1) {
-                        map.terrainHeight[idx] = map.terrainHeight[prevIdx] + Math.sign(diff);
-                    }
-                    map.flags[idx] |= TILE_FLAGS.RAMP | TILE_FLAGS.RAMP_NS;
-                    map.flags[prevIdx] |= TILE_FLAGS.RAMP | TILE_FLAGS.RAMP_NS;
-                }
-            }
-        }
-    }
     if (y === height - 1) {
         for (let x = 0; x < width; x++) {
             const idx = (height - 1) * width + x;
             if (map.terrain[idx] === TERRAIN.WATER && map.waterDepth[idx] === 0) map.waterDepth[idx] = 1;
         }
     }
+}
+
+/**
+ * Terrace the campaign ground's raised patches into single steps, drop slivers,
+ * and give every plateau a 4-tile ramp (or flatten it) so ground units reach it
+ * from the road crossing (M70).
+ */
+function terraceCampaignGround(map, roadX, roadY) {
+    const { width, height, terrain, terrainHeight } = map;
+    for (let i = 0; i < terrain.length; i++) {
+        const t = terrain[i];
+        if (t === TERRAIN.WATER || t === TERRAIN.SHORE || t === TERRAIN.ROAD || t === TERRAIN.BRIDGE) terrainHeight[i] = 0;
+    }
+    limitHeightSteps(terrainHeight, width, height);
+    openHeightLevels(terrainHeight, width, height);
+    limitHeightSteps(terrainHeight, width, height);
+    const rampAxes = new Uint8Array(terrain.length);
+    ensurePlateauAccess({
+        width,
+        height,
+        heights: terrainHeight,
+        ramp: rampAxes,
+        passable: (i) => Number.isFinite(TERRAIN_COST.wheeled[terrain[i]]),
+        isBridge: (i) => terrain[i] === TERRAIN.BRIDGE,
+        anchors: [{ x: roadX, y: roadY }]
+    });
+    for (let i = 0; i < rampAxes.length; i++) {
+        if (rampAxes[i] === RAMP_AXIS_NS) map.flags[i] |= TILE_FLAGS.RAMP | TILE_FLAGS.RAMP_NS;
+        else if (rampAxes[i] === RAMP_AXIS_EW) map.flags[i] |= TILE_FLAGS.RAMP | TILE_FLAGS.RAMP_EW;
+    }
+    map._terrainVersion = (map._terrainVersion || 0) + 1;
+    map._heightStatsDirty = true;
 }
 
 function populateCampaignFeatures(map, seed, rng) {
@@ -413,6 +430,7 @@ export function generateCampaignGround({
     for (let y = 0; y < height; y++) {
         fillCampaignTerrainRow(map, y, elevNoise, moistNoise, ridgeNoise, roadX, roadY, { width, height });
     }
+    terraceCampaignGround(map, roadX, roadY);
     const features = populateCampaignFeatures(map, cleanSeed, rng);
     return { tileMap: map, ...features };
 }
@@ -449,6 +467,7 @@ export async function generateCampaignGroundAsync({
         onProgress((y1 / height) * 0.85);
         await pause();
     }
+    terraceCampaignGround(map, roadX, roadY);
     onProgress(0.9);
     await pause();
     const features = populateCampaignFeatures(map, cleanSeed, rng);
@@ -975,6 +994,16 @@ export function openSeam(map, shift, width, { minCrossings = MIN_SEAM_CROSSINGS,
     };
 }
 
+/**
+ * Open the land seam with 4-tile crossings and ramps (M70); where buildings
+ * leave no 4-tile gap, fall back to the largest vehicle's 3 tiles.
+ */
+function openLandSeam(map, shift, nav) {
+    const wide = openSeam(map, shift, SEAM_RAMP_WIDTH, { minCrossings: MIN_SEAM_CROSSINGS, nav });
+    if (wide.seam.open) return wide;
+    return openSeam(map, shift, LARGEST_VEHICLE_WIDTH, { minCrossings: MIN_SEAM_CROSSINGS, nav });
+}
+
 /** Keep water connected across the grown border when both old and new ground contain water (NV08). */
 export function openWaterSeam(map, shift, width, nav = null) {
     const layer = (nav ?? new NavMap(map)).layer("naval", width);
@@ -1191,10 +1220,7 @@ export function growMap(map, direction, ground = null, features = null) {
     shift.waterSeam = openWaterSeam(map, shift, CRUISER_SEAM_WIDTH, nav);
     const shouldOpenSeam = features?.openSeam !== false;
     if (shouldOpenSeam) {
-        const { seam, crossings } = openSeam(map, shift, LARGEST_VEHICLE_WIDTH, {
-            minCrossings: MIN_SEAM_CROSSINGS,
-            nav
-        });
+        const { seam, crossings } = openLandSeam(map, shift, nav);
         shift.seam = seam;
         shift.seamCrossings = crossings;
     } else {
@@ -1308,10 +1334,7 @@ export async function growMapAsync(map, direction, ground = null, {
 
     const runOpenSeam = shouldOpenSeam !== false && features?.openSeam !== false;
     if (runOpenSeam) {
-        const { seam, crossings } = openSeam(map, shift, LARGEST_VEHICLE_WIDTH, {
-            minCrossings: MIN_SEAM_CROSSINGS,
-            nav
-        });
+        const { seam, crossings } = openLandSeam(map, shift, nav);
         shift.seam = seam;
         shift.seamCrossings = crossings;
     } else {
