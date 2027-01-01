@@ -11093,7 +11093,14 @@ _HOLD_UNTIL_ROSTER = {
     "reason": "Markus, 29 Dec 2026: complete all units, vehicles, buildings and resources before in-game balance testing",
     "until": "ST-ALL",
 }
+# Rows a Claude cloud thread is building on its own claude/ branch, which `claim` can't see. Each PR that finishes one
+# moves it from here to CLOSED. If no PR for a row is open and this entry is older than two days, remove it.
+_HOLD_CLAUDE_THREAD = {
+    "reason": "Being built since 1 Jan 2027 in the Claude project thread \"Build gameplay and engine queue rows\"",
+    "until": None,
+}
 HOLDS = {
+    **dict.fromkeys(["P03", "C25", "E11"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
