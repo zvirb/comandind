@@ -50,8 +50,12 @@ Every line is 2 px on a 4 px dark halo. Dashes move towards the goal at 25 px a 
 | **Too close** | Dashed red, inside the weapon circle | Weapons with a minimum range, such as artillery |
 | **Sight** | Dashed white-blue | Only while the player holds Alt |
 | **Build area** | Solid green line, faint fill | While placing |
+| **Fuel, there and back** | Solid green, then dashed yellow without the reserve | Aircraft selected |
+| **Fuel, one way** | Dotted red | Aircraft selected |
 
 Range circles are **round, not flattened**. Tiles are square on screen (48 × 48 px) and ranges are counted in tiles, so a round circle is exactly where the weapon reaches. A flattened one would be wrong by more than a third going up or down the screen.
+
+The fuel lines are drawn above the fog. They are circles over the airfield and egg-shaped away from it, exactly where an order stops being taken.
 
 With several turrets, draw at most the nearest three weapon circles.
 

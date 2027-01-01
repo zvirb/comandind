@@ -607,6 +607,10 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
 .unit-card__meter--fuel .unit-card__meter-track i { background: var(--hud-accent); }
 .unit-card__meter--fuel[data-state="low"] .unit-card__meter-track i { background: var(--status-power-low); }
 .unit-card__meter-val { text-align: right; }
+.unit-card__fuel-note { margin: 0; font: 600 11px/1.1 var(--font-ui); color: var(--status-power-low); }
+.unit-card__cell-fuel {
+  position: absolute; top: 1px; right: 2px; font: 700 11px/1 var(--font-ui); color: var(--status-power-low);
+}
 .unit-card__rank {
   font: 700 12px/1 var(--font-mono); color: var(--signal-vet-pip); letter-spacing: 2px;
 }
@@ -617,7 +621,7 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
   display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px;
 }
 .unit-card__cell {
-  display: flex; flex-direction: column; gap: 2px; padding: 2px; cursor: pointer;
+  position: relative; display: flex; flex-direction: column; gap: 2px; padding: 2px; cursor: pointer;
   background: var(--hud-surface-sunken); border: 1px solid var(--hud-border); border-radius: var(--radius-sm);
 }
 .unit-card__cell:hover { border-color: var(--hud-accent); }

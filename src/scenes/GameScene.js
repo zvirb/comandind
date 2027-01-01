@@ -219,6 +219,7 @@ import { DEFAULT_TRADE_RATIO, DIESEL_BURN } from "../game/resources.js";
 import { AIR_DROP_REASONS, FuelComponent, SupplySystem } from "../ecs/supply/index.js";
 import { MatchSounds } from "../audio/MatchSounds.js";
 import { SeepOverlay, seamsForSelection, seepsForSelection } from "../ui/SeepOverlay.js";
+import { FuelRangeOverlay } from "../ui/FuelRangeOverlay.js";
 import { SupplyOverlay } from "../ui/SupplyOverlay.js";
 import { ChristmasMode } from "../christmas/ChristmasMode.js";
 import { SkirmishMatchAI } from "../ai/SkirmishMatchAI.js";
@@ -231,6 +232,9 @@ import { log } from "../utils/logger.js";
 
 /** How long a message to the player stays on the screen. */
 const NOTICE_MS = 4000;
+/** Clicks and modes that send aircraft somewhere, so that their fuel counts. */
+const FLIGHT_ORDERS = new Set(["move", "attack", "waypoint"]);
+const FLIGHT_MODES = new Set(["attack-move", "guard"]);
 const ORE_HINT_MS = 10000;
 
 /**
@@ -273,6 +277,7 @@ export class GameScene {
         this.transport = null; // pipelines and trains
         this.pollutionSystem = null; // match-wide smog & corrosion (EC11)
         this.supply = null; // fuel, supply trucks and air drops, in matches with a map
+        this.fuelRanges = null; // how far the selected aircraft can fly
         this.supplyOverlay = null;
         this.airDropButton = null;
         this.tradeButton = null;
@@ -827,6 +832,9 @@ export class GameScene {
             this.world.addSystem(this.offshoreOilSystem);
             this.supplyOverlay = new SupplyOverlay(application, {
                 supply: this.supply, selection: this.selectionSystem, playerFaction: this.playerFaction, playerId: this.playerId
+            });
+            this.fuelRanges = new FuelRangeOverlay(application, {
+                fuel: this.supply.aircraftFuel, selection: this.selectionSystem, playerId: this.playerId
             });
         }
         // Sprites go into the Application's layers for correct z-order
@@ -2472,6 +2480,7 @@ export class GameScene {
     }
 
     resolveCursorForState(state, camera, canvas) {
+        this.fuelRanges?.setHover(null);
         const uiBlocking = Boolean(
             state.overUi
             || this.inGameMenu?.isOpen?.()
@@ -2510,7 +2519,8 @@ export class GameScene {
         const explored = worldPos ? this.isExploredAt(worldPos) : true;
         const mode = this.selectionSystem?.pointPickMode || null;
         if (mode) {
-            return resolveMatchCursor({ mode, explored });
+            const fuel = worldPos && FLIGHT_MODES.has(mode) ? this.fuelRanges?.setHover(worldPos) : null;
+            return resolveMatchCursor({ mode, explored, outOfFuelRange: Boolean(fuel?.blocked) });
         }
 
         const selection = this.selectionSystem;
@@ -2557,9 +2567,12 @@ export class GameScene {
                 isTargetVisible,
                 canHarvestAt
             });
+            const goal = order?.target?.getComponent(TransformComponent) ?? worldPos;
+            const fuel = hasUnits && FLIGHT_ORDERS.has(order?.kind) ? this.fuelRanges?.setHover(worldPos, goal) : null;
             return resolveMatchCursor({
                 hasSelectedUnits: true,
                 rightClickOrder: order?.kind || null,
+                outOfFuelRange: Boolean(fuel?.blocked),
                 explored,
                 shiftKey: state.shiftKey
             });
@@ -4319,6 +4332,7 @@ export class GameScene {
         this.world.render(stepInterpolation(this.match, interpolation));
         this.battleViews?.render();
         this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
+        this.fuelRanges?.render(stepInterpolation(this.match, interpolation), this.services.camera?.scale || 1);
         this.seepOverlay?.render(this.world.simTimeMs);
         this.weatherLook?.render({
             weather: this.weather?.weather, wind: this.windSystem?.wind, simTimeMs: this.world.simTimeMs, deltaSeconds: renderDtSec
@@ -4747,6 +4761,8 @@ export class GameScene {
         this.economy = null;
         this.supply = null;
         this.supplyOverlay?.destroy();
+        this.fuelRanges?.destroy();
+        this.fuelRanges = null;
         this.supplyOverlay = null;
         this.fog?.destroy();
         this.fog = null;

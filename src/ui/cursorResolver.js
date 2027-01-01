@@ -53,6 +53,7 @@ export function edgeScrollCursor(vx, vy) {
  * @param {boolean} [state.hoveredSelectable]
  * @param {boolean} [state.explored] - false when pointer is over unexplored shroud
  * @param {boolean} [state.shiftKey]
+ * @param {boolean} [state.outOfFuelRange] - every selected unit is an aircraft without the fuel for it (FU04)
  * @returns {string}
  */
 export function resolveMatchCursor({
@@ -65,13 +66,15 @@ export function resolveMatchCursor({
     rightClickOrder = null,
     hoveredSelectable = false,
     explored = true,
-    shiftKey = false
+    shiftKey = false,
+    outOfFuelRange = false
 } = {}) {
     if (overUi) return "default";
     if (isPanning) return "pan";
     if (edgeScroll) return edgeScroll;
 
     if (mode && MODE_CURSORS.has(mode)) {
+        if (outOfFuelRange) return "blocked";
         if (modeBlocked && (explored !== false || !FOG_SAFE_MODES.has(mode))) {
             return "blocked";
         }
@@ -80,6 +83,8 @@ export function resolveMatchCursor({
 
     if (hasSelectedUnits) {
         if (rightClickOrder === "rally") return "rally";
+        // Also over ground nobody has explored: distance gives nothing away
+        if (outOfFuelRange) return "blocked";
         if (explored === false) return shiftKey ? "waypoint" : "move";
         if (rightClickOrder && ORDER_CURSORS.has(rightClickOrder)) {
             return rightClickOrder;

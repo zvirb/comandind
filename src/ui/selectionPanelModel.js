@@ -5,14 +5,14 @@
  * and every order slot rule are unit-tested directly in Node.
  */
 
-import { BuildingComponent, HealthComponent, UnitComponent } from "../ecs/Component.js";
+import { BuildingComponent, CommandComponent, HealthComponent, UnitComponent } from "../ecs/Component.js";
 import { describeTownPanel } from "../game/neutralTowns.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { ATTACK_KITS, FRONT_ROAD_VEHICLE_IDS, discountedKitCost } from "../ecs/economy/VehicleConversionSystem.js";
 import { getSoldierAmmoModes } from "../ecs/combat/soldierTactics.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
-import { FuelComponent } from "../ecs/supply/fuel.js";
+import { FuelComponent, REFUEL_COMMAND, isLowOnFuel } from "../ecs/supply/fuel.js";
 
 /** Fixed 8-slot order layout on the unit card (DS29 / UI03). */
 export const UNIT_ORDER_SLOTS = Object.freeze([
@@ -72,6 +72,13 @@ export function describeSelectedUnit(entity, { unitDefs = null, simTimeMs = 0 } 
         }
     }
 
+    // An aircraft turns back by itself: say when that is near, and when it is on its way
+    let fuelNote = "";
+    if (fuel?.flight && !fuel.flight.isDown) {
+        if (entity.getComponent(CommandComponent)?.currentCommand === REFUEL_COMMAND) fuelNote = "Going back for fuel";
+        else if (isLowOnFuel(fuel)) fuelNote = "Low fuel: turns back soon";
+    }
+
     const rank = Math.max(0, Number(unit?.rank ?? unit?.veterancy ?? 0) | 0);
     const feeling = formatUnitPanicStatus(entity, simTimeMs) || "";
 
@@ -82,6 +89,7 @@ export function describeSelectedUnit(entity, { unitDefs = null, simTimeMs = 0 } 
         hpPct,
         hpState,
         fuelPct,
+        fuelNote,
         rank,
         feeling
     };

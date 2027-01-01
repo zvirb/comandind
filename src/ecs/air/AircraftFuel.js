@@ -79,6 +79,50 @@ export function fuelZoneAt({ from, target, fuel, burnPerTile = 1, sites = [], re
     return { zone, needs, site };
 }
 
+/** How far from `origin` along a unit vector `from` can go and then reach `end`, flying at most `length`. All px. */
+function wayAndBack(origin, dx, dy, from, end, length) {
+    // |p - from| + |p - end| = length on the line p = origin + t * (dx, dy), squared twice: a quadratic in t
+    const [ax, ay, bx, by] = [origin.x - from.x, origin.y - from.y, origin.x - end.x, origin.y - end.y];
+    if (!(length > 0) || Math.hypot(ax, ay) + Math.hypot(bx, by) > length) return 0;
+    const k = length * length - (ax * ax + ay * ay) + (bx * bx + by * by);
+    const m = 2 * (dx * (ax - bx) + dy * (ay - by));
+    const a = 4 * length * length - m * m;
+    const b = 8 * length * length * (bx * dx + by * dy) + 2 * k * m;
+    const c = 4 * length * length * (bx * bx + by * by) - k * k;
+    return a > 0 ? (Math.sqrt(Math.max(0, b * b - 4 * a * c)) - b) / (2 * a) : 0;
+}
+
+/**
+ * How far from `origin`, in px, all these aircraft can be sent at an angle: where
+ * `fuelZoneAt` changes from green, from yellow and from red. The tightest one counts.
+ *
+ * Over its landing place these are circles. Away from it they reach farther on
+ * the side of the landing place, because the way back is shorter there.
+ *
+ * @param {object[]} tanks - of AircraftFuel.tankOf, or the same fields of fuelZoneAt
+ * @param {{x:number,y:number}} origin
+ * @param {number} angle - radians
+ * @returns {{green:number, yellow:number, red:number}} 0 where not even the origin is in reach
+ */
+export function fuelReachAt(tanks, origin, angle) {
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    const reach = { green: Infinity, yellow: Infinity, red: Infinity };
+    for (const { from, fuel, burnPerTile = 1, sites = [], reserveRatio = 0.1, tileSize = 48 } of tanks) {
+        const length = (fuel / burnPerTile) * tileSize;
+        let green = 0;
+        let yellow = 0;
+        for (const site of sites) {
+            green = Math.max(green, wayAndBack(origin, dx, dy, from, site, length / (1 + reserveRatio)));
+            yellow = Math.max(yellow, wayAndBack(origin, dx, dy, from, site, length));
+        }
+        reach.green = Math.min(reach.green, green);
+        reach.yellow = Math.min(reach.yellow, yellow);
+        reach.red = Math.min(reach.red, wayAndBack(origin, dx, dy, from, from, 2 * length));
+    }
+    return reach;
+}
+
 export class AircraftFuel {
     /**
      * @param {SupplySystem} supply - fills the tanks out of the stock of the airfield's base
@@ -130,15 +174,21 @@ export class AircraftFuel {
     }
 
     // ------------------------------------------------------------ orders
-    /** What an order to fly to (x, y) means for an aircraft, or null for anything without a tank for flying. */
-    check(entity, x, y) {
+    /** What `fuelZoneAt` and `fuelReachAt` need to know about an aircraft, or null for anything without a tank for flying. */
+    tankOf(entity, sites = null) {
         const fuel = entity?.getComponent(FuelComponent);
         if (!fuel?.flight) return null;
-        const sites = this.sitesFor(entity);
-        const result = fuelZoneAt({
-            from: entity.getComponent(TransformComponent), target: { x, y }, fuel: fuel.amount, burnPerTile: fuel.burnScale,
-            sites, reserveRatio: fuel.flight.reserveRatio, tileSize: this.tileSize
-        });
+        return {
+            from: entity.getComponent(TransformComponent), fuel: fuel.amount, burnPerTile: fuel.burnScale,
+            sites: sites ?? this.sitesFor(entity), reserveRatio: fuel.flight.reserveRatio, tileSize: this.tileSize
+        };
+    }
+
+    /** What an order to fly to (x, y) means for an aircraft, or null for anything without a tank for flying. */
+    check(entity, x, y, tank = this.tankOf(entity)) {
+        if (!tank) return null;
+        const { sites } = tank;
+        const result = fuelZoneAt({ ...tank, target: { x, y } });
         // With no place left to land on there is no way back to save fuel for
         const isOk = result.zone === FUEL_ZONES.GREEN || result.zone === FUEL_ZONES.YELLOW
             || (sites.length === 0 && result.zone === FUEL_ZONES.RED);
