@@ -248,7 +248,9 @@ export class BattleEffectsSystem extends System {
             );
             if (puff) puff.alpha = 0.65; // they lie over each other
         }
-        this.drawShots(now, (interpolation - 1) * this.stepSeconds);
+        // While the next step is worked out between pictures, shots may be one step ahead (P12)
+        const behind = this.world.hasTakenStep?.(this.projectiles) ? 2 : 1;
+        this.drawShots(now, (interpolation - behind) * this.stepSeconds);
         for (const effect of this.effects) {
             const { picture, x, y, start, ms } = effect;
             if (now < start) continue;

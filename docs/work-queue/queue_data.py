@@ -8074,6 +8074,18 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-01", "job": "P12", "question": "How much of its speed may a match lose so that the picture stays smooth?",
+        "chose": "Up to a fifth. Where pictures themselves are slow, steps are worked out in one go as before, and the match keeps its speed",
+        "instead_of": ["Always spread long steps", "Never slow the match"],
+        "why": "With slow drawing, one step for each picture made a match of 300 units run at a quarter of its speed in a test browser and showed no more pictures.",
+    },
+    {
+        "date": "2027-01-01", "job": "P12", "question": "How soon do tracks and craters show on the ground in a battle?",
+        "chose": "Painting them takes at most a tenth of the time, so a mark can come up to about a second late in a large battle",
+        "instead_of": ["At once, as before, which cost up to half of every picture"],
+        "why": "Dust and smoke lie over new marks, and a smooth picture is worth more than a track that is half a second old.",
+    },
+    {
         "date": "2027-01-01", "job": "P10", "question": "How do very large armies save time without changing ordinary matches?",
         "chose": "With more than 600 units, each looks for a new target, for room and for what it sees in every second step, and with more than 1,200 in every fourth",
         "instead_of": ["Units far from any enemy think less often in every match", "A limit on units, which Markus ruled out"],
@@ -11167,7 +11179,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["P12"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["P08"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11180,6 +11192,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "P12": "the PR \"P12: The picture stays smooth in large battles\"",
     "P10": "the PR \"P10: Armies of 2,000 take turns with decisions\"",
     "M42": "the PR \"M42: A working opponent in matches from the map editor\"",
     "E13": "the PR \"E13: A hidden tab or a lost window doesn't spoil the match\"",

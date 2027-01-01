@@ -104,8 +104,9 @@ export class GameLoop {
             let updateSteps = 0;
             const stepsStart = performance.now();
             while (this.accumulator >= this.fixedDeltaTime && updateSteps < this.maxUpdateSteps) {
+                let oneAPicture = false;
                 try {
-                    this.stepTick();
+                    oneAPicture = this.stepTick();
                 } catch (updateError) {
                     log.error("Error in update callback:", updateError);
                     log.error("Stack trace:", updateError?.stack);
@@ -121,7 +122,7 @@ export class GameLoop {
                 
                 this.accumulator -= this.fixedDeltaTime;
                 updateSteps++;
-                if (this.accumulator >= this.fixedDeltaTime && performance.now() - stepsStart > MAX_STEP_TIME_PER_FRAME_MS) {
+                if (this.accumulator >= this.fixedDeltaTime && (oneAPicture || performance.now() - stepsStart > MAX_STEP_TIME_PER_FRAME_MS)) {
                     this.accumulator = this.fixedDeltaTime * 0.999; // the next step comes with the next frame
                 }
             }
@@ -209,12 +210,15 @@ export class GameLoop {
         }
     }
 
-    /** Execute exactly one fixed simulation tick and advance deterministic counters. */
+    /**
+     * Execute exactly one fixed simulation tick and advance deterministic counters. Returns whether a picture has to
+     * come before the next one: the match works its steps out between pictures (P12).
+     */
     stepTick() {
         const dtSeconds = this.fixedDeltaTime / 1000;
         this.tickCount++;
         this.simTimeMs = Math.round(this.tickCount * this.fixedDeltaTime);
-        this.updateCallback(dtSeconds);
+        return this.updateCallback(dtSeconds) === true;
     }
 
     getTickCount() {

@@ -13,6 +13,8 @@ export class World {
         this.entitiesById = new Map();
         this.systems = [];
         this._systemsVersion = 0;
+        this.step = null; // being worked out: { deltaTime, next: index of the next system }
+        this.isAhead = false; // the newest step was begun before it was due, and everything is still drawn one step back
         this.entitiesToRemove = new Set();
         this.systemsNeedSorting = false;
         this.destroyed = false;
@@ -190,15 +192,46 @@ export class World {
      * Update all systems (fixed timestep)
      */
     update(deltaTime) {
+        this.goOn(); // with a step that was begun
+        this.beginStep(deltaTime);
+        this.goOn();
+    }
+
+    /** Begin a step that `goOn` works out, a piece at a time (P12). */
+    beginStep(deltaTime) {
         this.tick++;
         this.simTimeMs += Math.round(deltaTime * 1000);
         this.sortSystems();
-        
-        // Update all systems
-        for (const system of this.systems) {
-            system.update(deltaTime);
+        this.step = { deltaTime, next: 0 };
+    }
+
+    /** Whether `system` already took its part of the step that isn't due yet. Drawing asks this (P12). */
+    hasTakenStep(system) {
+        if (!this.isAhead) return false;
+        if (!this.step) return true;
+        const index = this.systems.indexOf(system);
+        return index !== -1 && index < this.step.next;
+    }
+
+    /**
+     * Go on with the step that was begun: one system after the other, in their usual order, until `forMs` is used
+     * up. Returns whether the step is finished.
+     */
+    goOn(forMs = Infinity) {
+        const step = this.step;
+        if (!step) return true;
+        const startedAt = forMs === Infinity ? 0 : performance.now();
+        while (step.next < this.systems.length) {
+            try {
+                this.systems[step.next++].update(step.deltaTime);
+            } catch (error) {
+                this.step = null; // the rest of a broken step is left out
+                throw error;
+            }
+            if (forMs !== Infinity && step.next < this.systems.length && performance.now() - startedAt >= forMs) return false;
         }
-        
+        this.step = null;
+
         // Remove entities marked for destruction (keep embarked transport passengers alive in world.entities)
         for (const entity of this.entities) {
             if (!entity.active && !entity.components?.get?.("UnitComponent")?.embarkedInId) {
@@ -208,6 +241,7 @@ export class World {
         
         // Clean up removed entities
         this.cleanupEntities();
+        return true;
     }
 
     /** Alias for running one explicit fixed simulation step (E01). */
@@ -219,7 +253,7 @@ export class World {
      * Render all systems (with interpolation)
      */
     render(interpolation) {
-        this.sortSystems();
+        if (!this.step) this.sortSystems();
         
         // Render all systems
         for (const system of this.systems) {
