@@ -18,7 +18,7 @@ import { getJungleMovementCost } from "../map/wetlandRegion.js";
 export const SECTOR = 16;
 export const MAX_WIDTH = 8;
 
-const COST_SCALE = 10;
+export const COST_SCALE = 10;
 const EDGE_E = 1; // a cliff between this tile and the one to its east
 const EDGE_S = 2;
 

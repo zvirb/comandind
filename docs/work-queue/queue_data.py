@@ -11209,7 +11209,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["EC34"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U48"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11222,6 +11222,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "EC34": "the PR \"EC34: Harvesters choose the best field and refinery by road\"",
     "M15": "the PR \"M15: Rain, snow, sandstorms and clouds, with a forecast\"",
     "U02": "src/scenes/matchShortcuts.js, with the match shortcuts",
     "U47": "the PR \"U47: Guards drive ahead of what they escort, and it slows down to let them\"",
@@ -11420,4 +11421,18 @@ RUN_CHOICES.append({
     "chose": "They turn back and land; a superweapon bomber waits and stays ready, and air drops are refused until it is over",
     "instead_of": ["They crash", "They fly on, but see less"],
     "why": "It is announced, so it should cost time and not aircraft.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC34", "question": "When does a harvester leave the field where it works for another?",
+    "chose": "When its field is nearly empty, or another saves it 12 tiles or more on the way there and back to a refinery",
+    "instead_of": ["Every time another is nearer", "Only when its field is empty"],
+    "why": "Small differences would send harvesters to and fro between two fields.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC34", "question": "Does a harvester know of crystal that its side hasn't seen yet?",
+    "chose": "Only near by. Farther than it used to look, only on ground that its side has explored",
+    "instead_of": ["Everywhere on the map", "Only on explored ground, also near by"],
+    "why": "It should not find secret fields, and a new harvester near unexplored crystal should still start by itself.",
 })

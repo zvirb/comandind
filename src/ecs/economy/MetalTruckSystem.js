@@ -53,7 +53,7 @@ import { beginDockExit, canReach, chooseReachableDropoff, findDock, stepDockExit
 import {
     DEFAULT_DROPOFF_RADIUS,
     DEFAULT_DROPOFF_TYPES,
-    createDockQueue,
+    createDockQueue, delayBehindOthers,
     distanceToEdge,
     driveTo,
     dropoffRank,
@@ -423,20 +423,18 @@ export class MetalTruckSystem extends System {
         const side = this._getFaction(truckEntity);
         const at = truckEntity.getComponent(TransformComponent);
         const speed = truckEntity.getComponent(MovementComponent).speed || 1;
-        const wayTo = (from, candidate) => Math.hypot(from.x - candidate.x, from.y - candidate.y);
-        const onTheirWay = this._trucksOf(side).filter(({ entity, truck }) => entity !== truckEntity
-            && truck.refineryChosen && (truck.state === "returning" || truck.state === "waiting_for_refinery"));
-        /** The wait as a distance: how far the truck would drive in that time. */
-        const delayAt = (candidate) => {
-            const queue = this._getDockQueue(candidate.entity);
-            const own = wayTo(at, candidate);
-            let ms = queue.getRemainingMs(now);
-            for (const { entity, truck } of onTheirWay) {
-                if (truck.homeRefineryId !== candidate.id || queue.getQueuePosition(entity.id) !== null) continue;
-                if (wayTo(entity.getComponent(TransformComponent), candidate) < own) ms += truck.unloadTime;
-            }
-            return Math.max(0, ms * speed / 1000 - own);
-        };
+        const others = this._trucksOf(side)
+            .filter(({ entity, truck }) => entity !== truckEntity
+                && truck.refineryChosen && (truck.state === "returning" || truck.state === "waiting_for_refinery"))
+            .map(({ entity, truck }) => ({ entity, refineryId: truck.homeRefineryId, unloadTime: truck.unloadTime }));
+        const delayAt = (candidate) => delayBehindOthers({
+            queue: this._getDockQueue(candidate.entity),
+            refinery: candidate,
+            at,
+            speed,
+            others,
+            now
+        });
         const candidates = this._dropoffsFor(truckEntity);
         const mine = this.world.getEntityById(truckEntity.getComponent(MetalTruckComponent).targetExtractorId);
         const base = mine && this._baseNear(side, mine);

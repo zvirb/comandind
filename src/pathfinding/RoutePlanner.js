@@ -29,7 +29,7 @@ const MAX_LOOKAHEAD = 12; // corners ahead that a route tries to cut straight to
 const isInside = ({ x, y, r }, tx, ty) => (tx - x) * (tx - x) + (ty - y) * (ty - y) < r * r;
 
 /** Binary heap of tiles by key; equal keys come out lowest tile first. */
-class TileHeap {
+export class TileHeap {
     constructor() {
         this.keys = [];
         this.tiles = [];

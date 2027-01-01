@@ -242,6 +242,8 @@ describe("HarvesterAISystem shared refinery dock queue (EC03 gate)", () => {
         // Prevent harvesters from picking up nodes once unloaded
         const v1 = spawnLoadedVehicle(world, 200, 200, { resourceType: "crystal", amount: 150, capacity: 150, unloadTime: 2500 });
         const v2 = spawnLoadedVehicle(world, 200, 200, { resourceType: "food", amount: 180, capacity: 180, unloadTime: 1000 });
+        // Both go to the same refinery: on their own one of them would choose the free one
+        for (const vehicle of [v1, v2]) Object.assign(vehicle.getComponent(HarvesterComponent), { homeRefineryId: ref1.id, refineryChosen: true });
         // Extra crystal node far away ensures no interference
         const farNode = world.createEntity();
         farNode.addComponent(new TransformComponent(2000, 2000));
