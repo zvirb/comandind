@@ -11209,7 +11209,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["FW03"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U31"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11222,7 +11222,9 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "U47": "the PR \"U47: Guards drive ahead of what they escort, and it slows down to let them\"",
     "FW04": "the PR \"FW04: Enemies out of sight are hidden, and the radar has the fog too\"",
+    "FW03": "the PR \"FW03: Enemy buildings stay as you last saw them\"",
     "FW02": "the PR \"FW02: Black and grey cover over ground you can't see\"",
     "P08": "the PR \"P08: No stutter when the view moves over new ground\"",
     "P12": "the PR \"P12: The picture stays smooth in large battles\"",
@@ -11355,10 +11357,31 @@ J("GV117", "Supply Dump drawings for all three sides", "Graphics: shared", "art/
   gate="`npm run art:missing` no longer lists `supply-dump`; screenshot of the three dumps in a match.")
 
 RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "FW03", "question": "What does the player still see of a building that has gone out of sight?",
+    "chose": "Its last look, standing still: no smoke, flag or work. That goes for town buildings too. One that fell, was sold or changed hands stays in that picture until somebody looks there, and one built since stays hidden",
+    "instead_of": ["Let smoke and flags go on moving", "Remember only the buildings of enemies"],
+    "why": "A flame that goes out, or a flag that vanishes, would tell what nobody has seen. Towns change hands and burn as well.",
+})
+
+RUN_CHOICES.append({
     "date": "2027-01-02", "job": "M70", "question": "Where may generated plateaus rise, and what must the widest vehicle still reach?",
     "chose": "Plateaus rise only on open ground and earth, at least 3 tiles clear of woods, water, roads, crystal, pits, features, starts and a 6-tile band round the map edge. Every plateau gets a 4-tile ramp or is flattened; all low ground the 3-tile vehicle reached on a flat map stays reachable, but a plateau top may keep parts narrower than 3 tiles",
     "instead_of": ["Raise woods with the plateaus, which narrowed corridors between rims and trees", "Require every plateau tile to be reachable by the widest vehicle, which flattened almost every plateau"],
     "why": "Keeps every start, field, corner and road open to builders and trucks (LM01 reach tests unchanged) while leaving real high ground on maps of 256 tiles and more.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U47", "question": "What does an escorted unit do when its guards meet an enemy beside or behind it?",
+    "chose": "It drives on at full speed while the guards fight. It stops only for an enemy ahead on its way, and for 20 seconds at most",
+    "instead_of": ["Stop for every fight of its guards"],
+    "why": "In staged ambushes from the side, trucks that stopped stood in the enemy's reach and were lost. The player's order still goes first.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U47", "question": "How many tanks does a computer player lend as escorts?",
+    "chose": "A fifth of its fighting units at most, none before it has six: one for each work vehicle more than 16 tiles from its base while an enemy is known within 30 tiles of it, then one for each slow gun of an attack",
+    "instead_of": ["One guard for every work vehicle", "Take the guards from the attack itself"],
+    "why": "Escorts shouldn't weaken its attacks or its base: with guards at quiet fields too, it beat an idle player 9 seconds too late in the match test. The guarded vehicle keeps its guard until it is back within 9 tiles.",
 })
 
 RUN_CHOICES.append({

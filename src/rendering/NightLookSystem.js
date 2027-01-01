@@ -157,13 +157,14 @@ export class NightLookSystem extends System {
         dayNight,
         terrainRenderer = null,
         tileSize = 48,
-        reducedMotion = false
+        reducedMotion = false,
+        lookOf = (entity) => entity.getComponent(BuildingComponent)
     }) {
         super(world);
         // Before BuildingLookSystem (9.5) and RenderingSystem (10).
         this.priority = 9.2;
         this.requiredComponents = [TransformComponent, SpriteComponent];
-        Object.assign(this, { camera, dayNight, terrainRenderer, tileSize, reducedMotion });
+        Object.assign(this, { camera, dayNight, terrainRenderer, tileSize, reducedMotion, lookOf });
 
         this.container = new PIXI.Container();
         this.container.label = "night-lights";
@@ -347,6 +348,19 @@ export class NightLookSystem extends System {
             && (entity.hasComponent(UnitComponent) || entity.hasComponent(BuildingComponent) || entity.hasComponent(AnimalComponent));
     }
 
+    /** The colour that something takes on from the time of day and the lamps around it. */
+    tintAt({ x, y }, baseTint = 0xffffff) {
+        const clock = this.dayNight.lighting?.clock;
+        if (!clock || clock.sunlight >= 1) return baseTint;
+        const tileLight = this.dayNight.getTileLight(Math.floor(x / this.tileSize), Math.floor(y / this.tileSize));
+        return multiplyTint(baseTint, entityTintAt(clock, tileLight));
+    }
+
+    /** What stood somewhere and is gone, as it would look now (FW03). */
+    tintOfRemembered(seen, baseTint) {
+        return this.tintAt(seen, seen.look.powered === false ? UNPOWERED_TINT : baseTint);
+    }
+
     isOnScreen(x, y, extraMargin = 0) {
         if (!this.camera) return true;
         const { camera } = this;
@@ -407,17 +421,15 @@ export class NightLookSystem extends System {
             const spriteComp = entity.getComponent(SpriteComponent);
             const transform = entity.getComponent(TransformComponent);
             const building = entity.getComponent(BuildingComponent);
-            const baseTint = building?.powered === false ? UNPOWERED_TINT : spriteComp.baseTint ?? 0xffffff;
+            const baseTint = (building && this.lookOf(entity))?.powered === false ? UNPOWERED_TINT : spriteComp.baseTint ?? 0xffffff;
 
             if (!isDark) {
                 spriteComp.tint = baseTint;
                 continue;
             }
 
-            const tx = Math.floor(transform.x / this.tileSize);
-            const ty = Math.floor(transform.y / this.tileSize);
-            const tileLight = this.dayNight.getTileLight(tx, ty);
-            spriteComp.tint = multiplyTint(baseTint, entityTintAt(clock, tileLight));
+            spriteComp.tint = this.tintAt(transform, baseTint);
+            if (spriteComp.sprite?.visible === false) continue; // its lamps would give away what the fog hides (FW03)
 
             // Warm homestead hearth/lantern glow tightly around active finished farmsteads (RA13)
             if (building && entity.hasComponent(FarmComponent) && !building.constructing && !building.selling && building.lightsOn !== false && this.isOnScreen(transform.x, transform.y, this.tileSize * 2)) {

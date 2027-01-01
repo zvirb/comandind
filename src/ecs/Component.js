@@ -487,6 +487,12 @@ export class MovementComponent extends Component {
         this.bodyRadius = 0; // pixels it keeps others away from its middle, 0 = from navWidth (see Crowd)
         this.pathPlanned = false;
         this.planRank = 0;
+        // Escorts (U47): px a second it may drive at most, and the guard that it waits for
+        this.escortCap = null;
+        this.escortWaitsFor = null;
+        this.slowsForGuards = true;
+        this.escortHealth = null; // health at the last look, and when it last fell
+        this.escortHitMs = null;
         this.avoid = []; // places [{ x, y, r, until }] that its routes go round until that time, where they can
     }
     
@@ -646,6 +652,13 @@ export class AIComponent extends Component {
         this.trailUntil = 0; // later than this it doesn't set out for that place any more
         // Escort and looping patrol state (U24)
         this.escortTargetId = null;
+        // Its place among the guards (U47, see orders/EscortSystem.js)
+        this.escortPlace = "ahead"; // ahead, close or behind, as the player chose
+        this.escortWay = null; // what its route there was made for, null for none
+        this.escortWayMs = 0;
+        this.escortLate = 0; // seconds that the guarded unit has waited for it in vain
+        this.escortGap = null; // px that it was behind its place at the last look
+        this.escortContact = 0; // and while it fights
         this.patrolLegs = null;
         this.patrolIndex = 0;
         this.patrolDirection = 1;
@@ -662,6 +675,7 @@ export class AIComponent extends Component {
         this.spawnY += shift.y;
         this.trailX += shift.x;
         this.trailY += shift.y;
+        this.escortWay = null;
         if (Array.isArray(this.patrolLegs)) {
             this.patrolLegs = this.patrolLegs.map((leg) => shift.point(leg));
         }

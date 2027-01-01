@@ -6,6 +6,7 @@
  * match seconds.
  */
 
+import { BuildingMemory } from "./BuildingMemory.js";
 import { BuildingComponent, MovementComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { sideOf } from "../ecs/combat/targeting.js";
 import { NEUTRAL_FACTION } from "../data/gameData.js";
@@ -89,6 +90,11 @@ export class RadarContacts {
         Object.assign(this, { world, faction, getMap, isOn, onSpotted, dayNight, getViewerSides, seeWholeMap });
         this.anomalyRules = normalizeAnomalyRules(anomalyRules);
         this.grid = null;
+        /** Other sides' buildings as they were last seen (FW03) */
+        this.memory = new BuildingMemory({
+            getTileSize: () => this.getMap?.()?.tileSize || 48,
+            isTileSeen: (tx, ty) => this.isTileSeen(tx, ty)
+        });
         this.time = 0;
         this.nextLook = 0;
         this.visible = new Set(); // ids of what is in sight and isn't ours
@@ -127,6 +133,19 @@ export class RadarContacts {
 
     _isWholeMap() {
         return typeof this.seeWholeMap === "function" && Boolean(this.seeWholeMap());
+    }
+
+    isTileSeen(tx, ty) {
+        const grid = this.dayNight?.visibilityGrid ?? this.grid;
+        return this._isWholeMap() || this._activeViewerSides().some((side) => grid?.isTileVisible(side, tx, ty));
+    }
+
+    /**
+     * What the player knows of a building: the building itself while it is in sight or an ally's, how it looked when
+     * somebody last saw it, or null if nobody has (FW03).
+     */
+    lookOf(entity) {
+        return this.shows(entity) ? entity.getComponent(BuildingComponent) : this.memory.lookOf(entity);
     }
 
     /** Whether the player may see this on the radar: all of their own/allied viewers', others only while in sight (or whole map). */
@@ -263,6 +282,12 @@ export class RadarContacts {
                 }
             }
         }
+
+        this.memory.look({
+            world: this.world,
+            isOurs: (entity) => viewerSet.has(sideOf(entity)),
+            shows: (entity) => this.visible.has(entity.id)
+        });
 
         this.pings = this.pings.filter((ping) => this.time - ping.time < PING_SECONDS);
         this.intercepts = isOn && hasWorkingListeningPost(this.world.entities, viewers)
@@ -428,6 +453,7 @@ export class RadarContacts {
             intercept.x += x;
             intercept.y += y;
         }
+        this.memory.shiftPosition(shift ?? {});
         if (this.grid && Number.isInteger(width) && Number.isInteger(height)) {
             if (this.grid.width !== width || this.grid.height !== height) {
                 this.grid.resize(width, height, dx, dy);

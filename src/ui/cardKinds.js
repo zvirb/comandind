@@ -35,3 +35,10 @@ export const STANCE_WORDS = Object.freeze({
     hold: { label: "Hold", action: "hold", text: "Holding position until the next order." },
     hold_fire: { label: "Hold fire", action: "holdFire", text: "Holding fire: they stay quiet until you tell them to shoot." }
 });
+
+/** Where the guards of a moving unit drive, on the escort's card (U47). What they do: ecs/orders/EscortSystem.js. */
+export const ESCORT_WORDS = Object.freeze({
+    ahead: { label: "Ahead", text: "Ahead: they share out, and about a third of them drive in front." },
+    close: { label: "Close by", text: "Close by: they stay at its sides." },
+    behind: { label: "Behind", text: "Behind: they follow it." }
+});

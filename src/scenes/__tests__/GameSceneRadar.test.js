@@ -94,6 +94,34 @@ test("a saved match comes back with its radar map", () => {
     expect(mapShown()).toBe(true);
 });
 
+test("FW03: an enemy building that fell unseen still stands in the picture, also after loading, until somebody looks", () => {
+    start("factionA");
+    const scout = scene.entityFactory.createUnit("scout", 58 * 48, 60 * 48, "factionA");
+    const fallen = put("barracks", "factionB", 60, 60);
+    const at = { tx: 60, ty: 60 };
+    mapShown();
+    expect(scene.isOnBattlefield(fallen)).toBe(true);
+    scene.world.removeEntity(scout);
+    mapShown();
+    scene.world.removeEntity(fallen);
+    const built = put("barracks", "factionB", 64, 60);
+    mapShown();
+    const shown = () => scene.contacts.memory.gone(scene.world).map(({ type }) => type);
+    const looks = () => scene.world.systems.find(({ gone }) => gone).gone.shown.size;
+    expect([shown(), looks(), scene.isOnBattlefield(built)]).toEqual([["barracks"], 1, false]);
+
+    const savedMatch = scene.saveMatch();
+    scene.exit();
+    start("factionA", { savedMatch });
+    mapShown();
+    expect([shown(), looks()]).toEqual([["barracks"], 1]);
+    expect(scene.sightGrid().isTileExplored(scene.playerId, at.tx, at.ty)).toBe(true);
+    expect(scene.sightGrid().isTileVisible(scene.playerId, at.tx, at.ty)).toBe(false);
+    scene.entityFactory.createUnit("scout", 58 * 48, 60 * 48, "factionA");
+    mapShown();
+    expect([shown(), looks()]).toEqual([[], 0]);
+});
+
 test("an enemy that drives up to the base is spotted: a ping, a sound and a mark on the map", () => {
     start("factionA");
     scene.services.audio = { play: jest.fn(), leaveMatch: jest.fn() };

@@ -10,6 +10,7 @@
  * Pure module with no DOM, PIXI, or wall-clock dependencies.
  */
 
+import { ESCORT_PLACES } from "../ecs/orders/escortPlaces.js";
 import { LINE_MODES } from "../game/lineOrders.js";
 import { setUpgradeEnabled } from "../game/upgrades.js";
 import {
@@ -105,6 +106,7 @@ export const COMMAND_TYPES = Object.freeze({
     ATTACK: "attack",
     STOP: "stop",
     GUARD: "guard",
+    ESCORT: "escort", // where guards drive, and whether the unit that they guard slows down for them (U47)
     PATROL: "patrol",
     SCATTER: "scatter",
     STANCE: "stance",
@@ -289,6 +291,12 @@ function sanitizePayload(type, rawPayload = {}) {
             x: p.x,
             y: p.y,
             queued: Boolean(p.queued)
+        };
+    case COMMAND_TYPES.ESCORT:
+        return {
+            entityIds: normalizeEntityIds(p.entityIds),
+            ...(p.place !== undefined ? { place: p.place } : {}),
+            ...(p.slows !== undefined ? { slows: p.slows } : {})
         };
     case COMMAND_TYPES.STANCE:
         return {
@@ -624,6 +632,12 @@ export function validateCommand(cmd) {
         if ((p.x !== undefined || p.y !== undefined) && (!isFiniteNum(p.x) || !isFiniteNum(p.y))) {
             errors.push("guard coordinates must both be finite numbers when provided");
         }
+        break;
+    case COMMAND_TYPES.ESCORT:
+        validateEntityIds(p, errors);
+        if (p.place === undefined && p.slows === undefined) errors.push("escort requires place or slows");
+        if (p.place !== undefined && !ESCORT_PLACES.includes(p.place)) errors.push(`escort place must be one of: ${ESCORT_PLACES.join(", ")}`);
+        if (p.slows !== undefined && typeof p.slows !== "boolean") errors.push("escort slows must be a boolean");
         break;
     case COMMAND_TYPES.STANCE:
         validateEntityIds(p, errors);
@@ -1319,10 +1333,13 @@ export function executeCommand(command, context = {}) {
             const movement = entity.getComponent(MovementComponent);
             const transform = entity.getComponent(TransformComponent);
             const escorting = escortValid && escortEntity.id !== entity.id && escortPos;
+            if (escorting && entity.hasComponent("AircraftComponent")) context.airUnitSystem?.orderEscort(entity, escortEntity);
             if (ai) {
                 ai.behaviorType = "guard";
                 ai.isOnOrders = false;
                 ai.patrolLegs = null;
+                ai.escortWay = null;
+                ai.escortLate = ai.escortContact = 0;
                 if (escorting) {
                     ai.escortTargetId = escortEntity.id;
                     ai.setPost(escortPos);
@@ -1422,6 +1439,18 @@ export function executeCommand(command, context = {}) {
             if (movement) movement.setTarget(spot.x, spot.y);
             if (cmdComp) cmdComp.issueCommand("move", { x: spot.x, y: spot.y }, false);
             affectedIds.push(entity.id);
+        }
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.ESCORT: {
+        const affectedIds = [];
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
+            const ai = entity.getComponent(AIComponent);
+            const movement = entity.getComponent(MovementComponent);
+            if (payload.place !== undefined && ai) ai.escortPlace = payload.place;
+            if (payload.slows !== undefined && movement) movement.slowsForGuards = payload.slows;
+            if (ai || movement) affectedIds.push(entity.id);
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
     }

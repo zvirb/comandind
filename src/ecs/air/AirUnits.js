@@ -559,6 +559,8 @@ function normalizeAngle(rad) {
     return a;
 }
 
+const ESCORT_AHEAD_PX = 144;
+
 function moveToward(transform, targetX, targetY, step, ac = null) {
     const dx = targetX - transform.x;
     const dy = targetY - transform.y;
@@ -840,6 +842,7 @@ export class AirUnitSystem {
     update(dtSec) {
         const stepSec = Math.max(0, Number(dtSec) || 0);
         if (stepSec <= 0) return;
+        const wings = new Map(); // guarded aircraft id -> escorts that have their place
 
         for (const entity of this._iterEntities()) {
             if (!isEntityAlive(entity)) continue;
@@ -889,9 +892,15 @@ export class AirUnitSystem {
                     ac.state = AIR_STATES.FLYING;
                     continue;
                 }
-                const offsetX = -32;
-                const offsetY = -24;
-                moveToward(t, wt.x + offsetX, wt.y + offsetY, stepDist, ac);
+                // The first flies ahead, the others to both sides (U47)
+                const isUnderWay = ward.getComponent(AircraftComponent)?.targetX != null;
+                const mates = wings.get(ward.id) ?? 0;
+                wings.set(ward.id, mates + 1);
+                const row = Math.floor((mates + 1) / 2);
+                const [along, aside] = mates === 0 ? [isUnderWay ? ESCORT_AHEAD_PX : 48, 0] : [-row * 48, (mates % 2 ? 1 : -1) * (48 + row * 48)];
+                const heading = ward.getComponent(AircraftComponent)?.heading ?? wt.rotation ?? 0;
+                const [ux, uy] = [Math.cos(heading), Math.sin(heading)];
+                moveToward(t, wt.x + ux * along - uy * aside, wt.y + uy * along + ux * aside, stepDist, ac);
             } else if (ac.state === AIR_STATES.FLYING && ac.targetX !== null && ac.targetY !== null) {
                 const arrived = moveToward(t, ac.targetX, ac.targetY, stepDist, ac);
                 if (arrived) {

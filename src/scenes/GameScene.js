@@ -48,6 +48,8 @@ import { TransportSystem } from "../ecs/economy/TransportSystem.js";
 import { BattleViews } from "../ui/BattleViews.js";
 import { RadarContacts } from "../fog/RadarContacts.js";
 import { FogCover, FogMap } from "../fog/FogCover.js";
+import { EscortSystem } from "../ecs/orders/EscortSystem.js";
+import { GoneBuildings } from "../fog/GoneBuildings.js";
 import { VisibilityGrid } from "../fog/VisibilityGrid.js";
 import { hasWorkingRadar } from "../ecs/building/radar.js";
 import { BaseBuildingSystem } from "../ecs/building/BaseBuildingSystem.js";
@@ -93,7 +95,9 @@ import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
 import {
     applyCampaignCarryOver,
     captureCampaignCarryOver,
-    deserializeCampaignCarryOver
+    deserializeCampaignCarryOver,
+    restoreExploredVisibility,
+    serializeExploredVisibility
 } from "../campaign/carryOver.js";
 import {
     normalizeCampaignDifficulty,
@@ -542,6 +546,7 @@ export class GameScene {
             movementClass: movementClassOf(unit),
             navWidth: navWidthOf(unit)
         })));
+        this.world.addSystem(new EscortSystem(this.world, { tileMap: this.tileMap, rules: gameData.rules.escort }));
         this.world.addSystem(this.pathfindingSystem);
         this.world.addSystem(new UnitMovementSystem(this.world));
         this.selectionSystem = new SelectionSystem(
@@ -1136,6 +1141,7 @@ export class GameScene {
                 getStripMines: () => this.terrainRenderer?.grid?.stripMines || [],
                 getDieselSeeps: () => this.terrainRenderer?.grid?.dieselSeeps || [],
                 onStance: (stance) => this.shortcuts.orderStance(stance),
+                isKnown: (entity) => this.isOnBattlefield(entity),
                 isRadarShown: () => Boolean(this.minimap?.isVisible()),
                 keyMap: this.keyMap
             });
@@ -1238,7 +1244,17 @@ export class GameScene {
             tileSize,
             teamColor: (side) => colorOfSide(this.match, side, gameData),
             getWind,
-            reducedMotion
+            reducedMotion,
+            lookOf: (entity) => this.knownLookOf(entity),
+            showsRubble: (entity, rubble) => this.contacts?.memory.showsRubble(entity, rubble) ?? true,
+            isPlaceSeen: (entity) => this.isPlaceSeen(entity),
+            gone: new GoneBuildings({
+                world: this.world,
+                application,
+                getMemory: () => this.contacts?.memory ?? null,
+                makeSprite: (seen) => this.entityFactory.createRememberedSprite(seen),
+                tintOf: (seen, baseTint) => this.nightLook?.tintOfRemembered(seen, baseTint) ?? baseTint
+            })
         }));
         this.world.addSystem(new InfantryLookSystem(this.world, {
             application, textures, isOnFoot: (unitType) => gameData.getUnitInfo(unitType)?.class === "infantry"
@@ -1294,7 +1310,8 @@ export class GameScene {
                 dayNight: this.dayNight,
                 terrainRenderer: this.terrainRenderer,
                 tileSize,
-                reducedMotion
+                reducedMotion,
+                lookOf: (entity) => this.knownLookOf(entity)
             });
             this.world.addSystem(this.nightLook);
         }
@@ -1510,6 +1527,12 @@ export class GameScene {
                 },
                 missionRuntime: this.missionRuntime ? this.missionRuntime.toJSON() : null,
                 features: { blossomTrees: grid?.blossomTrees || [] },
+                // What the match itself never reads: the ground each side has seen, and what this player remembers (FW03)
+                sight: {
+                    explored: serializeExploredVisibility(this.sightGrid()),
+                    playerId,
+                    memory: this.contacts?.memory.toJSON() ?? null
+                },
                 pathfinding: this.pathfindingSystem?.toJSON?.() ?? null,
                 harvesterAI: this.economy?.harvesterSystem?.toJSON?.() ?? null,
                 view: {
@@ -1562,12 +1585,23 @@ export class GameScene {
         if (meta?.pathfinding) this.pathfindingSystem?.restoreFromJSON?.(meta.pathfinding);
         if (meta?.harvesterAI) this.economy?.harvesterSystem?.restoreFromJSON?.(meta.harvesterAI);
         this.economy?.restore();
+        this.restoreSight(meta?.sight);
         this.dayNight?.refreshNow();
+        this.contacts?.look();
         if (isSideOut(this.match, this.playerId)) {
             this.eliminatedSides.add(this.playerId);
             this.applyPostDefeatLock();
             this.refreshPostDefeatUi();
         }
+    }
+
+    /** The ground seen before the save. Older saves don't have it, so there only what is in sight now shows. */
+    restoreSight({ explored = null, playerId = null, memory = null } = {}) {
+        if (explored) {
+            const grid = restoreExploredVisibility(explored, { tileMap: this.tileMap, targetGrid: this.sightGrid() });
+            if (this.contacts && !this.dayNight) this.contacts.grid = grid;
+        }
+        if (memory && playerId === this.playerId) this.contacts?.memory.restore(memory);
     }
 
     /** What the renderer draws for the match's tile map, with the mines, seeps, craters and trees on it. */
@@ -2344,14 +2378,22 @@ export class GameScene {
         return !this.contacts || !(entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent)) || this.contacts.shows(entity);
     }
 
-    /** Units and animals come and go with the player's sight. Buildings stay, under the grey or black cover (FW03 remembers them). */
+    /** Units and animals come and go with the player's sight. Buildings stay once somebody has seen them (FW03). */
     isOnBattlefield(entity) {
-        if (entity.hasComponent(AnimalComponent)) {
-            const { x, y } = entity.getComponent(TransformComponent);
-            const { tx, ty } = this.tileMap.worldToTile(x, y);
-            return this.isTileSeen(tx, ty);
-        }
-        return !entity.hasComponent(UnitComponent) || this.isInSight(entity);
+        if (entity.hasComponent(AnimalComponent)) return this.isPlaceSeen(entity);
+        if (entity.hasComponent(UnitComponent)) return this.isInSight(entity);
+        return !entity.hasComponent(BuildingComponent) || this.knownLookOf(entity) !== null;
+    }
+
+    isPlaceSeen(entity) {
+        const { x, y } = entity.getComponent(TransformComponent);
+        const { tx, ty } = this.tileMap.worldToTile(x, y);
+        return this.isTileSeen(tx, ty);
+    }
+
+    /** A building as the player knows it, or null (FW03). */
+    knownLookOf(entity) {
+        return this.contacts ? this.contacts.lookOf(entity) : entity.getComponent(BuildingComponent);
     }
 
     /** The cover over ground out of sight: above everything in the world, and below the player's own marks (FW02). */

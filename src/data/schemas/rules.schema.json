@@ -3264,6 +3264,80 @@
         }
       }
     },
+    "escort": {
+      "type": "object",
+      "description": "Guards around a moving unit, and how it waits for them (U47).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "leadTiles": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "scout": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "tank": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "gun": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "infantry": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "truck": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        "aheadShare": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "sideTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "behindTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "ringTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "slowShare": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "maxWaitSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "contactWaitSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "leashTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "underFireSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
     "convoyRaiding": {
       "type": "object",
       "additionalProperties": false,

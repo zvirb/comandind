@@ -93,6 +93,7 @@ function getCivilianBuildingDef(id) {
 
 /** Pixels a second for each point of `speed` in units.json, when rules.json has no `unitSpeedScale`. */
 const DEFAULT_SPEED_SCALE = 2.8;
+const UNOWNED_COLOR = 0x8d959e;
 
 /** What makes an economy vehicle do its work, wherever it is made. */
 const ECONOMY_COMPONENTS = {
@@ -352,6 +353,12 @@ export class EntityFactory {
         return flat || !blocksGround ? "buildings" : STANDING_LAYER;
     }
 
+    /** The picture of a building that may be gone, as `BuildingMemory` last saw it (FW03). */
+    createRememberedSprite({ type, art, side, isOwned, colorIndex }) {
+        const color = isOwned ? colorOfSide(this.world, side, this.gameData, colorIndex) : UNOWNED_COLOR;
+        return this.spriteComponentOf(this.createDisplayObject("building", type, art, color), this.layerOf(type));
+    }
+
     /** Give a unit, building or animal that has no picture, such as one from a saved match, its sprite. */
     addSprite(entity) {
         this.hydrateCapabilities(entity);
@@ -374,7 +381,7 @@ export class EntityFactory {
                 this.gameData,
                 Number.isInteger(owner.colorIndex) ? owner.colorIndex : null
             )
-            : 0x8d959e;
+            : UNOWNED_COLOR;
         const trainMeta = entity.getComponent(TrainCarComponent) ?? entity.getComponent(TrainComponent);
         const sprite = (unit && trainMeta)
             ? this.createTrainCarDisplayObject(unit.unitType, artFaction, {
@@ -411,7 +418,7 @@ export class EntityFactory {
                 this.gameData,
                 Number.isInteger(owner.colorIndex) ? owner.colorIndex : null
             )
-            : 0x8d959e;
+            : UNOWNED_COLOR;
         const nextSprite = this.createDisplayObject(unit ? "unit" : "building", unit?.unitType ?? owner.buildingType, artFaction, ownerColor, unit?.paintVariant ?? null);
         if (oldSprite) {
             nextSprite.x = oldSprite.x;
