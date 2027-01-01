@@ -658,6 +658,36 @@ describe("ChunkedTerrainRenderer static cache & per-frame rebuild cap", () => {
         terrain.destroy();
     });
 
+    test("repaintShare leaves time between repaints, and every block gets its turn", () => {
+        const tiles = new Uint8Array(32 * 32).fill(TERRAIN.GROUND);
+        const grid = { width: 32, height: 32, tileSize: 48, biome: "temperate", tiles, stripMines: [] };
+        const terrain = new ChunkedTerrainRenderer(createMockPixiRenderer(), grid, { chunkTiles: 16, repaintShare: 0.1 });
+        const vp = { x: 0, y: 0, width: 32 * 48, height: 32 * 48 };
+        let now = 1000;
+        const clock = jest.spyOn(performance, "now").mockImplementation(() => now);
+        try {
+            terrain.updateViewport(vp);
+            const build = terrain._buildChunk.bind(terrain);
+            const painted = [];
+            terrain._buildChunk = (cx, cy, options) => {
+                painted.push(`${cx},${cy}`);
+                now += 15;
+                return build(cx, cy, options);
+            };
+            for (let picture = 0; picture < 60; picture++) {
+                terrain.invalidateGroundTile(15, 15); // on the corner of all four
+                terrain.updateViewport(vp);
+                now += 10;
+            }
+            expect(painted.length).toBeGreaterThanOrEqual(4);
+            expect(painted.length).toBeLessThanOrEqual(6); // 15 ms of every 150
+            expect(new Set(painted).size).toBe(4);
+        } finally {
+            clock.mockRestore();
+            terrain.destroy();
+        }
+    });
+
     test("maxFullBuildsPerFrame builds burst chunks immediately then upgrades deferred static overlays", () => {
         const tiles = new Uint8Array(48 * 48).fill(TERRAIN.GROUND);
         // Paint roads across all 4 newly uncovered chunks so static road rasterization runs

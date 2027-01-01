@@ -220,7 +220,8 @@ export class SelectionSystem extends System {
                 shapeBadge.visible = false;
             }
         }
-        bar.position.set(transform.x, transform.y - liftOf(entity));
+        bar.shownBelow = -liftOf(entity);
+        bar.position.set(transform.x, transform.y + bar.shownBelow);
         bar.alpha = barAlpha(pct);
         bar.visible = true;
     }
@@ -294,7 +295,8 @@ export class SelectionSystem extends System {
             this.selectionGraphics.addChild(sign);
         }
         const offsetY = (spec?.hp?.offsetY ?? -18) - 8;
-        sign.position.set(transform.x, transform.y - liftOf(entity) + offsetY);
+        sign.shownBelow = offsetY - liftOf(entity);
+        sign.position.set(transform.x, transform.y + sign.shownBelow);
         sign.visible = true;
     }
 
@@ -329,7 +331,8 @@ export class SelectionSystem extends System {
             badge.shownRx = rx;
             badge.shownRy = ry;
         }
-        badge.position.set(transform.x, transform.y - liftOf(entity));
+        badge.shownBelow = -liftOf(entity);
+        badge.position.set(transform.x, transform.y + badge.shownBelow);
         badge.visible = true;
     }
 
@@ -1418,6 +1421,22 @@ export class SelectionSystem extends System {
     /**
      * Clean up all event listeners and resources
      */
+    /** Rings, bars and signs glide along with the units, and don't jump from step to step. */
+    render(interpolation = 1) {
+        super.render();
+        if (this.isDestroyed) return;
+        const move = (graphic, entity) => {
+            const transform = entity.getComponent(TransformComponent);
+            if (!graphic || !transform) return;
+            const { x, y } = transform.getInterpolated(interpolation);
+            graphic.position.set(x, y + (graphic.shownBelow ?? 0));
+        };
+        for (const entity of this.selectedEntities) move(entity.getComponent(SelectableComponent)?.selectionBox, entity);
+        for (const entity of this.trackedHealthBars) move(entity.getComponent(SelectableComponent)?.healthBar, entity);
+        for (const [entity, sign] of this.holdSigns) move(sign, entity);
+        for (const [entity, badge] of this.rankBadges) move(badge, entity);
+    }
+
     destroy() {
         if (this.isDestroyed) {
             log.warn("SelectionSystem already destroyed");

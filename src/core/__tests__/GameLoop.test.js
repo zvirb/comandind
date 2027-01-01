@@ -183,6 +183,19 @@ describe("GameLoop", () => {
             expect(loop.accumulator).toBeLessThan(loop.fixedDeltaTime);
         });
 
+        test("a match that works its steps out between pictures never gets two steps without one (P12)", () => {
+            loop.setTargetFPS(15);
+            const stepsIn = (answer) => {
+                update.mockClear();
+                update.mockReturnValue(answer);
+                loop.accumulator = 0;
+                loop.loop(loop.lastTime + 210);
+                return update.mock.calls.length;
+            };
+            expect(stepsIn(undefined)).toBe(3);
+            expect(stepsIn(true)).toBe(1);
+        });
+
         test("does nothing once stopped", () => {
             loop.isRunning = false;
             loop.loop(2000);

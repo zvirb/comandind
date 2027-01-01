@@ -114,6 +114,7 @@ import {
     saveCampaignMissionStart
 } from "../campaign/campaignStore.js";
 import { getSpeedPreset } from "../core/gameSpeed.js";
+import { StepPacer } from "../core/StepPacer.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
 import { AircraftLookSystem } from "../rendering/AircraftLookSystem.js";
@@ -209,6 +210,7 @@ import { SupplyOverlay } from "../ui/SupplyOverlay.js";
 import { ChristmasMode } from "../christmas/ChristmasMode.js";
 import { SkirmishMatchAI } from "../ai/SkirmishMatchAI.js";
 import { SpriteComponent } from "../ecs/Component.js";
+import { drawLivePlaces, keepShownPlaces } from "../ecs/shownPlaces.js";
 import { animalSpriteId } from "../game/livestock.js";
 import { createAcrossWaterHintTracker, findStartingLandingCraftSpot } from "../game/acrossTheWaterMode.js";
 import { button, el } from "../ui/kit/controls.js";
@@ -308,6 +310,10 @@ export class GameScene {
         this.fpsElapsedSec = 0;
         this._lastRenderNowMs = null;
         this._renderedSinceLastTick = false;
+        this.stepAhead = null; // begun before it is due: { deltaTime, ms: time so far, isFinished } (P12)
+        this.pacer = new StepPacer();
+        this._stepWorkMs = 0; // since the last picture
+        drawLivePlaces();
         this.unsubscribeSettings = null;
         this.lastColorVision = null;
         this.alertManager = null;
@@ -331,6 +337,10 @@ export class GameScene {
         this.ending = false;
         this._lastRenderNowMs = null;
         this._renderedSinceLastTick = false;
+        this.stepAhead = null; // begun before it is due: { deltaTime, ms: time so far, isFinished } (P12)
+        this.pacer = new StepPacer();
+        this._stepWorkMs = 0; // since the last picture
+        drawLivePlaces();
         this.participatingSides = new Set();
         this.eliminatedSides = new Set();
         this.result = null;
@@ -454,6 +464,7 @@ export class GameScene {
                 ground: this.tileMap.ground,
                 debugGround: isGroundDebug(),
                 treesStand: true,
+                repaintShare: 0.1,
                 maxCachedChunks: 80,
                 maxDirtyRebuildsPerFrame: 2,
                 maxFullBuildsPerFrame: 1,
@@ -1463,6 +1474,7 @@ export class GameScene {
 
     /** A copy of the whole match as it stands. */
     captureMatch() {
+        this.finishStepAhead();
         const { camera } = this.services;
         const grid = this.terrainRenderer?.grid;
         const { playerId, playerFaction, winCondition, superweaponsEnabled, matchPlayers } = this;
@@ -3854,115 +3866,26 @@ export class GameScene {
             if (fault.mode === "once") this._injectedFault = null;
             throw new Error(fault.message);
         }
+        const startedAt = performance.now();
         const { camera, performanceMonitor } = this.services;
         const stepCameraInUpdate = !this._renderedSinceLastTick;
         this._renderedSinceLastTick = false;
         if (stepCameraInUpdate) camera.update(deltaTime);
         const steps = takeWorldSteps(this.match);
+        const isAhead = this.stepAhead !== null && steps > 0;
+        if (isAhead) {
+            this.finishStepAhead();
+            this.stepAhead = null;
+            this.world.isAhead = false;
+            this.checkMatchOutcome();
+        }
         // A step can end the match, which tears the world down
-        for (let i = 0; i < steps && this.world && !this.ending; i++) {
-            if (this.skirmishAI) {
-                this.skirmishAI.update(1 / 15, { tick: this.world.tick });
-            }
-            if (this.commandSystem) {
-                const results = this.commandSystem.processTick(this.world.tick + 1, {
-                    world: this.world,
-                    match: this.match,
-                    buildingDefs: this.services.gameData?.buildings,
-                    unitDefs: this.services.gameData?.units,
-                    pathfindingSystem: this.pathfindingSystem,
-                    supplySystem: this.supply,
-                    tileSize: this.tileMap?.tileSize,
-                    sellBuilding: this.progress && ((entity) => this.progress.sell(entity)),
-                    onVisualChange: (entity) => this.entityFactory?.refreshEntityOwnerVisual(entity),
-                    onPostDefeatChoice: ({ side, role }) => {
-                        if (side === this.playerId) {
-                            this._sightRoleKey = role;
-                            this.contacts?.look?.();
-                            this.refreshPostDefeatUi();
-                        }
-                    },
-                    onStoresHandedOver: ({ fromSide, toSide, transferred, credits }) => {
-                        const targetLabel = labelOfSide(this.match, toSide, this.services.gameData?.factions);
-                        const parts = Object.entries(transferred || {}).map(([k, v]) => `${v} ${k}`);
-                        if (credits > 0) parts.push(`${credits} credits`);
-                        if (fromSide === this.playerId) {
-                            this.showNotice(`Handed over ${parts.join(", ")} to ${targetLabel}.`);
-                            this.refreshPostDefeatUi();
-                        } else if (toSide === this.playerId) {
-                            const fromLabel = labelOfSide(this.match, fromSide, this.services.gameData?.factions);
-                            this.showNotice(`${fromLabel} handed over ${parts.join(", ")}.`);
-                        }
-                    },
-                    onEvent: (event) => this.base?.handleCommand(event),
-                    onCommandExecuted: (cmd, res) => this.contacts?.recordOrderCommand?.(cmd, res)
-                });
-                for (const res of results) {
-                    if (!res.ok && res.playerId === this.playerId && res.reason === "insufficient_resources") {
-                        if (res.type === COMMAND_TYPES.TRADE_RESOURCES) {
-                            this.showNotice(`Need ${res.details.required} ${res.details.giveType} to trade (${res.details.ratio}:1).`);
-                        } else if (res.type === COMMAND_TYPES.CONVERT_ENERGY) {
-                            this.showNotice(`Need ${DIESEL_BURN.dieselCost} diesel in this base to burn for dirty energy.`);
-                        }
-                    }
-                }
-            }
+        for (let i = isAhead ? 1 : 0; i < steps && this.world && !this.ending; i++) {
+            const stepFrom = performance.now();
+            this.beforeWorldStep();
             this.world.update(deltaTime);
-            stepNeutralTowns(this.match, deltaTime, {
-                world: this.world,
-                powerSystem: this.power,
-                tileSize: this.tileSize || this.tileMap?.tileSize || 48
-            });
-            const ts = this.tileSize || this.tileMap?.tileSize || 48;
-            const cam = this.services?.camera;
-            const townViewBounds = cam ? {
-                minX: Math.floor((cam.x || 0) / ts) - 6,
-                minY: Math.floor((cam.y || 0) / ts) - 6,
-                maxX: Math.ceil(((cam.x || 0) + (cam.screenWidth || 1280) / Math.max(0.01, cam.scale || 1)) / ts) + 6,
-                maxY: Math.ceil(((cam.y || 0) + (cam.screenHeight || 720) / Math.max(0.01, cam.scale || 1)) / ts) + 6
-            } : null;
-            const vehiclePositions = this.match?.townTraffic?.byTown
-                ? Object.values(this.match.townTraffic.byTown).flatMap((st) => st?.vehicles || [])
-                : [];
-            stepTownspeople(this.match, deltaTime, {
-                hourOfDay: this.dayNight?.hour ?? 12,
-                weather: "sunny",
-                viewBounds: townViewBounds,
-                vehiclePositions
-            });
-            stepTownReactions(this.match, deltaTime, {
-                hazards: this.superweaponSystem ? this.superweaponSystem.getGasZonesInTiles() : [],
-                simTimeMs: (this.world?.tick || 0) * 16
-            });
-            stepCivilianSide(this.match, {
-                simSec: (this.world.simTimeMs || 0) / 1000,
-                tick: this.world.tick || 0,
-                commandSystem: this.commandSystem
-            });
-            stepAllTownPopulations(this.match, deltaTime);
-            stepAllTownWork(this.match, deltaTime);
-            stepAllTownServices(this.match, deltaTime);
-            stepAllTownMoods(this.match, deltaTime);
-            stepAllTownInfluence(this.match, deltaTime);
-            stepAllTownRequests(this.match, deltaTime);
-            stepTownEconomy(this.match, deltaTime);
-            stepAllTownIndustry(this.match, deltaTime);
-            stepAllTownBuilders(this.match, deltaTime, {
-                onBuildingComplete: (town, built) => this._spawnCompletedTownBuilding(town, built)
-            });
-            stepAllTownGathering(this.match, deltaTime);
-            stepAllTownMines(this.match, deltaTime);
-            stepAllTownTech(this.match, deltaTime);
-            stepTradeDeliveries(this.match, deltaTime);
-            stepEnergyConversions(this.match, deltaTime);
-            if (this.christmas) this.christmas.update(deltaTime);
-            if (this.terrainRenderer?.setMistOpacity) {
-                const mistOp = this.mistOverride ?? getMorningMistOpacity(
-                    this.dayNight?.hour ?? 12,
-                    this.tileMap?.biome ?? this.terrainRenderer.biome
-                );
-                this.terrainRenderer.setMistOpacity(mistOp);
-            }
+            this.afterWorldStep(deltaTime);
+            this.pacer.noteStep(performance.now() - stepFrom);
             this.checkMatchOutcome();
         }
         if (!this.world) return;
@@ -4017,6 +3940,157 @@ export class GameScene {
             if (performanceMonitor) performanceMonitor.update();
             this.updatePerformanceUI();
         }
+        this.beginStepAhead(deltaTime);
+        this._stepWorkMs += performance.now() - startedAt;
+        return this.stepAhead !== null;
+    }
+
+    /** Orders and decisions, just before the systems of the world take their step. */
+    beforeWorldStep() {
+        if (this.skirmishAI) {
+            this.skirmishAI.update(1 / 15, { tick: this.world.tick });
+        }
+        if (this.commandSystem) {
+            const results = this.commandSystem.processTick(this.world.tick + 1, {
+                world: this.world,
+                match: this.match,
+                buildingDefs: this.services.gameData?.buildings,
+                unitDefs: this.services.gameData?.units,
+                pathfindingSystem: this.pathfindingSystem,
+                supplySystem: this.supply,
+                tileSize: this.tileMap?.tileSize,
+                sellBuilding: this.progress && ((entity) => this.progress.sell(entity)),
+                onVisualChange: (entity) => this.entityFactory?.refreshEntityOwnerVisual(entity),
+                onPostDefeatChoice: ({ side, role }) => {
+                    if (side === this.playerId) {
+                        this._sightRoleKey = role;
+                        this.contacts?.look?.();
+                        this.refreshPostDefeatUi();
+                    }
+                },
+                onStoresHandedOver: ({ fromSide, toSide, transferred, credits }) => {
+                    const targetLabel = labelOfSide(this.match, toSide, this.services.gameData?.factions);
+                    const parts = Object.entries(transferred || {}).map(([k, v]) => `${v} ${k}`);
+                    if (credits > 0) parts.push(`${credits} credits`);
+                    if (fromSide === this.playerId) {
+                        this.showNotice(`Handed over ${parts.join(", ")} to ${targetLabel}.`);
+                        this.refreshPostDefeatUi();
+                    } else if (toSide === this.playerId) {
+                        const fromLabel = labelOfSide(this.match, fromSide, this.services.gameData?.factions);
+                        this.showNotice(`${fromLabel} handed over ${parts.join(", ")}.`);
+                    }
+                },
+                onEvent: (event) => this.base?.handleCommand(event),
+                onCommandExecuted: (cmd, res) => this.contacts?.recordOrderCommand?.(cmd, res)
+            });
+            for (const res of results) {
+                if (!res.ok && res.playerId === this.playerId && res.reason === "insufficient_resources") {
+                    if (res.type === COMMAND_TYPES.TRADE_RESOURCES) {
+                        this.showNotice(`Need ${res.details.required} ${res.details.giveType} to trade (${res.details.ratio}:1).`);
+                    } else if (res.type === COMMAND_TYPES.CONVERT_ENERGY) {
+                        this.showNotice(`Need ${DIESEL_BURN.dieselCost} diesel in this base to burn for dirty energy.`);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Everything that takes its step after the world: towns, trade, mist. */
+    afterWorldStep(deltaTime) {
+        stepNeutralTowns(this.match, deltaTime, {
+            world: this.world,
+            powerSystem: this.power,
+            tileSize: this.tileSize || this.tileMap?.tileSize || 48
+        });
+        const ts = this.tileSize || this.tileMap?.tileSize || 48;
+        const cam = this.services?.camera;
+        const townViewBounds = cam ? {
+            minX: Math.floor((cam.x || 0) / ts) - 6,
+            minY: Math.floor((cam.y || 0) / ts) - 6,
+            maxX: Math.ceil(((cam.x || 0) + (cam.screenWidth || 1280) / Math.max(0.01, cam.scale || 1)) / ts) + 6,
+            maxY: Math.ceil(((cam.y || 0) + (cam.screenHeight || 720) / Math.max(0.01, cam.scale || 1)) / ts) + 6
+        } : null;
+        const vehiclePositions = this.match?.townTraffic?.byTown
+            ? Object.values(this.match.townTraffic.byTown).flatMap((st) => st?.vehicles || [])
+            : [];
+        stepTownspeople(this.match, deltaTime, {
+            hourOfDay: this.dayNight?.hour ?? 12,
+            weather: "sunny",
+            viewBounds: townViewBounds,
+            vehiclePositions
+        });
+        stepTownReactions(this.match, deltaTime, {
+            hazards: this.superweaponSystem ? this.superweaponSystem.getGasZonesInTiles() : [],
+            simTimeMs: (this.world?.tick || 0) * 16
+        });
+        stepCivilianSide(this.match, {
+            simSec: (this.world.simTimeMs || 0) / 1000,
+            tick: this.world.tick || 0,
+            commandSystem: this.commandSystem
+        });
+        stepAllTownPopulations(this.match, deltaTime);
+        stepAllTownWork(this.match, deltaTime);
+        stepAllTownServices(this.match, deltaTime);
+        stepAllTownMoods(this.match, deltaTime);
+        stepAllTownInfluence(this.match, deltaTime);
+        stepAllTownRequests(this.match, deltaTime);
+        stepTownEconomy(this.match, deltaTime);
+        stepAllTownIndustry(this.match, deltaTime);
+        stepAllTownBuilders(this.match, deltaTime, {
+            onBuildingComplete: (town, built) => this._spawnCompletedTownBuilding(town, built)
+        });
+        stepAllTownGathering(this.match, deltaTime);
+        stepAllTownMines(this.match, deltaTime);
+        stepAllTownTech(this.match, deltaTime);
+        stepTradeDeliveries(this.match, deltaTime);
+        stepEnergyConversions(this.match, deltaTime);
+        if (this.christmas) this.christmas.update(deltaTime);
+        if (this.terrainRenderer?.setMistOpacity) {
+            const mistOp = this.mistOverride ?? getMorningMistOpacity(
+                this.dayNight?.hour ?? 12,
+                this.tileMap?.biome ?? this.terrainRenderer.biome
+            );
+            this.terrainRenderer.setMistOpacity(mistOp);
+        }
+    }
+
+    /**
+     * In a large battle the step that is due next begins now, and `render` goes on with it a piece at a time. Until
+     * it is due, everything is drawn on the way to the step that is finished (P12).
+     */
+    beginStepAhead(deltaTime) {
+        if (!this.world || this.ending || this.stepAhead) return;
+        if (!this.pacer.isSpreading || this.match.paused || this.match.speed !== 1 || this.christmas) {
+            drawLivePlaces();
+            return;
+        }
+        const startedAt = performance.now();
+        keepShownPlaces(this.world.getEntitiesWith(TransformComponent).map((entity) => entity.getComponent(TransformComponent)));
+        this.beforeWorldStep();
+        this.world.beginStep(deltaTime);
+        this.world.isAhead = true;
+        this.stepAhead = { deltaTime, ms: performance.now() - startedAt, isFinished: false };
+    }
+
+    /** Finish the step that was begun ahead. Saves need it too: they hold whole steps only. */
+    finishStepAhead() {
+        const ahead = this.stepAhead;
+        if (!ahead || ahead.isFinished) return;
+        const startedAt = performance.now();
+        this.world.goOn();
+        this.afterWorldStep(ahead.deltaTime);
+        ahead.isFinished = true;
+        this.pacer.noteStep(ahead.ms + performance.now() - startedAt);
+    }
+
+    /** Before a picture: a piece of the step ahead. */
+    goOnWithStepAhead() {
+        if (!this.stepAhead || this.stepAhead.isFinished || !this.world.step) return;
+        const startedAt = performance.now();
+        this.world.goOn(this.pacer.pieceMs());
+        const ms = performance.now() - startedAt;
+        this.stepAhead.ms += ms;
+        this._stepWorkMs += ms;
     }
 
     render(interpolation) {
@@ -4030,8 +4104,12 @@ export class GameScene {
         const renderDtSec = this._lastRenderNowMs !== null
             ? Math.max(0, Math.min(0.1, (nowPerfMs - this._lastRenderNowMs) / 1000))
             : (1 / 60);
+        const betweenMs = this._lastRenderNowMs === null ? 0 : nowPerfMs - this._lastRenderNowMs - this._stepWorkMs;
+        this._stepWorkMs = 0;
         this._lastRenderNowMs = nowPerfMs;
         this._renderedSinceLastTick = true;
+        this.goOnWithStepAhead();
+        const drawnFrom = performance.now();
         this.services.camera?.update(renderDtSec);
         this.cursorController?.update();
         if (this.fpsCounterEl) {
@@ -4067,6 +4145,7 @@ export class GameScene {
         this.seepOverlay?.render(this.world.simTimeMs);
         this.baseControls?.render(stepInterpolation(this.match, interpolation));
         if (this.christmas) this.christmas.render();
+        this.pacer.notePicture(performance.now() - drawnFrom + (this.services.application?.drawMs ?? 0), betweenMs);
     }
 
     resize() {
@@ -4439,6 +4518,10 @@ export class GameScene {
         this._windowCursorCleanup = null;
         this._lastRenderNowMs = null;
         this._renderedSinceLastTick = false;
+        this.stepAhead = null; // begun before it is due: { deltaTime, ms: time so far, isFinished } (P12)
+        this.pacer = new StepPacer();
+        this._stepWorkMs = 0; // since the last picture
+        drawLivePlaces();
         this.attention?.destroy();
         this.attention = null;
         this.battleViews?.destroy();

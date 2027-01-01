@@ -2,6 +2,7 @@ import { log } from "../utils/logger.js";
 import { toFixed, fromFixed, isqrt } from "../core/fixedPoint.js";
 import { LAYERS, canTarget } from "./combat/weapons.js";
 import { NO_ARMOUR } from "./combat/damage.js";
+import { placesToDraw, shiftShownPlace } from "./shownPlaces.js";
 
 /**
  * Base Component class
@@ -125,20 +126,22 @@ export class TransformComponent extends Component {
         this.prevFx += fx;
         this.fy += fy;
         this.prevFy += fy;
+        shiftShownPlace(this, fx, fy);
     }
 
     /**
      * Get interpolated position
      */
     getInterpolated(alpha) {
+        const place = placesToDraw(this);
         // The short way round, also from just under half a turn to just over it
-        let turn = this.fRotation - this.prevFRotation;
+        let turn = place.fRotation - place.prevFRotation;
         if (turn > HALF_TURN) turn -= 2 * HALF_TURN;
         else if (turn < -HALF_TURN) turn += 2 * HALF_TURN;
         return {
-            x: fromFixed(this.prevFx + (this.fx - this.prevFx) * alpha),
-            y: fromFixed(this.prevFy + (this.fy - this.prevFy) * alpha),
-            rotation: fromFixed(this.prevFRotation + turn * alpha)
+            x: fromFixed(place.prevFx + (place.fx - place.prevFx) * alpha),
+            y: fromFixed(place.prevFy + (place.fy - place.prevFy) * alpha),
+            rotation: fromFixed(place.prevFRotation + turn * alpha)
         };
     }
 }

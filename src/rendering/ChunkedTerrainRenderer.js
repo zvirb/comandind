@@ -94,6 +94,9 @@ export class ChunkedTerrainRenderer {
         this.maxDirtyRebuildsPerFrame = options.maxDirtyRebuildsPerFrame !== undefined
             ? Math.max(0, options.maxDirtyRebuildsPerFrame)
             : Infinity;
+        // The share of the time that painting new marks may take. In a battle tracks and craters change the ground in
+        // every step, and one block can take as long to paint as a whole picture (P12)
+        this.repaintShare = options.repaintShare ?? Infinity;
         const rawMaxFull = Number(options.maxFullBuildsPerFrame);
         this.maxFullBuildsPerFrame = Number.isFinite(rawMaxFull) && rawMaxFull >= 1
             ? Math.floor(rawMaxFull)
@@ -130,6 +133,7 @@ export class ChunkedTerrainRenderer {
         this.waterLayer.addChild(this.waterSurface.container);
         this.chunks = new Map();
         this.dirtyChunks = new Set();
+        this._repaintAfterMs = 0; // ground that only changed its marks waits until then
         this.structuralDirtyChunks = new Set();
         this._pendingPrefetch = null;
         this._prewarmedStaticByKey = new Map();
@@ -2318,7 +2322,11 @@ export class ChunkedTerrainRenderer {
                     }
                     continue;
                 } else {
+                    if (t0 < this._repaintAfterMs) continue;
+                    const from = performance.now();
                     this._buildChunk(item.cx, item.cy);
+                    const ms = performance.now() - from;
+                    this._repaintAfterMs = from + ms / this.repaintShare;
                 }
                 item.entry.sprite.visible = true;
                 builtThisFrame++;

@@ -149,8 +149,8 @@ export class SceneManager {
     }
 
     update(deltaTime) {
-        if (this.transitioning || !this.current) return;
-        if (typeof this.current.update === "function") this.current.update(deltaTime);
+        if (this.transitioning || !this.current) return undefined;
+        return typeof this.current.update === "function" ? this.current.update(deltaTime) : undefined;
     }
 
     render(interpolation) {

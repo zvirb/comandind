@@ -280,13 +280,15 @@ class CommandAndIndependentThought {
 
     update(deltaTime) {
         if (!this.isInitialized) return;
-        this.sceneManager.update(deltaTime);
+        return this.sceneManager.update(deltaTime);
     }
     
     render(interpolation) {
         if (!this.isInitialized || this.application?.isContextLost?.()) return;
         this.sceneManager.render(interpolation);
+        const startedAt = performance.now();
         this.application.render(interpolation);
+        this.application.drawMs = performance.now() - startedAt;
     }
     
     handleResize() {
