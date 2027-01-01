@@ -24,7 +24,8 @@ describe("the art a match loads", () => {
 
     test("ships and docks only with a sea", () => {
         expect([...matchArtIds(drawings, { factions: ["factionA", "factionB"], defs, sea: true })])
-            .toEqual(["a-1950-patrol-car", "a-naval-yard", "b-scout", "b-1950-gunboat"]);
+            // The UNCC has no gunboat drawing of its own, so it takes the Front's (B31) before its own units are listed
+            .toEqual(["a-1950-patrol-car", "a-naval-yard", "b-1950-gunboat", "b-scout"]);
         expect(["naval-yard", "boat-slip", "research-pier", "hq"].map((id) => needsSea(id))).toEqual([true, true, true, false]);
     });
 
