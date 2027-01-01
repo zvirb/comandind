@@ -19,7 +19,7 @@ This page is the plan. The walls of strip mines are meant to be cliffs, but noth
 | Building rules ignore plateau rims and pit floors | `elevation` stays `0` everywhere, so builders sit across pit edges and there are no raised buildable plateaus | `B39` |
 | Pit walls look like a flat stain | Each tile has its own small rounded piece, a third of a tile high | `M52`, `GV68` |
 | Cliffs look like brown pipes | One small lump per tile, the same on both sides, so there is no high and low side | `M52`, `M70`, `GV68` |
-| No high ground or height brushes | Generated maps lay 1-tile rock strips with level `0` on both sides, and the editor paints 1-tile cliff blobs instead of raising/lowering height | `M70`, `M71` |
+| No height brushes | Generated maps now raise stepped plateaus with 4-tile ramps (`M70`), but the editor still paints 1-tile cliff blobs instead of raising/lowering height | `M71` |
 
 ## Unified terrain height and screen lift (`Q89`, `Q90`)
 
