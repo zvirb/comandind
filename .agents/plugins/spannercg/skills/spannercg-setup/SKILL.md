@@ -78,6 +78,8 @@ Ask the user which backend they are connecting to (unless they already told you)
      us-docker.pkg.dev/spanner-omni/images/spanner-omni:2026.r4-lts.1 start-single-server
    ```
 
+   > **Windows Docker Desktop:** `--network host` does not publish port `15000` to Windows loopback by default, and `start-single-server` binds only to container `localhost`. Use `-p 127.0.0.1:15000:15000` and append `--listen-addresses 0.0.0.0` to `start-single-server`. Machine config on Windows is saved to `%APPDATA%\spannercg\config.json` (instead of `~/.config/spannercg/config.json`).
+
 2. Save the local Omni profile:
 
    ```bash
@@ -92,11 +94,23 @@ Call `spannercg_list_repos` now. The SpannerCG MCP server watches `~/.config/spa
 
 ## Project helper: one-command local Spanner Omni bootstrap & sync
 
-For this repository (`zvirb/comandind`), run the bundled script to start (or create) the persistent `spannercg-omni` container, write `~/.config/spannercg/config.json` if missing, build a temporary `scip-typescript` overlay, and index or sync the repo (keeping `.spannercg/` gitignored locally and cleaning up temporary `*.scip` artifacts):
+For this repository (`zvirb/comandind`), run the bundled script to start (or create) the persistent `spannercg-omni` container, write machine config if missing, build a temporary `scip-typescript` overlay, and index or sync the repo (keeping `.spannercg/` gitignored locally and cleaning up temporary `*.scip` artifacts):
 
-```bash
-bash .agents/plugins/spannercg/skills/spannercg-setup/scripts/setup-omni.sh
-```
+- **Linux / macOS (Bash):**
 
-Pass `--rebuild` to drop and re-index from scratch, or `--no-scip` only if you intentionally want a fast tree-sitter-only sync (`--no-scip-guard`).
+  ```bash
+  bash .agents/plugins/spannercg/skills/spannercg-setup/scripts/setup-omni.sh
+  ```
+
+  Pass `--rebuild` to drop and re-index from scratch, or `--no-scip` only if you intentionally want a fast tree-sitter-only sync (`--no-scip-guard`).
+
+- **Windows (PowerShell):**
+
+  ```powershell
+  .\.agents\plugins\spannercg\skills\spannercg-setup\scripts\setup-omni.ps1
+  ```
+
+  Pass `-Rebuild` to drop and re-index from scratch, or `-NoScip` only if you intentionally want a fast tree-sitter-only sync (`--no-scip-guard`).
+
+For full setup, CLI examples, MCP details, and troubleshooting, see [`docs/spannercg.md`](../../../../../docs/spannercg.md).
 
