@@ -11226,3 +11226,10 @@ RUN_CHOICES.append({
     "instead_of": ["Raise `displayScale` and shrink `size` in each set, as the row says"],
     "why": "The ground, cliffs, trees, standing layers and the roster viewer read `size` and the texture's size directly without `displayScale`, so they would draw smaller pictures too small. Through the texture every reader, the anchor, selection boxes and clicks see the full size at every set with no other change.",
 })
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "P06", "question": "The five picture sets don't fit GitHub Pages' 1 GB even without the drawings no match shows (about 1.8 GB with the rest of the site). Which go on the web link?",
+    "chose": "`npm run build:web` keeps the full-size set and then the smallest sets while the site stays under 900 MB: today Ultra and Very low (892 MB). A player who asks for a set the site lacks gets the nearest one, the smaller one first",
+    "instead_of": ["Publish all five and risk a refused deploy", "Drop Ultra from the web link", "Host the pictures somewhere else"],
+    "why": "The link keeps working and keeps today's pictures; weak computers still get a small set. Other hosting costs money and is Markus's to choose.",
+})
