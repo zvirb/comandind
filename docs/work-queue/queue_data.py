@@ -11379,7 +11379,7 @@ RUN_CHOICES.append({
 
 RUN_CHOICES.append({
     "date": "2027-01-02", "job": "U47", "question": "How many tanks does a computer player lend as escorts?",
-    "chose": "A fifth of its fighting units at most, none before it has six: one for each work vehicle more than 16 tiles from its base, then one for each slow gun of an attack",
+    "chose": "A fifth of its fighting units at most, none before it has six: one for each work vehicle more than 16 tiles from its base while an enemy is known within 30 tiles of it, then one for each slow gun of an attack",
     "instead_of": ["One guard for every work vehicle", "Take the guards from the attack itself"],
-    "why": "Escorts shouldn't weaken its attacks or its base. The guarded vehicle keeps its guard until it is back within 9 tiles.",
+    "why": "Escorts shouldn't weaken its attacks or its base: with guards at quiet fields too, it beat an idle player 9 seconds too late in the match test. The guarded vehicle keeps its guard until it is back within 9 tiles.",
 })

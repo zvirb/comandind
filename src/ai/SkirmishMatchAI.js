@@ -1661,6 +1661,7 @@ export class SkirmishMatchAI {
             armed: activeUnits.filter(({ id }) => !busyDefenderIds.has(id) && !ctrl.expansionEscortIds.has(id)),
             isFree: (unit) => isIdle(unit) && unit.id !== ctrl.finder.scoutId && unit.id !== ctrl.expansionBuilderId && !ctrl.wreckers.has(unit.id),
             attackers: ctrl.waves.state === WAVE_STATES.ATTACKING ? ctrl.waves.waveIds : new Set(),
+            dangers: ctrl.finder.fighters(),
             tileSize: this.tileMap.tileSize,
             skip: ctrl.expansionBuilderId
         });

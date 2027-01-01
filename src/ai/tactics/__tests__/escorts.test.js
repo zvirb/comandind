@@ -28,6 +28,7 @@ function camp() {
         armed: [...world.entities].filter((entity) => entity.hasComponent(CombatComponent)).map((entity) => ({ id: entity.id, ...entity.getComponent(TransformComponent), x: entity.getComponent(TransformComponent).x, y: 0, entity })),
         isFree: () => true,
         attackers: new Set(),
+        dangers: [{ x: 45 * T, y: 0 }],
         tileSize: T,
         ...more
     });
@@ -47,7 +48,8 @@ test("a harvester far from the base gets the nearest free tank, keeps it, and gi
     expect(choose().sent).toEqual([{ id: tanks[5].id, wardId: far.id }]);
     obey(tanks[5], far.id);
     expect(choose()).toMatchObject({ guards: [{ id: tanks[5].id, wardId: far.id }], sent: [], released: [] });
-    far.getComponent(TransformComponent).x = 12 * T;
+    expect(choose({ dangers: [] }).released).toEqual([tanks[5].id]); // quiet again
+    far.getComponent(TransformComponent).x = 16 * T;
     expect(choose().released).toEqual([]);
     far.getComponent(TransformComponent).x = 6 * T;
     expect(choose().released).toEqual([tanks[5].id]);

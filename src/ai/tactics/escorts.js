@@ -10,6 +10,8 @@ import { classifyMarchRole } from "../../ecs/formationMath.js";
 /** A work vehicle this many tiles from every own building gets a guard, and keeps it until it is this near again. */
 const FAR_TILES = 16;
 const NEAR_TILES = 9;
+/** ...as long as an enemy is known this near to it. An escort costs speed, so a quiet field needs none. */
+const DANGER_TILES = 30;
 /** Of its armed units, a computer player lends this share at most, and none before it has enough for its base. */
 const MOST_SHARE = 0.2;
 const MIN_ARMED = 6;
@@ -24,11 +26,12 @@ export const wardIdOf = (entity) => (entity.getComponent(CommandComponent)?.curr
  * @param {{ id: number, x: number, y: number, entity: object }[]} state.armed own fighting units
  * @param {(unit: object) => boolean} state.isFree may be sent as a guard now
  * @param {Set<number>} state.attackers ids of the units that are attacking now
+ * @param {{ x: number, y: number }[]} state.dangers where enemies that can shoot were last seen
  * @param {number|null} [state.skip] a unit whose escorts are chosen elsewhere
  * @returns {{ guards: { id: number, wardId: number }[], sent: { id: number, wardId: number }[], released: number[] }} all
  *   that escort from now on, those that need the order, and those that go home
  */
-export function chooseEscorts({ entities, playerId, buildings, armed, isFree, attackers, tileSize, skip = null }) {
+export function chooseEscorts({ entities, playerId, buildings, armed, isFree, attackers, dangers, tileSize, skip = null }) {
     const fromBase = ({ x, y }) => Math.min(...buildings.map((home) => Math.sqrt((home.x - x) ** 2 + (home.y - y) ** 2) / tileSize));
     const now = new Map();
     for (const unit of armed) {
@@ -45,6 +48,7 @@ export function chooseEscorts({ entities, playerId, buildings, armed, isFree, at
         if (!isWorker && !(role === "gun" && attackers.has(entity.id))) continue;
         const { x, y } = entity.getComponent(TransformComponent);
         const far = fromBase({ x, y });
+        if (isWorker && !dangers.some((enemy) => (enemy.x - x) ** 2 + (enemy.y - y) ** 2 <= (DANGER_TILES * tileSize) ** 2)) continue;
         if (far >= (guarded.has(entity.id) ? NEAR_TILES : FAR_TILES)) wards.push({ id: entity.id, x, y, far, isWorker });
     }
     wards.sort((a, b) => b.isWorker - a.isWorker || b.far - a.far || a.id - b.id);
