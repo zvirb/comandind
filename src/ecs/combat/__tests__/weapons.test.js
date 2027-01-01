@@ -16,7 +16,7 @@ describe("weapon schema", () => {
     test.each([
         ["a missing minimum range", (w) => { delete w.minRange; }, "rifle.minRange is missing (required)"],
         ["a negative minimum range", (w) => { w.minRange = -1; }, "rifle.minRange must be at least 0, got -1"],
-        ["a minimum range that leaves nothing to hit", (w) => { w.minRange = w.range; }, "rifle.minRange must be less than range (3), got 3"],
+        ["a minimum range that leaves nothing to hit", (w) => { w.minRange = w.range; }, "rifle.minRange must be less than range (4.8), got 4.8"],
         ["an unknown projectile", (w) => { w.projectile.type = "psychic"; }, 'rifle.projectile.type must be one of "instant", "ballistic", "homing", got "psychic"'],
         ["a shell without a speed", (w) => { w.projectile = { type: "ballistic" }; }, "rifle.projectile.speed is missing (required for a ballistic weapon)"],
         ["a missile without a speed", (w) => { w.projectile = { type: "homing" }; }, "rifle.projectile.speed is missing (required for a homing weapon)"],

@@ -158,8 +158,8 @@ describe("C29: Defences that fire over walls and hills", () => {
 
         const mortar = raw.weapons["mortar-nest-shell"];
         expect(mortar.trajectory).toBe("ballistic");
-        expect(mortar.range).toBe(7.5);
-        expect(mortar.minRange).toBe(2);
+        expect(mortar.range).toBe(12);
+        expect(mortar.minRange).toBe(3.2);
 
         const salvo = getWeaponSalvo(raw.weapons["barrage-rocket"]);
         expect(salvo).toEqual({
@@ -184,7 +184,7 @@ describe("C29: Defences that fire over walls and hills", () => {
         // Concrete blast wall between pit (tx=10) and far enemy (tx=16)
         factory.createBuilding("wall", at(12, 20).x, at(12, 20).y, "factionA");
 
-        // Close enemy inside minRange (1 tile away < minRange 2) is never fired upon.
+        // Close enemy inside minRange (1 tile away < minRange 3.2) is never fired upon.
         const tooClose = makeUnit(world, { x: at(11, 20).x, y: at(11, 20).y, faction: "factionA" });
         world.update(0.1);
         expect(projectiles.getActiveProjectiles()).toHaveLength(0);

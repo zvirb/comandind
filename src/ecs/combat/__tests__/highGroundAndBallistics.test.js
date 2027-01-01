@@ -121,8 +121,8 @@ describe("High-ground downhill bonus & direct vs indirect trajectories (C16)", (
         // Aircraft get 0 downhill bonus
         expect(elevationRangeBonus(highAir, lowTarget, map, 1)).toBe(0);
 
-        // Place lowTarget at 5.5 tiles downhill (main-tank base range is 5 tiles)
-        lowTarget.getComponent(TransformComponent).x = (10 + 5.5 + 0.5) * TILE;
+        // Place lowTarget at 8.5 tiles downhill (main-tank base range is 8 tiles)
+        lowTarget.getComponent(TransformComponent).x = (10 + 8.5 + 0.5) * TILE;
         expect(isInRange(highTank, lowTarget, map, 1)).toBe(true);
         expect(isInRange(lowTarget, highTank, map, 1)).toBe(false);
         world.destroy();

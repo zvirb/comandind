@@ -55,8 +55,8 @@ export const REACTION_TIMEOUT_MS = 14000;
 export const BACKOFF_TIMEOUT_MS = 8000;
 /** Timeout for returning to original post after a guard/return_fire reaction (sim ms). */
 export const RETURN_POST_TIMEOUT_MS = 20000;
-/** Minimum ground distance (tiles) before unarmed/0-damage hits count as out-of-reach fire. */
-export const MIN_UNARMED_OUT_OF_REACH_TILES = 5.2;
+/** Minimum ground distance (tiles) before unarmed/0-damage hits count as out-of-reach fire: just beyond a tank's gun. */
+export const MIN_UNARMED_OUT_OF_REACH_TILES = 8.3;
 
 const INFANTRY_OUTRANGED_GAP_TILES = 1.5;
 const BACKOFF_MARGIN_TILES = 1.5;

@@ -27,6 +27,9 @@ import {
     tileElevationOf
 } from "./lineOfFire.js";
 
+/** What UnitComponent starts with: a unit without a sight in the data. */
+const DEFAULT_UNIT_SIGHT = 4;
+
 /** Default sight radii in tiles for 1950s/shared spotter units and buildings. */
 export const SPOTTER_SIGHT_TILES = Object.freeze({
     "spotter-plane": 12,
@@ -71,14 +74,14 @@ export function isAerialObserver(entity) {
  * Intrinsic sight radius of a unit or building in tiles (without clamping up to
  * weapon range). Explicit non-default `unit.sight` values are always honoured.
  */
-export function intrinsicSightTiles(entity, { defaultUnitSight = 4, defaultBuildingSight = 6 } = {}) {
+export function intrinsicSightTiles(entity, { defaultUnitSight = DEFAULT_UNIT_SIGHT, defaultBuildingSight = 6 } = {}) {
     if (!entity) return defaultUnitSight;
     const unit = entity.getComponent?.(UnitComponent);
     if (unit) {
         const base = Number.isFinite(unit.sight) && unit.sight > 0 ? unit.sight : defaultUnitSight;
         const spotterBonus = SPOTTER_SIGHT_TILES[unit.unitType];
-        // UnitComponent initializes `sight = 4`; upgrade only that unmodified default for named spotters.
-        if (spotterBonus && unit.sight === 4) {
+        // Only a unit without a sight in the data gets the one for named spotters.
+        if (spotterBonus && unit.sight === DEFAULT_UNIT_SIGHT) {
             return Math.max(base, spotterBonus);
         }
         return base;
@@ -110,14 +113,24 @@ export function isArtilleryAttacker(entity, tileSize = 48) {
 }
 
 /**
- * Effective observer sight radius in tiles (direct-fire units still see at least
- * as far as they shoot; artillery only sees its own intrinsic sight radius).
+ * How far an entity sees by itself in tiles, before height and night. A sight of its own in the data counts as it
+ * is, also where the weapon reaches farther: then somebody else has to look for it (C25). Without one, a unit
+ * that is no artillery sees at least as far as it shoots.
  */
+export function ownSightTiles(entity, tileSize = 48) {
+    const own = intrinsicSightTiles(entity);
+    const unit = entity.getComponent?.(UnitComponent);
+    const inData = unit ? unit.sight : entity.getComponent?.(BuildingComponent)?.sight;
+    if (inData > 0 && !(unit && inData === DEFAULT_UNIT_SIGHT)) return own;
+    if (isArtilleryAttacker(entity, tileSize)) return own;
+    const range = (entity.getComponent?.(CombatComponent)?.range || 0) / (tileSize > 0 ? tileSize : 48);
+    return Math.max(own, Math.ceil(range));
+}
+
+/** Effective observer sight radius in tiles: its own, and a little more from high ground. */
 export function observerSightTiles(entity, tileSize = 48, tileMap = null, rimRangeBonusTiles = 1) {
     const ts = tileSize > 0 ? tileSize : 48;
-    const own = intrinsicSightTiles(entity);
-    const rangeTiles = (entity.getComponent?.(CombatComponent)?.range || 0) / ts;
-    let sight = isArtilleryAttacker(entity, ts) ? own : Math.max(own, Math.ceil(rangeTiles));
+    let sight = ownSightTiles(entity, ts);
 
     if (tileMap && rimRangeBonusTiles > 0 && !isAerialObserver(entity)) {
         const pos = entity.getComponent?.(TransformComponent);

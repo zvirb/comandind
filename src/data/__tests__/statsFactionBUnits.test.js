@@ -309,11 +309,11 @@ describe("Stats: NALF 1950s mortar gunner, motorcycle, raiders, troop truck, sal
 
     test("SB-V07..SB-V14 match authentic combat roles and DS20 cost/DPS targets", () => {
         const mortarShell = raw.weapons["mortar-shell"];
-        expect(mortarShell).toMatchObject({ trajectory: "ballistic", minRange: 2 });
+        expect(mortarShell).toMatchObject({ trajectory: "ballistic", minRange: 3.2 });
         expect(mortarShell.splash.radius).toBeGreaterThan(1);
 
         const moto = units.get("courier-motorcycle");
-        expect(moto.sight).toBe(8);
+        expect(moto.sight).toBe(11);
         const otherGroundSpeeds = [...units.values()]
             .filter((u) => u.id !== "courier-motorcycle" && u.id !== "train" && u.class === "vehicle" && (u.movementClass === "wheeled" || u.movementClass === "tracked"))
             .map((u) => u.speed);
@@ -427,7 +427,7 @@ describe("Stats: NALF 1950s support trucks, air wing and Raid Leader hero (SB-V1
 
     test("SB-V15..SB-V22 honour codebase hooks, carrier compatibility, hero caps and DS20 role targets", () => {
         // SB-V15 rocket-truck: ballistic salvo artillery
-        expect(raw.weapons["rocket-salvo"]).toMatchObject({ trajectory: "ballistic", minRange: 3 });
+        expect(raw.weapons["rocket-salvo"]).toMatchObject({ trajectory: "ballistic", minRange: 4.8 });
         expect(units.get("rocket-truck").abilities?.fullRackSalvo?.rails).toBe(16);
 
         // SB-V16 quad-gun-truck: open-top AA truck
@@ -457,9 +457,9 @@ describe("Stats: NALF 1950s support trucks, air wing and Raid Leader hero (SB-V1
         expect(migDps).toBeGreaterThan(meteorDps);
         expect(mig.cost).toBeGreaterThan(meteor.cost);
 
-        // SB-V20 armed-trainer: carrier-capable loiter spotter with sight 9
+        // SB-V20 armed-trainer: carrier-capable loiter spotter that sees 12 tiles
         const trainer = units.get("armed-trainer");
-        expect(trainer.sight).toBe(9);
+        expect(trainer.sight).toBe(12);
         expect(trainer.aircraft.carrierCapable).toBe(true);
         expect(resolveCarrierDeckSpec("aircraft-carrier", "factionB", raw.units).allowedAircraft).toContain("armed-trainer");
         expect(resolveCarrierDeckSpec("aircraft-carrier", "factionB", raw.units).allowedAircraft).not.toContain("swept-wing-jet");

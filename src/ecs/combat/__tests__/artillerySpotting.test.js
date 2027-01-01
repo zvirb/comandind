@@ -219,10 +219,10 @@ describe("AB02: Spotting for artillery", () => {
             getTileSize: () => TILE
         });
 
-        expect(factory.createUnit("radio-spotter", 0, 0, "factionA").getComponent(UnitComponent).sight).toBe(9);
-        expect(factory.createUnit("wadi-runner", 0, 0, "factionB").getComponent(UnitComponent).sight).toBe(8);
-        expect(factory.createUnit("rangefinder-spotter", 0, 0, "factionC").getComponent(UnitComponent).sight).toBe(10);
-        expect(factory.createUnit("trench-mortar", 0, 0, "factionA").getComponent(UnitComponent).sight).toBe(5);
+        expect(factory.createUnit("radio-spotter", 0, 0, "factionA").getComponent(UnitComponent).sight).toBe(12);
+        expect(factory.createUnit("wadi-runner", 0, 0, "factionB").getComponent(UnitComponent).sight).toBe(11);
+        expect(factory.createUnit("rangefinder-spotter", 0, 0, "factionC").getComponent(UnitComponent).sight).toBe(12);
+        expect(factory.createUnit("trench-mortar", 0, 0, "factionA").getComponent(UnitComponent).sight).toBe(7);
 
         const tank = factory.createUnit("main-tank", 0, 0, "factionA");
         const tc = new CombatComponent(35, 5 * TILE, 1000);

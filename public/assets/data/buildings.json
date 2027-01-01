@@ -18,6 +18,7 @@
       "clean-energy": 0
     },
     "health": 1000,
+    "sight": 9,
     "armour": "wood",
     "power": 0,
     "powerRequired": 0,
@@ -232,6 +233,7 @@
       "clean-energy": 1
     },
     "health": 600,
+    "sight": 13,
     "armour": "wood",
     "power": 0,
     "powerRequired": 40,
@@ -332,6 +334,7 @@
       "clean-energy": 0
     },
     "health": 400,
+    "sight": 10,
     "armour": "concrete",
     "weapon": "turret-gun",
     "power": 0,
@@ -366,6 +369,7 @@
       "clean-energy": 0
     },
     "health": 350,
+    "sight": 10,
     "armour": "concrete",
     "weapon": "aa-missile",
     "power": 0,
@@ -1569,7 +1573,7 @@
     "powerRequired": 0,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 7,
+    "sight": 9,
     "spriteId": "a-1950-command-post",
     "unlocks": [
       "coal-power-station",
@@ -1986,7 +1990,7 @@
     "powerRequired": 0,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 7,
+    "sight": 8,
     "spriteId": "c-1950-assay-institute",
     "unlocks": [
       "boiler-turbine-house",
@@ -2244,7 +2248,7 @@
     "powerRequired": 0,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 7,
+    "sight": 9,
     "spriteId": "b-1950-command-trailer",
     "unlocks": [
       "generator-pit",
@@ -2639,7 +2643,7 @@
     "powerRequired": 40,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 9,
+    "sight": 13,
     "spriteId": "a-1950-radar-station",
     "effects": {
       "airWarning": true
@@ -2734,7 +2738,7 @@
     "powerRequired": 0,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 6,
+    "sight": 7,
     "spriteId": "a-1950-pillbox",
     "tooltip": {
       "role": "Unpowered concrete machine-gun pillbox (1x1)",
@@ -2777,7 +2781,7 @@
     "powerRequired": 0,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 8,
+    "sight": 10,
     "spriteId": "a-1950-twin-gun-battery",
     "tooltip": {
       "role": "Long-range twin anti-tank gun battery (2x2)",
@@ -2822,7 +2826,7 @@
     "powerRequired": 0,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 7,
+    "sight": 10,
     "spriteId": "a-1950-flak-pit",
     "tooltip": {
       "role": "40 mm anti-air flak pit (1x1)",
@@ -2865,7 +2869,7 @@
     "powerRequired": 10,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 10,
+    "sight": 12,
     "spriteId": "a-1950-searchlight-tower",
     "effects": {
       "revealsHidden": {
@@ -3017,7 +3021,7 @@
     "powerRequired": 40,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 10,
+    "sight": 12,
     "spriteId": "c-1950-fire-control-station",
     "effects": {
       "fireControlBonus": {
@@ -3174,7 +3178,7 @@
     "powerRequired": 20,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 8,
+    "sight": 12,
     "spriteId": "c-1950-oerlikon-flak-post",
     "effects": {
       "wallAnchor": true,
@@ -3342,7 +3346,7 @@
     "powerRequired": 0,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 14,
+    "sight": 16,
     "spriteId": "c-1950-rangefinder-balloon",
     "effects": {
       "highSpotter": {
@@ -3497,7 +3501,7 @@
     "powerRequired": 35,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 9,
+    "sight": 12,
     "spriteId": "b-1950-listening-post",
     "effects": {
       "radioIntercept": {
@@ -3598,7 +3602,7 @@
     "powerRequired": 0,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 6,
+    "sight": 10,
     "spriteId": "b-1950-dug-in-gun",
     "effects": {
       "stealthUntilFiring": true,
@@ -3653,7 +3657,7 @@
     "powerRequired": 0,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 7,
+    "sight": 10,
     "spriteId": "b-1950-quad-gun-pit",
     "effects": {
       "wallAnchor": true,
@@ -4192,7 +4196,7 @@
     "powerRequired": 60,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 6,
+    "sight": 9,
     "spriteId": "a-1950-railway-siege-gun",
     "effects": {
       "stratosphericSiegeGun": {
@@ -4341,7 +4345,7 @@
     "powerRequired": 10,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 11,
+    "sight": 13,
     "spriteId": "a-1950-guard-tower",
     "effects": {
       "wallAnchor": true,
@@ -4397,7 +4401,7 @@
     "powerRequired": 0,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 10,
+    "sight": 12,
     "spriteId": "b-1950-scaffold-guard-tower",
     "effects": {
       "wallAnchor": true,
@@ -4455,7 +4459,7 @@
     "powerRequired": 10,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 12,
+    "sight": 14,
     "spriteId": "c-1950-alpine-guard-tower",
     "effects": {
       "wallAnchor": true,
@@ -4621,7 +4625,7 @@
     "powerRequired": 25,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 7,
+    "sight": 9,
     "spriteId": "a-1950-barrage-battery",
     "effects": {
       "rocketBarrage": {
@@ -4769,7 +4773,7 @@
     "powerRequired": 40,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 8,
+    "sight": 9,
     "spriteId": "a-1950-twin-gun-battery",
     "effects": {
       "salvagedNavalTurret": {
@@ -5196,7 +5200,7 @@
     "powerRequired": 15,
     "energyType": "none",
     "pollutionRate": 0,
-    "sight": 9,
+    "sight": 12,
     "terrain": [
       "clear"
     ],
