@@ -392,6 +392,12 @@ export class RenderingSystem extends System {
     
     onEntityRemoved(entity) {
         const spriteComp = entity.getComponent(SpriteComponent);
+        if (spriteComp?.sprite && !entity.destroyed && (entity.getComponent(UnitComponent)?.embarkedInId ?? null) !== null) {
+            // It got into a transport: its picture is needed again when it gets out
+            spriteComp.sprite.parent?.removeChild(spriteComp.sprite);
+            spriteComp.sprite = null;
+            return;
+        }
         if (spriteComp && spriteComp.sprite) {
             try {
                 // Properly cleanup PIXI sprite
@@ -1341,6 +1347,7 @@ export class AISystem extends System {
             // Out of fuel, or on the way to get some, or running in panic (EM04)
             if (!hasPower(entity) || entity.getComponent(CommandComponent)?.currentCommand === REFUEL_COMMAND) continue;
             if (isUnitPanicking(entity, this.world?.simTimeMs ?? 0)) continue;
+            if (entity.getComponent("TransportComponent")?.sortie) continue; // its soldiers are out (U48)
             
             ai.think();
             if (this.followsOrders(entity, ai)) continue;
@@ -1425,6 +1432,7 @@ export class AISystem extends System {
             this.handlePatrolBehavior(entity, stance);
             return;
         }
+        if (!entity.hasComponent(CombatComponent)) return; // a truck for soldiers chases nobody
 
         if (stance === STANCES.AGGRESSIVE && !(ai.escortTargetId && this.world.escortSystem)) {
             this.handleAggressiveBehavior(entity);
@@ -1557,7 +1565,7 @@ export class AISystem extends System {
         if (Array.isArray(ai?.patrolLegs) && ai.patrolLegs.length >= 2) {
             // Look for enemies within stance alert range while patrolling.
             const alertRadius = stanceAlertRadiusPx(ai, stance);
-            const nearbyEnemy = alertRadius > 0
+            const nearbyEnemy = alertRadius > 0 && combat
                 ? this.findStanceEnemy(entity, alertRadius, Infinity, stance)
                 : null;
             if (nearbyEnemy) {
@@ -1566,6 +1574,10 @@ export class AISystem extends System {
                     const ePos = nearbyEnemy.getComponent(TransformComponent);
                     if (ePos) movement.setTarget(ePos.x, ePos.y);
                 }
+                return;
+            }
+            if (ai.patrolWaitUntil > ai.simNow()) { // for a carrier of this patrol that has its soldiers out (U48)
+                if (movement?.isMoving) movement.stop();
                 return;
             }
             advancePatrolStep(entity, ai, orders, movement, combat);

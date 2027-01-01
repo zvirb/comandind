@@ -48,6 +48,7 @@ import { CarrierDeckComponent } from "../ecs/air/CarrierSystem.js";
 import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
 import { TransportComponent } from "../ecs/transport/UnitTransportSystem.js";
+import { CarrierDismountSystem } from "../ecs/transport/CarrierDismountSystem.js";
 import { ShipTurretComponent, SinkingShipComponent } from "../ecs/combat/navalCombat.js";
 import { SeaDebrisComponent, ShipWreckComponent, rebuildTileMapShipWrecks } from "../ecs/combat/shipWrecks.js";
 import { OffshoreRigComponent, TankerBargeComponent } from "../ecs/economy/OffshoreOilSystem.js";
@@ -487,6 +488,8 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
             const { x, y } = entity.getComponent(TransformComponent);
             entity.addComponent(guardPost(x, y));
         }
+        // And trucks for soldiers, which can go on patrol since U48
+        if (CarrierDismountSystem.isCarrier(entity) && !entity.hasComponent(AIComponent)) entity.addComponent(guardPost(entity.getComponent(TransformComponent).x, entity.getComponent(TransformComponent).y));
         world.refreshEntity(entity);
     }
 

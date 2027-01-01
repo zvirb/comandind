@@ -199,6 +199,7 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
                 ? Object.keys(tr.cargo).sort().map((k) => `${k}=${Math.trunc(Number(tr.cargo[k]) || 0)}`).join(",")
                 : "";
             mixStr(`TR:${pids};${cargo}|`);
+            if (tr.sortie) mixStr(`TS:${tr.sortie.phase},${tr.sortie.outIds.join(",")}|`);
         }
         const pd = entity.getComponent?.("PierDockComponent");
         if (pd) {

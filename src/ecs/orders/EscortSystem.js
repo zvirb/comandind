@@ -200,8 +200,13 @@ export class EscortSystem extends System {
         return track.legs.length > 0 ? track : null;
     }
 
+    /** A troop carrier that is busy with its soldiers (U48) keeps its place on the list, and drives as CarrierDismountSystem says. */
+    hasSoldiersOut(entity) {
+        return Boolean(entity.getComponent("TransportComponent")?.sortie);
+    }
+
     isFighting(entity) {
-        return Boolean(entity.getComponent(CombatComponent)?.target?.active) || entity.getComponent(AIComponent).behaviorType === "attack";
+        return this.hasSoldiersOut(entity) || Boolean(entity.getComponent(CombatComponent)?.target?.active) || entity.getComponent(AIComponent).behaviorType === "attack";
     }
 
     lead(ward, guards, seconds, capped) {
@@ -301,6 +306,10 @@ export class EscortSystem extends System {
         const ai = guard.getComponent(AIComponent);
         const movement = guard.getComponent(MovementComponent);
         const combat = guard.getComponent(CombatComponent);
+        if (this.hasSoldiersOut(guard)) {
+            ai.escortWay = null;
+            return;
+        }
         if (movement.isMoving && (ai.escortWay !== null || (combat?.target?.active && !combat.repositioning && isInRange(guard, combat.target, this.tileMap)))) movement.stop();
         ai.escortWay = null;
     }
@@ -309,7 +318,10 @@ export class EscortSystem extends System {
     paceInContact(ward, guard, track, seconds) {
         const ai = guard.getComponent(AIComponent);
         ai.escortContact += seconds;
-        if (ai.escortContact > this.rules.contactWaitSeconds) return 1;
+        const isOut = this.hasSoldiersOut(guard);
+        if (ai.escortContact > this.rules.contactWaitSeconds * (isOut ? 4 : 1)) return 1;
+        // It stays behind a carrier that has its soldiers out
+        if (isOut && track.place(at(guard)).s < 4 * this.tileSize) return 0;
         const enemy = guard.getComponent(CombatComponent)?.target ?? this.world.getEntityById(ai.trailId ?? 0);
         const there = enemy?.active ? at(enemy) : null;
         if (!there) return this.rules.slowShare;

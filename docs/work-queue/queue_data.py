@@ -11209,7 +11209,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U48"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["FU02"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11222,6 +11222,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "U48": "the PR \"U48: Troop carriers let their soldiers out on patrol when needed\"",
     "EC34": "the PR \"EC34: Harvesters choose the best field and refinery by road\"",
     "M15": "the PR \"M15: Rain, snow, sandstorms and clouds, with a forecast\"",
     "U02": "src/scenes/matchShortcuts.js, with the match shortcuts",
@@ -11435,4 +11436,25 @@ RUN_CHOICES.append({
     "chose": "Only near by. Farther than it used to look, only on ground that its side has explored",
     "instead_of": ["Everywhere on the map", "Only on explored ground, also near by"],
     "why": "It should not find secret fields, and a new harvester near unexplored crystal should still start by itself.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U48", "question": "Do carriers with firing slits stay closed against rifles, although soldiers can not shoot from inside yet (U25)?",
+    "chose": "Yes, they stay closed against rifles and machine guns only, and the turret fights",
+    "instead_of": ["They unload until U25 is built"],
+    "why": "Their armour stops rifle fire, and this needs no change when U25 comes.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U48", "question": "Which weapons count as anti-tank for a carrier?",
+    "chose": "Any single shot that takes a tenth or more of its health",
+    "instead_of": ["A fixed list of weapons"],
+    "why": "New units count by themselves, and a pickup fears more than a half-track.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U48", "question": "Does a carrier know of hidden enemies?",
+    "chose": "Only of those in sight, or in woods and gun buildings up to 8 tiles ahead",
+    "instead_of": ["Every enemy near by, seen or not"],
+    "why": "It should be careful near likely places, not see through the fog.",
 })

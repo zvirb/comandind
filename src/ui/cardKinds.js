@@ -42,3 +42,9 @@ export const ESCORT_WORDS = Object.freeze({
     close: { label: "Close by", text: "Close by: they stay at its sides." },
     behind: { label: "Behind", text: "Behind: they follow it." }
 });
+
+/** What a troop carrier does on patrol and as an escort (U48). What it means: ecs/transport/CarrierDismountSystem.js. */
+export const CARRIER_WORDS = Object.freeze({
+    auto: { label: "Unload when needed", text: "On patrol or as an escort, its armed soldiers get out when they are of more use outside, and get back in afterwards." },
+    stay: { label: "Stay inside", text: "Nobody gets out until you say so." }
+});
