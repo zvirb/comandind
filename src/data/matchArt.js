@@ -22,6 +22,7 @@ const SEA_SHARED_IDS = new Set(["n-arctic-beluga", "n-arctic-narwhal"]);
 /** Whether a unit, building, or shared marine drawing is only any use on a map with a sea. */
 export function needsSea(id, def = {}) {
     return def.movementClass === "naval"
+        || def.abilities?.offshoreDeploy === true
         || COAST_BUILDINGS.has(id)
         || COASTAL_CIVILIAN_BUILDINGS.has(id)
         || (typeof id === "string" && (id.startsWith("n-sea-") || SEA_SHARED_IDS.has(id)));

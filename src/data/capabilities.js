@@ -248,7 +248,7 @@ export function hasUnitCapability(idOrDef, capability, unitDefs = null) {
 
 /** Producer building capability required to build a unit definition. */
 export function producerCapabilityForUnit(def) {
-    if (def?.movementClass === "naval") return "build-naval";
+    if (def?.movementClass === "naval" || def?.abilities?.offshoreDeploy) return "build-naval";
     if (def?.class === "infantry") return "build-infantry";
     if (def?.class === "air") return "build-air";
     return "build-vehicles";

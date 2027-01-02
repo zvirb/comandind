@@ -999,6 +999,18 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
     const compact = minDim < 120 || denseSmallEight;
     const sites = [];
 
+    // Include the four-tile vehicle apron cleared by clearAroundMines.
+    // Filling it across a channel can sever the sea or bury a beach.
+    const overlapsWater = (rect) => {
+        if (!options.preserveWater) return false;
+        for (let y = rect.y - 4; y < rect.y + rect.height + 4; y++) {
+            for (let x = rect.x - 4; x < rect.x + rect.width + 4; x++) {
+                if (terrain[y]?.[x]?.startsWith("water-")) return true;
+            }
+        }
+        return false;
+    };
+
     const overlapsResource = (rect) => {
         for (const field of resources) {
             if (!Array.isArray(field)) continue;
@@ -1054,7 +1066,7 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
                     const cand = { x: cx, y: cy, width: siteW, height: siteH };
                     if (sites.some((s) => rectsOverlap(s, cand, compact ? 0 : 1))) continue;
                     if (overlapsResource(cand)) continue;
-                    if (overlapsStart(cand)) continue;
+                    if (overlapsStart(cand) || overlapsWater(cand)) continue;
                     bestX = cx;
                     bestY = cy;
                     found = true;
@@ -1062,7 +1074,7 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
             }
         }
 
-        if (!found && overlapsStart({ x: bestX, y: bestY, width: siteW, height: siteH })) {
+        if (!found && (options.preserveWater || overlapsStart({ x: bestX, y: bestY, width: siteW, height: siteH }))) {
             return null;
         }
 

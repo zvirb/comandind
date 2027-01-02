@@ -1,3 +1,4 @@
+/** @jest-environment node */
 /**
  * Gate tests for HM08: Offshore water bodies and Marine Oil Seeps on maps.
  *
@@ -5,7 +6,7 @@
  *   - Fair 4x4 Marine Oil Seeps (`resourceType: "diesel"`, `isMarine: true`,
  *     `amount: 360`, `heliumMultiplier: 2`) within 5% per start
  *   - Zero overlaps with strip mines, crystal fields, land seeps, herds, or bays
- *   - Amphibious reachability from every player start shore
+ *   - Marine oil only on naval maps, reachable by water from a real yard
  *   - Ground routes between all bases stay >= 3 tiles wide
  * - Persistence across mapFormat, SaveLoad, and growMap (`shiftMarineOilSeep`)
  * - Minimap stamps discovered marine oil seeps and hides undiscovered ones
@@ -29,6 +30,8 @@ import { World } from "../../ecs/World.js";
 import { rasterizeTerrainToRGBA } from "../../ui/minimapMath.js";
 import fs from "fs";
 import path from "path";
+import { surveyHomeShores } from "../shoreSurvey.js";
+import { evaluateCoastalPlacement } from "../../ecs/building/coastalPlacement.js";
 import { createCompetitiveGenerator, getMapSizeForPlayers } from "../index.js";
 
 const { mapSizes } = JSON.parse(
@@ -41,7 +44,7 @@ describe("Offshore water bodies and Marine Oil Seeps (HM08 gate)", () => {
         625206, 729407, 833608, 937809, 141592
     ];
 
-    test("10 seeds across 2/4/6/8 players pass fairness, amphibious reachability, overlap, and >=3-wide route gates", async () => {
+    test("10 land seeds across 2/4/6/8 players keep land routes and never dig oil ponds", async () => {
         for (let i = 0; i < TEN_SEEDS.length; i++) {
             const seed = TEN_SEEDS[i];
             const playerCount = [2, 4, 6, 8][i % 4];
@@ -51,15 +54,8 @@ describe("Offshore water bodies and Marine Oil Seeps (HM08 gate)", () => {
             const map = await gen.generateMap({ seed });
 
             expect(Array.isArray(map.marineOilSeeps)).toBe(true);
-            expect(map.marineOilSeeps.length).toBe(playerCount);
+            expect(map.marineOilSeeps).toEqual([]);
 
-            const fairness = computeMapFeatureFairness(
-                { dieselSeeps: map.dieselSeeps, marineOilSeeps: map.marineOilSeeps, wildHerds: map.wildHerds },
-                map.startingPositions,
-                5
-            );
-            expect(fairness.marine.ok).toBe(true);
-            expect(fairness.marine.maxDiffPct).toBeLessThanOrEqual(5);
 
             const overlaps = checkFeatureOverlaps({
                 dieselSeeps: map.dieselSeeps,
@@ -77,28 +73,52 @@ describe("Offshore water bodies and Marine Oil Seeps (HM08 gate)", () => {
             expect(baseComp).toBeGreaterThanOrEqual(0);
 
             for (const pos of map.startingPositions) {
-                const pid = pos.playerId ?? pos.id ?? 0;
-                const seep = map.marineOilSeeps.find((s) => s.ownerPlayerId === pid);
-                expect(seep).toBeDefined();
-                expect(seep.resourceType).toBe("diesel");
-                expect(seep.isMarine).toBe(true);
-                expect(seep.width).toBe(MARINE_OIL_SEEP_DEFAULTS.width);
-                expect(seep.height).toBe(MARINE_OIL_SEEP_DEFAULTS.height);
-                expect(seep.amount).toBe(360);
-                expect(seep.heliumMultiplier).toBe(2);
-
-                expect(queryFreeMarineOilSeepTile(map.marineOilSeeps, seep.centerX, seep.centerY)).toMatchObject({
-                    free: true,
-                    resourceType: "diesel",
-                    isMarine: true,
-                    heliumMultiplier: 2
-                });
-                expect(isMarineSeepAmphibiouslyReachable(map.terrain, pos, seep)).toBe(true);
                 expect(wideLayer.componentOf(tileMap.index(pos.x, pos.y))).toBe(baseComp);
             }
-
             expect(map.validation.mapFeatures.valid).toBe(true);
             expect(map.validation.overall.valid).toBe(true);
+        }
+    });
+
+    test("an operating yard can reach the rig site by water alone", async () => {
+        const buildings = JSON.parse(fs.readFileSync("public/assets/data/buildings.json", "utf8"));
+        const map = await createCompetitiveGenerator(2, {
+            width: 256, height: 256, seed: 1, waterMode: "coast", enableValidation: false
+        }).generateMap();
+        const shores = surveyHomeShores(map);
+        expect(map.marineOilSeeps).toHaveLength(2);
+        expect(checkFeatureOverlaps(map)).toEqual([]);
+        expect(computeMapFeatureFairness(map, map.startingPositions, 5, { terrain: map.terrain }).marine.ok).toBe(true);
+        for (const [i, pos] of map.startingPositions.entries()) {
+            const seep = map.marineOilSeeps.find(s => s.ownerPlayerId === pos.playerId);
+            expect(seep).toMatchObject({
+                resourceType: "diesel", isMarine: true, amount: 360, heliumMultiplier: 2,
+                width: MARINE_OIL_SEEP_DEFAULTS.width, height: MARINE_OIL_SEEP_DEFAULTS.height
+            });
+            expect(queryFreeMarineOilSeepTile(map.marineOilSeeps, seep.centerX, seep.centerY).free).toBe(true);
+            expect(isMarineSeepAmphibiouslyReachable(map.terrain, pos, seep)).toBe(true);
+            const site = shores[i].sites.find(({ x, y, dx, dy }) =>
+                x + 3 * Math.abs(dy) === seep.shoreLanding.x && y + 3 * Math.abs(dx) === seep.shoreLanding.y);
+            expect(site).toBeDefined();
+            const { dx, dy, facing } = site;
+            const tileMap = TileMap.fromTileGrid(mapDataToTileGrid(map));
+            for (const id of ["pier", "river-station", "container-quay", "naval-yard"]) {
+                const def = buildings[id];
+                const land = def.effects?.landRows ?? (id === "river-station" ? 1 : 2);
+                const back = land - 1, front = def.height - land;
+                const tx = site.x - (dx < 0 ? front : dx * back);
+                const ty = site.y - (dy < 0 ? front : dy * back);
+                const check = evaluateCoastalPlacement({ tileMap, tx, ty, def, facing, allowInitialBase: true });
+                expect([id, check.valid, check.reason]).toEqual([id, true, "ok"]);
+                if (id === "naval-yard") {
+                    tileMap.setBuildingOccupancy(1, tx, ty, check.footprint.width, check.footprint.height);
+                }
+            }
+            const layer = new NavMap(tileMap).layer("naval", 3);
+            const approach = tileMap.index(seep.shoreLanding.x + 4 * dx - 1, seep.shoreLanding.y + 4 * dy - 1);
+            const component = layer.componentOf(approach);
+            expect(component).toBeGreaterThanOrEqual(0);
+            expect(layer.componentOf(tileMap.index(seep.centerX - 1, seep.centerY - 1))).toBe(component);
         }
     });
 

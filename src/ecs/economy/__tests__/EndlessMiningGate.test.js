@@ -25,6 +25,7 @@ import {
 import {
     computeMapFeatureFairness,
     createDieselSeep,
+    createMarineOilSeep,
     getOilSeepYieldPerMinute,
     pumpOilSeep
 } from "../../../map/mapFeatures.js";
@@ -89,7 +90,7 @@ describe("EC23: Endless mining and oil gate", () => {
             const map = await createCompetitiveGenerator(2, { seed, width: 64, height: 64 }).generateMap({ seed });
             const site = map.stripMines.find((s) => s.resourceType === "steel");
             const seep = map.dieselSeeps[0];
-            const marine = map.marineOilSeeps[0];
+            const marine = createMarineOilSeep({ x: 8, y: 8 });
             const seam = site.seamTiles[0];
             const expectedYield = getPocketYieldPerMinute(site, seam.pocketId, miningRules);
             const expectedSeepYield = getOilSeepYieldPerMinute(seep, miningRules);

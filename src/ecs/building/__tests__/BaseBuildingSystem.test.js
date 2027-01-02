@@ -6,7 +6,7 @@ import { COMMAND_TYPES, CommandSystem } from "../../../core/CommandSystem.js";
 import { hashSimState } from "../../../core/fixedPoint.js";
 import { ReplayPlayer, ReplayRecorder } from "../../../core/ReplaySystem.js";
 import { deserializeMatch, serializeMatch } from "../../../core/SaveLoad.js";
-import { normalizeDefinitions } from "../../../data/gameData.js";
+import { normalizeDefinitions, producerCapabilityForUnit } from "../../../data/gameData.js";
 import { resolveWeapons } from "../../../data/dataValidation.js";
 import { basesOf } from "../../../game/baseStocks.js";
 import { addFactionResource, createMatchState, getFactionResources } from "../../../game/matchState.js";
@@ -376,7 +376,7 @@ test("ships and naval yards are only offered on maps with a sea, and Tier 1 ship
 
     // Land-only map: neither naval-yard nor ships appear
     expect(game.base.optionsOf("factionA").some((o) => o.id === "naval-yard")).toBe(false);
-    expect(game.base.unitOptionsOf("factionA").some((o) => o.id === "gunboat" || o.id === "landing-craft")).toBe(false);
+    expect(game.base.unitOptionsOf("factionA").some((o) => o.id === "gunboat" || o.id === "landing-craft" || o.id === "offshore-oil-rig")).toBe(false);
 
     // Carve a sea (>= 5% connected water: 6 columns x 40 rows = 240 / 3600 = 6.7%)
     for (let y = 0; y < 40; y++) {
@@ -389,6 +389,30 @@ test("ships and naval yards are only offered on maps with a sea, and Tier 1 ship
 
     game.put("naval-yard", 6, 10);
     const units = game.base.unitOptionsOf("factionA");
+    expect(units.find(o => o.id === "offshore-oil-rig").missing).not.toContain("naval-yard");
     expect(units.find((o) => o.id === "gunboat")).toMatchObject({ id: "gunboat", tier: 1, unlocked: true, missing: [] });
     expect(units.find((o) => o.id === "landing-craft")).toMatchObject({ id: "landing-craft", tier: 1, unlocked: true, missing: [] });
+});
+
+test("an offshore rig launches into water from a yard, never from a factory", () => {
+    const game = setUp();
+    const defs = normalizeDefinitions(read("units"));
+    game.base.unitDefs = defs;
+    const id = "offshore-oil-rig";
+    expect(defs.get(id).prerequisites).toEqual(["naval-yard"]);
+    expect(producerCapabilityForUnit(defs.get(id))).toBe("build-naval");
+    expect(producerCapabilityForUnit(defs.get("oil-rig"))).toBe("build-vehicles");
+    const factory = game.put("factory", 8, 5);
+    const yard = game.put("naval-yard", 10, 18);
+    game.base.entityFactory = { createUnit: (type, x, y) => ({ type, x, y, getComponent: () => null }) };
+    const launch = producer => game.base.trySpawnProducedUnit("factionA", id, producer, { applyRally: false });
+    expect(launch(yard)).toBeNull();
+    for (let y = 20; y < game.tileMap.height; y++) {
+        for (let x = 0; x < game.tileMap.width; x++) game.tileMap.setTerrain(x, y, TERRAIN.WATER);
+    }
+    game.base.pathfinding = new PathfindingSystem(game.world, game.tileMap);
+    expect(launch(factory)).toBeNull();
+    const rig = launch(yard);
+    expect(rig.type).toBe(id);
+    expect(game.tileMap.getTerrain(Math.floor(rig.x / T), Math.floor(rig.y / T))).toBe(TERRAIN.WATER);
 });
