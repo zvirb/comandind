@@ -137,6 +137,9 @@ async function main() {
     const shot = async (name) => {
         if (!values.out) return;
         mkdirSync(resolve(values.out), { recursive: true });
+        // The menu may still be coming in
+        await page.waitForFunction(() => !document.querySelector("[data-arrival]")
+            && document.getAnimations().every((one) => one.playState !== "running" || one.effect.getComputedTiming().endTime === Infinity));
         await page.screenshot({ path: join(resolve(values.out), `${name}.png`) });
     };
     const part = async (name, run) => {
@@ -159,7 +162,6 @@ async function main() {
             await row.getByRole("button").click();
             check("Settings: click a key to change it", at, await scrollOf(page, ".settings-body"));
             check("Settings: the key you clicked keeps the focus", await row.getAttribute("data-action"), await focusOf(page));
-            await shot("settings-key");
             await page.keyboard.press("Escape");
             const now = await scrollTo(page, ".settings-body", 300);
             await page.getByRole("tab", { name: "Sound" }).click();
@@ -170,6 +172,7 @@ async function main() {
             await press(page, "Settings");
             check("Settings: open again on the same tab", "Hotkeys", await page.locator("#settings-screen [role=tab][aria-selected=true]").textContent());
             check("Settings: open again at the same place", now, await scrollOf(page, ".settings-body"));
+            await shot("settings-again");
             await press(page, "Done", "#settings-screen");
         });
 
@@ -178,7 +181,6 @@ async function main() {
             await waitForScene(page, "campaign");
             const scroller = await page.evaluate(() => {
                 const box = [...document.querySelectorAll("#campaign-screen *")].find((node) => node.scrollHeight > node.clientHeight + 20 && /auto|scroll/.test(getComputedStyle(node).overflowY));
-                box?.classList.forEach((name) => name);
                 return box ? `.${box.classList[0]}` : null;
             });
             console.error(`campaign scrolls in ${scroller}`);
@@ -324,11 +326,12 @@ async function main() {
             const payload = await page.evaluate(() => {
                 const scene = window.game.sceneManager.current;
                 const text = scene.saveMatch();
+                window.leftWorld = scene.world;
                 scene.manager.change("loading", { savedMatch: text, biome: scene.mapBiome, playerFaction: scene.playerFaction });
                 return text.length;
             });
             console.error(`saved match: ${payload} characters`);
-            await page.waitForFunction(() => window.game.sceneManager.currentName === "loading", null, { timeout: 60000 });
+            await page.waitForFunction(() => window.game.sceneManager.current?.world !== window.leftWorld, null, { timeout: 60000 });
             await waitForScene(page, "game", 120000);
             await settle(page);
             check("Load a saved match: the same view of the map", saved, await view());
