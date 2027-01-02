@@ -56,7 +56,7 @@ export class PathfindingSystem extends System {
                 ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
                 : movement.speed) * getRaidLeaderSpeedMultiplier(entity, this.world, this.tileMap?.tileSize ?? 48)),
             // A leader that waits for its group has the cap 0, but it can still be asked aside
-            capOf: (entity) => entity.getComponent(MovementComponent)?.teamHold ? 0 : Math.min(this.plans.get(entity.id)?.speedCap ?? Infinity, entity.getComponent(MovementComponent)?.escortCap ?? Infinity, entity.getComponent(MovementComponent)?.teamCap ?? Infinity)
+            capOf: (entity) => entity.getComponent(MovementComponent)?.teamHold ? 0 : Math.min(this.plans.get(entity.id)?.speedCap ?? Infinity, entity.getComponent(MovementComponent)?.escortCap ?? Infinity, entity.getComponent(MovementComponent)?.teamCap ?? Infinity, entity.getComponent(MovementComponent)?.fuelCap ?? Infinity)
         };
 
         // Group movement
@@ -708,7 +708,7 @@ export class PathfindingSystem extends System {
             ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
             : movement.speed) * getRaidLeaderSpeedMultiplier(entity, this.world, this.tileMap?.tileSize ?? 48);
         const speedCap = this.plans.get(entity.id)?.speedCap;
-        const effectiveSpeed = movement.teamHold ? 0 : Math.min(baseSpeed, speedCap ?? Infinity, movement.escortCap ?? Infinity, movement.teamCap ?? Infinity);
+        const effectiveSpeed = movement.teamHold ? 0 : Math.min(baseSpeed, speedCap ?? Infinity, movement.escortCap ?? Infinity, movement.teamCap ?? Infinity, movement.fuelCap ?? Infinity);
         if (velocity && hasHandling(movement)) {
             const next = movement.path[movement.pathIndex + 1];
             const point = movement.path[movement.pathIndex];

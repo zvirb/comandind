@@ -12,6 +12,15 @@ description: >-
 ## Overview
 Use this skill whenever creating or modifying terrain tiles (`terrain-*`), 3D cliffs (`n-cliffs-*`), excavations/quarries (`n-quarry-*`), shorelines, roads, craters, or ground overlays (`changed-ground-*`, `ground-tracks`). It codifies the exact tiling, geometry, normal, alpha, and chunk-boundary rules proven on `GT13` and `RA04 v2` (#461), plus the `check-tile-seams.mjs` CLI to audit them before opening a PR.
 
+For whole maps (layout, fairness between the starts, a picture of each seed) run
+
+```bash
+node .agents/skills/terrain-tile-fitting/scripts/check-fair-maps.mjs --players 2 --size 256 --seeds 1-200
+node .agents/skills/terrain-tile-fitting/scripts/check-fair-maps.mjs --players 4 --size 384 --seeds 1-6 --biome winter --out /tmp/maps.png
+```
+
+It lists every map whose starts differ by more than 10% and the time a map takes; `--layout mirrored` does the same for tournament maps.
+
 ## Dependencies
 - **game-check** (`.agents/skills/game-check/SKILL.md`): live match screenshots, `ui?section=...` gallery captures, `roster?view=shared` checks, and `publish-shots.mjs`.
 

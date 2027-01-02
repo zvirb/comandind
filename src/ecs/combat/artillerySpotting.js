@@ -119,6 +119,12 @@ export function isArtilleryAttacker(entity, tileSize = 48) {
  * that is no artillery sees at least as far as it shoots.
  */
 export function ownSightTiles(entity, tileSize = 48) {
+    const sight = restedSightTiles(entity, tileSize);
+    const permille = entity.getComponent?.("GuardFatigueComponent")?.sightPermille ?? 1000; // a tired guard sees less far (U85)
+    return permille < 1000 ? Math.max(1, Math.round((sight * permille) / 1000)) : sight;
+}
+
+function restedSightTiles(entity, tileSize) {
     const unit = entity.getComponent?.(UnitComponent);
     const own = areHatchesClosed(entity)
         ? Math.max(1, Math.round(intrinsicSightTiles(entity) * CLOSED_HATCHES.sightShare))

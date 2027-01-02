@@ -23,6 +23,7 @@ flowchart LR
 - At Tier 3, Geneva's Petrochemical Works unlocks **Synthetic Catalytic Fuel** (`upgrades.synthetic-catalytic-fuel` in `rules.json`), doubling Geneva's fuel range (`2x`, `2.7x` effective) and letting bases refuel Geneva vehicles from `clean-energy` whenever `diesel` runs out.
 - People need none. A mine that is unpacked runs without fuel.
 - Aircraft have a tank too, with rules of their own: see [Aircraft](#aircraft).
+- An empty ship drifts on at a tenth of its speed, can still shoot, and goes to the nearest yard or pier by itself when it has no orders. A friendly ship with fuel that sails within 3 tiles of it takes it in tow: both then sail at 60% of the slower one's speed. Send the two together.
 - An empty vehicle keeps its order and goes on once it has 20% again.
 
 ## Where it comes from
@@ -30,6 +31,7 @@ flowchart LR
 | Supply | How it works |
 |---|---|
 | Base | Headquarters, refinery, factory and repair bay fill vehicles within 5 tiles, out of the stock of their own base. With none left there they do it for free at a quarter of the speed. A building without power gives none; the headquarters needs no power. |
+| Naval yard, pier | The same for ships, which can't reach the other buildings, and for vehicles beside them. |
 | Supply truck | Carries 12, refuels within 3 tiles. By itself it drives to vehicles that are empty (40 tiles) or below half (12 tiles), goes back to its post, and loads up at the base. |
 | Air drop | **Air drop (K)**, then click. Costs 5 steel, all from one base; a crate of 8 lasts 3 minutes. Every 3 minutes with a headquarters, every 90 seconds with an airfield. |
 | Train | Carries 8, filled at its stations. Refuels within 3 tiles of its track, stops beside an empty vehicle until that can drive again, and goes out for one when it has no goods to carry. It needs no fuel itself. |

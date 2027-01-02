@@ -30,6 +30,8 @@ Options:
   --cheat <command>     run in the game page only, repeatable: "spawn <unit> <count> <a|b|c> [dx,dy]" or "herd <species> [count]"
                         (a wrong unit name fails and lists the right ones)
   --select <type>       select the player's first unit or building of this type in the game page, e.g. --select airfield
+  --follow              centre the picture on the selected unit after --advance
+  --setup <file.js>     run this script in the game page after the cheats; it sees the match as "scene"
   --advance <seconds>   fast-forward the game page by this many simulation seconds after cheats run
   --town <n>            centre the game page on neutral town n (1 = first) and print every town's tile
   --town-minutes <min>  grow neutral towns in the game page by this many minutes (15s steps) and frame a coastal town
@@ -39,12 +41,14 @@ Options:
   --check-view-sync     run two online-mode clients with a loopback command relay
   --check-views         exercise battlefield windows and measure 500-unit frame rates
   --train <a|b|c>       inspect a selected train on a curve and loaded beside a platform, at 1x and 4x
+  --check-ground        time how long ground stays unpainted after a jump, a zoom and while scrolling (also with a slow CPU)
   --check-scroll        test menu entry and scrolling on all four window edges in game
   --touch               emulate a touch mobile context (hasTouch + isMobile) and use real taps
   --check-phone-still   wait 10s after Start match and fail if the camera drifts from the base
   --wildlife <id>       reveal and centre a naturally spawned animal by sprite id or kind
   --look <x,y>          centre the game page on this tile of the map, e.g. --look 128,90
   --zoom <n>            set match camera zoom (0.25 to 4), e.g. --zoom 0.5
+  --faction <a|b|c>     the side you play in game (default a)
   --players <n>         number of FFA sides in setup/game, 2 to 8 (default 2)
   --map <id>            skirmish pool map id for setup and game, e.g. four-corners, red-canyon (default random)
   --water <kind>        water skirmish mode: coast, two-shores, islands or great-river
@@ -80,10 +84,10 @@ function options() {
     let parsed;
     try {
         parsed = parseArgs({ allowPositionals: true, options: {
-            out: text, overwrite: flag, name: many, cheat: many, select: text, click: many, "clean-hud": flag, advance: { type: "string", default: "0" }, "town-minutes": text, town: text, look: text, wildlife: text, zoom: text, players: { type: "string", default: "2" }, map: text, water: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
+            out: text, overwrite: flag, name: many, cheat: many, select: text, click: many, "clean-hud": flag, follow: flag, setup: text, faction: text, advance: { type: "string", default: "0" }, "town-minutes": text, town: text, look: text, wildlife: text, zoom: text, players: { type: "string", default: "2" }, map: text, water: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
             climate: { type: "string", default: "temperate" },
             size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
-            "native-gl": flag, "check-view-sync": flag, "check-views": flag, "check-scroll": flag, touch: flag, "check-phone-still": flag, train: text, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
+            "native-gl": flag, "check-view-sync": flag, "check-views": flag, "check-scroll": flag, "check-ground": flag, touch: flag, "check-phone-still": flag, train: text, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
         } });
     } catch (error) { throw new CannotRun(`${error.message}. See --help.`); }
     const o = parsed.values;
@@ -116,6 +120,8 @@ function options() {
     if (o.train && !pages.some((p) => p.page === "game")) throw new CannotRun("--train needs the game page");
     if (o.zoom !== undefined && !pages.some((p) => p.page === "game")) throw new CannotRun("--zoom needs the game page");
     if (o.cheat.length && !pages.some((p) => p.page === "game")) throw new CannotRun("--cheat needs the game page");
+    if (o.faction && !/^[abc]$/.test(o.faction)) throw new CannotRun(`--faction must be a, b or c, got "${o.faction}"`);
+    if (o.follow && !o.select) throw new CannotRun("--follow needs --select");
     if (o.select && !pages.some((p) => p.page === "game")) throw new CannotRun("--select needs the game page");
     if (o["check-view-sync"] && o["check-views"]) throw new CannotRun("Run --check-view-sync separately from --check-views");
     if ((o["check-view-sync"] || o["check-views"]) && !pages.some(p => p.page === "game")) {
@@ -273,6 +279,7 @@ async function setZoom(page, zoom) {
 
 async function openPage(page, target, o) {
     let phoneStill = null;
+    let groundTimes = null;
     if (target.page === "boot") {
         await page.waitForSelector("#loading-screen:not(.hidden) #loading-progress[style]");
         await page.evaluate(() => document.fonts.ready);
@@ -346,13 +353,13 @@ async function openPage(page, target, o) {
                     setupScene.screen?.render?.();
                 }, o.water);
             }
-            if (o.train) {
+            if (o.faction || o.train) {
                 await page.evaluate(prefix => {
                     const { slots } = window.game.sceneManager.current.services.skirmishSetup;
                     slots[0].faction = "faction" + prefix.toUpperCase();
                     slots[0].colorIndex = { a: 0, b: 2, c: 4 }[prefix];
                     if (prefix !== "a") slots[1].faction = "factionA";
-                }, o.train);
+                }, o.faction ?? o.train);
             }
             if (Number(o.players) > 2) {
                 await page.evaluate((count) => {
@@ -394,6 +401,7 @@ async function openPage(page, target, o) {
             }
             await clickButton(page, "Start match", o.touch);
             await waitForScene(page, "game", o.ms);
+            if (!o.touch) await page.mouse.move(640, 360);
             if (o["check-phone-still"]) {
                 const sample = () => page.evaluate(() => {
                     const c = window.game.sceneManager.current.services.camera;
@@ -422,9 +430,14 @@ async function openPage(page, target, o) {
                 const { checkScroll } = await import("./check-scroll.mjs");
                 await checkScroll(page);
             }
+            if (o["check-ground"]) {
+                const { checkGround } = await import("./check-ground.mjs");
+                groundTimes = await checkGround(page);
+            }
             if (o.zoom !== undefined) await setZoom(page, o.zoom);
             if (o.look) await lookAt(page, o.look);
             await runCheats(page, o.cheat);
+            if (o.setup) await page.evaluate(`(async (scene) => { ${readFileSync(o.setup, "utf8")} })(window.game.sceneManager.current)`);
             if (o.select) {
                 await page.evaluate((targetType) => {
                     const scene = window.game.sceneManager.current;
@@ -459,6 +472,17 @@ async function openPage(page, target, o) {
                     for (let i = 0; i < steps; i++) scene.update(1 / 15);
                     scene.render?.(0);
                 }, Number(o.advance));
+            }
+            if (o.follow) {
+                const tile = await page.evaluate(() => {
+                    const scene = window.game.sceneManager.current;
+                    const entity = [...scene.selectionSystem.selectedEntities].find((e) => e.active);
+                    const t = entity && [...entity.components.values()].find((c) => c && "x" in c && "y" in c && "rotation" in c);
+                    if (!t) throw new Error("--follow needs a unit that is selected and alive");
+                    const size = scene.tileMap.tileSize;
+                    return `${t.x / size - 0.5},${t.y / size - 0.5}`;
+                });
+                await lookAt(page, tile);
             }
             if (o["town-minutes"] !== undefined) {
                 const tile = await page.evaluate((minutes) => {
@@ -577,7 +601,7 @@ async function openPage(page, target, o) {
     }
     await page.evaluate(() => document.fonts.ready.then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))));
     await page.waitForTimeout(500);
-    return { phoneStill };
+    return { phoneStill, groundTimes };
 }
 
 /** Share of the picture taken by its commonest colour, from 0 to 1. */
@@ -625,6 +649,7 @@ async function check(browser, target, base, o) {
         });
         const urlParams = new URL(url).searchParams;
         const skin = urlParams.get("skin");
+        if (o["check-ground"]) await page.addInitScript((await import("./check-ground.mjs")).SKIP_DRAWING);
         if (skin) await page.addInitScript(side => localStorage.setItem("lastFaction", side), skin);
         if (target.page === "campaign") {
             const demo = urlParams.get("demo");
@@ -660,6 +685,7 @@ async function check(browser, target, base, o) {
         try {
             const openInfo = await openPage(page, target, o);
             if (openInfo?.phoneStill) result.phoneStill = openInfo.phoneStill;
+            if (openInfo?.groundTimes) result.groundTimes = openInfo.groundTimes;
         } catch (error) { reasons.push(error.message.split("\n")[0]); }
         if (!reasons.length && o["check-view-sync"] && target.page === "game") {
             const { checkViewSync } = await import("./check-view-sync.mjs");

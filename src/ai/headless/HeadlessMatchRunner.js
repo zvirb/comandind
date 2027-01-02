@@ -37,6 +37,7 @@ import { InfantrySuppressionSystem } from "../../ecs/combat/InfantrySuppressionS
 import { ProjectileSystem } from "../../ecs/combat/ProjectileSystem.js";
 import { SuperweaponSystem } from "../../ecs/combat/SuperweaponSystem.js";
 import { VeterancySystem } from "../../ecs/combat/veterancy.js";
+import { GuardFatigueSystem } from "../../ecs/GuardFatigueSystem.js";
 import { EmotionSystem } from "../../ecs/emotion/EmotionSystem.js";
 import { Entity } from "../../ecs/Entity.js";
 import { EntityFactory } from "../../ecs/EntityFactory.js";
@@ -66,6 +67,7 @@ import { WeatherSystem } from "../../ecs/WeatherSystem.js";
 import { WindSystem } from "../../ecs/WindSystem.js";
 import { createMatchState, getFactionResources, getStartingUnitSpecs } from "../../game/matchState.js";
 import { ShortageTracker } from "../../game/shortageWarnings.js";
+import { SetEndSystem } from "../../ecs/SetEndSystem.js";
 import { NON_VITAL_BUILDING_IDS, evaluateMatchOutcome } from "../../game/winConditions.js";
 import { placeMapFeatures } from "../../map/mapFeatures.js";
 import { placeStripMineSites } from "../../map/stripMines.js";
@@ -81,6 +83,9 @@ const DEFAULT_MAP_TILES = 72;
 const STARTING_AREA_SIZE = 8;
 const STARTING_EDGE_MARGIN = 14;
 const MINE_CLEAR_MARGIN = 4;
+/** An armed unit falls alone when fewer than so many armed comrades are this near. */
+const COMRADES_LEAST = 2;
+const COMRADE_TILES = 8;
 const NON_VITAL_SET = new Set(NON_VITAL_BUILDING_IDS);
 
 class ActorTrackerSystem extends System {
@@ -298,6 +303,7 @@ function createEmptyStats(openingId) {
         buildingsLost: 0,
         unitsBuilt: 0,
         unitsLost: 0,
+        unitsLostAlone: 0, // armed ones with hardly a comrade around
         damageDealt: 0,
         commandsIssued: 0,
         attacksIssued: 0,
@@ -356,6 +362,7 @@ export function runHeadlessMatch({
     timeOfDay = "cycle",
     weather = false,
     winCondition = "destroy-buildings",
+    setEndMinutes = 0,
     stopAfterTier2Minutes = null,
     stopWhen = null
 } = {}) {
@@ -394,7 +401,9 @@ export function runHeadlessMatch({
         startingResources: gameData.rules.startingResources,
         factions,
         timeOfDay,
-        weather
+        weather,
+        setEndMinutes,
+        setEndRules: gameData.rules.setEnd
     });
     const commandSystem = new CommandSystem({ defaultPlayerId: factions[0] });
     const entityFactory = new EntityFactory(world, gameData, null, { headless: true });
@@ -474,6 +483,9 @@ export function runHeadlessMatch({
         tileMap,
         matchState: match
     }));
+    world.addSystem(new GuardFatigueSystem(world, {
+        match, tileSize, getClock: () => world.dayNight?.getClock() ?? null, getProjectiles: () => projectileSystem
+    }));
 
     const powerSystem = new PowerSystem(world, {
         buildingDefs: gameData.buildings,
@@ -547,6 +559,9 @@ export function runHeadlessMatch({
         onEvent: (event) => shortageTracker.notifySupplyEvent(event, match, world.simTimeMs)
     });
     world.addSystem(supplySystem);
+    world.addSystem(new SetEndSystem(world, {
+        match, tileSize, buildingDefs: gameData.buildings, unitDefs: gameData.units, rules: gameData.rules.setEnd
+    }));
 
     // Spawn starting loadout for every faction (builder/MCV + mobile-mine + mine-truck).
     const startingUnitIds = new Set();
@@ -625,6 +640,19 @@ export function runHeadlessMatch({
         statsByFaction.get(building.faction).buildingsLost++;
         lossThisTick = true;
     };
+    const isArmed = (unit) => !!gameData.units.get(unit.unitType)?.weapon;
+    /** An armed unit that falls with hardly a comrade around it was fed into the fight on its own. */
+    const noteLoss = (entity, u) => {
+        if (!isArmed(u)) return;
+        const at = entity.getComponent(TransformComponent);
+        const comrades = [...actorTracker.entities].filter((other) => {
+            const unit = other.getComponent(UnitComponent);
+            if (!unit || other === entity || !other.active || sideOf(other) !== u.faction || !isArmed(unit)) return false;
+            const { x, y } = other.getComponent(TransformComponent);
+            return !other.getComponent(HealthComponent)?.isDead && Math.hypot(x - at.x, y - at.y) <= COMRADE_TILES * tileSize;
+        });
+        if (comrades.length < COMRADES_LEAST) statsByFaction.get(u.faction).unitsLostAlone++;
+    };
     projectileSystem.onImpact = (impact) => {
         const attackerSide = impact.attackerSide;
         const attackerStats = attackerSide ? statsByFaction.get(attackerSide) : null;
@@ -654,6 +682,7 @@ export function runHeadlessMatch({
             }
             const u = hit.target.getComponent(UnitComponent);
             if (u && statsByFaction.has(u.faction) && !deadUnits.has(hit.target.id)) {
+                noteLoss(hit.target, u);
                 deadUnits.add(hit.target.id);
                 statsByFaction.get(u.faction).unitsLost++;
             }
@@ -741,6 +770,7 @@ export function runHeadlessMatch({
                 }
                 const hp = entity.getComponent(HealthComponent);
                 if (hp?.isDead && !deadUnits.has(entity.id)) {
+                    noteLoss(entity, unit);
                     deadUnits.add(entity.id);
                     st.unitsLost++;
                     lossThisTick = true;
@@ -825,6 +855,7 @@ export function runHeadlessMatch({
 
     const durationMs = Math.round(world.simTimeMs);
     const ticks = world.tick;
+    const setEnd = match.setEnd;
     skirmishAI.destroy();
     world.destroy();
 
@@ -838,6 +869,7 @@ export function runHeadlessMatch({
         ticks,
         factions: [...factions],
         stats,
+        ...(setEnd ? { setEnd } : {}),
         warningsByFaction
     };
 }

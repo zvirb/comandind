@@ -15,13 +15,17 @@ import { atBase, baseAt } from "../../game/baseStocks.js";
 import { addFactionResource } from "../../game/matchState.js";
 import { workLightSpeedMultiplier } from "../../game/baseLights.js";
 import { buildingMotion } from "../../theme/motion.js";
+import { isLiftableMat } from "./BuildingParts.js";
 
 export const REFUND_SHARE = 0.5;
 
+/** Landing mats that are whole are only picked up again (U37). */
+export const refundShareOf = (entity, buildingDefs) => (isLiftableMat(entity, buildingDefs) ? 1 : REFUND_SHARE);
+
 /** What selling gives back: half of the recipe, rounded down. */
-export function refundOf(costs) {
+export function refundOf(costs, share = REFUND_SHARE) {
     return Object.fromEntries(Object.entries(costs || {})
-        .map(([type, amount]) => [type, Math.floor(amount * REFUND_SHARE)])
+        .map(([type, amount]) => [type, Math.floor(amount * share)])
         .filter(([, amount]) => amount > 0));
 }
 
@@ -82,8 +86,9 @@ export class BuildingProgressSystem extends System {
         const faction = building.playerId ?? building.faction;
         const { costs } = building;
         const { x, y } = entity.getComponent(TransformComponent);
+        const share = refundShareOf(entity, this.buildingDefs);
         atBase(this.match, faction, baseAt(this.match, faction, x, y), (stock) => {
-            for (const [type, amount] of Object.entries(refundOf(costs))) addFactionResource(stock, faction, type, amount);
+            for (const [type, amount] of Object.entries(refundOf(costs, share))) addFactionResource(stock, faction, type, amount);
         });
         entity.active = false;
     }

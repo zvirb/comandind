@@ -5,7 +5,8 @@
  * and every order slot rule are unit-tested directly in Node.
  */
 
-import { BuildingComponent, CommandComponent, HealthComponent, UnitComponent } from "../ecs/Component.js";
+import { BuildingComponent, CommandComponent, HealthComponent, MovementComponent, UnitComponent } from "../ecs/Component.js";
+import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { describeTownPanel } from "../game/neutralTowns.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
@@ -14,20 +15,23 @@ import { getSoldierAmmoModes } from "../ecs/combat/soldierTactics.js";
 import { drivesItself } from "../ecs/orders/groupOrders.js";
 import { canScout } from "../ecs/orders/ScoutSystem.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
+import { canLand, isLandedInField } from "../ecs/air/fieldLanding.js";
 import { FuelComponent, REFUEL_COMMAND, isLowOnFuel } from "../ecs/supply/fuel.js";
 
-/** Fixed 8-slot order layout on the unit card (DS29 / UI03). */
+/** Fixed order layout on the unit card (DS29 / UI03 / UI79). */
 export const UNIT_ORDER_SLOTS = Object.freeze([
     Object.freeze({ id: "attackMove", elementId: "order-attack-move-btn", label: "Attack", iconId: "attack", action: "attackMove", title: "Attack-move to a point" }),
     Object.freeze({ id: "stop", elementId: "order-stop-btn", label: "Stop", iconId: "stop", action: "stop", title: "Stop current orders" }),
     Object.freeze({ id: "guard", elementId: "order-guard-btn", label: "Guard", iconId: "guard", action: "guard", title: "Guard a spot or unit" }),
+    Object.freeze({ id: "patrol", elementId: "order-patrol-btn", label: "Patrol", iconId: "move", action: "patrol", title: "Patrol back and forth to a point" }),
     Object.freeze({ id: "hold", elementId: "order-hold-btn", label: "Hold", iconId: "stop", action: "hold", title: "Hold position" }),
     Object.freeze({ id: "unpack", elementId: "unpack-btn", label: "Unpack", iconId: "deploy", action: "unpack", title: "Unpack builder or mobile mine, or pack HQ" }),
     Object.freeze({ id: "refuel", elementId: "refuel-btn", label: "Refuel", iconId: "res-diesel", action: "refuel", title: "Send selected vehicles to the nearest fuel" }),
     Object.freeze({ id: "hunt", elementId: "hunt-btn", label: "Hunt", iconId: "attack", action: "hunt", title: "Send selected armed units to the nearest wild herd" }),
     Object.freeze({ id: "airDrop", elementId: "air-drop-btn", label: "Air drop", iconId: "move", action: "airDrop", title: "A plane drops fuel where you click" }),
     Object.freeze({ id: "convoy", elementId: "order-convoy-btn", label: "Convoy", iconId: "convoy", action: "convoy", title: "Drive in a column to where you click. Shift-clicks add places, and one at the start makes a loop" }),
-    Object.freeze({ id: "scout", elementId: "order-scout-btn", label: "Scout", iconId: "scout", action: "scout", title: "Look at all the ground round a click or in an area that you drag, in pairs" })
+    Object.freeze({ id: "scout", elementId: "order-scout-btn", label: "Scout", iconId: "scout", action: "scout", title: "Look at all the ground round a click or in an area that you drag, in pairs" }),
+    Object.freeze({ id: "land", elementId: "order-land-btn", label: "Land", iconId: "move", action: "land", title: "Land on the clear ground nearest to where you click, and stay there" })
 ]);
 
 function sideOfEntity(entity) {
@@ -78,7 +82,7 @@ export function describeSelectedUnit(entity, { unitDefs = null, simTimeMs = 0 } 
 
     // An aircraft turns back by itself: say when that is near, and when it is on its way
     let fuelNote = "";
-    if (fuel?.flight && !fuel.flight.isDown) {
+    if (fuel?.flight && !fuel.flight.isDown && !isLandedInField(entity)) {
         if (entity.getComponent(CommandComponent)?.currentCommand === REFUEL_COMMAND) fuelNote = "Going back for fuel";
         else if (isLowOnFuel(fuel)) fuelNote = "Low fuel: turns back soon";
     }
@@ -100,7 +104,7 @@ export function describeSelectedUnit(entity, { unitDefs = null, simTimeMs = 0 } 
 }
 
 /**
- * Evaluate the 10 fixed order slots for the current unit selection.
+ * Evaluate the 12 fixed order slots for the current unit selection.
  * Unsupported orders return `supported: false` so their grid slot stays empty.
  */
 export function evaluateUnitOrders(units = [], { supply = null, playerId = null, keyMap = null } = {}) {
@@ -130,6 +134,9 @@ export function evaluateUnitOrders(units = [], { supply = null, playerId = null,
         case "hunt":
             supported = hasArmed;
             break;
+        case "patrol":
+            supported = hasAny && list.some((e) => !e?.getComponent?.(MobileMineComponent)?.unpacked && (e?.hasComponent?.(MovementComponent) || !e?.hasComponent?.(BuildingComponent)));
+            break;
         case "stop":
             supported = hasAny;
             break;
@@ -138,6 +145,9 @@ export function evaluateUnitOrders(units = [], { supply = null, playerId = null,
             break;
         case "scout":
             supported = list.some(canScout);
+            break;
+        case "land":
+            supported = list.some(canLand);
             break;
         case "unpack":
             supported = canUnpack;

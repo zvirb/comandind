@@ -15,6 +15,8 @@ export {
     getCarrierDeckSummary,
     CarrierSystem
 } from "./CarrierSystem.js";
+export { DEFAULT_PAD_WORK_RULES, PAD_WORK_COMMAND, PadWorkSystem } from "./PadWorkSystem.js";
+export { PAD_CHOICES, PAD_WORKS, setPadWork, workOfPad } from "./padWorks.js";
 export {
     FALL_CAUSES,
     FallingAircraftComponent,

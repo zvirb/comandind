@@ -386,6 +386,9 @@ export class UnitComponent extends Component {
         this.teamwork = 0; // U51: how well it is used to acting with others, 0 to 1000 (ecs/teams/teamwork.js)
         this.fillAgainMs = 0; // U49: when it looks for a safe way there again
         this.embarkedInId = null; // transport entity id while carried (U09)
+        this.airPlace = null; // { partId, index }: where an aircraft stands on its airfield (B21, air/airfieldPlaces.js)
+        this.shelteredInId = null; // the hangar it stands in, out of sight and out of reach
+        this.underNets = false; // on a stand of the Front, under its nets (StealthSystem)
         this.inCrystalHazard = false; // EC09: standing on live Cherenkovite (blocks healing)
         this.crystalLastTileX = null; // EC09: previous integer tile X for traversal damage
         this.crystalLastTileY = null; // EC09: previous integer tile Y for traversal damage
@@ -445,6 +448,8 @@ export class BuildingComponent extends Component {
         this.blocksGround = true; // false for tracks and pipes, which vehicles drive over
         this.buried = false; // no enemy sees or hits it // set by PowerSystem; false while it needs power and gets none
         this.unitToBring = null; // the free unit it still owes its owner, see BaseBuildingSystem
+        this.padWork = null; // U38: { work, toId } that the player chose for a helipad, null = by itself
+        this.squadWaits = null; // U38: { id, sinceMs } of new soldiers who wait beside this pad for a flight
         this.dirtyEnergyCarryMs = 0; // saved trickle progress toward next dirty-energy unit (EC39)
         this.cleanEnergyCarryMs = 0; // the same for a clean plant and its next clean energy
         this.dirtyTrickleSimMs = null; // last simTimeMs at which PowerSystem looked at this plant, dirty or clean (EC39)
@@ -499,6 +504,7 @@ export class MovementComponent extends Component {
         this.pathPlanned = false;
         this.planRank = 0;
         // Escorts (U47): px a second it may drive at most, and the guard that it waits for
+        this.fuelCap = null; // NV22: how fast an empty ship, or one that tows, may go, in px a second
         this.teamCap = null; // U53: a slower pace for its team, in px a second
         this.teamFree = false; // U58: it drives on without waiting for the others of its march
         this.teamHold = false; // U57: it stands on its way and lets others of its team go ahead
@@ -580,6 +586,9 @@ export class MovementComponent extends Component {
     }
 }
 
+/** Without a shot for this long, the next one is the first of a new fight. */
+const FIGHT_OVER_MS = 5000;
+
 /**
  * Combat Component - Attack capabilities
  */
@@ -597,6 +606,7 @@ export class CombatComponent extends Component {
         this.minRange = minRange;
         this.attackSpeed = attackSpeed; // attacks per second
         this.lastAttackTime = 0;
+        this.holdUntil = 0; // U85: no first shot before this time
         this.target = null;
         this.nextChaseTime = 0; // when to look again where an ordered target went
         this.canAttackGround = weapon ? canTarget(weapon, LAYERS.GROUND) : true;
@@ -632,7 +642,12 @@ export class CombatComponent extends Component {
      */
     canAttack(now = this.simNow(), cooldownMs = null) {
         const cooldown = cooldownMs !== null ? cooldownMs : (1000 / this.attackSpeed);
-        return (now - this.lastAttackTime) >= cooldown;
+        return now >= this.holdUntil && (now - this.lastAttackTime) >= cooldown;
+    }
+
+    /** A tired guard needs a moment before the first shot of a fight (U85). */
+    takeAim(now, delayMs = 0) {
+        if (delayMs > 0 && (this.lastAttackTime === 0 || now - this.lastAttackTime > FIGHT_OVER_MS)) this.holdUntil = now + delayMs;
     }
     
     /**
@@ -729,6 +744,7 @@ export class SelectableComponent extends Component {
         this.selectableRadius = 16; // Click detection radius
         this.length = 0; // pixels a large vehicle covers as drawn, 0 = an ordinary unit
         this.width = 0;
+        this.barDrop = 0; // px the bar of a long vehicle hangs lower, to lie just above its picture
     }
 
     setSize(length, width) {

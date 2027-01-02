@@ -10,9 +10,9 @@ const WARSHIPS = [
     { id: "a-frigate", label: "UNCC Flak Frigate (GA-U29)", size: [224, 176], footprint: { length: 5, width: 2 } },
     { id: "b-frigate", label: "NALF Armed Freighter (GB-U31)", size: [224, 176], footprint: { length: 5, width: 2 } },
     { id: "c-frigate", label: "GEC Fire-Control Frigate (GC-U29)", size: [224, 176], footprint: { length: 5, width: 2 } },
-    { id: "a-cruiser", label: "UNCC Gun Cruiser (GA-U30)", size: [320, 240], footprint: { length: 8, width: 3 }, turretId: "a-cruiser-turret" },
-    { id: "b-cruiser", label: "NALF Rocket Freighter (GB-U32)", size: [320, 240], footprint: { length: 8, width: 3 }, turretId: "b-cruiser-turret" },
-    { id: "c-cruiser", label: "GEC Chemical-Rocket Cruiser (GC-U30)", size: [320, 240], footprint: { length: 8, width: 3 }, turretId: "c-cruiser-turret" }
+    { id: "a-cruiser", label: "UNCC Gun Cruiser (GA-U30)", size: [320, 240], footprint: { length: 8, width: 3 }, turretId: "a-cruiser-turret", turretPivot: [0, -57] },
+    { id: "b-cruiser", label: "NALF Rocket Freighter (GB-U32)", size: [320, 240], footprint: { length: 8, width: 3 }, turretId: "b-cruiser-turret", turretPivot: [0, -62] },
+    { id: "c-cruiser", label: "GEC Chemical-Rocket Cruiser (GC-U30)", size: [320, 240], footprint: { length: 8, width: 3 }, turretId: "c-cruiser-turret", turretPivot: [0, -59] }
 ];
 
 async function countClippedCells(sheetPath, meta) {
@@ -79,7 +79,7 @@ describe("1950s Warship HD PBR art (GA-U29/U30, GB-U31/U32, GC-U29/U30)", () => 
                 const tc = createCanvas(teamImg.width, teamImg.height);
                 const tctx = tc.getContext("2d");
                 tctx.drawImage(teamImg, 0, 0);
-                const tdata = tctx.getImageData(fw * 2, fh * 2, fw, fh).data;
+                const tdata = tctx.getImageData(fw * 2, fh * 14, fw, fh).data;
                 let teamPixels = 0;
                 for (let i = 0; i < tdata.length; i += 4) {
                     if (tdata[i + 3] > 10 && tdata[i] > 120) teamPixels++;
@@ -97,7 +97,7 @@ describe("1950s Warship HD PBR art (GA-U29/U30, GB-U31/U32, GC-U29/U30)", () => 
                     }
                     const tMeta = JSON.parse(fs.readFileSync(path.join(tDir, "sprite.json"), "utf8"));
                     expect(tMeta.facings).toBe(16);
-                    expect(tMeta.turretPivot).toEqual([0, 0]);
+                    expect(tMeta.turretPivot).toEqual(w.turretPivot);
                     expect(tMeta.animations.idle).toBeDefined();
                     expect(tMeta.animations.fire).toBeDefined();
                     expect(await countClippedCells(path.join(tDir, "sheet.png"), tMeta)).toEqual([]);

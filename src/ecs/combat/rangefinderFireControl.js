@@ -199,6 +199,7 @@ export const RANGEFINDER_GUN_TYPES = Object.freeze(new Set([
     "precision-tank",
     "oscillating-light-tank",
     "casemate-td",
+    "casemate-destroyer",
     "chemical-mortar",
     "twin-drum-tank",
     "squash-head-tank",

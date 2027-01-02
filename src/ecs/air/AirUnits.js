@@ -10,6 +10,7 @@
  */
 
 import { Component, HealthComponent, TransformComponent } from "../Component.js";
+import { buildingMatchesParentRole, getEffectiveRunwayLength } from "../building/BuildingParts.js";
 import { LAYERS, canTarget } from "../combat/weapons.js";
 import { FuelComponent } from "../supply/fuel.js";
 import { applyExplosionGroundMark, applyFireGroundMark } from "../../map/shelledAndBurntGround.js";
@@ -447,10 +448,14 @@ export function resolveAircraftSpec(aircraftId, faction = null, unitDefs = null)
 
 /**
  * Single authoritative lookup for an airfield's runway length in tiles (U22).
- * `U37` and `B20` can extend this helper in one place when runway parts exist.
+ * With `buildingDefs` an airfield built from parts has the longest whole stretch
+ * of its runway (U37); a deck or pad has the length that it was given.
  */
-export function getRunwayLength(airfieldEntity, _world = null) {
+export function getRunwayLength(airfieldEntity, world = null, buildingDefs = null) {
     if (!airfieldEntity) return 0;
+    if (buildingDefs && buildingMatchesParentRole(airfieldEntity, ["airfield"], buildingDefs)) {
+        return getEffectiveRunwayLength(world, airfieldEntity, buildingDefs, world?.tileMap?.tileSize).lengthTiles;
+    }
     const pad = airfieldEntity.getComponent?.(HelipadComponent) || airfieldEntity.getComponent?.("HelipadComponent");
     if (pad && typeof pad.runwayLength === "number" && Number.isFinite(pad.runwayLength)) {
         return Math.max(0, pad.runwayLength);
@@ -613,6 +618,7 @@ const NOOP_CB = () => {};
 export class AirUnitSystem {
     constructor(world, {
         unitDefs = null,
+        buildingDefs = null,
         onPayloadDrop = NOOP_CB,
         onPassComplete = NOOP_CB,
         onAirIntercept = NOOP_CB,
@@ -626,6 +632,7 @@ export class AirUnitSystem {
         this.entities = new Set();
         this.requiredComponents = [];
         this.unitDefs = unitDefs;
+        this.buildingDefs = buildingDefs;
         this.onPayloadDrop = onPayloadDrop;
         this.onPassComplete = onPassComplete;
         this.onAirIntercept = onAirIntercept;
@@ -655,7 +662,7 @@ export class AirUnitSystem {
         const pad = padEntity?.getComponent?.(HelipadComponent);
         if (!pad || pad.faction !== ac.faction) return false;
         if (ac.minRunwayLength > 0) {
-            const len = getRunwayLength(padEntity, this.world);
+            const len = getRunwayLength(padEntity, this.world, this.buildingDefs);
             if (len < ac.minRunwayLength) return false;
         }
         return true;

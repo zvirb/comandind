@@ -145,6 +145,7 @@ export const MAP_POOL = Object.freeze([
         width: 256,
         height: 256,
         maxPlayers: 4,
+        townCount: 9,
         startingPositions: Object.freeze([
             Object.freeze({ x: 0.14, y: 0.84 }),
             Object.freeze({ x: 0.86, y: 0.16 }),
@@ -184,6 +185,7 @@ export const MAP_POOL = Object.freeze([
         width: 256,
         height: 256,
         maxPlayers: 4,
+        townCount: 9,
         startingPositions: Object.freeze([
             Object.freeze({ x: 0.15, y: 0.5 }),
             Object.freeze({ x: 0.85, y: 0.5 }),
@@ -221,6 +223,7 @@ export const MAP_POOL = Object.freeze([
         width: 256,
         height: 256,
         maxPlayers: 4,
+        townCount: 9,
         startingPositions: Object.freeze([
             Object.freeze({ x: 0.13, y: 0.2 }),
             Object.freeze({ x: 0.87, y: 0.8 }),
@@ -262,6 +265,7 @@ export const MAP_POOL = Object.freeze([
         width: 384,
         height: 384,
         maxPlayers: 8,
+        townCount: 0,
         startingPositions: Object.freeze([
             Object.freeze({ x: 0.16, y: 0.16 }),
             Object.freeze({ x: 0.5, y: 0.11 }),

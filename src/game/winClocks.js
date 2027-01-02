@@ -15,12 +15,29 @@ export const CLOCK_BREAK_MODES = Object.freeze({
 });
 
 const LAST_MINUTE_MS = 60_000;
+const FIVE_MINUTES_MS = 5 * LAST_MINUTE_MS;
 
 /**
  * Optional ticked win conditions alongside the base 3-way destruction choice.
  * All start unticked in normal skirmish (`Across the water` can opt in `far-shore`).
  */
 export const EXTRA_WIN_CONDITIONS = Object.freeze([
+    Object.freeze({
+        id: "towns",
+        label: "Win the towns",
+        durationMs: 20 * 60_000,
+        breakMode: CLOCK_BREAK_MODES.ROLLBACK,
+        ownerOnly: null,
+        stopHint: "Stop its food and power on the way, or do better for the towns."
+    }),
+    Object.freeze({
+        id: "cure",
+        label: "Find the cure",
+        durationMs: null, // four steps instead of a clock (winByTheCure.js)
+        breakMode: null,
+        ownerOnly: null,
+        stopHint: "Be faster, attack a trial, steal the notes or block the goods trucks."
+    }),
     Object.freeze({
         id: "far-shore",
         label: "Hold the far shore",
@@ -62,6 +79,9 @@ export const EXTRA_WIN_CONDITIONS = Object.freeze([
         stopHint: "Neutralize the monument."
     })
 ]);
+
+/** The ones a match can be won by today. The setup offers these. */
+export const PLAYABLE_WIN_WAYS = Object.freeze(["towns", "cure"]);
 
 /** Normalize an array of optional extra win condition ids. */
 export function normalizeExtraWinConditions(list) {
@@ -121,6 +141,7 @@ export class WinClockManager {
                 paused: false,
                 warnedStart: false,
                 warnedHalf: false,
+                warnedFiveMinutes: false,
                 warnedLastMinute: false
             });
         }
@@ -184,6 +205,10 @@ export class WinClockManager {
                     });
                 }
                 const remaining = Math.max(0, def.durationMs - state.elapsedMs);
+                if (!state.warnedFiveMinutes && remaining <= FIVE_MINUTES_MS && def.durationMs > 2 * FIVE_MINUTES_MS) {
+                    state.warnedFiveMinutes = true;
+                    warnings.push({ kind: "five-minutes", conditionId: state.conditionId, holderKey: state.holderKey, remainingMs: remaining });
+                }
                 if (!state.warnedLastMinute && remaining <= LAST_MINUTE_MS) {
                     state.warnedLastMinute = true;
                     warnings.push({
@@ -208,6 +233,7 @@ export class WinClockManager {
                 state.paused = false;
                 state.warnedStart = false;
                 state.warnedHalf = false;
+                state.warnedFiveMinutes = false;
                 state.warnedLastMinute = false;
             } else if (def.breakMode === CLOCK_BREAK_MODES.ROLLBACK) {
                 state.elapsedMs = Math.max(0, state.elapsedMs - dt * def.rollbackRate);
@@ -216,6 +242,7 @@ export class WinClockManager {
                     state.startedAtMs = null;
                     state.warnedStart = false;
                     state.warnedHalf = false;
+                    state.warnedFiveMinutes = false;
                     state.warnedLastMinute = false;
                 }
             }
@@ -281,6 +308,7 @@ export class WinClockManager {
                 paused: Boolean(entry.paused),
                 warnedStart: Boolean(entry.warnedStart),
                 warnedHalf: Boolean(entry.warnedHalf),
+                warnedFiveMinutes: Boolean(entry.warnedFiveMinutes),
                 warnedLastMinute: Boolean(entry.warnedLastMinute)
             });
         }
@@ -288,6 +316,6 @@ export class WinClockManager {
     }
 }
 
-export function createWinClockRegistry(definitions = EXTRA_WIN_CONDITIONS) {
+export function createWinClockRegistry(definitions = EXTRA_WIN_CONDITIONS.filter(({ durationMs }) => durationMs)) {
     return new WinClockManager(definitions);
 }

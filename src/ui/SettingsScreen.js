@@ -9,6 +9,7 @@ import { keepPlace, placeOf, restorePlace, savePlace } from "./kit/keepPlace.js"
  * scale and reduced-motion application, and Escape to close.
  */
 
+import { CUTSCENE_MODES } from "../campaign/cutsceneTiming.js";
 import settingsLocale from "../../public/locales/en/settings.json";
 import { AUDIO_BUSES } from "../audio/audioSettings.js";
 import { CONTROL_MODES, setControlModePreference } from "../core/deviceProfile.js";
@@ -17,9 +18,11 @@ import { applyTheme, installTheme } from "../theme/index.js";
 import { UI_SCALES } from "../theme/layout.js";
 import { button, dropdown, el, panel, slider, tabs, toggle } from "./kit/controls.js";
 import { confirmDialog } from "./kit/dialog.js";
+import { PICTURE_SETS } from "../rendering/pictureSets.js";
 import {
     COLOR_VISION_MODES,
     HEALTH_BAR_MODES,
+    PICTURE_SET_CHOICES,
     SETTINGS_TABS,
     chooseKeySet,
     loadSettings,
@@ -463,8 +466,44 @@ export class SettingsScreen {
                         this.persistAndNotify();
                     }
                 }),
+                el("span", {}, "Picture size"),
+                dropdown({
+                    label: "Picture size",
+                    options: PICTURE_SET_CHOICES.map((id) => ({
+                        id,
+                        label: id === "auto"
+                            ? "Automatic"
+                            : (PICTURE_SETS.find((s) => s.id === id)?.name || id)
+                    })),
+                    selected: this.settings.display.pictureSet || "auto",
+                    onSelect: (id) => {
+                        this.settings.display.pictureSet = id;
+                        this.persistAndNotify();
+                    }
+                }),
                 el("span", {}, "Window"),
                 this.fullscreenToggle,
+                el("span", {}, settingsLocale.cutscenes.label),
+                el("div", {},
+                    dropdown({
+                        label: settingsLocale.cutscenes.label,
+                        options: CUTSCENE_MODES.map((m) => ({ id: m, label: settingsLocale.cutscenes.modes[m] })),
+                        selected: this.settings.display.cutscenes,
+                        onSelect: (id) => {
+                            this.settings.display.cutscenes = id;
+                            this.persistAndNotify();
+                        }
+                    }),
+                    el("small", {}, settingsLocale.cutscenes.hint)),
+                el("span", {}, settingsLocale.cutscenes.textLabel),
+                toggle({
+                    label: settingsLocale.cutscenes.textToggle,
+                    on: this.settings.display.cutsceneText,
+                    onChange: (on) => {
+                        this.settings.display.cutsceneText = on;
+                        this.persistAndNotify();
+                    }
+                }),
                 el("span", {}, "Frame rate counter"),
                 toggle({
                     label: "Show FPS",

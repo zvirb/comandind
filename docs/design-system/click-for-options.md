@@ -59,6 +59,11 @@ Which card is open belongs to the player's window. It is not part of the match, 
 
 A thing that isn't yours has a card without orders: name, side, health as far as it is seen, and what your selection could do with it, such as capture, repair, clear or trade. A town has its own panel (`UI39`). An ore sign, oil seep, wreck or bridge says what it is and what it needs.
 
+Built with `UI42` (`src/ui/foundThings.js`): a left click on an enemy, a wreck, a sunken ship, crystals, ore, oil, a bridge or animals opens such a card when nothing of your own is selected. Two rules hold for every new line on it:
+
+- It says only what you see now. An enemy's card has name, side and health, never orders, line or stock, and it closes when the thing goes out of sight. A canvas copy is called what it looks like until somebody finds it out. Ore, oil and bridges need land that you have seen once.
+- It has at most one button, which sends the nearest vehicle or soldier that is free: a mobile mine, an oil rig, a harvester, a hunter, an engineer, or the Front's mechanic. Free means without an order of yours; a harvester at its usual work counts as free. When nobody is free, the card says where to get one.
+
 ## 4. What stays reachable from anywhere
 
 | What | Where | Why |

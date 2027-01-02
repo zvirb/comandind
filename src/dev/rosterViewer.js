@@ -46,12 +46,14 @@ import {
 } from "../data/gasCatalog.js";
 import { GV27_GROUPS, getGv27SpriteSpec } from "../data/twentyIdeasCatalog.js";
 import { hasFloodSprites, renderFloodViewer } from "./floodViewer.js";
+import { hasCharacterSprites, renderCharactersView } from "./charactersViewer.js";
 import { hasBushFireSprites, renderBushFireView } from "./bushFireViewer.js";
 import { turretScreenOffset } from "../ecs/combat/turretAndFlank.js";
 import { REGIONAL_CLOTH_PALETTES, applyClothTintPixels } from "../rendering/clothTint.js";
 import { BIOME_COLORS, TEAM_COLORS } from "../theme/colors.js";
 import { hasGrassFireSprites, renderGrassFireView } from "./grassFireViewer.js";
 import { hasPollutionSprites, renderPollutionView } from "./pollutionViewer.js";
+import { hasAcidRainSmogSprites, renderAcidRainSmogView } from "./acidRainSmogViewer.js";
 
 const FACTION_META = [
     { prefix: "a", id: "factionA", label: "UN Containment Command" },
@@ -197,6 +199,10 @@ export async function openRosterViewer() {
             root._gv28Cleanup();
             root._gv28Cleanup = null;
         }
+        if (typeof root._gv81Cleanup === "function") {
+            root._gv81Cleanup();
+            root._gv81Cleanup = null;
+        }
     };
 
     const root = document.createElement("div");
@@ -267,6 +273,7 @@ export async function openRosterViewer() {
             .filter(([id, s]) => s.group === "shared" && id.startsWith("n-civ-"))
             .sort(([a], [b]) => a.localeCompare(b));
         const hasCivilians = civEntries.length > 0;
+        const hasCharacters = hasCharacterSprites(manifest);
         const hasShared = Object.values(manifest.sprites).some((s) => s.group === "shared");
         const hasMines = Boolean(
             manifest.sprites["n-mine-growth-pit-temperate"]
@@ -278,6 +285,7 @@ export async function openRosterViewer() {
         const hasGrassFire = hasGrassFireSprites(manifest);
         const hasBushFire = hasBushFireSprites(manifest);
         const hasPollution = hasPollutionSprites(manifest);
+        const hasAcidSmog = hasAcidRainSmogSprites(manifest);
         const hasIdeas = GV27_GROUPS.every((g) => g.sprites.every((id) => Boolean(manifest.sprites[id])));
         const hasFlood = hasFloodSprites(manifest);
         const viewItems = [
@@ -287,6 +295,7 @@ export async function openRosterViewer() {
             ...(hasBuildings ? [["buildings", "Buildings"]] : []),
             ...(hasAnimals ? [["animals", "Animals"]] : []),
             ...(hasCivilians ? [["civilians", "Civilians"]] : []),
+            ...(hasCharacters ? [["characters", "Characters (GV31)"]] : []),
             ...(hasMines ? [["mines", "Mines (GV66)"]] : []),
             ...(hasSmog ? [["smog", "Smog (GV17)"]] : []),
             ...(hasGas ? [["gas", "Gas (GV16)"]] : []),
@@ -295,6 +304,7 @@ export async function openRosterViewer() {
             ...(hasIdeas ? [["ideas", "20 Ideas (GV27)"]] : []),
             ...(hasFlood ? [["flood", "Floods (GV73)"]] : []),
             ...(hasPollution ? [["pollution", "Pollution (GV28)"]] : []),
+            ...(hasAcidSmog ? [["acid-smog", "Acid & Smog (GV81)"]] : []),
             ...(hasShared ? [["shared", "Shared Art"]] : [])
         ];
         const animalAnims = [["graze", "Graze"], ["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["death", "Death"]];
@@ -385,6 +395,11 @@ export async function openRosterViewer() {
                 list.appendChild(row);
             }
             root.appendChild(list);
+            return;
+        }
+
+        if (state.view === "characters" && hasCharacters) {
+            renderCharactersView({ root, state, manifest, pages, mkGroup, drawCompositeFrame, tintHex, rerender: render });
             return;
         }
 
@@ -914,6 +929,13 @@ export async function openRosterViewer() {
         if (state.view === "pollution" && hasPollution) {
             root._gv28Cleanup = renderPollutionView({
                 root, manifest, pages, params, state, mkGroup, drawCompositeFrame, tintHex, rerender: render
+            });
+            return;
+        }
+
+        if (state.view === "acid-smog" && hasAcidSmog) {
+            root._gv81Cleanup = renderAcidRainSmogView({
+                root, manifest, pages, params, state, mkGroup, rerender: render
             });
             return;
         }

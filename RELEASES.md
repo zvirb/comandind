@@ -1,8 +1,22 @@
 # Versions for friends
 
-Play: <https://zvirb.github.io/comandind/>, in Chrome or Edge on a computer. The first match loads about 265 MB, or 345 MB with a sea.
+Friends download the zip for Windows or Mac from Markus's Google Drive folder, and install the game with the note inside. An older version stays at <https://zvirb.github.io/comandind/>.
 
 A new entry here publishes the game when it reaches `master` ([how](docs/playtesting.md)). Newest first; write what a player will notice.
+
+## 2 January 2027, eighth version
+
+- The game is now a program that you install, for Windows and Mac. It has its own window (F11 for full screen), full-quality pictures, and needs no internet. Matches saved on the web link stay there.
+- Cutscenes tell the story before and after every campaign mission, with painted pictures and voices.
+- A skirmish can end after 30, 60, 90 or 120 minutes. Points for land, goods, enemy losses and towns decide who wins.
+- Soldiers check a town, wood or bridge before the tanks drive in, and engineers clear a lane when a team hits a mine.
+- Bases have streets: a new building leaves a lane. Hold Shift to place it wall to wall.
+- Jets need a long, undamaged runway, and planes can land on carriers.
+- The first two missions of the United Nations campaign are new.
+- Planes wait in hangars, and helicopters can land on other buildings.
+- Tanks flatten fences, market stalls and lamp posts.
+- While you give an order, a bar says what to do next, with Done, Undo and Cancel.
+- Computer players pull back, gather and come again. Hard is now harder than Normal.
 
 ## 2 January 2027, seventh version
 

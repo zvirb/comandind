@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "url";
 import { buildAtlases } from "./buildAtlases.js";
 import { PICTURE_SETS, pictureScale, pictureSetFolder, pictureStep } from "../../src/rendering/pictureSets.js";
 import { formatBytes } from "./pack.js";
-import { BUILDING_ROLES, CIVILIAN_BUILDING_IDS_1950 } from "../art/buildingCatalog.js";
+import { BUILDING_ROLES, WALL_SPECS_1950, CIVILIAN_BUILDING_IDS_1950 } from "../art/buildingCatalog.js";
 import { WORKING_UNIT_ROLES } from "../art/unitCatalog.js";
 import { spritePages, spritePagesForFacings } from "../../src/rendering/atlasManifest.js";
 import { civilianBuildingClimates, civilianMatchArtIds, climateOf, matchArtIds, needsSea, suitsShared } from "../../src/data/matchArt.js";
@@ -106,12 +106,20 @@ const bundleForFrame = (group, id, frame) => {
     return base;
 };
 
-const sets = PICTURE_SETS.map(({ id }) => ({
-    id,
-    folder: pictureSetFolder(id),
-    scaleFor: (config, group) => pictureScale(id, config.density ?? 1, group),
-    stepFor: (group, animation, frames) => pictureStep(id, group, animation, frames)
-}));
+const wantedSets = process.env.ATLAS_SETS
+    ? new Set(process.env.ATLAS_SETS.split(",").map((s) => s.trim()).filter(Boolean))
+    : null;
+const sets = PICTURE_SETS
+    .filter(({ id }) => !wantedSets || wantedSets.has(id))
+    .map(({ id }) => ({
+        id,
+        folder: pictureSetFolder(id),
+        scaleFor: (config, group) => pictureScale(id, config.density ?? 1, group),
+        stepFor: (group, animation, frames) => pictureStep(id, group, animation, frames)
+    }));
+if (sets.length === 0) {
+    throw new Error(`No matching picture sets for ATLAS_SETS="${process.env.ATLAS_SETS}"`);
+}
 
 try {
     const started = Date.now();
@@ -121,7 +129,7 @@ try {
         importModule: (file) => import(pathToFileURL(file).href),
         knownIds: {
             units: spriteIds("units", [...WORKING_UNIT_ROLES, "train-engine", "train-wagon"]),
-            buildings: new Set([...spriteIds("buildings", BUILDING_ROLES), ...CIVILIAN_BUILDING_IDS_1950])
+            buildings: new Set([...spriteIds("buildings", BUILDING_ROLES), ...CIVILIAN_BUILDING_IDS_1950, ...Object.keys(WALL_SPECS_1950)])
         },
         bundleFor,
         bundleForFrame,

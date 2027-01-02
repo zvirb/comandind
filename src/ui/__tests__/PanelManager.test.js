@@ -111,6 +111,29 @@ describe("panelLayout pure geometry (UI24)", () => {
 });
 
 describe("PanelManager & panelFrame integration (UI24)", () => {
+    test("every button in a panel's title bar is a picture with a name, never a lone letter (UI96)", () => {
+        const frame = createPanelFrame({ id: "build", title: "Build", closable: true, resizable: true });
+        document.body.append(frame.root);
+        const buttons = [...document.body.querySelectorAll("button")];
+        expect(buttons.length).toBeGreaterThanOrEqual(2);
+        for (const node of buttons) {
+            expect(node.textContent.trim()).toBe("");
+            expect(node.querySelector("svg")).not.toBeNull();
+            expect(node.getAttribute("aria-label") || node.title).toMatch(/\w{3,}/);
+        }
+    });
+
+    test("the top bar stays in the middle when its figures grow (UI92)", () => {
+        const manager = new PanelManager({ storage: memoryStorage(), win: { innerWidth: 1280, innerHeight: 720, addEventListener: jest.fn(), removeEventListener: jest.fn() } });
+        let width = 600;
+        manager.register({ id: "resource-bar", title: "Resources", element: document.createElement("div"), resizable: false, onMeasure: () => ({ width, height: 32 }) });
+        for (width of [600, 900, 1100]) {
+            manager.measurePanel("resource-bar");
+            expect(manager.rects["resource-bar"].x).toBe((1280 - width) / 2);
+        }
+        manager.destroy();
+    });
+
     test("close/reopen, non-closable resource bar, reload persistence, reset, and double-click size reset", () => {
         const storage = memoryStorage();
         const pm1 = new PanelManager({ storage, win: { innerWidth: 1280, innerHeight: 720, addEventListener: jest.fn(), removeEventListener: jest.fn() } });

@@ -12,10 +12,13 @@ import { createSeededRng } from "../core/seededRandom.js";
 import {
     BIOME_LABELS,
     DEFAULT_WATER_MODE,
+    MAP_LAYOUTS,
+    MAP_LAYOUT_LABELS,
     SKIRMISH_BIOMES,
     WATER_MODES,
     WATER_MODE_LABELS,
     getMapSizeForPlayers,
+    normalizeMapLayout,
     normalizeSeed,
     normalizeWaterMode,
     randomSeed
@@ -29,8 +32,14 @@ import {
     getTeamColors,
     installTheme
 } from "../theme/index.js";
+import { getDeviceLayout } from "../core/deviceProfile.js";
+import {
+    PHONE_RECOMMENDED_MAX_MAP_TILES,
+    PHONE_RECOMMENDED_MAX_SIDES,
+    checkPhoneMatchSizeWarning
+} from "../rendering/phoneBudget.js";
 import { effectiveShapeCues, loadSettings } from "./settingsStore.js";
-import { openDialog } from "./kit/dialog.js";
+import { confirmDialog, openDialog } from "./kit/dialog.js";
 import { button, dropdown, el, panel, toggle } from "./kit/controls.js";
 import { sceneBackdrop } from "./kit/sceneBackdrop.js";
 import {
@@ -39,6 +48,7 @@ import {
     DEFAULT_TIME_OF_DAY,
     FALLBACK_ACROSS_WATER_MAP_SIZES,
     RANDOM_FACTION_ID,
+    SET_END_OPTIONS,
     SKIRMISH_MODES,
     STARTING_MATERIALS_OPTIONS,
     TEAM_OPTIONS,
@@ -56,6 +66,7 @@ import {
     getPreviewMapDimensions,
     getPreviewStartPoints,
     getSkirmishModeEntry,
+    getWinWayOptions,
     normalizeAcrossWaterKind,
     normalizeSkirmishMode,
     validateSkirmishSetup
@@ -386,6 +397,16 @@ const SETUP_CSS = `
     font-weight: 500;
     min-height: 1.25rem;
 }
+.skirmish-phone-warning {
+    margin: 0;
+    color: var(--status-power-warn);
+    font-size: 0.8125rem;
+    line-height: 1.3;
+}
+.skirmish-more-sides-row td {
+    padding-top: var(--space-2);
+    text-align: center;
+}
 .skirmish-footer .ui-button--primary {
     min-width: 9rem;
 }
@@ -685,6 +706,12 @@ export class SkirmishSetupScreen {
         this.factionCardEl = null;
         this.subtitleEl = null;
         this.errorEl = null;
+        this.phoneWarningEl = null;
+        this.phoneAllSidesUnlocked = (this.setup.slots || []).some(
+            (slot, idx) => idx >= PHONE_RECOMMENDED_MAX_SIDES && slot.type !== "open"
+        );
+        this.phoneSidesDialog = null;
+        this.phoneStartDialog = null;
         this.startBtn = null;
         this.playerRowsBody = null;
         this.seedInput = null;
@@ -697,6 +724,8 @@ export class SkirmishSetupScreen {
         this.biomeWrap = null;
         this.waterLabelEl = null;
         this.waterWrap = null;
+        this.layoutLabelEl = null;
+        this.layoutWrap = null;
         const lastSlot = this.setup.slots[placeOf("skirmish")?.slot];
         this.selectedSlotIndex = lastSlot && lastSlot.type !== "open" ? lastSlot.index : 0;
         this.lastConcreteFaction = "factionA";
@@ -815,6 +844,7 @@ export class SkirmishSetupScreen {
                     clampStartPositions(this.setup, totalStarts);
                     this.renderBiomeDropdown();
                     this.renderWaterDropdown();
+                    this.renderLayoutDropdown();
                     this.notifyChange();
                 }
             })
@@ -865,11 +895,31 @@ export class SkirmishSetupScreen {
                 disabled: isHandmade || isAcrossWater,
                 onSelect: (id) => {
                     this.setup.waterMode = normalizeWaterMode(id);
+                    this.renderLayoutDropdown();
                     this.notifyChange();
                 }
             }));
         };
         this.renderWaterDropdown = renderWaterDropdown;
+
+        this.layoutLabelEl = el("span", { class: "skirmish-field-label" }, "Layout");
+        this.layoutWrap = el("div", {});
+        this.renderLayoutDropdown = () => {
+            // Sea maps and hand-made maps lay out their own land
+            const isRandomLand = normalizeSkirmishMode(this.setup.skirmishMode) !== "across-the-water"
+                && getMapPoolEntry(this.setup.mapId).kind !== "handmade"
+                && normalizeWaterMode(this.setup.waterMode) === DEFAULT_WATER_MODE;
+            this.layoutWrap.replaceChildren(dropdown({
+                label: "Layout",
+                options: MAP_LAYOUTS.map((id) => ({ id, label: MAP_LAYOUT_LABELS[id] })),
+                selected: normalizeMapLayout(this.setup.mapLayout),
+                disabled: !isRandomLand,
+                onSelect: (id) => {
+                    this.setup.mapLayout = normalizeMapLayout(id);
+                    this.notifyChange();
+                }
+            }));
+        };
 
         this.sizeLabel = el("span", { class: "skirmish-field-label" }, "Map size");
         this.sizeWrap = el("div", {});
@@ -889,6 +939,7 @@ export class SkirmishSetupScreen {
                     }
                     this.renderBiomeDropdown();
                     this.renderWaterDropdown();
+                    this.renderLayoutDropdown();
                     this.notifyChange();
                 }
             }),
@@ -903,6 +954,8 @@ export class SkirmishSetupScreen {
             this.biomeWrap,
             this.waterLabelEl,
             this.waterWrap,
+            this.layoutLabelEl,
+            this.layoutWrap,
             el("span", { class: "skirmish-field-label" }, "Seed"),
             el("div", { class: "skirmish-seed-row" }, this.seedInput, this.rerollBtn),
             el("span", { class: "skirmish-field-label" }, "Predators"),
@@ -935,6 +988,16 @@ export class SkirmishSetupScreen {
                     this.notifyChange();
                 }
             }),
+            el("span", { class: "skirmish-field-label" }, "Ends"),
+            dropdown({
+                label: "End of the match",
+                options: SET_END_OPTIONS.map(({ id, label }) => ({ id, label })),
+                selected: String(this.setup.setEndMinutes ?? 0),
+                onSelect: (id) => {
+                    this.setup.setEndMinutes = Number(id);
+                    this.notifyChange();
+                }
+            }),
             el("span", { class: "skirmish-field-label" }, "Speed"),
             dropdown({
                 label: "Speed",
@@ -957,6 +1020,8 @@ export class SkirmishSetupScreen {
             })
         );
 
+        this.winWaysWrap = el("div", { class: "skirmish-toggles", role: "group", "aria-label": "More ways to win" });
+        this.winWaysNote = el("p", { class: "skirmish-mode-summary" });
         const toggles = el(
             "div",
             { class: "skirmish-toggles" },
@@ -987,7 +1052,7 @@ export class SkirmishSetupScreen {
         );
 
         // Room in `.skirmish-fields` / `.skirmish-toggles` for NV08 (sea), GM17 (win modes) and EX01 (era).
-        const rulesCol = el("aside", { class: "skirmish-rules" }, previewWrap, fields, toggles);
+        const rulesCol = el("aside", { class: "skirmish-rules" }, previewWrap, fields, this.winWaysWrap, this.winWaysNote, toggles);
         const body = el("div", { class: "skirmish-body" }, leftCol, rulesCol);
 
         const backBtn = button({
@@ -999,6 +1064,12 @@ export class SkirmishSetupScreen {
             role: "status",
             "aria-live": "polite"
         });
+        this.phoneWarningEl = el("p", {
+            class: "skirmish-phone-warning",
+            role: "status",
+            "aria-live": "polite",
+            hidden: true
+        });
         this.startBtn = button({
             label: "Start match",
             kind: "primary",
@@ -1008,10 +1079,31 @@ export class SkirmishSetupScreen {
                     this.refreshValidation();
                     return;
                 }
+                const warning = this.getPhoneSizeWarning();
+                if (warning.warn) {
+                    if (this.phoneStartDialog) return;
+                    this.phoneStartDialog = confirmDialog({
+                        id: "skirmish-phone-start-warning",
+                        title: "Large match on a phone",
+                        message: warning.message,
+                        confirmLabel: "Start anyway",
+                        cancelLabel: "Go back",
+                        doc: this.doc,
+                        onConfirm: () => {
+                            this.phoneStartDialog = null;
+                            this.onStart(this.setup);
+                        },
+                        onCancel: () => {
+                            this.phoneStartDialog = null;
+                        }
+                    });
+                    return;
+                }
                 this.onStart(this.setup);
             }
         });
-        const footer = el("footer", { class: "skirmish-footer" }, backBtn, this.errorEl, this.startBtn);
+        const statusWrap = el("div", { style: "flex:1 1 auto;text-align:center;" }, this.errorEl, this.phoneWarningEl);
+        const footer = el("footer", { class: "skirmish-footer" }, backBtn, statusWrap, this.startBtn);
 
         this.card = panel(null, header, body, footer);
         this.card.classList.add("skirmish-panel");
@@ -1034,6 +1126,7 @@ export class SkirmishSetupScreen {
 
         this.renderBiomeDropdown();
         this.renderWaterDropdown();
+        this.renderLayoutDropdown();
         this.renderPlayerRows();
         this.doc.body.appendChild(this.root);
     }
@@ -1128,6 +1221,22 @@ export class SkirmishSetupScreen {
         }
     }
 
+    isPhoneLayout() {
+        const win = this.doc?.defaultView || (typeof window !== "undefined" ? window : null);
+        return getDeviceLayout(win) === "phone";
+    }
+
+    getPhoneSizeWarning() {
+        const activeSides = getActiveSlots(this.setup).length;
+        const dims = getPreviewMapDimensions(this.setup, this.mapSizes, this.acrossTheWaterMapSizes);
+        return checkPhoneMatchSizeWarning({
+            layout: this.isPhoneLayout() ? "phone" : "computer",
+            activeSides,
+            mapWidth: dims.width,
+            mapHeight: dims.height
+        });
+    }
+
     renderPlayerRows() {
         keepPlace(this.root, () => this.drawPlayerRows());
     }
@@ -1138,7 +1247,11 @@ export class SkirmishSetupScreen {
 
         const palette = getTeamColors();
         const showShapes = effectiveShapeCues(loadSettings());
-        this.setup.slots.forEach((slot, index) => {
+        const limitPhoneSides = this.isPhoneLayout() && !this.phoneAllSidesUnlocked && this.setup.slots.length > PHONE_RECOMMENDED_MAX_SIDES;
+        const visibleSlots = limitPhoneSides
+            ? this.setup.slots.slice(0, PHONE_RECOMMENDED_MAX_SIDES)
+            : this.setup.slots;
+        visibleSlots.forEach((slot, index) => {
             const isOpen = slot.type === "open";
             const teamColor = palette[slot.colorIndex % palette.length];
 
@@ -1225,6 +1338,34 @@ export class SkirmishSetupScreen {
             );
             this.playerRowsBody.appendChild(row);
         });
+        if (limitPhoneSides) {
+            const moreBtn = button({
+                label: "More sides (5–8)…",
+                onClick: () => {
+                    if (this.phoneSidesDialog) return;
+                    this.phoneSidesDialog = confirmDialog({
+                        id: "skirmish-phone-sides-warning",
+                        title: "More than 4 sides on a phone",
+                        message: "More than 4 sides can use too much memory on a phone. Show slots 5 to 8?",
+                        confirmLabel: "Show 8 sides",
+                        cancelLabel: "Keep 4 sides",
+                        doc: this.doc,
+                        onConfirm: () => {
+                            this.phoneSidesDialog = null;
+                            this.phoneAllSidesUnlocked = true;
+                            this.renderPlayerRows();
+                            this.notifyChange();
+                        },
+                        onCancel: () => {
+                            this.phoneSidesDialog = null;
+                        }
+                    });
+                }
+            });
+            this.playerRowsBody.appendChild(
+                el("tr", { class: "skirmish-more-sides-row" }, el("td", { colspan: "4" }, moreBtn))
+            );
+        }
     }
 
     applyCurrentSkin() {
@@ -1266,12 +1407,15 @@ export class SkirmishSetupScreen {
         if (this.mapWrap) this.mapWrap.hidden = isAcrossWater;
         if (this.waterLabelEl) this.waterLabelEl.hidden = isAcrossWater;
         if (this.waterWrap) this.waterWrap.hidden = isAcrossWater;
+        if (this.layoutLabelEl) this.layoutLabelEl.hidden = isAcrossWater;
+        if (this.layoutWrap) this.layoutWrap.hidden = isAcrossWater;
 
         const mapEntry = getMapPoolEntry(this.setup.mapId);
         const isHandmade = !isAcrossWater && mapEntry.kind === "handmade";
         if (this.seedInput) this.seedInput.disabled = isHandmade;
         if (this.rerollBtn) this.rerollBtn.disabled = isHandmade;
 
+        const isPhone = this.isPhoneLayout();
         const effectiveSizes = getEffectiveMapSizes(this.setup, this.mapSizes, this.acrossTheWaterMapSizes);
         this.sizeLabel.hidden = this.sizeWrap.hidden = isHandmade || !effectiveSizes?.length;
         if (!this.sizeWrap.hidden) {
@@ -1280,7 +1424,12 @@ export class SkirmishSetupScreen {
                 label: "Map size",
                 options: [
                     { id: "auto", label: `Auto (${auto.width} × ${auto.height})` },
-                    ...effectiveSizes.map(({ tiles }) => ({ id: String(tiles), label: `${tiles} × ${tiles}` }))
+                    ...effectiveSizes.map(({ tiles }) => ({
+                        id: String(tiles),
+                        label: isPhone && tiles > PHONE_RECOMMENDED_MAX_MAP_TILES
+                            ? `${tiles} × ${tiles} (large)`
+                            : `${tiles} × ${tiles}`
+                    }))
                 ],
                 selected: String(this.setup.mapTiles ?? "auto"),
                 onSelect: (id) => {
@@ -1289,6 +1438,24 @@ export class SkirmishSetupScreen {
                 }
             }));
         }
+        const winWays = getWinWayOptions(this.setup);
+        this.winWaysNote.textContent = winWays.find(({ reason }) => reason)?.reason ?? "";
+        this.winWaysNote.hidden = !this.winWaysNote.textContent;
+        this.winWaysWrap.replaceChildren(...winWays.map(({ id, label, hint, on, reason }) => {
+            const node = toggle({
+                label,
+                on,
+                disabled: Boolean(reason),
+                disabledReason: reason,
+                onChange: (isOn) => {
+                    const others = (this.setup.extraWinConditions ?? []).filter((way) => way !== id);
+                    this.setup.extraWinConditions = isOn ? [...others, id] : others;
+                    this.notifyChange();
+                }
+            });
+            if (!reason) node.title = hint;
+            return node;
+        }));
         const dims = getPreviewMapDimensions(this.setup, this.mapSizes, this.acrossTheWaterMapSizes);
         const sizeText = `${dims.width}x${dims.height}`;
         const biomeLabel = isHandmade
@@ -1298,6 +1465,16 @@ export class SkirmishSetupScreen {
         this.subtitleEl.textContent = this.setup.christmas
             ? "Aussie Xmas  |  3-minute present rush"
             : `${titleLabel}  |  ${activeCount} / ${mapEntry.maxPlayers} players  |  ${biomeLabel}${sizeText ? `  |  ${sizeText}` : ""}`;
+        if (this.phoneWarningEl) {
+            const warning = checkPhoneMatchSizeWarning({
+                layout: isPhone ? "phone" : "computer",
+                activeSides: activeCount,
+                mapWidth: dims.width,
+                mapHeight: dims.height
+            });
+            this.phoneWarningEl.hidden = !warning.warn;
+            this.phoneWarningEl.textContent = warning.warn ? warning.message : "";
+        }
         drawSkirmishPreview(this.previewCanvas, this.setup, this.mapSizes, this.selectedSlotIndex, this.acrossTheWaterMapSizes);
         this.renderFactionCard();
         this.refreshStartHint();
@@ -1346,6 +1523,10 @@ export class SkirmishSetupScreen {
 
     destroy() {
         this.savePlace();
+        this.phoneSidesDialog?.close?.();
+        this.phoneSidesDialog = null;
+        this.phoneStartDialog?.close?.();
+        this.phoneStartDialog = null;
         this.releaseDialog?.();
         this.releaseDialog = null;
         if (this.root && this.root.parentNode) {

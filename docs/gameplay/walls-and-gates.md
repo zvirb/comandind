@@ -33,7 +33,10 @@ Both ways share one maximum clear span (`maxWallSpanTiles: 8` in `rules.json`, c
 2. Move the pointer toward the next spot **without holding the mouse button down** (non-click drag): the live ghost previews the next segment, every directional in-between wall section along the straight 8-way span (`E-W`, `N-S`, `NE-SW`, `NW-SE`), the span length against `maxWallSpanTiles`, and the combined material cost.
 3. **Left-click** sets the next segment, builds all in-between wall sections, and keeps chaining from that new segment to the next as you move the pointer.
 4. **Right-click** detaches the live chain back to single-segment placement; a second right-click or `Escape` leaves placement mode without losing a finished ready item.
-5. Beyond `maxWallSpanTiles`, the preview turns red and says `Too far for one wall span — place a corner, gate or gun post in between`.
+5. The preview snaps to the nearest of the eight ways and stops at `maxWallSpanTiles`, so a click always builds the longest stretch towards the pointer. A tile that can't be built on turns the stretch red, and so do missing goods.
+6. Pressing, dragging and letting go at the other end builds the same stretch. A wall that comes back to where it began, or reaches another one, is finished.
+
+The first piece comes from the build list. Every stretch after it is paid at once by the base that the wall was ordered from: `cornerPostCosts` for the new end and `sectionCosts` for each piece in between. Pieces that stand already cost nothing. The pieces rise one after the other.
 
 ### 2. Automatic join to closest when only one segment is closest
 
@@ -55,6 +58,29 @@ Under the 45° three-quarter oblique camera (`Q09`, `DS14`) and fixed upper-left
 - **Dedicated gates** (`E-W` wall / `N-S` road and `N-S` wall / `E-W` road): UNCC riveted twin-leaf sliding steel blast gate, NALF swung iron-and-timber roadblock gate, GEC hinged red-and-ivory Alpine barrier boom with retracting dragon-tooth sill, plus 2050 composite gates (`idle` shut, `active` opening and open, `damaged`, `critical`, `destroyed`, `build`).
 - **Gun-placement abutment collars**: short directional wall collars tying into `1 x 1` and `2 x 2` gun placements flush with their concrete slab or earth revetment while keeping barrels, slits and doors clear.
 - **Existing files stay**: the original single-tile sprites (`a-1950-blast-wall`, `a-1950-wire-fence`, `a-1950-dragons-teeth`, `b-1950-rubble-barricade`, `c-1950-perimeter-fence`, `a-wall`, `a-concrete-wall`, `b-wall`, `c-wall`) remain untouched in the repository.
+
+### The drawing contract
+
+The game decides which picture a piece shows. `src/data/wallShapes.js` lists the 47 shapes a piece can have, from a lone post to a cross, and `BuildingLookSystem` turns each wall to the shape that fits what stands beside it. So a wall is joined the moment its sheet exists, with no change to game code.
+
+| | |
+|---|---|
+| Ids | `<wall id>-joined`: `a-1950-blast-wall-joined`, `a-1950-wire-fence-joined`, `a-1950-dragons-teeth-joined`, `b-1950-rubble-barricade-joined`, `c-1950-perimeter-fence-joined` |
+| Sheet | one row for each of `WALL_SHAPES`, in that order. Frame size, anchor and animations come from `WALL_SPECS_1950` in `scripts/art/buildingCatalog.js` |
+| Animations | `idle` 1, `damaged` 1, `critical` 1, `destroyed` 1, `build` 4 |
+| Model | `scripts/art/hd/buildings/<id>.mjs` with `buildBuilding(THREE, materials, { wallShapes, palette })`, which returns `{ root, applyPose(anim, frame, total, row) }` |
+
+In `applyPose`, `wallShapes[row]` is `{ mask, kind, links }`. Show one arm of wall for each name in `links` (`"N"`, `"NE"`, ...) and the post for every `kind` except `"straight"`.
+
+- **An arm runs on about one whole tile past the edge of its tile.** The script cuts every arm half way to its neighbour. Because the wall goes on behind the cut, colour, outline and shadow of two neighbours meet without a seam. An arm that ends at the edge of the tile leaves a dark line there.
+- North to south is foreshortened by the camera, so the model stretches `z` by `√2`, as all buildings do.
+- The pattern of an arm must look the same at both of its ends, half way between two tiles, or the joints show.
+- Keep a post only a little taller than the wall: the shadow of a tall one is cut off at the next piece.
+- Scorch marks and rubble follow the links too, so a shot-up wall still reads as one wall.
+
+`node scripts/art/hd/render-hd-buildings.mjs <id>` draws the sheet in about ten seconds. `node scripts/art/hd/preview-wall.mjs a-1950-blast-wall out.png [idle|damaged|critical|destroyed]` shows all 47 shapes and a sample fort.
+
+Gates have an id of their own (`a-1950-blast-gate`, `a-1950-wire-gate`, `b-1950-barricade-gate`, `c-1950-perimeter-gate`) and two rows: row 0 in a wall that runs east to west, row 1 in one that runs north to south. Animations: `idle` 1 (shut), `opening` 8 (shut to fully open), `damaged` 1, `critical` 1, `destroyed` 1, `build` 4.
 
 ### Multi-direction visual review (`B36`)
 

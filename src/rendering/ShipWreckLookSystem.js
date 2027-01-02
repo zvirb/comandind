@@ -10,6 +10,7 @@ import { TransformComponent } from "../ecs/Component.js";
 import { SinkingShipComponent } from "../ecs/combat/navalCombat.js";
 import { resolveShipRole, SeaDebrisComponent, ShipWreckComponent } from "../ecs/combat/shipWrecks.js";
 import { System } from "../ecs/System.js";
+import { facingForRotation } from "./atlasManifest.js";
 
 const FACTION_LETTER = Object.freeze({
     factionA: "a",
@@ -31,13 +32,6 @@ export function shipSinkSpriteId(faction, shipType, unitDefs = null) {
         return "n-sea-sink-a-salvage-barge";
     }
     return `n-sea-sink-${letter}-${role}`;
-}
-
-/** Map radians to one of the 4 cardinal GV61 facing rows (0..3). */
-function facing4Of(rotation = 0) {
-    const twoPi = Math.PI * 2;
-    const norm = ((rotation % twoPi) + twoPi) % twoPi;
-    return Math.round((norm / twoPi) * 4) % 4;
 }
 
 export class ShipWreckLookSystem extends System {
@@ -108,7 +102,7 @@ export class ShipWreckLookSystem extends System {
                 const anim = sinking.sinkStyle || "sink-bow";
                 const frameCount = cfg?.animations?.[anim]?.frames?.[0]?.length ?? 3;
                 const frame = Math.min(frameCount - 1, Math.floor(sinking.progress() * frameCount));
-                const facing = facing4Of(Number.isFinite(sinking.initialRotation) ? sinking.initialRotation : pos.rotation);
+                const facing = facingForRotation(Number.isFinite(sinking.initialRotation) ? sinking.initialRotation : pos.rotation, 4);
                 const tex = this.textures.getFrameTexture?.(spriteId, anim, frame, facing);
                 if (!tex) continue;
                 const rc = entity.getComponent?.("RenderComponent");
@@ -124,7 +118,7 @@ export class ShipWreckLookSystem extends System {
                 const spriteId = shipSinkSpriteId(wreck.faction, wreck.shipType, this.unitDefs);
                 const cfg = this.textures.getSpriteConfig?.(spriteId);
                 const anim = wreck.wreckState || "wreck-upright";
-                const facing = facing4Of(wreck.rotation);
+                const facing = facingForRotation(wreck.rotation, 4);
                 const tex = this.textures.getFrameTexture?.(spriteId, anim, 0, facing);
                 if (!tex) continue;
                 const spr = this._ensureSprite(entity, tex, cfg, WRECK_Z);

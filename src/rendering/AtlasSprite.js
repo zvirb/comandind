@@ -14,10 +14,11 @@ export class AtlasSprite extends PIXI.AnimatedSprite {
      * @param {object} sprite manifest entry
      * @param {Map<number, PIXI.Texture>} textures by manifest frame index
      */
-    constructor(sprite, textures, { animation = "idle", teamColor = 0xffffff } = {}) {
+    constructor(sprite, textures, { animation = "idle", teamColor = 0xffffff, spriteId = null } = {}) {
         const name = resolveAnimation(sprite, animation);
         super(sprite.animations[name].frames[0].map((index) => textures.get(index)));
         this.roundPixels = true;
+        this.spriteId = spriteId;
         this.spriteDef = sprite;
         this.frameTextures = textures;
         this.teamColor = teamColor;
@@ -124,6 +125,35 @@ export class AtlasSprite extends PIXI.AnimatedSprite {
         this.updateTeamLayer();
         if (playing) this.play();
         this.onViewUpdate();
+    }
+
+    /** Rebind sprite definition and frame textures when the active picture set changes (P11). */
+    rebindAtlas(atlasManager) {
+        if (!this.spriteId || !atlasManager) return false;
+        const nextDef = atlasManager.getSpriteConfig?.(this.spriteId);
+        const nextTextures = atlasManager.sprites?.get?.(this.spriteId);
+        if (!nextDef || !nextTextures) return false;
+        const { currentFrame, playing } = this;
+        this.spriteDef = nextDef;
+        this.frameTextures = nextTextures;
+        this.animation = resolveAnimation(nextDef, this.animation);
+        this.anchor.set(nextDef.anchor[0], nextDef.anchor[1]);
+        this.displayScale = typeof nextDef.displayScale === "number" && nextDef.displayScale > 0
+            ? nextDef.displayScale
+            : 1;
+        this.scale.set(this.displayScale);
+        if (this.teamLayer) {
+            this.teamLayer.anchor.copyFrom(this.anchor);
+            this.teamLayer.tint = this.teamColor;
+        }
+        this.applyFrames();
+        if (this.textures.length > 0) {
+            this.currentFrame = Math.min(currentFrame, this.textures.length - 1);
+        }
+        this.updateTeamLayer();
+        if (playing) this.play();
+        this.onViewUpdate();
+        return true;
     }
 
     onViewUpdate() {

@@ -75,7 +75,7 @@ test("campaign: a click on a mission doesn't scroll, and the same mission is ope
 test("results: Campaigns goes back to the campaign that was played", () => {
     const change = jest.fn(() => Promise.resolve());
     const scene = new ResultsScene({ change }, {});
-    scene.enter({ outcome: "lost", campaign: { campaignId: "front", missionNumber: 2 } });
+    scene.enter({ outcome: "lost", campaign: { campaignId: "front", missionNumber: 2 }, storyTold: true });
     scene.screen.onCampaign();
     expect(change).toHaveBeenCalledWith("campaign", { selectedCampaignId: "front" });
     scene.exit();

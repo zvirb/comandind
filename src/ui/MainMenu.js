@@ -131,6 +131,20 @@ const MAIN_MENU_CSS = `
     gap: var(--space-3);
     padding: var(--space-4);
 }
+.story-scenes-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 920;
+    display: grid;
+    place-items: center;
+    padding: var(--space-3);
+    background: var(--color-scrim);
+}
+.story-scenes-card { width: min(34rem, 100%); max-height: calc(100vh - 2rem); display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
+.story-scenes { overflow-y: auto; display: grid; gap: var(--space-4); }
+.story-scenes-list { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+.story-scenes-list .ui-button { justify-content: space-between; }
+.story-scenes-list small { color: var(--hud-ink-secondary); text-transform: none; letter-spacing: 0; }
 .mainmenu-credits-list {
     display: flex;
     flex-direction: column;
@@ -178,11 +192,13 @@ export class MainMenu {
         continueMeta = null,
         onContinue = null,
         onLoad = null,
+        onReplays = null,
         onCampaign = null,
         onMultiplayer = null,
         onMapEditor = null,
         onBuildTown = null,
         onTutorial = null,
+        onStory = null,
         onSettings = null,
         onReport = null,
         doc = document
@@ -192,6 +208,7 @@ export class MainMenu {
         this.continueMeta = continueMeta;
         this.onContinue = onContinue;
         this.onLoad = onLoad;
+        this.onReplays = onReplays;
         this.hasSaves = Boolean(continueMeta);
         this.campaignEnabled = Boolean(campaignEnabled);
         this.onCampaign = onCampaign;
@@ -199,6 +216,7 @@ export class MainMenu {
         this.onMapEditor = onMapEditor;
         this.onBuildTown = onBuildTown;
         this.onTutorial = onTutorial;
+        this.onStory = onStory;
         this.onSettings = onSettings;
         this.onReport = onReport;
 
@@ -245,6 +263,10 @@ export class MainMenu {
             this.loadBtn = this.buildLoadButton();
             stackChildren.push(this.loadBtn);
         }
+        if (typeof this.onReplays === "function") {
+            const replays = button({ label: "Replays", wide: true, onClick: () => this.onReplays(replays) });
+            stackChildren.push(replays);
+        }
         if (this.campaignEnabled) {
             stackChildren.push(button({
                 label: "Campaign",
@@ -252,6 +274,10 @@ export class MainMenu {
                 disabled: typeof this.onCampaign !== "function",
                 onClick: () => this.onCampaign?.()
             }));
+        }
+        if (typeof this.onStory === "function") {
+            const story = button({ label: "Story scenes", wide: true, onClick: () => this.onStory(story) });
+            stackChildren.push(story);
         }
         const multiplayer = button({
             label: "Multiplayer",

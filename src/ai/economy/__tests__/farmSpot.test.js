@@ -29,3 +29,8 @@ test("it goes further out for open ground, and nowhere when there is none", () =
     expect(away(findFarmSpot(baseSystem(tileMap), "factionA", "farm", from))).toBeGreaterThan(15);
     expect(findFarmSpot(baseSystem(tileMap, () => false), "factionA", "farm", from)).toBeNull();
 });
+
+test("an early farm leaves the room around the headquarters to the first buildings", () => {
+    const system = baseSystem(new TileMap({ width: 200, height: 200, tileSize: T }));
+    expect(away(findFarmSpot(system, "factionA", "farm", from, null, { isEarly: true }))).toBeGreaterThanOrEqual(13.5);
+});

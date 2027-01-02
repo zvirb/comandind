@@ -28,9 +28,10 @@ import {
 } from "../../data/gameData.js";
 import { hasSea, needsSea } from "../../data/matchArt.js";
 import { BASE_REACH_TILES, DEPOT_TYPES, atBase, baseAt, baseOfDepot, basesOf, refundAcrossBases, spendAcrossBases } from "../../game/baseStocks.js";
+import { tierTimeOf } from "../../game/setEnd.js";
 import { workLightSpeedMultiplier } from "../../game/baseLights.js";
 import { setLineOrder } from "../../game/lineOrders.js";
-import { getFactionResources, spendFactionResources } from "../../game/matchState.js";
+import { addFactionResource, getFactionResources, spendFactionResources } from "../../game/matchState.js";
 import { sideOf } from "../combat/targeting.js";
 import { attachUniqueFactionAliases, factionOfSide, resolveSideId, sidesOfMatch } from "../../game/players.js";
 import { RESOURCE_IDS, normalizeCost } from "../../game/resources.js";
@@ -60,7 +61,6 @@ import {
     checkShipEligibilityAtYard,
     evaluatePartPlacement,
     findMatchingParents,
-    getAirfieldPadSummary,
     getEffectiveSlipwayLength,
     isPartDefinition,
     recomputeBuildingPartGroups
@@ -69,7 +69,11 @@ import { ProductionQueue } from "./ProductionQueue.js";
 import { buildOptions, currentTier, nextTierResearch, ownedBuildings } from "./techTree.js";
 import { SITE_CLEAR_TIME, inTheWayMessage, reserveSites, sendOffSite, unitsOnSite, unitsRefusingSite } from "./siteClearing.js";
 import { freeTrappedUnits } from "./trappedUnits.js";
-import { findAirfieldSpot, findUnitExit } from "./unitExit.js";
+import { waysOutClosedBy } from "./streets.js";
+import { wallGridOf, wallPieceOf } from "./wallLinks.js";
+import { MAX_WALL_SPAN_TILES, WALL_REASONS, closestPost, planWallSpan } from "./wallSpans.js";
+import { findUnitExit } from "./unitExit.js";
+import { PLACE_KINDS, freePlaceFor } from "../air/airfieldPlaces.js";
 import { overlappingRefineryDock } from "../keepClearZones.js";
 import { NavalRepairQueue, findWaterExitSpot } from "./navalYard.js";
 import { applyRallyOrderToSpawnedUnit } from "./rallyPoints.js";
@@ -89,6 +93,8 @@ export function researchStepCount(durationMs) {
 const TRAPPED_CHECK_TICKS = 7;
 /** Computer players leave a site alone for this long after units did not clear it. */
 const FAILED_SITE_MS = 60000;
+/** How much later each piece of a stretch of wall starts to rise than the one before, in shares of its time to rise. */
+const WALL_STAGGER = 0.3;
 
 /** What the player reads when a building or a line can't be made. */
 export const BUILD_MESSAGES = Object.freeze({
@@ -198,9 +204,6 @@ export class BaseBuildingSystem extends System {
         if (!all[side]) {
             const producerType = headquartersIdForFaction(this.buildingDefs, this.factionOf(side));
             all[side] = { queue: new ProductionQueue({ faction: side, producerType }), ready: [], readyEntries: [] };
-        } else if (!(all[side].queue instanceof ProductionQueue)) { // from a saved match
-            const producerType = headquartersIdForFaction(this.buildingDefs, this.factionOf(side));
-            all[side].queue = Object.assign(new ProductionQueue({ faction: side, producerType }), all[side].queue);
         }
         this.syncReadyEntries(side, all[side]);
         return all[side];
@@ -233,11 +236,6 @@ export class BaseBuildingSystem extends System {
         yard.unitQueues ??= {};
         if (!yard.unitQueues[capability]) {
             yard.unitQueues[capability] = new ProductionQueue({ faction, producerType: capability });
-        } else if (!(yard.unitQueues[capability] instanceof ProductionQueue)) {
-            yard.unitQueues[capability] = Object.assign(
-                new ProductionQueue({ faction, producerType: capability }),
-                yard.unitQueues[capability]
-            );
         }
         return yard.unitQueues[capability];
     }
@@ -288,11 +286,13 @@ export class BaseBuildingSystem extends System {
     /** Next unresearched tier spec (`{ tier, buildings, missingBuildings, canStart, seconds, costs }`), or null at Tier 4. */
     nextResearchOf(sideOrFaction) {
         const side = this.resolveSide(sideOrFaction);
-        return nextTierResearch(
+        const next = nextTierResearch(
             this.rules.techTiers,
             ownedBuildings(this.entities, side, this.buildingDefs),
             this.researchedTiersOf(side)
         );
+        const time = tierTimeOf(this.match); // shorter in a match that ends soon (GM35)
+        return next && time !== 1 ? { ...next, seconds: Math.round(next.seconds * time) } : next;
     }
 
     /** Record `tier` as researched for `side`, clearing active research for that tier or lower. */
@@ -482,14 +482,14 @@ export class BaseBuildingSystem extends System {
         if (this.match.construction[side]) {
             const yard = this.yardOf(side);
             const yardIds = this.yardsOf(side).map(({ id }) => id);
-            if (yardIds.length > 0 && typeof yard.queue?.linesOf === "function") {
+            if (yardIds.length > 0) {
                 for (const line of yard.queue.linesOf(yardIds).values()) addEntries(line.slice(0, 2));
             } else {
                 addEntries((yard.queue?.items || []).filter((entry) => this.payingBase(side, entry) === base).slice(0, 2));
             }
             for (const [capability, uq] of Object.entries(yard.unitQueues || {})) {
                 const producerIds = this.producersOf(side, capability).map(({ id }) => id);
-                if (producerIds.length > 0 && typeof uq?.linesOf === "function") {
+                if (producerIds.length > 0) {
                     for (const line of uq.linesOf(producerIds).values()) addEntries(line.slice(0, 2));
                 } else {
                     addEntries((uq?.items || []).filter((entry) => this.payingBase(side, entry) === base).slice(0, 2));
@@ -575,7 +575,7 @@ export class BaseBuildingSystem extends System {
         const yard = this.yardOf(side);
         if (hasQueueWork) {
             const yardIds = this.yardsOf(side).map(({ id }) => id);
-            if (yardIds.length > 0 && typeof yard.queue?.linesOf === "function") {
+            if (yardIds.length > 0) {
                 for (const line of yard.queue.linesOf(yardIds).values()) {
                     if (line[0]) updateEntry(line[0], line[0].category === "building" && this.joinsBases(line[0].itemId));
                 }
@@ -585,7 +585,7 @@ export class BaseBuildingSystem extends System {
             for (const [capability, uq] of Object.entries(yard.unitQueues || {})) {
                 if (!uq?.items?.some(needsCheck)) continue;
                 const producerIds = this.producersOf(side, capability).map(({ id }) => id);
-                if (producerIds.length > 0 && typeof uq?.linesOf === "function") {
+                if (producerIds.length > 0) {
                     for (const line of uq.linesOf(producerIds).values()) {
                         if (line[0]) updateEntry(line[0], false);
                     }
@@ -720,7 +720,7 @@ export class BaseBuildingSystem extends System {
     }
 
     /** The same without a look at the units there. `site` is the key of the waiting site that asks. */
-    evaluateGround(faction, buildingType, tx, ty, yardId = null, site = null, facing = null) {
+    evaluateGround(faction, buildingType, tx, ty, yardId = null, site = null, facing = null, alsoNear = []) {
         const def = this.buildingDefs.get(buildingType);
         const side = this.resolveSide(faction);
         const ownerFaction = this.factionOf(side);
@@ -736,11 +736,12 @@ export class BaseBuildingSystem extends System {
                 ty,
                 facing,
                 buildingDefs: this.buildingDefs,
-                site
+                site,
+                friendlyBuildings: def.partEffects?.heliPads ? this.footprintsNear(faction, buildingType, yardId) : []
             });
         }
         const { width, height } = def;
-        const friendlyBuildings = this.footprintsNear(faction, buildingType, yardId);
+        const friendlyBuildings = [...this.footprintsNear(faction, buildingType, yardId), ...alsoNear];
         const ground = isCoastalBuilding(def)
             ? evaluateCoastalPlacement({
                 tileMap: this.tileMap,
@@ -941,6 +942,7 @@ export class BaseBuildingSystem extends System {
             }
             return this.placeBuilding(faction, order.buildingType, order.tileX, order.tileY, order.buildingId, order.facing ?? null);
         }
+        if (type === COMMAND_TYPES.PLACE_WALL_SPAN) return this.placeWallSpan(faction, order);
         if (type === COMMAND_TYPES.BUILD_LINE) return this.buildLine(faction, order);
         if (type === COMMAND_TYPES.UPGRADE_BUILDING) return this.upgradeFarm(faction, order.entityId);
         if (type === COMMAND_TYPES.DIG_DEEPER) return this.digDeeper(faction, order.entityId);
@@ -1138,6 +1140,128 @@ export class BaseBuildingSystem extends System {
         return refusal ? this.refuse(faction, refusal) : false;
     }
 
+    // ---- walls ----------------------------------------------------------------
+
+    /** What `side` has that a wall can join, the pieces that still wait for units to leave included. */
+    wallGrid(sideOrFaction) {
+        const side = this.resolveSide(sideOrFaction);
+        const faction = this.factionOf(side);
+        const grid = wallGridOf(this.entities, { side, faction, buildingDefs: this.buildingDefs, tileSize: this.tileMap.tileSize });
+        for (const { itemId, tx, ty, width = 1, height = 1 } of this.match.construction[side]?.sites ?? []) {
+            const piece = wallPieceOf(itemId, faction, this.buildingDefs);
+            if (piece) grid.add({ ...piece, id: null, tx, ty, width, height });
+        }
+        return grid;
+    }
+
+    /**
+     * What a stretch of wall to `tx, ty` would be: its pieces, its price, and whether it may be built (B06, B35).
+     * It starts at the own wall, gate or gun on `from`. Without one the new piece joins the one post that is closest,
+     * unless it is to stand alone. The preview and the order both ask here.
+     */
+    planWall(sideOrFaction, buildingType, tx, ty, { from = null, standalone = false, yardId = null, assumed = [] } = {}) {
+        const side = this.resolveSide(sideOrFaction);
+        const def = this.buildingDefs.get(buildingType);
+        const { kind, family } = wallPieceOf(buildingType, this.factionOf(side), this.buildingDefs) ?? {};
+        if (kind !== "wall") return null;
+        const grid = this.wallGrid(side);
+        for (const piece of assumed) if (!grid.at(piece.tx, piece.ty)) grid.add(piece); // ordered, and about to stand
+        const maxTiles = def.effects?.maxWallSpanTiles ?? MAX_WALL_SPAN_TILES;
+        const target = { tx, ty };
+        const ready = this.readyWallIndex(side, buildingType, yardId) >= 0;
+        // Each piece stands next to the one before, so a wall may lead out of the area around the base
+        const check = (x, y, index) => {
+            const near = index > 0 || from ? [{ tx: x, ty: y, width: 1, height: 1, buildRadiusTiles: 1 }] : [];
+            return this.checkUnits(side, buildingType, this.evaluateGround(side, buildingType, x, y, yardId, null, null, near));
+        };
+        let start = from ? grid.at(from.tx, from.ty) : null;
+        if (from && !start) return { valid: false, reason: WALL_REASONS.NO_START, pieces: [], costs: {}, length: 0, maxTiles, from: null, closes: [] };
+        const neighbours = extractFriendlyBuildingFootprints(this.entities, side, this.tileMap.tileSize, this.buildingDefs);
+        const closedBy = (tiles) => waysOutClosedBy(this.pathfinding?.nav, tiles.map((tile) => ({ width: 1, height: 1, ...tile })), neighbours, this.buildingDefs);
+        if (!from && !standalone) {
+            start = closestPost(grid, family, target, {
+                maxTiles,
+                isClear: (way) => way.length > 0 && way.every((tile) => !grid.at(tile.tx, tile.ty) && check(tile.tx, tile.ty, 1).valid)
+            });
+            // It never shuts a factory in by itself
+            if (start && closedBy([...planWallSpan({ grid, family, target, from: start, check, maxTiles }).pieces]).length > 0) start = null;
+        }
+        const plan = planWallSpan({ grid, family, target, from: start, check, maxTiles });
+        const { sectionCosts, cornerPostCosts } = def.effects ?? {};
+        const costs = {};
+        for (const piece of plan.pieces) {
+            if (!piece.isNew) continue;
+            piece.fromQueue = piece.role === "post" && ready;
+            piece.costs = normalizeCost((piece.role === "section" ? sectionCosts : cornerPostCosts) ?? def.costs);
+            if (piece.fromQueue) continue;
+            for (const [id, amount] of Object.entries(piece.costs)) if (amount > 0) costs[id] = (costs[id] ?? 0) + amount;
+        }
+        const closes = plan.valid ? closedBy(plan.pieces.filter(({ isNew }) => isNew)) : [];
+        return { ...plan, reason: BUILD_MESSAGES[plan.reason] ?? plan.reason, costs, maxTiles, from: start, closes, missing: this.missingAt(side, yardId, costs) };
+    }
+
+    /** The place in `readyEntries` of a finished piece of wall, or -1. */
+    readyWallIndex(side, buildingType, yardId = null) {
+        const yard = this.match.construction[side] && this.yardOf(side);
+        if (!yard) return -1;
+        this.syncReadyEntries(side, yard);
+        return yard.readyEntries.findIndex(({ itemId, payer }) => itemId === buildingType && (yardId === null || yardId === undefined || payer === yardId));
+    }
+
+    /** What the base of headquarters `yardId` lacks to pay `costs`: `{ resource: amount }`, or null if it can. */
+    missingAt(side, yardId, costs) {
+        const base = this.payingBase(side, { payer: yardId });
+        const goods = base ? { ...getFactionResources(this.match, side), ...Object.fromEntries(Object.entries(base.goods).filter(([id]) => !id.endsWith("-energy"))) }
+            : getFactionResources(this.match, side);
+        const short = Object.entries(costs).map(([id, amount]) => [id, amount - (goods[id] ?? 0)]).filter(([, amount]) => amount > 0);
+        return short.length > 0 ? Object.fromEntries(short) : null;
+    }
+
+    /** Build a stretch of wall (`planWall`). The pieces rise one after the other, away from where it started. */
+    placeWallSpan(sideOrFaction, { buildingType, tileX, tileY, fromX = null, fromY = null, standalone = false, buildingId = null }) {
+        const side = this.resolveSide(sideOrFaction);
+        if (this.yardsOf(side).length === 0) return this.refuse(side, "no-headquarters");
+        const from = Number.isInteger(fromX) && Number.isInteger(fromY) ? { tx: fromX, ty: fromY } : null;
+        const plan = this.planWall(side, buildingType, tileX, tileY, { from, standalone, yardId: buildingId });
+        if (!plan) return false;
+        if (!plan.valid) return this.refuse(side, plan.reason);
+        const readyIndex = this.readyWallIndex(side, buildingType, buildingId);
+        if (readyIndex < 0 && !(from && this.optionsOf(side).some(({ id, unlocked }) => id === buildingType && unlocked))) return false;
+        if (plan.missing) {
+            const short = Object.entries(plan.missing).map(([id, amount]) => `${Math.ceil(amount)} ${getResourceDisplayName(id).toLowerCase()}`);
+            return this.refuse(side, `This wall needs ${short.join(" and ")} more at this base.`);
+        }
+        const base = this.payingBase(side, { payer: buildingId });
+        if (Object.keys(plan.costs).length > 0 && !atBase(this.match, side, base, (stock) => spendFactionResources(stock, side, plan.costs))) return false;
+        const yard = this.yardOf(side);
+        const fresh = plan.pieces.filter(({ isNew }) => isNew);
+        for (const [i, { tx, ty, fromQueue, costs }] of fresh.entries()) {
+            let entry = { itemId: buildingType, payer: buildingId ?? this.yardsOf(side)[0].id, paid: costs, section: true };
+            if (fromQueue) {
+                yard.ready.splice(readyIndex, 1);
+                [entry] = yard.readyEntries.splice(readyIndex, 1);
+            }
+            const place = { tx, ty, width: 1, height: 1 };
+            if (this.unitsAt(buildingType, place).length > 0) {
+                (yard.sites ??= []).push({ ...entry, ...place, since: this.world.simTimeMs });
+                continue;
+            }
+            const building = this.putUp(buildingType, side, place).getComponent(BuildingComponent);
+            building.costs = { ...costs }; // selling gives back a share of what it cost
+            if (!this.progress) continue;
+            building.constructing = true;
+            building.constructionProgress = -i * WALL_STAGGER; // below 0 it waits for its turn
+        }
+        this.reserveSites();
+        return true;
+    }
+
+    refundWallPiece(side, { paid, payer }) {
+        atBase(this.match, side, this.payingBase(side, { payer }), (stock) => {
+            for (const [id, amount] of Object.entries(paid)) if (amount > 0) addFactionResource(stock, side, id, amount);
+        });
+    }
+
     // ---- sites that wait for units to leave ---------------------------------
 
     siteKey(side, { tx, ty }) {
@@ -1160,7 +1284,9 @@ export class BaseBuildingSystem extends System {
         for (const site of [...yard.sites]) {
             const { itemId, payer, paid, paidByBase, tx, ty, since, facing = null } = site;
             const units = this.unitsAt(itemId, site);
-            const ground = this.evaluateGround(side, itemId, tx, ty, payer, this.siteKey(side, site), facing);
+            // A piece of wall was checked with the stretch it belongs to, which may lead out of the base
+            const near = wallPieceOf(itemId, this.factionOf(side), this.buildingDefs)?.kind === "wall" ? [{ tx, ty, width: 1, height: 1, buildRadiusTiles: 1 }] : [];
+            const ground = this.evaluateGround(side, itemId, tx, ty, payer, this.siteKey(side, site), facing, near);
             const waiting = ground.valid && units.length > 0;
             if (waiting && now - since <= SITE_CLEAR_TIME * 1000) {
                 sendOffSite(units, side, this);
@@ -1169,16 +1295,20 @@ export class BaseBuildingSystem extends System {
             yard.sites.splice(yard.sites.indexOf(site), 1);
             if (ground.valid && !waiting) {
                 const entity = this.putUp(itemId, side, site);
+                if (site.section) entity.getComponent(BuildingComponent).costs = { ...paid };
                 this.progress?.start(entity);
                 continue;
             }
-            yard.ready.push(itemId);
-            yard.readyEntries.push({
-                itemId,
-                payer,
-                paid,
-                ...(paidByBase?.length ? { paidByBase } : {})
-            });
+            if (site.section) this.refundWallPiece(side, site);
+            else {
+                yard.ready.push(itemId);
+                yard.readyEntries.push({
+                    itemId,
+                    payer,
+                    paid,
+                    ...(paidByBase?.length ? { paidByBase } : {})
+                });
+            }
             if (waiting) {
                 yard.failedSites = [...(yard.failedSites ?? []).filter(({ at }) => now - at < FAILED_SITE_MS), { tx, ty, at: now }];
             }
@@ -1302,6 +1432,7 @@ export class BaseBuildingSystem extends System {
         const def = this.unitDefs.get(itemId);
         const tileSize = this.tileMap?.tileSize || 48;
         let spot = null;
+        let place = null;
         const at = producer?.getComponent(TransformComponent);
         const building = producer?.getComponent(BuildingComponent);
         const isAir = def && movementClassOf(def) === "air";
@@ -1312,13 +1443,9 @@ export class BaseBuildingSystem extends System {
             const tx = Math.round(at.x / tileSize - width / 2);
             const ty = Math.round(at.y / tileSize - height / 2);
             if (isAir) {
-                const pads = producer ? getAirfieldPadSummary(this.world, producer, this.buildingDefs) : null;
-                spot = findAirfieldSpot({
-                    building: { tx, ty, width, height },
-                    tileSize,
-                    entities: this.world.entities,
-                    extraFootprints: pads?.padFootprints ?? []
-                });
+                place = freePlaceFor(this.world, producer, itemId, { buildingDefs: this.buildingDefs, tileSize });
+                // Out of the door of the airfield: to a hangar it taxies (B21)
+                if (place) spot = place.kind === PLACE_KINDS.HANGAR ? { x: at.x, y: at.y } : { x: place.x, y: place.y };
                 if (!spot) return null;
             } else if (isNaval && this.tileMap && def) {
                 const slip = producer ? getEffectiveSlipwayLength(this.world, producer, this.buildingDefs, tileSize) : null;
@@ -1355,6 +1482,7 @@ export class BaseBuildingSystem extends System {
             if (unitComp) unitComp.newSinceMs = this.world?.simTimeMs ?? 0;
             if (isAir && unitComp) {
                 unitComp.parkedAirfieldId = producer.id;
+                if (place) unitComp.airPlace = { partId: place.partId, index: place.index };
             } else if (!isAir && !isNaval && unitComp) {
                 unitComp.justBuiltAtMs = this.world?.simTimeMs ?? 0;
             }
@@ -1571,30 +1699,6 @@ export class BaseBuildingSystem extends System {
         }
     }
 
-    /** Repair up to one damaged parked aircraft per attached `airfield-hangar` (B20/B21). */
-    repairParkedAircraft(deltaTime) {
-        if (!deltaTime || deltaTime <= 0) return;
-        const fullSeconds = Number(this.rules?.repair?.vehicleSeconds) > 0 ? Number(this.rules.repair.vehicleSeconds) : 20;
-        for (const side of this.sidesOfMatch()) {
-            const airfields = this.producersOf(side, "build-air");
-            for (const af of airfields) {
-                const pads = getAirfieldPadSummary(this.world, af, this.buildingDefs);
-                if (pads.airRepairBays <= 0) continue;
-                let repaired = 0;
-                for (const e of this.world.entities) {
-                    if (repaired >= pads.airRepairBays) break;
-                    if (!e?.active || e.destroyed) continue;
-                    const u = e.getComponent?.("UnitComponent");
-                    const h = e.getComponent?.(HealthComponent);
-                    if (!u || (u.playerId ?? u.faction) !== side || u.parkedAirfieldId !== af.id) continue;
-                    if (!h || h.isDead || h.currentHealth >= h.maxHealth) continue;
-                    h.heal((h.maxHealth / fullSeconds) * deltaTime);
-                    repaired++;
-                }
-            }
-        }
-    }
-
     /** Work speed factor for a building under current day/night lighting (1.0 when lit or daytime). */
     workLightSpeedOf(entity) {
         return workLightSpeedMultiplier(this.world, this.match, entity, {
@@ -1609,7 +1713,6 @@ export class BaseBuildingSystem extends System {
             recomputeBuildingPartGroups(this.world, this.buildingDefs, this.tileMap?.tileSize || 48);
         }
         if (this.pathfinding?.nav && this.world.tick % TRAPPED_CHECK_TICKS === 0) freeTrappedUnits(this.tileMap, this.pathfinding);
-        this.repairParkedAircraft(deltaTime);
         if (this.navalRepairs) {
             let hasNavalYard = this.navalRepairs.queues.size > 0;
             if (!hasNavalYard) {

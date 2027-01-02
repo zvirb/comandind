@@ -20,11 +20,13 @@ import {
     CIVILIAN_BUILDING_IDS_1950,
     FACTION_PREFIXES,
     TILE,
+    WALL_SPECS_1950,
     buildingSpec,
     getBuildingSheetLayout,
     spriteJsonForBuilding,
     spriteJsonForCameo
 } from "../buildingCatalog.js";
+import { WALL_DIRECTIONS, WALL_SHAPES } from "../../../src/data/wallShapes.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../../..");
@@ -46,7 +48,7 @@ function findChromiumExecutable() {
 /** The buildings of a faction: the 2050 set by role (`a-hq`) and the 1950s base game (`a-1950-command-post`, its own spec). */
 const buildingsOf = (prefix) => [
     ...BUILDING_ROLES.map((role) => ({ id: `${prefix}-${role}`, role })),
-    ...Object.keys(BUILDING_SPECS_1950).filter((id) => id.startsWith(`${prefix}-`)).map((id) => ({ id, role: id }))
+    ...Object.keys({ ...BUILDING_SPECS_1950, ...WALL_SPECS_1950 }).filter((id) => id.startsWith(`${prefix}-`)).map((id) => ({ id, role: id }))
 ].map((target) => ({ ...target, prefix, faction: FACTION_PREFIXES[prefix] }));
 
 /** `all`, a faction (`a`), the 1950s set of a faction (`a-1950`), neutral civilian buildings (`n-1950`), or a building (`a-hq`, `n-1950-desert-house-1`). */
@@ -138,6 +140,17 @@ function makeBuildingCamera(frameW, frameH, anchorY, tilePx) {
 const shadowOnlyMat = new THREE.ShadowMaterial({ opacity: 0.42 });
 const occluderMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true });
 
+/**
+ * Where the pieces of a joined wall are cut (GV111): half way to each neighbour, straight across the wall. The model runs
+ * on past the cut, so the shadow on both sides of it is that of one long wall. \`reach\` is how much further a cut lies.
+ */
+function wallCuts(shape, directions, reach = 0) {
+    return directions.filter(({ id }) => shape.links.includes(id)).map(({ dx, dy }) => {
+        const half = (dx * dx + dy * dy) / 2;
+        return new THREE.Plane(new THREE.Vector3(-dx, 0, -dy / Math.SQRT2), half + reach * Math.hypot(dx, dy)).normalize();
+    });
+}
+
 window.renderHdBuilding = async (cfg) => {
     const mod = await import("/hd/buildings/" + cfg.id + ".mjs");
     const scene = createSceneAndLights();
@@ -151,6 +164,7 @@ window.renderHdBuilding = async (cfg) => {
         faction: cfg.faction,
         widthTiles: cfg.widthTiles,
         heightTiles: cfg.heightTiles,
+        wallShapes: cfg.wallShapes, // of a wall that joins up: applyPose's fourth argument is a place in this list
         palette: materials.PALETTES[paletteKey]
     });
 
@@ -230,9 +244,26 @@ window.renderHdBuilding = async (cfg) => {
     const colorSheet = makeSheetCanvas();
     const shadowSheet = makeSheetCanvas();
     const teamSheet = makeSheetCanvas();
+    const uncutSheet = cfg.wallShapes ? makeSheetCanvas() : null;
     const cCtx = colorSheet.getContext("2d");
     const sCtx = shadowSheet.getContext("2d");
     const tCtx = teamSheet.getContext("2d");
+    const uCtx = uncutSheet?.getContext("2d");
+
+    /** ShadowMaterial knows no clipping planes, so the shadow is cut in the picture. On the ground both lie on the same line. */
+    function clipShadow(ctx, { links }, left, top) {
+        const px = cfg.tilePx * ss;
+        const far = 4 * px;
+        for (const { id, dx, dy } of cfg.wallDirections) {
+            if (!links.includes(id)) continue;
+            ctx.translate(left + ssW / 2 + (dx / 2) * px, top + cfg.anchorY * ssH + (dy / 2) * px);
+            ctx.rotate(Math.atan2(dy, dx));
+            ctx.beginPath();
+            ctx.rect(-far, -far, far, 2 * far);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clip();
+        }
+    }
 
     for (let r = 0; r < rows; r++) {
         if (facingPivot && Array.isArray(cfg.facingAngles)) {
@@ -243,6 +274,13 @@ window.renderHdBuilding = async (cfg) => {
             built.applyPose(slot.animation, slot.frame, slot.totalFrames, r);
 
             setPassMode("color");
+            if (cfg.wallShapes) {
+                renderer.clippingPlanes = [];
+                renderer.clear();
+                renderer.render(scene, camera);
+                uCtx.drawImage(glCanvas, c * ssW, r * ssH);
+                renderer.clippingPlanes = wallCuts(cfg.wallShapes[r], cfg.wallDirections, 0.5 / cfg.tilePx);
+            }
             renderer.clear();
             renderer.render(scene, camera);
             cCtx.drawImage(glCanvas, c * ssW, r * ssH);
@@ -250,7 +288,10 @@ window.renderHdBuilding = async (cfg) => {
             setPassMode("shadow");
             renderer.clear();
             renderer.render(scene, camera);
+            sCtx.save();
+            if (cfg.wallShapes) clipShadow(sCtx, cfg.wallShapes[r], c * ssW, r * ssH);
             sCtx.drawImage(glCanvas, c * ssW, r * ssH);
+            sCtx.restore();
 
             if (slot.animation !== "destroyed") {
                 setPassMode("team");
@@ -260,6 +301,8 @@ window.renderHdBuilding = async (cfg) => {
             }
         }
     }
+
+    renderer.clippingPlanes = [];
 
     // DS14 section 7 cameo: 144x108 (2x = 288x216 -> 144x108), building fits middle 100x90 px
     const cw = cfg.cameoWidth * 2;
@@ -281,7 +324,8 @@ window.renderHdBuilding = async (cfg) => {
     cameoCam.lookAt(0, shiftUp * 0.65, 0);
     cameoCam.updateProjectionMatrix();
 
-    built.applyPose("idle", 0, 1, 0);
+    const cameoRow = cfg.wallShapes ? cfg.wallShapes.findIndex(({ links }) => links.join() === "E,S") : 0;
+    built.applyPose("idle", 0, 1, cameoRow);
 
     setPassMode("color");
     renderer.clear();
@@ -304,6 +348,7 @@ window.renderHdBuilding = async (cfg) => {
         colorSheet: colorSheet.toDataURL("image/png"),
         shadowSheet: shadowSheet.toDataURL("image/png"),
         teamSheet: teamSheet.toDataURL("image/png"),
+        uncutSheet: uncutSheet?.toDataURL("image/png") ?? null,
         cameoColor,
         cameoShadow,
         cameoTeam
@@ -806,7 +851,7 @@ async function main() {
             const layout = getBuildingSheetLayout(spriteJson);
             const [cw, ch] = CAMEO_SPEC.size;
             const sheetPixelsBytes = layout.rows * layout.cols * spriteJson.size[0] * spriteJson.size[1] * 4 * 4;
-            const supersample = sheetPixelsBytes > 40_000_000 ? 1 : 2;
+            const supersample = sheetPixelsBytes > 40_000_000 && !spec.wallShapes ? 1 : 2;
 
             const facingIds = Array.isArray(spriteJson.facingIds) ? spriteJson.facingIds : Array.from({ length: spriteJson.facings || 1 }, (_, i) => i * (8 / Math.max(1, spriteJson.facings || 1)));
             const facingAngles = facingIds.map((f) => (f * Math.PI) / 4);
@@ -818,6 +863,8 @@ async function main() {
                 faction: t.faction,
                 widthTiles: spec.width,
                 heightTiles: spec.height,
+                wallShapes: spec.wallShapes ? WALL_SHAPES : null,
+                wallDirections: WALL_DIRECTIONS,
                 frameWidth: spriteJson.size[0],
                 frameHeight: spriteJson.size[1],
                 anchorY: spriteJson.anchor[1],
@@ -843,6 +890,8 @@ async function main() {
             saveDataUrl(result.colorSheet, colorSheet);
             saveDataUrl(result.shadowSheet, shadowSheet);
             saveDataUrl(result.teamSheet, teamSheet);
+            const uncutSheet = result.uncutSheet ? path.join(bTmp, "uncut.png") : null;
+            if (uncutSheet) saveDataUrl(result.uncutSheet, uncutSheet);
             if (!isNeutral) {
                 saveDataUrl(result.cameoColor, cameoColor);
                 saveDataUrl(result.cameoShadow, cameoShadow);
@@ -881,6 +930,7 @@ async function main() {
                 colorSheet,
                 shadowSheet,
                 teamSheet,
+                ...(uncutSheet ? { uncutSheet } : {}),
                 ...(isNeutral ? {} : { cameoColor, cameoShadow, cameoTeam, outCameoDir }),
                 outUnitDir: outBuildingDir,
                 skipCameo: isNeutral

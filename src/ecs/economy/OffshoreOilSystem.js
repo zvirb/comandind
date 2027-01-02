@@ -5,6 +5,7 @@
  */
 
 import { deliverAt } from "../../game/baseStocks.js";
+import { recordGoodsIn } from "../../game/setEnd.js";
 import { TERRAIN } from "../../map/TileMap.js";
 import {
     BuildingComponent,
@@ -316,6 +317,7 @@ export class OffshoreOilSystem extends System {
                     const refBldg = ref.getComponent(BuildingComponent);
                     if (refBldg?.buildingType === "container-quay" && this.world?.containerQuaySystem) {
                         this.world.containerQuaySystem.depositToStacks(ref, barge.cargoType || "diesel", barge.cargoAmount);
+                        recordGoodsIn(this.match, side, barge.cargoAmount);
                     } else if (this.match) {
                         deliverAt(this.match, side, refPos.x, refPos.y, barge.cargoType || "diesel", barge.cargoAmount);
                     }

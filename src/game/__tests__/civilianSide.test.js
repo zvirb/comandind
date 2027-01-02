@@ -19,7 +19,7 @@ import {
     stepCivilianSide
 } from "../civilianSide.js";
 
-function makeTownMatch(seed = 42, mode = CIVILIAN_MODES.REBUILD_AND_GROW) {
+function makeTownMatch(seed = 42, mode = CIVILIAN_MODES.REBUILD_AND_GROW, moreStarts = []) {
     const match = createMatchState({ factions: ["factionA", "factionB"] });
     match.civilianMode = mode;
     const towns = placeNeutralTowns({
@@ -29,7 +29,8 @@ function makeTownMatch(seed = 42, mode = CIVILIAN_MODES.REBUILD_AND_GROW) {
             { x: 64, y: 128 },
             { x: 192, y: 128 },
             { x: 128, y: 64 },
-            { x: 128, y: 192 }
+            { x: 128, y: 192 },
+            ...moreStarts
         ],
         seed,
         climate: "temperate"
@@ -109,7 +110,7 @@ describe("TW18 civilian side", () => {
     });
 
     test("1-hour headless match with 7 towns and a city runs well under 0.2ms/step and fills town diaries", () => {
-        const match = makeTownMatch(303);
+        const match = makeTownMatch(303, undefined, [{ x: 64, y: 64 }, { x: 192, y: 192 }]); // six players, nine towns
         const towns = match.neutralTowns.slice(0, 8); // 7 towns + 1 city
         towns[7].isCity = true;
         match.neutralTowns = towns;

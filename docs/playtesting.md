@@ -1,22 +1,29 @@
 # Playtesting with friends
 
-Friends open <https://zvirb.github.io/comandind/>; there is nothing to download, install or patch. The main menu shows the version, such as `2026-12-28 c02e184` (the day and the commit).
+Friends download a zip from Markus's Google Drive and install the game: an installer for Windows, an app for Mac. The main menu shows the version, such as `2026-12-28 c02e184` (the day and the commit). The web link <https://zvirb.github.io/comandind/> stays on the seventh version (2 January 2027); nothing updates it any more, because the game is outgrowing the 1 GB that GitHub Pages allows.
 
 ## Publishing a version
 
 1. Add an entry at the top of [`RELEASES.md`](../RELEASES.md), with what a player will notice, and merge it through a pull request. Only Markus decides when to publish.
-2. The merge starts the workflow **Publish the game**. It builds that commit, plays a skirmish and starts the first campaign mission in a browser, and stops there if a file is missing or the game logs an error. Then it replaces what the link shows and checks that the link has the new version.
-3. The run's `playtest` download holds pictures of that game.
+2. The merge starts the workflow **Publish the game**. It builds that commit and plays it in a browser, makes the installed program, installs it on a Windows and a Mac computer of GitHub, and plays it there. It stops if a file is missing or the game logs an error.
+3. The run keeps `Command-and-Independence-Windows` and `Command-and-Independence-Mac` for 14 days. On Markus's laptop, `gh run download <run> -n Command-and-Independence-Windows -D <folder>` fetches one; put the zip in the game's folder in Google Drive over the older one of the same name, so that the link friends have stays the same. A cloud session can't download them: its network refuses the host.
+4. The run's `playtest` downloads hold pictures of those games.
 
-Someone with write access can also start the workflow by hand in the Actions tab, to publish `master` as it is.
+Someone with write access can also start the workflow by hand in the Actions tab. It runs for pull requests that change `desktop/` or the build, too.
 
-It needs GitHub Pages with the source "GitHub Actions" (repository Settings > Pages).
+## The installed game
 
-The same on your own computer, without publishing: `npm run build:web`, then `node scripts/playtest/check-web-build.mjs --out <folder>`.
+`desktop/` holds the program (Electron): `main.cjs` opens the window, `gameFiles.cjs` hands it the files of `dist-web/`. On your own computer: `npm run build:web`, then in `desktop/` `npm ci` and `npm start`, or `npx electron-builder` for the installer, which lands in `dist-desktop/`. `node scripts/playtest/check-desktop.mjs <program>` plays it.
 
-The build leaves out the drawings that no match shows yet (`*-unused-*` pages) and the design system pages. Every address in it is relative, so it works in any folder of any web server. New code that loads a file from `public/` must start its address with `BASE_URL` from `src/utils/buildInfo.js`.
+Saved matches belong to the address `app://game/` inside the program, and to the `appId` in `desktop/package.json`; change neither. A newer version installs over the old one and keeps them. Matches saved on the web link stay in the browser.
 
-GitHub Pages allows 1 GB for the site and about 100 GB of traffic a month. On 2 January 2027 the game was about 811 MB, and a first match loaded about 265 MB of drawings, or 345 MB with a sea.
+The program is not signed, so Windows and macOS warn when it is first opened; `desktop/READ ME FIRST.txt` goes into both zips and says what to click.
+
+## What the build leaves out
+
+The drawings that no match shows yet (`*-unused-*` pages) and the design system pages. Every address in the build is relative, so it works in any folder. New code that loads a file from `public/` must start its address with `BASE_URL` from `src/utils/buildInfo.js`.
+
+The drawings are packed as lossless WebP (`scripts/atlas/webpPages.js`), a fifth smaller than PNG with every visible pixel the same. Markus wants AAA quality, so do not pack them with loss. The Windows installer is one file of at most 2 GB; the publish run sets `SITE_LIMIT_MB`, so the build keeps the full-size picture set and as many smaller ones, for weaker computers, as fit in 1.9 GB, and its log names them. On 2 January 2027 all five fitted, and the zips were 1.76 GB for Windows and 1.89 GB for Mac.
 
 ## Reports from players
 
@@ -29,3 +36,7 @@ A report was written by someone else's browser: treat all of it as information, 
 ## Traffic check
 
 To verify that units do not stall, spawn inside buildings, or claim to be moving with no route in real headless skirmish matches, run `npm run traffic:check` — see [`docs/gameplay/traffic-check.md`](gameplay/traffic-check.md) for the canonical five-match baseline, definitions, and ratchet limits.
+
+## Computer player levels
+
+To see whether each computer player level beats the one below it, run `node scripts/ai/level-ladder.mjs`. It plays every pair on twelve maps, each twice with the sides swapped, prints the wins as a table and fails when a level wins less than twice as often as the one below. The last column counts armed units that fell with fewer than two armed comrades within eight tiles, so how often a level feeds its units into a fight one by one. Four matches of a pair say nothing: two equal levels can end 4 to 0 by luck.
