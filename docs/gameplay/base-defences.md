@@ -92,9 +92,9 @@ There is no limit on how many a side may build. Price, material for each missile
 Computer players of the UN and Geneva set walls in rows, never piece by piece (`src/ai/economy/wallRows.js`, AI62):
 
 - A row has 4 to 10 pieces that join. It stands in front of a gun, on the side where the last attack came from, or else towards the middle of the map.
-- Both ends meet a building, rock or water. On open ground the ends turn back to the gun. One end may stop beside a way instead.
-- Ways stay open five tiles wide, so that two trucks can pass: from headquarters, refinery and factory to the crystals, the mines, the rigs and towards the enemy.
-- No piece stands within two tiles of a refinery.
+- Both ends meet a building, rock or water. On open ground the ends turn back to the gun. One end may stop beside a way instead, and a gun that itself stands beside the way out gets its row next to that way.
+- Ways stay open seven tiles wide, two lanes for the widest trucks: from headquarters, refinery and factory to the crystals, the mines, the rigs and towards the enemy.
+- No piece stands within two tiles of a refinery, in a wheat field, or behind another gun. New guns go behind a row, not in front of it.
 - A row that has begun is finished first, and mended when pieces are shot away. Where no row fits, the concrete goes into other buildings.
 
 ## The Front's one-shot defences

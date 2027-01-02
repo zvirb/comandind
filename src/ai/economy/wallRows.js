@@ -25,8 +25,8 @@ const SHIFTS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5];
 const MAX_TURN_TILES = 4;
 /** Vehicles that take the way out of the base are three tiles wide at most. */
 const WAY_TILES = 3;
-/** A way is kept open this far to each side of its middle: five tiles let two trucks pass each other. */
-const WAY_REACH_TILES = 2;
+/** A way is kept open this far to each side of its middle: seven tiles are two lanes for trucks three tiles wide. */
+const WAY_REACH_TILES = 3;
 /** Tiles looked at for one way: enough for anything a base drives to. */
 const MAX_WAY_STEPS = 12000;
 /** What keeps a row away from a refinery, where trucks dock and wait. */
