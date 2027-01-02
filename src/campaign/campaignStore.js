@@ -13,12 +13,12 @@ import { serializeCampaignCarryOver } from "./carryOver.js";
 import { packSave, unpackSave } from "../core/savePack.js";
 import {
     CAMPAIGN_ORDER,
-    buildStarterMissionFile,
     getCampaignById,
     getCampaignMission,
     getNextCampaignId,
     getOpponentFactionForCampaign
 } from "./campaignCatalog.js";
+import { buildMissionFile } from "./missions/index.js";
 
 import {
     DEFAULT_CAMPAIGN_DIFFICULTY,
@@ -363,7 +363,7 @@ function patchSavedMatchDifficulty(savedMatch, level) {
         }
         if (Array.isArray(parsed.meta.params.players)) {
             parsed.meta.params.players = parsed.meta.params.players.map((p) => (
-                p && p.isHuman === false
+                p && p.isHuman === false && p.type !== "script"
                     ? { ...p, type: level, aiDifficulty: level }
                     : p
             ));
@@ -372,6 +372,16 @@ function patchSavedMatchDifficulty(savedMatch, level) {
     } catch {
         return savedMatch;
     }
+}
+
+/** The sides that a mission names itself. Where the script leads the enemy, no computer player does. */
+function playersOf(mission, level) {
+    if (!Array.isArray(mission.players)) return null;
+    return mission.players.map((player, i) => {
+        if (player.isHuman || player.type === "human") return { name: "You", type: "human", isHuman: true, ...player };
+        if (player.type === "script") return { name: "Opponent", isHuman: false, startIndex: i, ...player };
+        return { name: "Opponent", isHuman: false, startIndex: i, ...player, type: level, aiDifficulty: level };
+    });
 }
 
 export function buildCampaignLaunchParams({
@@ -387,7 +397,7 @@ export function buildCampaignLaunchParams({
     const campaign = assertValidCampaign(campaignId);
     const meta = assertValidMission(campaignId, missionNumber);
     const lvl = normalizeCampaignDifficulty(difficulty);
-    const missionObj = mission || buildStarterMissionFile(campaign.id, meta.missionNumber);
+    const missionObj = mission || buildMissionFile(campaign.id, meta.missionNumber);
     const resolvedMission = resolveMissionForDifficulty(missionObj, lvl, { rules, playerSide: "player1" });
     const enemyFaction = getOpponentFactionForCampaign(campaign.id);
     return {
@@ -410,7 +420,7 @@ export function buildCampaignLaunchParams({
         biome: meta.biome,
         seed: meta.seed,
         mapName: `${campaign.title} — ${meta.title}`,
-        players: [
+        players: playersOf(resolvedMission, lvl) ?? [
             {
                 id: "player1",
                 name: "You",

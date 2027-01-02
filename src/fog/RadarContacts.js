@@ -15,9 +15,12 @@ import {
     AIR_WARNING_RANGE_TILES,
     RADIO_INTERCEPT_SECONDS,
     hasWorkingListeningPost,
-    workingAirWarningRadars
+    workingAirWarningRadars,
+    workingListeningPosts
 } from "../ecs/building/radar.js";
 import { getMagneticAnomalyAt, hasOpticalImmunity, normalizeAnomalyRules, scrambleRadarBlip } from "../map/magneticAnomaly.js";
+import { isLandedInField } from "../ecs/air/fieldLanding.js";
+import { isHelicopterType } from "../ecs/building/BuildingParts.js";
 import { ownSightTiles } from "../ecs/combat/artillerySpotting.js";
 import { VisibilityGrid } from "./VisibilityGrid.js";
 
@@ -115,6 +118,10 @@ export class RadarContacts {
             }
         }
         return true;
+    }
+
+    _isHelicopterInTheAir(entity) {
+        return isHelicopterType(entity.getComponent(UnitComponent)?.unitType) && !entity.getComponent("FuelComponent")?.flight?.isDown && !isLandedInField(entity);
     }
 
     _isAircraftEntity(entity) {
@@ -264,16 +271,20 @@ export class RadarContacts {
         const isOn = this.isOn();
         if (isOn && !wholeMap) {
             const airRadars = workingAirWarningRadars(this.world.entities, viewers);
-            if (airRadars.length > 0) {
-                const radarPositions = airRadars
+            // Helicopters are heard before they are seen (U38)
+            const ears = workingListeningPosts(this.world.entities, viewers);
+            if (airRadars.length + ears.length > 0) {
+                const placesOf = (posts) => posts
                     .map((r) => r.getComponent(TransformComponent))
                     .filter(Boolean);
+                const [radarPositions, earPositions] = [placesOf(airRadars), placesOf(ears)];
                 const airRangePx = AIR_WARNING_RANGE_TILES * tileSize;
+                const isWarnedOf = (pos, places) => places.some((place) => Math.hypot(pos.x - place.x, pos.y - place.y) <= airRangePx);
                 for (const entity of others) {
                     if (!this._isAircraftEntity(entity) || !this._isHostileSide(sideOf(entity), viewers)) continue;
                     const pos = entity.getComponent(TransformComponent);
                     if (!pos) continue;
-                    if (radarPositions.some((rp) => Math.hypot(pos.x - rp.x, pos.y - rp.y) <= airRangePx)) {
+                    if (isWarnedOf(pos, radarPositions) || (this._isHelicopterInTheAir(entity) && isWarnedOf(pos, earPositions))) {
                         if (!this.visible.has(entity.id)) {
                             this.earlyAirWarningIds.add(entity.id);
                         }
@@ -302,7 +313,8 @@ export class RadarContacts {
             if (!this.visible.has(entity.id) || sideOf(entity) === null) continue;
             const isNew = !this.lastSeen.has(entity.id);
             this.lastSeen.set(entity.id, this.time);
-            if (isNew && !first && isOn) {
+            // Who sees the whole map anyway is not told of each enemy on it (QA45)
+            if (isNew && !first && isOn && !wholeMap) {
                 const shown = this.blipPosition(entity, entity.getComponent(TransformComponent));
                 const kind = this.earlyAirWarningIds.has(entity.id) ? "air" : "spotted";
                 this.report({ ...shown, kind }, PING_GROUP_TILES * tileSize);

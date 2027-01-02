@@ -1,8 +1,8 @@
 import * as PIXI from "pixi.js";
 import { AtlasSprite } from "./AtlasSprite.js";
 import { fetchWithRetries, withRetries } from "../utils/retry.js";
-import { civilianMatchArtIds, matchArtIds, suitsShared } from "../data/matchArt.js";
-import { ATLAS_BASE_PATH, ATLAS_MANIFEST_VERSION, frameGeometry, spriteFrameIndexes, spritePages, spritePagesForFacings } from "./atlasManifest.js";
+import { borrowedLandIds, civilianMatchArtIds, matchArtIds, missionArtIds, suitsShared } from "../data/matchArt.js";
+import { ATLAS_BASE_PATH, ATLAS_MANIFEST_VERSION, frameGeometry, shadowFrameGeometry, spriteFrameIndexes, spritePages, spritePagesForFacings } from "./atlasManifest.js";
 import { FULL_PICTURE_SET, pictureSetFallbacks, pictureSetFolder, resolvePictureSet } from "./pictureSets.js";
 
 /**
@@ -80,7 +80,8 @@ export class TextureAtlasManager {
         const shared = ids.filter((id) => this.manifest.sprites[id].group === "shared" && suitsShared(id, match));
         const faction = matchArtIds(ids, match);
         const civilian = civilianMatchArtIds(ids, match);
-        return [...new Set([...shared, ...faction, ...civilian])];
+        const ofMission = missionArtIds(match.mission).filter((id) => this.manifest.sprites[id]);
+        return [...new Set([...shared, ...borrowedLandIds(ids, match.climate), ...faction, ...civilian, ...ofMission])];
     }
 
     _neededPagesForSprite(id, sprite) {
@@ -197,11 +198,20 @@ export class TextureAtlasManager {
             const needed = this._neededPagesForSprite(id, sprite);
             const loaded = await Promise.all(needed.map((index) => this.loadPage(index)));
             const pages = new Map(needed.map((index, i) => [index, loaded[i]]));
+            const shadowIndexes = new Set();
+            for (const { shadow = [] } of Object.values(sprite.animations)) {
+                for (const list of shadow) list.forEach((index) => shadowIndexes.add(index));
+            }
             const textures = new Map();
             for (const index of spriteFrameIndexes(sprite)) {
                 const frame = this.manifest.frames[index];
                 if (!frame || !pages.has(frame[0])) continue;
-                textures.set(index, this.createFrameTexture(frame, sprite.size, pages, sprite.pictureScale));
+                textures.set(
+                    index,
+                    shadowIndexes.has(index) && sprite.shadowSize
+                        ? this.createShadowFrameTexture(frame, sprite, pages)
+                        : this.createFrameTexture(frame, sprite.size, pages, sprite.pictureScale)
+                );
             }
             if (!this.sprites.has(id)) this.sprites.set(id, textures);
         } catch (error) {
@@ -221,6 +231,12 @@ export class TextureAtlasManager {
 
     createFrameTexture(frame, size, pages, scale = 1) {
         const { page, frame: at, orig, trim } = frameGeometry(frame, size, scale);
+        const rect = ({ x, y, width, height }) => new PIXI.Rectangle(x, y, width, height);
+        return new PIXI.Texture({ source: pages.get(page).source, frame: rect(at), orig: rect(orig), trim: rect(trim) });
+    }
+
+    createShadowFrameTexture(frame, sprite, pages) {
+        const { page, frame: at, orig, trim } = shadowFrameGeometry(frame, sprite);
         const rect = ({ x, y, width, height }) => new PIXI.Rectangle(x, y, width, height);
         return new PIXI.Texture({ source: pages.get(page).source, frame: rect(at), orig: rect(orig), trim: rect(trim) });
     }

@@ -10,9 +10,9 @@ export function formatCompactPair(left, right) {
     return `${String(left ?? 0).trim()}/${String(right ?? 0).trim()}`;
 }
 
-/** Compact power readout: "none" or "used/made" with zero gap around the slash. */
+/** Compact power readout: "used/made" with zero gap around the slash, or a dash where there is no power. */
 export function formatPowerCompact(reading) {
-    if (!reading || reading.state === "none") return "none";
+    if (!reading || reading.state === "none") return "–";
     const text = String(reading.text || "").trim();
     const parts = text.split("/");
     if (parts.length === 2) return formatCompactPair(parts[0], parts[1]);
@@ -50,6 +50,10 @@ export function buildTopBarExplanation(key, state = {}) {
         };
     }
 
+    if (key === "power:none") {
+        return { title: indicators.noPower.name, lines: [], detail: indicators.noPower.use, hint: actions.openPowerBuilds };
+    }
+
     if (key === "power:local" || key === "power:global") {
         const isLocal = key === "power:local";
         const info = isLocal ? indicators.powerLocal : indicators.powerGlobal;
@@ -59,11 +63,11 @@ export function buildTopBarExplanation(key, state = {}) {
             : state.reading?.state === "warn"
                 ? "Near capacity"
                 : state.reading?.state === "none"
-                    ? "No power grid yet"
+                    ? "no power"
                     : "Healthy";
         return {
             title: info.name,
-            lines: [`Used/Made: ${val} (${status})`],
+            lines: [state.reading?.state === "none" || !state.reading ? indicators.powerLocal.none : `Used/Made: ${val} (${status})`],
             detail: info.use,
             hint: ""
         };

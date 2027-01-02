@@ -21,7 +21,9 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 | Battlefield windows | `game --check-views --out <folder>` checks shared orders, pause and window lifecycle and samples FPS and heap with 500 units. Add `--native-gl` for the default browser GPU backend. |
 | Battlefield window sync | Run `game --check-view-sync` separately to compare two online-mode clients using the lockstep client and server MatchState over a loopback WebSocket, including host reload and reopening. |
 | Edge scroll | `game --check-scroll` enters the building icons and resource bar from four sides and checks all four window edges. |
+| Unfinished ground | `game --check-ground` prints how long ground on the screen stays plain or without roads and edges after a jump, when zooming out and while scrolling, at full speed and with the CPU 4 times slower (M109). Nothing is drawn, so its picture is empty. |
 | Phone touch | `game --size 863x360 --touch --check-phone-still` uses real touch events and asserts the camera stands still on the base for 10 seconds after `Start match`. |
+| Phone HUD layout | `node .agents/skills/game-check/scripts/check-phone-hud.mjs --out <folder>` checks `863x360`, `740x360`, `412x839`, `360x640`, tablet `1024x768`, and desktop `1280x720` for overlap, off-screen elements, `>= 48 px` (`44 px` tablet) buttons, `>= 13 px` text, `<= 20%` idle / `<= 45%` open coverage, drawer, actions popover, and 500 ms touch-hold hints. |
 | Wild animals | `game --climate wetland --wildlife n-jungle-parrot --zoom 3` reveals and centres a naturally spawned sprite. Kinds `bird`, `hunter`, `shy` and `swimmer` also work. |
 | A part of the map | `game` with `--look 128,90` (a tile) and optional `--zoom 0.5` (`0.25` to `4`) |
 | Articulated trains | `game --train a --climate temperate --clean-hud --out <folder> --name a-rail`. Repeat for `b` and `c`, desert and winter. Four pictures show the bend and a staged load at the selected station at 1× and 4×. Only this check raises the camera limit. Use `"roster?faction=factionA&role=train&view=facings&anim=loaded"` to inspect all directions and clipping. |
@@ -45,6 +47,8 @@ For a WebM video with live WebAudio sound (for jobs that ask for video with soun
 For testing named save slots, autosave, page reload, and Main Menu load in a real browser, use `node .agents/skills/game-check/scripts/check-save-load.mjs --out <folder>`.
 
 To check that every menu keeps the player's place (scroll position, tab, selection, focus and view of the map) when it is redrawn, closed and opened again, build first, then run `node .agents/skills/game-check/scripts/check-menu-places.mjs`. `--only menus`, `match` or `load` runs one part, and the three can run side by side.
+
+To play a campaign mission from start to end in a real browser, use `node .agents/skills/game-check/scripts/check-mission.mjs --out <folder> --campaign un --mission 1 --difficulty easy --shots 5,300,600`. `--reload 400` saves there, opens a new page and goes on; `--help` lists the rest. Don't edit files in `src` while it runs.
 
 For testing match error recovery (step fault -> crash box -> Go on from the last save -> play another minute), use `node .agents/skills/game-check/scripts/check-crash-recovery.mjs --out <folder>`.
 

@@ -61,6 +61,7 @@ export const KEY_ACTIONS = Object.freeze([
     { id: "stanceReturnFire", group: "orders", label: "Return fire: shoot only after being shot at", key: "Shift+KeyR" },
     { id: "unpack", group: "orders", label: "Unpack or pack up", key: "KeyU" },
     { id: "refuel", group: "orders", label: "Refuel", key: "KeyF" },
+    { id: "land", group: "orders", label: "Land a helicopter", key: "Shift+KeyF" },
     { id: "hunt", group: "orders", label: "Hunt", key: "KeyJ" },
     { id: "airDrop", group: "orders", label: "Air drop of fuel", key: "KeyK" },
     { id: "holdFire", group: "orders", label: "Hold fire", key: "KeyY" },
@@ -334,8 +335,12 @@ export class KeyMap {
         return keys.length > 1 ? `${first}–${chordLabel(keys.at(-1)).split("+").at(-1)}` : first;
     }
 
-    /** `text` with its key behind it, such as "Refuel (F)". */
+    /** `text` with its key behind it, such as "Refuel (F)". Keys are left out on touch/phone. */
     hint(text, id) {
+        if (typeof document !== "undefined") {
+            const ds = document.documentElement?.dataset;
+            if (ds?.controls === "touch" || ds?.layout === "phone") return text;
+        }
         const key = this.label(id);
         return key ? `${text} (${key})` : text;
     }

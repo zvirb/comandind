@@ -34,6 +34,15 @@ test("each side's units have a colour and a shape of their own", () => {
     expect(new Set(looks.map(([, shape]) => shape)).size).toBe(3);
 });
 
+test("own, enemy and nobody's buildings differ by shape, also in the same colour (UI93)", () => {
+    const shape = (side) => {
+        const ctx = spy();
+        drawMark(ctx, { kind: "building", faction: "factionA", side, colorIndex: 0 }, 50, 50, null, { viewer: "factionA" });
+        return JSON.stringify(ctx.calls);
+    };
+    expect(new Set([shape("factionA"), shape("factionB"), shape("neutral")]).size).toBe(3);
+});
+
 test("the ping closes in, and stands still with reduced motion", () => {
     const radius = (age, still) => {
         const ctx = spy();

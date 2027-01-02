@@ -118,6 +118,24 @@ describe("resourceVisibility rules (UI01)", () => {
 });
 
 describe("ResourceBar DOM (UI01)", () => {
+    test("a press on the mark of a shortage asks for its warning (UI95)", () => {
+        const onShortage = jest.fn();
+        const bar = new ResourceBar({ resources, onShortage });
+        const power = { state: "ok", used: 1, made: 2 };
+        bar.update({ pool: { steel: 3, food: 20 }, techTier: 1, power: { local: power, global: power }, shortageResources: new Set(["steel", "power"]) });
+        bar.chips.food.btn.click();
+        expect(onShortage).not.toHaveBeenCalled();
+        bar.chips.steel.btn.click();
+        expect(onShortage).toHaveBeenLastCalledWith("steel");
+        bar.powerBar.click();
+        expect(onShortage).toHaveBeenLastCalledWith("power");
+        expect([bar.marksShortage("steel"), bar.marksShortage("ammo")]).toEqual([true, false]);
+        expect(bar.marksShortage("power")).toBe(true);
+        document.documentElement.dataset.layout = "phone";
+        expect(bar.marksShortage("power")).toBe(false);
+        delete document.documentElement.dataset.layout;
+    });
+
     test("renders one-row bar with no select boxes, canonical order, enter highlight, multi-base local/global, and power LOW badge", () => {
         const bar = new ResourceBar({
             faction: "factionB",
@@ -162,7 +180,17 @@ describe("ResourceBar DOM (UI01)", () => {
         const localRow = bar.barEl.querySelector("[data-power-scope='local']");
         const globalRow = bar.barEl.querySelector("[data-power-scope='global']");
         expect(localRow.dataset.state).toBe("none");
-        expect(localRow.querySelector(".resource-bar__power-val").textContent).toBe("none");
+        expect(localRow.querySelector(".resource-bar__power-val").textContent).toBe("–");
+        // A dash, not a word: the bar has no room for sentences (UI92)
+        expect(bar.barEl.textContent).not.toMatch(/none|nothing/i);
+        // Figures shrink step by step until the bar fits, and no further
+        const fits = [];
+        Object.defineProperty(bar.barEl, "clientWidth", { value: 800, configurable: true });
+        Object.defineProperty(bar.barEl, "scrollWidth", { configurable: true, get: () => { fits.push(bar.barEl.dataset.fit); return fits.length < 2 ? 900 : 780; } });
+        bar.fitKey = "";
+        bar._fit();
+        expect(fits).toHaveLength(2);
+        expect(bar.barEl.dataset.fit).toBe(fits[1]);
         expect(globalRow.dataset.state).toBe("low");
         expect(globalRow.querySelector(".resource-bar__low-badge").hidden).toBe(false);
 
