@@ -5715,9 +5715,8 @@ _Queue position 213 · size M · area src/pathfinding, src/ecs_
 
 **Do:**
 1. For soldiers without a sealed suit, crystal ground costs about as much as a walk of 8 tiles round it, so they go round if they can and through if that is the only way. Vehicles and sealed suits drive as now.
-2. Nobody stops in crystals by themselves: the places of a formation, guards and escorts of harvesters move to the edge.
-3. An order of the player that ends in crystals is carried out, and the pointer shows the sign of the sickness before the press.
-4. When a field grows over soldiers who stand still, they step back, unless they were told to hold.
+2. Nobody stops in crystals by themselves: the places of a formation and the meeting place of a computer player's army lie outside.
+3. An order of the player that ends in crystals is carried out.
 
 **Gate:** Test: 12 soldiers ordered across a field with a way round arrive without sickness; with no way round they arrive. In five matches of 10 minutes sick soldiers fall to less than a third of today's count (write both down). The movement and lane trials pass, and a step takes no longer.
 

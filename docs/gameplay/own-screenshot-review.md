@@ -14,6 +14,10 @@ The pictures come from real matches, started through the menus and played by com
 | Empty bars with the player's blue mark over black ground | Wild animals count as always seen, and the dead keep their bar: 12 of 19 bars had no visible body | FW06 |
 | Rings look like picked soldiers | Same size and nearly the same colour as the selection | UI97 |
 
+Both are mended since (FW06, UI97). Left before, right after: the drop beside the bar fills as the sickness grows.
+
+![Rings in the fog before, a small drop beside the health bar after](own-sickness-before-after-2027-01-02.jpg)
+
 ## Computer players
 
 ![Refineries without power in three matches](own-dark-refineries-2027-01-02.jpg)

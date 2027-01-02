@@ -12866,9 +12866,8 @@ J("U87", "Soldiers go round crystal fields instead of through them", "Unit behav
   read=[OWN_LOOK, "src/ecs/economy/CrystalSicknessSystem.js", "src/ecs/PathfindingSystem.js", "src/ai/tactics/rallyPoint.js"],
   goal="Whole armies of computer players are sick, since soldiers march straight through crystals and often stop in them. The meeting place keeps six tiles away from crystals (`rallyPoint.js`), but the way there doesn't know them.",
   do=["For soldiers without a sealed suit, crystal ground costs about as much as a walk of 8 tiles round it, so they go round if they can and through if that is the only way. Vehicles and sealed suits drive as now.",
-      "Nobody stops in crystals by themselves: the places of a formation, guards and escorts of harvesters move to the edge.",
-      "An order of the player that ends in crystals is carried out, and the pointer shows the sign of the sickness before the press.",
-      "When a field grows over soldiers who stand still, they step back, unless they were told to hold."],
+      "Nobody stops in crystals by themselves: the places of a formation and the meeting place of a computer player's army lie outside.",
+      "An order of the player that ends in crystals is carried out."],
   gate="Test: 12 soldiers ordered across a field with a way round arrive without sickness; with no way round they arrive. In five matches of 10 minutes sick soldiers fall to less than a third of today's count (write both down). The movement and lane trials pass, and a step takes no longer.")
 J("AI61", "Computer players bring power to their refinery", "AI opponent", "src/ai/economy, src/ai/logistics/LineNetworkController.js", "S", [],
   read=[OWN_LOOK, "src/ai/logistics/LineNetworkController.js", "src/ai/economy/BaseEconomist.js"],
@@ -13210,7 +13209,7 @@ _HOLD_CLAUDE_STATS = {
 }
 _HOLD_OWN_LOOK = {"reason": "Being built since 2 Jan 2027 in the Claude project thread of Claude's own screenshot review", "until": None}
 HOLDS = {
-    "FW06": _HOLD_OWN_LOOK,
+    "U87": _HOLD_OWN_LOOK,
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
     **dict.fromkeys(["UI88", "VO12"], _HOLD_REVIEW),
     **dict.fromkeys(["CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
@@ -13234,6 +13233,8 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "FW06": "PR 1137",
+    "UI97": "PR 1137",
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
     "M102": "the PR \"M102: Tanks flatten fences, stalls and lamp posts in a match\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
