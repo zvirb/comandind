@@ -12957,9 +12957,9 @@ _Queue position 887 · size M · area src/campaign, src/ecs, src/ui_
 
 ## CM24 | Special mission goals work in a real mission
 
-**Goal:** CM10 built missions without a base, people to lead to safety, photographs by night, a film to carry and truces, with tests. Nothing in the game loads `src/campaign/missionMechanics.js`, so no mission can use them.
+**Goal:** CM10 built missions without a base, people to lead to safety, photographs by night, a film to carry and truces, with tests. Nothing in the game loads `src/campaign/missionMechanics.js`, so no mission can use them. Since then the UN missions lead people to safety and keep a truce, and both work in a match; the phase without a base, the photographs and the film are left.
 
-**Read first:** `src/campaign/missionMechanics.js`; `src/campaign/campaignCatalog.js`; `src/scenes/GameScene.js`
+**Read first:** `src/campaign/missionMechanics.js`; `src/campaign/missionRuntime.js`; `src/campaign/missions/un1.js`; `src/campaign/missions/un3.js`; `src/scenes/GameScene.js`
 
 **Do:**
 1. The mission file names them, the match steps them, and the goal list and the map show them. They are saved, loaded and part of the state hash.
