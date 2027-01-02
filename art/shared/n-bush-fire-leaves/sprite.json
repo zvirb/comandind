@@ -1,0 +1,17 @@
+{
+  "size": [96, 72],
+  "anchor": [0.5, 0.5],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "broadleaf-v1": { "frames": 4, "fps": 12, "loop": true },
+    "broadleaf-v2": { "frames": 4, "fps": 12, "loop": true },
+    "broadleaf-v3": { "frames": 4, "fps": 12, "loop": true },
+    "pine-v1": { "frames": 4, "fps": 12, "loop": true },
+    "pine-v2": { "frames": 4, "fps": 12, "loop": true },
+    "pine-v3": { "frames": 4, "fps": 12, "loop": true },
+    "desert-v1": { "frames": 4, "fps": 12, "loop": true },
+    "desert-v2": { "frames": 4, "fps": 12, "loop": true },
+    "desert-v3": { "frames": 4, "fps": 12, "loop": true }
+  }
+}

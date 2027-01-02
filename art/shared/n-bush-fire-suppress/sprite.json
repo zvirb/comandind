@@ -1,0 +1,17 @@
+{
+  "size": [160, 160],
+  "anchor": [0.38, 0.58],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "foam-v1": { "frames": 4, "fps": 6, "loop": false },
+    "foam-v2": { "frames": 4, "fps": 6, "loop": false },
+    "foam-v3": { "frames": 4, "fps": 6, "loop": false },
+    "rain-douse-v1": { "frames": 5, "fps": 12, "loop": true },
+    "rain-douse-v2": { "frames": 5, "fps": 12, "loop": true },
+    "rain-douse-v3": { "frames": 5, "fps": 12, "loop": true },
+    "steam-v1": { "frames": 5, "fps": 8, "loop": true },
+    "steam-v2": { "frames": 5, "fps": 8, "loop": true },
+    "steam-v3": { "frames": 5, "fps": 8, "loop": true }
+  }
+}

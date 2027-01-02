@@ -133,7 +133,13 @@ export class MatchSounds {
             const sold = this.world.getEntityById(payload.entityId);
             if (sold) this.audio.play("building-sold", { at: placeOf(sold) });
         } else if (type === COMMAND_TYPES.PLACE_BUILDING) this.audio.play("building-placed", { at: payload });
-        else if (ORDER_SOUNDS[type]) this.audio.play(ORDER_SOUNDS[type]);
+        else if (type === COMMAND_TYPES.SET_RALLY) {
+            if (this.audio.hasSound?.("announcer-rally-set")) this.audio.play("announcer-rally-set");
+            else this.audio.play("ui-order");
+        } else if (type === COMMAND_TYPES.CANCEL_BUILD || type === COMMAND_TYPES.CANCEL_RESEARCH) {
+            if (this.audio.hasSound?.("announcer-cancelled")) this.audio.play("announcer-cancelled");
+            else this.audio.play("ui-queued");
+        } else if (ORDER_SOUNDS[type]) this.audio.play(ORDER_SOUNDS[type]);
     }
 
     /** A builder or a mine has unpacked, or a headquarters packed up. */

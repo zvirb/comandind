@@ -201,6 +201,7 @@ export function issueTownOrder(state, order) {
             return { tx: Math.floor(b.x), ty: Math.floor(b.y), width: s.width, height: s.height };
         });
         const check = evaluateCivilianBuildingPlacement({
+            tileMap: state.tileMap || null,
             tx: Math.floor(order.x),
             ty: Math.floor(order.y),
             width: spec.width,

@@ -1,0 +1,39 @@
+{
+  "size": [
+    64,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "driftwood": {
+      "frames": 6,
+      "fps": 6,
+      "loop": true
+    },
+    "barrel": {
+      "frames": 6,
+      "fps": 6,
+      "loop": true
+    },
+    "hay-bale": {
+      "frames": 6,
+      "fps": 5,
+      "loop": true
+    },
+    "shed-roof": {
+      "frames": 6,
+      "fps": 5,
+      "loop": true
+    },
+    "empty-boat": {
+      "frames": 6,
+      "fps": 6,
+      "loop": true
+    }
+  }
+}

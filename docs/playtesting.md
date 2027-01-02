@@ -5,7 +5,7 @@ Friends open <https://zvirb.github.io/comandind/>; there is nothing to download,
 ## Publishing a version
 
 1. Add an entry at the top of [`RELEASES.md`](../RELEASES.md), with what a player will notice, and merge it through a pull request. Only Markus decides when to publish.
-2. The merge starts the workflow **Publish the game**. It builds that commit, plays it once in a browser and stops there if a file is missing or the game logs an error. Then it replaces what the link shows and checks that the link has the new version.
+2. The merge starts the workflow **Publish the game**. It builds that commit, plays a skirmish and starts the first campaign mission in a browser, and stops there if a file is missing or the game logs an error. Then it replaces what the link shows and checks that the link has the new version.
 3. The run's `playtest` download holds pictures of that game.
 
 Someone with write access can also start the workflow by hand in the Actions tab, to publish `master` as it is.
@@ -16,7 +16,7 @@ The same on your own computer, without publishing: `npm run build:web`, then `no
 
 The build leaves out the drawings that no match shows yet (`*-unused-*` pages) and the design system pages. Every address in it is relative, so it works in any folder of any web server. New code that loads a file from `public/` must start its address with `BASE_URL` from `src/utils/buildInfo.js`.
 
-GitHub Pages allows 1 GB for the site and about 100 GB of traffic a month. On 2 January 2027 the game was about 755 MB, and a first match loaded about 255 MB of drawings, or 335 MB with a sea.
+GitHub Pages allows 1 GB for the site and about 100 GB of traffic a month. On 2 January 2027 the game was about 811 MB, and a first match loaded about 265 MB of drawings, or 345 MB with a sea.
 
 ## Reports from players
 

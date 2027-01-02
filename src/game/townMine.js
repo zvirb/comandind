@@ -5,6 +5,8 @@
  * HeadlessMatchRunner runs cleanly.
  */
 
+import { isTownPlotBuildable } from "./townPlotRules.js";
+
 export const MINE_TIERS = Object.freeze({
     "town-mine": Object.freeze({
         id: "town-mine",
@@ -142,11 +144,30 @@ export function assignMayorMinePatches(towns, existingSeams, options = {}) {
         if (!town || !town.isPlayerMayor) continue;
         const dist = 12 + Math.floor(rand() * (maxRoadTiles - 14));
         const angle = rand() * Math.PI * 2;
+        let px = Math.round((town.x || 64) + Math.cos(angle) * (dist * 0.7));
+        let py = Math.round((town.y || 64) + Math.sin(angle) * (dist * 0.7));
+        if (options.tileMap) {
+            const sq = town.squarePos || { x: town.x || 64, y: town.y || 64 };
+            let found = isTownPlotBuildable(options.tileMap, px, py, 2, 2, { role: "town-mine", squarePos: sq });
+            for (let r = 1; r <= 12 && !found; r++) {
+                for (let dy = -r; dy <= r && !found; dy++) {
+                    for (let dx = -r; dx <= r && !found; dx++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+                        if (isTownPlotBuildable(options.tileMap, px + dx, py + dy, 2, 2, { role: "town-mine", squarePos: sq })) {
+                            px += dx;
+                            py += dy;
+                            found = true;
+                        }
+                    }
+                }
+            }
+            if (!found) continue;
+        }
         const patch = {
             id: `mayor-patch-${town.id}`,
             ore: town.preferredOre || "iron-ore",
-            x: Math.round((town.x || 64) + Math.cos(angle) * (dist * 0.7)),
-            y: Math.round((town.y || 64) + Math.sin(angle) * (dist * 0.7)),
+            x: px,
+            y: py,
             roadTilesFromTown: dist,
             reservedForMayor: town.id,
             claimedBy: null,
@@ -160,10 +181,16 @@ export function assignMayorMinePatches(towns, existingSeams, options = {}) {
     };
 }
 
-export function openTownMine(town, patch, { tier = "town-mine", ore = "iron-ore", step = 2, isAi = true } = {}) {
+export function openTownMine(town, patch, { tier = "town-mine", ore = "iron-ore", step = 2, isAi = true, tileMap = null, w = 2, h = 2 } = {}) {
     const st = initTownMines(town);
     const spec = MINE_TIERS[tier];
     if (!spec) return { ok: false, reason: "unknown_tier" };
+    if (tileMap && patch && Number.isFinite(patch.x) && Number.isFinite(patch.y)) {
+        const sq = town?.squarePos || town?.layout?.center || (town && Number.isFinite(town.x) ? { x: town.x, y: town.y } : null);
+        if (!isTownPlotBuildable(tileMap, Math.round(patch.x), Math.round(patch.y), w, h, { role: "town-mine", squarePos: sq })) {
+            return { ok: false, reason: "invalid_plot" };
+        }
+    }
     if (tier !== "coal-drift") {
         if (step < spec.minStep) return { ok: false, reason: "step_too_low" };
         const existingOreMines = st.mines.filter((m) => m.tier !== "coal-drift");

@@ -1,0 +1,29 @@
+{
+  "size": [160, 160],
+  "anchor": [0.38, 0.58],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "brush-burn-v1": { "frames": 5, "fps": 10, "loop": true },
+    "brush-burn-v2": { "frames": 5, "fps": 10, "loop": true },
+    "brush-burn-v3": { "frames": 5, "fps": 10, "loop": true },
+    "trunk-climb-v1": { "frames": 5, "fps": 11, "loop": true },
+    "trunk-climb-v2": { "frames": 5, "fps": 11, "loop": true },
+    "trunk-climb-v3": { "frames": 5, "fps": 11, "loop": true },
+    "crown-flash-v1": { "frames": 6, "fps": 10, "loop": false },
+    "crown-flash-v2": { "frames": 6, "fps": 10, "loop": false },
+    "crown-flash-v3": { "frames": 6, "fps": 10, "loop": false },
+    "fire-wall-v1": { "frames": 5, "fps": 10, "loop": true },
+    "fire-wall-v2": { "frames": 5, "fps": 10, "loop": true },
+    "fire-wall-v3": { "frames": 5, "fps": 10, "loop": true },
+    "branch-fall-v1": { "frames": 5, "fps": 10, "loop": false },
+    "branch-fall-v2": { "frames": 5, "fps": 10, "loop": false },
+    "branch-fall-v3": { "frames": 5, "fps": 10, "loop": false },
+    "trunk-break-v1": { "frames": 6, "fps": 9, "loop": false },
+    "trunk-break-v2": { "frames": 6, "fps": 9, "loop": false },
+    "trunk-break-v3": { "frames": 6, "fps": 9, "loop": false },
+    "glowing-ash-v1": { "frames": 4, "fps": 6, "loop": true },
+    "glowing-ash-v2": { "frames": 4, "fps": 6, "loop": true },
+    "glowing-ash-v3": { "frames": 4, "fps": 6, "loop": true }
+  }
+}

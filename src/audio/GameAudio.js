@@ -13,6 +13,8 @@ import { TakesSound } from "./TakesSound.js";
 import { MusicPlayer } from "./music/MusicPlayer.js";
 import { AnimalSoundBank } from "./AnimalSoundBank.js";
 import { ANIMAL_SPECIES_META, hearAnimal, pitchForAnimal, resolveAnimalSound } from "./animalSoundCatalog.js";
+import { AnnouncerVoice } from "./AnnouncerVoice.js";
+import { ANNOUNCER_LINES, resolveAnnouncerId } from "./announcerCatalog.js";
 import { hearFrom, priorityOf } from "./soundRules.js";
 import { SOUND_EFFECTS } from "./synth/effects.js";
 import { SoundMaker } from "./synth/SoundMaker.js";
@@ -54,11 +56,13 @@ export class GameAudio {
         this.seed = seed;
         this.music = null;
         this.animals = null;
+        this.announcer = null;
         this.view = null; // () => the part of the map on the screen
         this.faction = null;
         this.freeAt = new Map(); // id -> when it may start again
         this.listeners = [];
         this.duckTimer = null;
+        this.alarmUntil = -Infinity;
         this.muteKeyTaken = () => false;
         /** Kept once the sounds of the menus are there, at once where there is no sound. */
         this.buttonsMade = Promise.resolve();
@@ -77,11 +81,31 @@ export class GameAudio {
         const fade = (level) => bus.gain.setTargetAtTime(level, this.context.currentTime, MUSIC_FADE_SECONDS);
         this.engine.register("music", { bus: "music", loop: true, howl: { volume: fade } });
         this.animals = new AnimalSoundBank({ context: this.context, destination: this.output, engine: this.engine });
+        this.announcer = new AnnouncerVoice({
+            context: this.context,
+            destination: this.output,
+            engine: this.engine,
+            now: this.now,
+            fetchImpl: typeof this.context.decodeAudioData === "function" && typeof fetch === "function"
+                ? fetch.bind(globalThis)
+                : null,
+            onDuckChange: ({ voiceActive, alertActive }) => {
+                const alarmActive = this.now() < this.alarmUntil;
+                this.engine.setDucking({
+                    voiceActive,
+                    alertActive: Boolean(alertActive || alarmActive)
+                });
+            }
+        });
         this.engine.syncAllGains();
         this.music = new MusicPlayer({ context: this.context, destination: bus, make, seed: this.seed });
         let made;
         this.buttonsMade = new Promise((resolve) => { made = resolve; });
-        return this.makeEffects(make, made).catch((error) => log.error("Sound effects could not be made:", error));
+        return this.makeEffects(make, made)
+            .then(() => {
+                if (!this.destroyed) this.announcer?.preloadAll?.();
+            })
+            .catch((error) => log.error("Sound effects could not be made:", error));
     }
 
     /**
@@ -147,10 +171,12 @@ export class GameAudio {
     }
 
     hasSound(id) {
+        if (this.announcer?.isReady?.(id)) return true;
         return Boolean(this.engine?.hasSound?.(id) || SOUND_EFFECTS[id]);
     }
 
     hasVoice(id) {
+        if (this.announcer?.isReady?.(id) || this.announcer?.isReady?.(`announcer-${id}`)) return true;
         return this.engine?.getBusOf?.(id) === "voice" || this.engine?.getBusOf?.(`announcer-${id}`) === "voice";
     }
 
@@ -159,9 +185,13 @@ export class GameAudio {
      * it lies on, quieter outside the screen and not at all far away.
      * @returns {boolean} whether it is heard
      */
-    play(id, { at = null, volume = 1, carries = false } = {}) {
+    play(id, { at = null, volume = 1, carries = false, ignoreCooldown = false } = {}) {
         const effect = SOUND_EFFECTS[id];
         if (!effect) {
+            if (this.announcer?.knows?.(id)) {
+                if (!this.isAudible() || !this.announcer.isReady(id)) return false;
+                return this.announcer.play(id, { volume, ignoreCooldown });
+            }
             if (this.engine?.hasSound?.(id) && this.isAudible()) {
                 const isVoice = this.engine.getBusOf?.(id) === "voice";
                 if (isVoice) {
@@ -184,6 +214,20 @@ export class GameAudio {
         else if (this.engine.play(id, how) === null) return false;
         this.freeAt.set(id, Math.max(now, now + waitMs) + (effect.gapMs ?? MIN_WEAPON_RETRIGGER_MS));
         return true;
+    }
+
+    /** Play an announcer voice alert when decoded, otherwise fall back immediately to its DS18 tone. */
+    announce(id, { volume = 1, priority = null, ignoreCooldown = false } = {}) {
+        const resolved = resolveAnnouncerId(id);
+        if (!resolved) return false;
+        const spec = ANNOUNCER_LINES[resolved];
+        if (this.announcer?.isReady?.(resolved)) {
+            if (!this.isAudible()) return false;
+            return this.announcer.play(resolved, { volume, priority, ignoreCooldown });
+        }
+        const fallback = spec?.fallbackSoundId;
+        if (!fallback) return false;
+        return spec.priority === 0 ? this.alarm(fallback) : this.play(fallback, { volume });
     }
 
     /**
@@ -231,6 +275,9 @@ export class GameAudio {
         if (bus === "nature" && this.animals?.playSample?.()) {
             return true;
         }
+        if (bus === "voice" && this.announcer?.playSample?.()) {
+            return true;
+        }
         const sampleByBus = {
             master: "ui-click-a",
             music: "ui-upgrade",
@@ -251,8 +298,14 @@ export class GameAudio {
     alarm(id) {
         if (!this.play(id)) return false;
         clearTimeout(this.duckTimer);
+        this.alarmUntil = this.now() + ALERT_DUCK_MS;
         this.engine.setDucking({ alertActive: true });
-        this.duckTimer = setTimeout(() => this.engine.setDucking({ alertActive: false }), ALERT_DUCK_MS);
+        this.duckTimer = setTimeout(() => {
+            this.alarmUntil = -Infinity;
+            if (this.announcer?.current?.priority !== 0) {
+                this.engine.setDucking({ alertActive: false });
+            }
+        }, ALERT_DUCK_MS);
         return true;
     }
 
@@ -270,6 +323,7 @@ export class GameAudio {
     leaveMatch() {
         this.engine.stopBus("effects");
         this.animals?.stopAll();
+        this.announcer?.stopAll();
         Object.assign(this, { faction: null, view: null, muteKeyTaken: () => false });
     }
 
@@ -280,9 +334,11 @@ export class GameAudio {
     destroy() {
         this.destroyed = true;
         clearTimeout(this.duckTimer);
+        this.alarmUntil = -Infinity;
         for (const remove of this.listeners) remove();
         this.listeners = [];
         this.animals?.destroy();
+        this.announcer?.destroy();
         this.music?.destroy();
         this.maker?.destroy();
         this.engine.destroy();

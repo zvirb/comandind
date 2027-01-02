@@ -1,0 +1,187 @@
+{
+  "locale": "en",
+  "pack": "announcer-alerts",
+  "description": "Original mid-century control-room announcer alert lines across all four DS18 priority tiers (AU05). Generated locally with Kokoro-82M per AU27; Gemini TTS (Gacrux) can replace them in place under the same IDs.",
+  "lines": [
+    {
+      "id": "announcer-base-attack",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "battle",
+      "mood": "urgent",
+      "style": "crisp, composed 1950s control-room critical alert",
+      "text": "Alert. Friendly base is under attack."
+    },
+    {
+      "id": "announcer-harvester-attack",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "work",
+      "mood": "urgent",
+      "style": "crisp, composed 1950s control-room critical alert",
+      "text": "Supply convoy under fire. Check your harvesters."
+    },
+    {
+      "id": "announcer-harvester-lost",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "work",
+      "mood": "urgent",
+      "style": "crisp, composed 1950s control-room critical alert",
+      "text": "Harvester lost. Collection route interrupted."
+    },
+    {
+      "id": "announcer-building-lost",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "battle",
+      "mood": "urgent",
+      "style": "crisp, composed 1950s control-room critical alert",
+      "text": "Structure lost inside the perimeter."
+    },
+    {
+      "id": "announcer-hq-lost",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "battle",
+      "mood": "urgent",
+      "style": "crisp, composed 1950s control-room critical alert",
+      "text": "Command headquarters lost. Field control critical."
+    },
+    {
+      "id": "announcer-superweapon-launched",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "battle",
+      "mood": "urgent",
+      "style": "crisp, composed 1950s control-room critical alert",
+      "text": "Critical warning. Strategic weapon launched."
+    },
+    {
+      "id": "announcer-superweapon-detected",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "battle",
+      "mood": "urgent",
+      "style": "crisp, composed 1950s control-room critical alert",
+      "text": "Warning. Enemy strategic weapon detected on grid."
+    },
+    {
+      "id": "announcer-low-power",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "light",
+      "mood": "wary",
+      "style": "calm, clear mid-century broadcast warning",
+      "text": "Low power. Grid output below demand."
+    },
+    {
+      "id": "announcer-unit-lost",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "battle",
+      "mood": "wary",
+      "style": "calm, clear mid-century broadcast warning",
+      "text": "Friendly unit lost in action."
+    },
+    {
+      "id": "announcer-enemy-spotted",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "battle",
+      "mood": "wary",
+      "style": "calm, clear mid-century broadcast warning",
+      "text": "Hostile contacts sighted near our sector."
+    },
+    {
+      "id": "announcer-unit-under-fire",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "battle",
+      "mood": "wary",
+      "style": "calm, clear mid-century broadcast warning",
+      "text": "Friendly forces taking long-range fire."
+    },
+    {
+      "id": "announcer-superweapon-ready",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "battle",
+      "mood": "wary",
+      "style": "calm, clear mid-century broadcast status",
+      "text": "Strategic weapon charged and standing by."
+    },
+    {
+      "id": "announcer-capture-warning",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "battle",
+      "mood": "urgent",
+      "style": "calm, urgent mid-century security alert",
+      "text": "Security alert. Boarding party inside friendly structure."
+    },
+    {
+      "id": "announcer-construction-complete",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "work",
+      "mood": "neutral",
+      "style": "neat, reassuring mid-century completion cue",
+      "text": "Construction complete. Structure ready for placement."
+    },
+    {
+      "id": "announcer-unit-ready",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "work",
+      "mood": "neutral",
+      "style": "neat, reassuring mid-century completion cue",
+      "text": "Unit ready and awaiting orders."
+    },
+    {
+      "id": "announcer-upgrade-complete",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "work",
+      "mood": "neutral",
+      "style": "neat, reassuring mid-century completion cue",
+      "text": "Technical upgrade complete."
+    },
+    {
+      "id": "announcer-insufficient-funds",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "work",
+      "mood": "neutral",
+      "style": "calm, clipped mid-century tactical notice",
+      "text": "Insufficient reserves in stockpile."
+    },
+    {
+      "id": "announcer-cannot-deploy",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "work",
+      "mood": "neutral",
+      "style": "calm, clipped mid-century tactical notice",
+      "text": "Ground unsuitable. Cannot build at those coordinates."
+    },
+    {
+      "id": "announcer-rally-set",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "work",
+      "mood": "neutral",
+      "style": "calm, clipped mid-century tactical notice",
+      "text": "Assembly point established."
+    },
+    {
+      "id": "announcer-cancelled",
+      "role": "announcer-hq",
+      "category": "announcer",
+      "topic": "work",
+      "mood": "neutral",
+      "style": "calm, clipped mid-century tactical notice",
+      "text": "Production order cancelled."
+    }
+  ]
+}

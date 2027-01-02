@@ -1,0 +1,29 @@
+{
+  "size": [
+    64,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.78
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "soldier-wave": {
+      "frames": 6,
+      "fps": 6,
+      "loop": true
+    },
+    "townspeople-wave": {
+      "frames": 6,
+      "fps": 6,
+      "loop": true
+    },
+    "family-lantern": {
+      "frames": 6,
+      "fps": 5,
+      "loop": true
+    }
+  }
+}

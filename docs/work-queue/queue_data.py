@@ -12042,7 +12042,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U62"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U58", "U59"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -12060,6 +12060,7 @@ CLOSED = {
     "U60": "the PR \"U60: Teams share out their targets\"",
     "U57": "the PR \"U57: Half a team moves while the other half covers it\"",
     "AB04": "the PR \"AB04: Smoke screens that nobody can aim through\"",
+    "U62": "the PR \"U62: Teams cover their own retreat\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
@@ -12847,4 +12848,46 @@ RUN_CHOICES.append({
     "chose": "No, it stays thin and only makes hits less likely; a Mortar Nest's smoke shells are thick",
     "instead_of": ["All smoke blocks aiming"],
     "why": "One cheap soldier should not do what a truck or a nest is built for.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U62", "question": "Which order is a retreat?",
+    "chose": "A move whose next 6 tiles and end both lead away from enemies on the ground that reach the team, or would within one tile more",
+    "instead_of": ["A button or a stance of its own"],
+    "why": "The player just sends them home, as now. Nobody outruns aircraft, and for those there is the umbrella (U56).",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U62", "question": "When does the fit half stand and cover?",
+    "chose": "Only while an enemy can still aim at them and they would win that fight",
+    "instead_of": ["Always, as the row reads"],
+    "why": "Teams that stood against stronger enemies lost more in staged fights than those that just left.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U62", "question": "Who has a smoke puff?",
+    "chose": "Vehicles on tracks with a gun; a hurt comrade or a soldier within 4 tiles comes before the tank itself, and with a ready Smoke Truck its wall goes up instead",
+    "instead_of": ["Every vehicle"],
+    "why": "The row names tanks, and a puff costs nothing, so trucks and carriers get theirs from the tanks beside them.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U62", "question": "What do enemies who give chase do at a wall of smoke?",
+    "chose": "They stop before it, and go on to where they last saw somebody once it is gone; orders still take anybody through",
+    "instead_of": ["They drive through it"],
+    "why": "Before that, pursuers drove through in a second and the smoke only kept the retreating tanks from shooting back: with it fewer came home than without.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U62", "question": "Do soldiers get out again at the end of the retreat?",
+    "chose": "No, they stay in the carrier",
+    "instead_of": ["They get out where they were sent"],
+    "why": "A carrier that arrives may be called further back, and getting out is one click.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U62", "question": "What counts as the second click?",
+    "chose": "The same move within 3 tiles of the same place while the team still deals with that enemy",
+    "instead_of": ["A double click within half a second"],
+    "why": "A player who sees it go wrong clicks again a little later, and not on the same spot.",
 })

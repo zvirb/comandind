@@ -1152,6 +1152,11 @@ export function executeCommand(command, context = {}) {
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) world.teamSystem.orderGiven(entity);
     }
 
+    // The same retreat ordered once more means run: everybody at once, at full speed (U62)
+    if (type === COMMAND_TYPES.MOVE && !payload.fast && world.teamworkSystem?.isSameRetreat(resolveEntities(world, payload.entityIds, playerId, enforceOwnership), payload)) {
+        payload = { ...payload, fast: true };
+    }
+
     // What a team does by itself ends first: the order wins (U51)
     if (NEW_ORDERS.has(type) && world.teamworkSystem) {
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) world.teamworkSystem.orderGiven(entity);
@@ -2274,7 +2279,10 @@ export function executeCommand(command, context = {}) {
         const simSec = Number.isFinite(Number(payload.simSec))
             ? Number(payload.simSec)
             : (world?.simTimeMs || 0) / 1000;
-        const applied = applyCivilianOrder(match, payload, { simSec });
+        const applied = applyCivilianOrder(match, payload, {
+            simSec,
+            tileMap: context.tileMap || match?.tileMap || null
+        });
         if (!applied.ok) {
             return { ...base, ok: false, affectedIds: [], reason: applied.reason };
         }

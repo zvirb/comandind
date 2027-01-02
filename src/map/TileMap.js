@@ -226,6 +226,7 @@ export class TileMap {
         this.terrain.fill(baseTerrain);
         this._terrainVersion = 0;
         this._flagVersion = 0;
+        this._occupancyVersion = 0;
         this.terrainHeight = new Int8Array(total);
         this.flags = new Uint8Array(total);
         this.waterDepth = new Uint8Array(total);
@@ -547,6 +548,7 @@ export class TileMap {
             }
         }
         this.buildingFootprints.set(entityId, cells);
+        this._occupancyVersion++;
         if (clearGround) this.ground?.clearRect(tx, ty, footprintW, footprintH);
         return cells;
     }
@@ -561,6 +563,7 @@ export class TileMap {
             }
         }
         this.buildingFootprints.delete(entityId);
+        this._occupancyVersion++;
         return true;
     }
 
@@ -585,6 +588,7 @@ export class TileMap {
         } else {
             this.reserved.delete(owner);
         }
+        if (changed.length > 0) this._occupancyVersion++;
         return changed;
     }
 
@@ -733,6 +737,7 @@ export class TileMap {
             this[name] = shift.tiles(this[name], ground[name]);
         }
         this._terrainVersion = (this._terrainVersion || 0) + 1;
+        this._occupancyVersion = (this._occupancyVersion || 0) + 1;
         this._heightStatsDirty = true;
         this.buildingGrid = shift.tiles(this.buildingGrid);
         for (const cells of this.buildingFootprints.values()) {

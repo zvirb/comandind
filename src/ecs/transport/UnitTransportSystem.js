@@ -420,6 +420,19 @@ export function killPassengers(world, transport) {
     return { killedIds };
 }
 
+/** It doesn't get in. Who wanted to on its way in a retreat (U62) goes on to where it was sent, the others stay. */
+export function giveUpBoarding(unit) {
+    const orders = unit.getComponent(CommandComponent);
+    const { x, y, untilMs } = orders?.commandTarget ?? {};
+    if (untilMs === undefined) {
+        orders?.clearCommands();
+        unit.getComponent(MovementComponent)?.stop();
+        return;
+    }
+    orders.issueCommand("move", { x, y });
+    unit.getComponent(MovementComponent).setTarget(x, y);
+}
+
 /**
  * ECS system that manages boarding approaches, passenger syncing,
  * destination unloads, and cargo loss on transport death.
@@ -507,8 +520,7 @@ export class UnitTransportSystem extends System {
                 killPassengers(this.world, transport);
                 for (const unit of waitingByTransport.get(transport.id) || []) {
                     if (unit.getComponent(CommandComponent)?.currentCommand !== "load_transport") continue; // went on with its order
-                    unit.getComponent(CommandComponent)?.clearCommands();
-                    unit.getComponent(MovementComponent)?.stop();
+                    giveUpBoarding(unit);
                 }
                 continue;
             }
@@ -521,8 +533,7 @@ export class UnitTransportSystem extends System {
             const loadRadiusPx = transportComp.loadRadiusTiles * this.tileSize;
             for (const waiter of waiters) {
                 if (!transportComp.hasRoom()) {
-                    waiter.getComponent(CommandComponent)?.clearCommands();
-                    waiter.getComponent(MovementComponent)?.stop();
+                    giveUpBoarding(waiter);
                     continue;
                 }
                 const wPos = waiter.getComponent(TransformComponent);
@@ -544,7 +555,7 @@ export class UnitTransportSystem extends System {
                     if (res.ok) {
                         this.onBoard?.({ transport, passenger: waiter });
                     } else {
-                        waiter.getComponent(CommandComponent)?.clearCommands();
+                        giveUpBoarding(waiter);
                     }
                     continue;
                 }

@@ -49,6 +49,8 @@ export class SmokeSystem extends System {
     update() {
         const now = this.world.simTimeMs;
         if (this.patches.some(({ untilMs }) => untilMs <= now)) this.patches = this.patches.filter(({ untilMs }) => untilMs > now);
+        const { trucks } = this.match.smoke ?? { trucks: {} };
+        for (const id of Object.keys(trucks)) if (trucks[id].health === 0 && trucks[id].readyMs <= now) delete trucks[id]; // a tank that is ready again
         for (const entity of this.entities) {
             const health = entity.active && entity.getComponent(HealthComponent)?.currentHealth;
             if (!health) continue;
@@ -111,6 +113,12 @@ export class SmokeSystem extends System {
         const truck = (this.state.trucks[entity.id] ??= { health: entity.getComponent(HealthComponent).currentHealth, readyMs: 0 });
         truck.readyMs = now + reloadSeconds * 1000;
         return true;
+    }
+
+    /** A tank's one small puff, at a place beside it (U62). It shares the waiting time with the trucks. */
+    puff(entity, { x, y }, { puffTiles, puffSeconds, puffAgainSeconds }) {
+        addSmoke(this.world, x, y, { radiusPx: puffTiles * this.tileSize, durationMs: puffSeconds * 1000, thick: true });
+        this.state.trucks[entity.id] = { health: 0, readyMs: this.world.simTimeMs + puffAgainSeconds * 1000 };
     }
 
     /** The map has grown: the smoke moves with the ground that it lies on. */

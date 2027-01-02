@@ -1,8 +1,17 @@
 # Versions for friends
 
-Play: <https://zvirb.github.io/comandind/>, in Chrome or Edge on a computer. The first match loads about 255 MB, or 335 MB with a sea.
+Play: <https://zvirb.github.io/comandind/>, in Chrome or Edge on a computer. The first match loads about 265 MB, or 345 MB with a sea.
 
 A new entry here publishes the game when it reaches `master` ([how](docs/playtesting.md)). Newest first; write what a player will notice.
+
+## 2 January 2027, seventh version
+
+- You only see what your side sees: unknown ground is black, and enemies out of sight are hidden, on the radar too. Scout first.
+- Rain, snow and sandstorms, with a forecast in the top bar.
+- Teams fight together: hurt tanks drop back, half a team covers while the other half moves, and orders given with Shift are carried out one after the other.
+- Ore lies under the ground. Look for its signs, and dig a mine deeper to get more out of it.
+- Aircraft burn fuel and fly home before it runs out, and helicopters carry squads and lift vehicles.
+- Videos behind the menus, and large battles run smoother.
 
 ## 2 January 2027, sixth version
 
