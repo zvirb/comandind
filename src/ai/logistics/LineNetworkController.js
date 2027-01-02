@@ -27,6 +27,7 @@ import {
     UnitComponent
 } from "../../ecs/Component.js";
 import { effectiveBuildingPowerRequired } from "../../ecs/building/baseDefences.js";
+import { streetPlan } from "../../ecs/building/streets.js";
 import { networkAt } from "../../ecs/economy/PowerNetwork.js";
 import { LinePostComponent, linesOf, standingLinks } from "../../ecs/economy/NetworkLines.js";
 import { TrainComponent } from "../../ecs/economy/TransportSystem.js";
@@ -144,8 +145,8 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
         : (targetBase?.depots?.length ? targetBase.depots : [baseCenter(targetBase)]);
 
     const checked = new Set();
-    let best = null;
-    let bestScore = Infinity;
+    const places = [];
+    const streets = streetPlan(baseSystem, faction, buildingType);
 
     // Keep friendly refinery dock aprons clear, avoid dropping buildings onto living units, and leave space around farms.
     const aprons = [];
@@ -238,20 +239,15 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
                         score += 60;
                     }
                     if (power?.sources.length > 0 && !networkAt(power, px, py, tileSize)) score += DARK_SPOT;
-                    if (
-                        !best ||
-                        score < bestScore - 1e-6 ||
-                        (Math.abs(score - bestScore) <= 1e-6 && (ty < best.ty || (ty === best.ty && tx < best.tx)))
-                    ) {
-                        best = { tx, ty, x: px, y: py };
-                        bestScore = score;
-                    }
+                    score += streets.costOf(tx, ty, center);
+                    places.push({ tx, ty, x: px, y: py, score });
                 }
             }
         }
     }
 
-    return best;
+    const best = streets.choose(places);
+    return best && { tx: best.tx, ty: best.ty, x: best.x, y: best.y };
 }
 
 function canBaseAfford(match, faction, base, costs) {
