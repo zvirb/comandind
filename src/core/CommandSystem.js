@@ -1122,6 +1122,11 @@ export function executeCommand(command, context = {}) {
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) world.teamSystem.orderGiven(entity);
     }
 
+    // What a team does by itself ends first: the order wins (U51)
+    if (NEW_ORDERS.has(type) && world.teamworkSystem) {
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) world.teamworkSystem.orderGiven(entity);
+    }
+
     if (NEW_ORDERS.has(type) && world.carrierDismountSystem) {
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) world.carrierDismountSystem.orderGiven(entity);
     }

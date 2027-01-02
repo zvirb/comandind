@@ -11209,7 +11209,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U51"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U53"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11225,6 +11225,7 @@ CLOSED = {
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
     "U49": "the PR \"U49: Teams that stay together, fill up and have a name\"",
     "U50": "the PR \"U50: Two more orders for groups, convoy and scout\"",
+    "U51": "the PR \"U51: Teamwork, who may act as a team and how well\"",
     "C27": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
     "FU03": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
     "FU02": "the PR \"FU02: Aircraft burn fuel and turn back while they can still land\"",
@@ -11610,4 +11611,32 @@ RUN_CHOICES.append({
     "chose": "They leave it out and mark the gun on the map",
     "instead_of": ["They wait until it is gone"],
     "why": "The row asks them to avoid a fight, and a gun in a tower never goes away.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U51", "question": "With whom does a unit act that is in a team and has an order together with others?",
+    "chose": "With its team",
+    "instead_of": ["With everybody who has the same order"],
+    "why": "A team belongs together until the player says otherwise, and its teamwork and switches are its own.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U51", "question": "How much do fights and orders add to teamwork?",
+    "chose": "About every 10 seconds 3 for a fight together and 1 for an order together",
+    "instead_of": ["As much as a parade"],
+    "why": "The row says a little, and ten minutes of parade are to take a team to the top.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U51", "question": "What happens when a behaviour would slow a move by more than a quarter?",
+    "chose": "It ends for this move, except for getting out of a minefield",
+    "instead_of": ["It ends always"],
+    "why": "Driving on through mines would cost more than the time.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U51", "question": "Do units that merely get into panic lose teamwork?",
+    "chose": "No, they only don't act with the others while it lasts",
+    "instead_of": ["They lose half"],
+    "why": "Half is for leaving a team, and panic has costs of its own.",
 })

@@ -1,4 +1,4 @@
-/** A small match with convoys and scouts for the tests of both (U50). */
+/** A small match with teams, convoys and scouts for their tests (U50, U51). */
 import { Entity } from "../ecs/Entity.js";
 import { World } from "../ecs/World.js";
 import { AISystem, CombatSystem, MovementSystem, UnitMovementSystem } from "../ecs/System.js";
@@ -15,6 +15,8 @@ import { createMatchState } from "../game/matchState.js";
 import { ConvoySystem } from "../ecs/orders/ConvoySystem.js";
 import { EscortSystem } from "../ecs/orders/EscortSystem.js";
 import { ScoutSystem } from "../ecs/orders/ScoutSystem.js";
+import { TeamSystem } from "../ecs/teams/TeamSystem.js";
+import { TeamworkSystem } from "../ecs/teams/TeamworkSystem.js";
 
 export const T = 48;
 export const at = (entity) => entity.getComponent(TransformComponent);
@@ -23,7 +25,7 @@ export const orderOf = (entity) => entity.getComponent(CommandComponent).current
 export const spot = (tx, ty) => ({ x: (tx + 0.5) * T, y: (ty + 0.5) * T });
 
 /** `rows`, or open land with rectangles [x0, y0, x1, y1] of `walls` (#) and `water` (~). */
-export function game({ rows = null, walls = [], water = [], width = 80, height = 30, saved = null, withSight = false, timeOfDay = "day" } = {}) {
+export function game({ rows = null, walls = [], water = [], width = 80, height = 30, saved = null, withSight = false, withTeamwork = true, timeOfDay = "day" } = {}) {
     if (!saved) Entity.nextId = 1;
     const isIn = (list, x, y) => list.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
     const map = mapFrom(rows ?? Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => (isIn(walls, x, y) ? "#" : isIn(water, x, y) ? "~" : ".")).join("")));
@@ -35,6 +37,8 @@ export function game({ rows = null, walls = [], water = [], width = 80, height =
     const pathfindingSystem = new PathfindingSystem(world, map);
     world.addSystem(new MovementSystem(world));
     world.addSystem(new EscortSystem(world, { tileMap: map }));
+    world.addSystem(new TeamSystem(world, { match, pathfinding: pathfindingSystem, tileMap: map }));
+    if (withTeamwork) world.addSystem(new TeamworkSystem(world, { match }));
     world.addSystem(new ConvoySystem(world, { match, tileMap: map }));
     world.addSystem(new ScoutSystem(world, { match, tileMap: map }));
     world.addSystem(new WorkDangerSystem(world, { match, tileMap: map, pathfinding: pathfindingSystem }));

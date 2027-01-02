@@ -3847,6 +3847,51 @@
         }
       }
     },
+    "teamwork": {
+      "type": "object",
+      "description": "How units act as a team (U51).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "levels": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "name", "chance", "reactSeconds"],
+            "properties": {
+              "from": { "type": "integer", "minimum": 0, "maximum": 1000 },
+              "name": { "type": "string", "minLength": 1 },
+              "chance": { "type": "number", "minimum": 0, "maximum": 1 },
+              "reactSeconds": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "missSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slowerShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fightPoints": {
+          "type": "number",
+          "minimum": 0
+        },
+        "orderPoints": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hitSeconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
     "scouting": {
       "type": "object",
       "description": "Units that look at all the ground of an area in pairs (U50).",

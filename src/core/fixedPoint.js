@@ -194,6 +194,7 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
         }
         const un = entity.getComponent?.("UnitComponent");
         if (un && (un.teamId || un.fillsTeamId)) mixStr(`TM:${un.teamId ?? 0},${un.fillsTeamId ?? 0}|`);
+        if (un?.teamwork > 0) mixStr(`TW:${un.teamwork}|`);
         const fa = entity.getComponent?.("FallingAircraftComponent");
         if (fa) {
             mixStr(`FA:${fa.unitType},${fa.cause},${toFixed(fa.x1)},${toFixed(fa.y1)},${Math.trunc(fa.startMs)},${Math.trunc(fa.fallMs)},${Math.trunc(fa.damage)}|`);
@@ -295,7 +296,7 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
     if (world?.teamSystem?.hasActiveState()) {
         mixStr(`TE:${world.teamSystem.hash()};`);
     }
-    for (const [tag, system] of [["CV", world?.convoySystem], ["SC", world?.scoutSystem]]) {
+    for (const [tag, system] of [["CV", world?.convoySystem], ["SC", world?.scoutSystem], ["TW", world?.teamworkSystem]]) {
         if (system?.hasActiveState()) mixStr(`${tag}:${system.hash()};`);
     }
     if (world?.chemicalResidueSystem?.hasActiveState?.()) {
