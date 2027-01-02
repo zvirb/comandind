@@ -80,7 +80,7 @@ Three settings go with every command: **how bold** (careful, normal, all in: at 
 | Who reads | Right | Half within |
 |---|---|---|
 | The game's own list of words, no model | 231 of 240 (96%); tuned on these same wordings, so new ones will do worse | at once |
-BENCHROW
+| `qwen3.5:4b` in Ollama, without a graphics card | Tried by hand only: a typed order became the right command | about 29 s |
 
 Still to do for row LC07: a run on a computer with a graphics card, a second Ollama model, and one online model.
 
