@@ -141,10 +141,11 @@ def process_unit(entry: dict) -> dict:
     ss = max(1, int(entry.get("supersample", 2)))
     density = max(1, int(entry.get("density", 1)))
     shadow_blur = float(entry.get("softShadowBlur", 0.0))
+    separate_shadow = bool(entry.get("separateShadow", False))
     skip_cameo = bool(entry.get("skipCameo", False))
 
     color_2x = Image.open(entry["colorSheet"]).convert("RGBA")
-    shadow_2x = Image.open(entry["shadowSheet"]).convert("RGBA")
+    shadow_src = Image.open(entry["shadowSheet"]).convert("RGBA")
     team_2x = Image.open(entry["teamSheet"]).convert("RGBA")
 
     out_sheet = Image.new("RGBA", (cols * fw, rows * fh), (0, 0, 0, 0))
@@ -157,7 +158,7 @@ def process_unit(entry: dict) -> dict:
         for c in range(cols):
             box = (c * ss_w, r * ss_h, (c + 1) * ss_w, (r + 1) * ss_h)
             c_crop = color_2x.crop(box)
-            s_crop = shadow_2x.crop(box)
+            s_crop = None if separate_shadow else shadow_src.crop(box)
             t_crop = team_2x.crop(box)
 
             frame = polish_frame(c_crop, s_crop, fw, fh, contour_px=density, shadow_blur=shadow_blur)
@@ -175,6 +176,8 @@ def process_unit(entry: dict) -> dict:
     os.makedirs(entry["outUnitDir"], exist_ok=True)
     out_sheet.save(os.path.join(entry["outUnitDir"], "sheet.png"), format="PNG", optimize=True)
     out_team.save(os.path.join(entry["outUnitDir"], "sheet.team.png"), format="PNG", optimize=True)
+    if separate_shadow:
+        shadow_src.save(os.path.join(entry["outUnitDir"], "sheet.shadow.png"), format="PNG", optimize=True)
 
     if not skip_cameo:
         # Cameo 144x108

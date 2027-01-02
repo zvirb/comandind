@@ -94,6 +94,78 @@ describe("TextureAtlasManager", () => {
         sprite.destroy({ children: true });
     });
 
+    test("separate shadow layer loads at full ground size, mounts underneath, tracks state and cleans up (GV138 / B33)", async () => {
+        const withShadow = {
+            version: 1,
+            pages: [{ image: "units-0.png", width: 128, height: 128 }],
+            frames: [
+                [0, 2, 2, 10, 10, 1, 2],
+                [0, 16, 2, 10, 10, 1, 2],
+                [0, 30, 2, 12, 8, 2, 1],
+                [0, 46, 2, 12, 8, 3, 2]
+            ],
+            sprites: {
+                "a-truck": {
+                    group: "units",
+                    size: [20, 24],
+                    anchor: [0.5, 0.6],
+                    facings: 2,
+                    displayScale: 0.5,
+                    shadowSize: [16, 12],
+                    shadowAnchor: [0.25, 0.5],
+                    shadowScale: 0.5,
+                    animations: {
+                        move: { fps: 12, loop: true, frames: [[0], [1]], shadow: [[2], [3]] }
+                    }
+                }
+            }
+        };
+        const fetchFn = async () => ({ ok: true, json: async () => withShadow });
+        const loadTexture = jest.fn(async () => pageTexture());
+        const manager = new TextureAtlasManager({ fetchFn, loadTexture });
+        await manager.initialize();
+        await manager.loadSprites(["a-truck"]);
+
+        const stage = new PIXI.Container();
+        stage.sortableChildren = true;
+        const sprite = manager.createAnimatedSprite("a-truck", "move");
+        expect(sprite.shadowLayer).not.toBeNull();
+        expect(sprite.shadowLayer.eventMode).toBe("none");
+        expect([sprite.shadowLayer.texture.orig.width, sprite.shadowLayer.texture.orig.height]).toEqual([32, 24]);
+        expect([sprite.shadowLayer.texture.trim.x, sprite.shadowLayer.texture.trim.y]).toEqual([4, 2]);
+        expect([sprite.shadowLayer.anchor.x, sprite.shadowLayer.anchor.y]).toEqual([0.25, 0.5]);
+
+        stage.addChild(sprite);
+        stage.sortChildren();
+        expect(stage.children).toHaveLength(2);
+        expect(stage.getChildIndex(sprite.shadowLayer)).toBeLessThan(stage.getChildIndex(sprite));
+        expect(sprite.shadowLayer.zIndex).toBeLessThan(sprite.zIndex);
+
+        // Position, scale, alpha, shadowAlpha, visible and facing all stay in sync
+        sprite.position.set(120, 240);
+        sprite.alpha = 0.8;
+        sprite.shadowAlpha = 0.5;
+        sprite.setHeading(Math.PI / 2);
+        sprite.syncShadowLayer();
+        expect([sprite.shadowLayer.x, sprite.shadowLayer.y]).toEqual([120, 240]);
+        expect(sprite.shadowLayer.alpha).toBeCloseTo(0.4);
+        expect(sprite.shadowLayer.texture.frame.x).toBe(46);
+
+        sprite.visible = false;
+        sprite.syncShadowLayer();
+        expect(sprite.shadowLayer.visible).toBe(false);
+
+        const shadowRef = sprite.shadowLayer;
+        stage.removeChild(sprite);
+        expect(stage.children).toHaveLength(0);
+
+        stage.addChild(sprite);
+        expect(stage.children).toHaveLength(2);
+        sprite.destroy({ children: true });
+        expect(shadowRef.destroyed).toBe(true);
+        expect(stage.children).toHaveLength(0);
+    });
+
     test("a smaller picture set is read from its own folder and drawn over the same ground (P06)", async () => {
         const half = {
             ...manifest,
