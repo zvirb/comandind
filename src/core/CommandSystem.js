@@ -16,6 +16,9 @@ import { PAD_CHOICES, setPadWork } from "../ecs/air/padWorks.js";
 import { isHelipad } from "../ecs/building/helipads.js";
 import { cleanPlaces, endlessOrderOf, movePlace, patrolOf, placeErrors, stepsOf, takeBackLast } from "../ecs/orders/places.js";
 import { orderConvoy } from "../ecs/orders/ConvoySystem.js";
+import { orderGroupTask } from "../ecs/orders/GroupTaskSystem.js";
+import { cleanGroupTask, groupTaskErrors } from "../ecs/orders/groupTasks/taskList.js";
+import { cleanPlan, orderPlan, planErrors } from "../ai/rivals/rivalPlan.js";
 import { orderScouting } from "../ecs/orders/ScoutSystem.js";
 import { LINE_MODES } from "../game/lineOrders.js";
 import { setUpgradeEnabled } from "../game/upgrades.js";
@@ -123,6 +126,8 @@ export const COMMAND_TYPES = Object.freeze({
     ESCORT: "escort", // where guards drive, and whether the unit that they guard slows down for them (U47)
     PATROL: "patrol",
     CONVOY: "convoy", // drive in a column along places (U50, ecs/orders/ConvoySystem.js)
+    GROUP_TASK: "group_task", // a general command that a group carries out by itself, for the player or an AI model (LC01, ecs/orders/GroupTaskSystem.js)
+    AI_PLAN: "ai_plan", // what a computer player is set on, from an AI model (LL06, ai/rivals/rivalPlan.js)
     SCOUT: "scout", // look at all the ground of an area in pairs (U50, ecs/orders/ScoutSystem.js)
     TEAM: "team", // make, join, leave, split, name, number, shape or fill up (U49, ecs/teams/teams.js)
     SCATTER: "scatter",
@@ -186,6 +191,8 @@ export const VALID_STANCES = STANCE_LIST;
 /** Orders after which a unit no longer holds its position. */
 /** What a unit does after one of these is the player's choice: a carrier no longer calls its soldiers back (U48). */
 const NEW_ORDERS = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.CONVOY, COMMAND_TYPES.SCOUT, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT, COMMAND_TYPES.UNLOAD_TRANSPORT, COMMAND_TYPES.LAND]);
+/** Orders with which the player takes units back from a group that acts by itself (LC01). */
+export const ENDS_GROUP_TASK = new Set([...NEW_ORDERS, COMMAND_TYPES.HARVEST, COMMAND_TYPES.CAPTURE, COMMAND_TYPES.LAY_MINE, COMMAND_TYPES.CLEAR_MINE, COMMAND_TYPES.DEPLOY, COMMAND_TYPES.REFUEL]);
 /** Nothing can wait behind an order that never ends by itself (U84). */
 export const BEHIND_ENDLESS = "behind_endless";
 /** Orders that can wait behind others (see ecs/orders/OrderQueueSystem.js). */
@@ -333,6 +340,10 @@ function sanitizePayload(type, rawPayload = {}) {
         return { entityIds: normalizeEntityIds(p.entityIds) };
     case COMMAND_TYPES.MOVE_PLACE:
         return { entityIds: normalizeEntityIds(p.entityIds), fromEnd: p.fromEnd, dx: p.dx, dy: p.dy };
+    case COMMAND_TYPES.GROUP_TASK:
+        return { ...cleanGroupTask(p), entityIds: normalizeEntityIds(p.entityIds) };
+    case COMMAND_TYPES.AI_PLAN:
+        return cleanPlan(p);
     case COMMAND_TYPES.CONVOY:
     case COMMAND_TYPES.SCOUT: {
         const out = { entityIds: normalizeEntityIds(p.entityIds) };
@@ -715,6 +726,13 @@ export function validateCommand(cmd) {
         if ((p.x !== undefined || p.y !== undefined) && (!isFiniteNum(p.x) || !isFiniteNum(p.y))) {
             errors.push("guard coordinates must both be finite numbers when provided");
         }
+        break;
+    case COMMAND_TYPES.GROUP_TASK:
+        validateEntityIds(p, errors);
+        errors.push(...groupTaskErrors(p));
+        break;
+    case COMMAND_TYPES.AI_PLAN:
+        errors.push(...planErrors(p));
         break;
     case COMMAND_TYPES.CONVOY:
     case COMMAND_TYPES.SCOUT:
@@ -1221,6 +1239,11 @@ export function executeCommand(command, context = {}) {
     }
 
     // With Shift, whoever is busy does this afterwards (U05)
+    // The player's own order takes units back from a group that acts by itself (LC01)
+    if (world.groupTaskSystem && !context.isSavedOrder && ENDS_GROUP_TASK.has(type)) {
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) world.groupTaskSystem.orderGiven(entity);
+    }
+
     const queue = payload.queued && LINED_UP.has(type) ? world.orderQueueSystem : null;
     if (queue) {
         const all = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
@@ -1678,6 +1701,16 @@ export function executeCommand(command, context = {}) {
             affectedIds.push(entity.id);
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.AI_PLAN:
+        if (!match) return { ...base, ok: false, affectedIds: [], reason: "missing_match" };
+        return { ...base, ...orderPlan(match, commandSide, payload) };
+
+    case COMMAND_TYPES.GROUP_TASK: {
+        if (!match) return { ...base, ok: false, affectedIds: [], reason: "missing_match" };
+        const { entityIds, ...order } = payload;
+        return { ...base, ...orderGroupTask(order, { world, match, side: commandSide, playerId, entities: resolveEntities(world, entityIds, playerId, enforceOwnership) }) };
     }
 
     case COMMAND_TYPES.CONVOY:

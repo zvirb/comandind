@@ -166,8 +166,8 @@ const PAD_WORK_WORDS = Object.freeze({
 });
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, dayNight = null, commandSystem, selectionSystem, matchTask = null, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOpenTechTree = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], foundThings = null, onStance = () => {}, isRadarShown = () => false, isKnown = () => true, keyMap = new KeyMap() }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, dayNight, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOpenBigMap, onOpenTechTree, onOrder, onSendMine, getStripMines, getDieselSeeps, foundThings, onStance, isRadarShown, isKnown, keyMap });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, dayNight = null, commandSystem, selectionSystem, matchTask = null, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOpenTechTree = null, onAdviser = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], foundThings = null, onStance = () => {}, isRadarShown = () => false, isKnown = () => true, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, dayNight, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOpenBigMap, onOpenTechTree, onAdviser, onOrder, onSendMine, getStripMines, getDieselSeeps, foundThings, onStance, isRadarShown, isKnown, keyMap });
         this.matchTask = matchTask ?? selectionSystem?.matchTask ?? new MatchTaskController();
         if (selectionSystem && !selectionSystem.matchTask) selectionSystem.matchTask = this.matchTask;
         this._inDestroy = false;
@@ -328,7 +328,8 @@ export class BaseControls {
             onStart: () => this.showBuilder(),
             onArmy: () => this.selectArmyScreenFirst(),
             onBox: () => this.toggleBoxSelect(),
-            onTree: this.onOpenTechTree ? () => this.onOpenTechTree() : null
+            onTree: this.onOpenTechTree ? () => this.onOpenTechTree() : null,
+            onAdviser: this.onAdviser ? () => this.onAdviser() : null
         });
         this.touchBoxArmed = false;
         if (this.panelManager) {
@@ -533,6 +534,18 @@ export class BaseControls {
         }, POINT_MS);
         this.select(this.usedLast(kind, makers));
         this.list.querySelector(".is-pointed")?.scrollIntoView?.({ block: "center" });
+    }
+
+    /** Order a building or units by name, at the maker used last: what the adviser's button does (LL04). */
+    makeItem(itemId, count = 1) {
+        const { buildingDefs, unitDefs } = this.base;
+        const unit = unitDefs.get(itemId);
+        const capability = unit ? producerCapabilityForUnit(unit) : "headquarters";
+        const makers = this.makersOf({ capability });
+        if ((!unit && !buildingDefs.has(itemId)) || makers.length === 0) return false;
+        const maker = this.usedLast({ capability }, makers);
+        for (let i = 0; i < count; i++) this.order(maker, itemId, unit ? "unit" : "building");
+        return true;
     }
 
     /** Select the player's nearest building or unit of a type and look at it. */
@@ -3087,7 +3100,7 @@ export class BaseControls {
             rosterNodes.push(el("div", { class: "unit-card__grid", role: "group", "aria-label": "Selected units" }, ...cells));
         }
 
-        const orderCells = orders.map((slot) => {
+        const orderCells = orders.filter(({ isWide, supported }) => supported || !isWide).map((slot) => {
             if (!slot.supported) {
                 return el("span", { class: "unit-card__slot-empty", "aria-hidden": "true", "data-empty-slot": slot.id });
             }
@@ -3101,6 +3114,7 @@ export class BaseControls {
             btn.id = slot.elementId;
             btn.title = slot.title;
             btn.classList.add("unit-card__order-btn");
+            if (slot.isWide) btn.classList.add("unit-card__order-btn--wide");
             btn.style.opacity = slot.opacity;
             return btn;
         });

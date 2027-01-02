@@ -43,7 +43,7 @@ const lobby = () => screen(backdrop(), el("div", { class: "screen" }, centred("6
     el("div", { class: "screen__actions" }, button({ label: "Leave lobby" }), button({ label: "Start match", kind: "primary", disabled: true })))));
 
 const settings = () => screen(backdrop(), el("div", { class: "screen" }, centred("52rem", heading("Settings"),
-    tabs({ label: "Settings", items: ["Controls", "Hotkeys", "Sound", "Display", "Accessibility", "Advisor"].map((l) => ({ id: l, label: l })), selected: "Accessibility" }),
+    tabs({ label: "Settings", items: ["Controls", "Hotkeys", "Sound", "Display", "Accessibility", "AI models"].map((l) => ({ id: l, label: l })), selected: "Accessibility" }),
     el("div", { class: "screen__fields", style: "margin-top:1.25rem" }, ...field("Interface size", pick("Interface size", "100%")), ...field("Colour vision", pick("Colour vision", "Full colour")), ...field("Health bars", pick("Health bars", "Selected and damaged")), ...field("Motion", toggle({ label: "Reduce motion" })), ...field("Contrast", toggle({ label: "Shapes on every player colour", on: true })), ...field("Camera shake", slider({ label: "Strength", value: 50 }))),
     el("div", { class: "screen__actions" }, button({ label: "Reset this page" }), button({ label: "Done", kind: "primary" })))));
 

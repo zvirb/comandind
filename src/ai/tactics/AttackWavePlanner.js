@@ -187,6 +187,7 @@ export class AttackWavePlanner {
         stageDistance = 0
     } = {}) {
         this.minWaveSize = Math.max(1, Math.trunc(Number(minWaveSize) || DEFAULT_MIN_WAVE_SIZE));
+        this.sizeShare = 1; // less for a side that is set on attacking (ai/rivals/rivalPlan.js)
         this.defenseRadius = Math.max(40, Number(defenseRadius) || DEFAULT_DEFENSE_RADIUS);
         this.retreatOddsRatio = Math.max(0.05, Math.min(1, Number(retreatOddsRatio) || DEFAULT_RETREAT_ODDS_RATIO));
         this.retreatLossRatio = Math.max(0.1, Math.min(1, Number(retreatLossRatio) || DEFAULT_RETREAT_LOSS_RATIO));
@@ -391,10 +392,11 @@ export class AttackWavePlanner {
         if (this.state === WAVE_STATES.GATHERING) {
             const ownPanicShare = panicShareOf(availableUnits);
             const steadyEnough = ownPanicShare + 1e-9 < this.retreatPanicRatio;
+            const wanted = Math.max(1, Math.round(this.minWaveSize * this.sizeShare));
             // An enemy with a builder and no building yet is worth going for with half as many
             const isUnsettled = this.stageDistance > 0 && enemyTargets.some(({ type }) => type === "builder") && !enemyTargets.some(({ isBuilding }) => isBuilding);
             const mayLaunch =
-                availableUnits.length >= (isUnsettled ? Math.ceil(this.minWaveSize / 2) : this.minWaveSize) &&
+                availableUnits.length >= (isUnsettled ? Math.ceil(wanted / 2) : wanted) &&
                 steadyEnough &&
                 simTimeMs - this.lastRetreatMs >= this.regroupCooldownMs &&
                 enemyTargets.length > 0;

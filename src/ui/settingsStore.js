@@ -29,6 +29,7 @@ import { CONTROL_MODES, sanitizeControlMode } from "../core/deviceProfile.js";
 import { CUTSCENE_MODES } from "../campaign/cutsceneTiming.js";
 import { PICTURE_SET_CHOICES } from "../rendering/phoneBudget.js";
 import { UI_SCALES } from "../theme/layout.js";
+import { DEFAULT_OLLAMA, SERVICE_IDS, cleanEndpoint } from "../ai/commander/modelServices.js";
 
 export { CONTROL_MODES, PICTURE_SET_CHOICES };
 
@@ -40,7 +41,7 @@ export const SETTINGS_TABS = Object.freeze([
     Object.freeze({ id: "sound", label: "Sound" }),
     Object.freeze({ id: "display", label: "Display" }),
     Object.freeze({ id: "accessibility", label: "Accessibility" }),
-    Object.freeze({ id: "advisor", label: "Advisor" })
+    Object.freeze({ id: "advisor", label: "AI models" })
 ]);
 
 export const QUALITY_LEVELS = Object.freeze(["low", "medium", "high"]);
@@ -49,6 +50,9 @@ export const HEALTH_BAR_MODES = Object.freeze(["smart", "always", "damaged"]);
 export const SHORTAGE_WARNING_MODES = Object.freeze(["voice", "text", "off"]);
 /** How often you overhear people in towns (VO12). */
 export const TALK_MODES = Object.freeze(["often", "seldom", "off"]);
+
+/** So many answers of a model in one match. */
+export const MODEL_LIMITS = Object.freeze([50, 100, 200, 500, 1000]);
 
 /** Every key that a player can change, by action (core/keyMap.js). */
 export const DEFAULT_HOTKEYS = KEY_SETS[DEFAULT_KEY_SET].keys;
@@ -66,7 +70,7 @@ export function defaultSection(section) {
     case "accessibility":
         return { colorVision: "off", healthBars: "smart", reducedMotion: false, shapeCues: true };
     case "advisor":
-        return { enabled: true, endpoint: "http://localhost:11434" };
+        return { service: "off", endpoint: DEFAULT_OLLAMA, model: "", limit: 200 };
     default:
         throw new Error(`Unknown settings section: ${String(section)}`);
     }
@@ -122,9 +126,12 @@ export function createSettings(raw = {}) {
     };
 
     const adv = src.advisor || {};
+    // A key is never here: src/ai/commander/modelKeys.js keeps it apart
     const advisor = {
-        enabled: adv.enabled !== false,
-        endpoint: typeof adv.endpoint === "string" && adv.endpoint.trim() ? adv.endpoint.trim() : "http://localhost:11434"
+        service: SERVICE_IDS.includes(adv.service) ? adv.service : "off",
+        endpoint: cleanEndpoint(adv.endpoint) ?? DEFAULT_OLLAMA,
+        model: typeof adv.model === "string" ? adv.model.trim().slice(0, 120) : "",
+        limit: MODEL_LIMITS.includes(Number(adv.limit)) ? Number(adv.limit) : 200
     };
 
     return { controls, keySet, hotkeys, sound, display, accessibility, advisor };
@@ -242,6 +249,10 @@ export function effectiveShapeCues(settings) {
 
 /** Every live stored setting leaf path and the runtime consumer that reads it (UI29 gate). */
 export const SETTING_READERS = Object.freeze({
+    "advisor.service": "src/scenes/groupCommands.js",
+    "advisor.endpoint": "src/ai/commander/modelServices.js",
+    "advisor.model": "src/scenes/groupCommands.js",
+    "advisor.limit": "src/ai/commander/Commander.js",
     "controls.mode": "setControlModePreference + SettingsScreen + GameScene.applySettings -> deviceProfile",
     "controls.scrollSpeed": "GameScene.applySettings -> Camera.setScrollSpeedMultiplier",
     "controls.edgeScroll": "GameScene.applySettings -> Camera.setEdgeScrollEnabled",
@@ -271,7 +282,5 @@ export const SETTING_READERS = Object.freeze({
 
 /** Stored settings explicitly deferred to another queue row (hidden or pending). */
 export const DEFERRED_SETTINGS = Object.freeze({
-    "display.quality": "P04",
-    "advisor.enabled": "LL01",
-    "advisor.endpoint": "LL01"
+    "display.quality": "P04"
 });

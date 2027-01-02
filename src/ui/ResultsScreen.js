@@ -711,7 +711,10 @@ export class ResultsScreen {
             );
         }
 
-        const card = panel(null, header, defeatAidEl, tabBar, this.bodyEl, footer);
+        const notes = (this.params.opponentNotes ?? []).length > 0
+            ? el("div", { class: "results-defeat-aid", id: "results-opponent-notes", role: "note" }, ...this.params.opponentNotes.map((line) => el("p", { class: "results-defeat-aid__text" }, line)))
+            : null;
+        const card = panel(null, header, defeatAidEl, notes, tabBar, this.bodyEl, footer);
         card.classList.add("results-panel");
 
         this.returnBar = el(

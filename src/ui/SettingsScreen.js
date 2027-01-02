@@ -2,7 +2,7 @@ import { openDialog } from "./kit/dialog.js";
 import { keepPlace, placeOf, restorePlace, savePlace } from "./kit/keepPlace.js";
 /**
  * Settings screen with 6 DS21 tabs: Controls, Hotkeys, Sound, Display,
- * Accessibility, and Advisor (UI09, DS08, DS21, DS22, AU01).
+ * Accessibility, and AI models (UI09, DS08, DS21, DS22, AU01).
  *
  * Persists every change locally via `settingsStore.js`, supports hotkey
  * rebinding with duplicate detection (Swap / Cancel), per-tab reset, live UI
@@ -18,6 +18,7 @@ import { applyTheme, installTheme } from "../theme/index.js";
 import { UI_SCALES } from "../theme/layout.js";
 import { button, dropdown, el, panel, slider, tabs, toggle } from "./kit/controls.js";
 import { confirmDialog } from "./kit/dialog.js";
+import { modelSettingsNodes } from "./modelSettingsTab.js";
 import { PICTURE_SETS } from "../rendering/pictureSets.js";
 import {
     COLOR_VISION_MODES,
@@ -89,6 +90,17 @@ const SETTINGS_CSS = `
     align-items: center;
     gap: var(--space-2) var(--space-3);
 }
+.settings-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 32px;
+    padding: 4px 8px;
+    color: inherit;
+    background: rgb(0 0 0 / 35%);
+    border: 1px solid var(--hud-border);
+    font: inherit;
+}
+.settings-note { margin: var(--space-2) 0; opacity: 0.85; }
 .settings-hotkey-row {
     display: flex;
     align-items: center;
@@ -641,31 +653,15 @@ export class SettingsScreen {
                 })
             ));
         } else if (this.activeTab === "advisor") {
-            const endpointInput = el("input", {
-                type: "text",
-                class: "settings-input",
-                value: this.settings.advisor.endpoint,
-                "aria-label": "Ollama endpoint URL",
-                onchange: () => {
-                    this.settings.advisor.endpoint = endpointInput.value.trim() || "http://localhost:11434";
+            const { advisor } = this.settings;
+            this.bodyEl.append(...modelSettingsNodes({
+                advisor, storage: this.storage, names: this.modelNames, found: (names) => { this.modelNames = names; },
+                change: (changes) => {
+                    Object.assign(advisor, changes);
                     this.persistAndNotify();
-                }
-            });
-            this.bodyEl.appendChild(el(
-                "div",
-                { class: "settings-fields" },
-                el("span", {}, "Strategic advisor"),
-                toggle({
-                    label: "Enable AI advisor",
-                    on: this.settings.advisor.enabled,
-                    onChange: (on) => {
-                        this.settings.advisor.enabled = on;
-                        this.persistAndNotify();
-                    }
-                }),
-                el("span", {}, "Ollama endpoint"),
-                endpointInput
-            ));
+                },
+                redraw: () => this.renderTab()
+            }));
         }
     }
 

@@ -293,6 +293,8 @@ export function createDefaultSkirmishSetup({
     timeOfDay,
     superweapons = true,
     weather = true,
+    learns = true,
+    modelOpponent = false,
     christmas = false
 } = {}) {
     const validSkirmishMode = normalizeSkirmishMode(skirmishMode);
@@ -348,6 +350,8 @@ export function createDefaultSkirmishSetup({
         timeOfDay: validTimeOfDay,
         superweapons: Boolean(superweapons),
         weather: Boolean(weather),
+        learns: Boolean(learns),
+        modelOpponent: Boolean(modelOpponent),
         christmas: Boolean(christmas)
     };
 }
@@ -714,7 +718,9 @@ export function buildMatchLaunchParams(setup, {
             ? setup.timeOfDay
             : DEFAULT_TIME_OF_DAY,
         superweapons: Boolean(setup.superweapons),
-        weather: setup.weather !== false
+        weather: setup.weather !== false,
+        learns: setup.learns !== false,
+        modelOpponent: Boolean(setup.modelOpponent)
     };
     if (isAcrossWater) {
         params.alliances = buildAlliancesFromPlayers(players);

@@ -4,7 +4,7 @@ import { World } from "../ecs/World.js";
 import { AISystem, CombatSystem, MovementSystem, UnitMovementSystem } from "../ecs/System.js";
 import { PathfindingSystem } from "../ecs/PathfindingSystem.js";
 import {
-    AIComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent, VelocityComponent
+    AIComponent, BuildingComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent, VelocityComponent
 } from "../ecs/Component.js";
 import { DayNightSystem } from "../ecs/DayNightSystem.js";
 import { WorkDangerSystem } from "../ecs/economy/WorkDangerSystem.js";
@@ -14,6 +14,7 @@ import { mapFrom } from "./testMaps.js";
 import { createMatchState } from "../game/matchState.js";
 import { ConvoySystem } from "../ecs/orders/ConvoySystem.js";
 import { EscortSystem } from "../ecs/orders/EscortSystem.js";
+import { GroupTaskSystem } from "../ecs/orders/GroupTaskSystem.js";
 import { OrderQueueSystem } from "../ecs/orders/OrderQueueSystem.js";
 import { ScoutSystem } from "../ecs/orders/ScoutSystem.js";
 import { TeamSystem } from "../ecs/teams/TeamSystem.js";
@@ -42,6 +43,7 @@ export function game({ rows = null, walls = [], water = [], width = 80, height =
     if (withTeamwork) world.addSystem(new TeamworkSystem(world, { match }));
     world.addSystem(new ConvoySystem(world, { match, tileMap: map }));
     world.addSystem(new ScoutSystem(world, { match, tileMap: map }));
+    world.addSystem(new GroupTaskSystem(world, { match, tileMap: map }));
     world.addSystem(new WorkDangerSystem(world, { match, tileMap: map, pathfinding: pathfindingSystem }));
     if (withSight) world.addSystem(new DayNightSystem(world, { match, tileMap: map, factions: ["a", "b"] }));
     world.addSystem(new OrderQueueSystem(world, { tileSize: T }));
@@ -68,6 +70,15 @@ export function game({ rows = null, walls = [], water = [], width = 80, height =
         }
         return world.refreshEntity(entity);
     };
+    const building = (type, tx, ty, { side = "b", health = 400, damage = 0, range = 6, size = 2 } = {}) => {
+        const entity = world.createEntity();
+        entity.addComponent(new TransformComponent((tx + size / 2) * T, (ty + size / 2) * T));
+        entity.addComponent(Object.assign(new BuildingComponent(type, side, 500, side, side, 0), { footprintWidth: size * T, footprintHeight: size * T }));
+        entity.addComponent(new HealthComponent(health));
+        if (damage > 0) entity.addComponent(new CombatComponent(damage, range * T, 1));
+        map.setBuildingOccupancy(entity.id, tx, ty, size, size);
+        return world.refreshEntity(entity);
+    };
     const order = (type, units, payload, playerId = "a") => commands.enqueue(type, { entityIds: units.map(({ id }) => id), ...payload }, { tick: world.tick + 1, playerId });
     const run = (seconds, each = () => {}) => {
         for (let i = 0; i < Math.round(seconds * 15); i++) {
@@ -76,5 +87,5 @@ export function game({ rows = null, walls = [], water = [], width = 80, height =
             each(world.tick);
         }
     };
-    return { world, map, match, commands, unit, order, run, pathfindingSystem };
+    return { world, map, match, commands, unit, building, order, run, pathfindingSystem };
 }

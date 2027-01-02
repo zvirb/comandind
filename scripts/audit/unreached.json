@@ -1,8 +1,5 @@
 {
   "src/ai/AISystemIntegrationTest.js": "old",
-  "src/ai/OllamaClient.js": "old",
-  "src/ai/OllamaConfig.js": "old",
-  "src/ai/OllamaStrategicAdvisor.js": "old",
   "src/ai/army/index.js": "old",
   "src/ai/behaviorTree/BehaviorTreeRunner.js": "old",
   "src/ai/behaviorTree/Blackboard.js": "old",
@@ -15,7 +12,6 @@
   "src/ai/components/usage-example.js": "old",
   "src/ai/computerMayor.js": "old",
   "src/ai/difficulty/index.js": "old",
-  "src/ai/example_integration.js": "old",
   "src/ai/headless/HeadlessMatchRunner.js": "old",
   "src/ai/headless/headlessWorker.js": "old",
   "src/ai/headless/index.js": "old",

@@ -25,6 +25,7 @@ import { atBase, baseAt, basesOf } from "../../game/baseStocks.js";
 import { getFactionResources } from "../../game/matchState.js";
 import { FARM_TIERS } from "../../game/resources.js";
 import { MAX_SCOUTS, chooseNextCounterUnit } from "../army/ArmyComposer.js";
+import { planOf } from "../rivals/rivalPlan.js";
 import { arePrerequisitesMet } from "../buildOrders/buildOrders.js";
 
 /** A step that can't be paid for this long is left out until it can. */
@@ -1437,6 +1438,10 @@ export class BaseEconomist {
             return def?.class === "air" || def?.movementClass === "air" || uRole === "air" || uRole === "bomber";
         }));
 
+        // What it learned about the player, or its model says (ai/rivals/rivalPlan.js)
+        const aim = planOf(this.match, playerId);
+        const expectsAir = aim?.prepare.includes("air") === true;
+
         const infProducers = baseSystem.producersOf(playerId, "build-infantry").length;
         const vehProducers = baseSystem.producersOf(playerId, "build-vehicles").length;
         const infQueue = baseSystem.unitQueueOf(playerId, "build-infantry");
@@ -1462,6 +1467,9 @@ export class BaseEconomist {
         if (!hasBarracks && growthActive) wanted.push("barracks");
         if (underAttack) wanted.push("turret");
         if (seenAir) wanted.push("aa-site");
+        // Anti-aircraft guns need radar first, and have to stand before the first plane comes
+        const airFirst = expectsAir && growthActive && hasFactory && hasBarracks && aaSites < 3;
+        if (airFirst) wanted.push("radar", "aa-site");
         if (growthActive && firstWaveReady && lowHeadroom) wanted.push(canBuildAdvPower && (owned[powerAdvId] || 0) < 3 ? "power-adv" : "power");
 
         const nearBuildOverflow = (stock.steel || 0) >= HIGH_WATER.steel * 0.85
@@ -1492,8 +1500,8 @@ export class BaseEconomist {
             ? plan.maxFarms
             : Math.min(2, plan.maxFarms);
         const powerAdvCap = (lowPower || lowHeadroom) ? 4 : (surplusRich ? 2 : 1);
-        const coreTurretCap = (underAttack ? 2 : 0) + plan.wantedTurrets;
-        const coreAaCap = (seenAir ? 2 : 0) + plan.wantedAa;
+        const coreTurretCap = (underAttack ? 2 : 0) + (aim?.mood === "defend" ? 2 : 0) + plan.wantedTurrets;
+        const coreAaCap = (seenAir ? 2 : 0) + (expectsAir ? 4 : 0) + plan.wantedAa;
         const coreWallCap = plan.wantedWalls;
         const drainTurretCap = nearBuildOverflow
             ? Math.min(coreTurretCap + 5, Math.max(coreTurretCap + 3, turrets + 1))
@@ -1532,7 +1540,7 @@ export class BaseEconomist {
             if (role === "wall" && walls >= (isDrain ? drainWallCap : coreWallCap)) continue;
             if (!baseSystem.optionsOf(playerId).some(({ id, unlocked }) => id === itemId && unlocked)) continue;
 
-            const roleKeep = ((role === "farm" || role === "power-adv") && (owned[itemId] || 0) === 0) || isLocal ? {} : keep;
+            const roleKeep = ((role === "farm" || role === "power-adv") && (owned[itemId] || 0) === 0) || isLocal || (airFirst && (role === "radar" || role === "aa-site")) ? {} : keep;
             const buildKeep = hasRadar && (def.costs?.["clean-energy"] || 0) > 0
                 ? { ...roleKeep, "clean-energy": Math.max(roleKeep?.["clean-energy"] || 0, 1) }
                 : roleKeep;
@@ -1596,6 +1604,7 @@ export class BaseEconomist {
         const { baseSystem, faction } = this;
         const { armyStart = Infinity, armyPerMinute = 0 } = this.profile;
         const { unitDefs, buildingDefs, rules } = baseSystem;
+        const expected = planOf(this.match, this.playerId)?.prepare;
         let army = 0;
         for (const counts of [owned, queued]) {
             for (const [id, count] of Object.entries(counts)) if (unitDefs.get(id)?.weapon) army += count;
@@ -1623,7 +1632,7 @@ export class BaseEconomist {
         if ((stock["clean-energy"] || 0) >= cleanCeiling) {
             const cleanChoice = chooseNextCounterUnit({
                 faction, seenEnemies: seen, ownedUnits: owned, queuedUnits: queued, completedBuildings: completed,
-                unitDefs, buildingDefs, techTiers: rules?.techTiers, researchedTiers,
+                unitDefs, buildingDefs, techTiers: rules?.techTiers, researchedTiers, expected,
                 canAffordUnit: (id) => (unitDefs.get(id)?.costs?.["clean-energy"] || 0) > 0 && this.unitOrder(id, stock, keepFor(id)) !== null
             });
             if (cleanChoice) return this.unitOrder(cleanChoice.itemId, stock, keepFor(cleanChoice.itemId));
@@ -1651,7 +1660,7 @@ export class BaseEconomist {
         const capScouts = hasTanks && scouts >= MAX_SCOUTS && army >= 3;
         const wanted = chooseNextCounterUnit({
             faction, seenEnemies: seen, ownedUnits: owned, queuedUnits: queued, completedBuildings: completed,
-            unitDefs, buildingDefs, techTiers: rules?.techTiers, researchedTiers
+            unitDefs, buildingDefs, techTiers: rules?.techTiers, researchedTiers, expected
         });
         if (wanted) {
             const wKeep = keepFor(wanted.itemId);
@@ -1673,7 +1682,7 @@ export class BaseEconomist {
         }
         const choice = chooseNextCounterUnit({
             faction, seenEnemies: seen, ownedUnits: owned, queuedUnits: queued, completedBuildings: completed,
-            unitDefs, buildingDefs, techTiers: rules?.techTiers, researchedTiers,
+            unitDefs, buildingDefs, techTiers: rules?.techTiers, researchedTiers, expected,
             canAffordUnit: (id) => (!capScouts || id !== scoutId) && this.unitOrder(id, stock, keepFor(id)) !== null
         });
         return choice ? this.unitOrder(choice.itemId, stock, keepFor(choice.itemId)) : null;
