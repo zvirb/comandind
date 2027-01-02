@@ -131,6 +131,7 @@ import { getSpeedPreset } from "../core/gameSpeed.js";
 import { StepPacer } from "../core/StepPacer.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
+import { OrderQueueSystem } from "../ecs/orders/OrderQueueSystem.js";
 import { AirLiftSystem, NO_LANDING_PLACE } from "../ecs/air/AirLiftSystem.js";
 import { AircraftLookSystem } from "../rendering/AircraftLookSystem.js";
 import { FallingAircraftLookSystem } from "../rendering/FallingAircraftLookSystem.js";
@@ -587,6 +588,7 @@ export class GameScene {
             .register(new ShieldEachOther(this.world, { tileMap: this.tileMap, pathfinding: this.pathfindingSystem, rules: gameData.rules.shield })));
         this.world.addSystem(new ConvoySystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.convoy }));
         this.world.addSystem(new ScoutSystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.scouting }));
+        this.world.addSystem(new OrderQueueSystem(this.world, { tileSize: gameData.getTileSize() }));
         this.world.addSystem(this.pathfindingSystem);
         this.world.addSystem(new UnitMovementSystem(this.world));
         this.selectionSystem = new SelectionSystem(

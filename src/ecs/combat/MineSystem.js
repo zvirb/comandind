@@ -417,7 +417,7 @@ export class MineSystem extends System {
             const res = this.laySingleMine(sab, target);
             if (res.ok) {
                 sab.getComponent?.(MovementComponent)?.stop?.();
-                cmd.clearCommands();
+                cmd.finishCommand();
             } else if (res.reason === "out_of_reach") {
                 const mv = sab.getComponent?.(MovementComponent);
                 if (mv && (!mv.isMoving || Math.hypot((mv.targetX ?? res.x) - res.x, (mv.targetY ?? res.y) - res.y) > this.tileSize * 0.25)) {
@@ -425,7 +425,7 @@ export class MineSystem extends System {
                 }
             } else if (res.reason !== "cooldown") {
                 sab.getComponent?.(MovementComponent)?.stop?.();
-                cmd.clearCommands();
+                cmd.finishCommand();
             }
         }
 
@@ -499,7 +499,7 @@ export class MineSystem extends System {
                 this._removeClearedMine(mine, tank, "plow");
                 if (targetId === mine.id) {
                     tank.getComponent?.(MovementComponent)?.stop?.();
-                    cmd.clearCommands();
+                    cmd.finishCommand();
                 }
             }
         }
@@ -522,7 +522,7 @@ export class MineSystem extends System {
                 target = candidate;
             } else if (cmd.currentCommand === "clear_mine") {
                 mv?.stop?.();
-                cmd.clearCommands();
+                cmd.finishCommand();
                 return;
             }
         } else if (!cmd?.currentCommand) {
@@ -559,7 +559,7 @@ export class MineSystem extends System {
         mc.disarmProgressMs += dtMs;
         if (mc.disarmProgressMs >= mc.disarmRequiredMs) {
             this._removeClearedMine(target, engineer, "disarm");
-            if (explicitId === target.id) cmd.clearCommands();
+            if (explicitId === target.id) cmd.finishCommand();
         }
     }
 

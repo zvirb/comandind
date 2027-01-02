@@ -110,7 +110,7 @@ export class RepairSystem extends System {
         const movement = engineer.getComponent(MovementComponent);
         if (!isCapturableBuilding(target, engineer)) {
             movement?.stop();
-            cmd.clearCommands();
+            cmd.finishCommand();
             return false;
         }
         const { x, y } = engineer.getComponent(TransformComponent);
@@ -146,7 +146,7 @@ export class RepairSystem extends System {
             this.world.refreshEntity(target);
         }
         movement?.stop();
-        cmd.clearCommands();
+        cmd.finishCommand();
         engineer.active = false;
         if (typeof this.world?.removeEntity === "function") {
             this.world.removeEntity(engineer);
