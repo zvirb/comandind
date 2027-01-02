@@ -13369,7 +13369,7 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["AU27", "M24", "M25", "M26", "M34"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AU27", "M18", "M24", "M26"], _HOLD_CLAUDE_THREAD),
     **dict.fromkeys(["B06", "B35"], _HOLD_WALLS),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
@@ -13386,6 +13386,8 @@ HOLDS = {
 CLOSED = {
     "TW51": "the PR \"TW51: No town loses half its houses\"",
     "E16": "the PR \"E16: Every match has its own luck\"",
+    "M25": "the PR \"M25, M34: Flowers crushed by vehicles, and birds that fly out of trees\"",
+    "M34": "the PR \"M25, M34: Flowers crushed by vehicles, and birds that fly out of trees\"",
     "EC91": "the PR \"EC91: Close a mine and give the land back to nature\"",
     "U84": "the PR \"U84: Lay several places for one order\"",
     "FW06": "PR 1137",
@@ -14953,4 +14955,25 @@ RUN_CHOICES.append({
     "chose": "Only smog falls faster for now",
     "instead_of": ["A rule of its own for dirty ground"],
     "why": "Dirty ground comes with PL01, which isn't built."
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M25", "question": "A light truck leaves no wear on dry grass. How do its plants get flat?",
+    "chose": "The crossing that M23 already notes gets two more bits, pressed and pressed by something heavy, for five minutes",
+    "instead_of": ["Wear for every truck on grass", "Only heavy vehicles press plants"],
+    "why": "Wear is what rules read, and trucks would leave tracks on grass that M23 leaves out on purpose. No rule finds these bits."
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M34", "question": "Small dark birds can hardly be seen over dark woods. Which birds fly up?",
+    "chose": "Mostly pale wood pigeons with some small dark birds between them, crows in winter, and now and then one big bird",
+    "instead_of": ["Only small dark birds"],
+    "why": "The flock has to be noticed, and played over a green wood the dark ones vanished."
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M34", "question": "What do computer players do when they see birds rise?",
+    "chose": "Within 16 tiles of a building of theirs one free armed unit goes to look, at most every 30 seconds",
+    "instead_of": ["A whole group goes", "They only take note"],
+    "why": "Birds tell that something moves, not what or how much. One unit is what a careful player would send."
 })
