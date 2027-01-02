@@ -53,7 +53,7 @@ function isEnemyAttackEvent(ev, playerSide, missionFaction, allies) {
     const actions = Array.isArray(ev?.actions) ? ev.actions : [];
     return actions.some((action) => {
         if (!action || typeof action !== "object") return false;
-        if (action.type === "attack-move" && isEnemyOwner(action.side, playerSide, missionFaction, allies)) {
+        if ((action.type === "attack-move" || action.type === "splinter-strike") && isEnemyOwner(action.side, playerSide, missionFaction, allies)) {
             return true;
         }
         if (action.type === "spawn" && Array.isArray(action.spawns)) {

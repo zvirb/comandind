@@ -540,8 +540,9 @@ export function resolveAutotileGrid(input) {
 /**
  * O(1) local per-tile DS15 autotiler for chunked rendering on very large maps
  * (`1024x1024+`) without allocating full-map transition arrays.
+ * With `underRock` it gives the ground below a cliff or ramp instead of the rock.
  */
-export function resolveAutotileTileAt(grid, x, y) {
+export function resolveAutotileTileAt(grid, x, y, { underRock = false } = {}) {
     const width = grid.width;
     const height = grid.height;
     const idx = y * width + x;
@@ -569,7 +570,7 @@ export function resolveAutotileTileAt(grid, x, y) {
             || (plateaus ? plateaus[ni] === 1 : false);
     };
 
-    const isRamp = isRampAt(x, y) && (
+    const isRamp = !underRock && isRampAt(x, y) && (
         isCliffAt(x, y - 1) || isCliffAt(x, y + 1) || isCliffAt(x - 1, y) || isCliffAt(x + 1, y)
         || (rampDirs && rampDirs.has(idx))
     );
@@ -597,7 +598,7 @@ export function resolveAutotileTileAt(grid, x, y) {
         };
     }
 
-    if (isCliffAt(x, y) && !isEnclosed(isSolidAt, x, y, width, height)) {
+    if (!underRock && isCliffAt(x, y) && !isEnclosed(isSolidAt, x, y, width, height)) {
         const explicitVariant = cliffVars ? cliffVars.get(idx) : null;
         const frame = resolveCliffFrame(
             isSolidAt, isRampAt, x, y, width, height,

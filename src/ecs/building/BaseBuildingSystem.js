@@ -1590,6 +1590,7 @@ export class BaseBuildingSystem extends System {
     /** Posts whose line lost an end for good come down with it. */
     dropLooseLines(faction) {
         for (const line of linesOf(this.world, faction)) {
+            if (line.from < 0) continue; // a mission's own track joins no stations
             if ([line.from, line.to].every((id) => this.world.getEntityById(id)?.active)) continue;
             for (const post of line.posts.values()) post.getComponent(HealthComponent).takeDamage(Infinity);
         }

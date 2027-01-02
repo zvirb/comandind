@@ -158,13 +158,16 @@ export function requestOpinionLine(opinionsState, request = {}) {
     opinionsState.topicScoresBySubject[subjectId] = opinions;
     opinionsState.lastComputedAtSec = Number(request.nowSec) || opinionsState.lastComputedAtSec;
 
-    const allLines = [...SAMPLE_LINES, ...opinionsState.customLines];
+    // Lines that the caller has already checked against the match (townTalk.js): only the repeat rule is left
+    const checked = request.lines ?? null;
+    const allLines = checked ?? [...SAMPLE_LINES, ...opinionsState.customLines];
     const recent = new Set(opinionsState.recentLineIds.slice(-NO_REPEAT_WINDOW));
     const desiredTopic = request.topic || null;
     const desiredChannel = request.channel || null;
 
     const eligible = allLines.filter((line) => {
         if (recent.has(line.id)) return false;
+        if (checked) return true;
         if (desiredTopic && line.topic !== desiredTopic) return false;
         if (desiredChannel && line.channel !== desiredChannel) return false;
         if (line.requiresVisibleEvent && !snapshot.newWeaponSeenByListener) return false;

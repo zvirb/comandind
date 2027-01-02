@@ -3,7 +3,7 @@
 import { MissionPlayer, loadMissionData } from "../../../../tests/helpers/missionPlayer.js";
 import { playSteadily } from "../../../../tests/helpers/playUn1.js";
 import { hashSimState } from "../../../core/fixedPoint.js";
-import { CommandComponent, MovementComponent, TransformComponent, UnitComponent } from "../../../ecs/index.js";
+import { BuildingComponent, CommandComponent, MovementComponent, TransformComponent, UnitComponent } from "../../../ecs/index.js";
 import { resolveMissionForDifficulty } from "../../campaignDifficulty.js";
 import { checkMissionRules } from "../../missionRulesChecker.js";
 import { loadMissionFile } from "../../missionFile.js";
@@ -125,6 +125,24 @@ describe("in a match", () => {
         expect(player.scene.missionHud.goals.length).toBeGreaterThan(3);
         player.run(60, { until: () => group(player, "net-menders").status === "arrived" });
         expect(group(player, "net-menders")).toMatchObject({ status: "arrived", lost: 0 });
+    }, 120_000);
+
+    test("a few raiders before a closed wall see that no way is left, blow a hole and go on", async () => {
+        player = await start();
+        const wall = Array.from({ length: 128 }, (_, ty) => ty).filter((ty) => player.scene.tileMap.isPassable(62, ty, "tracked"));
+        player.runtime._executeAction({
+            type: "spawn", side: "player1", spawns: wall.map((ty) => ({ kind: "building", type: "blast-wall", owner: "player1", tx: 62, ty }))
+        }, {});
+        for (const unit of player.units("containment-rifleman")) player.scene.world.removeEntity(unit); // nobody shoots at them
+        player.run(1);
+        const before = player.things(BuildingComponent, "blast-wall").length;
+        const raid = { type: "attack-move", side: "player2", tag: "diggers", target: { tx: 99, ty: 18 } };
+        player.runtime._executeAction({ type: "spawn", side: "player2", spawns: [{ kind: "unit", type: "militia-fighter", owner: "player2", tx: 50, ty: 90, count: 3, tag: "diggers" }] }, {});
+        player.runtime._executeAction(raid, {});
+        const isThrough = () => player.units("militia-fighter", "player2").some((unit) => player.placeOf(unit).tx > 63);
+        player.run(240, { until: isThrough });
+        expect(player.things(BuildingComponent, "blast-wall").length).toBeLessThan(before);
+        expect(isThrough()).toBe(true);
     }, 120_000);
 
     test("the state hash changes with what the mission remembers", async () => {

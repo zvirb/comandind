@@ -38,6 +38,14 @@ These are examples of the tone, not final lines.
 - No side is the villain, and nobody's people or faith is mocked.
 - The voices are files made beforehand. The game never calls Gemini.
 
+## In a match
+
+- From zoom 1.4 on, one person within 8 tiles of the middle of the picture says something, with a caption above their head (`TownTalkView.js`). `Settings > Sound > Talk in towns` is often (every 6 seconds), seldom (every 18) or off.
+- Every line in `townTalk.js` names the fact that it needs: an empty or full food store, light, trust in your side, shots nearby, things that vehicles broke, water, the weather, a medicine that is on its way. A new topic needs a fact in the match first.
+- A click on the caption tells who that is and the one thing that the town needs most: an end to the shooting, then food, light, medicine, work, homes and water.
+- Beside soldiers of a side that they fear, people say nothing. Children don't speak. Nobody speaks over an alarm, or while you place a building or give an order that needs a click.
+- Talk only reads the match, so a match is the same with it and without it. The same line comes back only after 20 others, or after a minute of silence.
+
 ## How the voices are made
 
 Google's documentation says that its text-to-speech takes text only, has 30 ready voices besides a larger library, and can be directed in style, accent, pace and tone. It returns WAV at 24 kHz ([speech generation](https://ai.google.dev/gemini-api/docs/speech-generation), read 27 Dec 2026). Its [terms of October 2025](https://ai.google.dev/gemini-api/terms-archive/terms_10_17_25) say "Google won't claim ownership over that content", and forbid using the service as part of an app that people under 18 are likely to use. `VO05` reads the current terms before the first big run, and checks what that means for finished files in a game.
