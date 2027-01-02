@@ -18,8 +18,8 @@ const problems = [];
 
 /** Starts the program, runs the steps in its window and closes it. */
 async function play(name, steps) {
-    // Test computers have no graphics card
-    const args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
+    // Windows and Linux test computers have no graphics card; GitHub's Macs have one, and no software drawing to fall back on
+    const args = process.platform === "darwin" ? [] : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
     if (process.platform === "linux") args.push("--no-sandbox");
     const program = await _electron.launch({ executablePath: path.resolve(positionals[0]), args, timeout: 120000 });
     const page = await program.firstWindow({ timeout: 120000 });
