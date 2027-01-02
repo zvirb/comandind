@@ -3,6 +3,8 @@ import { DURATION, prefersReducedMotion } from "./theme/index.js";
 import 'pixi.js/unsafe-eval';
 import './ui/kit/kit.css';
 import { installTheme } from './theme/index.js';
+import { installDeviceProfile, setControlModePreference } from "./core/deviceProfile.js";
+import { loadSettings, subscribeSettings } from "./ui/settingsStore.js";
 import { Application } from './core/Application.js';
 import { GameLoop, DEFAULT_SIM_TICK_HZ } from './core/GameLoop.js';
 import { Camera } from './core/Camera.js';
@@ -14,6 +16,7 @@ import { TextureAtlasManager } from './rendering/TextureAtlasManager.js';
 import { UIUpdateManager } from './core/UIUpdateManager.js';
 import { SceneManager, SCENES, DEFAULT_TRANSITIONS } from './core/SceneManager.js';
 import { MainMenuScene, CampaignScene, MapEditorScene, SkirmishSetupScene, LoadingScene, ResultsScene } from './scenes/menuScenes.js';
+import { CutsceneScene } from './scenes/CutsceneScene.js';
 import { GameScene } from './scenes/GameScene.js';
 import { GameAudio } from "./audio/GameAudio.js";
 import { CrashRecoveryController } from "./core/crashRecovery.js";
@@ -56,6 +59,8 @@ class CommandAndIndependentThought {
     async initialize() {
         try {
             installTheme();
+            installDeviceProfile({ setting: loadSettings().controls.mode });
+            subscribeSettings((settings) => setControlModePreference(settings.controls?.mode));
             this.updateLoadingProgress(10, "Creating application...");
             
             warmScene("crater"); // the video behind the main menu loads while the game does
@@ -198,6 +203,7 @@ class CommandAndIndependentThought {
         manager
             .register(SCENES.MENU, (m) => new MainMenuScene(m, services))
             .register(SCENES.CAMPAIGN, (m) => new CampaignScene(m, services))
+            .register(SCENES.CUTSCENE, (m) => new CutsceneScene(m, services))
             .register(SCENES.SETUP, (m) => new SkirmishSetupScene(m, services))
             .register(SCENES.EDITOR, (m) => new MapEditorScene(m, services))
             .register(SCENES.LOADING, (m) => new LoadingScene(m, services))

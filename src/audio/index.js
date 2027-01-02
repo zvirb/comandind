@@ -42,3 +42,18 @@ export {
     ANNOUNCER_TIER_RULES,
     resolveAnnouncerId
 } from "./announcerCatalog.js";
+export { ChronicleAudio } from "./ChronicleAudio.js";
+export {
+    CHRONICLE_BY_ID,
+    CHRONICLE_ENTRIES,
+    CHRONICLE_VOICE_IDS,
+    activeSubtitleAt,
+    buildSubtitleTimeline,
+    getStoryboardPanelAudio
+} from "./chronicleCatalog.js";
+export {
+    CHRONICLE_FOLEY_CUES,
+    CHRONICLE_FOLEY_LIST,
+    CHRONICLE_FOLEY_PEAK_CEILING_DB,
+    renderChronicleFoley
+} from "./chronicleFoley.js";

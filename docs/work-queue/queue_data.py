@@ -89,7 +89,7 @@ Q("Q36", "Which platforms?", ["Desktop browsers only", "Desktop plus tablet touc
 Q("Q37", "Where does music come from?", ["Commissioned original tracks", "Royalty-free licensed tracks", "AI-generated with a clear licence", "Procedural / adaptive"], 1)
 Q("Q38", "Unit voice acknowledgements?", ["Recorded voice lines", "Text-to-speech generated lines", "No voices, sound effects only"], 1)
 Q("Q39", "How is the game released?", ["Free and open source", "Free, closed source", "Paid"], 0)
-Q("Q40", "Where is it hosted for players?", ["GitHub Pages", "itch.io", "Own domain"], 1)
+Q("Q40", "Where is it hosted for players?", ["GitHub Pages", "itch.io", "Own domain", "A zip to download and install, on Markus's Google Drive"], 1)
 Q("Q41", "Fog of war style?", ["Black shroud for unexplored plus grey fog for out of sight", "Grey fog only (map layout visible)"], 0)
 Q("Q42", "Can I force-push the repo to purge EA files from history?", ["Yes, go ahead", "No, leave history as is", "Make a fresh repo instead"], 0, deps=["F02"])
 Q("Q43", "Unit movement extras?", ["Waypoints (shift-queue) only", "Formations only", "Both"], 2)
@@ -747,10 +747,10 @@ J("M30", "Roads that read as roads", "Map", "src/rendering, src/map, src/mapgen"
       "Roads lead somewhere: from a start to crossings, mines, towns and bridges. An end in the open runs out into a dirt track over three tiles.",
       "Which tiles are road, and how fast units drive on them, stay as the map says."],
   gate="Screenshots from a match in all three climates with a straight, a bend, a fork, a bridge and an end, beside water, at 50% and 100% zoom. Same seed gives the same map.")
-J("M40", "Sun shadows that fade at night", "Map", "src/rendering, scripts/atlas", "M", ["M16", "M28"],
+J("M40", "Sun shadows that fade at night", "Map", "src/rendering, scripts/atlas", "M", ["M16", "M28", "B33", "GV138"],
   read=["src/rendering/NightLookSystem.js", "src/rendering/AtlasSprite.js", "scripts/atlas/buildAtlases.js", "docs/design-system/unit-art-spec.md"],
   goal="At midnight nothing throws a sharp sun shadow. Today the shadow is part of every picture, so it stays as dark at night as at noon, and where two of them overlap the ground is darkened twice.",
-  do=["When the atlases are built, move the see-through dark pixels of the shadow into a picture of their own beside the unit, building or tree. No picture has to be drawn again.",
+  do=["Buildings have a shadow picture of their own from B33, units from GV138. For trees and all the rest, move the see-through dark pixels of the shadow into a picture of their own when the atlases are built. No picture has to be drawn again.",
       "All shadows of the ground lie in one layer below everything that stands up (M28). They are drawn as one flat mask, so two that overlap are no darker than one.",
       "Their strength follows the time of day in `dayNight.js`: full by day, thinner at dusk and dawn, none at night. The direction stays, since the pictures are lit from one side.",
       "At night a thin soft patch right under each thing keeps it on the ground. Shadows of lamps and searchlights belong to GV09.",
@@ -1245,8 +1245,9 @@ J("B22", "Helipads on other buildings", "Base building", "src/ecs/building, src/
   do=["A helipad joins these buildings by the rule of B20. Beside others it is just a place to land. What it does there is in the data.",
       "Geneva from tier 2, the UN in tier 3 with its Tandem-Rotor Helicopter. The Front has none in the 1950s, but it can use one it captured to land a captured helicopter.",
       "A pad refuels a helicopter from the stock of its base, slowly without a fuel store.",
-      "The land beside the pad must be free, so that squads and crates find a way off."],
-  gate="Tests: each building, each side and tier, captured pad, no fuel, blocked exit, saves. Screenshot of a hospital and a headquarters with a pad.")
+      "The land beside the pad must be free, so that squads and crates find a way off.",
+      "A helicopter needs a free way in: at least one side of the pad with 2 tiles free of anything taller than a wall. It comes in and leaves over that side, never through a wall or chimney. The ghost shows the side, and says so when there is none (picture of 2 Jan 2027, docs/gameplay/base-at-the-coast.md: a pad wedged against the headquarters)."],
+  gate="Tests: each building, each side and tier, captured pad, no fuel, blocked exit, no free way in, the path of a landing beside a tall building, saves. Screenshot of a hospital and a headquarters with a pad.")
 J("U38", "Helicopters bring people and goods by themselves", "Unit behaviour", "src/ecs/air, src/ecs/supply, src/ecs/economy", "M", ["B22", "U23"],
   read=[PARTS, "docs/gameplay/fuel-and-supply.md", "docs/gameplay/power-and-transport.md", "src/ecs/supply/SupplySystem.js"],
   goal="A helicopter without an order does what its pad is for, as supply trucks and trains do.",
@@ -1675,7 +1676,7 @@ J("B33", "Buildings stand in the same sun as trees and tanks", "Base building", 
   read=["docs/design-system/building-art-spec.md", "docs/design-system/unit-art-spec.md", "scripts/art/hd/render-hd-buildings.mjs", "docs/gameplay/second-base-beside-a-pit.jpg"],
   goal="In Markus's picture of 28 Dec 2026 a tree throws a long shadow to the lower right, a truck a middling one, and the headquarters, several times as tall, almost none. The buildings look like stickers.",
   do=["Measure first: direction and length of the shadow per height for trees, vehicles and buildings, in one table. One rule for all, taken from the trees unless the table speaks against it.",
-      "Give every building a shadow of its own outline by its height, falling on the ground, on walls next to it and on units. Make it from the 3D model as a picture of its own beside the building, so that no finished building has to be drawn again and M40 can fade it at night.",
+      "Give every building a shadow of its own outline by its height, falling on the ground, on walls next to it and on units. Make it from the 3D model as a picture of its own beside the building, so that no finished building has to be drawn again and M40 can fade it at night. It needs more room than the building: on 2 Jan 2027 the shadow was cut off at the edge of the picture on 689 of 826 buildings, and guard towers hardly showed one (docs/gameplay/base-at-the-coast.md).",
       "It may not hide what is selectable: soft edge, no darker than the shadow of a tree, and two shadows are no darker than one (M40).",
       "Dark contact where the slab meets the ground, with a worn edge of trodden earth instead of a clean cut line.",
       "Large areas in team colour keep light and shade. The ring round the dome of Geneva's headquarters is one flat blue, which makes it look like paper."],
@@ -4617,10 +4618,10 @@ CM("CM04", "Campaign screens and saved progress", "S", ["CM03", "UI06", "UI11"],
    ["Show three campaigns of 4 missions: The Red Ring (UN), Our Ground (Front) and The Clean-Up (Geneva). Finishing one unlocks the next, and each keeps its own save on a map that doubles before each new mission. Losing restarts the current mission from its saved start.", "Follow the screen flows in DS21."],
    "Tests for saving and continuing; screenshots of each screen.")
 J("CM08", "War Chronicle briefing player and in-game Lore Codex", "Campaign",
-  "src/campaign, src/ui", "M", ["CM04", "GV10", "AU09"],
+  "src/campaign, src/ui", "M", ["CM04", "GV10", "AU09", "CM17"],
   goal="In-game illustrated War Chronicle player for the 5-Act, 28-panel Storyboard I campaign sequence and persistent Lore & Intelligence Codex accessible from the Main Menu and Campaign screen.",
   read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/expansion-2050/campaign-scripts-1950-first-war.md", "docs/design-system/screen-flows.md", "docs/design-system/accessibility.md"],
-  do=["Build a keyboard-accessible (`DS21`/`DS22`) Chronicle & Briefing Player rendering `GV10` panels, animated theater-map vectors, synchronized `AU09` voiceover/foley and crisp subtitles (with Next/Previous panel, Pause, Skip and `DS22` Reduced Motion static mode).",
+  do=["Use the cutscene player of `CM17` and give it a keyboard-accessible (`DS21`/`DS22`) Chronicle & Briefing view rendering `GV10` panels, animated theater-map vectors, synchronized `AU09` voiceover/foley and crisp subtitles (with Next/Previous panel, Pause, Skip and `DS22` Reduced Motion static mode).",
       "Show each campaign only the panels its side could know, by the panel table in the storyboard's section 'How the campaigns follow the story'. The UN and the Front see their own part of 4.8 and 5.2, then 5.3 and their own front page of 5.4. Geneva's ending shows 5.2 to 5.5 whole, with all three front pages and the Basel tin. Then unlock faction belief sheets, Inside Geneva / Marsa Zarqa dossiers, the cross-era Master Chronology (1947-2050) timeline, the 6 Interwar Century (1958-2026) radio/press dispatches from `campaign-scripts-1950-first-war.md` (Ash Hearings, Lisbon Truce Article 19, Rheinsprung 14 coat custom, Northern Grid Pact, Basel Acoustic Walkout, Winter Nationalisations firmware trap), the four motif/character threads (Compass, White Coat & Empty Chair, Basel Tin / `1956-B` / `2050-B`, Marsa Zarqa) and the complete three-side 1956 record (after all three campaigns) in a Main Menu **Chronicle & Codex** screen."],
   gate="Unit and UI tests cover panel navigation, skip, subtitle sync, Reduced Motion and codex unlock persistence; screenshots at 1280x720 (100% and 125% scale).")
 J("CM09", "Three-faction campaign set-pieces: Geneva's power towers, cooling stations and convoy missions", "Campaign",
@@ -4660,7 +4661,7 @@ J("CM12", "Campaign character roster, on-map named presences and Codex People do
       "Place each mission's 3–5 local and command characters on-map at their landmark building, tent, ridge, quay or vehicle with pinned `TW13`/`GV31` appearance presets, hover nameplate, click inspection card (`name/title`, `role`, `current concern`, contextual bark), protected/escort status and `CM11` portrait-badge binding.",
       "Persist unlocked character dossiers inside **Chronicle & Codex -> People of the War** with per-campaign knowledge filtering (`CM08`)."],
   gate="Schema and UI tests verify all 34 records, unnamed Storyboard I canon flags, zero red-cross tags, on-map placement/inspection cards, escort triggers and Codex unlock persistence; screenshots in Marsa Zarqa and the truce tent.")
-for cid, fk, fname, side, part, cdeps in (("CM05", "A", "UN Containment Command", "walls, heavy armour and doctors, to protect everyone whether they asked or not", "The Red Ring: Marsa Zarqa Perimeter, The Concrete Belt, Broken Flag, Hour Four", ["CM04", "CM08", "CM09", "CM10", "CM11", "CM12", "CM13", "AI07", "M17", "EC28", "EC29", "EC30", "AB20"]),
+for cid, fk, fname, side, part, cdeps in (("CM05", "A", "UN Containment Command", "walls, heavy armour and doctors, to protect everyone whether they asked or not", "The Red Ring: Marsa Zarqa Perimeter, The Concrete Belt, Broken Flag, Hour Four", ["CM04", "CM08", "CM09", "CM10", "CM11", "CM12", "CM13", "AI07", "M17", "EC28", "EC30", "AB20", "CM20", "CM21", "CM22", "CM23"]),
                                     ("CM06", "B", "Non-Aligned Liberation Front", "raids and stealth, by people of many faiths who want their land back", "Our Ground: Outside the Gate, Dust and Smoke, Long Lens, The Alpine Switch", ["CM05", "AB21"]),
                                     ("CM07", "C", "Geneva Energetics Commission", "few, exact machines with early computers, batteries and clean fuel, a cautious face in public and a greedy one in private", "The Clean-Up: Four Months Left, Blue Bands, Zurich and the Crater, Twelve Towers", ["CM06", "NW14", "AB13", "AB19", "AB22", "EC24"])):
     CM(cid, f"Faction {fk} campaign: 4 missions", "L", cdeps,
@@ -4671,7 +4672,7 @@ for cid, fk, fname, side, part, cdeps in (("CM05", "A", "UN Containment Command"
         "The base stays between missions; at least one mission opens with part of it destroyed or badly damaged.",
         "Build every mission with a way by land. Where docs/gameplay/across-the-water.md names a sea crossing, lay the ground so that the strip between the old and the new part can become sea; CM16 does that later.",
         "Every mission keeps docs/gameplay/mission-rules.md and passes checkMissionRules (CM14)."]
-       + (["This is the first campaign: fix what it shows to be wrong in CM01 to CM04 here."] if fk == "A" else []),
+       + (["The four missions are built one at a time in CM20 to CM23. This job joins them: briefings (CM11), people (CM12), the base carried through all four, and balance from the first to the last.", "This is the first campaign: fix what it shows to be wrong in CM01 to CM04 here. Crystal that cracks walls comes with EC29 and is added to the missions there; no mission waits for it."] if fk == "A" else []),
        "All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the last and largest map with a full base; screenshots at the start of each mission.", ["Q60"],
        read=["docs/gameplay/mission-rules.md", "docs/expansion-2050/storyboard-1950-first-war.md", "docs/expansion-2050/campaign-scripts-1950-first-war.md", PEOPLE])
 
@@ -4871,6 +4872,7 @@ J("AI46", "Base layouts for each style, with a grid that lines up with the land"
       "The Architect adds what is cheap and pretty once the base can pay for it: light poles at equal distances (B29), trees along the avenue and flower beds at headquarters if those exist (TW28). It rebuilds what was destroyed on the same spot, and clears rubble first.",
       "If a grid leaves too little room, the Architect uses smaller blocks, then a second grid behind the next obstacle, and at last single free spots. No style ever stops growing because of its layout.",
       "**Raider:** small and close together, near a way out, cheap to lose. **Tycoon:** stores, stations and trade in the middle, a small base at every good field or mine. **Schemer:** tidy enough with streets as in B19, and small posts close to towns and allies.",
+      "In every style guard towers and searchlights stand at the outer edge and look outwards, where no building of their own stands in the light within 4 tiles (the preview of M99 works this out).",
       "The plan of a base is worked out in slices, never more than 2 ms in one game step."],
   gate="Tests on 12 generated maps and the test maps with cliffs, coast and woods: all vehicles can leave in every style; the Architect's fronts are in line in at least nine of ten buildings and its wall has no gap that a soldier can pass; the Defender's guns cover each gate; no style has fewer than 20 buildings after 25 minutes for lack of room. Screenshots of all six bases on the same land after 10 and 25 minutes, looked at and compared with the page linked in the doc.")
 J("AI47", "How each style fights, raids, trades and makes friends", "AI opponent", "src/ai", "L", ["AI45", "AI44"], read=[STYLES, WINS, "src/ai/tactics/AttackWavePlanner.js", "src/ai/tactics/BaseDefenceResponder.js", "src/ai/army/ArmyComposer.js"],
@@ -5080,7 +5082,7 @@ MP("MP09", "Player identity", "S", ["MP03"], "Per Q35.", "Test.", ["Q35"])
 MP("MP10", "Server deployment", "M", ["MP04"], "Package self-hosted Node/Colyseus server (`Dockerfile` / `docker-compose.yml` + `/healthz`) and add a player-configurable `wss://` (and local `ws://localhost`) server URL in Multiplayer/Settings (`Q81`); no paid cloud host required.", "CI/headless E2E spins up the containerized server locally, connects two clients via configured server URL and passes health + match smoke test.", ["Q33", "Q81"])
 MP("MP11", "Save an online match and resume it another day", "L", ["MP03", "MP06", "E06"], "Any player can ask to save and stop; when the others agree, all save the same tick. Every player's computer keeps the save, and the same lobby code picks the match up again with each player back on their own side. Before it goes on, the lobby compares the saves by state hash and names the player whose copy differs, who then gets the right one from the others. Players who can't come may be voted out as in MP06.", "Two headless clients save, restart, resume and end with the same hash as an uninterrupted match; test for a save that differs and for a missing player.", ["Q34", "Q35", "Q72", "Q78"])
 J("MP12", "SDLC multiplayer ops: server command authority, rate limiting, fault injection and 50-room load gate", "Multiplayer",
-  "game-server, tests/net", "M", ["MP04", "MP06", "MP11"], decisions=["Q32", "Q33"],
+  "game-server, tests/net", "M", ["MP04", "MP06", "MP11", "QA12"], decisions=["Q32", "Q33"],
   goal="Certify the self-hosted Colyseus lockstep server against malicious packets, player spoofing, tick-stall griefing, bad connections and 50-concurrent-room load.",
   read=["game-server/index.js", "src/core/CommandSystem.js"],
   do=["Enforce server-side session binding (`playerId` cannot be spoofed by another socket), strict `validateCommand` schema rejection, per-client command/chat/lobby-join rate limits, payload size caps and lockstep turn-timeout/vote escalation so one hung socket cannot freeze a room forever.",
@@ -5213,7 +5215,7 @@ J("QA11", "SDLC content certification: automated playthrough of Tutorial and all
       "Verify every objective win/fail branch across the story arc (`CM10` Marsa Zarqa evacuations, squad-only starts outside the gate, compass-aided night photography of cold furnaces, film-roll courier to Cairo, `CM09` UN-band wipe-off, `C10`/`AB22` Splinter Missile supply-line cleanup, `EC24` free-light-to-first-bill switchboard, the UN's railway guns and both Front cooling stations held until 04:01:05, and Geneva's `RING LOAD ABOVE LIMIT` override, all three winning into the `04:01:05` zero-hour catastrophe), `CM03` base-damage fail-safes, `3-tile` builder passability across every `growMap` seam, and all 28 `CM08` Act I-V panel IDs across the three perspectives, including 4.5b and 4.5c. Follow docs/work-queue/certification.md for the visibility and event-order tests."],
   gate="Automated runner completes Tutorial + all 12 campaign missions with 0 soft-locks or console errors; per-mission timing & carry-over summary table in PR.")
 J("QA12", "SDLC security, CSP hardening, untrusted file sanitisation and SBOM supply-chain gate", "Quality",
-  "tests/security, index.html, src", "M", ["F16", "E10", "MP03", "LL01"], decisions=["Q39", "Q82", "Q83"],
+  "tests/security, index.html, src", "M", ["F16", "E10", "LL01"], decisions=["Q39", "Q82", "Q83"],
   goal="Harden the browser client, untrusted file parsers and open-source dependency chain against XSS, prototype pollution, unsafe CSP directives and vulnerable or incompatible packages.",
   read=["index.html", "package.json", "src/core/SaveLoad.js", "src/map/mapFormat.js"],
   do=["Enforce a strict production Content-Security-Policy (no `unsafe-eval`, locked `script-src` and `object-src 'none'`, explicit `connect-src` allowing only the player-configured Colyseus server (`Q81`) and optional local/configured Ollama origin (`Q31`), with zero crash-reporting, analytics or telemetry endpoints per `Q82`).",
@@ -5230,7 +5232,7 @@ J("QA13", "SDLC narrative, canon & two-era certification gate: no-pod/no-coil li
   gate="`npm run test:canon`, two-era role-size sprite check, 47-panel Chronicle media/subtitle validation and all 4 2050 scenario playthroughs (including both ERF endings and NCZM/GOS profile inheritance) pass in CI with 0 violations or console errors.")
 
 J("QA15", "SDLC hardcoded-data audit & single-source-of-truth config gate (plus Custom Rules JSON import)", "Quality",
-  "public/assets/data, src/data, src/ecs/air, src/ai, src/ui, tests/data", "M", ["F08", "F20", "E10", "UI08", "EX01", "QA12"],
+  "public/assets/data, src/data, src/ecs/air, src/ai, src/ui, tests/data", "M", ["F08", "F20", "E10", "UI08", "QA12"],
   goal="Make `public/assets/data/*.json` (and `EX20`'s `*-2050.json`) the single source of truth for game rules, stats, build orders, win conditions and era faction names — removing JS rule mirrors, dead legacy fields and hardcoded endpoints — plus an optional schema-validated Custom Rules JSON import in Skirmish Setup without building an inner-platform CRUD editor.",
   read=["public/assets/data/rules.json", "public/assets/data/factions.json", "src/data/schemaValidator.js", "src/ecs/air/AirUnits.js", "src/ai/buildOrders/buildOrders.js", "src/ui/skirmishSetupModel.js"],
   do=["Move `AIRCRAFT_SPECS` out of `src/ecs/air/AirUnits.js`, `DEFAULT_BUILD_ORDERS`/`DEFAULT_TECH_TIERS`/`DEFAULT_TIER2_TARGET_MS` out of `src/ai/buildOrders/buildOrders.js`, and `START_CREDIT_OPTIONS`/`DEFAULT_STARTING_CREDITS`/`WIN_CONDITIONS`/`FALLBACK_FACTION_NAMES` out of `src/ui/skirmishSetupModel.js` into `public/assets/data/*.json` (`units.json`/`units-2050.json`, `buildOrders.json`, `rules.json`, `factions.json`); delete dead legacy `\"startingCredits\": 5000` from `rules.json` (superseded by `startingResources` recipes per `EC01`).",
@@ -5265,7 +5267,7 @@ J("QA18", "Recover a campaign at the moment an objective changes", "Quality",
       "Expose the runner to QA14 without requiring expansion data in the classic run."],
   gate="Uninterrupted and restored runs agree at the same tick, each reward and unlock occurs once, both negative controls are detected and all three viewpoints pass.")
 
-J("R01", "Production build and hosting", "Release", "deployment", "S", ["F06"], decisions=["Q40", "Q85"], goal="The game on GitHub Pages. A new version goes there only when Markus says so, through an entry in RELEASES.md (docs/playtesting.md).", gate="GitHub Actions workflow builds, plays and publishes the game; live URL.")
+J("R01", "Production build and hosting", "Release", "deployment", "S", ["F06"], decisions=["Q40", "Q85"], goal="The game as a zip to download and install, on Markus's Google Drive (Q40). A new version is made only when Markus says so, through an entry in RELEASES.md (docs/playtesting.md).", gate="GitHub Actions workflow builds, plays and publishes the game; live URL.")
 J("R02", "Versioning and changelog", "Release", "repo", "S", ["F06"], goal="Semver tags and a changelog from PR titles.", gate="First tag.")
 J("R03", "Licence and attribution", "Release", "repo", "S", ["F02"], decisions=["Q39", "Q83"], goal="MIT LICENSE file (Q83) and third-party open-source notices.", gate="MIT LICENSE present at repo root and third-party notices verified.")
 J("R04", "Landing page", "Release", "site", "S", ["R01", "DS26"], goal="Landing page with screenshots, play button, controls.", gate="Live.")
@@ -5306,7 +5308,7 @@ J("R09", "SDLC documentation & community launch kit: generated faction encyclope
   gate="Docs generator runs cleanly in build, CI test verifies encyclopedia numbers match `public/assets/data/*.json`, and links check passes with 0 broken links.")
 J("R10", "SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist", "Release",
   "scripts/release, docs", "M",
-  ["R05", "R06", "R07", "R08", "R09", "QA03", "QA04", "QA05", "QA06", "QA07", "QA08", "QA09", "QA10", "QA11", "QA12", "QA15", "QA16", "QA17", "QA18", "QA26", "NV11", "P04", "P05", "P07"],
+  ["R05", "R06", "R07", "R09", "QA03", "QA04", "QA05", "QA06", "QA07", "QA08", "QA09", "QA10", "QA11", "QA12", "QA15", "QA16", "QA18", "QA26", "CM18", "QA43", "NV11", "P04", "P05", "P07"],
   decisions=["Q84", "Q85"],
   goal="Final automated Gold Master certification gate tying every build, determinism, balance, 4-hour soak, UI/a11y, 12-mission campaign, security, config-audit, duplicate-concept, cross-browser, playtest-export kit and multiplayer ops gate into one repeatable v1.0.0 release sign-off.",
   read=["docs/VISION.md", "docs/work-queue/house-rules.md", "docs/expansion-2050/storyboard-1950-first-war.md"],
@@ -6035,7 +6037,7 @@ GSH = [
     ('GV118', 'Work crews, their lorry and building sites', 'For B40 and EC78 (docs/gameplay/work-crews.md). For each side: crew lorry with a small crane, empty and loaded, in 16 directions; four workers who carry, dig, hammer, weld, pour, saw and sit down; pegs and string, sign, scaffolding for 1x1 to 5x5, heaps of sand, steel, bricks and planks that get smaller; a half-finished pole, pipe and track; cable-laying boat. Climate variants of the site ground.', []),
     ('GV119', 'Bulldozer, crane lorry, track-laying car and line lorry for the three sides', 'For B41 by the table of docs/gameplay/work-crews.md. Twelve vehicles in 16 directions with driving, working, standing and destroyed pictures and a picture for the menu. Work: blade down and earth in front of it; crane arm up with a hook as a layer of its own; sleepers and rails laid in front of the car; auger, pole and ladder. Looks of the 1950s, each side in its own manner.', []),
     ('GV120', 'Tops for buildings: towers, second storeys, masts and scaffolding', 'For B46 by the table in section 10 of docs/design-system/click-for-options.md. Each top as a layer that fits exactly on the building of its side: three steps with scaffolding, finished, damaged, lights at night, in the colour of the team. The building below must not be redrawn.', []),
-    ('GV121', 'Roads, craters, banks and wetland ground', 'For M78, M80, M86 and M87 (docs/gameplay/map-quality.md). Roads with wheel ruts, stones and worn edges in place of the dark layer lines, with junctions, ends that thin out and slopes, for four climates. Banks with reeds, stones, mud and ice, all corners. Six crater rims of thrown-up earth and rock for each climate, no cut blocks. Wetland water and mud that differ in lightness, and the pit walls, floors and ramps in wetland colours. At least four versions of each, tested side by side for seams.', []),
+    ('GV121', 'Roads, craters, banks and wetland ground', 'For M78, M80 and M87 (docs/gameplay/map-quality.md). Roads with wheel ruts, stones and worn edges in place of the dark layer lines, with junctions, ends that thin out and slopes, for four climates. Banks with reeds, stones, mud and ice, all corners. The crater rims are in GV133. Wetland water and mud that differ in lightness, and the pit walls, floors and ramps in wetland colours. At least four versions of each, tested side by side for seams.', []),
     ('GV122', 'Doors and gates that open', 'For U72 to U76. For each building of the three sides that makes or takes in units: the door as a layer with five pictures from closed to open and a dark inside, light falling out at night. Barracks, vehicle factories, refinery, hangars with sliding doors, slipway with chocks, dry dock gate, hospital, town houses. With the exact place and direction of each door in the data beside the sheet.', []),
     ('GV123', 'Runways, stations and platforms in both directions, and pieces that join', 'For B42 to B44, EC81 and EC82, three sides. Runway: single, end, middle, lying and standing, with lamps, shell hole and numbers only at the ends; taxiway straight, bend, T and cross; hangar, stand and store from four sides. Station standing, in two layers like GV90; platform end and middle without a roof and with one, lying and standing; siding with switch, ramp with its track. Harbour crane, torpedo store and helipad for four directions. Every pair of pieces checked for seams.', []),
     ('GV124', 'Trees that fall ill from crystals', 'For M90 and M91. For every kind of tree in each climate: first grey leaves, blue veins in the bark, half bare, dead and bare, scarred survivor, burnt stump, seedling. At least three versions for each step, so that no two alike stand side by side. Related to the spore trees of RA10 but without their glow, so that nobody takes one for the other.', []),
@@ -6665,10 +6667,10 @@ J("TW48", "A match shows town buildings turned to their street", "Map", "src/map
       "Turned a quarter, blocked tiles, clicking, hitting, selection frame, doors, lights, fire and rubble follow the turned footprint.",
       "Saves keep the facing; old saves get 0."],
   gate="Tests on a real match, not only on the functions: on 10 seeds no more than half of a town looks the same way, every door is on a street, a turned 3x2 blocks 2x3 tiles, and owner change, growth, saves and replays keep the facing. Picture of a street from left to right and one from top to bottom in a running match. Memory and load time in the PR.")
-J("TW49", "The mayor's tools work in a match: roads, track, stations and mines in any direction", "Map", "src/scenes, src/ui, src/game", "M", ["UI64", "TW36", "TW37", "TW38", "GM39", "TW48"],
+J("TW49", "The mayor's tools work in a match: roads, track, stations and mines in any direction", "Map", "src/scenes, src/ui, src/game", "M", ["UI64", "TW36", "TW37", "TW38", "GM39", "TW48", "TW59", "UI87"],
   read=[PLAYTOWN, "src/ui/MayorBuildCard.js", "src/game/townRoads.js", "src/game/townRailway.js", "src/game/townMine.js"],
-  goal="Markus, 29 Dec 2026: \"Build roads, train stations and let them have their own mines\", and 2 Jan 2027: \"Are there vertical orientation versions of all these\". The parts are built and tested, but on 2 Jan no scene opens the mayor's card or calls the road and railway code.",
-  do=["A civilian player gets `MayorBuildCard` in `GameScene`. Its tools reach `startTownRoad`, `layTrackSegment`, `buildTownStation` and `openTownMine` through the same commands as all other orders, and `tickTownRoads` and `tickTownRailway` run with the match.",
+  goal="Markus, 29 Dec 2026: \"Build roads, train stations and let them have their own mines\", and 2 Jan 2027: \"Are there vertical orientation versions of all these\". The parts are built and tested, but on 2 Jan no scene calls the road and railway code from the mayor's card.",
+  do=["Connect the road, railway, station and mine tools of `MayorBuildCard` (mounted in `GameScene` by `UI87`) to `startTownRoad`, `layTrackSegment`, `buildTownStation` and `openTownMine` through the same commands as all other orders, and run `tickTownRoads` and `tickTownRailway` with the match.",
       "A station, goods platform or siding takes its direction from the track it stands at. `buildTownStation` has an `axis` that is \"horizontal\" unless somebody sets it: with track from north or south it is vertical, with the side picture and the turned footprint. Without track nearby the player's choice counts.",
       "The turn key of `PlacementGhost` turns the mayor's buildings too, and the ghost shows the turned picture and footprint. The card offers the key only for buildings that have more than one facing.",
       "Roads and track run and join in all four directions, with bends, crossings and ends. Use the joining rules of the armies' railway if they are there; do not write a second set."],
@@ -7939,6 +7941,12 @@ UNIT_LOOK = {
     "b": "ERF: angular armour, narrow red marks and visible detail on dark sides.",
     "c": "GOS: enclosed scientific instruments, optics and cooling on wheels, tracks or wings. No domes, pods, coils, lightning or airships.",
 }
+# The same machines on the painted story panels (docs/gameplay/story-panels.md). UR04 and UR05 were finished before the comparison.
+PANEL_MACHINES = {
+    "UR09": ("2.2", "a high tracked body with thick side plates, a wide toothed bucket in front and a covered hopper with a blue glow at the seams. Today it is a low flat box"),
+    "UR23": ("3.2", "an open, dust-coloured jeep with a steep bonnet, big tyres, stowage on the sides and a gunner standing at the gun"),
+    "UR34": ("2.2", "a low armoured scout car in dusty sand with a wedge nose, open wheels, gunners behind a shield and a machine gun. Today it looks like a black and red racing car with a rocket on top"),
+}
 for review, source, label, drawing, advice in UNIT_REVIEWS:
     classic = "-1950-" in source
     side = source[0].upper()
@@ -7954,6 +7962,9 @@ for review, source, label, drawing, advice in UNIT_REVIEWS:
         steps.append(f"Keep {source} intact. Apply only compatible details to {target} after {drawing}. Its approved equipment, propulsion and role take precedence over the old model below. Check what the new drawing already fixes.")
     steps.extend([f"Review of {source}: {advice}", UNIT_LOOK[side if classic else source[0]],
                   "Use the HD model pipeline. Match the field sprite, team mask and production portrait. Check separate turrets, pivots and moving equipment where fitted. Keep gameplay, scale and existing art sources intact."])
+    if review in PANEL_MACHINES:
+        panel, seen = PANEL_MACHINES[review]
+        steps.append(f"Painted story panel {panel} shows this machine as {seen}. Make the two recognisable as the same one: where the panel and the old sprite differ, follow the panel. Put both pictures side by side in the PR.")
     if review == "UR01":
         steps.append("Compare the current travel silhouette beside three Line Tanks with a mock-up about two tank lengths long. Check turning, selection and deployment. Keep approved SZ01 scale, Q55 clearance and deployed footprint in the game. Fold equipment inward to reduce visual bulk.")
     J(review, f"{era} field art: {label} (review of {source})", f"Graphics: Faction {side} units" if classic else "2050 expansion",
@@ -7976,7 +7987,7 @@ unit_field_job("UR96", "Surface wear that follows the terrain under each unit", 
 unit_field_job("UR97", "Ground contact, sky fill and cast shadows at match zoom", UNIT_REFS,
     "Seat units on the terrain under the same sun as nearby vegetation and buildings.",
     ["Keep DS13 light direction and dark contact at boots and tracks. Soften far shadow edges, preserve detail on near-black sides with subtle surface bounce, and avoid double shadows.",
-     "Separate airborne shadows from ground contact. Vary softness with altitude and limit rotor or jet wash to near-ground flight."],
+     "Shadows cut off at the edge of the picture are GV138's job. Separate airborne shadows from ground contact. Vary softness with altitude and limit rotor or jet wash to near-ground flight."],
     "Show parked, turning, landing and airborne examples with adjacent vegetation. Check for floating feet and shadow seams.")
 unit_field_job("UR98", "Readable team markings and production portraits", UNIT_REFS,
     "Keep ownership clear without hiding hatches, tools, guns or silhouettes.",
@@ -8061,7 +8072,7 @@ ANSWERS = {
     "Q37": "Procedural / adaptive",
     "Q38": "Text-to-speech generated lines",
     "Q39": "Free and open source",
-    "Q40": "GitHub Pages",
+    "Q40": "A zip to download and install, on Markus's Google Drive",  # Markus, 2 Jan 2027; GitHub Pages before
     "Q41": "Black shroud for unexplored plus grey fog for out of sight",
     "Q42": "No, leave history as is",
     "Q43": "Both",
@@ -9323,7 +9334,7 @@ RUN_CHOICES = [
     {
         "date": "2026-12-27", "job": "CM08", "question": "How are the two 16-panel storyboards delivered in the game?",
         "chose": "An interactive in-game War Chronicle briefing player with animated theater maps, offline TTS/foley (AU09) and a persistent Lore Codex (CM08, GV10, EX13)",
-        "instead_of": ["External MP4 video files", "Docs-only markdown"],
+        "instead_of": ["External MP4 video files (Markus chose videos as well for bigger computers on 2 Jan 2027, see CM17)", "Docs-only markdown"],
         "why": "Keeps bundle size compact, crisp at all UI scales and deterministic with Reduced Motion support.",
     },
     {
@@ -11326,7 +11337,7 @@ J('M78', 'Shores that go all the way round, and lakes without corners', 'Map', '
       'Coasts are uneven on large and small scale. No straight side longer than 4 tiles and no run of equal steps.',
       'The pond behind each base goes. Where a seep needs water round it, it lies in a natural lake at different places.',
       'Shallow water shows where vehicles may ford, if they may.',
-      'Depth changes softly. In the picture town-in-the-sea-2027-01-02.jpg bundles of thin lines with corners run across the sea. Find out if they are steps of depth or trails worn by walking people, and take them away.'],
+      'Depth changes softly. In the picture town-in-the-sea-2027-01-02.jpg bundles of thin lines with corners run across the sea. They lie where the depth changes, and M96 takes them away.'],
   gate='No border of water and land without bank or cliff; the drawn shore and the data agree on where units can go. The check of M73 finds none of it on 5 seeds in each climate, on land, coast and island maps. Pictures before and after in the PR.')
 J('M79', 'Rivers run from a source to a lake or the sea', 'Map', 'src/mapgen, src/map', 'M', ['M78', 'M70'],
   read=['docs/gameplay/map-quality.md', 'src/mapgen/SkirmishTerrain.js', 'src/mapgen/GreatRiverBuilder.js'],
@@ -11363,7 +11374,7 @@ J('M83', 'Hills with slopes instead of thin right-angled lines', 'Map', 'src/map
   goal="A step in height is drawn as a thin dark line that runs straight and turns at right angles, often one behind the other like a plan of stairs. 670 to 3,900 such borders lie on each map, and a player can't tell whether a tank can cross.",
   do=['The generator makes few, clear kinds: a soft slope over 3 or more tiles that everybody drives up, a cliff that nobody passes, and a ramp through it. Single steps that are neither go.',
       'Edges run unevenly and close in a ring or leave the map, or taper into flat ground. No straight piece longer than 5 tiles.',
-      'Slopes are shown by light and shadow over their whole width, cliffs by the pieces of M52. Data and picture agree on what can be driven.'],
+      'Slopes are shown by light and shadow over their whole width, cliffs by the pieces of M52. Data and picture agree on what can be driven. This replaces the stopgap of M100.'],
   gate='No drawn height line without a cliff piece or a slope; no open cliff chain. The check of M73 finds none of it on 5 seeds in each climate, on land, coast and island maps. Pictures before and after in the PR.')
 J('M84', 'Clean up scraps of ground, water and wood', 'Map', 'src/mapgen, src/map', 'S', ['M73', 'M78'],
   read=['docs/gameplay/map-quality.md', 'src/mapgen/AdvancedMapGenerator.js'],
@@ -11379,11 +11390,11 @@ J('M85', "No wallpaper: plants, stones and marks that don't stand in rows", 'Map
       'The same picture never comes twice within 4 tiles, and light and dark change slowly over 10 to 20 tiles.',
       'Check all four climates black and white at 25 and 50% zoom, as the page says. Mend every kind of ground that repeats, not only the scrub.'],
   gate='The repeat check of M73 is quiet in every climate. 60 pictures a second as before. The check of M73 finds none of it on 5 seeds in each climate, on land, coast and island maps. Pictures before and after in the PR.')
-J('M86', 'Crystal craters that differ and belong to their ground', 'Map', 'src/mapgen, src/map, src/rendering', 'S', ['M17', 'M77', 'GV121'],
+J('M86', 'Crystal craters that differ and belong to their ground', 'Map', 'src/mapgen, src/map, src/rendering', 'S', ['M17', 'M77', 'M95'],
   read=['docs/gameplay/map-quality.md', 'src/map', 'src/rendering'],
   goal='The same round crater with blocks of cut sandstone lies five times on each map, at the same places, in grass, snow, swamp and the open sea.',
   do=['At most one large crater and two small ones on a map, at places that the seed chooses, never in water, in a town or on a road.',
-      'Size, outline and depth differ. The rim is thrown-up earth and rock of the climate, lower on one side, with a way in for harvesters.',
+      'Size, outline and depth differ. They use the rims, floors and cores of GV133 and M95, with a way in for harvesters.',
       'The compass trouble and the rich crystals of M17 stay. Rich fields that are no crater lie in plain ground.'],
   gate='No two equal craters on a map; worth for each start equal. The check of M73 finds none of it on 5 seeds in each climate, on land, coast and island maps. Pictures before and after in the PR.')
 J('M87', 'Wetland: water one can see, and pits in the new look', 'Map', 'src/rendering', 'S', ['M78'],
@@ -11419,7 +11430,7 @@ J('TW51', 'No town loses half its houses', 'Map', 'src/mapgen, src/game, src/sce
       'The town clears its ground first: single trees and bushes go, small steps are levelled.',
       '`checkTown` runs on every town of a match. A town that lacks homes, water, food or its square is laid out again elsewhere; after three tries it becomes a proper hamlet of its own kind.'],
   gate='At least 95% of planned buildings stand; every town passes `checkTown`. 5 seeds in each climate, on land, coast and islands, for 2 and 4 players. Pictures before and after in the PR.')
-J('TW52', 'Towns with plans of their own, that follow the land', 'Map', 'src/mapgen, src/game, src/scenes', 'M', ['TW51'],
+J('TW52', 'Towns with plans of their own, that follow the land', 'Map', 'src/mapgen, src/game, src/scenes', 'M', ['TW51', 'TW59'],
   read=['docs/gameplay/map-quality.md', 'src/game/neutralTowns.js', 'src/mapgen/townLayout.js', 'src/scenes/skirmishCivilians.js'],
   goal='All towns have the same plan, a square with two crossing streets, eight houses and three sheds. Districts, parks, fenced gardens and industrial estates are in code, and no match uses them.',
   do=['Plans by place: along a road, round a square, at a crossing, on a river with a bridge, at the coast with a quay, on a slope, an old quarter of TW23 in the desert. Streets bend with the land.',
@@ -11448,12 +11459,60 @@ J('TW55', 'Wetland villages, fishing harbours and farms that fit their land', 'M
       'Towns at the sea or a large lake get a quay, boats, a fish market and a lighthouse on a real cape.',
       'Farms lie at the edge of a town on a road, with yard, fields and fence together as one plot, on level ground.'],
   gate='Each climate has a set of its own; no house of another climate. 5 seeds in each climate, on land, coast and islands, for 2 and 4 players. Pictures before and after in the PR.')
-J('TW57', 'Walk through every town, and mend what is left', 'Map', 'src/mapgen, src/game, src/scenes', 'S', ['TW51', 'TW52', 'TW53', 'TW54', 'TW55'],
+J('TW57', 'Walk through every town, and mend what is left', 'Map', 'src/mapgen, src/game, src/scenes', 'S', ['TW51', 'TW52', 'TW53', 'TW54', 'TW55', 'TW59', 'TW60', 'TW61'],
   read=['docs/gameplay/map-quality.md', 'src/game/neutralTowns.js', 'src/mapgen/townLayout.js', 'src/scenes/skirmishCivilians.js'],
   goal='The same look at every screen as M89, for towns and the rules round them: where they are, how they grow, what they get.',
   do=['Four towns in each climate, at the start, after 20 minutes of growth and after a raid. Look at 100% and 50% zoom, by day and night, with the checks of the page. Houses that turn to their street are TW48, a row of its own.',
       'Compare with the ratios of TW01 and the growth rules of TW31: does it look like a place where people live? Write each fault with a picture, mend small ones, add a row for large ones.'],
   gate='A page with pictures of all towns. No fault left open without a row.')
+# Markus, 31 Dec 2026 & 2 Jan 2027: audit of civilian buildings in gameplay and playing as civilian / mayor
+J("TW59", "All 269 civilian buildings and 623 n-1950-* sprites in the gameplay catalog", "Map", "scripts/data, public/assets/data, src/mapgen, src/game, src/scenes, src/rendering", "M", [],
+  read=[PLAYTOWN, "docs/gameplay/civilian-buildings.md", "scripts/art/buildingCatalog.js", "src/mapgen/civilianBuildingCatalog.js", "src/game/civilianBuildRules.js", "src/rendering/BuildingLookSystem.js"],
+  goal="Markus, 31 Dec 2026: \"please check that all are properly implemented for gameplay\". All 623 `n-1950-*` sprites are drawn and listed in `CIVILIAN_BUILDING_SPECS_1950` (`scripts/art/buildingCatalog.js`) and 269 buildings are in `town-tech-tree.json`, yet `civilian-buildings.json` and `civilianBuildingCatalog.js` still hold only 41 entries from CV09: 24 tech-tree buildings match their own sprite, 71 fall back to a generic house or shop, and 174 return `spriteId: null` (\"Unknown building.\").",
+  do=["Generate `public/assets/data/civilian-buildings.json` and its pure-JS mirror `src/mapgen/civilianBuildingCatalog.js` deterministically from `CIVILIAN_BUILDING_SPECS_1950` and `TOWN_TECH_TREE`, giving every drawn `n-1950-*` building and prop its real `sizeTiles` (`[width, height]`), `climate`, `role`, `category`, `health`, `garrisonCapacity`, `roofCapable` (never on mosques, churches or hospitals) and `flammability` (`fuel` on petrol stations, fuel depots, gasworks and refineries).",
+      "Update `resolveCivilianBuildingSpec` (`src/game/civilianBuildRules.js`), `spawnSkirmishCivilianAssets` (`src/scenes/skirmishCivilians.js`) and `_spawnCompletedTownBuilding` (`src/scenes/GameScene.js`) to resolve all 269 tech-tree building IDs (picking `climateArt[climate]` before shared `art`) and all `n-1950-*` sprite IDs to their own catalog entry, never returning `null` or substituting an unrelated house. Load any newly needed `n-1950-*` atlas page on demand when a growing neutral town spawns a building outside the initial village set.",
+      "In `BuildingLookSystem.js`, show the rooftop flag on `n-1950-town-hall`, `n-1950-village-hall` (including `-snow`) and `n-1950-parliament` (`hasRoofFlag`), and let `ruinOf` use `animations.ruined` when a destroyed civilian building has its own ruined picture.",
+      "In `GameScene.js`, sync `buildingDamageSystem` damage and destruction on entities with `building.townId` back to `town.layout.buildings` and `town.builderState.ruins` so `civilianSide` and `townBuilder` detect and rebuild shelled buildings."],
+  gate="Tests: all 269 `TOWN_TECH_TREE` buildings resolve in every climate to a real `n-1950-*` sprite with matching `CIVILIAN_BUILDING_SPECS_1950` footprint; growing town loads and renders a non-village building without a placeholder; town hall flies its flag; destroyed civilian building shows its `ruined` frame and enters `builderState.ruins` for rebuilding. Screenshot of mixed city/town buildings, town-hall flag and ruined state in a match.")
+J("UI87", "Live civilian HUD in GameScene: mayor building card, street zoning, town stats, tech tree and town panel", "Interface", "src/scenes, src/ui, src/core, src/game", "M", ["TW59", "DS-OK"],
+  read=[PLAYTOWN, "src/ui/MayorBuildCard.js", "src/ui/TownStatsHud.js", "src/ui/townTechTreeScreen.js", "src/ui/TownPanel.js", "src/scenes/GameScene.js"],
+  goal="Markus, 31 Dec 2026: \"then check that there is a way to play as civilian/mayor\". `MayorBuildCard` (UI64), `TownStatsHud` (UI65), `townTechTreeScreen` (UI66) and `TownPanel` (UI39) are built and tested in isolation, so a player who picks `Civilian (Town Mayor)` in Skirmish Setup gets a village hall, an empty army HUD, and zero callers of `GameScene.placeCivilianBuilding`.",
+  do=["When the local player's faction is `\"civilian\"` (or in `build-a-town` mode), hide army-only `BaseControls` production tabs and the army resource bar in `GameScene`, and mount `MayorBuildCard` (UI64), `TownStatsHud` (UI65) and a toggle for `townTechTreeScreen` (UI66), following the start/finish/cancel and close rules of UI79 and UI82.",
+      "Draw a clear building thumbnail on each `MayorBuildCard` tile from its `n-1950-*` `lit` frame. Clicking an unlocked building opens `PlacementGhost` with build-radius and plot checks (`evaluateCivilianBuildingPlacement`), spends town stock and coin through a lockstep `CommandSystem` command (never free), and places the building via `placeCivilianPlayerBuilding`; refused placements show why.",
+      "Connect `MayorBuildCard` street-drawing, plot-zoning (`homes`, `shops`, `workshops`, `free`, `nothing`) and undo tools (`TW39`, `src/game/townStreets.js`) through `CommandSystem` so households and shopkeepers build along zoned streets (`TW49` adds cross-map roads, railways, stations and mines). Connect `townTechTreeScreen` plan choices to `COMMAND_TYPES.TOWN_RESEARCH`.",
+      "Mount `TownPanel` (UI39) in `GameScene` when clicking a town building (never pausing the match): army players accept or refuse `TW22` town requests and ask towns for help via `COMMAND_TYPES.TOWN_REQUEST`; civilian players inspect and switch between their towns."],
+  gate="Tests in a real `GameScene` match: civilian player sees `MayorBuildCard` + `TownStatsHud` instead of army tabs, researches a plan in `townTechTreeScreen`, zones a street, places three distinct tech-tree buildings via `CommandSystem` paying town stock, and an army player answers a request in `TownPanel`; saves and replays stay in lockstep. Screenshots of the live mayor HUD, tech tree screen and `TownPanel` in a running match.")
+J("GM45", "Build a town playable from the main menu through GameScene and ResultsScene", "Game modes", "src/scenes, src/ui, src/core, src/game", "M", ["TW59", "UI87"],
+  read=[PLAYTOWN, "docs/design-system/screen-flows.md", "src/ui/MainMenu.js", "src/ui/BuildATownSetup.js", "src/game/buildATownMode.js", "src/game/townBuilderStories.js", "src/scenes/menuScenes.js"],
+  goal="`BuildATownSetup.js` (GM39), `buildATownMode.js` and `townBuilderStories.js` (GM40) exist only in unit tests: `MainMenuScene` passes no `onBuildTown` callback, so the `Build a town` button stays hidden and no scene launches or finishes the peaceful town-builder mode.",
+  do=["Pass `onBuildTown` in `MainMenuScene.createScreen()` (`src/scenes/menuScenes.js`) to open `BuildATownSetup`, offering free play (region, map size, `five-carts` / `village` / `ruins` start, calm/normal/harsh nature, open/timed/goal end) and the peaceful stories of `townBuilderStories.js` (GM40).",
+      "Route `BuildATownSetup.onStart` through `LoadingScene` into `GameScene` with zero armies and zero enemy headquarters: spawn the starting refugee carts/tents, village or ruined town on dry level ground, step `tickBuildATown` alongside the live town systems (autonomous first-5-minute tent setup, one-at-a-time hints, seasonal nature events, speeds `0.5x` to `4x`, and building or zoning while paused).",
+      "Save and restore `buildATownState` and active story state in `SaveLoad.js` and `saveStore.js` so `Continue` and `Load game` on the main menu resume `Build a town` matches cleanly.",
+      "Transition to `ResultsScene` when a story goal, set time, or last-resident loss is reached, showing the GM40 medals (people, wellbeing, saved) and town history summary, with `Play again`, `Main menu`, and loading an older save on loss."],
+  gate="Played from the main menu `Build a town` button into `GameScene` across all three starts and a GM40 story to `ResultsScene`. Tests: menu -> setup -> loading -> match -> save/load -> results, pause-building, speeds `0.5x`..`4x`, first 5 minutes without a click, and skirmish regression. Screenshots of setup, camp start, grown town and results medals.")
+J("GM46", "Live mayor's chair between armies in skirmish and online matches", "Game modes", "src/scenes, src/game, src/core, src/net, src/ai", "M", ["TW59", "UI87"],
+  read=[PLAYTOWN, MAYOR, "src/game/mayorSeat.js", "src/game/mayorOrders.js", "src/ai/computerMayor.js", "src/net/LobbyUI.js", "src/scenes/menuScenes.js", "src/scenes/GameScene.js"],
+  goal="Skirmish Setup and `LobbyUI` offer `Civilian (Town Mayor)`, and `#998` spawns a founding village hall, yet `mayorSeat.js` (GM18), `mayorOrders.js` (TW21) and `computerMayor.js` (AI55) have zero production imports, `createCivilianSide` stays `humanControlled: false`, and `MainMenuScene.openLobbyOverlay()` passes no `onMatchStarted` callback.",
+  do=["Connect every `\"civilian\"` player slot in `GameScene` to `mayorSeat.js` (GM18) and `mayorOrders.js` (TW21) via `CommandSystem`: a human mayor issues TW21 town orders (shelter, evacuate, return, curfew, all-hands, ration, strike, feast), trades bread, beds, repairs and station use with armies for coin, guards, steel and truce, and sends GM11 volunteers from real town residents (leaving their jobs open). Computer-filled `\"civilian\"` slots step `computerMayor.js` (AI55) by the same rules with zero free gifts.",
+      "Limit a human civilian player's fog-of-war (`RadarContacts`) in `GameScene` to what their towns, roads and lookouts see (`getMayorVisionAreas`), forbid all attack orders, lift the AI TW19/TW31 one-site cooldown cap on human-led towns, and hand control to `computerMayor` immediately on disconnect (and back on reconnect).",
+      "Wire `MainMenuScene.openLobbyOverlay()` `onMatchStarted` into `LoadingScene` and `GameScene` so online lobby matches with two or more armies and a `\"civilian\"` mayor launch and stay in lockstep, and enable GM40's `Between two armies` story in `BuildATownSetup`.",
+      "Keep armies winning and losing by `winConditions.js`, and evaluate `evaluateWarEndMedals` (`mayorSeat.js`) when the war ends so a civilian player sees their bronze, silver or gold population medal on `ResultsScene`."],
+  gate="Tests: live skirmish and lockstep online match with 2 armies + 1 human mayor (and 1 AI mayor slot), town-only sight, TW21 orders, army trade, volunteer job vacancy, disconnect/reconnect AI handoff, and end-of-war population medal on `ResultsScene`. Screenshots of a mayor playing between two warring armies and the end-of-war medal screen.")
+J("TW60", "Live civilian airports, flights, trams and harbour craft in GameScene", "Map", "src/scenes, src/ecs, src/game, src/rendering", "M", ["TW59"],
+  read=["docs/gameplay/civil-services-and-flights.md", "src/ecs/air/civilianAirports.js", "src/ecs/air/civilFlights.js", "src/game/townTrams.js", "src/game/harbourBoats.js", "src/game/leisureBoatsAndLiners.js", "src/rendering/CivilianLookSystem.js"],
+  goal="`civilianAirports.js` (U29), `civilFlights.js` (TW16), `townTrams.js` (TW45), `harbourBoats.js` (TW46) and `leisureBoatsAndLiners.js` (TW47) are `Done` in unit tests with zero imports in `GameScene`, so placed or generated civilian airfields, tram depots, marinas, fire piers and cruise terminals do nothing in a match.",
+  do=["Register `n-1950-civil-airfield` and `n-1950-airport-terminal` entities in `GameScene` with `civilianAirports.js` and `AirUnits.js` so right-clicking an aircraft or low-fuel/damaged auto-divert lands, refuels and repairs at half own-airbase speed under trust rules (never loading weapons or building planes), and step/render `civilFlights.js` scheduled airliners and light civil aircraft in `CivilianLookSystem` within the view cap.",
+      "Step `townTrams.js` in `GameScene` for towns with an intact `n-1950-tram-depot` and `n-1950-tram-stop` loop, drawing `n-svc-tram` streetcars on `CivilianLookSystem` that halt on power cuts or gunfire and yield to military vehicles.",
+      "On maps with sea or large lakes, step `harbourBoats.js` (`n-1950-marine-fire-police-pier`) and `leisureBoatsAndLiners.js` (`n-1950-marina`, `n-1950-cruise-terminal`) in `GameScene`, rendering fireboats extinguishing shore/pier fires, police boats, marina sailboats and scheduled liners within graphics caps and zero military blocking.",
+      "Persist and restore airport tanks/parked state, flight schedules, tram loops and harbour craft in `SaveLoad.js`."],
+  gate="Tests in a running match: damaged low-fuel plane lands at a civilian airport to refuel/repair without rearming; civil airliner diverts under fire; tram halts when town power is cut; fireboat puts out a burning dock; saves and replays match. Screenshots of an airport landing, a city tram and harbour craft in `GameScene`.")
+J("TW61", "Live friendly-town helpers, emergency services, livings and town events in GameScene", "Map", "src/scenes, src/game, src/rendering, src/core", "M", ["TW59"],
+  read=["docs/gameplay/civil-services-and-flights.md", "docs/gameplay/life-in-towns.md", "src/game/townMedicalService.js", "src/game/townPolice.js", "src/game/townLocalGuides.js", "src/game/townRepairGangs.js", "src/game/townVolunteers.js", "src/game/townLivings.js"],
+  goal="`townMedicalService.js` (TW14/GM13), `townPolice.js` (TW15), `townLocalGuides.js` (GM14), `townRepairGangs.js` (GM15), `townVolunteers.js` (GM11), `townLivings.js` (TW41), `townAnimals.js` (TW12), `townLeisure.js` (TW17), `townEverydayEvents.js` (TW08), `townTroubles.js` (TW09) and `townWarEvents.js` (TW10) have zero imports in `GameScene`, leaving clinics, hospitals, police stations, guide huts and repair yards passive.",
+  do=["Step `townMedicalService.js`, `townPolice.js`, `townLocalGuides.js`, `townRepairGangs.js` and `townVolunteers.js` in `GameScene` whenever their town buildings (`doctors-house`, `small-clinic`, `town-hospital`, `police-station`, `guides-hut`, `repair-yard`, `town-hall`) stand intact: dispatch ambulances and doctors to hurt townspeople and trusted soldiers, run police rounds, repair nearby friendly vehicles, grant local-guide sight/paths and spawn trusted-town volunteers, rendering `n-svc-*` units via `CivilianLookSystem` without blocking armies.",
+      "Connect `townLivings.js` (TW41), `townAnimals.js` (TW12), `townLeisure.js` (TW17), `townEverydayEvents.js` (TW06/TW08), `townTroubles.js` (TW09) and `townWarEvents.js` (TW10) into the `GameScene` town step loop so each town's buildings drive its living bonus, pets and village chickens, shop/park visits and peacetime or wartime events.",
+      "Persist and restore active services, helper cooldowns, chosen livings and active town events in `SaveLoad.js`."],
+  gate="Tests in a running match: intact hospital dispatches an ambulance and heals a trusted wounded soldier; destroying the police station raises town theft until rebuilt; trusted repair yard mends a damaged vehicle; town living bonus and troubles/events step deterministically across save/load. Screenshots of ambulance/police service and town life in `GameScene`.")
 # Markus, 2 Jan 2027, while playing: "Boats don't face the direction they travel and they are not sized appropriately compared to their units" and "Civilian buildings and people on water?"
 J('GV128', 'Fault: ships, buses, ambulances and airliners face the wrong way when they turn', 'Graphics: shared', 'scripts/art/hd, art, tests', 'S', ['DS-OK'],
   read=['docs/gameplay/ships-and-docks.md', 'art/README.md', 'scripts/art/hd/render-hd-units.mjs', 'src/rendering/atlasManifest.js'],
@@ -11669,12 +11728,164 @@ J('GV132', 'Crystal clumps that differ: at least ten of each kind', 'Graphics: s
   gate='All of them on one sheet at game size beside a tank, and a field of 30 in which nobody finds two alike next to each other. 0 clipped cells in `?debug=roster`.')
 J('EC83', 'Crystal spreads along its seam, not as a square', 'Economy', 'src/ecs/economy/ResourceFieldSystem.js, src/map', 'S', ['M93'],
   read=['docs/gameplay/map-quality.md', 'src/ecs/economy/ResourceFieldSystem.js', 'docs/gameplay/where-resources-come-from.md'],
-  goal='A spore tree plants the next crystal on the first free tile of a square ring, always from the top left (`buildSpreadOffsets`). So a field of any shape fills up to a square in a long match.',
+  goal='A spore tree plants the next crystal on the first free tile of a square ring, always from the top left (`buildSpreadOffsets`), and only within 2 tiles of the tree. Measured on 2 Jan 2027 (seed 23): a home field goes from 25 to 41 crystals within 90 seconds, 2 tiles past its edge, an outer one from 25 to 29. Then nothing grows outwards any more, also not in an hour. So each field gets a square corner at once and then stands still.',
   do=['The next crystal comes at the end of a crack or on a new side crack, chosen by the match seed, and seldom fills a hole. A crack gets longer until it meets its limit, then thicker.',
-      'Same pace, same reach and same limit as today. The grey warning on the ground (M22) shows the tile that really comes next.',
+      'How many: as many new tiles as today (16 for a home field, 4 for an outer one), spread over the first 15 minutes and not the first 90 seconds. The reach counts from the nearest crystal of the seam, at most 6 tiles beyond its first ends, and no longer from the tree. Growth over the rest of a long match, out of the field, is EC29 with its limit for the whole map. The grey warning on the ground (M22) shows the tile that really comes next.',
       'EC29 (wind, walls) chooses between these ends and does not bring back a ring.',
       'What a harvester empties grows back from its neighbours in the seam, not all at once.'],
-  gate='Tests: a seam after 60 minutes is no square and no disc, same tiles for the same seed, after loading and online; crystals for each minute as today within 2%. Pictures of a field at 0, 20 and 60 minutes.')
+  gate='Tests: a seam after 60 minutes is no square and no disc, same tiles for the same seed, after loading and online; crystals harvested in each minute as today within 5%; not one tile beyond the reach, in water, on roads, under buildings or within 10 tiles of a start. Pictures of a field at 0, 20 and 60 minutes.')
+# Markus, 2 Jan 2027: "Also, the core artwork needs to be updated to look realistic", and asked what he meant: "Crystal cores". Claude read it as
+# the middle of the crystal craters, which the story and the code call their core, and the middle of a common field.
+J('GV133', 'Crystal cores: a shattered crater floor with a great crystal mass in its middle', 'Graphics: shared', 'art/shared, scripts/art/hd/nature', 'M', ['RA03'],
+  read=['docs/gameplay/map-quality.md', 'scripts/art/hd/nature/resources.mjs', 'docs/expansion-2050/storyboard-1950-first-war.md', 'docs/design-system/terrain-art-spec.md', '.agents/skills/terrain-tile-fitting/SKILL.md'],
+  goal='Markus, 2 Jan 2027: "the core artwork needs to be updated to look realistic" and "Crystal cores". Today no picture of a core exists at all: the game paints three flat blue circles with six straight lines.',
+  do=['**The core:** a mass of rich crystal 3 to 4 tiles wide that broke up through the rock where the bolide struck. Thick leaning prisms in many lengths, some snapped off, grown into each other, with rubble and glassy melted rock at the foot. Light sits deep inside, and the tips are darker. Four versions, each whole, half dug out and dug out with stumps.',
+      '**The floor:** a shallow bowl of cracked, scorched and partly melted rock with dust and fallen blocks. Crystal shows only in the cracks, which run outwards, fork and get thinner. It is rock with blue in it, never a blue disc. Four versions that can be turned.',
+      '**The rim:** six pieces of thrown-up earth and broken rock for each climate, uneven in height, lower on one side, with streaks of thrown earth outside. No cut blocks. Gaps show as worn tracks where vehicles drive in.',
+      'For a common field: the foot of the spore tree as torn ground with a knot of crystal round its roots, and a dim light in the split bark in place of the white star.',
+      'Look at pictures of real impact craters and of real giant crystals first, and name them in the PR. 3D models with the sun, camera and materials of RA03, no outlines.'],
+  gate='A sheet at game size and four times larger beside a tank, in each climate, whole and dug out. All edges blend into the ground without a seam. 0 clipped cells in `?debug=roster`.')
+J('M95', 'Crystal cores in a match: real ground instead of blue circles and cut blocks', 'Map', 'src/rendering, src/map', 'M', ['GV133'],
+  read=['docs/gameplay/map-quality.md', 'src/rendering/ChunkedTerrainRenderer.js', 'src/rendering/StandingLayerSystem.js', 'src/map/mapFeatures.js', 'src/map/magneticAnomaly.js'],
+  goal='`_drawBolideCratersOverlay` draws each core with circles, straight lines and squares, over the grass and stones that lie there.',
+  do=['The pictures of GV133 take the place of these shapes: floor and rim painted into the ground, the core and the blocks standing in the layer of the trees, so that units pass in front of and behind them.',
+      'The floor lies lower, with the shade of M69. The edge blends into the ground of the climate (M60), and plants, flowers and pebbles of the meadow do not lie on it.',
+      'A soft light from the cracks on the ground and on near units, stronger at night (GV09), slowly breathing. It never covers a unit.',
+      'The core shrinks as it is harvested, in the steps of GV133, and its single crystals stand round it by M93 and M94, no longer as a diamond.',
+      'The ring of the compass trouble shows only while a unit in it or the crater is picked, as a thin broken line, and not all the time.',
+      'Where one can drive stays as it is, and rules, worth and saves do not change. Number, places and sizes of the craters stay for M86.'],
+  gate='Test that no circle or square of the old drawing is left while the pictures are there, and that driving and worth are the same as before. A picture costs no more time than today. Screenshots before and after in each climate, by day and night, whole and dug out, with harvesters in the crater.')
+# ---- A base at the coast by night. Markus, 2 Jan 2027, passed on a review of one picture of a match ("new thread to add rows"). Each point of it,
+# what the code shows as the cause, and the row for it: docs/gameplay/base-at-the-coast.md.
+COAST = "docs/gameplay/base-at-the-coast.md"
+COAST_PICTURE = "docs/gameplay/base-at-the-coast-2027-01-02.jpg"
+
+J("M96", "Water and fog without lines, bands and smears", "Map", "src/rendering/WaterSurface.js, src/rendering/waterMath.js, src/fog/FogCover.js", "M",
+  read=[COAST, COAST_PICTURE, "src/rendering/WaterSurface.js", "src/rendering/waterMath.js", "src/fog/FogCover.js", "docs/design-system/terrain-art-spec.md"],
+  goal="Bundles of thin lines with corners run through the sea, and the change from dark to light goes in steps. In the picture the lines lie about 4 and 8 tiles from the coast, just where the water goes from shallow to middle and from middle to deep: depth has three values, one for each corner of a tile, and the whole change happens within a tile or two.",
+  do=["First show the cause: draw only the depth, then only the waves, and see which of them makes the lines. Then mend that.",
+      "Depth for the picture becomes a smooth slope over 6 to 10 tiles from the shore outwards, with an uneven edge that follows neither tiles nor the steps of the coast. Keep enough fine values between two tiles (16 bits, or worked out in the shader). Depth for the rules (`waterDepth`, where ships can go) stays as it is.",
+      "Add fine noise of half a brightness step to the last colour of the water and of the fog cover, fixed on the screen, so that no band is left in dark gradients. The edge of the fog stays as soft as now.",
+      "The sea must read as water at a glance: waves with a light and a dark side that move with the wind, near the shore the ground showing through, and nowhere a smear without any shape. Calm on a river, as M29 has it.",
+      "Black stays black: ground nobody has seen is solid (Q41)."],
+  gate="Tests: brightness along a line from shore to open sea never jumps by more than 2 of 255 between neighbours, apart from wave crests and foam; ship routes as before. Pictures of the same coast before and after, by day, at dusk and at night, at 50%, 83% and 100% zoom, and a GIF. Time for a picture no more than 0.3 ms above today.")
+J("M97", "Cliffs that stand in the sea: wet foot, fallen rocks and surf", "Map", "src/rendering, src/map", "M", ["M52", "M96", "GV134"],
+  read=[COAST, COAST_PICTURE, "src/rendering/ChunkedTerrainRenderer.js", "src/rendering/WaterSurface.js", ".agents/skills/terrain-tile-fitting/SKILL.md"],
+  goal="Where a cliff meets the sea it looks like a grey rubber hose laid along the coast. Green and blue squares of the ground below stick out at its corners, and there is neither foam nor anything else that shows how high it stands.",
+  do=["Along water the pieces of M52 get the foot of GV134: dark wet rock up to the waterline, fallen blocks in the shallows, and a shadow of the cliff on the water.",
+      "Foam of M29 runs along the real foot of the rock and round the blocks, and not along the edge of the tiles. Higher on open sea, little on a lake.",
+      "No square of grass or water shows beside a cliff: what lies under the rock takes its outline and not the tile's.",
+      "Blocks are only looks where the cliff blocks anyway. Where ships can sail and land stays as it is (M92, NV05)."],
+  gate="Test: no tile edge longer than 8 px between grass and water along a cliff, on 5 seeds in each climate. Pictures of the coast of the picture, a headland and a lake, before and after, by day and at night, with a ship beside the cliff.")
+J("M98", "One night for everything: buildings as dark as the ground, colour where light falls", "Map", "src/game/dayNight.js, src/rendering/NightLookSystem.js", "M",
+  read=[COAST, COAST_PICTURE, "src/game/dayNight.js", "src/rendering/NightLookSystem.js", "docs/design-system/colour-tokens.md", "docs/design-system/accessibility.md"],
+  goal="At night the base looks as if noon light fell on it while the ground is dark. `terrainTintAt` takes the ground down to about half its brightness (0x6e86b4), `entityTintAt` buildings only to about 80% (0xb8cce8), and to almost full in the light of their own base. The lamps only lay a pale film over the ground, at most a third strong, so lit grass turns grey instead of green.",
+  do=["Light and dark come from one place: the light of a tile (M16, M72) sets the brightness of ground, buildings, trees, water and units. Buildings no longer have a night of their own.",
+      "Units stay a little lighter than the ground, so that type, side and health can be told as well as now (M16). Measure the contrast and keep it; if a building or unit needs help, use a thin light edge and not a lighter picture.",
+      "A lamp brings the colours of the day back where it falls, in its own tone: warm in a base, white from a searchlight. Multiply instead of laying white on top, so that grass turns green and roofs blue. Between lamps the base lies in cool dark blue, with lit windows (GV09).",
+      "A building at the edge of a light pool is lit on the near side only as far as the pool reaches, without a hard line.",
+      "Base lights switched off or without power (B12, EC27): the base is as dark as the land round it."],
+  gate="Test: unlit, buildings and ground lose the same share of brightness within 10%; lit, the colour of grass and roofs is within 15% of the day's. Contrast of units in all eight colours no lower than today, measured. The same base at noon, dusk, midnight with lamps and midnight without, before and after. Night sight and every rule unchanged.")
+J("M99", "Searchlights that fall on the land: a shadow behind buildings, a drop at the cliff", "Map", "src/rendering/NightLookSystem.js, src/ui/PlacementGhost.js", "M", ["M98"],
+  read=[COAST, COAST_PICTURE, "src/rendering/NightLookSystem.js", "src/ecs/combat/lineOfFire.js", "src/rendering/__tests__/NightLookElevation.test.js", "src/ui/PlacementGhost.js"],
+  goal="The beam of a guard tower is one flat triangle laid over everything. It crosses the cliff and lies on the water as if both were one plane, and it shines through the dome of the headquarters. `computeClippedConeReachTiles` stops it only at higher ground, along one line in its middle.",
+  do=["Work the lit area out with about 16 rays for a beam in place of one: each ends at the first wall, building or higher ground that is taller than the beam is there. Behind a building lies a dark stretch as long as height of lamp and building make it. A low pillbox throws a short one, the headquarters a long one.",
+      "On lower ground the lit patch moves with the picture of the land (M69), and the face of a cliff between stays dark. So the light jumps down at the edge and goes on below, shorter.",
+      "Two parts: the patch on the ground, which lights up as in M98, and a faint shaft of light in the air from the lamp to it, seen best in rain, smog and dust. What the beam hits is lit on that side.",
+      "The beam ends softly. It sweeps as now; with reduced motion it stands still.",
+      "While a tower is placed, the ghost shows the ground that its light will reach, with the shadows of buildings and cliffs cut out. So one sees before paying that a tower beside the headquarters lights its own dome.",
+      "Only looks and the preview. Night sight and detection stay with M16, M72 and U14. If what is drawn and what is seen differ by more than a tile, write it down in the PR."],
+  gate="Tests: rays against a tall and a low building, a cliff up and a cliff down, a tower on a plateau, the preview equals the beam later. 20 towers in sight cost under 1 ms a picture. GIF of the three towers of the picture, before and after, and of placing one.")
+J("M100", "Fault: stray dark lines on the grass where the ground has a step without a cliff", "Map", "src/map/groundLift.js, src/rendering/ChunkedTerrainRenderer.js", "S",
+  read=[COAST, COAST_PICTURE, "src/map/groundLift.js", "src/rendering/ChunkedTerrainRenderer.js", "docs/gameplay/map-quality.md"],
+  goal="Beside the lower tower lies a thin dark L on the grass. Everything fits the shadow that M69 draws at a step in height: 10 px wide, to the right of and below higher ground. But no cliff is drawn there, so the shadow lies there alone.",
+  do=["Make the case again on a generated map and list how often a step has a shadow and no rock, for each kind of map. Find out why the rock is missing there.",
+      "Until M83 makes true slopes and cliffs, each step shows one or the other: rock of today's cliff tiles where vehicles can't pass, a soft shade 2 to 3 tiles wide where they can. Never the shadow alone.",
+      "The shadow starts and ends thin in place of a cut end, and has a soft far edge. At night it fades like the sun shadows of M40.",
+      "Where vehicles can drive does not change."],
+  gate="Test: no cliff shadow without rock beside it on 5 seeds of each kind of map. It fails today. Pictures of the same spots before and after.")
+J("M101", "Ground, rock, water and buildings farther apart in light and colour", "Map", "src/rendering/terrainVariety.js, src/rendering, scripts/art/hd/nature", "M", ["M96", "M98", "RA07"],
+  read=[COAST, COAST_PICTURE, "docs/design-system/colour-tokens.md", "docs/design-system/terrain-art-spec.md", "docs/design-system/accessibility.md", "src/rendering/terrainVariety.js"],
+  goal="Water, rock, grass and steel all lie in the same middle grey-blue, and only the roofs in the colour of the player stand out. One can't tell at a glance what is land, what is wall and what is base.",
+  do=["Measure first: lightness and colour of water, rock, each ground, road, concrete and steel in real pictures, in three climates, by day, dusk and night. Write the table into the page.",
+      "Then give each its own place. Water darkest, rock faces dark with a light upper edge, ground in the middle and warmer, concrete and steel lighter and cooler than the ground. Neighbours at least 8 steps of lightness (of 100) apart, also in greyscale.",
+      "The warm and dark tones come from soil, dry grass and moss, without more small detail: the ground stays calm (DS15), so that units stand out.",
+      "The colour tokens of DS03 stay. Shift the ground pictures and their large light and dark patches within them. What can't be reached that way goes into the PR as a proposal and is not built."],
+  gate="The table before and after; each pair of neighbours reaches its distance in each climate by day, and half of it at night. Units in all eight colours found as fast as before (the check of DS15). The same base in all three climates, in colour and in grey, before and after.")
+J("B48", "Ground that shows a base is in use: paths between buildings, cracked slab edges, grime", "Base building", "src/rendering, src/ecs/building", "M", ["B33", "GV135"],
+  read=[COAST, COAST_PICTURE, "docs/design-system/building-art-spec.md", "src/rendering/ChunkedTerrainRenderer.js", "src/rendering/terrainVariety.js", "docs/gameplay/second-base-beside-a-pit.jpg"],
+  goal="Each building stands on a clean slab with edges like a razor, stamped on even grass. Nothing between them shows that people walk and trucks drive here. B33 gives the slab its dark contact and a worn edge; this row joins the buildings to each other.",
+  do=["When a building is finished, trodden paths grow within about two minutes from its door to the doors of its neighbours up to 5 tiles away, and wider tracks with two ruts from factories, refinery, depot and repair bay towards the next road or gate. They go round slabs, rocks and trees, and bend.",
+      "Gaps of one tile between two slabs become worn ground or gravel and not a strip of meadow. Grass and flowers of the meadow thin out within a tile of a building.",
+      "Slab edges: cracks, a broken corner, grass in the joints, earth washed over, chosen by the seed from GV135. Oil under vehicles, soot at chimneys, water stains at tanks. The slab still shows exactly which tiles are taken (DS14).",
+      "Only looks: no change of speed, no new mark that soldiers can spot (U26). Real trails of M23 lie on top. After a building is gone its paths grow over (M26).",
+      "Painted into the stored ground, with one redraw per building and not on every frame."],
+  gate="Tests: same seed and same buildings give the same paths, none across a slab, water or cliff, paths gone after a sale, old saves get them. Time for a picture as before. A base after 1 and 10 minutes on grass, sand and snow, before and after, at 50% and 100% zoom.")
+J("B49", "Clean wires: power through the air only when asked for, finer cables that hang", "Base building", "src/ui/BaseControls.js, src/ui/kit/lineArt.js", "S",
+  read=[COAST, COAST_PICTURE, "src/ui/BaseControls.js", "src/ui/kit/lineArt.js", "docs/gameplay/power-and-transport.md"],
+  goal="A dashed light green line runs across the ring of the power station beside the real wires and looks like a broken cable. It is most likely `drawAirLink`, the sign for two substations joined through the air, which is drawn all the time; B32 shows the yellow sign of power only while one asks for it.",
+  do=["The sign for power through the air shows with the key O, while power or a line is placed, and for a picked substation, as the yellow one does. Otherwise nothing is drawn: there is no cable.",
+      "While it shows, it is a soft glowing band with slow moving light, and no dashes of 6 px.",
+      "Real wires: look at them at 50%, 83%, 100% and 200% zoom on a plain and a sharp screen. They keep about 1 to 1.5 px on the screen at each zoom, with smooth edges, and hang visibly between two pylons.",
+      "Wires pass above machines on a roof and end at the fixing point and not in the middle of a building. Each side's drawings with `wirePoints` are checked."],
+  gate="Tests: no sign through the air without O, a line being placed or a picked substation; width on the screen at four zooms. Pictures of the power station and substation of the picture before and after, by day and at night.")
+J("GV134", "Feet for cliffs that stand in water", "Graphics: shared", "art/shared, scripts/art/hd/nature", "S", ["GV115"],
+  read=[COAST, COAST_PICTURE, "scripts/art/hd/nature/cliffPieces.mjs", "docs/gameplay/cliffs-and-slopes.md", ".agents/skills/terrain-tile-fitting/SKILL.md"],
+  goal="For M97: what the pieces of GV115 need at the sea. They end in fallen stones on dry land.",
+  do=["For each piece that faces the viewer, the left and the right: a foot as a layer of its own with dark wet rock, a line of weed or ice at the height of the water, and blocks that stand in it. At least three versions each.",
+      "Single blocks, a broken pillar and a flat ledge for the shallows, in three sizes, without a square edge anywhere.",
+      "Layers in the rock that run on from piece to piece, so that one can count how high the wall is.",
+      "Temperate, desert and winter. Same model maker, sun and camera as GV115, names and tile tables of its pieces unchanged."],
+  gate="Each foot fits its piece without a seam; alpha 0 along the outer ring of every picture. A coast of 20 tiles beside a tank and a gunboat at game size and four times larger, in the three climates.")
+J("GV135", "Ground round buildings: trodden paths, truck ruts, cracked slabs and stains", "Graphics: shared", "art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GT13"],
+  read=[COAST, COAST_PICTURE, "docs/design-system/terrain-art-spec.md", ".agents/skills/terrain-tile-fitting/SKILL.md"],
+  goal="For B48: the pieces that join a base to its land, for grass, sand and snow.",
+  do=["Footpath and truck track as strips that fit end to end: straight, bent, forked, ending, thin and worn deep. Uneven edges that fade to nothing.",
+      "Slab edges as layers over the slab's rim: cracks, a broken corner, grass in the joints, earth washed over, snow blown against it. At least six of each, and for each side in the way it builds: poured concrete for the UN, rammed earth and planks for the Front, fitted stone slabs for Geneva.",
+      "Stains: oil, soot, rust water, tyre marks, scattered gravel, a few crates and drums at the edge.",
+      "Use what GT13 drew where it fits. Nothing so dark or sharp that it could be taken for a unit or a mine."],
+  gate="A base of ten buildings with and without the pieces, on three grounds and for the three sides, at 50% and 100% zoom. No seam, 0 clipped cells in `?debug=roster`, texture budget kept and the number given.")
+J("GV136", "Flat pads with a front edge, and a bomb store that isn't a yellow block", "Graphics: shared", "art/buildings, scripts/art/hd/buildings", "S", ["DS-OK", "F09"],
+  read=[COAST, COAST_PICTURE, "docs/design-system/building-art-spec.md", "scripts/art/hd/render-hd-buildings.mjs"],
+  goal="The helipad looks like a sticker seen from straight above. The camera is the same as for all others (ground is drawn square, only height goes up the screen), but the pad has no height to show. The bomb and fuel store beside it is two plain boxes round a yellow drum without any detail.",
+  do=["`helipad`, `open-stand` and the other flat pieces of the three sides stand 8 to 12 px out of the ground: a lit top, a darker front face with joints or beams, a ramp or steps, hose, lamps and a rail where there is none yet. The place to land stays flat and clear.",
+      "`a-`, `b-` and `c-bomb-store`: earth banks or blast walls with thickness, bombs in racks, drums with hoops, valves and pipes, a hoist, warning signs, a small trolley. The drum is worn paint with highlights and no longer flat yellow. Each side its own layout.",
+      "Edges that catch the light, seams and wear as on the substation and the turbine hall beside them, which are the measure.",
+      "Keep names, sizes, anchors, animations and frame counts. No model of 2050 with another name changes."],
+  gate="Before and after at game size and four times larger beside the substation and a helicopter, in the three sides' colours, by day and at night. A test that names, animations and frame counts are as before. 0 clipped cells in `?debug=roster`.")
+J("GV137", "Geneva's headquarters: a front one can read", "Graphics: shared", "art/buildings/c-1950-assay-institute, scripts/art/hd/buildings", "S", ["DS-OK", "F09"],
+  read=[COAST, COAST_PICTURE, "docs/design-system/building-art-spec.md", "docs/gameplay/buildings-1950.md", "docs/design-system/faction-identity-sheets.md"],
+  goal="Below the dome of the Central Assay Institute lies a dark, jagged patch: shadow, crane and yard have the same grey and run into each other. At game size nobody sees a door.",
+  do=["Three clear steps of light from top to bottom: bright crane beam, middle grey front wall with one large lit gate, lighter yard. The shadow of the crane falls beside the gate and not across it.",
+      "Fewer and larger shapes at the front: what is under 3 px at game size goes or joins its neighbour. The dome and the ring stay the sign of the building.",
+      "The gate is where U72 and GV122 need a door, and where vehicles come out.",
+      "Same model, size, anchor, animations and frame counts. The colour mask follows RA07: 5% to 15%, with seams and wear."],
+  gate="Before and after at game size, half size and four times larger, in colour and as a greyscale picture with three steps; someone who has not seen it points to the door at once (say who or what judged it). Beside the headquarters of the other two sides. 0 clipped cells.")
+J("GV138", "Shadows that are not cut off at the edge of their picture", "Graphics: shared", "scripts/art/hd, scripts/atlas, src/rendering/AtlasSprite.js", "M", ["DS-OK", "F09"],
+  read=[COAST, "scripts/art/hd/render-hd-units.mjs", "scripts/art/hd/render-hd-buildings.mjs", "src/rendering/AtlasSprite.js", "scripts/atlas/buildAtlases.js"],
+  goal="Shadows of vehicles and soldiers end in a straight cut, most clearly on the metal trucks and the construction crawler: the shadow is longer than the picture. Measured on 2 Jan 2027 in the first 64 frames of each sheet: 68 of 172 units, the UN metal truck in 43 of 64 frames. The first UN harvester is cut too, in later frames (49 of 176): check every frame.",
+  do=["The renderer already draws the shadow in a pass of its own before it is laid under the unit. Save that pass as a picture of its own with as much room as the shadow needs, for all directions, at half size since it is soft anyway. Buildings get theirs by B33: same format, one way to load both.",
+      "The pictures of the units themselves stay as they are, apart from the cut shadow that goes out of them. Sizes, anchors and clicks don't change.",
+      "Until a unit has its new shadow, its old one fades out over the last 8 px in place of a cut.",
+      "Say how much memory the new pictures take, and keep them inside the budget of P06 on all five levels."],
+  gate="Test over all sheets of units and buildings: no shadow reaches the edge of its picture (it finds 68 units and 689 of 826 buildings today; the buildings may stay on a list until B33 is done). Before and after of a metal truck, the crawler, a rocket soldier and a mortar in 8 directions, on three grounds.")
+J("GV139", "Pylons as tall as pylons, on concrete feet", "Graphics: shared", "art/buildings, scripts/art/hd/buildings, src/ui/kit/lineArt.js", "S", ["DS-OK", "F09"],
+  read=[COAST, COAST_PICTURE, "docs/gameplay/power-and-transport.md", "src/ui/kit/lineArt.js", "docs/design-system/building-art-spec.md"],
+  goal="A high voltage pylon is drawn 69 px tall, a guard tower 118 px. It looks like a toy beside the houses it feeds, and stands on the grass without a footing.",
+  do=["`a-pylon`, `b-pylon` and `c-pylon` become at least 150 px tall, higher than a guard tower, with the same width of one tile. Thicker legs, a clear arm with insulators, so that it reads at half zoom.",
+      "Four concrete feet for the UN and Geneva, stones and stakes for the Front, with a bare patch of earth round them.",
+      "`wirePoints` move with the arm, and the wires hang higher over vehicles and houses. Check the frame for the taller picture and the way units pass behind it (M28).",
+      "Names, animations and frame counts stay, also build-up and the torn wire."],
+  gate="A line over ten pylons for each side beside a guard tower, a house and a tank, before and after, with a bend and both ends, by day and at night. Wires meet the insulators in 16 directions. 0 clipped cells.")
+J("QA42", "Measure every building for detail, outline, light and colour, and list the odd ones", "Quality", "scripts, docs", "M", ["GV136", "GV137"],
+  read=[COAST, "docs/design-system/building-art-spec.md", "docs/work-queue/art-redraws.md", "scripts/art/hd/render-hd-buildings.mjs"],
+  goal="Side by side, some buildings are full of fine parts and others nearly empty. Eight hundred drawings can't be compared by eye each time.",
+  do=["A script reads each drawing that a match can show and measures: fine detail for its area, width of the dark outline, darkest and lightest tenth, strongest colour, large areas without any detail, share of team colour, height of the front edge of its slab, direction of the light.",
+      "The measure is the middle of the 1950s set, with the substation and the turbine hall as good examples. What lies far off goes on a list, worst first, with pictures beside a good one.",
+      "Look at the worst thirty yourself: a plain blast wall may be plain. Put the reason beside each.",
+      "Add one art row for each group that should be drawn again, unless there is one. Change no art here. Write the limits into DS14's checks as a proposal."],
+  gate="The list with pictures in the docs, for 1950s, 2050 and neutral apart. The bomb store as drawn before GV136 comes out among the worst. The script runs in under 2 minutes.")
+
 J('U69', 'Animation: the builder unfolds into the headquarters, and packs up again', 'Unit behaviour', 'src/ecs/building, src/rendering', 'M', ['U34'],
   read=['docs/gameplay/things-that-appear.md', 'src/ecs/building/BaseBuildingSystem.js', 'src/rendering/VehicleLookSystem.js'],
   goal='Markus, 2 Jan 2027: "if a vehicle or unit or building just "appears" it instead needs an animation that adds continuity". `deployMcvToYard` takes the truck away and puts the finished building of 5x5 tiles there in one step. Packing up shows nothing at all.',
@@ -12056,6 +12267,311 @@ J("MP13", "Computer players with levels in online matches", "Multiplayer", "game
       "They stay in saved matches (MP11) and go on when a person drops out."],
   gate="Two headless clients play together against an Easy and a Brutal computer player for 15 minutes with the same state hash throughout, and once more after reconnecting. Screenshot of the lobby.")
 
+# ---- What the review of the whole queue and game found. Markus, 2 Jan 2027: "please fix all of the issues identified"
+REVIEW_JAN = []
+def RV(id, *a, **k):
+    REVIEW_JAN.append(id)
+    J(id, *a, **k)
+_STORY = ["docs/expansion-2050/storyboard-1950-first-war.md", "docs/expansion-2050/campaign-scripts-1950-first-war.md"]
+RV("CM17", "Cutscene player: videos on bigger computers, pictures with scrolling text on phones", "Campaign",
+  "src/campaign, src/ui", "M", ["CM04", "GV10", "AU09", "UI60"],
+  goal="Markus, 2 Jan 2027: \"Pictures with scrolling text and voiceover for small screens and phones, videos for computers with bigger screens and more availble memory\". One player shows every scene in the form that suits the device.",
+  read=_STORY + ["docs/design-system/accessibility.md", "docs/design-system/screen-flows.md", "src/audio"],
+  do=["One list of scenes in the data. Each has a picture (GV10 and GV127), its text, its voice and sound (AU09), and a video if one exists. Text, voice and order are the same in both forms, so nobody misses part of the story.",
+      "Picture form: a slow move over the picture, layers that shift a little against each other, text that scrolls up in time with the voice, music under it. It works upright and sideways on a phone.",
+      "Video form: full screen with captions. Used when the layout of UI60 is a computer, the window is at least 1280 x 720, and the browser reports 8 GB of memory or doesn't say. Phones, tablets and computers below that get pictures and never download a video.",
+      "No video made yet, a video that fails or hasn't started after 3 seconds: the picture form plays instead, without an error. So the story is complete before the first video is.",
+      "Setting `Cutscenes: Automatic, Videos, Pictures`. Skip, pause, back and next by key, mouse and finger; captions can be switched off; reduced motion holds the picture still and turns the text page by page.",
+      "Memory is given back when the scene ends."],
+  gate="Tests: which form for a phone, a tablet, a small and a big computer, and for each setting; fallback for a missing and a slow video; skip at any moment; captions keep time with the voice. Browser test that a phone screen asks for no video file. Pictures of both forms at 1280 x 720 and on a phone.")
+RV("CM18", "An opening, a scene before and after every mission, and the endings", "Campaign",
+  "src/campaign, src/ui", "M", ["CM17"],
+  goal="Markus, 2 Jan 2027: scenes \"to show the player what is happeneing and to build suspense and interest\". Today a mission starts and ends without any.",
+  read=_STORY + ["src/campaign/campaignCatalog.js", "docs/gameplay/mission-rules.md"],
+  do=["An opening from act 1 when a player starts the first campaign, and a shorter one for each of the other two sides.",
+      "Before each of the 12 missions the scenes that lead to it, and after it one for a win and one for a loss. Use the table of panels per side in the storyboard: no side sees what it can't know.",
+      "The ending of each campaign by panels 5.1 to 5.5, as the storyboard shares them out.",
+      "Each scene ends on an open question or a threat that the mission then answers, in at most 45 seconds. Seen once, it can be skipped with one key, and the main menu can play it again."],
+  gate="A test that all 12 missions have their scenes and no side sees a panel of another. A play-through in the browser from the opening to the second mission.")
+RV("CM19", "Camera flights over the real map when something big happens", "Campaign",
+  "src/campaign, src/scenes, src/core", "M", ["CM03", "CM04"],
+  goal="The best moments happen on the map itself: the column that arrives, the dome that opens, the base that is hit. The camera shows them, as the classics did.",
+  read=["docs/gameplay/mission-rules.md", "src/core/Camera.js", "docs/design-system/motion.md"],
+  do=["A mission event can move the camera along points, zoom, hold on a unit or building, show a name or a caption, and give the view back where it was. Black bars at top and bottom tell the player that it is a scene.",
+      "In the campaign the match waits meanwhile. In a skirmish there is at most a short look at a superweapon, which can be switched off, and the match goes on.",
+      "Skippable at once, no movement with reduced motion (it cuts), and the same match state with and without the flight."],
+  gate="Tests: the state hash is the same with the flight, skipped and with reduced motion; the view comes back. Video of one flight in a mission.")
+RV("GV140", "Cutscene videos: shot list, and three test clips", "Graphics: shared",
+  "art/story, docs/art", "M", ["GV127"],
+  goal="Videos for bigger computers (CM17). Dozens of clips must look as if one hand made them, and like the painted pictures and the game's own vehicles, so the way to make them is tested on three first.",
+  read=_STORY + ["public/assets/title-crater.webp", "docs/design-system/mood-board.md"],
+  do=["A shot list for all 28 scenes: what is seen, how the camera moves, length (8 to 20 seconds), which picture it starts from, and which ones matter most: opening, start of the three-way war, the disaster, the endings.",
+      "Three test clips in the two ways that need no new money: the painted picture moved in layers, and the game's own 3D models in Blender. If a video tool Markus already uses would do better, say which and what it costs, and ask before anything is paid.",
+      "No mark of a tool in any picture or clip. The two films behind the main menu carry a small star in the bottom right corner: make them again in a version that has none, rather than painting over it."],
+  gate="The three clips side by side with the menu picture and a match picture in the PR; the shot list in docs/art; size of each clip.")
+RV("GV141", "Cutscene videos for the first war", "Graphics: shared",
+  "art/story, public/assets/story", "L", ["GV140", "CM17"],
+  goal="Every scene of the first war as a video for bigger computers, in the way that GV140 chose.",
+  read=_STORY,
+  do=["Most important first: opening, start of the three-way war, the disaster, the endings. Then the scenes before missions, in the order of play. Each goes in as soon as it is done, since CM17 shows the picture where a video is missing.",
+      "Full HD, as MP4 and WebM, without sound or words in the picture: voice, music and captions come from CM17.",
+      "The same people, vehicles and buildings as in the pictures. 1950s only, no real flags, emblems or people."],
+  gate="All clips play in Chrome, Firefox, Edge and Safari; no clip above 15 MB and all together at most 300 MB; a phone build holds none of them. One frame of each clip in the PR.")
+_MISSIONS = (("CM20", "Marsa Zarqa Perimeter", "UN 1", ["CM04", "CM09", "CM10", "CM13", "CM24", "AI07"]), ("CM21", "The Concrete Belt", "UN 2", ["CM20", "EC28", "EC30"]),
+             ("CM22", "Broken Flag", "UN 3", ["CM21"]), ("CM23", "Hour Four", "UN 4", ["CM22", "AB20", "M17"]))
+for _id, _name, _n, _deps in _MISSIONS:
+    RV(_id, f"UN mission {_n[-1]}: {_name}", "Campaign", "src/campaign, public/assets/data", "M", _deps,
+      goal=f"Mission {_n[-1]} of the UN's campaign as its script tells it. Today all 12 missions are the same small starter: destroy a forward post that two scouts guard. One job per mission, so that the first can be played while the others are built.",
+      read=["docs/gameplay/mission-rules.md"] + _STORY + ["src/campaign/campaignCatalog.js", "src/campaign/missionMechanics.js"],
+      do=[f"Build {_n} from its section in campaign-scripts-1950-first-war.md: map, start, goals, events, radio, what is carried over, win and loss.",
+          "At least two turns that the player doesn't expect, such as an ambush, help that arrives, or a goal that changes, each announced by a person of the story.",
+          "It waits for no voices, portraits or cracking walls: where one isn't there yet, text and the walls of today do.",
+          "It can be won on Easy by somebody who has only played the tutorial, and lost on Hard."],
+      gate="Won and lost in a real browser play-through from start to end without cheats; checkMissionRules passes; saved and loaded in the middle; pictures of the start, the turn and the end.")
+RV("CM24", "Special mission goals work in a real mission", "Campaign",
+  "src/scenes, src/campaign", "M", ["CM10"],
+  goal="CM10 built missions without a base, people to lead to safety, photographs by night, a film to carry and truces, with tests. Nothing in the game loads `src/campaign/missionMechanics.js`, so no mission can use them.",
+  read=["src/campaign/missionMechanics.js", "src/campaign/campaignCatalog.js", "src/scenes/GameScene.js"],
+  do=["The mission file names them, the match steps them, and the goal list and the map show them. They are saved, loaded and part of the state hash."],
+  gate="A test through the real GameScene for each of the five that fails without the connection; a picture of each in a mission.")
+RV("GM47", "Win by the towns and by the cure can be played", "Game modes",
+  "src/scenes, src/game, src/ui", "M", ["GM06", "GM34", "GM27", "TW61"],
+  goal="GM06, GM34 and GM27 are done and tested, but no match loads `winTheTowns.js`, `winByTheCure.js` or `winScaling.js`, and setup doesn't offer them.",
+  read=["docs/gameplay/ways-to-win.md", "src/game/winConditions.js", "src/game/winTheTowns.js", "src/game/winByTheCure.js", "src/game/winScaling.js"],
+  do=["The match steps both with the real towns, trust, supply, laboratory, doctors and deliveries. Numbers for 2 to 8 sides come from winScaling everywhere.",
+      "Setup offers both where the map has enough towns, and says why not where it hasn't. UI46 lays them out later.",
+      "The player sees how far each side is, and hears it when a side gets close. Saved, loaded and part of the state hash."],
+  gate="Through the real GameScene: a match won by each way, one where a lost town runs the clock back, save and load halfway. Pictures of setup and of a running clock.")
+RV("E15", "Every match records a replay", "Engine", "src/core, src/scenes, src/ui", "S", ["E07"],
+  goal="E07's recorder is done, but no match starts it, so there is nothing for the replay screen (UI22) to show.",
+  read=["src/core/ReplaySystem.js", "src/core/SaveSystem.js", "src/scenes/GameScene.js"],
+  do=["Record seed, setup and orders of every skirmish and mission, and keep the last five on the computer. `Save replay` on the results screen.",
+      "Play one from the main menu at 1x to 8x with the fog of the player who recorded it. The rest of the screen is UI22."],
+  gate="Through the real GameScene: ten minutes recorded and played again end with the same state hash; recording adds less than 0.1 ms a step and 2 MB an hour.")
+RV("NV22", "Ships use up fuel in a match", "Economy", "src/scenes, src/ecs/supply", "S", ["NV18"],
+  goal="NV18's rules for ships' tanks are done, but nothing loads `navalFuel.js`, so ships sail for ever.",
+  read=["src/ecs/supply/navalFuel.js", "docs/gameplay/ships-and-docks.md", "docs/gameplay/fuel-and-supply.md"],
+  do=["Step it beside the fuel of vehicles: using up, filling at yard, pier and towed harbour, going home when low, drifting when empty, towing. The fuel bar and the warnings of vehicles show it."],
+  gate="Through the real GameScene: a warship empties, drifts, is towed and filled; computer players' ships don't strand in 20 minutes on a coast map.")
+RV("U85", "Guards really get tired at night", "Unit behaviour", "src/scenes, src/ecs", "S", ["U20"],
+  goal="U20 is done and tested, but nothing loads `guardFatigue.js`.",
+  read=["src/ecs/guardFatigue.js", "docs/gameplay/unit-emotions.md", "src/ecs/combat"],
+  do=["Step it for guards and crews with the real day and night. Sight, hidden units and the first shot ask it; rest at the base or in a friendly town lowers it; the selection panel and the watch circle show it. Saved, loaded and hashed."],
+  gate="Through the real GameScene: a recruit who stands guard all night sees less far and shoots later than a veteran, and is fresh after a rest. Cost per step with 300 units in the PR.")
+RV("EC84", "Geneva's power contracts run in a match", "Economy", "src/scenes, src/ecs/economy, src/ui", "S", ["EC24", "TW61"],
+  goal="EC24 is done and tested, but nothing loads `powerContracts.js`: Geneva can't light a town, send the bill or switch it off.",
+  read=["src/ecs/economy/powerContracts.js", "docs/gameplay/power-and-transport.md", "docs/design-system/click-for-options.md"],
+  do=["Step it with the real towns and the real clean power. A click on the town shows light, free time left, bill and the switch. Trust follows."],
+  gate="Through the real GameScene: free time, bill, switched off, won over by another side; picture of the town's card.")
+RV("M102", "Tanks flatten fences, stalls and lamp posts in a match", "Map", "src/scenes, src/map, src/rendering", "M", ["M44"],
+  goal="M44's rules are done, but nothing loads `smallThings.js`, so vehicles drive through fences as if they weren't there.",
+  read=["src/map/smallThings.js", "docs/gameplay/small-things.md", "src/rendering/StandingLayerSystem.js"],
+  do=["The generator's fences, posts, stalls and benches become its things. Vehicles and shells bend and flatten them by weight, with the drawings and sounds there are; towns mend them; what lies under fog stays as last seen. Town trust follows."],
+  gate="Through the real GameScene: tank, jeep and soldier at a fence; saved and loaded; no slower than 0.2 ms a step with 2,000 things. Pictures before and after.")
+RV("UI88", "Landing plan and sea supply cards open in a match", "Interface", "src/scenes, src/ui", "S", ["UI67"],
+  goal="UI67's `landingPlanCard.js` and `seaSupplyHud.js` are done, but nothing opens them.",
+  read=["src/ui/landingPlanCard.js", "src/ui/seaSupplyHud.js", "docs/gameplay/across-the-water.md"],
+  do=["`Land here` on a beach opens the plan and its waves carry it out. A dump or base over the water shows its supplies and warns. Sea routes show on the radar and the big map."],
+  gate="Through the real GameScene on a Two shores map: plan a landing, carry it out, run low, be warned. Pictures.")
+RV("VO12", "Townspeople say what they think, in a match", "Audio", "src/scenes, src/game, src/ui", "S", ["VO01", "VO03", "TW61"],
+  goal="Opinions (VO01) and overheard talk (VO03) are done, but nothing loads `opinions.js` or `townOverhear.js`.",
+  read=["src/game/opinions.js", "src/game/townOverhear.js", "docs/gameplay/what-people-say.md"],
+  do=["Feed opinions from the real match. At close zoom one talk at a time near the middle of the view, with a caption; a click names the speaker and the one thing the town needs. The setting `talk` works. Voices follow with VO06; text comes first."],
+  gate="Through the real GameScene: a hungry and a happy town say different things, and both true; with talk off the state hash is the same. Picture.")
+RV("F25", "A check lists finished code that the game never loads", "Foundation", "scripts/audit, .github/workflows, docs/work-queue", "S", ["F01"],
+  goal="On 2 Jan 2027, 168 of 656 source files, about 34,000 lines without tools and tests, were never reached from `src/index.js`, though their rows were done. It was 83 of 507 on 28 Dec 2026.",
+  read=["src/index.js", "docs/work-queue/house-rules.md"],
+  do=["A script follows all imports from the game, its workers and its scripts. A list in the repo names what is unreached today. CI fails when a new file is unreached, and when a listed file is reached or gone but still listed, so that the list only gets shorter.",
+      "House rule: a job that adds something to the game is done when the real match or menu loads it, and its gate goes through the real scene."],
+  gate="Tests: a new unreached file fails, one on the list passes, a listed file that is now reached must leave the list. Runs in CI in under 10 seconds.")
+RV("P13", "Full-quality pictures in memory only when a match needs them", "Performance", "src/rendering, src/dev/performanceBudget.js", "M", ["P02"],
+  goal="Markus, 2 Jan 2027, about smaller pictures: \"i want this to end up being a AAA quality game, and this goes against that\". A match used 1,260 MB of graphics memory on 1 Jan (1,678 MB with a sea) against a limit of 512 MB. Save by not loading what isn't seen, never by worse pictures on a computer that can show them.",
+  read=["src/rendering/TextureAtlasManager.js", "src/dev/performanceBudget.js", "scripts/atlas/cli.js"],
+  do=["Pages of ships, tier 4, other climates and other sides load when the first of them is about to be seen or built, ahead of time and without a stutter, and leave again when they aren't used for a while.",
+      "Sort drawings that are used together onto the same page.",
+      "Write a limit per graphics level (P04) in place of the one number: what Ultra may use on a card with 8 GB, and what Very low may use on a phone."],
+  gate="Table before and after for land and sea matches at 1, 20 and 60 minutes; every picture identical to before at 400%; no pause above 50 ms when a page loads.")
+RV("P14", "No more long pauses when many units look for a way", "Performance", "src/pathfinding, src/ecs", "M", ["P03"],
+  goal="In `npm run bench:battle` on 2 Jan 2027, 300 units took 11.45 ms a step on average, 19.41 at p95 and 80.48 at worst, against a goal of 8. Combat (3.6 ms) and finding ways (3.2 ms) cost most, and the worst steps are a stutter that a player sees.",
+  read=["scripts/bench", "src/pathfinding", "src/ecs/CombatSystem.js"],
+  do=["Find what the worst steps do. Share searches within a group, and give a step a fixed number of search steps, never a time limit, so that the match stays the same on every computer.",
+      "Then the same for choosing targets."],
+  gate="bench:battle with 300 units: no step above 25 ms and an average of 9 ms or less on the same computer that measured 11.45. Lane trials, state hash tests and matches between computer players as before.")
+RV("QA43", "One whole match in a real browser, from the menu to the result", "Quality", "tests/e2e, .github/workflows", "M", ["QA01"],
+  goal="Nothing plays the real game to its end. Headless matches have simpler rules, and the check before publishing plays a few seconds.",
+  read=["tests/e2e", ".agents/skills/game-check/SKILL.md"],
+  do=["Two computer players play the real GameScene at high speed to a victory, once for each pair of sides, with a save and load in the middle. Afterwards the first mission of each campaign.",
+      "Runs on master after merges, at most once a day, and never holds a pull request back. A failure names the last change that passed."],
+  gate="It finds a fault put in on purpose. Running time and what it found in the PR.")
+RV("GM48", "Choose how long a match should last: quick, normal or long", "Game modes", "src/ui, src/game, public/assets/data", "M", ["ST-ALL", "B18"],
+  goal="A normal match should last two hours or more (Q72), but 18 headless matches on 2 Jan 2027 took 6 to 18 minutes, and not everyone has two hours.",
+  read=["src/ui/skirmishSetupModel.js", "public/assets/data/rules.json", "docs/gameplay/ways-to-win.md"],
+  do=["One choice in setup: quick about 20 minutes, normal two hours or more as Q72 says, long three hours and up. It sets build times, research and starting goods from one table in rules.json. Computer players plan with the same numbers.",
+      "Normal stays what QA06 tunes. The campaign is always normal."],
+  gate="10 headless matches per length, with the median inside its range; setup remembers it; old saves load as they were.")
+RV("UI89", "Look up any unit or building in the game", "Interface", "src/ui", "M", ["UI08", "UI71"],
+  goal="Each side has about 30 units and as many buildings, and nothing in the game explains them outside the build menu.",
+  read=["docs/design-system/screen-flows.md", "public/assets/data/units.json", "public/assets/data/buildings.json"],
+  do=["From the main menu, the pause menu and a right click on a build tile: picture, role in one sentence, cost, what it is good and bad against, what it needs first, and what only it can do. Everything comes from the data, so that it is never out of date.",
+      "Search by name, and filters for side, kind and tier. It opens where the player was and closes back to there."],
+  gate="A test that every unit and building a match offers has a page with a role; mouse, keys and finger; pictures at 1280 x 720 and on a phone.")
+RV("U86", "One thing that only it can do, for every unit", "Unit behaviour", "docs/gameplay, src/ecs, public/assets/data", "M", ["ST-ALL"],
+  goal="Each side has enough units, but many differ only in their numbers. Reviews of similar games name sides that feel alike as the third biggest complaint (docs/gameplay/lessons-from-reviews.md).",
+  read=["docs/gameplay/units-1950.md", "src/ecs/combat/specialistsAndHeroes.js", "docs/gameplay/lessons-from-reviews.md"],
+  do=["List for each 1950s unit what only it can do in a real match today, tried in a match and not read from `units.json`, where many abilities are only a label.",
+      "Where there is nothing, first use what open rows already bring (AB rows, U25, C11). For the rest, one small, believable ability each, with its button and its weakness.",
+      "Take labels out of the data that do nothing."],
+  gate="The list in docs/gameplay; a test through the real scene for every new ability; a test that no ability in the data is without effect.")
+RV("AI60", "Computer players pull back, gather and come again", "AI opponent", "src/ai", "M", ["AI05", "AI53"],
+  goal="An opponent that feeds its units into a lost fight one by one is easy to beat and dull to watch.",
+  read=["src/ai/SkirmishMatchAI.js", "src/ai/difficulty/AIDifficulty.js", "docs/gameplay/teams-and-parade.md"],
+  do=["A group that is losing goes back to a safe place together (U62), is repaired and filled up, and attacks again only when it is strong enough, somewhere else if the way is well defended. Easy does this late, Brutal early."],
+  gate="200 headless matches: each level beats the one below in at least 60%. Fewer units lost one at a time than before.")
+RV("C33", "Big weapons feel big: shake, glow and hot air", "Combat", "src/rendering, src/core", "S", ["C17", "P04"],
+  goal="A superweapon or a battleship's gun goes off like any other shot.",
+  read=["docs/design-system/effects.md", "docs/design-system/gameplay-feel.md", "docs/design-system/accessibility.md"],
+  do=["A small shake that depends on size and distance, a glow that lights the ground for a moment, hot air over fires and rocket engines, and a dip in the music. Follows the graphics level; no shake with reduced motion; no flashes that break the rules of DS22. Never part of the match state."],
+  gate="Video of a railway gun, a missile and a nuclear strike, near and far; the same with reduced motion; no more than 1 ms a frame.")
+RV("GV142", "A mood of light for each climate and time of day", "Graphics: shared", "src/rendering, docs/design-system", "M", ["M16", "P04"],
+  goal="Desert at noon, a winter dawn and wet grass under cloud look much alike apart from the ground. Night, lamps and shadows have rows of their own; this is the colour of the whole picture.",
+  read=["docs/design-system/mood-board.md", "docs/design-system/colour-tokens.md"],
+  do=["A colour setting for each of the four climates at dawn, noon, dusk and night, that changes slowly, with a little haze far from the middle of the view. Weather shifts it.",
+      "Sides, health bars, orders and resources keep their colours, and the menus aren't touched. Off at Very low."],
+  gate="Sixteen pictures of one base side by side; colours of the eight players still told apart, also when colour-blind; at most 1 ms a frame.")
+RV("QA44", "Our match picture beside three big strategy games", "Quality", "docs/design-system", "S", ["QA26"],
+  goal="Markus, 2 Jan 2027: \"i want this to end up being a AAA quality game\". Nobody has written down what is still missing beside games that are.",
+  read=["docs/gameplay/lessons-from-reviews.md", "docs/design-system/mood-board.md"],
+  do=["Same kinds of scene, such as base, battle, night, menu and results, beside three big strategy games of the last ten years: light, movement, sound, menus, and what happens when one clicks. Describe and link their pictures, don't copy them.",
+      "The ten differences a player notices first, each with the row that closes it, or a new one."],
+  gate="One page in docs/design-system with the ten, in order.")
+# What the painted story panels show and the game did not have yet. Markus, 2 Jan 2027: "you need to analyze all of the panels that anti-gravity has
+# generated and identify any additional units, buildings, or even [...] Civilian buildings and units". The list: docs/gameplay/story-panels.md.
+# The Crystal Battery Van and the Generator Trailer are in roster_1950.py.
+PANELS = "docs/gameplay/story-panels.md"
+PANEL_PICTURES = "public/assets/story/storyboard-1/plates"
+_PANEL_SAYS = f"The painted panels are the model for shape, colour and mood. They are in `{PANEL_PICTURES}`."
+_UNIT_GATE = "All of them in every direction and state in `?debug=roster` beside a main tank and a rifleman, by day and by night, next to the painted panel; 0 clipped cells; screenshots in the PR."
+GFX_IDS += ["GV143", "GV144", "GV145", "GV146", "GV147", "CV43", "CV44", "CV45", "CV46"]
+J("GV143", "Ivory saloon, staff cars and covered night lorries", "Graphics: shared", "art/shared, scripts/art/hd", "M", ["DS-OK", "F09"],
+  read=[PANELS, WAR1, "docs/design-system/unit-art-spec.md"],
+  goal="Panel 2.3 shows the car in which Geneva's observers watch the wall, panels 3.2 and 3.3 lorries that leave by night with a blue glow under the canvas. No list has a staff car or such a lorry.",
+  do=[_PANEL_SAYS,
+      "`n-1950-observer-saloon`: an ivory saloon with round wings and chrome, and an observer with an umbrella who gets out and watches. `n-1950-staff-car`: the same class of car in plain dark paint for officers, ministers and the Commissioner.",
+      "`n-1950-night-lorry`: a covered lorry without number or badge, hooded headlamps, pale blue light through the gaps of the canvas. Loaded and empty; the glow goes when it is empty.",
+      "16 directions, parked, driving, doors open, lamps lit, damaged, wreck. They belong to the map and to missions, not to a side's build menu.", ERA_1950],
+  gate=_UNIT_GATE)
+J("GV144", "Repairing a wall: shoring, concrete mixer, sandbags and a gang in rain capes", "Graphics: shared", "art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GV118"],
+  read=[PANELS, WAR1, "docs/design-system/unit-art-spec.md", "docs/design-system/building-art-spec.md"],
+  goal="On panel 2.3 a gang holds the cracked wall up with timber beams and pours concrete in the rain. The game has cracked walls and work crews, but nothing that they could work with there.",
+  do=[_PANEL_SAYS,
+      "`n-1950-concrete-mixer` (towed, drum turning and still), `n-1950-wall-shoring` (slanted beams with wedges, for straight walls in 8 directions and for corners) and `n-1950-sandbag-pile` (low, half, full).",
+      "The worker of GV118 in a rain cape: carries a beam in a pair, shovels, pushes a barrow, pours from a bucket, in 8 directions.",
+      "Wet concrete as a darker patch over the crack that dries to the colour of the wall.", ERA_1950],
+  gate="A cracked wall of the UN and of Geneva before, shored and mended, in sun and in rain, beside panel 2.3; a GIF of the gang at work; 0 clipped cells.")
+J("GV145", "Fishing boats under sail with lamps, and a small freighter without a flag", "Graphics: shared", "art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GV114"],
+  read=[PANELS, WAR1, "docs/design-system/unit-art-spec.md"],
+  goal="Panel 1.1 opens with lateen-rigged fishing boats on the water at night, each with a lamp. Panel 3.3 shows a tramp freighter that loads crystal by night. Today fishing boats only exist tied to a quay.",
+  do=[_PANEL_SAYS,
+      "`n-1950-fishing-dhow` (2x1): one slanted sail, two men, nets and a lamp at the mast. Sail up, sail down and oars out, nets in the water, moored, damaged, sinking.",
+      "`n-1950-tramp-freighter` (6x2): rust-streaked dark hull, one funnel, two masts with derricks, open hatch. Empty it floats high, loaded low, with blue light from the hatch. Sailing, moored, loading, damaged, sinking, wreck.",
+      "16 directions, wake, lamps by night. Lower and plainer than any warship. No real flag or shipping line.", ERA_1950],
+  gate=_UNIT_GATE)
+J("GV146", "Crystal that breaks through a town", "Graphics: shared", "art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GT09"],
+  read=[PANELS, WAR1, "docs/gameplay/map-quality.md", "docs/design-system/building-art-spec.md"],
+  goal="Panel 4.5 shows a town that the crystal has reached: it grows out of the tap, the fountain, the cracks of the walls and between the cobbles. On the map crystal only grows on open ground.",
+  do=[_PANEL_SAYS,
+      "Overlays that lie on any town building, in three stages: veins in cracks, small clusters at the foot of walls and at drains, and crystal through roof, door and window. At least six shapes for each, so that two houses never look the same.",
+      "Crystal on a tap, a well, the wall fountain of CV45, cobbles, a cart and a tree. For panel 1.3: blue veins in wheat ears and in the horns of a goat and a cow.",
+      "Irregular clusters that follow cracks and water, never a grid or a ring. Blue Cherenkovite, never green, with a soft light at night.", ERA_1950],
+  gate="One street of ten houses clean and in the three stages, by day and by night, beside panel 4.5; no shape repeats within a screen; 0 clipped cells.")
+J("GV147", "People of the panels: water carriers, a family that carries its door, herders and press photographers", "Graphics: shared", "art/shared, scripts/art/hd", "M", ["DS-OK", "F09"],
+  read=[PANELS, PEOPLE, WAR1, "docs/design-system/unit-art-spec.md"],
+  goal="Small figures that carry the story on the panels and that the game does not have as moving people.",
+  do=[_PANEL_SAYS,
+      "Water carriers (4.5): a woman and a boy with clay jugs, a man with two cans on a yoke. Walk full and empty, fill, set down, wait in a queue.",
+      "A family on the move (2.1): one carries the house door on the back, one a bundle, one leads two goats, a child a lamp. Walk, rest, look back. The still group `n-story-marsa-zarqa-evacuees` stays as it is.",
+      "A herder with a staff who walks ahead of a small flock (4.5c). A press photographer with a flash frame and a reporter with a notebook, for the newspaper of 3.4.",
+      "Elders of the four faiths at the table of panel 1.4, as plain townspeople of equal size and care: imam, Coptic priest, Hindu teacher, Druze elder. Take clothes and faces from GV31 where it has them, and don't draw a figure again that GV31 has on the map.",
+      "8 directions. No red cross or crescent, no real brand on a camera.", ERA_1950],
+  gate=_UNIT_GATE)
+CV("CV43", "1950s harbour parts: breakwater, floodlights and a loading berth", "S", ["CV01", "CV05"],
+   "Panel 3.3: a small harbour that loads a ship by night. The quay, lighthouse and customs house exist; what closes the harbour off and lights it does not.",
+   [_PANEL_SAYS,
+    "`n-1950-breakwater` as pieces that join: straight, bend, end with a small light, rough stone on the sea side. `n-1950-floodlight-mast` (1x1, lit and dark), `n-1950-loading-berth` (3x1, rails, bollards, a hand crane and covered crates).",
+    "The light of the masts works with the night light of the game and goes out when the town has no power.", CITY_LOOK, ERA_1950], read=(PANELS, WAR1))
+CV("CV44", "1950s places of the story: conference hall, Commission headquarters, assembly, vault and watch booth", "L", ["CV01", "CV23"],
+   "Five buildings in which the story is decided and which no list has.",
+   [_PANEL_SAYS,
+    "`n-1950-conference-hall` (4x3): Cairo, arcades round a court, cars in front (1.4).",
+    "`n-1950-commission-headquarters` (4x3): Geneva, ivory stone and tall windows, calm in front, with a goods door and a lit cellar at the back (1.5).",
+    "`n-1950-assembly-hall` (4x4): the building of the United Nations, a tall slab beside a low hall with a dome, plain flag masts without real flags (3.4).",
+    "`n-1950-intelligence-vault` (2x2): a low concrete block half in the ground with a steel door, aerials and a guard post (4.4).",
+    "`n-1950-watch-booth` (1x1): a glass box on steel legs above the pipes of the ring, one lamp, a printer behind the glass; dark and alarm states (4.6, 4.8, 5.1).", ERA_1950], read=(PANELS, WAR1))
+CV("CV45", "1950s stone village by the Mediterranean: tiled roofs, green shutters and a wall fountain", "M", ["CV01", "CV32"],
+   "Panel 4.5 plays in a village of pale stone with tiled roofs. The desert towns have flat roofs, the green villages look Alpine.",
+   [_PANEL_SAYS,
+    "`n-1950-levant-house` (1x1, three variants), `n-1950-levant-tall-house` (2x2, balcony and outside stairs), `n-1950-levant-shop` (1x1, arch and bench), `n-1950-wall-fountain` (1x1, water, dry), a stepped lane, and olive and lemon trees in walled plots.",
+    "Recipes for CV32, so that a village never shows the same house twice, and cobbles for the street.", CITY_LOOK, ERA_1950], read=(PANELS, WAR1))
+CV("CV46", "1950s river city: mansard houses, embankments, lamps and arched bridges", "M", ["CV01", "CV12"],
+   "Panel 4.7 shows a city on a river whose lights go out street by street. The city rows have the houses of trade and government, and no river front.",
+   [_PANEL_SAYS,
+    "`n-1950-mansard-house` (2x2, five floors, three variants) and a corner house; a stone embankment as pieces that join, with steps to the water, a landing stage and a row of lamps.",
+    "`n-1950-stone-arch-bridge` (two lanes wide, 2, 3 and 4 arches) in the same format as the bridges that the map already has, with lamps, whole and broken.",
+    "Every lamp and window can go dark by itself, so that the darkness can move through the streets.", CITY_LOOK, ERA_1950], read=(PANELS, WAR1))
+J("EC85", "Vans and trailers that bring power to a building", "Economy", "src/ecs/economy, src/ui, public/assets/data", "M", ["EC21", "SB-V34", "SC-V32"],
+  read=[PANELS, "docs/gameplay/power-and-transport.md", WAR1],
+  goal="Panels 1.5 and 4.5b: Geneva has with a van full of batteries, the Front a generator on a trailer. A building that is cut off can be kept alive for a while.",
+  do=["Parked within two tiles of a friendly building or a town without power, the vehicle joins it with a visible cable and feeds it. Driving off ends it. One vehicle feeds one building.",
+      "The Crystal Battery Van holds a charge, silent, and fills up beside a power station. The Generator Trailer burns diesel as it runs, can be refuelled on the spot, and can be heard from far away. The UN has neither and uses substations.",
+      "Numbers in the data: output about a third of a basic power station, the charge lasts about three minutes. A bar on the vehicle shows what is left, with one warning before the end.",
+      "Hit hard, the van bursts in blue fire and the trailer burns. A town that is helped this way likes the side better (GM05). Computer players use them when a line is cut."],
+  gate="Tests: on, off, empty, refill, cable cut, building lost, save and load, same seed same result. A real match in which a cut-off radar works again. GIF of both.")
+J("B50", "Shore up and mend a cracked wall", "Base building", "src/ecs/building, src/ui", "M", ["EC29", "B06", "B40", "GV144"],
+  read=[PANELS, WAR1, "docs/gameplay/towns-and-happiness.md"],
+  goal="Panel 2.3: the wall cracks, and a gang fights to hold it. Today a cracked wall only gets worse or is built again.",
+  do=["A work crew (B40) sent to a cracked wall first sets beams: cracks stop growing, and a shored wall stands for a while even if it would fall. Then it pours concrete, which takes time and some steel and stone, and the wall is whole.",
+      "In the rain the concrete takes longer to dry. Shots at the crew or the beams undo the shoring.",
+      "The click on the wall offers it with its price and time; engineers can set beams, but not pour. Computer players mend walls that face crystal."],
+  gate="Tests: a wall about to break is held, mended, and breaks when the beams are shot away; rain; save and load. GIF of the whole repair in a real match.")
+J("TW62", "Fishing fleets and tramp freighters that come and go", "Map", "src/game, src/ecs", "M", ["NV09", "TW47", "GV145", "CV43"],
+  read=[PANELS, TOWN, WAR1],
+  goal="The water in front of a town lives as on panel 1.1, and ships that nobody asks about load there by night as on panel 3.3.",
+  do=["A town on the coast sends its fishing boats out at dusk with lamps and has them back at dawn; the catch is part of its food. War nearby keeps them at home, and a boat that is sunk costs the town food and trust.",
+      "Now and then a freighter without a flag comes from the edge of the map, ties up at the town's quay, loads and leaves. Any side can search it with soldiers or a boat beside it, and finds goods or crystal; sinking it makes the towns angry.",
+      "Boats keep to deep enough water, give way to ships and never block a shipyard. They run from the match seed."],
+  gate="A real match over two nights on a coast map: boats out and home, one freighter loaded, one searched. Tests for food, trust, blocked quay, save and load. GIF by night.")
+J("EC86", "Crystal grows into towns", "Economy", "src/ecs/economy, src/game", "M", ["EC29", "M93", "GV146", "TW59"],
+  read=[PANELS, WAR1, "docs/gameplay/towns-and-happiness.md"],
+  goal="Panels 1.3 and 4.5: the crystal reaches the wheat, the animals, and then the town itself. Today it stops where houses begin.",
+  do=["Crystal that borders a town creeps in along streets, drains and water, house by house in the three stages of GV146. The town has days to react and shows it: people stay away from the tap, then move out.",
+      "A house in the second stage loses health slowly and makes people sick, in the third nobody lives in it. Fields and animals beside crystal give less food.",
+      "Any side can clean it: harvesters from the street, soldiers with the tools that clear crystal, or a wall in time. The town remembers who did. Cleaned houses are repaired by the town.",
+      "It is slow: a town that nobody helps is half lost after about 20 minutes. Maps can switch it off. Crystal never grows into a side's base this way; EC29 rules there."],
+  gate="Tests: speed, stages, people moving, cleaning, a wall that holds, save and load, same seed same result. A real match of 20 minutes, with and without help. Time-lapse of one town.")
+J("TW63", "Water queues, families on the move and the press in towns", "Map", "src/game, src/ecs", "M", ["TW61", "GV147"],
+  read=[PANELS, TOWN, PEOPLE],
+  goal="The people of the panels behave as they do there.",
+  do=["A town without running water sends water carriers to the nearest clean tap, well or river, and a queue forms. Fighting near the tap ends it.",
+      "People who lose their home (TW61) leave as families with their door, bundles and goats, along the road to the next friendly town or camp, and settle there.",
+      "Herders lead flocks between pasture and town by day. The press turns up after large battles and at a wall that breaks, takes pictures with a flash, and leaves; harming them costs trust in every town.",
+      "The existing limits for people on the screen and on phones hold."],
+  gate="Real match: a town loses its water and then ten houses, and the families arrive at the next one. Tests for the queue, the walk and the limits; frame time before and after. GIF.")
+J("M103", "Generated towns use the harbour, stone village and river city", "Map", "src/mapgen, public/assets/data", "M", ["CV09", "CV18", "CV43", "CV45", "CV46"],
+  read=[PANELS, "docs/gameplay/civilian-buildings.md", "docs/gameplay/map-quality.md"],
+  goal="Drawings that no map places are never seen. New maps get villages of pale stone, harbours with a breakwater, and cities with a river front.",
+  do=["Mediterranean coasts and hills use the stone village beside the desert town. A harbour town gets a breakwater, lights and a berth, with a free way in for boats.",
+      "A city beside a river gets an embankment and one or more arched bridges that line up with its streets and that vehicles can cross.",
+      "Each is a set of its own, so that one town never mixes two looks. Maps of finished missions stay as they are."],
+  gate="Ten seeds for each of the three: everything stands on proper ground, roads and bridges join, boats and tanks get through. Overview pictures of three maps.")
+J("CM25", "The places, cars and ships of the panels in the missions", "Campaign", "public/assets/data, src/campaign", "M",
+  ["CM09", "CM10", "GV143", "GV145", "GV147", "CV43", "CV44", "CV45", "CV46"],
+  read=[PANELS, WAR1, "docs/expansion-2050/campaign-scripts-1950-first-war.md"],
+  goal="A player who has just seen a painted panel finds the same place on the map of the mission that follows.",
+  do=["Go through the table in docs/gameplay/story-panels.md. For each panel that stands before, in or after a mission, put its buildings, vehicles and people on that map where the story has them: the ivory saloon at the cracked wall, the night lorries on the haul road, the freighter at the quay, the watch booth over the ring.",
+      "Convoys of CM09 and CM10 use the covered night lorry and the freighter. The goals, paths and balance of the missions stay.",
+      "Show the painted picture of the panel and the portraits of GV31 that exist. Never draw them again and never replace them with simpler pictures."],
+  gate="For each mission the painted panel and a screenshot of the map side by side. All missions can still be won and lost (QA11 runner where it exists).")
+
 # The first sixteen are the shortest way to a match that can be played to the end. Markus, 28 Dec 2026, on a card: "Yes, all sixteen first".
 FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "AI42", "AI41", "U07", "U63",  # a match can be won or lost
@@ -12065,11 +12581,19 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "UI68",
          "TW58", "TW54", "TW50", "GV128", "GV129", "NV21", "M92",  # Markus saw these while playing, 2 Jan 2027: houses and cars on the sea, boats that face the wrong way
          "GC-W17", "SC-W17", "GB-W18", "SB-W18", "GA-W18", "SA-W18", "B47", "E14", "UI78", "U83",
-         "M93", "M94", "GV132", "EC83",  # crystals that look copied and pasted (2 Jan 2027)
+         "M93", "M94", "GV132", "EC83", "GV133", "M95",  # crystals that look copied and pasted, and their cores (2 Jan 2027)
+         "M100", "B49", "M96", "M98", "M99", "GV138", "B33",  # a base at the coast by night: stray lines, water, light and shadow (2 Jan 2027)
          "UI81", "UI80", "UI79", "U84",  # orders that are hard to finish or cancel (2 Jan 2027); before them: no button for patrol, helicopters that can't land; his problem reports of the same day: superweapons without their own building
+         # the review of the whole game, 2 Jan 2027: "please fix all of the issues identified"
+         "F25", "CM24", "E15", "GM47", "NV22", "U85", "EC84", "M102", "UI88", "VO12",  # finished work that no match used
+         "CM17", "CM20", "CM18", "GV127", "GV140", "CM19", "CM21", "CM22", "CM23",  # cutscenes and the first campaign
+         "AI53", "QA01", "P14", "P05", "P13", "QA43",  # fair levels, speed and checks
+         "AU10", "AU04", "B06", "M13", "U25", "AB01", "EC32", "C18", "UI71",  # thin areas
          "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "EC77", "UR103", "M59", "UI54", "UI56", "B31", "B32", "B38", "RA13", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "M72", "M69", "U67", "U44", "B39", "M70", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "P12", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
-         "F24"]
+         "F24",
+         "GB-V34", "GC-V32", "SB-V34", "SC-V32", "GV143", "GV144", "GV145", "GV146", "GV147", "CV43", "CV44", "CV45", "CV46",  # seen on the painted story panels (2 Jan 2027)
+         "EC85", "B50", "TW62", "EC86", "TW63", "M103", "CM25"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
 SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
@@ -12129,6 +12653,132 @@ RUN_CHOICES.append({
     "why": "50 is the most that words alone can reach in a town.",
 })
 
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U66", "question": "Which side do they keep to?",
+    "chose": "The right-hand side of their own way",
+    "instead_of": ["The side that each group is nearer to"],
+    "why": "The row says right, and two groups then always choose different sides without having to agree.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U66", "question": "When is there room for two lanes?",
+    "chose": "When the narrowest part is twice as wide as the widest unit of both groups",
+    "instead_of": ["Only from four tiles on"],
+    "why": "In trials with 8 tanks a side even a lane of two tiles took 42 seconds on average this way, and 71 before.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U66", "question": "Who goes first where there is room for one only?",
+    "chose": "The group that gets there sooner, and the older order if both are as near",
+    "instead_of": ["The larger group"],
+    "why": "The first is often in there already when they see each other.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U66", "question": "When does the second group take another way?",
+    "chose": "When the detour takes less time than the others need to get through",
+    "instead_of": ["Always if there is one"],
+    "why": "A long way round would cost more than the wait.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U66", "question": "Do groups that pass keep together as a march?",
+    "chose": "Not while they are in the narrow place",
+    "instead_of": ["Yes, the front waits for the last ones"],
+    "why": "Leaders that waited in there stopped everybody behind them.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "How firm is the street of two tiles for computer players?",
+    "chose": "Each missing tile counts as 12 tiles of distance, twice that in front of a factory",
+    "instead_of": ["Never closer, and no building where there is no room"],
+    "why": "The row also says that no base may stop growing for lack of room.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "When is a place refused altogether?",
+    "chose": "When it would close the last way out of a factory for the widest vehicles",
+    "instead_of": ["Never"],
+    "why": "The row wants the way out kept by every computer player, also the messy ones later on.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "Where are the back of a base and its exit?",
+    "chose": "The side away from the middle of the map and the side towards it",
+    "instead_of": ["The side of the last attack"],
+    "why": "The guns already use the middle of the map before anybody has attacked, and it doesn't move.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "Which key puts a building wall to wall?",
+    "chose": "Shift",
+    "instead_of": ["Ctrl", "Alt"],
+    "why": "Shift did nothing yet while placing, and Ctrl and Alt do things in the browser.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "When does the ghost move over by itself?",
+    "chose": "Only where the building could stand and would touch another one",
+    "instead_of": ["Also where the ground under the pointer is taken"],
+    "why": "A red ghost has to stay where the pointer is, or nobody sees what is in the way.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "How many points does each part give?",
+    "chose": "Land 33, enemy losses 20, towns 20, goods 15, promises 12",
+    "instead_of": ["Land 30, goods 25, enemy losses 20, towns 15, promises 10"],
+    "why": "With the second list the side with the biggest army won 8 of 10 matches between computer players, and the row allows 7.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "How is a part shared out?",
+    "chose": "The side with the most gets all of it, the others their share of that",
+    "instead_of": ["Each side its share of the total"],
+    "why": "The same list then works for 2 sides and for 8, and everybody can see how far behind they are.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "What decides at the end?",
+    "chose": "The average of the ten counts of the last ten minutes, one each minute",
+    "instead_of": ["The points in the last second"],
+    "why": "The row wants no trick in the last second.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "How does a tie end?",
+    "chose": "As soon as one side has led on the running points for a minute",
+    "instead_of": ["On the average of the ten counts"],
+    "why": "The average hardly moves any more by then, so the match might never end.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "How much faster do the tiers come?",
+    "chose": "By the length of the match against 120 minutes, so four times as fast in 30",
+    "instead_of": ["A number of its own for each length"],
+    "why": "The row asks for one factor in rules.json.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "What counts as land?",
+    "chose": "Blocks of 8 by 8 tiles with most of the buildings in them, and 4 more for each headquarters",
+    "instead_of": ["The number of buildings"],
+    "why": "A heap of small buildings on one spot is not more land.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "Which goods count?",
+    "chose": "What trucks, pipes and farms bring in",
+    "instead_of": ["Also traded goods and what moves between own bases"],
+    "why": "Otherwise goods could go round in circles for points.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "Do alliances made in the match count together?",
+    "chose": "After ten minutes, and from the start when they were set up before the match",
+    "instead_of": ["At once"],
+    "why": "Nobody should join the leader in the last minute.",
+})
+
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
@@ -12143,8 +12793,31 @@ _HOLD_CLAUDE_THREAD = {
     "reason": "Being built since 1 Jan 2027 in the Claude project thread \"Build gameplay and engine queue rows\"",
     "until": None,
 }
+_HOLD_REVIEW = {"reason": "Built in the project thread of the review of 2 Jan 2027, which puts them into CLOSED"}
+_HOLD_REVIEW_THREADS = {"reason": "Built in a project thread of its own, which puts it into CLOSED"}
+# Markus, 2 Jan 2027, on a card: "Park them until 1.0 is out". The plans stay; nobody works on 2050 until the 1950s game is finished.
+_HOLD_2050 = {
+    "reason": "Markus, 2 Jan 2027: the 2050 war is parked until version 1.0 is out",
+    "until": "R10",
+}
+# Markus, 2 Jan 2027, on a card: Claude fills in only the numbers of these rows ("Yes, only the numbers"); the drawings stay with
+# the other agents. Each PR that finishes some moves them from here to CLOSED.
+_HOLD_CLAUDE_STATS = {
+    "reason": "Being built since 2 Jan 2027 in the Claude project thread \"Fill in missing unit and building numbers\"",
+    "until": None,
+}
 HOLDS = {
-    **dict.fromkeys(["TW54", "U66"], _HOLD_CLAUDE_THREAD),
+    **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
+    **dict.fromkeys(["F25", "E15", "GM47", "NV22", "U85", "EC84", "M102", "UI88", "VO12"], _HOLD_REVIEW),
+    **dict.fromkeys(["CM17", "CM18", "CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
+    **dict.fromkeys([
+        "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
+        "SC-V03", "SC-V04", "SC-V05", "SC-V07", "SC-V08", "SC-V09", "SC-V10", "SC-V11", "SC-V12", "SC-V14", "SC-V16",
+        "SC-V17", "SC-V18", "SC-V19", "SC-V20", "SC-V21", "SC-V22", "SC-V23", "SC-V25", "SC-V26", "SC-V27", "SC-W14",
+        "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
+        "SC-W31", "SN-U01",
+    ], _HOLD_CLAUDE_STATS),
+    **dict.fromkeys(["U37", "M41", "AU27"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -12157,6 +12830,10 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    **dict.fromkeys([
+        "SB-W14", "SB-W15", "SB-W16", "SB-W17", "SB-W18", "SB-W23", "SB-W25", "SB-W26", "SB-W27", "SB-W28", "SB-W29",
+        "SB-W30", "SB-W31", "SB-W32",
+    ], "the PR \"Stats: the Front's 14 missing buildings, from barricade to gas rocket\""),
     "EC46": "the PR \"EC46: Dig deeper, a mine grows into a large operation\"",
     "U56": "the PR \"U56: Anti-aircraft guns spread out over the whole team\"",
     "U60": "the PR \"U60: Teams share out their targets\"",
@@ -12165,6 +12842,9 @@ CLOSED = {
     "U62": "the PR \"U62: Teams cover their own retreat\"",
     "U59": "the PR \"U59: One hits a mine: all stop, back out, and engineers clear a lane\"",
     "U58": "the PR \"U58: Soldiers check a town, wood or bridge before the tanks drive in\"",
+    "U66": "the PR \"U66: Groups keep to their right in a narrow pass, or wait outside it\"",
+    "B19": "the PR \"B19: Streets between the buildings of a base\"",
+    "GM35": "the PR \"GM35: A match with a set end, won by points\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
@@ -13050,4 +13730,109 @@ RUN_CHOICES.append({
     "chose": "Through every sign that it crosses, and on while more mines show ahead, 24 tiles at most",
     "instead_of": ["As long as one sign"],
     "why": "In deep fields the team came out of the lane onto the next mine.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": 'CM17', "question": 'How are the cutscenes shown?',
+    "chose": 'Markus: pictures with scrolling text and voice on small screens and phones, videos on computers with bigger screens and more memory. Claude set the line at 1280 x 720 and 8 GB, and lets the picture play wherever a video is missing',
+    "instead_of": ['Videos everywhere', 'Pictures everywhere'],
+    "why": 'Markus wrote it in the review thread. With the picture as a fallback the story can be told before the videos are made.',
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": 'EX01', "question": 'When is the 2050 war built?',
+    "chose": 'Markus, on a card: parked until version 1.0 is out',
+    "instead_of": ['A small taste in 1.0', 'Keep the rows in the queue'],
+    "why": '476 of 1,242 open rows were for 2050 and none was finished. QA15 no longer waits for EX01, since that would have held version 1.0 back.',
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": 'CM05', "question": "What do the UN's missions wait for?",
+    "chose": 'Not for crystal that cracks walls (EC29). One row per mission, CM20 to CM23. Chosen for Markus by Claude after "please fix all of the issues identified"',
+    "instead_of": ['Wait for EC29, which waits for the new walls', 'All 12 missions side by side'],
+    "why": 'All 12 missions were the same small starter, and a side effect held up the whole campaign.',
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": 'R10', "question": 'Does version 1.0 need online play?',
+    "chose": 'No: R08 and QA17 leave its list and stay in the queue. Chosen for Markus by Claude',
+    "instead_of": ['Full online play in 1.0'],
+    "why": '2 of 16 online rows are done, a server costs money, and Markus put multiplayer last on 23 Dec 2026.',
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": 'F25', "question": 'When is a row done?',
+    "chose": 'When the real match or menu loads it, with a check in CI. Chosen for Markus by Claude',
+    "instead_of": ['When its own tests pass'],
+    "why": 'More than 45 rows were done whose code no match ever ran.',
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": 'GM48', "question": 'How long should a match last?',
+    "chose": 'The player chooses: quick, normal (two hours or more, Q72) or long. Chosen for Markus by Claude',
+    "instead_of": ['Long matches only', 'Short matches only'],
+    "why": 'Test matches take ten minutes, Q72 says two hours, and both kinds of player exist.',
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": 'P13', "question": 'Do pictures get smaller to fit in memory?',
+    "chose": 'No: full quality on computers that can show it, and only what a match needs is loaded. Phones and weak computers have the graphics levels. Chosen for Markus by Claude',
+    "instead_of": ['Smaller pictures for all', 'No phones'],
+    "why": 'Markus: "i want this to end up being a AAA quality game, and this goes against that".',
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M98", "question": "Lighting first, or ground and buildings first?",
+    "chose": "Stray lines, water, night light, searchlights and shadows first, after the crystal rows; the drawings follow in the usual order",
+    "instead_of": ["Ground and building drawings first"],
+    "why": "They are faults in the code that show in every match, need few new drawings, and the drawings can only be judged in the right light.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GV136", "question": "Is the camera changed, so that the helipad is no longer seen from above?",
+    "chose": "No. Flat pads get a visible front edge and height",
+    "instead_of": ["Draw every building again with another camera"],
+    "why": "All buildings share one camera (DS14): ground is square and only height goes up the screen. The pad looks different because it is flat.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "SB-W29", "question": "Crate Rockets, Fuel Drum Trap and Torpedo Boathouse have prices and damage, but nothing uses them up after one shot yet (AB25, AB29). What does a match do with them until then?",
+    "chose": "They stay out of the build menu until AB25 and AB29 build the single use",
+    "instead_of": ["Let them fire again and again for the price of one shot", "Show them, though they do nothing"],
+    "why": "150 for 1,600 damage is only fair once. AB25 and AB29 take the `buildMenu: false` away.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM25", "question": "Which things on the painted story panels get rows of their own?",
+    "chose": "What a player could meet on the map and no list has: two vehicles for the sides, cars, lorries, boats, a repair gang, townspeople, five story buildings and three kinds of town",
+    "instead_of": ["Everything painted, also rooms, furniture and weather", "Only units that a side can build"],
+    "why": "He asked for units, buildings, and civilian buildings and units. Rooms stay pictures.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC85", "question": "Does the UN get a vehicle that brings power too?",
+    "chose": "No. Geneva gets the battery van and the Front the generator trailer, as painted",
+    "instead_of": ["One for each side"],
+    "why": "No panel shows one, and the sides may lack things that others have.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GV143", "question": "Panels and game drawings show the same machine differently. Which one changes?",
+    "chose": "The game drawing, in the review rows that redraw it anyway (UR09, UR23, UR34)",
+    "instead_of": ["Paint the panels again", "Leave the difference"],
+    "why": "He says that the panels already look great.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "TW50", "question": "From where are the 6 tiles to crystal, pits and water measured?",
+    "chose": "From the town square (the town's centre), and towns stand at least 28 tiles apart so their streets never meet",
+    "instead_of": ["From every building of the town, 18 tiles from the centre"],
+    "why": "Measured from every building almost no place on a 128 or 192 tile map is left; the buildings themselves are checked one by one when the town is laid out (TW58).",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "TW50", "question": "How much land does a town need?",
+    "chose": "One town per 800 tiles a vehicle can reach, and an island without a start only from 500 tiles",
+    "instead_of": ["Always 5 to 11 towns by player count"],
+    "why": "An 80 tile islands map has no room for a town that is clear of the pits and the sea; the real skirmish maps (256 to 512) still get the full count.",
 })
