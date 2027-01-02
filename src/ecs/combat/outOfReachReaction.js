@@ -132,6 +132,7 @@ function isUnarmed(entity) {
 }
 
 function isExplicitlyBusy(entity) {
+    if (entity.ledBy) return true; // a landing or a sea route says where it goes (UI88)
     const cmd = entity.getComponent(CommandComponent);
     const ai = entity.getComponent(AIComponent);
     const move = entity.getComponent(MovementComponent);

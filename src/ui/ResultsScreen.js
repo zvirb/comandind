@@ -297,6 +297,50 @@ const RESULTS_CSS = `
 @media (max-width: 780px) {
     .results-graphs { grid-template-columns: 1fr; }
 }
+html[data-layout="phone"] .results-overlay {
+    padding:
+        max(6px, var(--safe-top, 0px))
+        max(8px, var(--safe-right, 0px))
+        max(6px, var(--safe-bottom, 0px))
+        max(8px, var(--safe-left, 0px));
+}
+html[data-layout="phone"] .results-panel {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    padding: 8px 12px;
+    gap: 6px;
+    overflow: hidden;
+}
+html[data-layout="phone"] .results-header {
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+}
+html[data-layout="phone"] .results-body {
+    flex: 1 1 auto;
+    min-height: 0 !important;
+    overflow: auto;
+    touch-action: pan-x pan-y;
+}
+html[data-layout="phone"] .results-graphs {
+    grid-template-columns: 1fr !important;
+}
+html[data-layout="phone"] .results-table {
+    font-size: 13px;
+}
+html[data-layout="phone"] .results-table th,
+html[data-layout="phone"] .results-meta,
+html[data-layout="phone"] .results-legend,
+html[data-layout="phone"] .results-chart__max,
+html[data-layout="phone"] .results-difficulty-label {
+    font-size: 13px;
+}
+html[data-layout="phone"] .results-footer {
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: 8px;
+}
 `;
 
 function injectStyles(doc) {

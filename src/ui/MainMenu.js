@@ -162,6 +162,77 @@ const MAIN_MENU_CSS = `
     padding-top: var(--space-2);
     border-top: var(--border-hairline) solid var(--hud-border);
 }
+html[data-layout="phone"] .mainmenu-overlay {
+    overflow: hidden !important;
+    align-items: stretch;
+    padding:
+        max(6px, var(--safe-top, 0px))
+        max(12px, var(--safe-right, 0px))
+        max(6px, var(--safe-bottom, 0px))
+        max(12px, var(--safe-left, 0px));
+}
+html[data-layout="phone"] .mainmenu-content {
+    height: 100%;
+    max-height: 100%;
+    gap: 6px;
+    justify-content: center;
+}
+html[data-layout="phone"] .mainmenu-wordmark {
+    padding: 4px 12px;
+    flex: 0 0 auto;
+}
+html[data-layout="phone"] .mainmenu-wordmark b {
+    font-size: clamp(1.35rem, 5.2vw, 2rem);
+}
+html[data-layout="phone"] .mainmenu-wordmark span {
+    font-size: max(13px, 0.8125rem);
+    letter-spacing: 0.16em;
+}
+html[data-layout="phone"] .mainmenu-panel {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: calc(100% - 76px);
+    width: min(26rem, 100%);
+    display: flex;
+    flex-direction: column;
+    padding: 8px;
+}
+html[data-layout="phone"] .mainmenu-stack {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    touch-action: pan-y;
+    gap: 8px;
+    padding-right: 2px;
+}
+html[data-layout="phone"] .mainmenu-stack > .ui-button--primary {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
+}
+html[data-layout="phone"] .mainmenu-continue-meta,
+html[data-layout="phone"] .mainmenu-version,
+html[data-layout="phone"] #network-note {
+    font-size: 13px !important;
+}
+html[data-layout="phone"] .mainmenu-credits-panel {
+    width: min(32rem, 100%);
+    max-height: calc(100vh - 16px - var(--safe-top, 0px) - var(--safe-bottom, 0px));
+    overflow: hidden;
+    padding: 12px;
+}
+html[data-layout="phone"] .mainmenu-credits-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    touch-action: pan-y;
+    font-size: 13px;
+}
+html[data-layout="phone"] .mainmenu-credits-footer {
+    flex: 0 0 auto;
+    gap: 8px;
+}
 `;
 
 function injectStyles(doc) {

@@ -1642,6 +1642,34 @@ body:has(#points-board) .win-ways { top: 76px; }
 #replay-bar [hidden] { display: none; }
 .replay-bar__buttons { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: var(--space-2); }
 
+/* The plan of a landing (UI88) */
+.landing-plan-card { position: fixed; top: 64px; left: 0.5rem; z-index: 880; width: min(26rem, calc(100vw - 1rem)); max-height: calc(100vh - 80px); overflow-y: auto; }
+.landing-plan-card .ui-panel { display: grid; gap: var(--space-2); padding: var(--space-3); }
+.landing-plan-card h2 { margin: 0; font: 600 1rem/1.2 var(--font-ui); }
+.landing-plan-card h3 { margin: 0 0 4px; font: 600 0.8125rem/1.2 var(--font-ui); }
+.landing-plan-card p { margin: 0; font: 500 0.8125rem/1.35 var(--font-ui); color: var(--hud-ink-secondary); }
+.landing-plan-wave { padding: 6px; background: var(--hud-surface-inset); border-radius: var(--radius-sm); }
+.landing-plan-units { display: flex; flex-wrap: wrap; gap: 4px; }
+.landing-plan-units .ui-button { min-height: 1.75rem; padding: 0.2rem 0.4rem; font-size: 0.75rem; line-height: 1.15; }
+.landing-plan-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 500 0.8125rem/1.3 var(--font-ui); }
+.landing-plan-row select { min-height: 1.75rem; color: var(--hud-ink-primary); background: var(--hud-surface-inset); border: var(--border-hairline) solid var(--hud-border); }
+.landing-plan-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+@media (pointer: coarse) { .landing-plan-units .ui-button, .landing-plan-row { min-height: 2.75rem; } }
+
+/* What somebody in a town says, above their head (VO12) */
+.town-talk {
+  position: fixed; top: 0; left: 0; z-index: 25; max-width: 15rem; padding: 6px 10px; cursor: pointer; text-align: center;
+  background: rgba(18, 22, 28, 0.9); color: var(--hud-ink-primary);
+  border: var(--border-hairline) solid var(--hud-border); border-radius: var(--radius-md); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  font: 500 0.8125rem/1.35 var(--font-ui);
+}
+.town-talk[hidden] { display: none; }
+.town-talk::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; background: inherit; border: inherit; border-width: 0 1px 1px 0; transform: translateX(-50%) rotate(45deg); }
+.town-talk:hover { border-color: var(--hud-accent); }
+.town-talk__who, .town-talk__need { display: block; }
+.town-talk__need { margin-top: 2px; color: var(--hud-ink-secondary); }
+@media (pointer: coarse) { .town-talk { min-height: 44px; } }
+
 /* ---- UI62 / DS30 section 5: The match on a phone and tablet screen ---- */
 .resource-bar__phone-actions-btn { display: none; }
 .resource-drawer__stocks { display: none; }
@@ -2170,6 +2198,275 @@ html[data-layout="phone"] .base-tile__another {
     }
 }
 
+/* ---- UI63: Phone menus, controls, bottom sheets, dialogs, trade & talks ---- */
+html[data-layout="phone"] .ui .ui-button,
+html[data-layout="phone"] .ui .ui-tab,
+html[data-layout="phone"] .ui .ui-toggle {
+    min-width: 48px;
+    min-height: 48px !important;
+    font-size: max(13px, 0.875rem);
+}
+html[data-layout="phone"] .ui-dialog__actions,
+html[data-layout="phone"] .settings-footer,
+html[data-layout="phone"] .skirmish-footer,
+html[data-layout="phone"] .loading-footer,
+html[data-layout="phone"] .loading-error__actions,
+html[data-layout="phone"] .results-footer,
+html[data-layout="phone"] .results-footer__left,
+html[data-layout="phone"] .results-footer__right,
+html[data-layout="phone"] .campaign-footer,
+html[data-layout="phone"] .save-slot-actions,
+html[data-layout="phone"] .town-panel__request-actions,
+html[data-layout="phone"] .bat-setup__actions {
+    gap: 8px !important;
+}
+
+/* Bottom-sheet dropdowns with 48px touch rows */
+html[data-layout="phone"] .ui-panel:has(.ui-dropdown__list:not([hidden])) {
+    clip-path: none !important;
+    transform: none !important;
+}
+html[data-layout="phone"] .ui-dropdown__list {
+    position: fixed !important;
+    left: max(8px, var(--safe-left, 0px)) !important;
+    right: max(8px, var(--safe-right, 0px)) !important;
+    bottom: max(8px, var(--safe-bottom, 0px)) !important;
+    top: auto !important;
+    z-index: 1200 !important;
+    max-height: min(72vh, calc(100vh - 16px - var(--safe-top, 0px) - var(--safe-bottom, 0px))) !important;
+    padding: 6px 0;
+    border-radius: var(--radius-md);
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.75), 0 0 0 100vmax rgba(0, 0, 0, 0.55);
+    touch-action: pan-y;
+    overflow-y: auto;
+}
+html[data-layout="phone"] .ui-dropdown__list li {
+    min-height: 48px !important;
+    padding: 6px 16px 6px 34px;
+    font-size: 15px !important;
+    line-height: 1.25;
+}
+
+/* Thumb-safe sliders (touch-action: none avoids vertical page scroll during drag) */
+html[data-layout="phone"] .ui-slider {
+    min-height: 48px;
+    gap: 4px 12px;
+}
+html[data-layout="phone"] .ui-slider__label {
+    font-size: 14px;
+}
+html[data-layout="phone"] .ui-slider input[type="range"] {
+    min-height: 48px !important;
+    height: 48px !important;
+    touch-action: none !important;
+    margin: 0;
+}
+html[data-layout="phone"] .ui-slider input[type="range"]::-webkit-slider-runnable-track {
+    height: 10px;
+    border-radius: 5px;
+}
+html[data-layout="phone"] .ui-slider input[type="range"]::-moz-range-track {
+    height: 10px;
+    border-radius: 5px;
+}
+html[data-layout="phone"] .ui-slider input[type="range"]::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+    margin-top: -10px;
+    border-radius: 6px;
+}
+html[data-layout="phone"] .ui-slider input[type="range"]::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+}
+html[data-layout="phone"] .ui-slider output {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px !important;
+}
+
+/* 16px inputs and native selects to prevent mobile browser auto-zoom */
+html[data-layout="phone"] .ui input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+html[data-layout="phone"] .ui textarea,
+html[data-layout="phone"] .ui select,
+html[data-layout="phone"] .skirmish-seed-input,
+html[data-layout="phone"] .settings-input,
+html[data-layout="phone"] .save-name-input,
+html[data-layout="phone"] .bat-setup__select {
+    min-height: 48px !important;
+    font-size: 16px !important;
+}
+
+/* Shared dialogs, InGameMenu, SaveLoadDialog, StoryScenesDialog */
+html[data-layout="phone"] .ui-dialog-backdrop {
+    padding: max(8px, var(--safe-top, 0px)) max(12px, var(--safe-right, 0px)) max(8px, var(--safe-bottom, 0px)) max(12px, var(--safe-left, 0px));
+}
+html[data-layout="phone"] .ui-dialog {
+    width: min(28rem, 100%);
+    max-height: calc(100vh - 16px - var(--safe-top, 0px) - var(--safe-bottom, 0px));
+    overflow: hidden !important;
+    padding: 12px;
+    gap: 8px;
+}
+html[data-layout="phone"] .ui-dialog > h2 {
+    flex: 0 0 auto;
+    margin-bottom: 0;
+}
+html[data-layout="phone"] .ui-dialog__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    touch-action: pan-y;
+}
+html[data-layout="phone"] .ui-dialog__actions {
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+}
+html[data-layout="phone"] #ingame-menu-resume {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+}
+html[data-layout="phone"] .ui-dialog.save-load-dialog {
+    width: min(34rem, 100%);
+}
+html[data-layout="phone"] .save-slot-list {
+    max-height: none !important;
+    overflow: visible !important;
+}
+html[data-layout="phone"] .save-name-form {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--hud-surface);
+    padding-bottom: 6px;
+}
+html[data-layout="phone"] .save-slot-row {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+html[data-layout="phone"] .save-slot-meta,
+html[data-layout="phone"] .save-slot-badge {
+    font-size: 13px !important;
+}
+html[data-layout="phone"] .story-scenes-card {
+    max-height: calc(100vh - 16px - var(--safe-top, 0px) - var(--safe-bottom, 0px));
+    overflow: hidden;
+    padding: 12px;
+}
+html[data-layout="phone"] .story-scenes {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    touch-action: pan-y;
+}
+
+/* Build-a-town setup */
+html[data-layout="phone"] .bat-setup {
+    width: min(26rem, calc(100vw - 16px));
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+    touch-action: pan-y;
+}
+html[data-layout="phone"] .bat-setup__row {
+    grid-template-columns: 1fr;
+    font-size: 13px;
+}
+html[data-layout="phone"] .bat-setup__actions {
+    position: sticky;
+    bottom: 0;
+    background: var(--hud-surface, #1b222a);
+    padding-top: 6px;
+}
+
+/* Trade controls inside resource drawer */
+html[data-layout="phone"] .resource-drawer {
+    z-index: 920 !important;
+}
+html[data-controls="touch"] .top-bar-tip,
+html[data-layout="phone"] body:has(#resource-drawer:not([hidden])) .top-bar-tip {
+    display: none !important;
+}
+html[data-layout="phone"] .resource-drawer #trade-give-select,
+html[data-layout="phone"] .resource-drawer #trade-receive-select {
+    min-height: 48px !important;
+    font-size: 16px !important;
+    width: 100%;
+}
+html[data-layout="phone"] .resource-drawer__trade {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+html[data-layout="phone"] .resource-drawer #trade-btn {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    width: 100%;
+    min-height: 48px !important;
+}
+
+/* Talks / Town panel as single-column phone sheet */
+html[data-layout="phone"] .town-panel {
+    left: max(8px, var(--safe-left, 0px)) !important;
+    right: max(8px, var(--safe-right, 0px)) !important;
+    top: max(56px, var(--safe-top, 0px)) !important;
+    bottom: max(8px, var(--safe-bottom, 0px)) !important;
+    width: auto !important;
+    max-width: 26rem;
+    margin: 0 auto;
+    max-height: none !important;
+    overflow-y: auto;
+    touch-action: pan-y;
+    z-index: 930;
+    padding: 10px 12px;
+    gap: 8px;
+    font-size: 13px;
+    background: var(--hud-surface, #1b222a) !important;
+}
+html[data-layout="phone"] .town-panel [aria-label*="Pin town panel"],
+html[data-layout="phone"] .town-panel [aria-label*="Unpin town panel"] {
+    display: none !important;
+}
+html[data-layout="phone"] .town-panel__header {
+    position: sticky;
+    top: -10px;
+    z-index: 3;
+    background: var(--hud-surface, #1b222a);
+    padding: 6px 0;
+}
+html[data-layout="phone"] .town-panel__request:not(.is-empty) {
+    position: sticky;
+    bottom: -10px;
+    z-index: 3;
+    background: var(--hud-surface, #1b222a);
+    padding: 8px;
+}
+html[data-layout="phone"] .town-panel__metrics {
+    grid-template-columns: 1fr !important;
+}
+html[data-layout="phone"] .town-panel button,
+html[data-layout="phone"] .town-panel .ui-button,
+html[data-layout="phone"] .town-panel__asking-btn {
+    min-width: 48px;
+    min-height: 48px !important;
+    font-size: 13px !important;
+}
+html[data-layout="phone"] .town-panel__title,
+html[data-layout="phone"] .town-panel__mayor-name,
+html[data-layout="phone"] .town-panel__temper,
+html[data-layout="phone"] .town-panel__metric-label,
+html[data-layout="phone"] .town-panel__metric-val,
+html[data-layout="phone"] .town-panel__build-reason,
+html[data-layout="phone"] .town-panel__request-cause,
+html[data-layout="phone"] .town-panel__section-title,
+html[data-layout="phone"] .town-panel__ask-reason {
+    font-size: 13px !important;
+}
 
 /* ---- Technology tree (UI101) ---- */
 .ui-dialog.tech-tree { width: min(84rem, calc(100vw - 2rem)); height: calc(100vh - 2rem); overflow: hidden; gap: var(--space-2); padding: var(--space-3); }

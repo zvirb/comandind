@@ -37,7 +37,7 @@ import {
     shiftEvacuees,
     stepEvacuees
 } from "./evacuees.js";
-import { breakThroughWalls, nearestEnemyBuilding, orderUnitTo } from "./missionOrders.js";
+import { breakThroughWalls, haltUnit, nearestEnemyBuilding, orderUnitTo } from "./missionOrders.js";
 import { measureGap } from "./sealedGap.js";
 import {
     UN_BAND_PAINT_VARIANT,
@@ -58,6 +58,7 @@ import {
     shiftConvoys,
     startConvoy,
     stepConvoys,
+    describeUnFinale,
     stepPowerRingFinale,
     stripPaintVariantFromSide
 } from "./campaignSetpieces.js";
@@ -66,6 +67,8 @@ import {
 const LOOK_SECONDS = 0.25;
 const RAIDER_SECONDS = 1;
 const RAID_THERE_TILES = 6;
+/** So long the light over Station One can be seen before the last mission of the UN ends. */
+const AFTER_BREACH_SECONDS = 7;
 /** How far from there raiders look for a building to break. */
 const RAID_LOOK_TILES = 50;
 /** So few targets of a "destroy" goal are marked on the map. */
@@ -141,12 +144,19 @@ function cloneArea(area, dx = 0, dy = 0) {
     };
 }
 
+/** Can this side build, or will it once its builder unpacks? */
+function hasHeadquarters(world, side) {
+    return Array.from(world?.entities ?? []).some((entity) => isEntityAlive(entity) && entityOwner(entity) === side
+        && (entity.getComponent?.(BuildingComponent)?.isHeadquarters || entity.getComponent?.(UnitComponent)?.isBuilder));
+}
+
 /**
  * Spawn an array of mission entity specs (`spawns` from mission JSON).
  */
 export function spawnMissionEntities(spawns = [], options = {}) {
     const out = [];
     for (const spec of spawns || []) {
+        if (spec.ifNoHeadquarters && hasHeadquarters(options.world, spec.owner ?? options.defaultOwner)) continue;
         out.push(...spawnEntitySpec(spec, options));
     }
     return out;
@@ -303,6 +313,7 @@ export class MissionRuntime {
                     for (const sp of action.spawns) {
                         sp.tx += dx;
                         sp.ty += dy;
+                        if (sp.to) sp.to = { tx: sp.to.tx + dx, ty: sp.to.ty + dy };
                     }
                 }
             }
@@ -356,6 +367,12 @@ export class MissionRuntime {
         }
         if ((goal.type === "destroy" || goal.type === "clear-crystal") && Number.isInteger(state.remaining)) {
             return `${state.remaining} left`;
+        }
+        if (goal.type === "bring" && goal.count > 1) {
+            return `${state.brought ?? 0} of ${goal.count} there`;
+        }
+        if (goal.type === "power-ring-finale" && this.powerRingFinale && (goal.perspective ?? this.powerRingFinale.perspective) === "un") {
+            return describeUnFinale(this.powerRingFinale);
         }
         if (goal.type === "convoy-escort") {
             const convoy = convoyOfGoal(this.convoyTracker, goal);
@@ -459,15 +476,21 @@ export class MissionRuntime {
         }
         if (goal.type === "bring") {
             if (this._hasLostWhatMustStand(state, entities)) return false;
-            const matched = entities.filter((e) => {
+            const isWanted = (e) => {
                 if (!e.getComponent?.(UnitComponent)) return false;
-                const wantedSide = goal.targetSide ?? this.playerSide;
-                if (entityOwner(e) !== wantedSide) return false;
+                if (entityOwner(e) !== (goal.targetSide ?? this.playerSide)) return false;
                 if (goal.targetTag && entityTag(e) !== goal.targetTag) return false;
-                if (goal.targetType && entityType(e) !== goal.targetType) return false;
-                return entityInArea(e, goal.area, ts);
-            }).length;
-            return matched >= (goal.count ?? 1);
+                return !goal.targetType || entityType(e) === goal.targetType;
+            };
+            const wanted = entities.filter(isWanted);
+            state.brought = wanted.filter((e) => entityInArea(e, goal.area, ts)).length;
+            if (goal.failsWhenTooFew && wanted.length < (goal.count ?? 1)
+                && wanted.length + this._passengers().filter(isWanted).length < (goal.count ?? 1)) {
+                state.failed = true;
+                state.failReason = "too-few-left";
+                return false;
+            }
+            return state.brought >= (goal.count ?? 1);
         }
         if (goal.type === "evacuate") {
             const groups = this._groupsOf(goal);
@@ -528,11 +551,28 @@ export class MissionRuntime {
                 return Boolean(finale.frontObjectiveResolved);
             }
             if (view === "un") {
-                return Boolean(finale.unObjectiveResolved);
+                if (finale.failedReason === "dome-closed" || this._hasNoGunLeft(entities)) {
+                    state.failed = true;
+                    state.failReason = finale.failedReason ?? "guns-lost";
+                    return false;
+                }
+                return finale.unObjectiveResolved && finale.postBreachSeconds >= AFTER_BREACH_SECONDS;
             }
             return false;
         }
         return false;
+    }
+
+    /** Where Geneva's missiles come from, if the mission has Station One. */
+    _stationOne() {
+        const tag = this.powerRingFinale?.stationOneTag;
+        return tag ? Array.from(this.world?.entities || []).find((entity) => isEntityAlive(entity) && entityTag(entity) === tag)?.getComponent(TransformComponent) ?? null : null;
+    }
+
+    /** No railway gun stands, none is on its way, and nothing stands that could order a new one. */
+    _hasNoGunLeft(entities) {
+        if (!this.convoyTracker || this.convoyTracker.convoys.some(({ arrived, destroyed, total }) => arrived + destroyed < total)) return false;
+        return !entities.some((entity) => entityOwner(entity) === this.playerSide && ["railway-siege-gun", "tech", "ordnance-office"].includes(entityType(entity)));
     }
 
     /** Fails a goal whose `mustStand…` things are gone. */
@@ -544,6 +584,41 @@ export class MissionRuntime {
         state.failed = true;
         state.failReason = "must-stand-destroyed";
         return true;
+    }
+
+    /** Units that the script led so far take orders from another side: each is swapped for one like it, as worn as it was. */
+    _handOver(tag, owner) {
+        const ts = this.tileSize;
+        for (const entity of Array.from(this.world?.entities || [])) {
+            if (!isEntityAlive(entity) || entityTag(entity) !== tag || !entity.getComponent?.(UnitComponent)) continue;
+            const { x, y } = entity.getComponent(TransformComponent);
+            const health = entity.getComponent(HealthComponent);
+            this._takeOffMap(entity);
+            spawnMissionEntities([{
+                kind: "unit",
+                type: entityType(entity),
+                owner,
+                tx: Math.floor(x / ts),
+                ty: Math.floor(y / ts),
+                tag,
+                healthShare: Math.min(1, Math.max(0.05, health.currentHealth / health.maxHealth))
+            }], { world: this.world, tileMap: this.tileMap, entityFactory: this.entityFactory, playerSide: this.playerSide, rules: this.rules });
+        }
+    }
+
+    /** A truce (CM24): from here on no side of the mission shoots at another, and nobody goes on with an attack. */
+    _holdFire() {
+        const target = this.match || this.world;
+        const sides = (this.mission.players || []).map(({ id }) => id);
+        const pairs = sides.flatMap((sideA, i) => sides.slice(i + 1).map((sideB) => ({ sideA, sideB, relation: "neutral", stripPaintVariant: false })));
+        if (!target) return;
+        applyMissionDiplomacyRules(pairs, target, { world: this.world, onVisualChange: this.onVisualChange });
+        if (this.match?.diplomacy && this.world) this.world.diplomacy = this.match.diplomacy;
+        for (const entity of Array.from(this.world?.entities || [])) {
+            if (entity.getComponent?.(CommandComponent)?.currentCommand === "attack") haltUnit(entity);
+            const combat = entity.getComponent?.(CombatComponent);
+            if (combat) combat.target = null;
+        }
     }
 
     /** Gone without a shot: into a tent, or out to sea. */
@@ -681,6 +756,15 @@ export class MissionRuntime {
                 if (action.side && entityOwner(entity) !== action.side) continue;
                 places.forEach((place, i) => orderUnitTo(entity, "attack", place, { queued: i > 0 }));
             }
+        } else if (action.type === "hand-over" && action.tag) {
+            this._handOver(action.tag, action.side ?? this.playerSide);
+        } else if (action.type === "truce") {
+            this._holdFire();
+        } else if (action.type === "leave-map") {
+            for (const entity of Array.from(this.world?.entities || [])) {
+                if (!isEntityAlive(entity) || !entity.getComponent?.(UnitComponent)) continue;
+                if (action.tag ? entityTag(entity) === action.tag : entityOwner(entity) === action.side) this._takeOffMap(entity);
+            }
         } else if (action.type === "start-convoy") {
             startConvoy(this.convoyTracker, action.convoyId, this.elapsedSeconds);
         } else if (action.type === "grow-crystal") {
@@ -690,6 +774,10 @@ export class MissionRuntime {
                 const node = residue.spawnRegrowingCrystal(tx, ty)?.getComponent(ResourceNodeComponent);
                 if (node) node.ephemeralResidue = true; // burnt off it is gone, and the ground can be built on
             }
+        } else if (action.type === "splinter-strike" && action.target) {
+            const missiles = this.world?.systems?.find((system) => typeof system.fire === "function" && system.recentBlasts);
+            const { tx, ty } = action.target;
+            missiles?.fire(action.side, { weaponId: "splinter-missile", x: (tx + 0.5) * ts, y: (ty + 0.5) * ts, force: true, from: this._stationOne(), sees: [this.playerSide] });
         } else if (action.type === "release-evacuees") {
             releaseEvacuees(this.evacuees.find(({ id }) => id === action.groupId));
         } else if (action.type === "intercept") {
@@ -907,16 +995,27 @@ export class MissionRuntime {
             channel: "command",
             speaker: ev.warningSpeaker ?? "Warning",
             text: ev.warningMessage,
-            warning: (ev.actions || []).some(({ type }) => type === "attack-move"),
+            warning: (ev.actions || []).some(({ type }) => type === "attack-move" || type === "splinter-strike"),
             timeSeconds: this.elapsedSeconds
         };
         this.messages.push(warnMsg);
         this.onMessage?.(warnMsg);
     }
 
+    /** Units that ride in another one: they are not active, and still alive. */
+    _passengers() {
+        return [...(this.world?.entities ?? [])].filter((entity) => !entity.active && !entity.destroyed
+            && (entity.getComponent?.(UnitComponent)?.embarkedInId ?? null) !== null);
+    }
+
+    /** The goal that would have made this event needless is done. */
+    _isPointless(ev) {
+        return Boolean(ev.unlessGoalDone && this.goalStates.get(ev.unlessGoalDone)?.done);
+    }
+
     _scheduleOrFireEvent(ev) {
         if (ev.once !== false && this.firedEvents.has(ev.id)) return false;
-        if (ev.unlessGoalDone && this.goalStates.get(ev.unlessGoalDone)?.done) return false;
+        if (this._isPointless(ev)) return false;
         if (ev.delayAfterWarning && Number(ev.warningSeconds) > 0) {
             if (this.pendingDelayedEvents.has(ev.id)) return false;
             this._emitEventWarning(ev);
@@ -1007,6 +1106,7 @@ export class MissionRuntime {
         // 1. Timer warnings, timer events, and enter-area events
         for (const ev of this.mission.events || []) {
             if (ev.once !== false && this.firedEvents.has(ev.id)) continue;
+            if (this._isPointless(ev)) continue;
             const tr = ev.trigger;
             if (!tr) continue;
             if (tr.type === "timer") {
@@ -1063,7 +1163,8 @@ export class MissionRuntime {
                 tileSize: ts,
                 deltaSeconds: dt,
                 elapsedSeconds: this.elapsedSeconds,
-                emitIntercept: (msg) => this._emitIntercept(msg)
+                emitIntercept: (msg) => this._emitIntercept(msg),
+                onBreach: (station) => this.world.systems?.find((system) => system.showCoreBreach)?.showCoreBreach?.(station.getComponent(TransformComponent))
             });
         }
         if (

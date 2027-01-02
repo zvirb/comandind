@@ -13,7 +13,7 @@ import {
     shiftDieselSeep,
     shiftMarineOilSeep
 } from "./mapFeatures.js";
-import { mapDataToTileGrid, normalizeBiome, tileHash } from "../rendering/terrainChunkMath.js";
+import { mapDataToTileGrid, mapTileStringToTerrain, normalizeBiome, tileHash } from "../rendering/terrainChunkMath.js";
 
 /** Starting square campaign mission map size (Q61). */
 export const FIRST_CAMPAIGN_MAP_SIZE = 128;
@@ -667,6 +667,25 @@ function filterAndEnsureNewFeatures(map, shift, rawFeatures, hasFeatureSource) {
     };
 }
 
+/**
+ * What was built into the sea of the old map since, such as a causeway: `overOld` of a painted
+ * ground names `{ x, y, tile }` in tiles of the new map. Only water changes, and no tile under a building.
+ */
+function fillOldSea(map, tiles) {
+    const changed = [];
+    for (const { x, y, tile } of tiles ?? []) {
+        if (!map.inBounds(x, y)) continue;
+        const i = map.index(x, y);
+        if (map.terrain[i] !== TERRAIN.WATER || map.buildingGrid[i] !== 0) continue;
+        map.terrain[i] = mapTileStringToTerrain(tile);
+        map.terrainHeight[i] = 0;
+        map.waterDepth[i] = 0;
+        map.flags[i] &= ~(TILE_FLAGS.IMPASSABLE | TILE_FLAGS.RAMP);
+        changed.push({ tx: x, ty: y });
+    }
+    return changed;
+}
+
 function buildPitTileSet(newFeatures) {
     const set = new Set();
     for (const site of newFeatures?.stripMines || []) {
@@ -1209,7 +1228,7 @@ export function growMap(map, direction, ground = null, features = null) {
 
     const { newFeatures, borderCleared } = filterAndEnsureNewFeatures(map, shift, rawFeatures, hasFeatureSource);
     const pitTileSet = buildPitTileSet(newFeatures);
-    const seamBlended = ground !== null ? blendSeam(map, shift, pitTileSet) : [];
+    const seamBlended = ground !== null ? [...fillOldSea(map, ground.overOld), ...blendSeam(map, shift, pitTileSet)] : [];
 
     const seamChanged = collectUniqueTiles(seamBlended, borderCleared);
     const nav = features?.oldNav ?? new NavMap(map);
@@ -1296,7 +1315,7 @@ export async function growMapAsync(map, direction, ground = null, {
     await pause();
 
     const pitTileSet = buildPitTileSet(newFeatures);
-    const seamBlended = resolvedGround !== null ? blendSeam(map, shift, pitTileSet) : [];
+    const seamBlended = resolvedGround !== null ? [...fillOldSea(map, resolvedGround.overOld), ...blendSeam(map, shift, pitTileSet)] : [];
     for (const { tx, ty } of seamBlended) {
         const idx = map.index(tx, ty);
         if (map.terrain[idx] !== TERRAIN.WATER) map.waterDepth[idx] = 0;

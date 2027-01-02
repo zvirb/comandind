@@ -358,6 +358,8 @@ export function createWaveLandingOperation(payload = {}, {
         waves,
         activeWaveIndex: 0,
         pendingReturnUnitIds: [],
+        supplies: payload.supplies === true, // the first craft brings goods for a dump (UI88)
+        keepSupplied: payload.keepSupplied === true, // and the craft go on bringing more
         bombardSeconds: clampBombardSeconds(payload.bombardSeconds),
         bombardElapsedSeconds: 0,
         underFirePolicy: policy,

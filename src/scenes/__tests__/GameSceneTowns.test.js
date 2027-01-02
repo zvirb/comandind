@@ -147,3 +147,15 @@ test("only the side whose contract it is can switch, and dirty power is no contr
     expect(order(un)).toBe(false);
     expect(order(geneva)).toBe(true);
 }, 60000);
+
+test("another match has other towns, and the same match the same ones (E16)", () => {
+    const townsOf = (seed) => {
+        scene.exit();
+        scene.enter({ mapData, seed, players: [{ faction: "factionC" }, { faction: "factionA" }], playerFaction: "factionC" });
+        expect(scene.match.seed).toBe(seed);
+        return JSON.stringify(scene.match.neutralTowns.map(({ name, x, y, layout }) => ({ name, x, y, layout })));
+    };
+    const first = townsOf(11);
+    expect(townsOf(12)).not.toBe(first);
+    expect(townsOf(11)).toBe(first);
+}, 60000);

@@ -23,7 +23,7 @@ export function paintMapPicture(mapData, { width, height, townRules = null }) {
     applyVarietyBlockers(tileMap, {
         biome: grid.biome, seed: grid.seed ?? 0, keepClear: starts, towns: [], stripMines, dieselSeeps, marineOilSeeps, bolideCraters, blossomTrees
     });
-    const match = { seed: mapData.seed ?? 1, width: grid.width, height: grid.height };
+    const match = { seed: mapData.metadata?.seed ?? 1, width: grid.width, height: grid.height };
     const carries = townGroundTest(tileMap, { ...match, climate: tileMap.biome, startPositions: starts, ...(townRules?.sizes ? { check: (town) => checkTown(town, townRules) } : {}) });
     const towns = findMatchTownSites({ tileMap, starts, ...match, carries }).map(({ x, y }) => ({ x, y }));
     return { rgba: rasterizeTerrainToRGBA(grid, width, height), width, height, mapWidth: grid.width, mapHeight: grid.height, starts, towns };
