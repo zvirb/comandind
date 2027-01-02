@@ -25,6 +25,8 @@ const LIMIT_SECONDS = 1200;
 const BEATEN_SECONDS = process.env.AI_LAYOUT === "natural" ? 900 : 780;
 const MAX_STRANDED_SECONDS = 120;
 const MAX_UNUSED_INCOME_MINUTES = 5;
+// Diesel and crystal arrive in lumps, so what lies in store is the average of the last five minutes, not of one moment
+const STORE_SECONDS = 300;
 const TRACKED_RESOURCES = ["food", "concrete", "steel", "diesel", "copper", "crystal"];
 const FACTIONS = ["factionA", "factionB", "factionC"];
 const SEEDS = (process.env.AI_SEEDS || "5,7").split(",").map(Number);
@@ -111,6 +113,7 @@ test.each(SEEDS)("map %i: the computer player grows over 20 minutes, attacks wit
     const prevStock = readStock();
     const earned = Object.fromEntries(TRACKED_RESOURCES.map((res) => [res, 0]));
     const maxStock = { ...prevStock };
+    const meanStock = Object.fromEntries(TRACKED_RESOURCES.map((res) => [res, 0]));
     const everBuiltKinds = new Set();
     const aiStepTimesMs = [];
     const factoryId = resolveForFaction("factory", "buildings", faction, gameData.buildings) || "factory";
@@ -128,6 +131,7 @@ test.each(SEEDS)("map %i: the computer player grows over 20 minutes, attacks wit
         for (const res of TRACKED_RESOURCES) {
             if (curStock[res] > prevStock[res]) earned[res] += curStock[res] - prevStock[res];
             if (curStock[res] > maxStock[res]) maxStock[res] = curStock[res];
+            if (seconds > LIMIT_SECONDS - STORE_SECONDS) meanStock[res] += curStock[res] / STORE_SECONDS;
             prevStock[res] = curStock[res];
         }
         const { counts, standingKinds, strandedIds } = count();
@@ -154,7 +158,7 @@ test.each(SEEDS)("map %i: the computer player grows over 20 minutes, attacks wit
     for (const res of TRACKED_RESOURCES) {
         const ratePerMin = earned[res] / minutes;
         if (earned[res] >= 25 && ratePerMin > 0) {
-            unusedMinutes[res] = Number((finalStock[res] / ratePerMin).toFixed(2));
+            unusedMinutes[res] = Number((meanStock[res] / ratePerMin).toFixed(2));
         }
     }
     const sorted = [...aiStepTimesMs].sort((a, b) => a - b);
@@ -176,6 +180,7 @@ test.each(SEEDS)("map %i: the computer player grows over 20 minutes, attacks wit
             maxStrandedSeconds,
             earned,
             finalStock,
+            meanStock,
             maxStock,
             unusedMinutes
         };
