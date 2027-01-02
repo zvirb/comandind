@@ -21,6 +21,12 @@ import {
     QUIET_RESUME_SEC
 } from "./fireBrigade.js";
 import { hasTownDoctorAvailable } from "./townMedicalRest.js";
+import {
+    advanceAlongWay,
+    findGroundWay,
+    findNearestDoor,
+    isPassableGroundTile
+} from "./townWays.js";
 
 export const MEDICAL_LIVERY = Object.freeze({
     bodyColor: "#f5f2e6",
@@ -136,11 +142,21 @@ export function createMedicalServiceState({
     hostileSides = [],
     hungry = false,
     dark = false,
-    epidemic = false
+    epidemic = false,
+    tileMap = null,
+    town = null,
+    allTowns = null
 } = {}) {
     const layout = layoutFor(townSize);
-    const hx = homeX === null ? x : homeX;
-    const hy = homeY === null ? y : homeY;
+    let hx = homeX === null ? x : homeX;
+    let hy = homeY === null ? y : homeY;
+    if (tileMap && !isPassableGroundTile(tileMap, Math.floor(hx), Math.floor(hy), { kind: "road-vehicle" })) {
+        const door = findNearestDoor(tileMap, hx, hy, town, allTowns, { kind: "road-vehicle" });
+        if (door) {
+            hx = door.x;
+            hy = door.y;
+        }
+    }
     const effectiveHospital = hasHospital === null ? layout.hasHospital : Boolean(hasHospital);
     const effectiveBeds = beds === null ? layout.beds : Math.max(0, Math.trunc(Number(beds) || 0));
 
@@ -210,22 +226,51 @@ export function reportInjury(service, {
     cause = "accident",
     isSoldier = false,
     side = NEUTRAL_FACTION,
-    roadReachable = true
+    roadReachable = true,
+    tileMap = null,
+    town = null,
+    allTowns = null
 } = {}) {
     const cleanCause = INJURY_CAUSES.includes(cause) ? cause : "accident";
     const id = `${service.townId}-vic-${service.nextVictimSeq++}`;
+    let vx = Number(x) || 0;
+    let vy = Number(y) || 0;
+    let vhx = homeX === null ? vx : Number(homeX);
+    let vhy = homeY === null ? vy : Number(homeY);
+    let reachable = Boolean(roadReachable);
+    if (tileMap) {
+        if (!isPassableGroundTile(tileMap, Math.floor(vx), Math.floor(vy), { kind: "foot" })) {
+            const door = findNearestDoor(tileMap, vx, vy, town, allTowns, { kind: "foot" });
+            if (door) {
+                vx = door.x;
+                vy = door.y;
+            }
+        }
+        if (!isPassableGroundTile(tileMap, Math.floor(vhx), Math.floor(vhy), { kind: "foot" })) {
+            const door = findNearestDoor(tileMap, vhx, vhy, town, allTowns, { kind: "foot" });
+            if (door) {
+                vhx = door.x;
+                vhy = door.y;
+            }
+        }
+        const hosp = { x: service.hospitalX, y: service.hospitalY };
+        const vicDoor = findNearestDoor(tileMap, vx, vy, town, allTowns, { kind: "road-vehicle" });
+        if (!vicDoor || !findGroundWay(tileMap, hosp, vicDoor, { kind: "road-vehicle" })) {
+            reachable = false;
+        }
+    }
 
     if (isSoldier && !isSoldierSideAccepted(service, side)) {
         const refused = {
             id,
-            x: Number(x) || 0,
-            y: Number(y) || 0,
-            homeX: homeX === null ? (Number(x) || 0) : Number(homeX),
-            homeY: homeY === null ? (Number(y) || 0) : Number(homeY),
+            x: vx,
+            y: vy,
+            homeX: vhx,
+            homeY: vhy,
             cause: cleanCause,
             isSoldier: true,
             side: String(side || NEUTRAL_FACTION),
-            roadReachable: Boolean(roadReachable),
+            roadReachable: reachable,
             status: "refused-distrust",
             assignedUnitId: null,
             healTimerSec: 0,
@@ -238,14 +283,14 @@ export function reportInjury(service, {
 
     const victim = {
         id,
-        x: Number(x) || 0,
-        y: Number(y) || 0,
-        homeX: homeX === null ? (Number(x) || 0) : Number(homeX),
-        homeY: homeY === null ? (Number(y) || 0) : Number(homeY),
+        x: vx,
+        y: vy,
+        homeX: vhx,
+        homeY: vhy,
         cause: cleanCause,
         isSoldier: Boolean(isSoldier),
         side: String(side || NEUTRAL_FACTION),
-        roadReachable: Boolean(roadReachable),
+        roadReachable: reachable,
         status: "waiting", // waiting | assigned | loading | in-transit | healing | stabilized | walking-home | recovered | refused-distrust
         assignedUnitId: null,
         healTimerSec: 0,
@@ -313,11 +358,64 @@ export function stepMedicalService(service, dtSec = 1, {
     fights = [],
     underFireVehicleIds = [],
     year = 1950,
-    lateMatch = false
+    lateMatch = false,
+    tileMap = null,
+    town = null,
+    allTowns = null
 } = {}) {
     const dt = Math.max(0, Number(dtSec) || 0);
     const underFire = new Set(underFireVehicleIds);
     const doctorReady = hasTownDoctorAvailable(service);
+
+    const snapActor = (actor, kind) => {
+        if (!tileMap || !actor) return;
+        if (!isPassableGroundTile(tileMap, Math.floor(actor.x), Math.floor(actor.y), { kind })) {
+            const door = findNearestDoor(tileMap, actor.x, actor.y, town, allTowns, { kind });
+            if (door) {
+                actor.x = door.x;
+                actor.y = door.y;
+            }
+        }
+        if (Number.isFinite(actor.homeX) && Number.isFinite(actor.homeY)
+            && !isPassableGroundTile(tileMap, Math.floor(actor.homeX), Math.floor(actor.homeY), { kind })) {
+            const door = findNearestDoor(tileMap, actor.homeX, actor.homeY, town, allTowns, { kind });
+            if (door) {
+                actor.homeX = door.x;
+                actor.homeY = door.y;
+            }
+        }
+    };
+
+    const moveGround = (actor, targetX, targetY, maxStep, kind) => {
+        if (!tileMap) return moveToward(actor.x, actor.y, targetX, targetY, maxStep);
+        snapActor(actor, kind);
+        const dest = isPassableGroundTile(tileMap, Math.floor(targetX), Math.floor(targetY), { kind })
+            ? { x: targetX, y: targetY }
+            : findNearestDoor(tileMap, targetX, targetY, town, allTowns, { kind });
+        if (!dest) return { x: actor.x, y: actor.y, arrived: false, noWay: true };
+        const way = findGroundWay(tileMap, actor, dest, { kind });
+        if (!way || way.length === 0) return { x: actor.x, y: actor.y, arrived: false, noWay: true };
+        const moved = advanceAlongWay(way, actor.x, actor.y, maxStep);
+        const rx = isPassableGroundTile(tileMap, Math.floor(moved.x), Math.floor(moved.y), { kind }) ? moved.x : actor.x;
+        const ry = isPassableGroundTile(tileMap, Math.floor(moved.x), Math.floor(moved.y), { kind }) ? moved.y : actor.y;
+        return { x: rx, y: ry, arrived: moved.arrived || dist(rx, ry, dest.x, dest.y) <= 0.08, noWay: false };
+    };
+
+    if (tileMap) {
+        if (!isPassableGroundTile(tileMap, Math.floor(service.hospitalX), Math.floor(service.hospitalY), { kind: "road-vehicle" })) {
+            const door = findNearestDoor(tileMap, service.hospitalX, service.hospitalY, town, allTowns, { kind: "road-vehicle" });
+            if (door) {
+                service.hospitalX = door.x;
+                service.hospitalY = door.y;
+            }
+        }
+        for (const veh of service.vehicles) snapActor(veh, "road-vehicle");
+        for (const vic of service.victims) {
+            if (vic.status !== "healing" && vic.status !== "in-transit") {
+                snapActor(vic, "foot");
+            }
+        }
+    }
 
     // 1. Replace lost vehicles over ENGINE_REPLACE_SEC.
     for (const veh of service.vehicles) {
@@ -340,6 +438,17 @@ export function stepMedicalService(service, dtSec = 1, {
             continue;
         }
 
+        if (tileMap && vic.roadReachable) {
+            const vicDoor = findNearestDoor(tileMap, vic.x, vic.y, town, allTowns, { kind: "road-vehicle" });
+            const hospWay = vicDoor
+                ? findGroundWay(tileMap, { x: service.hospitalX, y: service.hospitalY }, vicDoor, { kind: "road-vehicle" })
+                : null;
+            if (!hospWay) {
+                vic.roadReachable = false;
+                vic.waitReason = "no-way";
+            }
+        }
+
         // Road-unreachable victim: try late-match rescue helicopter in city/mountains.
         if (!vic.roadReachable) {
             if (canUseRescueHelicopter(service, { year, lateMatch }) && service.helicopter.state === "idle") {
@@ -350,7 +459,7 @@ export function stepMedicalService(service, dtSec = 1, {
                 vic.waitReason = null;
                 service.events.push({ type: "heli-dispatch", victimId: vic.id });
             } else {
-                vic.waitReason = canUseRescueHelicopter(service, { year, lateMatch }) ? "heli-busy" : "no-helicopter";
+                vic.waitReason = canUseRescueHelicopter(service, { year, lateMatch }) ? "heli-busy" : (vic.waitReason === "no-way" ? "no-way" : "no-helicopter");
             }
             continue;
         }
@@ -371,6 +480,14 @@ export function stepMedicalService(service, dtSec = 1, {
         }
 
         const chosen = free[0];
+        if (tileMap) {
+            const vicDoor = findNearestDoor(tileMap, vic.x, vic.y, town, allTowns, { kind: "road-vehicle" });
+            if (!vicDoor || !findGroundWay(tileMap, chosen, vicDoor, { kind: "road-vehicle" })) {
+                vic.roadReachable = false;
+                vic.waitReason = "no-way";
+                continue;
+            }
+        }
         chosen.state = "en-route";
         chosen.bellOn = true;
         chosen.assignedVictimId = vic.id;
@@ -413,7 +530,7 @@ export function stepMedicalService(service, dtSec = 1, {
                 veh.quietTimerSec = 0;
                 const dToVic = dist(veh.x, veh.y, vic.x, vic.y);
                 if (dToVic > HOLD_BACK_TILES) {
-                    const m = moveToward(veh.x, veh.y, vic.x, vic.y, Math.min(stepDist, dToVic - HOLD_BACK_TILES));
+                    const m = moveGround(veh, vic.x, vic.y, Math.min(stepDist, dToVic - HOLD_BACK_TILES), "road-vehicle");
                     veh.x = m.x;
                     veh.y = m.y;
                 }
@@ -426,7 +543,17 @@ export function stepMedicalService(service, dtSec = 1, {
                 continue;
             }
 
-            const moved = moveToward(veh.x, veh.y, vic.x, vic.y, stepDist);
+            const moved = moveGround(veh, vic.x, vic.y, stepDist, "road-vehicle");
+            if (moved.noWay) {
+                vic.status = "waiting";
+                vic.assignedUnitId = null;
+                vic.roadReachable = false;
+                vic.waitReason = "no-way";
+                veh.assignedVictimId = null;
+                veh.state = "returning";
+                veh.bellOn = false;
+                continue;
+            }
             veh.x = moved.x;
             veh.y = moved.y;
             if (moved.arrived) {
@@ -460,7 +587,18 @@ export function stepMedicalService(service, dtSec = 1, {
             }
         } else if (veh.state === "to-hospital") {
             const vic = findVictim(service, veh.assignedVictimId);
-            const moved = moveToward(veh.x, veh.y, service.hospitalX, service.hospitalY, stepDist);
+            const moved = moveGround(veh, service.hospitalX, service.hospitalY, stepDist, "road-vehicle");
+            if (moved.noWay) {
+                if (vic) {
+                    vic.status = "stabilized";
+                    vic.healTimerSec = ON_SITE_HEAL_SEC;
+                    vic.assignedUnitId = null;
+                }
+                veh.assignedVictimId = null;
+                veh.state = "idle";
+                veh.bellOn = false;
+                continue;
+            }
             veh.x = moved.x;
             veh.y = moved.y;
             if (vic) {
@@ -485,7 +623,12 @@ export function stepMedicalService(service, dtSec = 1, {
                 veh.bellOn = false;
             }
         } else if (veh.state === "returning") {
-            const moved = moveToward(veh.x, veh.y, veh.homeX, veh.homeY, stepDist);
+            const moved = moveGround(veh, veh.homeX, veh.homeY, stepDist, "road-vehicle");
+            if (moved.noWay) {
+                veh.state = "idle";
+                veh.bellOn = false;
+                continue;
+            }
             veh.x = moved.x;
             veh.y = moved.y;
             if (moved.arrived) {
@@ -553,7 +696,13 @@ export function stepMedicalService(service, dtSec = 1, {
                 service.events.push({ type: "recovered", victimId: vic.id });
             }
         } else if (vic.status === "walking-home") {
-            const moved = moveToward(vic.x, vic.y, vic.homeX, vic.homeY, 1.5 * dt);
+            const moved = moveGround(vic, vic.homeX, vic.homeY, 1.5 * dt, "foot");
+            if (moved.noWay) {
+                vic.status = "recovered";
+                vic.stayedAtDoor = true;
+                service.events.push({ type: "home", victimId: vic.id });
+                continue;
+            }
             vic.x = moved.x;
             vic.y = moved.y;
             if (moved.arrived) {

@@ -6,6 +6,14 @@
  * and simulation time so replays and lockstep peers stay identical.
  */
 
+import {
+    advanceAlongWay,
+    findBuildingDoors,
+    findGroundWay,
+    findNearestDoor,
+    isPassableGroundTile
+} from "./townWays.js";
+
 export const ALL_CLEAR_SEC = 20;
 export const FULL_RETURN_SEC = 28;
 export const CHEER_DURATION_SEC = 30;
@@ -102,7 +110,13 @@ export function isCoveredFromShooter(spot, shooter, buildings = []) {
     return false;
 }
 
-function getDoorSpot(b) {
+function getDoorSpot(b, tileMap = null) {
+    if (tileMap) {
+        const doors = findBuildingDoors(tileMap, b, { kind: "foot" });
+        if (doors.length > 0) {
+            return { x: round2(doors[0].x), y: round2(doors[0].y) };
+        }
+    }
     const box = getBuildingBox(b);
     return {
         x: round2(box.x + box.w * 0.5),
@@ -115,7 +129,7 @@ function getDoorSpot(b) {
  * building within `COVER_SEARCH_RADIUS`) that blocks LOS from `shooter`.
  * Falls back to the nearest doorway if no covered corner is in range.
  */
-export function findCoveringCorner(person, shooter, buildings = []) {
+export function findCoveringCorner(person, shooter, buildings = [], tileMap = null) {
     const px = Number(person?.x) || 0;
     const py = Number(person?.y) || 0;
     const list = Array.isArray(buildings) ? buildings.filter(Boolean) : [];
@@ -130,11 +144,13 @@ export function findCoveringCorner(person, shooter, buildings = []) {
 
     for (const b of list) {
         const box = getBuildingBox(b);
-        const door = getDoorSpot(b);
-        const dd = Math.hypot(door.x - px, door.y - py);
-        if (dd < bestDoorDist) {
-            bestDoorDist = dd;
-            bestDoor = door;
+        const door = getDoorSpot(b, tileMap);
+        if (!tileMap || isPassableGroundTile(tileMap, Math.floor(door.x), Math.floor(door.y), { kind: "foot" })) {
+            const dd = Math.hypot(door.x - px, door.y - py);
+            if (dd < bestDoorDist) {
+                bestDoorDist = dd;
+                bestDoor = door;
+            }
         }
 
         const corners = [
@@ -145,6 +161,7 @@ export function findCoveringCorner(person, shooter, buildings = []) {
         ];
 
         for (const c of corners) {
+            if (tileMap && !isPassableGroundTile(tileMap, Math.floor(c.x), Math.floor(c.y), { kind: "foot" })) continue;
             const dist = Math.hypot(c.x - px, c.y - py);
             if (dist > COVER_SEARCH_RADIUS || dist >= bestCornerDist) continue;
             if (isCoveredFromShooter(c, shooter, list)) {
@@ -226,19 +243,31 @@ export function initTownReaction(town) {
     return state;
 }
 
-function moveToward(p, tx, ty, speedTilesPerSec, dt) {
+function moveToward(p, tx, ty, speedTilesPerSec, dt, tileMap = null) {
     if (dt <= 0) return;
-    const dx = tx - p.x;
-    const dy = ty - p.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist <= 0.05) {
-        p.x = round2(tx);
-        p.y = round2(ty);
+    if (!tileMap) {
+        const dx = tx - p.x;
+        const dy = ty - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= 0.05) {
+            p.x = round2(tx);
+            p.y = round2(ty);
+            return;
+        }
+        const step = Math.min(dist, speedTilesPerSec * dt);
+        p.x = round2(p.x + (dx / dist) * step);
+        p.y = round2(p.y + (dy / dist) * step);
         return;
     }
-    const step = Math.min(dist, speedTilesPerSec * dt);
-    p.x = round2(p.x + (dx / dist) * step);
-    p.y = round2(p.y + (dy / dist) * step);
+    const way = findGroundWay(tileMap, p, { x: tx, y: ty }, { kind: "foot" });
+    if (!way || way.length === 0) return;
+    const res = advanceAlongWay(way, p.x, p.y, speedTilesPerSec * dt);
+    const rx = round2(res.x);
+    const ry = round2(res.y);
+    if (isPassableGroundTile(tileMap, Math.floor(rx), Math.floor(ry), { kind: "foot" })) {
+        p.x = rx;
+        p.y = ry;
+    }
 }
 
 function getTownTrust(town, side) {
@@ -308,7 +337,8 @@ export function stepTownReactions(match, dtSec, {
     passingUnits = [],
     hazards = [],
     defenders = [],
-    simTimeMs = 0
+    simTimeMs = 0,
+    tileMap = null
 } = {}) {
     if (!match || !Array.isArray(match.neutralTowns)) return;
     const dt = Math.max(0, Number(dtSec) || 0);
@@ -322,6 +352,19 @@ export function stepTownReactions(match, dtSec, {
         const buildings = defaultBuildingsForTown(town);
         const people = Array.isArray(town.residents?.people) ? town.residents.people : [];
         ensureChildParents(people);
+
+        if (tileMap) {
+            for (const p of people) {
+                if (!p) continue;
+                if (!isPassableGroundTile(tileMap, Math.floor(p.x), Math.floor(p.y), { kind: "foot" })) {
+                    const door = findNearestDoor(tileMap, p.x, p.y, town, match.neutralTowns, { kind: "foot" });
+                    if (door) {
+                        p.x = round2(door.x);
+                        p.y = round2(door.y);
+                    }
+                }
+            }
+        }
 
         const townDangers = dangerEvents.filter((e) => e && e.townId === town.id);
         const tx = Number(town.x) || 0;
@@ -376,15 +419,20 @@ export function stepTownReactions(match, dtSec, {
                 const useDoor = (i % 3 === 0);
                 if (!rec || rec.shooterX !== rs.lastShooter.x || rec.shooterY !== rs.lastShooter.y) {
                     if (useDoor) {
-                        let nearestDoor = getDoorSpot(buildings[0]);
+                        let nearestDoor = getDoorSpot(buildings[0], tileMap);
                         let bestDist = Infinity;
                         for (const b of buildings) {
-                            const d = getDoorSpot(b);
+                            const d = getDoorSpot(b, tileMap);
+                            if (tileMap && !isPassableGroundTile(tileMap, Math.floor(d.x), Math.floor(d.y), { kind: "foot" })) continue;
                             const dist = Math.hypot(d.x - p.x, d.y - p.y);
                             if (dist < bestDist) {
                                 bestDist = dist;
                                 nearestDoor = d;
                             }
+                        }
+                        if (tileMap && !isPassableGroundTile(tileMap, Math.floor(nearestDoor.x), Math.floor(nearestDoor.y), { kind: "foot" })) {
+                            const safe = findNearestDoor(tileMap, p.x, p.y, town, match.neutralTowns, { kind: "foot" });
+                            if (safe) nearestDoor = { x: round2(safe.x), y: round2(safe.y) };
                         }
                         rec = {
                             targetX: nearestDoor.x,
@@ -395,7 +443,7 @@ export function stepTownReactions(match, dtSec, {
                             shooterY: rs.lastShooter.y
                         };
                     } else {
-                        const spot = findCoveringCorner(p, rs.lastShooter, buildings);
+                        const spot = findCoveringCorner(p, rs.lastShooter, buildings, tileMap);
                         rec = {
                             targetX: spot.x,
                             targetY: spot.y,
@@ -409,7 +457,7 @@ export function stepTownReactions(match, dtSec, {
                 }
                 parentTargets.set(p.id, rec);
 
-                moveToward(p, rec.targetX, rec.targetY, 3.8, dt);
+                moveToward(p, rec.targetX, rec.targetY, 3.8, dt, tileMap);
                 const arrived = Math.hypot(rec.targetX - p.x, rec.targetY - p.y) <= 0.15;
                 if (arrived && rec.shelterKind === "corner" && (i % 4 === 1)) {
                     // Deterministic peek-and-pull-back cycle every ~4 seconds
@@ -430,7 +478,7 @@ export function stepTownReactions(match, dtSec, {
                 const parentRec = parentTargets.get(p.parentId);
                 const target = parentRec
                     ? { x: parentRec.targetX, y: parentRec.targetY, shelterKind: parentRec.shelterKind, covered: parentRec.covered }
-                    : findCoveringCorner(p, rs.lastShooter, buildings);
+                    : findCoveringCorner(p, rs.lastShooter, buildings, tileMap);
                 rs.people[p.id] = {
                     targetX: target.x,
                     targetY: target.y,
@@ -439,7 +487,7 @@ export function stepTownReactions(match, dtSec, {
                     shooterX: rs.lastShooter.x,
                     shooterY: rs.lastShooter.y
                 };
-                moveToward(p, target.x, target.y, 4.1, dt);
+                moveToward(p, target.x, target.y, 4.1, dt, tileMap);
                 p.state = target.shelterKind === "door" ? "door-shelter" : "hiding";
                 p.covered = target.covered;
             }
@@ -470,6 +518,18 @@ export function stepTownReactions(match, dtSec, {
                 const hx = Number(bestHazard.x) || 0;
                 const hy = Number(bestHazard.y) || 0;
 
+                const pickSafeFleeTarget = (fx, fy) => {
+                    if (!tileMap) return { x: round2(p.x + fx * 6), y: round2(p.y + fy * 6) };
+                    for (const d of [6, 4, 2, 1]) {
+                        const cand = { x: round2(p.x + fx * d), y: round2(p.y + fy * d) };
+                        if (isPassableGroundTile(tileMap, Math.floor(cand.x), Math.floor(cand.y), { kind: "foot" })
+                            && findGroundWay(tileMap, p, cand, { kind: "foot" })) {
+                            return cand;
+                        }
+                    }
+                    return { x: p.x, y: p.y };
+                };
+
                 if (bestHazard.type === "gas") {
                     // Cross-wind unit vector perpendicular to (windX, windY)
                     const wx = Number(bestHazard.windX) || 1;
@@ -484,11 +544,10 @@ export function stepTownReactions(match, dtSec, {
                     const sign = dot >= 0 ? 1 : -1;
                     const fx = perp1x * sign;
                     const fy = perp1y * sign;
-                    const txTarget = round2(p.x + fx * 6);
-                    const tyTarget = round2(p.y + fy * 6);
+                    const fleeTarget = pickSafeFleeTarget(fx, fy);
                     p.fleeDirX = round2(fx);
                     p.fleeDirY = round2(fy);
-                    moveToward(p, txTarget, tyTarget, 3.6, dt);
+                    moveToward(p, fleeTarget.x, fleeTarget.y, 3.6, dt, tileMap);
                     p.state = "fleeing-gas";
                 } else {
                     // Fire: run directly away from the flames
@@ -497,11 +556,10 @@ export function stepTownReactions(match, dtSec, {
                     const len = Math.hypot(rx, ry) || 1;
                     const fx = rx / len;
                     const fy = ry / len;
-                    const txTarget = round2(p.x + fx * 6);
-                    const tyTarget = round2(p.y + fy * 6);
+                    const fleeTarget = pickSafeFleeTarget(fx, fy);
                     p.fleeDirX = round2(fx);
                     p.fleeDirY = round2(fy);
-                    moveToward(p, txTarget, tyTarget, 3.6, dt);
+                    moveToward(p, fleeTarget.x, fleeTarget.y, 3.6, dt, tileMap);
                     p.state = "fleeing-fire";
                 }
             }

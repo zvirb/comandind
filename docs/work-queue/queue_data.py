@@ -10883,6 +10883,12 @@ RUN_CHOICES = [
         "instead_of": ['Everything asks', 'Only selling asks, as now'],
         "why": 'Only what another order can not put right is worth a question.',
     },
+    {
+        "date": "2027-01-02", "job": "M93", "question": "What do crystal fields look like from above?",
+        "chose": "Seams: a bent main crack with side cracks, thick where they meet, with sprouts at the ends. Every field differs, with the same amount for each player",
+        "instead_of": ["Uneven round patches", "Only new pictures on the same tiles"],
+        "why": "Markus named seams as the example. New pictures alone would still stand in a diamond.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -11297,11 +11303,11 @@ J('M76', 'Fault: crystals lie across the road out of a base', 'Map', 'src/mapgen
   do=['Fields keep 2 tiles from roads, bridges, ramps and the first exits of a base. A road is led round a field that lies in its way.',
       'Where a field spreads to a road in a match, it stops at the edge.'],
   gate='Trucks from each start reach their first pit without crossing a crystal. The check of M73 finds none of it on 5 seeds in each climate, on land, coast and island maps. Pictures before and after in the PR.')
-J('M77', 'Fields lie in other places on every map, in shapes of their own', 'Map', 'src/mapgen, src/map', 'S', ['M74', 'M56'],
+J('M77', 'Fields lie in other places on every map', 'Map', 'src/mapgen, src/map', 'S', ['M74', 'M56', 'M93'],
   read=['docs/gameplay/map-quality.md', 'src/mapgen/ResourcePlacer.js'],
   goal='Measured: every seed has its 19 fields on exactly the same tiles, in all climates and kinds of map, and there are three shapes, one of them a perfect diamond.',
   do=['Places come from the seed and the ground: at the foot of hills, along valleys, in clearings, round craters. Distances from each start stay in the rings of M56, so that it is fair without being the same.',
-      'Shapes grow unevenly from one to three cores, 12 to 40 tiles, thinner at the edge. No field is the copy or mirror of another.',
+      'The shapes come from the seams of M93, 12 to 40 tiles each. No field is the copy or mirror of another.',
       'The starts may move too, by up to 15 tiles, where the land is better there.'],
   gate='10 seeds give 10 layouts; worth and way for each start equal within 5% and 10%; computer players win equally often from each start in 24 matches without a screen. The check of M73 finds none of it on 5 seeds in each climate, on land, coast and island maps. Pictures before and after in the PR.')
 J('M78', 'Shores that go all the way round, and lakes without corners', 'Map', 'src/mapgen, src/rendering', 'M', ['M73'],
@@ -11623,6 +11629,43 @@ J('QA41', 'Every task and window follows the rules for start, finish and cancel'
       'The same list runs in a browser on a real match: once with mouse and keys, once with touch after UI16 and UI61.',
       'A new order or tool that waits for a click without being in the list fails the test, and the house rules name the page.'],
   gate='The list covers every task of the page. Breaking one rule on purpose turns the test red, shown in the PR. Under 60 seconds in CI.')
+# Markus, 2 Jan 2027: "Crystals still look too repetitive, copy and pasted instead of natural placement like seams". Checked on the version of that
+# day, with the crystals redrawn by RA03. Picture and measurements: docs/gameplay/map-quality.md.
+J('M93', 'Crystals grow in seams along cracks in the ground, not in diamonds', 'Map', 'src/mapgen, src/map, src/rendering', 'M', [],
+  read=['docs/gameplay/map-quality.md', 'src/mapgen/ResourcePlacer.js', 'src/mapgen/SkirmishTerrain.js', 'src/map/crystalGround.js', 'docs/gameplay/where-ore-lies.md'],
+  goal='Markus, 2 Jan 2027: "Crystals still look too repetitive, copy and pasted instead of natural placement like seams". Measured that day in a match for two (seed 23): all 14 common fields are the same diamond of 25 tiles, all 4 outer rich ones the same diamond of 13, the middle one a block of 3 x 3, and every crystal starts full grown.',
+  do=['A pure function makes the shape of a field from the map seed and its place: one main crack of 8 to 20 tiles that bends and changes its width from 1 to 4 tiles, one to three side cracks that leave it at sharp angles, thicker knots where cracks meet, gaps, and a few loose crystals 1 to 3 tiles away. No two fields of a map are alike, turned or mirrored.',
+      'The cracks of neighbouring fields point roughly the same way, as real veins do, and follow the ground: along the foot of a slope, never up a cliff, nor into water, a road, a pit or a town.',
+      'Rich crystal stands in a short, broken ring or star of cracks round the place of impact.',
+      'Fair stays fair: same number of tiles, same total amount and the same mean way from each start as today, within 5%. Every tile can be reached by a harvester, and the free ring round a start stays (M55).',
+      'Growth at the start differs: old and tall in the knots, half grown along the crack, sprouts at its ends. The total amount stays, so the number of tiles makes up for the small ones.',
+      'The places of the fields stay for M56 and M77. Whichever of them comes second uses this function. Maps made by hand, missions and saves keep their fields, and the editor gets a brush that draws a seam.'],
+  gate='Tests: same seed same seams; 10 seeds without two equal shapes, also turned and mirrored; no full diamond, square or round block; amount and way for each start within 5%; each tile reachable. Crystal per minute after 10 minutes within 5% of today. Pictures of five fields side by side, before and after, at 100% and 50% zoom and on the radar.')
+J('M94', 'Crystals stand close and loose in many sizes, never one by one on a grid', 'Map', 'src/rendering', 'M', [],
+  read=['docs/gameplay/map-quality.md', 'src/rendering/ChunkedTerrainRenderer.js', 'src/rendering/StandingLayerSystem.js', 'src/map/crystalGround.js', 'art/shared/tiberium-field'],
+  goal='Each tile shows one crystal, in its middle: `crystalTransformForTile` moves it by 6 pixels at most, turns it by 9 degrees and sizes it between 0.86 and 1.12. So rows and columns show at once, and the same picture stands 25 times side by side.',
+  do=['Two to five crystals for a tile, in different sizes: one large, the others half and a third as big, placed by the seed anywhere on the tile and over its edge, so that neighbours grow into each other. Those of one seam lean along it.',
+      'With the pictures of today: mirror them, use the smaller steps as small crystals, vary size from 0.5 to 1.4, and colour a little. With the pictures of GV132: never the same one twice within 3 tiles.',
+      'Glowing cracks and dark broken earth run along the seam through all its tiles without a break (M22 paints round spots today), and thin out at the ends. Splinters lie round it.',
+      'How much is left still shows at a glance: small ones go first, then the large one shrinks. Roots stay (EC49).',
+      'One draw call for all crystals, and nothing is painted again when one grows. The common and the rich kind stay apart by shape, also in greyscale. Units, harvesters and the selection ring stay easy to see among them.'],
+  gate='Test: no equal picture within 3 tiles, and places that fall on no grid. 2,000 crystal tiles in sight cost no more than 1 ms a picture above today. Screenshots before and after, full, half and nearly harvested, by day and at night, on grass, sand and snow.')
+J('GV132', 'Crystal clumps that differ: at least ten of each kind', 'Graphics: shared', 'art/shared/tiberium-field, scripts/art/hd/nature', 'M', ['RA03'],
+  read=['docs/gameplay/map-quality.md', 'scripts/art/hd/nature/resources.mjs', 'scripts/art/hd/nature/render-resources.mjs', 'docs/design-system/terrain-art-spec.md'],
+  goal='RA03 drew one clump of each kind in 12 steps of growth. Full grown, every crystal on the map has the same outline.',
+  do=['Common kind: ten clumps with outlines of their own, such as a low cushion, a single thick prism, a leaning fan, a broken one, a long ridge, a ring round a hole. Rich kind: ten too, from a lone spire to a toothed wall.',
+      'Each in four steps (sprout, half, full, nearly harvested) in place of 12 for one. Three sizes: small for half a tile, medium for one, large for two tiles in the knots of a seam.',
+      'Pieces for the seam itself, which fit end to end: a crack full of crystal straight, bent, forked and ending, and loose splinters and pebbles.',
+      'Same model maker, sun, camera and colours as RA03 (GT09). The sheets stay inside the texture budget: say how much they take.'],
+  gate='All of them on one sheet at game size beside a tank, and a field of 30 in which nobody finds two alike next to each other. 0 clipped cells in `?debug=roster`.')
+J('EC83', 'Crystal spreads along its seam, not as a square', 'Economy', 'src/ecs/economy/ResourceFieldSystem.js, src/map', 'S', ['M93'],
+  read=['docs/gameplay/map-quality.md', 'src/ecs/economy/ResourceFieldSystem.js', 'docs/gameplay/where-resources-come-from.md'],
+  goal='A spore tree plants the next crystal on the first free tile of a square ring, always from the top left (`buildSpreadOffsets`). So a field of any shape fills up to a square in a long match.',
+  do=['The next crystal comes at the end of a crack or on a new side crack, chosen by the match seed, and seldom fills a hole. A crack gets longer until it meets its limit, then thicker.',
+      'Same pace, same reach and same limit as today. The grey warning on the ground (M22) shows the tile that really comes next.',
+      'EC29 (wind, walls) chooses between these ends and does not bring back a ring.',
+      'What a harvester empties grows back from its neighbours in the seam, not all at once.'],
+  gate='Tests: a seam after 60 minutes is no square and no disc, same tiles for the same seed, after loading and online; crystals for each minute as today within 2%. Pictures of a field at 0, 20 and 60 minutes.')
 J('U69', 'Animation: the builder unfolds into the headquarters, and packs up again', 'Unit behaviour', 'src/ecs/building, src/rendering', 'M', ['U34'],
   read=['docs/gameplay/things-that-appear.md', 'src/ecs/building/BaseBuildingSystem.js', 'src/rendering/VehicleLookSystem.js'],
   goal='Markus, 2 Jan 2027: "if a vehicle or unit or building just "appears" it instead needs an animation that adds continuity". `deployMcvToYard` takes the truck away and puts the finished building of 5x5 tiles there in one step. Packing up shows nothing at all.',
@@ -12013,6 +12056,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "UI68",
          "TW58", "TW54", "TW50", "GV128", "GV129", "NV21", "M92",  # Markus saw these while playing, 2 Jan 2027: houses and cars on the sea, boats that face the wrong way
          "GC-W17", "SC-W17", "GB-W18", "SB-W18", "GA-W18", "SA-W18", "B47", "E14", "UI78", "U83",
+         "M93", "M94", "GV132", "EC83",  # crystals that look copied and pasted (2 Jan 2027)
          "UI81", "UI80", "UI79", "U84",  # orders that are hard to finish or cancel (2 Jan 2027); before them: no button for patrol, helicopters that can't land; his problem reports of the same day: superweapons without their own building
          "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "EC77", "UR103", "M59", "UI54", "UI56", "B31", "B32", "B38", "RA13", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "M72", "M69", "U67", "U44", "B39", "M70", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "P12", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",

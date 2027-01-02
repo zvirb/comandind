@@ -214,7 +214,7 @@ export function spawnSkirmishCivilianAssets({
         }
         if (town?.layout && Array.isArray(town.layout.buildings) && pruned) {
             town.layout.buildings = kept;
-            if (town.residents) initTownResidents(town, { seed: town.seed || 1 });
+            if (town.residents) initTownResidents(town, { seed: town.seed || 1, tileMap, allTowns: towns });
         }
     }
 
