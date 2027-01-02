@@ -1,0 +1,29 @@
+{
+  "size": [
+    72,
+    72
+  ],
+  "anchor": [
+    0.46,
+    0.56
+  ],
+  "facings": 8,
+  "team": false,
+  "animations": {
+    "idle": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "walk": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "action": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    }
+  }
+}

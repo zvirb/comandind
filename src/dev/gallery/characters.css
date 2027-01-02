@@ -1,0 +1,244 @@
+/* GV31 — 1950s First War character dossier & radio badge gallery styles (DS03/DS04/DS22). */
+
+.ch-root {
+    display: grid;
+    gap: var(--space-3);
+    color: var(--hud-ink-primary);
+}
+
+.ch-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    background: var(--hud-surface);
+    border: 1px solid var(--hud-border);
+    border-left: 3px solid var(--hud-bezel-trim);
+}
+
+.ch-toolbar__group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.ch-rule-pill {
+    font: 600 0.6875rem/1 var(--font-mono);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.28rem 0.5rem;
+    background: #172736;
+    border: 1px solid #7EB8E2;
+    color: #DDF0FC;
+}
+
+.ch-rule-pill--motion {
+    background: #1B2520;
+    border-color: #58B87E;
+    color: #C8F0D8;
+}
+
+.ch-group {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.ch-group__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-3);
+    padding-bottom: 0.25rem;
+    border-bottom: 1px solid var(--hud-border);
+}
+
+.ch-group__header h3 {
+    margin: 0;
+    color: var(--hud-ink-primary);
+}
+
+.ch-group__meta {
+    font: 600 0.6875rem/1 var(--font-mono);
+    color: var(--hud-ink-muted);
+    margin-left: auto;
+}
+
+.ch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12.2rem, 1fr));
+    gap: var(--space-2);
+}
+
+.ch-card {
+    display: grid;
+    grid-template-rows: auto auto auto;
+    gap: 0.35rem;
+    padding: 0.35rem;
+    background: var(--hud-surface-elevated);
+    border: 1px solid var(--hud-border);
+    color: var(--hud-ink-primary);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 140ms ease;
+}
+
+.ch-card:hover,
+.ch-card:focus-visible {
+    border-color: var(--hud-accent);
+    outline: 2px solid var(--hud-accent);
+    outline-offset: -1px;
+}
+
+.ch-card--UNCC { border-top: 3px solid #C59B38; }
+.ch-card--NALF { border-top: 3px solid #A9B8C8; }
+.ch-card--GEC  { border-top: 3px solid #C87643; }
+.ch-card--CIVIC { border-top: 3px solid #B8A47C; }
+
+.ch-portrait-wrap {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    background: #0F1317;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ch-portrait {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.ch-badges-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+}
+
+.ch-badge-thumb {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    display: block;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #101418;
+}
+
+.ch-badge-thumb--active {
+    border-color: var(--hud-accent);
+    box-shadow: 0 0 0 1px var(--hud-accent);
+}
+
+.ch-card__meta {
+    display: grid;
+    gap: 0.15rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.25;
+}
+
+.ch-card__name {
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--hud-ink-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ch-card__sub {
+    color: var(--hud-ink-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ch-inspector {
+    display: grid;
+    grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-3);
+    background: var(--hud-surface);
+    border: 1px solid var(--hud-border);
+    border-left: 3px solid var(--hud-accent);
+}
+
+.ch-inspector__details {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+}
+
+.ch-inspector__quote {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    background: var(--hud-surface-sunken);
+    border-left: 2px solid var(--hud-accent);
+    font: 500 0.875rem/1.45 var(--font-ui);
+    color: var(--hud-ink-primary);
+}
+
+.ch-inspector__badges {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 9rem));
+    gap: var(--space-2);
+}
+
+.ch-inspector__badge-card {
+    display: grid;
+    gap: 0.25rem;
+    font: 600 0.6875rem/1.2 var(--font-mono);
+    color: var(--hud-ink-secondary);
+    text-align: center;
+}
+
+.ch-inspector__badge-card img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border: 1px solid var(--hud-border);
+}
+
+.ch-variants {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.ch-kv {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: 0.25rem 0.75rem;
+    font: 400 0.8125rem/1.35 var(--font-mono);
+}
+
+.ch-kv dt {
+    color: var(--hud-ink-muted);
+    text-transform: uppercase;
+}
+
+.ch-kv dd {
+    margin: 0;
+    color: var(--hud-ink-primary);
+}
+
+.ch-empty {
+    padding: var(--space-5);
+    text-align: center;
+    color: var(--hud-ink-secondary);
+    border: 1px dashed var(--hud-border);
+}
+
+[data-motion="reduced"] .ch-card {
+    transition: none;
+}
+
+@media (min-width: 1650px) {
+    .ch-grid {
+        grid-template-columns: repeat(9, minmax(0, 1fr));
+    }
+}

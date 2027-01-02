@@ -46,6 +46,7 @@ import {
 } from "../data/gasCatalog.js";
 import { GV27_GROUPS, getGv27SpriteSpec } from "../data/twentyIdeasCatalog.js";
 import { hasFloodSprites, renderFloodViewer } from "./floodViewer.js";
+import { hasCharacterSprites, renderCharactersView } from "./charactersViewer.js";
 import { hasBushFireSprites, renderBushFireView } from "./bushFireViewer.js";
 import { turretScreenOffset } from "../ecs/combat/turretAndFlank.js";
 import { REGIONAL_CLOTH_PALETTES, applyClothTintPixels } from "../rendering/clothTint.js";
@@ -267,6 +268,7 @@ export async function openRosterViewer() {
             .filter(([id, s]) => s.group === "shared" && id.startsWith("n-civ-"))
             .sort(([a], [b]) => a.localeCompare(b));
         const hasCivilians = civEntries.length > 0;
+        const hasCharacters = hasCharacterSprites(manifest);
         const hasShared = Object.values(manifest.sprites).some((s) => s.group === "shared");
         const hasMines = Boolean(
             manifest.sprites["n-mine-growth-pit-temperate"]
@@ -287,6 +289,7 @@ export async function openRosterViewer() {
             ...(hasBuildings ? [["buildings", "Buildings"]] : []),
             ...(hasAnimals ? [["animals", "Animals"]] : []),
             ...(hasCivilians ? [["civilians", "Civilians"]] : []),
+            ...(hasCharacters ? [["characters", "Characters (GV31)"]] : []),
             ...(hasMines ? [["mines", "Mines (GV66)"]] : []),
             ...(hasSmog ? [["smog", "Smog (GV17)"]] : []),
             ...(hasGas ? [["gas", "Gas (GV16)"]] : []),
@@ -385,6 +388,11 @@ export async function openRosterViewer() {
                 list.appendChild(row);
             }
             root.appendChild(list);
+            return;
+        }
+
+        if (state.view === "characters" && hasCharacters) {
+            renderCharactersView({ root, state, manifest, pages, mkGroup, drawCompositeFrame, tintHex, rerender: render });
             return;
         }
 
