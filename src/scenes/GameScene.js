@@ -41,7 +41,7 @@ import { OffshoreOilSystem } from "../ecs/economy/OffshoreOilSystem.js";
 import { ContainerQuaySystem } from "../ecs/building/containerQuay.js";
 import { CrystalBatterySystem } from "../ecs/supply/crystalBattery.js";
 import { applyVarietyBlockers } from "../rendering/terrainVariety.js";
-import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
+import { ALERT_SEVERITIES, AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
 import { PointsBoard, pointsBoardModel, setEndMessage } from "../ui/PointsBoard.js";
 import { WinWaysBoard, winWaysBoardModel, winWaysMessage } from "../ui/WinWaysBoard.js";
@@ -54,6 +54,8 @@ import { SeaRouteSystem } from "../ecs/economy/SeaRouteSystem.js";
 import { SupplyDumpSystem } from "../ecs/economy/SupplyDumpSystem.js";
 import { MatchLandingSystem, hasOwnOrders, seaRouteStores, startSeaRoute } from "../ecs/transport/MatchLandingSystem.js";
 import { LandingControls, landingNews } from "../ui/LandingControls.js";
+import { TownTalkView } from "../ui/TownTalkView.js";
+import { SIDE_NAMES } from "../game/townTalk.js";
 import { WinWaysSystem } from "../ecs/WinWaysSystem.js";
 import { TownRunSystem } from "../ecs/supply/TownRunSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
@@ -1603,6 +1605,17 @@ export class GameScene {
             isTileSeen: (tx, ty) => this.isTileSeen(tx, ty)
         });
         this.world.addSystem(this.civilianLooks);
+        if (typeof document !== "undefined" && document.body) {
+            this.townTalk = new TownTalkView({
+                world: this.world, match: this.match, camera, looks: this.civilianLooks, side: this.playerId, tileSize,
+                setting: loadSettings().sound.talk,
+                sideName: SIDE_NAMES[this.playerFaction],
+                getHour: () => this.dayNight?.hour ?? 12,
+                getWeather: () => TOWN_WEATHER[this.weather?.weather.kind] ?? "sunny",
+                isBusy: () => Boolean(this.matchTask?.active) || Boolean(this.bigMap?.isOpen())
+                    || Boolean(this.alertManager?.getVisible().some(({ severity }) => severity === ALERT_SEVERITIES.CRITICAL))
+            });
+        }
         this.world.addSystem(new SmallThingsLookSystem(this.world, {
             application, things: this.smallThings, textures, camera, dayNight: this.dayNight, audio: this.services.audio, tileSize, reducedMotion,
             getClimate: () => this.mapBiome || this.tileMap?.biome || "temperate",
@@ -3893,6 +3906,7 @@ export class GameScene {
 
         this.setFpsCounterVisible(Boolean(settings.display?.showFps));
         this.shortageMode = settings.sound?.shortageWarnings || "voice";
+        this.townTalk?.setSetting(settings.sound?.talk ?? "often");
         audio?.applySettings?.(settings);
         if (settings.hotkeys) {
             this.keyMap.use(settings.hotkeys);
@@ -4913,6 +4927,7 @@ export class GameScene {
         if (this.bigMap?.isOpen()) this.bigMap.render();
         this.renderMapMarks();
         this.world.render(stepInterpolation(this.match, interpolation));
+        this.townTalk?.update(renderDtSec);
         this.battleViews?.render();
         this.guardOverlay?.render(stepInterpolation(this.match, interpolation));
         this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
@@ -5560,6 +5575,8 @@ export class GameScene {
 
         this.landingControls?.destroy();
         this.landingControls = null;
+        this.townTalk?.destroy();
+        this.townTalk = null;
         this.landings = null;
         if (this.baseControls) this.baseControls.destroy();
         this.baseControls = null;

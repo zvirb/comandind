@@ -13187,7 +13187,6 @@ _HOLD_CLAUDE_THREAD = {
     "reason": "Being built since 1 Jan 2027 in the Claude project thread \"Build gameplay and engine queue rows\"",
     "until": None,
 }
-_HOLD_REVIEW = {"reason": "Built in the project thread of the review of 2 Jan 2027, which puts them into CLOSED"}
 _HOLD_REVIEW_THREADS = {"reason": "Built in a project thread of its own, which puts it into CLOSED"}
 # Markus, 2 Jan 2027, on a card: "Park them until 1.0 is out". The plans stay; nobody works on 2050 until the 1950s game is finished.
 _HOLD_2050 = {
@@ -13202,7 +13201,6 @@ _HOLD_CLAUDE_STATS = {
 }
 HOLDS = {
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
-    **dict.fromkeys(["VO12"], _HOLD_REVIEW),
     **dict.fromkeys(["CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
     **dict.fromkeys([
         "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
@@ -13226,6 +13224,7 @@ HOLDS = {
 CLOSED = {
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
     "UI88": "the PR \"UI88: Plan a landing, supply it and see it on the maps in a match\"",
+    "VO12": "the PR \"VO12: Overhear what people in towns think\"",
     "M102": "the PR \"M102: Tanks flatten fences, stalls and lamp posts in a match\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "NV22": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
