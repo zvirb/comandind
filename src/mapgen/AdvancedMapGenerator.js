@@ -21,6 +21,8 @@ import ResourcePlacer from './ResourcePlacer.js';
 import SymmetricGenerator from './SymmetricGenerator.js';
 import MapValidator from './MapValidator.js';
 import { START_DISTANCE, expansionFields, skirmishHeights, skirmishTerrain } from './SkirmishTerrain.js';
+import { MIN_NATURAL_SIZE, drawNaturalTerrain, planNaturalMap } from './NaturalTerrain.js';
+import { measureMapFairness } from './mapFairness.js';
 import { createRngFn, generateFreshSeed } from '../core/seededRandom.js';
 import { placeStripMineSites } from '../map/stripMines.js';
 import { placeMapFeatures } from '../map/mapFeatures.js';
@@ -58,6 +60,9 @@ function flatSpotsFor({ resources = [], stripMines = [], features = {} }) {
     }
     return spots;
 }
+
+/** How many maps without a mirror are drawn at most before the fairest of them is taken. */
+const NATURAL_ATTEMPTS = 24;
 
 class AdvancedMapGenerator {
     constructor(options = {}) {
@@ -150,12 +155,30 @@ class AdvancedMapGenerator {
         let bestResult = null;
         let bestScore = 0;
         
-        for (let attempt = 1; attempt <= config.maxGenerationAttempts; attempt++) {
+        // Land without a mirror is drawn again until the starts are alike (M41)
+        const attempts = this.isNaturalLand(config)
+            ? Math.max(NATURAL_ATTEMPTS, config.maxGenerationAttempts)
+            : config.maxGenerationAttempts;
+        for (let attempt = 1; attempt <= attempts; attempt++) {
             try {
-                console.log(`Map generation attempt ${attempt}/${config.maxGenerationAttempts}`);
+                console.log(`Map generation attempt ${attempt}/${attempts}`);
                 
                 // Generate map based on algorithm choice
                 const result = await this.generateMapInternal(config, attempt);
+                
+                if (result.metadata.layout === 'natural') {
+                    result.fairness = measureMapFairness(result);
+                    if (!result.fairness.fair) {
+                        // Kept only in case no attempt is fair: the fairest one
+                        const score = (result.fairness.connected ? 50 : 10) * (10 / (10 + result.fairness.worstPct));
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestResult = result;
+                            bestResult.combinedScore = score;
+                        }
+                        continue;
+                    }
+                }
                 
                 // Validate if enabled
                 let validationResult = null;
@@ -227,6 +250,10 @@ class AdvancedMapGenerator {
             throw new Error('Failed to generate acceptable map after maximum attempts');
         }
         
+        if (config.enableValidation && !bestResult.validation) {
+            bestResult.validation = this.validator.validateMap(bestResult);
+        }
+        
         // Record statistics
         const endTime = performance.now();
         const generationTime = endTime - startTime;
@@ -237,12 +264,33 @@ class AdvancedMapGenerator {
         return bestResult;
     }
 
+    /** Whether this map is drawn without a mirror (M41): on dry land only, as the sea maps lay out their own shores. */
+    isNaturalLand(config) {
+        return config.layout === 'natural' && config.algorithm === 'skirmish'
+            && normalizeWaterMode(config.waterMode) === 'land' && !normalizeAcrossWaterKind(config.acrossWaterKind)
+            && config.playerCount >= 2 && config.playerCount <= 8
+            && Math.min(config.width, config.height) >= MIN_NATURAL_SIZE;
+    }
+
     /**
      * Internal map generation logic
      */
     async generateMapInternal(config, attempt) {
         // Step 1: Generate base terrain
+        config.naturalPlan = this.isNaturalLand(config)
+            ? planNaturalMap({
+                width: config.width,
+                height: config.height,
+                playerCount: config.playerCount,
+                climate: config.climate,
+                seed: config.seed,
+                attempt,
+                noise: { elevation: this.elevationNoise, moisture: this.moistureNoise, detail: this.detailNoise }
+            })
+            : null;
         const terrain = await this.generateBaseTerrain(config, attempt);
+        
+        const plan = config.naturalPlan;
         
         // Step 2: Apply auto-tiling if enabled
         let processedTerrain = terrain;
@@ -299,7 +347,7 @@ class AdvancedMapGenerator {
             }
         }
         // Step 3c: Wetland & jungle winding river channel, fords, thick woods, and 3-wide builder routes (M37)
-        if (config.climate === 'wetland') {
+        if (config.climate === 'wetland' && !plan) {
             this.applyWetlandEffects(processedTerrain, config, startingPositions);
         }
         
@@ -315,6 +363,8 @@ class AdvancedMapGenerator {
                 width: config.width,
                 height: config.height,
                 seed: config.seed,
+                copperSpots: plan?.sites.filter((site) => site.kind === 'copper')
+                    .map((site) => ({ x: site.x, y: site.y, role: site.role, towards: startingPositions[site.owner] })),
                 resources
             })
             : [];
@@ -328,6 +378,7 @@ class AdvancedMapGenerator {
                 climate: config.climate,
                 resources,
                 stripMines,
+                avoidRoads: Boolean(plan),
                 seed: config.seed ?? 1
             })
             : { dieselSeeps: [], wildHerds: [], roamingHerds: [], blossomTrees: [], marineOilSeeps: [], bolideCraters: [] };
@@ -354,6 +405,7 @@ class AdvancedMapGenerator {
                 terrain: finalizedMap,
                 noise: { elevation: this.elevationNoise },
                 startingPositions,
+                ridge: plan?.ridge,
                 keepFlat: flatSpotsFor({ resources, stripMines, features })
             })
             : null;
@@ -404,12 +456,13 @@ class AdvancedMapGenerator {
                 algorithm: config.algorithm,
                 climate: config.climate,
                 waterMode,
+                layout: plan ? 'natural' : 'mirrored',
                 acrossWaterKind,
                 playerCount: config.playerCount,
                 seed: config.seed,
                 generationAttempt: attempt,
                 timestamp: Date.now(),
-                config: { ...config }
+                config: { ...config, naturalPlan: undefined }
             }
         };
     }
@@ -420,6 +473,12 @@ class AdvancedMapGenerator {
     async generateBaseTerrain(config, attempt) {
         switch (config.algorithm) {
             case 'skirmish':
+                if (config.naturalPlan) {
+                    return drawNaturalTerrain(config.naturalPlan, {
+                        noise: { elevation: this.elevationNoise, temperature: this.temperatureNoise },
+                        onRow: (done) => this.onProgress(done * 0.7)
+                    });
+                }
                 return skirmishTerrain({
                     width: config.width,
                     height: config.height,
@@ -647,6 +706,7 @@ class AdvancedMapGenerator {
      * Generate starting positions based on player count and map type
      */
     generateStartingPositions(config, terrain) {
+        if (config.naturalPlan) return config.naturalPlan.starts;
         if (config.playerCount === 1) {
             return [{
                 playerId: 0,
@@ -691,9 +751,12 @@ class AdvancedMapGenerator {
             expansionResources: config.expansionSites > 0,
             balanceRadius: config.startingAreaSize * 1.5,
             symmetricStartingResources: Boolean(config.symmetricStartingResources),
-            expansionFields: config.algorithm === 'skirmish'
-                ? expansionFields(config.width, config.height, config.playerCount)
-                : [],
+            centerField: !config.naturalPlan,
+            expansionFields: config.naturalPlan
+                ? config.naturalPlan.sites.filter((site) => site.kind !== 'copper').map(({ kind, x, y, radius }) => ({ x, y, type: kind, radius }))
+                : config.algorithm === 'skirmish'
+                    ? expansionFields(config.width, config.height, config.playerCount)
+                    : [],
             seed: config.seed !== undefined ? (config.seed + 7919) : undefined
         });
         
