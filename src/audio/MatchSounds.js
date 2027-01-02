@@ -133,6 +133,7 @@ export class MatchSounds {
             const sold = this.world.getEntityById(payload.entityId);
             if (sold) this.audio.play("building-sold", { at: placeOf(sold) });
         } else if (type === COMMAND_TYPES.PLACE_BUILDING) this.audio.play("building-placed", { at: payload });
+        else if (type === COMMAND_TYPES.PLACE_WALL_SPAN) this.audio.play("building-placed");
         else if (type === COMMAND_TYPES.SET_RALLY) {
             if (this.audio.hasSound?.("announcer-rally-set")) this.audio.play("announcer-rally-set");
             else this.audio.play("ui-order");

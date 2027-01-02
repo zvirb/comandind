@@ -41,6 +41,9 @@ test("the card of a helicopter shows who is on board and what hangs on its hook,
     transport.passengerIds = [unit("jeep", "wheeled").id];
     show();
     expect([text(), ...off()]).toEqual(["Seats 0 / 6, on the hook: Gun Jeep", false, false]);
+    transport.landed = { x: 1, y: 1, phase: "ground" };
+    show();
+    expect(text()).toBe("Seats 0 / 6, on the hook: Gun Jeep, landed");
     box.querySelector("#unit-unload-here").click();
     expect(sent).toEqual([
         ["unload_transport", { entityIds: [helicopter.id], x: 5, y: 6, queued: true }],
