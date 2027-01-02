@@ -6382,7 +6382,8 @@
       "smokeScreenGenerator": {
         "wallLengthTiles": 6,
         "radiusTiles": 2.2,
-        "durationSeconds": 18,
+        "durationSeconds": 10,
+        "reloadSeconds": 30,
         "blocksSight": true,
         "blocksDirectFire": true
       }

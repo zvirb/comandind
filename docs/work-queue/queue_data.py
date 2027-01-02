@@ -11853,7 +11853,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["AB04", "U62"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U62"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11870,6 +11870,7 @@ CLOSED = {
     "U56": "the PR \"U56: Anti-aircraft guns spread out over the whole team\"",
     "U60": "the PR \"U60: Teams share out their targets\"",
     "U57": "the PR \"U57: Half a team moves while the other half covers it\"",
+    "AB04": "the PR \"AB04: Smoke screens that nobody can aim through\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
@@ -12622,4 +12623,39 @@ RUN_CHOICES.append({
     "chose": "No, as the order of the behaviours says",
     "instead_of": ["Yes, both at once"],
     "why": "With both at once staged teams did only a little better.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AB04", "question": "How does a Smoke Truck lay its smoke?",
+    "chose": "At once, as a wall across the way to the nearest enemy that it knows of, 3 tiles ahead; it is ready again after 30 seconds",
+    "instead_of": ["A trail behind it as it drives"],
+    "why": "A wall helps in the second when it is needed, and the truck does not have to drive through the fire for it.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AB04", "question": "When does it do so by itself?",
+    "chose": "Only when the truck itself is hit",
+    "instead_of": ["Whenever a friend near it is hit", "Never"],
+    "why": "Smoke blinds your own units as well, so a fight that goes well should not be cut off. The truck has no weapon and nothing to lose by it.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AB04", "question": "Does smoke work for units that stand right beside each other?",
+    "chose": "Within 1.5 tiles they see each other",
+    "instead_of": ["Nobody aims in smoke at all"],
+    "why": "Otherwise two units in the same smoke would stand side by side and do nothing.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AB04", "question": "What about shells that arc over the smoke, and aircraft?",
+    "chose": "They can be aimed past it, but not at what stands in it",
+    "instead_of": ["Smoke stops them as well"],
+    "why": "A mortar aims where somebody else looks, and an aircraft sees over the wall but not into it.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AB04", "question": "Does smoke from rifle grenades block aiming too?",
+    "chose": "No, it stays thin and only makes hits less likely; a Mortar Nest's smoke shells are thick",
+    "instead_of": ["All smoke blocks aiming"],
+    "why": "One cheap soldier should not do what a truck or a nest is built for.",
 })

@@ -55,6 +55,7 @@ import { EscortSystem } from "../ecs/orders/EscortSystem.js";
 import { SCOUT_REASONS, ScoutSystem } from "../ecs/orders/ScoutSystem.js";
 import { TeamSystem } from "../ecs/teams/TeamSystem.js";
 import { TeamworkSystem } from "../ecs/teams/TeamworkSystem.js";
+import { SmokeSystem } from "../ecs/combat/SmokeSystem.js";
 import { Leapfrog } from "../ecs/teams/Leapfrog.js";
 import { ShareTargets } from "../ecs/teams/ShareTargets.js";
 import { ShieldEachOther } from "../ecs/teams/ShieldEachOther.js";
@@ -141,6 +142,7 @@ import { OrderQueueSystem } from "../ecs/orders/OrderQueueSystem.js";
 import { AirLiftSystem, NO_LANDING_PLACE } from "../ecs/air/AirLiftSystem.js";
 import { AircraftLookSystem } from "../rendering/AircraftLookSystem.js";
 import { FallingAircraftLookSystem } from "../rendering/FallingAircraftLookSystem.js";
+import { SmokeLookSystem } from "../rendering/SmokeLookSystem.js";
 import { VehicleLookSystem } from "../rendering/VehicleLookSystem.js";
 import { WildlifeSystem } from "../ecs/economy/WildlifeSystem.js";
 import { WildlifeLook } from "../rendering/WildlifeLook.js";
@@ -638,6 +640,7 @@ export class GameScene {
             rimRangeBonusTiles: gameData.rules.bolideAnomaly?.rimRangeBonusTiles ?? 1,
             combatRules: gameData.rules.combat
         }));
+        this.world.addSystem(new SmokeSystem(this.world, { match: this.match, tileSize: gameData.getTileSize() }));
         this.projectileSystem = new ProjectileSystem(this.world, {
             tileSize: gameData.getTileSize(),
             friendlyFire: gameData.rules.friendlyFire,
@@ -1458,6 +1461,7 @@ export class GameScene {
         if (this.superweaponSystem) {
             this.superweaponSystem.visibilityGrid = this.dayNight?.visibilityGrid || this.contacts?.grid || null;
         }
+        this.world.addSystem(new SmokeLookSystem(this.world, { application, reducedMotion }));
         this.superweaponLook = new SuperweaponLookSystem(this.world, {
             application,
             camera,
