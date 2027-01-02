@@ -1822,6 +1822,7 @@
           "type": "number",
           "exclusiveMinimum": 0
         },
+        "overburdenMs": { "type": "number", "minimum": 0, "description": "Match ms a new mine digs through plain rock before ore comes (M54)." },
         "storeCapacity": {
           "type": "integer",
           "minimum": 1

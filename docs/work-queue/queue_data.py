@@ -11698,3 +11698,17 @@ RUN_CHOICES.append({
     "instead_of": ["Only anti-aircraft guns can hit it, as in the air"],
     "why": "Landing in front of the enemy should be a risk.",
 })
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M54", "question": "What does the pit show where the atlas has no ore-sign pictures?",
+    "chose": "Plain dark rock with a faint weathered stain; the coloured seam tiles are gone from every path",
+    "instead_of": ["Keep the coloured seam tiles as a fallback"],
+    "why": "Markus: mines shouldn't have tiles that show copper on the surface; the gate asks for no orange or green ore tile.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M54", "question": "What do the words for a patch's richness mean?",
+    "chose": "Rich from 120 a minute, average from 70, poor below, from the same yield the mine digs",
+    "instead_of": ["Show the number only"],
+    "why": "An average patch gives 90 a minute; a word reads faster while pointing, and the number is in the mine's panel.",
+})

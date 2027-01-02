@@ -37,6 +37,8 @@ export const DEFAULT_MOBILE_MINE_CAPACITY = 60;
 export const DEFAULT_MOBILE_MINE_DIG_PER_MINUTE = 90;
 export const DEFAULT_MOBILE_MINE_DIG_INTERVAL_MS = 2000;
 export const DEFAULT_MOBILE_MINE_DIG_RATE = 3; // 3 per 2000ms = 90/min
+/** Ore lies deep (M54): a mine that unpacks first digs through plain rock for this long before ore comes. */
+export const DEFAULT_OVERBURDEN_MS = 20000;
 
 export const MOBILE_MINE_REASONS = Object.freeze({
     OK: "ok",
@@ -85,6 +87,8 @@ export class MobileMineComponent extends Component {
         this.explicitDigRate = Boolean(options.explicitDigRate || options.digRate !== undefined);
         this.explicitInterval = Boolean(options.explicitInterval || options.digIntervalMs !== undefined);
         this.lastDigTime = options.lastDigTime ?? -this.digIntervalMs;
+        // Match time the rock on top of the ore is dug away (M54). Old saves have none: their mines reached ore long ago
+        this.overburdenUntilMs = Number.isFinite(options.overburdenUntilMs) ? options.overburdenUntilMs : 0;
         this.powerRequired = 0; // Runs off-grid (Q63)
         this.navWidth = 2; // 2x vehicle
         const initialState = options.state === "seam_depleted"
@@ -99,6 +103,11 @@ export class MobileMineComponent extends Component {
 
     isEmpty() {
         return this.storedAmount <= 0;
+    }
+
+    /** Still digging through the plain rock on top of the ore (M54). */
+    isDiggingThrough(now) {
+        return now < this.overburdenUntilMs;
     }
 
     canDig(now = this.simNow()) {
@@ -305,6 +314,7 @@ export function unpackMobileMine({
     ty = null,
     tileSize = DEFAULT_TILE_SIZE,
     now = world?.simTimeMs ?? 0,
+    overburdenMs = DEFAULT_OVERBURDEN_MS,
     onEvent = null
 }) {
     const check = canUnpackMobileMine({ entity, world, stripMines, dieselSeeps, tx, ty, tileSize });
@@ -351,7 +361,9 @@ export function unpackMobileMine({
     mine.exhausted = false;
     mine.powerRequired = 0;
     mine.lastDigTime = now;
-    mine.state = mine.isFull() ? "full" : "unpacked";
+    // A solid ore mine first digs through the rock on top (M54); a rig pumps at once
+    mine.overburdenUntilMs = isOilRig(mine) ? 0 : now + overburdenMs;
+    mine.state = mine.isFull() ? "full" : (mine.isDiggingThrough(now) ? "overburden" : "unpacked");
     entity.deployed = true;
 
     const event = {
@@ -556,7 +568,9 @@ export class MobileMineSystem extends System {
 
         const { tx, ty } = hasExplicitTile ? target : pick;
         unpackMobileMine({
-            entity, world: this.world, ...sites, tx, ty, tileSize: this.tileSize, now, onEvent: this.onEvent
+            entity, world: this.world, ...sites, tx, ty, tileSize: this.tileSize, now,
+            overburdenMs: Number.isFinite(this.rules?.overburdenMs) && this.rules.overburdenMs >= 0 ? this.rules.overburdenMs : DEFAULT_OVERBURDEN_MS,
+            onEvent: this.onEvent
         });
     }
 
@@ -610,6 +624,23 @@ export class MobileMineSystem extends System {
         }
 
         if (mine.exhausted && finite) return;
+        // Plain rock first: dust and no ore until it is dug through (M54)
+        if (!rig && mine.overburdenUntilMs > 0) {
+            if (mine.isDiggingThrough(now)) {
+                mine.lastDigTime = now;
+                mine.state = "overburden";
+                return;
+            }
+            mine.overburdenUntilMs = 0;
+            mine.state = "unpacked";
+            this.emit({
+                type: "mobile-mine:ore-reached",
+                entityId: entity.id,
+                stripMineId: mine.stripMineId,
+                pocketId: mine.pocketId,
+                resourceType: mine.resourceType
+            });
+        }
         if (!mine.canDig(now)) return;
 
         const seam = nextTile();

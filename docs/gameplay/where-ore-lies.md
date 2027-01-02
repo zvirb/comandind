@@ -4,7 +4,7 @@ Ores lie together as they do in real mining areas, and they lie deep. On the gro
 
 **Markus, 28 Dec 2026:** "please do research on what materials appear near one another for mining operations and set it up like that instead. Mines shouldn't have tiles that just show copper on the surface like the crystals, they should be deep".
 
-This page is the plan. Today each pit has one material, shown as coloured tiles on its steps.
+No pit shows its ore as coloured tiles any more (`M54`): the floor over a patch is plain rock with the signs below, and a new mine digs through about 20 seconds of rock (`rules.json` `mining.overburdenMs`) before ore comes.
 
 ## Three kinds of country
 
@@ -33,7 +33,7 @@ The shares are chosen for the game. Every start lies in ironstone country, so st
 | Below it lies a leached layer, and the richest copper comes at the water table [7] | Plain rock first, ore after about 20 seconds of digging |
 | Drills bring up round stone cores, half is tested and half kept in boxes [8] | A drill rig, core boxes and survey stakes |
 
-Select a mobile mine and every free patch in sight shows an outline and the icon of its material. Point at one to see how rich it is. You see the ore's colour in the shovel, on the trucks, in the store, and later as thin broken bands in the lowest wall of a deep pit. Row: `M54`, pictures `GV69`.
+Select a mobile mine and every free patch in sight shows an outline and the name of its material, on the battlefield, the radar and the big map. Point at one to see its material, how rich it is and whether it is free. You see the ore's colour in the shovel, on the trucks, in the store, and later as thin broken bands in the lowest wall of a deep pit. Row: `M54`, pictures `GV69`.
 
 What happens as you dig on is in [where resources come from](where-resources-come-from.md).
 

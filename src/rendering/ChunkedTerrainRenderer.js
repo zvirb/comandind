@@ -9,7 +9,7 @@
 
 import * as PIXI from "pixi.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
-import { STRIP_MINE_DEFAULTS, planStripMineRampSteps } from "../map/stripMines.js";
+import { planStripMineRampSteps } from "../map/stripMines.js";
 import { resolveAutotileTileAt } from "../mapgen/AutoTiler.js";
 import { buildSoftLandCornerGrid } from "../map/groundBorder.js";
 import { computeDualCornerMaskAt, quarryMaskToAnimation, resolveCliffTileAt } from "../mapgen/tileSockets.js";
@@ -2095,17 +2095,16 @@ export class ChunkedTerrainRenderer {
                     if (!inRectMargin(seam.x, seam.y)) continue;
                     const res = seam.resourceType || site.resourceType || "steel";
                     const oreKey = oreKeyFor(res);
-                    const benchMask = maskAt(seam.x, seam.y, 1);
                     const deepMask = maskAt(seam.x, seam.y, 2);
-                    const onWall = (benchMask > 0 && benchMask < 15) || (deepMask > 0 && deepMask < 15);
+                    const onDeepWall = deepMask > 0 && deepMask < 15;
                     let offX = 0;
                     let offY = 0;
-                    if (benchMask > 0 && benchMask < 15) {
+                    if (onDeepWall) {
                         let sumX = 0;
                         let sumY = 0;
                         let bits = 0;
                         for (let bi = 0; bi < 4; bi++) {
-                            if (benchMask & (1 << bi)) {
+                            if (deepMask & (1 << bi)) {
                                 sumX += cornerOffsets[bi][0];
                                 sumY += cornerOffsets[bi][1];
                                 bits++;
@@ -2120,8 +2119,8 @@ export class ChunkedTerrainRenderer {
                         ? 2
                         : (seam.amount <= (seam.maxAmount || 1) * 0.55 ? 1 : 0);
                     const v4 = Math.floor(tileRandom(seam.x, seam.y, 93) * 4);
-                    if (onWall) {
-                        // Subtle thin broken mineral band on pit wall (incl. occasional dark coal band in ironstone pits)
+                    if (onDeepWall) {
+                        // Thin broken mineral band, only in the lowest wall from level 2 on (M54; dark coal now and then in ironstone)
                         const useCoal = oreKey === "iron" && tileRandom(seam.x, seam.y, 97) > 0.68;
                         pickOreSign(seamSprites, `band-${useCoal ? "coal" : oreKey}-wall`, v4, seam.x, seam.y, offX, offY);
                     } else {
@@ -2160,38 +2159,8 @@ export class ChunkedTerrainRenderer {
                         pickOreSign(seamSprites, signList[si], fv, pick.x, pick.y);
                     }
                 }
-            } else {
-                for (const seam of site.seamTiles || []) {
-                    if (!inRectMargin(seam.x, seam.y)) continue;
-                    const res = seam.resourceType || site.resourceType || "steel";
-                    const benchMask = maskAt(seam.x, seam.y, 1);
-                    const deepMask = maskAt(seam.x, seam.y, 2);
-                    const onWall = (benchMask > 0 && benchMask < 15) || (deepMask > 0 && deepMask < 15);
-                    let offX = 0;
-                    let offY = 0;
-                    if (benchMask > 0 && benchMask < 15) {
-                        let sumX = 0;
-                        let sumY = 0;
-                        let bits = 0;
-                        for (let bi = 0; bi < 4; bi++) {
-                            if (benchMask & (1 << bi)) {
-                                sumX += cornerOffsets[bi][0];
-                                sumY += cornerOffsets[bi][1];
-                                bits++;
-                            }
-                        }
-                        if (bits > 0) {
-                            offX = (sumX / bits - 0.5) * 0.54 * tileSize;
-                            offY = (sumY / bits - 0.5) * 0.54 * tileSize;
-                        }
-                    }
-                    const state = (seam.depleted || seam.amount <= 0 || seam.surface === "rock")
-                        ? 2
-                        : (seam.amount <= (seam.maxAmount || 1) * 0.55 ? 1 : 0);
-                    const v = Math.floor(tileRandom(seam.x, seam.y, 93) * 2);
-                    pickSprite(seamSprites, `seam-${res}-${onWall ? "wall" : "floor"}`, state * 2 + v, seam.x, seam.y, offX, offY);
-                }
             }
+            // Without the GV69 signs the pit floor stays plain rock: ore lies deep and is never a coloured tile (M54)
         }
         return splitSeams ? { baseSprites, seamSprites } : [...baseSprites, ...seamSprites];
     }
@@ -2218,12 +2187,8 @@ export class ChunkedTerrainRenderer {
             const sy = site.y * tileSize - originY;
             const sw = site.width * tileSize;
             const sh = site.height * tileSize;
-            const oreColor = STRIP_MINE_DEFAULTS[site.resourceType]?.color ?? 0x94a3b8;
-            const highlightColor = site.resourceType === "copper"
-                ? 0xffc08c
-                : site.resourceType === "steel"
-                    ? 0xc4e2f7
-                    : 0xe2e8f0;
+            // Weathered ground over buried ore: dark red over iron, rust over copper, pale over limestone (M54)
+            const stainColor = site.resourceType === "copper" ? 0x8a5a2b : site.resourceType === "concrete" ? 0xb8b2a4 : 0x6e2f22;
 
             // Draw organic stepped pit silhouette when pitTiles are present (HM07)
             if (Array.isArray(site.pitTiles) && site.pitTiles.length > 0) {
@@ -2293,25 +2258,14 @@ export class ChunkedTerrainRenderer {
                 g.rect(rx + 6, ry + tileSize * 0.45, tileSize - 12, 4).fill({ color: 0xe89d24, alpha: 0.65 });
             }
 
-            // Seam tile bands along bench and floor (high-contrast metallic/stone veins; bare rock if depleted)
+            // Ore lies deep (M54): over a patch only plain dark rock and a weathered stain, never a bright ore tile
             if (Array.isArray(site.seamTiles)) {
                 for (const seam of site.seamTiles) {
                     const tx = seam.x * tileSize - originX;
                     const ty = seam.y * tileSize - originY;
-                    if (seam.depleted || seam.surface === "rock") {
-                        g.rect(tx + 3, ty + 3, tileSize - 6, tileSize - 6).fill({ color: 0x4a4642, alpha: 0.95 }).stroke({ width: 1, color: 0x1f1d1b, alpha: 0.9 });
-                        continue;
-                    }
-                    g.roundRect(tx + 3, ty + 3, tileSize - 6, tileSize - 6, 4).fill({ color: oreColor, alpha: 0.96 }).stroke({ width: 2, color: 0x141418, alpha: 0.85 });
-                    // Diagonal specular ore vein stripe so seams pop clearly against dark pit floor
-                    g.poly([
-                        tx + 7, ty + tileSize * 0.68,
-                        tx + tileSize * 0.64, ty + 7,
-                        tx + tileSize - 7, ty + 11,
-                        tx + tileSize * 0.36, ty + tileSize - 7
-                    ]).fill({ color: highlightColor, alpha: 0.85 });
-                    // Inner rivet/core glint for instant readability
-                    g.rect(tx + tileSize * 0.3, ty + tileSize * 0.28, tileSize * 0.4, 3).fill({ color: 0xffffff, alpha: 0.45 });
+                    g.rect(tx + 3, ty + 3, tileSize - 6, tileSize - 6).fill({ color: 0x3f3b37, alpha: 0.9 });
+                    if (seam.depleted || seam.surface === "rock") continue;
+                    g.ellipse(tx + tileSize / 2, ty + tileSize / 2, tileSize * 0.3, tileSize * 0.2).fill({ color: stainColor, alpha: 0.35 });
                 }
             }
         }

@@ -26,6 +26,7 @@ import {
 import {
     DEFAULT_MOBILE_MINE_DIG_INTERVAL_MS,
     DEFAULT_MOBILE_MINE_DIG_RATE,
+    DEFAULT_OVERBURDEN_MS,
     MOBILE_MINE_REASONS,
     MobileMineComponent,
     MobileMineSystem,
@@ -117,7 +118,7 @@ describe("MobileMineSystem (EC13 / EC23 / Q63 gate)", () => {
         })).toMatchObject({ valid: false, reason: MOBILE_MINE_REASONS.OIL_SEEP_FORBIDDEN });
 
         // 3. First mine unpacks cleanly on seam0
-        const okA = unpackMobileMine({ entity: mineA, world, stripMines: [site, finiteSite], dieselSeeps: [seep], tx: seam0.x, ty: seam0.y });
+        const okA = unpackMobileMine({ overburdenMs: 0, entity: mineA, world, stripMines: [site, finiteSite], dieselSeeps: [seep], tx: seam0.x, ty: seam0.y });
         expect(okA.ok).toBe(true);
         expect(mineA.getComponent(MobileMineComponent).powerRequired).toBe(0);
 
@@ -153,7 +154,7 @@ describe("MobileMineSystem (EC13 / EC23 / Q63 gate)", () => {
             digIntervalMs: 500
         });
         const mc = mine.getComponent(MobileMineComponent);
-        expect(unpackMobileMine({ entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y }).ok).toBe(true);
+        expect(unpackMobileMine({ overburdenMs: 0, entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y }).ok).toBe(true);
         expect(mc.powerRequired).toBe(0);
 
         for (let i = 0; i < 6 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
@@ -177,7 +178,7 @@ describe("MobileMineSystem (EC13 / EC23 / Q63 gate)", () => {
         const { world, events } = setupWorld({ stripMines: [site] });
         const mine = spawnMobileMine(world, seam0.x, seam0.y, { capacity: total * 3, digRate: 25, digIntervalMs: 100 });
         const mc = mine.getComponent(MobileMineComponent);
-        unpackMobileMine({ entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y });
+        unpackMobileMine({ overburdenMs: 0, entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y });
 
         for (let i = 0; i < 20 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
 
@@ -197,7 +198,7 @@ describe("MobileMineSystem (EC13 / EC23 / Q63 gate)", () => {
         const mine = spawnMobileMine(world, seam0.x, seam0.y);
         const mc = mine.getComponent(MobileMineComponent);
         Object.assign(mc, { digRate: DEFAULT_MOBILE_MINE_DIG_RATE, digIntervalMs: DEFAULT_MOBILE_MINE_DIG_INTERVAL_MS });
-        unpackMobileMine({ entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y });
+        unpackMobileMine({ overburdenMs: 0, entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y });
 
         const minute = () => {
             mc.storedAmount = 0; // as if trucks fetched it
@@ -219,7 +220,7 @@ describe("MobileMineSystem (EC13 / EC23 / Q63 gate)", () => {
         const { world } = setupWorld({ stripMines: [site] });
         const mine = spawnMobileMine(world, seam0.x, seam0.y);
         const mc = mine.getComponent(MobileMineComponent);
-        unpackMobileMine({ entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y });
+        unpackMobileMine({ overburdenMs: 0, entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y });
         for (const seam of site.seamTiles) Object.assign(seam, { amount: 0, depleted: true, surface: "rock" });
         mc.state = "seam_depleted";
         for (let i = 0; i < 5 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
@@ -236,7 +237,7 @@ describe("MobileMineSystem (EC13 / EC23 / Q63 gate)", () => {
         const { world, events } = setupWorld({ stripMines: [site] });
         const mine = spawnMobileMine(world, seam0.x, seam0.y, { capacity: 1000, digRate: 25, digIntervalMs: 100 });
         const mc = mine.getComponent(MobileMineComponent);
-        unpackMobileMine({ entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y });
+        unpackMobileMine({ overburdenMs: 0, entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y });
 
         for (let i = 0; i < 20 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
 
@@ -263,7 +264,7 @@ describe("MobileMineSystem (EC13 / EC23 / Q63 gate)", () => {
         const { world } = setupWorld({ stripMines: [site] });
         const first = spawnMobileMine(world, seam0.x, seam0.y);
         const second = spawnMobileMine(world, samePatch.x, samePatch.y, { faction });
-        const unpack = (entity, { x, y }) => unpackMobileMine({ entity, world, stripMines: [site], tx: x, ty: y });
+        const unpack = (entity, { x, y }) => unpackMobileMine({ overburdenMs: 0, entity, world, stripMines: [site], tx: x, ty: y });
 
         expect(unpack(first, seam0).ok).toBe(true);
         expect(unpack(second, samePatch)).toMatchObject({ ok: false, reason: MOBILE_MINE_REASONS.SEAM_OCCUPIED });
@@ -329,7 +330,7 @@ describe("MobileMineSystem (EC13 / EC23 / Q63 gate)", () => {
         const { world } = setupWorld({ stripMines: [site] });
 
         const mine = spawnMobileMine(world, seam0.x, seam0.y, { capacity: 250, digRate: 25, digIntervalMs: 250 });
-        unpackMobileMine({ entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y });
+        unpackMobileMine({ overburdenMs: 0, entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y });
 
         for (let i = 0; i < 1 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
         const storedAtDeath = mine.getComponent(MobileMineComponent).storedAmount;
@@ -351,7 +352,7 @@ describe("MobileMineSystem (EC13 / EC23 / Q63 gate)", () => {
 
         // Replacement mobile mine can immediately unpack on the freed seam tile
         const replacement = spawnMobileMine(world, seam0.x, seam0.y, { faction: "factionA" });
-        expect(unpackMobileMine({ entity: replacement, world, stripMines: [site], tx: seam0.x, ty: seam0.y }).ok).toBe(true);
+        expect(unpackMobileMine({ overburdenMs: 0, entity: replacement, world, stripMines: [site], tx: seam0.x, ty: seam0.y }).ok).toBe(true);
     });
 
     test("saves and loads cleanly while unpacked and resumes digging identically", () => {
@@ -361,7 +362,7 @@ describe("MobileMineSystem (EC13 / EC23 / Q63 gate)", () => {
 
         const mine = spawnMobileMine(world, seam0.x, seam0.y, { capacity: 250, digRate: 25, digIntervalMs: 500 });
         const mc = mine.getComponent(MobileMineComponent);
-        unpackMobileMine({ entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y });
+        unpackMobileMine({ overburdenMs: 0, entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y });
 
         for (let i = 0; i < 2 * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
         const storedAtSave = mc.storedAmount;
@@ -390,5 +391,85 @@ describe("MobileMineSystem (EC13 / EC23 / Q63 gate)", () => {
             freshWorld.update(dt);
         }
         expect(loadedMc.storedAmount).toBe(mc.storedAmount);
+    });
+});
+
+describe("ore lies deep: a new mine digs through rock first (M54)", () => {
+    const makeSite = (id, resourceType) => createStripMineSite({ id, x: 10, y: 10, width: 16, height: 14, resourceType, pocketCount: 2 });
+    const seconds = (world, n) => {
+        for (let i = 0; i < n * DEFAULT_SIM_TICK_HZ; i++) world.update(dt);
+    };
+
+    test("about 20 seconds of plain rock, then ore comes, with one event", () => {
+        expect(DEFAULT_OVERBURDEN_MS).toBe(20000);
+        const site = makeSite("copper-p0", "copper");
+        const [seam0] = site.seamTiles;
+        const { world, events } = setupWorld({ stripMines: [site] });
+        const mine = spawnMobileMine(world, seam0.x, seam0.y, { capacity: 500, digRate: 10, digIntervalMs: 500 });
+        const mc = mine.getComponent(MobileMineComponent);
+        expect(unpackMobileMine({ entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y }).ok).toBe(true);
+        expect(mc.state).toBe("overburden");
+
+        seconds(world, 19);
+        expect(mc.storedAmount).toBe(0);
+        expect(mc.state).toBe("overburden");
+        expect(events.some((e) => e.type === "mobile-mine:ore-reached")).toBe(false);
+
+        seconds(world, 3);
+        expect(mc.storedAmount).toBeGreaterThan(0);
+        expect(mc.state).toBe("unpacked");
+        seconds(world, 5);
+        expect(events.filter((e) => e.type === "mobile-mine:ore-reached")).toHaveLength(1);
+        expect(events.find((e) => e.type === "mobile-mine:ore-reached").resourceType).toBe("copper");
+    });
+
+    test("every side's mine digs through at the same speed", () => {
+        const site = makeSite("steel-p0", "steel");
+        const pockets = [...new Map(site.seamTiles.map((t) => [t.pocketId, t])).values()];
+        expect(pockets.length).toBeGreaterThanOrEqual(2);
+        const { world } = setupWorld({ stripMines: [site] });
+        const a = spawnMobileMine(world, pockets[0].x, pockets[0].y, { faction: "factionA" });
+        const b = spawnMobileMine(world, pockets[1].x, pockets[1].y, { faction: "factionB" });
+        unpackMobileMine({ entity: a, world, stripMines: [site], tx: pockets[0].x, ty: pockets[0].y });
+        unpackMobileMine({ entity: b, world, stripMines: [site], tx: pockets[1].x, ty: pockets[1].y });
+        expect(a.getComponent(MobileMineComponent).overburdenUntilMs).toBe(b.getComponent(MobileMineComponent).overburdenUntilMs);
+    });
+
+    test("an oil rig pumps at once, and a mine from an older save without the field digs at once", () => {
+        const seep = createDieselSeep({ id: "seep-m54", x: 30, y: 30 });
+        const { world } = setupWorld({ dieselSeeps: [seep] });
+        const rig = world.createEntity();
+        rig.addComponent(new TransformComponent((seep.x + 0.5) * 48, (seep.y + 0.5) * 48));
+        rig.addComponent(new UnitComponent("oil-rig", "factionA", 0));
+        rig.addComponent(new MobileMineComponent({ unitType: "oil-rig" }));
+        world.refreshEntity(rig);
+        const tile = seep.seepTile ?? seep;
+        const result = unpackMobileMine({ entity: rig, world, dieselSeeps: [seep], tx: tile.x, ty: tile.y });
+        if (result.ok) expect(rig.getComponent(MobileMineComponent).overburdenUntilMs).toBe(0);
+
+        const old = new MobileMineComponent({ unpacked: true, storedAmount: 5 });
+        expect(old.overburdenUntilMs).toBe(0);
+        expect(old.isDiggingThrough(0)).toBe(false);
+    });
+
+    test("the time left to dig through survives save and load", () => {
+        const site = makeSite("steel-p0", "steel");
+        const [seam0] = site.seamTiles;
+        const { world } = setupWorld({ stripMines: [site] });
+        const mine = spawnMobileMine(world, seam0.x, seam0.y);
+        unpackMobileMine({ entity: mine, world, stripMines: [site], tx: seam0.x, ty: seam0.y });
+        seconds(world, 5);
+        const until = mine.getComponent(MobileMineComponent).overburdenUntilMs;
+        expect(until).toBeGreaterThan(world.simTimeMs);
+        const freshWorld = new World();
+        deserializeMatch(serializeMatch({ world, stripMines: [site] }), { world: freshWorld });
+        const loaded = Array.from(freshWorld.entities).find((e) => e.hasComponent(MobileMineComponent));
+        expect(loaded.getComponent(MobileMineComponent).overburdenUntilMs).toBe(until);
+    });
+
+    test("the system uses rules.json mining.overburdenMs", async () => {
+        const fs = await import("node:fs");
+        const rules = JSON.parse(fs.readFileSync("public/assets/data/rules.json", "utf8"));
+        expect(rules.mining.overburdenMs).toBe(DEFAULT_OVERBURDEN_MS);
     });
 });

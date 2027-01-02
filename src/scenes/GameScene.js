@@ -909,7 +909,14 @@ export class GameScene {
             });
             const getMapDepositHighlights = () => [...getSeeps(), ...getSeams()];
             const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();
-            this.seepOverlay = new SeepOverlay(application, { getSeeps, getSeams, tileSize: this.tileMap.tileSize, reducedMotion });
+            const getPointerTile = () => {
+                const st = this.cursorController?.state;
+                if (!st?.hasPointer || !camera?.screenToWorld) return null;
+                const at = camera.screenToWorld(st.clientX, st.clientY, application.view);
+                const ts = this.tileMap.tileSize;
+                return at ? { x: Math.floor(at.x / ts), y: Math.floor(at.y / ts) } : null;
+            };
+            this.seepOverlay = new SeepOverlay(application, { getSeeps, getSeams, getPointerTile, tileSize: this.tileMap.tileSize, reducedMotion });
             if (!this.panelManager && typeof document !== "undefined") {
                 this.panelManager = new PanelManager({
                     faction: this.playerFaction,

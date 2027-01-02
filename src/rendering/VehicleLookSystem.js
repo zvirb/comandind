@@ -149,7 +149,7 @@ function readEntityWorkState(entity, sprite, now, unpackUntilMs, world) {
         : Boolean(movement?.isMoving || (air && air.state === AIR_STATES.FLYING));
 
     const harvesting = harvester?.state === "harvesting"
-        || Boolean(mine?.unpacked && mine.state === "unpacked" && !mine.isFull());
+        || Boolean(mine?.unpacked && (mine.state === "unpacked" || mine.state === "overburden") && !mine.isFull());
     const deploying = cmd?.currentCommand === "deploy" || (unpackUntilMs > now);
 
     let loadShare = 0;
@@ -165,7 +165,8 @@ function readEntityWorkState(entity, sprite, now, unpackUntilMs, world) {
         workStep = truck.state || "idle";
     } else if (mine) {
         loadShare = mine.storeCapacity > 0 ? mine.storedAmount / mine.storeCapacity : 0;
-        cargoType = mine.resourceType || null;
+        // Digging through the rock on top shows plain rock, not the ore's colour (M54)
+        cargoType = mine.state === "overburden" ? null : (mine.resourceType || null);
         workStep = mine.state || "mobile";
     } else if (train) {
         workStep = train.moving ? "moving" : "station";
