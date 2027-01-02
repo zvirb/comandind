@@ -427,7 +427,7 @@ export class SkirmishSetupScene extends ScreenScene {
         return new SkirmishSetupScreen(setup, {
             drawMap: (next, size, onPicture) => {
                 const launch = buildMatchLaunchParams(next, { mapSizes, acrossTheWaterMapSizes });
-                return this.mapMaker.ask(mapRequestOf(launch, { rules: this.services.gameData?.rules, services: this.services }), size, ({ key, map, picture, error }) => {
+                return this.mapMaker.ask(mapRequestOf(launch, { rules: this.services.gameData?.rules, services: this.services }), { ...size, townRules: this.services.gameData?.townRules }, ({ key, map, picture, error }) => {
                     this.services.madeMap = map ? { key, map } : null;
                     onPicture({ picture: picture ?? null, error: error ?? null });
                 });

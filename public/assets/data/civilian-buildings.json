@@ -5,6 +5,7 @@
     "n-1950-desert-house-2": { "id": "n-1950-desert-house-2", "role": "home", "climate": "desert", "category": "homes", "sizeTiles": [2, 2], "health": 280, "garrisonCapacity": 8, "roofCapable": true },
     "n-1950-desert-house-3": { "id": "n-1950-desert-house-3", "role": "home", "climate": "desert", "category": "homes", "sizeTiles": [2, 2], "health": 260, "garrisonCapacity": 6, "roofCapable": true },
     "n-1950-town-hall": { "id": "n-1950-town-hall", "role": "town-hall", "climate": "desert", "category": "publicAndFaith", "sizeTiles": [2, 2], "health": 420, "garrisonCapacity": 8, "roofCapable": true },
+    "n-1950-one-room-school": { "id": "n-1950-one-room-school", "role": "one-room-school", "climate": "temperate", "category": "publicAndFaith", "sizeTiles": [2, 1], "health": 205, "garrisonCapacity": 4, "roofCapable": true },
     "n-1950-street-tap": { "id": "n-1950-street-tap", "role": "water-supply", "climate": "shared", "category": "publicAndFaith", "sizeTiles": [1, 1], "health": 90, "garrisonCapacity": 0, "roofCapable": false },
     "n-1950-mosque": { "id": "n-1950-mosque", "role": "faith", "climate": "desert", "category": "publicAndFaith", "sizeTiles": [3, 3], "health": 480, "garrisonCapacity": 0, "roofCapable": false },
     "n-1950-school": { "id": "n-1950-school", "role": "school", "climate": "desert", "category": "publicAndFaith", "sizeTiles": [3, 2], "health": 360, "garrisonCapacity": 6, "roofCapable": true },
