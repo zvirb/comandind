@@ -168,6 +168,10 @@ export class TransportComponent extends Component {
         this.passengerIds = [];
         this.unloadTarget = null;
         this.lift = null; // what a helicopter is doing to fetch or unload (see air/AirLiftSystem.js)
+        this.landed = null; // a helicopter that stays on the ground until the next order (U83, see air/AirLiftSystem.js)
+        this.idleMs = 0; // how long it has hovered without anything to do
+        this.errand = null; // what a helicopter does for its pad by itself (U38, see air/PadWorkSystem.js)
+        this.crates = null; // { type: amount } on board, which belong to no base until it lands at one
         // Soldiers that get out by themselves (U48, see CarrierDismountSystem.js)
         this.letOut = "auto"; // or "stay", as the player chose
         this.sortie = null; // what it is doing about an enemy now
@@ -191,6 +195,11 @@ export class TransportComponent extends Component {
             this.unloadTarget = shift.point(this.unloadTarget);
         }
         if (this.lift) this.lift = shift.point(this.lift);
+        if (this.landed) this.landed = shift.point(this.landed);
+        if (this.errand) {
+            const { via, goal } = this.errand;
+            this.errand = { ...shift.point(this.errand), via: via.map((stop) => shift.point(stop)), ...(goal ? { goal: shift.point(goal) } : {}) };
+        }
         if (this.sortie) {
             this.sortie.threat = shift.point(this.sortie.threat);
             this.sortie.goal = shift.point(this.sortie.goal);

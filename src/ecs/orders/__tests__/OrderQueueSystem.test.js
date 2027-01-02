@@ -3,7 +3,7 @@ import { CommandComponent, HealthComponent, MovementComponent } from "../../Comp
 import { serializeMatch } from "../../../core/SaveLoad.js";
 import { hashSimState } from "../../../core/fixedPoint.js";
 import { MineSystem, MinefieldComponent } from "../../combat/MineSystem.js";
-import { linedUpWays } from "../commandQueue.js";
+import { waysOf } from "../places.js";
 import { T, at, game, orderOf, spot, tiles } from "../../../dev/groupOrderGame.js";
 
 const waiting = (entity) => entity.getComponent(CommandComponent).commandQueue;
@@ -140,11 +140,11 @@ test("one line for a group: from its middle through each place", () => {
     const units = [play.unit("main-tank", 5, 5), play.unit("main-tank", 5, 9)];
     play.order("move", units, spot(20, 7));
     shift(play, "move", units, spot(40, 7));
-    expect(linedUpWays(units, play.world)).toEqual([]);
+    expect(waysOf(units, play.world)).toEqual([]);
     play.run(0.2);
-    const ways = linedUpWays(units, play.world);
+    const ways = waysOf(units, play.world);
     expect(ways).toHaveLength(1);
     expect(ways[0].kind).toBe("move");
-    expect(ways[0].points).toHaveLength(3);
-    expect(Math.abs(ways[0].points[2][0] / T - 40.5)).toBeLessThan(1);
+    expect(ways[0].places).toHaveLength(2);
+    expect(Math.abs(ways[0].places[1].x / T - 40.5)).toBeLessThan(1);
 });

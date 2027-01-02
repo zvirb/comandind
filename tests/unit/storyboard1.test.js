@@ -175,7 +175,7 @@ describe("GV10 / GV127 Storyboard I (The First Cherenkovite War, 1947-1956)", ()
             const built = await buildAtlases({
                 artDir: path.join(ROOT, "art/story"),
                 outDir: tmpOut,
-                excludeGroups: ["storyboard-1"],
+                excludeGroups: ["storyboard-1", "characters"],
                 importModule: async () => ({})
             });
             expect(built.report.sprites).toEqual([]);

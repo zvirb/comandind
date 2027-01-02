@@ -253,7 +253,7 @@ async function main() {
                 const scene = window.game.sceneManager.current;
                 scene.selectionSystem.clearSelection();
                 const cheats = window.game.cheatConsole;
-                cheats.input.value = "build hq a 100 -3,-2";
+                cheats.input.value = "build hq a 100 -3,-2 force";
                 cheats.submit();
                 for (let i = 0; i < 15 * 5; i++) scene.update(1 / 15);
             });

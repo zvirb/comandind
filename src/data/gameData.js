@@ -6,6 +6,7 @@
  * factions are `factionA` / `factionB` / `factionC`, the harvestable is `resource`, and
  * units and buildings use roster role ids such as `main-tank` or `hq`.
  */
+import { joinedSpriteId } from "./wallShapes.js";
 import { ROSTER_1950 } from "./roster1950.js";
 import { coveredIdOf } from "./capabilities.js";
 import { BASE_URL } from "../utils/buildInfo.js";
@@ -124,7 +125,8 @@ export function matchSpriteIds(factionId, entityId, def = null) {
     const fallbackRole = coveredIdOf({ ...(def || {}), id: entityId }, factionId)
         || (prefix ? ROSTER_1950[prefix]?.units?.[entityId]?.like : null);
     const fallbackSprite = fallbackRole && fallbackRole !== entityId ? spriteIdFor(factionId, fallbackRole) : null;
-    return [...new Set([
+    const ids = [...new Set([
+        def?.effects?.isGate ? spriteIdFor(factionId, entityId, BASE_GAME_ART) : null, // `spriteId` of a gate is its wall's
         def?.spriteId,
         typeof entityId === "string" && entityId.startsWith("n-") ? entityId : null,
         STAND_INS_1950.get(shared),
@@ -133,6 +135,9 @@ export function matchSpriteIds(factionId, entityId, def = null) {
         fallbackSprite,
         ...(def?.standIn ? matchSpriteIds(factionId, def.standIn.unit) : [])
     ].filter(Boolean))];
+    // A wall's drawing with every way to join comes before the one with a single picture (GV111)
+    const isWall = entityId === "wall" || (def?.effects?.wallFamily && !def.effects.isGate);
+    return isWall ? ids.flatMap((id) => [joinedSpriteId(id), id]) : ids;
 }
 
 /**

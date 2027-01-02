@@ -25,5 +25,16 @@ export const ICONS = Object.freeze({
     "res-helium": line("<ellipse cx=\"12\" cy=\"9\" rx=\"6\" ry=\"6.5\"/><path d=\"M10 15.5h4M12 15.5V21M9 8a3 3 0 0 1 3-3\"/>"),
     "res-dirty-energy": line("<path d=\"M5 20V10h5v10M10 14h9v6H5\"/><path d=\"M15 4v5M12.5 6.5L15 4l2.5 2.5\"/><path d=\"M5 7c0-1.5 1.5-2.5 3-2.5\"/>"),
     "res-clean-energy": line("<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2.2 2.2M16.8 16.8L19 19M19 5l-2.2 2.2M7.2 16.8L5 19\"/>"),
-    "res-smog": line("<path d=\"M6 16a4 4 0 0 1-.4-8 5.5 5.5 0 0 1 10.6-1.4A3.8 3.8 0 0 1 18 16H6z\"/><path d=\"M7 20h10\"/>")
+    "res-smog": line("<path d=\"M6 16a4 4 0 0 1-.4-8 5.5 5.5 0 0 1 10.6-1.4A3.8 3.8 0 0 1 18 16H6z\"/><path d=\"M7 20h10\"/>"),
+    // Frames of panels (UI96): a pin that is in, one that is out, close, and the corner to resize
+    pinned: line("<path d=\"M9 3h6v7l3 4H6l3-4V3z\" fill=\"currentColor\"/><path d=\"M12 14v7\"/>"),
+    unpinned: line("<g transform=\"rotate(40 12 12)\"><path d=\"M9 3h6v7l3 4H6l3-4V3z\"/><path d=\"M12 14v7\"/></g>"),
+    close: line("<path d=\"M5.5 5.5l13 13M18.5 5.5l-13 13\"/>"),
+    resize: line("<path d=\"M20 9L9 20M20 15.5L15.5 20\"/>"),
+    lock: line("<rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" fill=\"currentColor\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"/>"),
+    // Alerts (UI95)
+    warning: line("<path d=\"M12 3.5L21.5 20h-19L12 3.5z\"/><path d=\"M12 10v4M12 17v.1\"/>"),
+    lost: line("<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8.5 8.5l7 7M15.5 8.5l-7 7\"/>"),
+    done: line("<path d=\"M4 12.5l5.5 5.5L20 6.5\"/>"),
+    radio: line("<rect x=\"3\" y=\"10\" width=\"18\" height=\"10\"/><path d=\"M6 10L16 3M7 14.5h5M7 17h5\"/><circle cx=\"16.5\" cy=\"15\" r=\"2\"/>")
 });

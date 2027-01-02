@@ -130,8 +130,9 @@ export class BigMapOverlay {
 
         this.zoomBadge = el("span", { class: "big-map__zoom", "aria-label": "Map zoom" }, "1.0×");
         const closeBtn = button({
-            label: "×",
-            iconOnly: false,
+            label: "Close big map",
+            iconId: "close",
+            iconOnly: true,
             onClick: () => this.close()
         });
         closeBtn.id = "big-map-close";
@@ -345,7 +346,7 @@ export class BigMapOverlay {
         ctx.fillRect(0, 0, w, h);
 
         if (this.terrainCanvas && this.terrainCanvas.width > 0) {
-            ctx.imageSmoothingEnabled = false;
+            ctx.imageSmoothingEnabled = true; // soft ground; the marks are drawn on top, sharp
             ctx.drawImage(this.terrainCanvas, -v.panX, -v.panY, w * v.zoom, h * v.zoom);
             this.fogMap?.draw(ctx, -v.panX, -v.panY, w * v.zoom, h * v.zoom);
         }
@@ -433,7 +434,7 @@ export class BigMapOverlay {
                 : null;
             for (const mark of marksFor(this.world.entities, (entity) => this.contacts?.shows(entity) ?? true, locate, this.contacts?.memory?.outOfSight())) {
                 const at = place(mark.x, mark.y);
-                drawMark(ctx, mark, at.x, at.y, this.world);
+                drawMark(ctx, mark, at.x, at.y, this.world, { viewer: this.contacts?.faction ?? this.faction });
             }
         }
 

@@ -8,16 +8,18 @@ import { MovementSystem, RenderingSystem } from "../../ecs/System.js";
 import { MovementComponent, SpriteComponent, TransformComponent, UnitComponent, VelocityComponent } from "../../ecs/Component.js";
 import { groundLiftOf, liftOf, setLift } from "../../ecs/air/flightHeight.js";
 import { hashSimState } from "../../core/fixedPoint.js";
+import AdvancedMapGenerator from "../../mapgen/AdvancedMapGenerator.js";
 import { TILE_FLAGS, TileMap } from "../TileMap.js";
-import { DEFAULT_CHUNK_TILES } from "../../rendering/terrainChunkMath.js";
+import { DEFAULT_CHUNK_TILES, mapDataToTileGrid } from "../../rendering/terrainChunkMath.js";
 import {
     DEFAULT_LIFT_PX_PER_LEVEL,
-    cliffShadowInto,
     configureGroundLift,
     groundLevelAt,
     groundLiftAt,
     groundLiftSettings,
-    pitShadeAlpha
+    heightRocksAt,
+    pitShadeAlpha,
+    rampSlopeAt
 } from "../groundLift.js";
 
 const TS = 48;
@@ -140,7 +142,7 @@ describe("groundLiftAt (M69)", () => {
     });
 });
 
-describe("pit shade and cliff shadows (M69)", () => {
+describe("pit shade (M69), rock and ramps (M100)", () => {
     test("deeper pit floors are darker; the plain and plateaus are not shaded", () => {
         expect(pitShadeAlpha(0)).toBe(0);
         expect(pitShadeAlpha(3)).toBe(0);
@@ -150,37 +152,59 @@ describe("pit shade and cliff shadows (M69)", () => {
         expect(pitShadeAlpha(-3)).toBeLessThanOrEqual(0.6);
     });
 
-    test("cliffs throw their shadow lower right, longer the higher they are, reaching into the next tile", () => {
-        const map = new TileMap({ width: 12, height: 12 });
-        map.setHeight(3, 5, 1);
-        map.setHeight(3, 8, 6);
-        const low = cliffShadowInto(map, 4, 5, { pxPerLevel: 10 });
-        expect(low.west).toBe(10);
-        expect(low.north).toBe(0);
-        const high = cliffShadowInto(map, 4, 8, { pxPerLevel: 10 });
-        expect(high.west).toBe(48); // 60 px: the whole next tile...
-        expect(cliffShadowInto(map, 5, 8, { pxPerLevel: 10 }).west).toBe(12); // ...and 12 px of the one after
-        map.setHeight(4, 10, -2);
-        expect(cliffShadowInto(map, 4, 10, { pxPerLevel: 10 })).toMatchObject({ west: 0, north: 0 }); // a pit's edge has its own shade
-        expect(cliffShadowInto(map, 2, 5, { pxPerLevel: 10 }).west).toBe(0); // nothing to the upper left side
-        expect(cliffShadowInto(map, 3, 6, { pxPerLevel: 10 }).north).toBe(10); // the south side gets it from the north
+    const names = (map, x, y) => heightRocksAt(map, x, y).map((rock) => rock.name);
+
+    test("the rim of a plateau gets rock on its upper tiles, and level ground gets none", () => {
+        const map = new TileMap({ width: 16, height: 16 });
+        for (let y = 4; y < 9; y++) for (let x = 4; x < 9; x++) map.setHeight(x, y, 1);
+        expect(names(map, 6, 4)).toEqual(["north"]);
+        expect(names(map, 6, 8)).toEqual(["south"]);
+        expect(names(map, 4, 6)).toEqual(["west"]);
+        expect(names(map, 8, 6)).toEqual(["east"]);
+        expect(names(map, 8, 8)).toEqual(["corner-se"]);
+        expect(names(map, 6, 6)).toEqual([]);
+        expect(names(map, 6, 3)).toEqual([]);
     });
 
-    test("ramps throw no shadow, and shadows carry over a chunk border", () => {
+    test("no rock stands across a ramp; beside it the rim sinks into the slope", () => {
         const map = plateauMap();
-        // Plateau west of the plain instead: swap heights
-        const flipped = new TileMap({ width: 24, height: 12 });
-        for (let y = 0; y < 12; y++) for (let x = 0; x < 10; x++) flipped.setHeight(x, y, 1);
-        for (let y = 4; y < 8; y++) for (const x of [9, 10]) flipped.setFlag(x, y, TILE_FLAGS.RAMP | TILE_FLAGS.RAMP_EW);
-        expect(cliffShadowInto(flipped, 10, 5).west).toBe(0); // on the ramp
-        expect(cliffShadowInto(flipped, 10, 1).west).toBeGreaterThan(0); // beside it, the wall
-        expect(cliffShadowInto(map, 9, 1).west).toBe(0); // the plateau is east: no shadow on the plain
-
-        const n = DEFAULT_CHUNK_TILES;
-        const wide = new TileMap({ width: n * 2, height: 4 });
-        for (let y = 0; y < 4; y++) wide.setHeight(n - 1, y, 2);
-        expect(cliffShadowInto(wide, n, 1).west).toBeGreaterThan(0); // first tile of the next chunk
+        expect(names(map, 10, 1)).toEqual(["west"]);
+        for (const y of [5, 6]) {
+            expect(names(map, 10, y)).toEqual([]);
+            expect(names(map, 9, y)).toEqual([]);
+        }
+        expect(heightRocksAt(map, 9, 4)).toEqual([{ name: "north", fade: [-1, 0] }]);
+        expect(heightRocksAt(map, 9, 7)).toEqual([{ name: "south", fade: [-1, 0] }]);
     });
+
+    test("ramps are shaded as one slope, dark where it falls away from the sun", () => {
+        const map = plateauMap(); // falls to the west, towards the sun
+        expect(rampSlopeAt(map, 10, 5)).toEqual({ axis: "x", from: 0.5, to: 0, dark: false });
+        expect(rampSlopeAt(map, 9, 5)).toEqual({ axis: "x", from: 1, to: 0.5, dark: false });
+        expect(rampSlopeAt(map, 9, 1)).toBeNull();
+    });
+
+    test.each([["land", null], ["coast", null], ["islands", "islands"], ["islands", "two-shores"]])(
+        "every step that blocks vehicles shows rock on a generated map: %s %s", async (waterMode, acrossWaterKind) => {
+            for (const seed of [1, 2, 3, 4, 5]) {
+                const config = { width: 128, height: 128, algorithm: "skirmish", playerCount: 2, climate: "winter", seed, waterMode };
+                const data = await new AdvancedMapGenerator(acrossWaterKind ? { ...config, acrossWaterKind } : config).generateMap();
+                const map = TileMap.fromTileGrid(mapDataToTileGrid(data, TS));
+                const bare = [];
+                for (let y = 1; y < map.height; y++) {
+                    for (let x = 1; x < map.width; x++) {
+                        for (const [ax, ay] of [[x - 1, y], [x, y - 1]]) {
+                            const a = map.getHeight(ax, ay);
+                            const b = map.getHeight(x, y);
+                            if (a === b || Math.min(a, b) < 0 || !map.isCliffEdge(ax, ay, x, y)) continue;
+                            const upper = a > b ? [ax, ay] : [x, y];
+                            if (heightRocksAt(map, ...upper).length === 0) bare.push([...upper]);
+                        }
+                    }
+                }
+                expect(bare).toEqual([]);
+            }
+        }, 60000);
 });
 
 describe("the match stays flat (M69)", () => {

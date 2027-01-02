@@ -3,11 +3,11 @@ export const TILE = 48;
 
 /** Selection ring, health bar and overlay sizes per size class, in px at 1.0x zoom (DS11). */
 /** How strongly the selection ring and its dark edge show, from 0 to 1. */
-export const RING_ALPHA = 0.75;
-export const RING_HALO_ALPHA = 0.5;
+export const RING_ALPHA = 0.9;
+export const RING_HALO_ALPHA = 0.75;
 
 /** A nearly full bar says little, so it steps back; anything less shows at full strength. */
-export const barAlpha = (fraction) => (fraction >= 0.95 ? 0.6 : 1);
+export const barAlpha = (fraction) => (fraction >= 0.95 ? 0.85 : 1);
 
 export const SIZE_CLASSES = Object.freeze({
     infantry: Object.freeze({ rx: 12, ry: 7, stroke: 1.25, barWidth: 14, barHeight: 2, barOffset: 26 }),

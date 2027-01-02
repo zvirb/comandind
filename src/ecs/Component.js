@@ -448,6 +448,8 @@ export class BuildingComponent extends Component {
         this.blocksGround = true; // false for tracks and pipes, which vehicles drive over
         this.buried = false; // no enemy sees or hits it // set by PowerSystem; false while it needs power and gets none
         this.unitToBring = null; // the free unit it still owes its owner, see BaseBuildingSystem
+        this.padWork = null; // U38: { work, toId } that the player chose for a helipad, null = by itself
+        this.squadWaits = null; // U38: { id, sinceMs } of new soldiers who wait beside this pad for a flight
         this.dirtyEnergyCarryMs = 0; // saved trickle progress toward next dirty-energy unit (EC39)
         this.cleanEnergyCarryMs = 0; // the same for a clean plant and its next clean energy
         this.dirtyTrickleSimMs = null; // last simTimeMs at which PowerSystem looked at this plant, dirty or clean (EC39)
@@ -692,6 +694,7 @@ export class AIComponent extends Component {
         this.patrolLegs = null;
         this.patrolIndex = 0;
         this.patrolDirection = 1;
+        this.patrolIsOpen = false; // three places or more, there and back instead of round (U84)
         this.patrolWaitUntil = 0; // it stands until then, for a carrier of its patrol (U48)
     }
     
@@ -742,6 +745,7 @@ export class SelectableComponent extends Component {
         this.selectableRadius = 16; // Click detection radius
         this.length = 0; // pixels a large vehicle covers as drawn, 0 = an ordinary unit
         this.width = 0;
+        this.barDrop = 0; // px the bar of a long vehicle hangs lower, to lie just above its picture
     }
 
     setSize(length, width) {
@@ -838,7 +842,10 @@ export class CommandComponent extends Component {
     
     shiftPosition(shift) {
         this.commandTarget = shift.point(this.commandTarget);
-        this.commandQueue = this.commandQueue.map((order) => ({ ...order, target: shift.point(order.target) }));
+        this.commandQueue = this.commandQueue.map((order) => {
+            const target = shift.point(order.target);
+            return { ...order, target: target?.places ? { ...target, places: target.places.map((place) => shift.point(place)) } : target };
+        });
         this.rallyPoint = shift.point(this.rallyPoint);
     }
 

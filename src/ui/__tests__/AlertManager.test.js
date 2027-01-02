@@ -32,7 +32,7 @@ describe("AlertManager throttling & coalescing (UI05)", () => {
         expect(sounds).toBe(1);
         const visible = mgr.getVisible();
         expect(visible).toHaveLength(1);
-        expect(visible[0].count).toBe(50);
+        expect(visible[0].count).toBe(1); // hits are not counted (UI95)
 
         // Separate sector (> 480 px) fires a new alert immediately
         const far = mgr.push({ kind: "base-under-attack", x: 2000, y: 2000, now: 5000 });
@@ -114,8 +114,138 @@ describe("AlertManager throttling & coalescing (UI05)", () => {
     });
 });
 
+describe("Alerts count units and places, not hits (UI95)", () => {
+    const hit = (mgr, unitId, x, now, kind = "harvester-under-attack") => mgr.push({ kind, unitId, x, y: 500, now });
+
+    test("100 hits on one truck give one alert without a number, and one sound", () => {
+        const mgr = new AlertManager({ now: () => 0 });
+        let sounds = 0;
+        // 100 hits over 100 seconds, while the truck flees across the map
+        for (let i = 0; i < 100; i++) if (hit(mgr, 7, 500 + i * 100, i * 1000).playSound) sounds += 1;
+        const visible = mgr.getVisible(99_000);
+        expect(visible).toHaveLength(1);
+        expect(visible[0]).toMatchObject({ count: 1, title: "Harvester under attack", x: 10_400, isSmall: true });
+        expect(sounds).toBe(1);
+        expect(mgr.getVisible(99_000 + 9000)).toHaveLength(0);
+    });
+
+    test("three trucks in two places give two alerts, the one with two says so, and presses go round the places", () => {
+        const mgr = new AlertManager({ now: () => 0 });
+        for (let i = 0; i < 20; i++) {
+            hit(mgr, 1, 500, i * 100);
+            hit(mgr, 2, 560, i * 100);
+            hit(mgr, 3, 5000, i * 100);
+        }
+        const visible = mgr.getVisible(2000);
+        expect(visible.map(({ title, count }) => [title, count])).toEqual([["Harvester under attack", 1], ["2 harvesters under attack", 2]]);
+        const [far, near] = visible;
+        expect(mgr.nextPlace(near.id, 2000).x).toBe(560);
+        expect(mgr.nextPlace(near.id, 2000).x).toBe(far.x);
+        expect(mgr.nextPlace(near.id, 2000).x).toBe(560);
+    });
+
+    test("an alert shrinks after 4 seconds, a loss later, and one more unit opens it again", () => {
+        const mgr = new AlertManager({ now: () => 0 });
+        hit(mgr, 1, 500, 0);
+        hit(mgr, 1, 500, 3900);
+        mgr.push({ kind: "building-lost", x: 9000, y: 500, now: 0 });
+        const small = (now) => Object.fromEntries(mgr.getVisible(now).map((a) => [a.kind, a.isSmall]));
+        expect(small(3999)).toEqual({ "harvester-under-attack": false, "building-lost": false });
+        expect(small(4000)).toEqual({ "harvester-under-attack": true, "building-lost": false });
+        hit(mgr, 2, 520, 5000);
+        expect(small(5000)["harvester-under-attack"]).toBe(false);
+    });
+
+    test("closing one closes all of its kind, and the same fight stays quiet until it is over", () => {
+        const mgr = new AlertManager({ now: () => 0 });
+        hit(mgr, 1, 500, 0);
+        hit(mgr, 2, 5000, 0);
+        hit(mgr, 9, 500, 0, "base-under-attack");
+        const first = mgr.getVisible(0).find(({ kind }) => kind === "harvester-under-attack");
+        expect(mgr.dismiss(first.id)).toBe(true);
+        expect(mgr.getVisible(0).map(({ kind }) => kind)).toEqual(["base-under-attack"]);
+        for (let now = 1000; now <= 40_000; now += 1000) expect(hit(mgr, 1, 500, now).playSound).toBe(false);
+        expect(mgr.getVisible(40_000)).toHaveLength(0);
+        expect(hit(mgr, 1, 500, 60_000).emitted).toBe(true);
+    });
+
+    test("a shortage that was closed stays closed until it is over", () => {
+        const mgr = new AlertManager({ now: () => 0 });
+        const low = () => mgr.upsertShortage({ key: "diesel", title: "Low diesel", now: 0 });
+        mgr.dismiss(low().id);
+        low();
+        expect(mgr.getVisible(0)).toHaveLength(0);
+        mgr.removeByKey("diesel");
+        low();
+        expect(mgr.getVisible(0)).toHaveLength(1);
+    });
+});
+
+describe("a shortage that the top bar marks shows its box once (UI95)", () => {
+    const setup = () => {
+        let now = 0;
+        const mgr = new AlertManager({ now: () => now });
+        const short = (resource = "diesel") => mgr.upsertShortage({ key: `base:${resource}`, resource, hasMark: true, title: `Low on ${resource}` });
+        return { mgr, short, at: (ms) => { now = ms; }, titles: () => mgr.getVisible().map((a) => a.title) };
+    };
+
+    test("the box goes after a while, the mark stays, and a press brings the box back", () => {
+        const { mgr, short, at, titles } = setup();
+        for (let t = 0; t <= 20000; t += 1000) { at(t); short(); }
+        expect(titles()).toEqual([]);
+        expect([...mgr.shortResources()]).toEqual(["diesel"]);
+        expect(mgr.showShortage("diesel")).toBe(true);
+        expect(titles()).toEqual(["Low on diesel"]);
+        expect(mgr.showShortage("steel")).toBe(false);
+        at(40000);
+        short();
+        expect(titles()).toEqual([]);
+        mgr.removeByKey("base:diesel");
+        expect([...mgr.shortResources()]).toEqual([]);
+    });
+
+    test("one that is over for a moment only doesn't come up again, a new one later does", () => {
+        const { mgr, short, at, titles } = setup();
+        short();
+        mgr.removeByKey("base:diesel");
+        at(60000);
+        short();
+        expect(titles()).toEqual([]);
+        mgr.removeByKey("base:diesel");
+        at(600000);
+        short();
+        expect(titles()).toEqual(["Low on diesel"]);
+    });
+
+    test("five at once: no box comes back step after step", () => {
+        const { short, at, titles } = setup();
+        const all = ["food", "steel", "copper", "diesel", "concrete"];
+        all.forEach(short);
+        const first = titles();
+        expect(first).toHaveLength(4);
+        for (let t = 1; t < 5; t++) { at(t * 1000); all.forEach(short); }
+        expect(titles()).toEqual(first);
+    });
+
+    test("a closed one comes back with a press too", () => {
+        const { mgr, short, titles } = setup();
+        mgr.dismiss(short().id);
+        expect(titles()).toEqual([]);
+        mgr.showShortage("diesel");
+        expect(titles()).toEqual(["Low on diesel"]);
+    });
+});
+
 describe("AlertFeed DOM (UI05)", () => {
     afterEach(() => document.body.replaceChildren());
+
+    test("the alerts start below a top bar that reaches over them", () => {
+        const feed = new AlertFeed({});
+        feed.keepBelow({ x: 52, y: 4, width: 760, height: 46 });
+        expect(feed.root.style.getPropertyValue("--alert-feed-bar")).toBe("54px");
+        feed.keepBelow({ x: 400, y: 4, width: 760, height: 46 });
+        expect(feed.root.style.getPropertyValue("--alert-feed-bar")).toBe("44px");
+    });
 
     test("renders clickable alert toasts with count badge, jump callback, and dismiss button", () => {
         const onJump = jest.fn();

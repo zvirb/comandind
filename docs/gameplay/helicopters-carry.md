@@ -18,6 +18,22 @@ A transport helicopter crosses water, cliffs and walls, but nobody gets in or ou
 | On the ground | Every gun can hit it, also those that can't shoot at aircraft. Destroyed there, it doesn't fall from the sky |
 | Shot down | Everybody on board is lost, also the soldiers in a carrier on its hook |
 
+## Landing
+
+Row U83. `Land` on the card of a helicopter, or Shift+F, then a click: it comes down on the nearest clear ground, up to 12 tiles away, and stays there until the next order. Several land side by side.
+
+| When | What happens |
+|---|---|
+| On the ground | It burns no fuel, every gun can hit it, and a fuel truck or crate beside it fills it up. The card says "landed" |
+| The next order | Its rotors need 2 seconds before it leaves the ground |
+| Hit, or an enemy to shoot at | It takes off by itself, unless it was told to hold |
+| After loading or unloading | It stays on the ground |
+| 20 seconds without an order | It lands by itself, unless an enemy is within 10 tiles |
+| Sent to an airfield or helipad of yours | It lands and refuels there, whichever it was built at. Is every place taken, it lands beside it |
+| Less than 15% fuel and no airfield in reach | It lands where it is |
+
+With a vehicle on its hook it puts the vehicle down instead. Planes need a runway, and an airship a mast.
+
 ## In the data
 
 `transport.sling` in `units.json` gives an aircraft a hook: `light` takes one light vehicle, `any` takes one of any weight, also a builder, a harvester or a mobile mine. It carries soldiers or a vehicle, never both.
@@ -25,3 +41,5 @@ A transport helicopter crosses water, cliffs and walls, but nobody gets in or ou
 The UN's Tandem-Rotor Helicopter has `light`. The heavy lifters of 2050 and Geneva's two helicopters aren't in `units.json` yet; they only need `transport` with the right hook when they come.
 
 Computer players don't use it yet.
+
+What helicopters do without an order is in [helicopters-by-themselves.md](helicopters-by-themselves.md) (U38).
