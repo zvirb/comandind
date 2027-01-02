@@ -58,6 +58,7 @@ import { PIXI_COLORS } from "../theme/pixi.js";
 import { prefersReducedMotion } from "../theme/css.js";
 import { isPointOnBuilding, isUnitProducerBuilding, selectedRallyProducers } from "../ecs/building/rallyPoints.js";
 import { RADAR_BUILDINGS } from "../ecs/building/radar.js";
+import { WallTool } from "./wallTool.js";
 import { PlacementGhost } from "./PlacementGhost.js";
 import { LineTool } from "./lineTool.js";
 import { button, el, icon, tabs } from "./kit/controls.js";
@@ -83,7 +84,7 @@ import { FLYING, STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
 import { buildRailwayCenterline, resolvePowerWireStretches, smoothLinePath } from "../ecs/economy/lineGeometry.js";
 import { drawAirLink, drawLine, drawPickedLine, drawPowerLine, wireUnit } from "./kit/lineArt.js";
 import { groundLiftAt } from "../map/groundLift.js";
-import { linedUpWays } from "../ecs/orders/commandQueue.js";
+import { canTakeBack } from "../ecs/orders/places.js";
 import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawRangeCircle, drawReach, markerProgress } from "./kit/worldOverlays.js";
 import {
     buildingMatchesParentRole,
@@ -179,6 +180,7 @@ export class BaseControls {
         this.picked = null; // key of the line whose orders are open
         this.tool = null; // "place" or "line"
         this.lineTool = null;
+        this.wall = null; // WallTool while a wall is being put down
         this.rallyMarker = null;
         this._rallyDrawn = false;
         this._onRallySet = (point) => {
@@ -682,7 +684,7 @@ export class BaseControls {
 
     updateList() {
         const { queue, readyEntries } = this.base.yardOf(this.playerId);
-        if (this.tool === "place" && !readyEntries.some(({ itemId, payer }) => itemId === this.ghost.buildingType && payer === this.placingFrom)) {
+        if (this.tool === "place" && !this.wall?.from && !readyEntries.some(({ itemId, payer }) => itemId === this.ghost.buildingType && payer === this.placingFrom)) {
             this.endTool();
             return;
         }
@@ -1250,6 +1252,9 @@ export class BaseControls {
             }
         });
         this.near = this.base.footprintsNear(this.playerId, buildingType, yardId);
+        this.wall = WallTool.fits(this.base, this.playerId, buildingType)
+            ? new WallTool({ base: this.base, playerId: this.playerId, buildingType, yardId, onPlace: (order) => this.send(COMMAND_TYPES.PLACE_WALL_SPAN, order) })
+            : null;
         this.moveGhost();
         const canRotate = Boolean(this.ghost.coastalDef || this.ghost.partDef?.partKind === "coastal");
         const placeCopy = TASKS_COPY.tasks.placing;
@@ -1261,14 +1266,78 @@ export class BaseControls {
             stepTouch: canRotate ? placeCopy.rotateTouch : placeCopy.touch,
             showDone: false,
             showUndo: false,
+            onDone: this.wall ? () => this.endTool({ completed: true }) : null,
             onCancel: () => this._clearToolState()
         });
+        if (this.wall) this.moveGhost();
         this.refresh();
+    }
+
+    tileUnder({ x, y }) {
+        const { tileSize } = this.tileMap;
+        return { tx: Math.floor(x / tileSize), ty: Math.floor(y / tileSize) };
+    }
+
+    /** The stretch of wall from the last post to the pointer, and its price (B35). */
+    previewWall() {
+        const { wall, ghost } = this;
+        if (!wall.move(this.tileUnder(this.pointer), this.standalone)) return;
+        const { plan, target } = wall;
+        const end = plan.pieces.at(-1);
+        const valid = plan.valid && !plan.missing;
+        ghost.lastEvaluation = {
+            valid,
+            reason: plan.reason,
+            footprint: { ...target, width: 1, height: 1 },
+            cells: [[end?.check?.valid ?? true]],
+            ...(plan.closes?.length > 0 && {
+                previewSummary: `Vehicles could not get out of the ${plan.closes.map(({ buildingType }) => this.base.buildingDefs.get(buildingType)?.name ?? buildingType).join(" or the ")} any more. You can still build here.`
+            })
+        };
+        // Where a wall may start shows as it does for every building. From there on the wall leads the way
+        if (wall.from) this.placeRange.clear();
+        else ghost.draw(ghost.lastEvaluation, this.near);
+        this.ghostGraphics.clear();
+        if (!wall.isAtStart) wall.draw(this.ghostGraphics, this.tileMap.tileSize);
+        this.updateWallTask();
+    }
+
+    updateWallTask() {
+        if (this._activeToolToken === null || !this.wall) return;
+        const { plan, from, isAtStart } = this.wall;
+        const copy = TASKS_COPY.tasks.wall;
+        const count = plan?.pieces.filter(({ isNew }) => isNew).length ?? 0;
+        const words = {
+            pieces: `${count} ${count === 1 ? "piece" : "pieces"}`,
+            cost: this.costText(plan?.costs) || "already paid",
+            missing: this.costText(plan?.missing && Object.fromEntries(Object.entries(plan.missing).map(([id, amount]) => [id, Math.ceil(amount)]))),
+            reason: plan?.reason
+        };
+        const step = !plan || isAtStart ? (from ? "next" : "first")
+            : !plan.valid ? (from ? "blocked" : "first")
+                : plan.missing ? "short"
+                    : from ? "span" : count > 1 ? "join" : "first";
+        const next = { stepMouse: formatTaskCopy(copy[`${step}Mouse`], words), stepTouch: formatTaskCopy(copy[`${step}Touch`], words), showDone: Boolean(from) };
+        const shown = this.matchTask.active;
+        if (shown?.token === this._activeToolToken && Object.entries(next).some(([key, value]) => shown[key] !== value)) this.matchTask.update(next, this._activeToolToken);
+    }
+
+    /** What a click or the end of a drag came to. */
+    afterWallPress(result) {
+        if (!result) return;
+        if (result.missing) this.onNotice(formatTaskCopy(TASKS_COPY.tasks.wall.shortTouch, { pieces: "These pieces", missing: this.costText(Object.fromEntries(Object.entries(result.missing).map(([id, amount]) => [id, Math.ceil(amount)]))) }));
+        else if (!result.ok && result.reason) this.onNotice(result.reason);
+        if (result.closed) this.endTool({ completed: true });
+        else if (this.pointer) this.moveGhost();
     }
 
     /** The ghost to where the pointer is. Shift puts it wall to wall instead of leaving a lane (B19). */
     moveGhost() {
         if (!this.pointer) return;
+        if (this.wall) {
+            this.previewWall();
+            return;
+        }
         const evaluation = this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near, { wallToWall: this.wallToWall });
         if (evaluation?.snapped && !this.toldOfLane) {
             this.toldOfLane = true;
@@ -1360,6 +1429,7 @@ export class BaseControls {
         if (!this.tool) return;
         this.tool = null;
         this.lineTool = null;
+        this.wall = null;
         this.placingFrom = null;
         this.ghost.cancel();
         this.selectionSystem.toolActive = false;
@@ -2372,6 +2442,7 @@ export class BaseControls {
                 this.ghost.updateDragAtWorld(x, y, this.near);
             } else {
                 this.wallToWall = Boolean(event.shiftKey);
+                this.standalone = Boolean(event.altKey);
                 this.moveGhost();
             }
             const nextEval = this.ghost.lastEvaluation;
@@ -2432,7 +2503,8 @@ export class BaseControls {
             return;
         }
         if (event.button === 2) {
-            if (this.tool === "place" || !this.lineTool.undo()) this.endTool();
+            if (this.wall?.back()) this.moveGhost();
+            else if (this.tool === "place" || !this.lineTool.undo()) this.endTool();
             else {
                 this.updateLineBox();
                 this.drawLines();
@@ -2440,6 +2512,11 @@ export class BaseControls {
         } else if (event.button === 0) {
             if (this.tool === "place") {
                 this.wallToWall = Boolean(event.shiftKey);
+                this.standalone = Boolean(event.altKey);
+                if (this.wall) {
+                    this.afterWallPress(this.wall.press(this.tileUnder({ x, y }), this.standalone));
+                    return;
+                }
                 this.moveGhost();
                 if (["runway", "platform", "slipway"].includes(this.ghost.partDef?.partKind)) {
                     this.ghost.beginDrag(x, y);
@@ -2456,6 +2533,10 @@ export class BaseControls {
     }
 
     onMouseUp() {
+        if (this.wall) {
+            if (this.pointer) this.afterWallPress(this.wall.release(this.tileUnder(this.pointer)));
+            return;
+        }
         if (this.tool === "place" && this.ghost.dragStart) {
             const ok = this.ghost.tryPlace();
             if (!ok) this.ghost.endDrag();
@@ -2467,6 +2548,7 @@ export class BaseControls {
     /** The button was let go in another window: nothing is built where the pointer last was. */
     cancelDrag() {
         if (this.ghost.dragStart) this.ghost.endDrag();
+        this.wall?.cancelDrag();
         this.lineTool?.release();
     }
 
@@ -2798,8 +2880,10 @@ export class BaseControls {
             return Boolean(found.workshop || found.mechanic);
         }));
         const activeTaskId = this.matchTask?.active?.id ?? "";
+        const hasWaiting = mode.units.some((unit) => canTakeBack(unit, this.world));
         const key = JSON.stringify([
             activeTaskId,
+            hasWaiting,
             infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.fuelNote, i.rank, i.feeling]),
             orders.map((o) => [o.id, o.supported, o.label, o.opacity, o.disabled]),
             stance,
@@ -2904,6 +2988,13 @@ export class BaseControls {
             return btn;
         });
         const ordersGrid = el("div", { class: "unit-card__orders", role: "toolbar", "aria-label": "Unit orders" }, ...orderCells);
+        if (hasWaiting) {
+            const back = button({ label: this.keyMap?.hint ? `${TASKS_COPY.buttons.takeBack} (⇧Esc)` : TASKS_COPY.buttons.takeBack, onClick: () => this.onOrder?.("takeBack") });
+            back.id = "take-back-btn";
+            back.title = "Takes back the last order in line that has not started (Shift+Esc)";
+            back.classList.add("unit-card__order-btn", "unit-card__order-btn--wide");
+            ordersGrid.append(back);
+        }
         const stanceNodes = stance ? this.unitNodes(null, stance) : [];
         const escortNodes = escort ? this.escortNodes(mode.units, escort) : [];
         const carrierNodes = carriers ? this.carrierNodes(carriers) : [];
@@ -3250,8 +3341,7 @@ export class BaseControls {
                 progress = null;
             }
         }
-        const ways = linedUpWays([...this.selectionSystem.selectedEntities], this.world);
-        if (pairs.length === 0 && ways.length === 0 && !this.rallyMarker) {
+        if (pairs.length === 0 && !this.rallyMarker) {
             if (this._rallyDrawn) {
                 this.rallyGraphics.clear();
                 this._rallyDrawn = false;
@@ -3261,7 +3351,6 @@ export class BaseControls {
         this.rallyGraphics.clear();
         this._rallyDrawn = true;
         const offset = reducedMotion ? 0 : ((now / 1000) * 18) % 8;
-        for (const { points, kind } of ways) drawOrderPath(this.rallyGraphics, points, { kind, offset });
         for (const [at, rally] of pairs) {
             // Both ends sit on the ground as it is shown, up on a plateau or down in a pit (M69)
             const atY = at.y - groundLiftAt(this.tileMap, at.x, at.y);
@@ -3401,6 +3490,7 @@ export class BaseControls {
 
     shiftPosition(shift) {
         this.lineTool?.shiftPosition(shift);
+        this.wall?.shiftPosition(shift);
         if (this.tool === "place") this.near = this.base.footprintsNear(this.playerId, this.ghost.buildingType, this.placingFrom);
         this.refresh();
     }

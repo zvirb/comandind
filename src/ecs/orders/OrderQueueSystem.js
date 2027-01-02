@@ -60,7 +60,7 @@ export class OrderQueueSystem extends System {
     lineUp(entities, type, payload, places = null) {
         const order = Object.fromEntries(Object.entries(payload).filter(([key]) => key !== "entityIds" && key !== "queued"));
         for (const entity of entities) {
-            entity.getComponent(CommandComponent).commandQueue.push({ command: type, target: { ...order, ...places?.get(entity.id) } });
+            entity.getComponent(CommandComponent).commandQueue.push({ command: type, target: { ...order, ...(order.places && { places: order.places.map((place) => ({ ...place })) }), ...places?.get(entity.id) } });
         }
     }
 
