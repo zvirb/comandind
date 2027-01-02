@@ -17,7 +17,7 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 |---|---|
 | Menus | `boot` (holds data loading), `menu`, `credits`, `settings`, `setup`, `campaign` (`?tab=front\|geneva&demo=progress\|unlocked&mission=1..4`). Use e.g. `"menu?skin=factionB"` to set the last side played. |
 | Training | `tutorial` starts the tutorial from Main Menu |
-| A match | `game` (the same map every time; `--map four-corners` picks a pre-generated pool map, `--water coast` picks a coast map or `--water two-shores` an across-the-water sea map, `--town-minutes 90` grows towns and frames the one closest to the sea, `--seed` picks a random seed, `--climate desert` or `winter` another climate, `--players 3` picks 3 to 8 FFA sides) |
+| A match | `game` (the same map every time; `--town 2` frames neutral town 2 and prints where every town stands, `--map four-corners` picks a pre-generated pool map, `--water coast` picks a coast map or `--water two-shores` an across-the-water sea map, `--town-minutes 90` grows towns and frames the one closest to the sea, `--seed` picks a random seed, `--climate desert` or `winter` another climate, `--players 3` picks 3 to 8 FFA sides) |
 | Battlefield windows | `game --check-views --out <folder>` checks shared orders, pause and window lifecycle and samples FPS and heap with 500 units. Add `--native-gl` for the default browser GPU backend. |
 | Battlefield window sync | Run `game --check-view-sync` separately to compare two online-mode clients using the lockstep client and server MatchState over a loopback WebSocket, including host reload and reopening. |
 | Edge scroll | `game --check-scroll` enters the building icons and resource bar from four sides and checks all four window edges. |
@@ -45,6 +45,8 @@ For a WebM video with live WebAudio sound (for jobs that ask for video with soun
 For testing named save slots, autosave, page reload, and Main Menu load in a real browser, use `node .agents/skills/game-check/scripts/check-save-load.mjs --out <folder>`.
 
 To check that every menu keeps the player's place (scroll position, tab, selection, focus and view of the map) when it is redrawn, closed and opened again, build first, then run `node .agents/skills/game-check/scripts/check-menu-places.mjs`. `--only menus`, `match` or `load` runs one part, and the three can run side by side.
+
+To play a campaign mission from start to end in a real browser, use `node .agents/skills/game-check/scripts/check-mission.mjs --out <folder> --campaign un --mission 1 --difficulty easy --shots 5,300,600`. `--reload 400` saves there, opens a new page and goes on; `--help` lists the rest. Don't edit files in `src` while it runs.
 
 For testing match error recovery (step fault -> crash box -> Go on from the last save -> play another minute), use `node .agents/skills/game-check/scripts/check-crash-recovery.mjs --out <folder>`.
 

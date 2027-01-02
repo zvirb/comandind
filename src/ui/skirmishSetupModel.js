@@ -23,6 +23,7 @@ import {
 } from "../mapgen/index.js";
 import { RANDOM_MAP_ID, getMapPoolEntry } from "../map/mapPool.js";
 import { buildAlliancesFromPlayers } from "../game/acrossTheWaterMode.js";
+import { SET_END_MINUTES, normalizeSetEndMinutes } from "../game/setEnd.js";
 import { EXTRA_WIN_CONDITIONS, normalizeExtraWinConditions } from "../game/winClocks.js";
 
 export { EXTRA_WIN_CONDITIONS };
@@ -103,6 +104,12 @@ export const WIN_CONDITIONS = Object.freeze([
     Object.freeze({ id: "destroy-all", label: "Destroy all units & buildings" }),
     Object.freeze({ id: "destroy-hq", label: "HQ elimination" })
 ]);
+
+/** When the match ends by the clock, and the most points win (GM35). */
+export const SET_END_OPTIONS = Object.freeze(SET_END_MINUTES.map((minutes) => Object.freeze({
+    id: String(minutes),
+    label: minutes === 0 ? "No end" : `${minutes} min, by points`
+})));
 
 export const STARTING_MATERIALS_OPTIONS = Object.freeze([
     Object.freeze({ id: "few", label: "Few", multiplier: 0.6 }),
@@ -279,6 +286,7 @@ export function createDefaultSkirmishSetup({
     predators = "normal",
     winCondition,
     extraWinConditions = [],
+    setEndMinutes = 0,
     timeOfDay,
     superweapons = true,
     weather = true,
@@ -332,6 +340,7 @@ export function createDefaultSkirmishSetup({
         predators: ["few", "off"].includes(predators) ? predators : "normal",
         winCondition: validWin,
         extraWinConditions: normalizeExtraWinConditions(extraWinConditions),
+        setEndMinutes: normalizeSetEndMinutes(setEndMinutes),
         timeOfDay: validTimeOfDay,
         superweapons: Boolean(superweapons),
         weather: Boolean(weather),
@@ -683,6 +692,7 @@ export function buildMatchLaunchParams(setup, {
             ? setup.winCondition
             : WIN_CONDITIONS[0].id,
         extraWinConditions: normalizeExtraWinConditions(setup.extraWinConditions),
+        setEndMinutes: normalizeSetEndMinutes(setup.setEndMinutes),
         timeOfDay: TIME_OF_DAY_OPTIONS.some((t) => t.id === setup.timeOfDay)
             ? setup.timeOfDay
             : DEFAULT_TIME_OF_DAY,

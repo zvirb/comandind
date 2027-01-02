@@ -16,7 +16,7 @@ import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Com
 import { stepDoctorTownTrust } from "../ecs/economy/CrystalSicknessSystem.js";
 import { lookupBuildingDef } from "../ecs/economy/PowerGrid.js";
 import { applyTownSupplyToLayout } from "../mapgen/townLayout.js";
-import { TOWN_DRY_TERRAINS } from "./townPlotRules.js";
+import { findTownSites } from "./townSites.js";
 
 const DEFAULT_TOWN_NAMES = Object.freeze([
     "Millbridge",
@@ -113,96 +113,18 @@ export function createTownRecord({ id, name, x, y, climate, mapW, mapH }) {
     };
 }
 
-function isDryLevelCenter(tileMap, cx, cy) {
-    const ix = Math.round(cx);
-    const iy = Math.round(cy);
-    let h = null;
-    for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-            const tx = ix + dx;
-            const ty = iy + dy;
-            if (!tileMap.inBounds(tx, ty)) return false;
-            if (!TOWN_DRY_TERRAINS.has(tileMap.getTerrain(tx, ty))) return false;
-            const elev = tileMap.getHeight(tx, ty);
-            if (elev < 0) return false;
-            if (h === null) h = elev;
-            else if (elev !== h) return false;
-        }
-    }
-    return true;
-}
-
-function countDryLevelArea(tileMap, cx, cy, radius = 8) {
-    const ix = Math.round(cx);
-    const iy = Math.round(cy);
-    if (!tileMap.inBounds(ix, iy)) return 0;
-    const baseH = tileMap.getHeight(ix, iy);
-    if (baseH < 0) return 0;
-    let count = 0;
-    for (let dy = -radius; dy <= radius; dy++) {
-        for (let dx = -radius; dx <= radius; dx++) {
-            const tx = ix + dx;
-            const ty = iy + dy;
-            if (!tileMap.inBounds(tx, ty)) continue;
-            if (!TOWN_DRY_TERRAINS.has(tileMap.getTerrain(tx, ty))) continue;
-            if (tileMap.getHeight(tx, ty) === baseH) count++;
-        }
-    }
-    return count;
-}
-
-function isClearOfTowns(x, y, placed, minDist = 14) {
-    for (const t of placed) {
-        if (Math.hypot(x - t.x, y - t.y) < minDist) return false;
-    }
-    return true;
-}
-
-function snapTownCenterToDryLand(tileMap, idealX, idealY, { starts, minStartClear, placed, margin }) {
-    const ix = clamp(Math.round(idealX), margin, Math.max(margin, tileMap.width - margin));
-    const iy = clamp(Math.round(idealY), margin, Math.max(margin, tileMap.height - margin));
-    if (isDryLevelCenter(tileMap, ix, iy)
-        && countDryLevelArea(tileMap, ix, iy, 8) >= 16
-        && isClearOfStarts(ix, iy, starts, minStartClear)
-        && isClearOfTowns(ix, iy, placed, 14)) {
-        return { x: ix, y: iy };
-    }
-    const maxR = Math.max(tileMap.width, tileMap.height);
-    let best = null;
-    let bestScore = -1;
-    for (let r = 1; r <= maxR; r++) {
-        let foundIdealAtRing = false;
-        for (let dy = -r; dy <= r; dy++) {
-            for (let dx = -r; dx <= r; dx++) {
-                if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
-                const cx = ix + dx;
-                const cy = iy + dy;
-                if (cx < margin || cx > tileMap.width - margin || cy < margin || cy > tileMap.height - margin) continue;
-                if (!isDryLevelCenter(tileMap, cx, cy)) continue;
-                if (!isClearOfStarts(cx, cy, starts, minStartClear)) continue;
-                if (!isClearOfTowns(cx, cy, placed, 14)) continue;
-                const area = countDryLevelArea(tileMap, cx, cy, 8);
-                if (area >= 16) {
-                    if (area > bestScore) {
-                        bestScore = area;
-                        best = { x: cx, y: cy };
-                    }
-                    foundIdealAtRing = true;
-                } else if (bestScore < 16 && area > bestScore) {
-                    bestScore = area;
-                    best = { x: cx, y: cy };
-                }
-            }
-        }
-        if (foundIdealAtRing) return best;
-    }
-    return best || { x: ix, y: iy };
-}
-
 /**
- * Place 5..11 neutral towns rotationally symmetrically so every player is
- * equidistant from the town set (within <=5% variance), with reserved
- * `stationPad` (4x3) and `substationPad` (3x3) beside each town.
+ * Place neutral towns, each with a reserved `stationPad` (4x3) and
+ * `substationPad` (3x3) beside it.
+ *
+ * With the finished `tileMap` (TW50) the towns go where the map is good for
+ * them (see `townSites.js`): level dry land clear of crystal, pits and water,
+ * reachable by vehicle, at equal distance from all players or in equal groups.
+ * The count comes from the size of the land, at most 5..11 by player count;
+ * where no good place is left there is one town less.
+ *
+ * Without a tile map (tests, previews) 5..11 towns stand rotationally
+ * symmetrically around the map centre.
  */
 export function placeNeutralTowns({
     width = 128,
@@ -228,19 +150,33 @@ export function placeNeutralTowns({
     const avgStartDist = starts.reduce((sum, s) => sum + Math.hypot(s.x - cx, s.y - cy), 0) / starts.length;
     const minStartClear = Math.max(10, Math.min(18, avgStartDist * 0.35));
 
+    if (tileMap) {
+        const sites = findTownSites({ tileMap, starts, maxCount: count, seed, minStartClear });
+        return sites.map((site, i) => {
+            const town = createTownRecord({
+                id: `town-${i + 1}`,
+                name: DEFAULT_TOWN_NAMES[i % DEFAULT_TOWN_NAMES.length],
+                x: site.x,
+                y: site.y,
+                climate,
+                mapW,
+                mapH
+            });
+            if (site.harbour) town.harbour = true;
+            return town;
+        });
+    }
+
     // Deterministic rotation angle offset per seed
     const baseAngle = rng() * Math.PI * 2;
     const towns = [];
 
-    // Town 0 at exact center (equidistant from all symmetric starts), snapped onto dry level land if tileMap is provided
-    const centerPos = tileMap
-        ? snapTownCenterToDryLand(tileMap, cx, cy, { starts, minStartClear, placed: towns, margin })
-        : { x: cx, y: cy };
+    // Town 0 at exact center (equidistant from all symmetric starts)
     towns.push(createTownRecord({
         id: "town-1",
         name: DEFAULT_TOWN_NAMES[0],
-        x: centerPos.x,
-        y: centerPos.y,
+        x: cx,
+        y: cy,
         climate,
         mapW,
         mapH
@@ -273,11 +209,6 @@ export function placeNeutralTowns({
             r *= 0.85;
             tx = clamp(cx + Math.cos(angle) * r, margin, mapW - margin);
             ty = clamp(cy + Math.sin(angle) * r, margin, mapH - margin);
-        }
-        if (tileMap) {
-            const snapped = snapTownCenterToDryLand(tileMap, tx, ty, { starts, minStartClear, placed: towns, margin });
-            tx = snapped.x;
-            ty = snapped.y;
         }
         towns.push(createTownRecord({
             id: `town-${i + 2}`,

@@ -1,6 +1,6 @@
 # Civilian buildings
 
-Markus asked on 27 December 2026 whether there are enough civilian buildings in the queue. There were not. This list says what the towns of both wars need, and queue rows `CV01` to `CV40` draw and place it. Armies can't build these; they belong to the map, to the [civilian side](civilian-side.md) and to whoever [plays the civilians](play-as-civilians.md).
+Markus asked on 27 December 2026 whether there are enough civilian buildings in the queue. There were not. This list says what the towns of both wars need, and queue rows `CV01` to `CV46` draw and place it. Armies can't build these; they belong to the map, to the [civilian side](civilian-side.md) and to whoever [plays the civilians](play-as-civilians.md).
 
 **Missing until 29 December 2026:** woodcutter's hut, tree nursery, orchard, town garden, town pit, lime kiln, brickworks, slaughterhouse, smokehouse and brewery (`CV38`); first aid tent, hand pump shed, kindergarten, technical college, old people's home, sewage works, telephone exchange, tram depot, public shelter, warning siren and travel kiosk (`CV39`).
 
@@ -89,6 +89,7 @@ From Markus's building roster of 27 December 2026. **New** marks what the lists 
 | | Heavy industry | **New:** power plant, steelworks, oil refinery, gas refinery, chemical works, freight and cold stores, pumping station | `CV25` |
 | | Culture | **New:** opera, stadium, botanical garden, grand bazaar | `CV25` |
 | **The story, 1950s** | | Medical tents and field hospital, wall and bunkers, furnaces, power towers and Station One; **new:** crystal loading bay, laboratory under the hill, Switching Hall | `GT12`, the sides' lists, `CV26` |
+| **Seen on the painted story panels** | | **New:** breakwater, floodlights and loading berth (`CV43`); conference hall, Commission headquarters, assembly, intelligence vault and watch booth (`CV44`); stone village with tiled roofs (`CV45`); river city with embankments and arched bridges (`CV46`). The whole list: [story panels](story-panels.md) | `CV43` to `CV46` |
 | **The story, 2050** | | Dish shed, Helios-4, desalination plant, the Syndicate's asteroid uplink (Markus: "Asteroid", 27 Dec 2026); **new:** frost wall with radar pylons, field array, cleaning station, boardroom tower | `CU03`, `CU05`, `SY18`, `CV27` |
 
 **Kits.** Four sets of walls, roofs, fronts and signs on shared blocks: **Coastal Stone**, **European Brick**, **Plain Concrete** and, for 2050, **White Composite**. One three-storey block can then be a bank, a clinic, a newspaper office or a hotel.

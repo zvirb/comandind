@@ -107,7 +107,8 @@ export const ROSTER_1950 = {
             "aa-gunner": { "name": "Heavy Anti-Air Gunner", "like": "rocket", "covers": null },
             "road-car": { "name": "Road Car", "like": "scout", "covers": null },
             "panel-van": { "name": "Panel Van", "like": "apc", "covers": null },
-            "pickup-truck": { "name": "Flatbed Pickup", "like": "apc", "covers": null }
+            "pickup-truck": { "name": "Flatbed Pickup", "like": "apc", "covers": null },
+            "generator-trailer": { "name": "Generator Trailer", "like": "apc", "covers": null }
         },
         "buildings": {
             "command-trailer": { "name": "Mobile Command Trailers", "width": 5, "height": 5, "headroomTiles": 1.8, "facings": 1, "covers": "hq" },
@@ -177,7 +178,8 @@ export const ROSTER_1950 = {
             "automatic-guard": { "name": "Fortress Automatic Rifleman", "like": "rifle", "covers": null },
             "rangefinder-spotter": { "name": "Optical Rangefinder Soldier", "like": "engineer", "covers": null },
             "wire-missile-operator": { "name": "Wire-Guided Anti-Tank Operator", "like": "rocket", "covers": null },
-            "facility-shock-guard": { "name": "Facility Shock Guard", "like": "rifle", "covers": null }
+            "facility-shock-guard": { "name": "Facility Shock Guard", "like": "rifle", "covers": null },
+            "crystal-battery-van": { "name": "Crystal Battery Van", "like": "apc", "covers": null }
         },
         "buildings": {
             "assay-institute": { "name": "Central Assay Institute", "width": 5, "height": 5, "headroomTiles": 3.0, "facings": 1, "covers": "hq" },

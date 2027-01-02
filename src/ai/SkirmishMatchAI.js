@@ -18,6 +18,7 @@ import {
     TransformComponent,
     UnitComponent
 } from "../ecs/Component.js";
+import { streetPlan } from "../ecs/building/streets.js";
 import { unitsOnSite, unitsRefusingSite } from "../ecs/building/siteClearing.js";
 import { canDeployMcv, isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
 import { ResourceNodeComponent } from "../ecs/ResourceComponents.js";
@@ -628,8 +629,8 @@ export function findExpandedBasePlacement(baseSystem, playerId, buildingType, ho
     if (anchors.length === 0) return null;
     const searchAnchors = anchors.length > 10 ? anchors.slice(-10) : anchors;
     const checked = new Set();
-    let best = null;
-    let bestScore = Infinity;
+    const places = [];
+    const streets = streetPlan(baseSystem, playerId, buildingType);
     for (const anchor of searchAnchors) {
         const cx = Math.floor(anchor.x / tileSize);
         const cy = Math.floor(anchor.y / tileSize);
@@ -652,15 +653,14 @@ export function findExpandedBasePlacement(baseSystem, playerId, buildingType, ho
                     if (unitTiles.some((u) => u.tx >= tx && u.tx < tx + w && u.ty >= ty && u.ty < ty + h)) score += 120;
                     if (farmBuffers.some((fb) => tx < fb.x1 && tx + w > fb.x0 && ty < fb.y1 && ty + h > fb.y0)) score += 35;
                     if (towardPoint) score += (dist(px, py, towardPoint.x, towardPoint.y) / tileSize) * 0.05;
-                    if (!best || score < bestScore - 1e-6 || (Math.abs(score - bestScore) <= 1e-6 && (ty < best.ty || (ty === best.ty && tx < best.tx)))) {
-                        best = { tx, ty, x: px, y: py };
-                        bestScore = score;
-                    }
+                    score += streets.costOf(tx, ty, origin);
+                    places.push({ tx, ty, x: px, y: py, score });
                 }
             }
         }
     }
-    return best;
+    const best = streets.choose(places);
+    return best && { tx: best.tx, ty: best.ty, x: best.x, y: best.y };
 }
 
 function resolveAiSlots(players, humanPlayerId = null, humanPlayerFaction = null) {
