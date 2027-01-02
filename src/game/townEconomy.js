@@ -9,6 +9,12 @@
  */
 
 import { recordTownAttack } from "./neutralTowns.js";
+import {
+    findGroundWay,
+    findNearestDoor,
+    isPassableGroundTile,
+    sampleWayAt
+} from "./townWays.js";
 
 export const TOWN_STOCK_KEYS = Object.freeze(["food", "concrete", "timber", "steel", "fuel", "goods"]);
 export const TOWN_BUILDING_COST = 90;
@@ -60,7 +66,7 @@ export function spendTownStock(mayor, cost = {}) {
  * Tuned so a peaceful town earns ~540 coin/hour (enough for 6 buildings at 90
  * coin each — cleanly inside TW20's 4..8 buildings/hour gate).
  */
-export function stepTownEconomy(match, dtSec) {
+export function stepTownEconomy(match, dtSec, { tileMap = null } = {}) {
     if (!match || !Array.isArray(match.neutralTowns) || !match.civilianSide?.mayors) return;
     const dt = Math.max(0, Number(dtSec) || 0);
     if (dt === 0) return;
@@ -87,43 +93,114 @@ export function stepTownEconomy(match, dtSec) {
         stock.goods = Math.min(120, Math.round((stock.goods + 0.015 * litBonus * dt) * 1000) / 1000);
     }
 
-    stepTownCarts(match, dt);
+    stepTownCarts(match, dt, { tileMap });
+}
+
+function refundCartCargo(match, fromTownId, cargo) {
+    const fromMayor = match.civilianSide?.mayors?.[fromTownId];
+    if (!fromMayor) return;
+    const stock = ensureStock(fromMayor);
+    for (const [k, v] of Object.entries(cargo || {})) {
+        if (k === "purse") fromMayor.purse = Math.round((fromMayor.purse + Number(v)) * 100) / 100;
+        else if (TOWN_STOCK_KEYS.includes(k)) stock[k] = Math.round((stock[k] + Number(v)) * 100) / 100;
+    }
 }
 
 /** Dispatch a supply cart carrying cargo from one town to another. */
-export function dispatchTownCart(match, fromTownId, toTownId, cargo = {}) {
+export function dispatchTownCart(match, fromTownId, toTownId, cargo = {}, { tileMap = null } = {}) {
     if (!match || !Array.isArray(match.neutralTowns) || !match.civilianSide?.mayors) return null;
     const fromTown = match.neutralTowns.find((t) => t?.id === fromTownId);
     const toTown = match.neutralTowns.find((t) => t?.id === toTownId);
     const fromMayor = match.civilianSide.mayors[fromTownId];
     if (!fromTown || !toTown || !fromMayor || fromTownId === toTownId) return null;
 
+    let originX = fromTown.x;
+    let originY = fromTown.y;
+    let destX = toTown.x;
+    let destY = toTown.y;
+    let dist = Math.max(1, Math.hypot(toTown.x - fromTown.x, toTown.y - fromTown.y));
+
+    if (tileMap) {
+        const fromDoor = findNearestDoor(tileMap, fromTown.x, fromTown.y, fromTown, match.neutralTowns, { kind: "road-vehicle" });
+        const toDoor = findNearestDoor(tileMap, toTown.x, toTown.y, toTown, match.neutralTowns, { kind: "road-vehicle" });
+        if (!fromDoor || !toDoor) return null;
+        const way = findGroundWay(tileMap, fromDoor, toDoor, { kind: "road-vehicle" });
+        if (!way || way.length === 0) return null;
+        originX = fromDoor.x;
+        originY = fromDoor.y;
+        destX = toDoor.x;
+        destY = toDoor.y;
+        dist = Math.max(1, way.length - 1);
+    }
+
     if (!spendTownStock(fromMayor, cargo)) return null;
     if (!Array.isArray(match.townCarts)) match.townCarts = [];
-    const dist = Math.max(1, Math.hypot(toTown.x - fromTown.x, toTown.y - fromTown.y));
     const cart = {
         id: `cart-${match.townCarts.length + 1}-${fromTownId}-${toTownId}`,
         fromTownId,
         toTownId,
         cargo: { ...cargo },
+        originX,
+        originY,
+        destX,
+        destY,
+        x: originX,
+        y: originY,
         progress: 0,
         distanceTiles: Math.round(dist * 100) / 100,
         robbed: false,
-        delivered: false
+        delivered: false,
+        stayedHome: false
     };
     match.townCarts.push(cart);
     return cart;
 }
 
 /** Advance all active inter-town supply carts and deliver cargo on arrival. */
-export function stepTownCarts(match, dtSec) {
+export function stepTownCarts(match, dtSec, { tileMap = null } = {}) {
     if (!match || !Array.isArray(match.townCarts) || match.townCarts.length === 0) return;
     const dt = Math.max(0, Number(dtSec) || 0);
     if (dt === 0) return;
 
     for (const cart of match.townCarts) {
-        if (!cart || cart.robbed || cart.delivered) continue;
-        cart.progress = Math.min(1, cart.progress + (CART_SPEED_TILES_PER_SEC * dt) / Math.max(1, cart.distanceTiles));
+        if (!cart || cart.robbed || cart.delivered || cart.stayedHome) continue;
+        const fromTown = Array.isArray(match.neutralTowns) ? match.neutralTowns.find((t) => t?.id === cart.fromTownId) : null;
+        const toTown = Array.isArray(match.neutralTowns) ? match.neutralTowns.find((t) => t?.id === cart.toTownId) : null;
+
+        if (tileMap) {
+            const ox = Number.isFinite(cart.originX) ? cart.originX : (fromTown?.x ?? 0);
+            const oy = Number.isFinite(cart.originY) ? cart.originY : (fromTown?.y ?? 0);
+            const dx = Number.isFinite(cart.destX) ? cart.destX : (toTown?.x ?? ox);
+            const dy = Number.isFinite(cart.destY) ? cart.destY : (toTown?.y ?? oy);
+            const fromDoor = isPassableGroundTile(tileMap, Math.floor(ox), Math.floor(oy), { kind: "road-vehicle" })
+                ? { tx: Math.floor(ox), ty: Math.floor(oy), x: ox, y: oy }
+                : findNearestDoor(tileMap, ox, oy, fromTown, match.neutralTowns, { kind: "road-vehicle" });
+            const toDoor = isPassableGroundTile(tileMap, Math.floor(dx), Math.floor(dy), { kind: "road-vehicle" })
+                ? { tx: Math.floor(dx), ty: Math.floor(dy), x: dx, y: dy }
+                : findNearestDoor(tileMap, dx, dy, toTown, match.neutralTowns, { kind: "road-vehicle" });
+            const way = (fromDoor && toDoor) ? findGroundWay(tileMap, fromDoor, toDoor, { kind: "road-vehicle" }) : null;
+            if (!way || way.length === 0) {
+                cart.stayedHome = true;
+                if (fromDoor) {
+                    cart.x = fromDoor.x;
+                    cart.y = fromDoor.y;
+                }
+                refundCartCargo(match, cart.fromTownId, cart.cargo);
+                continue;
+            }
+            cart.originX = fromDoor.x;
+            cart.originY = fromDoor.y;
+            cart.destX = toDoor.x;
+            cart.destY = toDoor.y;
+            cart.distanceTiles = Math.max(1, way.length - 1);
+            cart.progress = Math.min(1, cart.progress + (CART_SPEED_TILES_PER_SEC * dt) / cart.distanceTiles);
+            const pos = sampleWayAt(way, cart.progress);
+            cart.x = Math.round(pos.x * 100) / 100;
+            cart.y = Math.round(pos.y * 100) / 100;
+        } else {
+            cart.progress = Math.min(1, cart.progress + (CART_SPEED_TILES_PER_SEC * dt) / Math.max(1, cart.distanceTiles));
+        }
+
         if (cart.progress >= 1) {
             cart.delivered = true;
             const toMayor = match.civilianSide?.mayors?.[cart.toTownId];
@@ -136,7 +213,7 @@ export function stepTownCarts(match, dtSec) {
             }
         }
     }
-    match.townCarts = match.townCarts.filter((c) => c && !c.delivered && !c.robbed);
+    match.townCarts = match.townCarts.filter((c) => c && !c.delivered && !c.robbed && !c.stayedHome);
 }
 
 /** Rob an in-transit town cart: steals cargo and lowers trust in the robbing side. */

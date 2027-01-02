@@ -245,12 +245,13 @@ export class TeamworkSystem extends System {
         state.move = null;
     }
 
-    /** The same place again while they cover their retreat (U62): then everybody runs. */
-    isSameRetreat(entities, { x, y }) {
+    /** The same place again while they cover their retreat (U62) or wait before a minefield (U59): then everybody just drives. */
+    isSameOrderAgain(entities, { x, y }) {
         const groups = this.match.teamwork?.groups ?? {};
         const going = entities.filter((entity) => {
             const own = groupKeyOf(entity);
-            return own && groups[`${own.key}@${sideOf(entity)}`]?.rolls.retreat && Number.isFinite(entity.getComponent(CommandComponent)?.commandTarget?.x);
+            const state = own && groups[`${own.key}@${sideOf(entity)}`];
+            return (state?.rolls.retreat || state?.notes.mines?.phase === "wait") && Number.isFinite(entity.getComponent(CommandComponent)?.commandTarget?.x);
         });
         if (going.length === 0) return false;
         // Each was sent to a place of its own, around the one that was clicked

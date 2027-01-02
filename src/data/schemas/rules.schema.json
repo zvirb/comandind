@@ -4007,6 +4007,73 @@
         }
       }
     },
+    "mines": {
+      "type": "object",
+      "description": "What a team does about mines (U59).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "freshSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "nearTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "backTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "backShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "backSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "aheadTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fireSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "clearTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "laneMostTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "clearSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gapTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stuckSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pastTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fileSeconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
     "retreat": {
       "type": "object",
       "description": "A team covers its own retreat (U62).",
