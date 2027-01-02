@@ -383,6 +383,7 @@ async function openPage(page, target, o) {
             }
             await clickButton(page, "Start match");
             await waitForScene(page, "game", o.ms);
+            await page.mouse.move(640, 360);
             if (o["check-scroll"]) {
                 await lookAt(page, "128,128");
                 const { checkScroll } = await import("./check-scroll.mjs");

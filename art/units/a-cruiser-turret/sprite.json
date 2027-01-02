@@ -5,13 +5,13 @@
   ],
   "anchor": [
     0.5,
-    0.52
+    0.615
   ],
   "facings": 16,
   "team": true,
   "turretPivot": [
     0,
-    0
+    -57
   ],
   "animations": {
     "idle": {
