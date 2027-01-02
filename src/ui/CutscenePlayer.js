@@ -121,14 +121,30 @@ const CSS = `
 }
 .cutscene .cutscene-line.is-now { opacity: 1; }
 .cutscene-line b { display: block; font: 600 1rem/1.3 var(--font-display); letter-spacing: .07em; text-transform: uppercase; color: #ffd38a; }
+/* Who speaks: the painting out of the character's card, without the card's frame and lettering */
+.cutscene-face {
+    position: absolute;
+    left: max(1.5rem, calc(50% - 32.5rem));
+    bottom: calc(var(--cutscene-foot) + 1.5rem);
+    width: 8.5rem;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border: 1px solid #ffd38a99;
+    box-shadow: 0 .5rem 2rem #000c;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .35s linear;
+}
+.cutscene-face.is-shown { opacity: 1; }
+.cutscene-face img { position: absolute; width: 109%; left: -4.5%; top: -11.5%; }
 /* One line at a time: captions of a video, and the pages of a still picture */
 .is-paged .cutscene-text { height: auto; -webkit-mask: none; mask: none; }
 .is-paged .cutscene-lines { position: static; transform: none !important; }
 .cutscene.is-paged .cutscene-line { display: none; }
 .cutscene.is-paged .cutscene-line.is-now { display: block; }
 .cutscene[data-form="videos"] .cutscene-line { padding: .4rem .9rem; background: #05070ab8; width: fit-content; margin-inline: auto; }
-.cutscene.is-beside .cutscene-text { left: auto; right: 6vw; top: 18%; bottom: 20%; height: auto; transform: none; width: min(34rem, calc(100vw - var(--frame-width) - 17vw)); }
-.cutscene.is-beside.is-paged .cutscene-text { top: 38%; }
+.cutscene.is-beside .cutscene-text { left: auto; right: 6vw; top: calc(10% + 9.5rem); bottom: 16%; height: auto; transform: none; width: min(34rem, calc(100vw - var(--frame-width) - 17vw)); }
+.cutscene.is-beside.is-paged .cutscene-text { top: calc(10% + 11rem); }
 
 .cutscene.is-upright .cutscene-stage { bottom: 46%; }
 .cutscene.is-upright .cutscene-shade { bottom: 46%; background: linear-gradient(#05070ab3, transparent 30%, transparent 78%, #05070a); }
@@ -136,7 +152,10 @@ const CSS = `
 .cutscene.is-upright.is-paged .cutscene-text { bottom: auto; top: 57%; }
 .cutscene.is-upright .cutscene-pages { inset: 22% 1rem 4%; }
 .cutscene.is-upright .cutscene-pages:not([data-count="1"]) .cutscene-page { position: absolute; width: min(20rem, 82vw); }
-.cutscene.is-low .cutscene-text { height: 38%; width: min(40rem, calc(100vw - 2.5rem)); }
+.cutscene.is-beside .cutscene-face { left: auto; right: calc(6vw + min(17rem, (100vw - var(--frame-width) - 17vw) / 2) - 4.25rem); bottom: auto; top: 10%; }
+.cutscene.is-upright .cutscene-face { width: 5.5rem; left: 1rem; bottom: calc(46% + .25rem); }
+.cutscene.is-low .cutscene-face { width: 5.25rem; left: max(.75rem, var(--safe-left, 0px)); bottom: 1rem; }
+.cutscene.is-low .cutscene-text { height: 38%; width: min(40rem, calc(100vw - 14rem)); }
 .cutscene.is-low .cutscene-line { padding: .25rem 0; font-size: 1.0625rem; }
 .cutscene.is-low .cutscene-pages { inset: 17% 0 33%; }
 .cutscene.is-low .cutscene-page { padding: .5rem .75rem; }
@@ -155,7 +174,7 @@ const CSS = `
 .cutscene-bar .ui-button { min-height: 2.75rem; min-width: 4rem; padding-inline: .75rem; }
 .cutscene.is-upright .cutscene-bar .ui-button { flex: 1 1 0; min-width: 0; padding-inline: .25rem; }
 .cutscene-heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-[data-motion="reduced"] .cutscene-shot, [data-motion="reduced"] .cutscene-line, [data-motion="reduced"] .cutscene-page { transition: none; }
+[data-motion="reduced"] .cutscene-shot, [data-motion="reduced"] .cutscene-line, [data-motion="reduced"] .cutscene-page, [data-motion="reduced"] .cutscene-face { transition: none; }
 `;
 
 const url = (path) => `${BASE_URL.endsWith("/") ? BASE_URL : `${BASE_URL}/`}${path}`;
@@ -234,6 +253,8 @@ export class CutscenePlayer {
         for (const [node, key] of [[this.backBtn, "←"], [this.pauseBtn, "Space"], [this.nextBtn, "→"], [this.captionsBtn, "C"], [this.skipBtn, "Esc"]]) {
             node.title = `${node.textContent} (${key})`;
         }
+        this.faceEl = el("div", { class: "cutscene-face", "aria-hidden": "true" });
+        this.faces = new Map();
         this.root = el("section", { class: "ui cutscene", tabindex: "-1", "aria-label": `Story: ${scene.title}` },
             this.stage,
             el("div", { class: "cutscene-shade" }),
@@ -242,6 +263,7 @@ export class CutscenePlayer {
                 el("h2", { class: "cutscene-title" }, scene.title),
                 this.dateEl),
             this.textEl,
+            this.faceEl,
             this.heard,
             el("nav", { class: "cutscene-bar", "aria-label": "Story controls" },
                 this.backBtn, this.pauseBtn, this.nextBtn, this.captionsBtn, this.skipBtn));
@@ -333,6 +355,7 @@ export class CutscenePlayer {
             el("p", { class: "cutscene-line" }, speaker ? el("b", {}, speaker) : null, text));
         this.linesEl.replaceChildren(...this.lineEls);
         this.cue = null;
+        this.loadFaces(shot);
         this.resize();
         layer.root.classList.add("is-shown");
         // The one before fades under it
@@ -391,6 +414,26 @@ export class CutscenePlayer {
         layer.video.load(); // ends the download and gives the frames back
         layer.video.remove();
         layer.video = null;
+    }
+
+    /** The portraits of everybody who speaks in this shot; those of the shot before go. A missing file leaves no gap. */
+    loadFaces(shot) {
+        const wanted = new Set(shot.lines.flatMap(({ turns }) => turns.map(({ portrait }) => portrait)).filter(Boolean));
+        for (const [path, image] of this.faces) {
+            if (wanted.has(path)) continue;
+            image.removeAttribute("src");
+            this.faces.delete(path);
+        }
+        for (const path of wanted) {
+            if (this.faces.has(path)) continue;
+            const image = el("img", { alt: "", draggable: "false" });
+            this.faces.set(path, image);
+            image.onload = () => {
+                image.isReady = true;
+                if (this.faces.get(path) === image) this.showText();
+            };
+            image.src = url(path);
+        }
     }
 
     /** The next picture and its voices, so that the scene doesn't stop between two shots. */
@@ -463,6 +506,10 @@ export class CutscenePlayer {
     showText() {
         const cue = this.plan?.cues[Math.max(0, this.cue)];
         this.textEl.style.visibility = this.captions || (cue && !cue.spoken) ? "" : "hidden";
+        const face = this.faces.get(this.plan?.cues[this.cue]?.portrait);
+        const shown = Boolean(face?.isReady) && this.textEl.style.visibility === "";
+        this.faceEl.classList.toggle("is-shown", shown);
+        if (shown && this.faceEl.firstChild !== face) this.faceEl.replaceChildren(face);
     }
 
     resize() {
@@ -559,6 +606,8 @@ export class CutscenePlayer {
         this.warm = null;
         for (const layer of this.layers) this.drop(layer);
         this.layer = null;
+        for (const image of this.faces.values()) image.removeAttribute("src");
+        this.faces.clear();
         this.root.remove();
     }
 }

@@ -19,6 +19,10 @@ export const SECTOR = 16;
 export const MAX_WIDTH = 8;
 
 export const COST_SCALE = 10;
+/** A tile with a live crystal costs a soldier as much as this / COST_SCALE tiles of open ground (U87). More than 90 would overrun a BucketQueue of 256. */
+export const CRYSTAL_COST = 80;
+/** The tiles around a crystal: soldiers keep a step away, so that nobody is pushed into it. */
+export const BY_CRYSTAL_COST = 20;
 const EDGE_E = 1; // a cliff between this tile and the one to its east
 const EDGE_S = 2;
 
@@ -104,6 +108,7 @@ class ClassGrid {
         this.air = movementClass === "air";
         this.naval = movementClass === "naval" || movementClass === "naval-capital";
         this.capitalNaval = movementClass === "naval-capital";
+        this.avoidsCrystals = movementClass === "infantry"; // vehicles drive through them unharmed (U87)
         this.terrainCost = new Uint8Array(256);
         this.minCost = 255;
         const costTable = TERRAIN_COST[movementClass] || TERRAIN_COST.naval;
@@ -128,6 +133,7 @@ class ClassGrid {
         const { width } = map;
         const { cost } = this;
         const hasReserved = map.reserved.size > 0;
+        const crystals = this.avoidsCrystals ? map.crystalMask : null;
         for (let y = y0; y <= y1; y++) {
             for (let i = y * width + x0, end = y * width + x1; i <= end; i++) {
                 const tx = i - y * width;
@@ -151,6 +157,7 @@ class ClassGrid {
                     ? map.getGroundSpeedMultiplier(tx, y, this.movementClass)
                     : 1;
                 cost[i] = mult >= 0.999 ? raw : Math.min(254, Math.max(1, Math.round(raw / Math.max(0.15, mult))));
+                if (crystals && crystals[i] !== 0 && !isDeck) cost[i] = Math.max(cost[i], crystals[i] === 1 ? CRYSTAL_COST : BY_CRYSTAL_COST);
             }
         }
     }
@@ -197,6 +204,7 @@ class ClassGrid {
         const { map } = this.nav;
         const { width } = map;
         const { cost } = this;
+        const crystals = this.avoidsCrystals ? map.crystalMask : null;
         for (let y = y0; y <= y1; y++) {
             for (let i = y * width + x0, end = y * width + x1; i <= end; i++) {
                 if (cost[i] === 0) continue;
@@ -208,6 +216,7 @@ class ClassGrid {
                     ? map.getGroundSpeedMultiplier(tx, y, this.movementClass)
                     : 1;
                 cost[i] = mult >= 0.999 ? raw : Math.min(254, Math.max(1, Math.round(raw / Math.max(0.15, mult))));
+                if (crystals && crystals[i] !== 0 && !isDeck) cost[i] = Math.max(cost[i], crystals[i] === 1 ? CRYSTAL_COST : BY_CRYSTAL_COST);
             }
         }
     }
@@ -752,16 +761,17 @@ export class NavMap {
     /**
      * Refresh traversal costs only (e.g. ground turned wet/muddy or dried, M20)
      * without bumping `this.version`, so existing moving routes are not all replanned.
+     * With `only`, for that movement class alone.
      */
-    refreshCosts(x0, y0, x1, y1) {
+    refreshCosts(x0, y0, x1, y1, only = null) {
         const { width, height } = this.map;
         const left = Math.max(0, x0);
         const top = Math.max(0, y0);
         const right = Math.min(width - 1, x1);
         const bottom = Math.min(height - 1, y1);
         if (left > right || top > bottom) return;
-        for (const grid of this.grids.values()) grid.refreshCosts(left, top, right, bottom);
-        for (const layer of this.layers.values()) layer.refreshCosts(left, top, right, bottom);
+        for (const [name, grid] of this.grids) if (!only || name === only) grid.refreshCosts(left, top, right, bottom);
+        for (const [key, layer] of this.layers) if (!only || key.startsWith(`${only}:`)) layer.refreshCosts(left, top, right, bottom);
     }
 
     /**

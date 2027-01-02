@@ -14,6 +14,7 @@ import { ATTACK_KITS, FRONT_ROAD_VEHICLE_IDS, discountedKitCost } from "../ecs/e
 import { getSoldierAmmoModes } from "../ecs/combat/soldierTactics.js";
 import { drivesItself } from "../ecs/orders/groupOrders.js";
 import { canScout } from "../ecs/orders/ScoutSystem.js";
+import { sicknessOf } from "../ecs/selectionMath.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
 import { canLand, isLandedInField } from "../ecs/air/fieldLanding.js";
 import { FuelComponent, REFUEL_COMMAND, isLowOnFuel } from "../ecs/supply/fuel.js";
@@ -31,7 +32,8 @@ export const UNIT_ORDER_SLOTS = Object.freeze([
     Object.freeze({ id: "airDrop", elementId: "air-drop-btn", label: "Air drop", iconId: "move", action: "airDrop", title: "A plane drops fuel where you click" }),
     Object.freeze({ id: "convoy", elementId: "order-convoy-btn", label: "Convoy", iconId: "convoy", action: "convoy", title: "Drive in a column to where you click. Shift-clicks add places, and one at the start makes a loop" }),
     Object.freeze({ id: "scout", elementId: "order-scout-btn", label: "Scout", iconId: "scout", action: "scout", title: "Look at all the ground round a click or in an area that you drag, in pairs" }),
-    Object.freeze({ id: "land", elementId: "order-land-btn", label: "Land", iconId: "move", action: "land", title: "Land on the clear ground nearest to where you click, and stay there" })
+    Object.freeze({ id: "land", elementId: "order-land-btn", label: "Land", iconId: "move", action: "land", title: "Land on the clear ground nearest to where you click, and stay there" }),
+    Object.freeze({ id: "formation", elementId: "order-formation-btn", label: "Line", iconId: "move", action: "formation", title: "Drag a line on the ground where these units should stand" })
 ]);
 
 function sideOfEntity(entity) {
@@ -89,6 +91,10 @@ export function describeSelectedUnit(entity, { unitDefs = null, simTimeMs = 0 } 
 
     const rank = Math.max(0, Number(unit?.rank ?? unit?.veterancy ?? 0) | 0);
     const feeling = formatUnitPanicStatus(entity, simTimeMs) || "";
+    let sickNote = "";
+    if (sicknessOf(health) > 0) {
+        sickNote = `Crystal sickness: ${unit?.faction === "factionA" ? "a doctor or a field hospital cures it" : "it wears off near your headquarters"}`;
+    }
 
     return {
         id: entity?.id ?? null,
@@ -99,12 +105,13 @@ export function describeSelectedUnit(entity, { unitDefs = null, simTimeMs = 0 } 
         fuelPct,
         fuelNote,
         rank,
-        feeling
+        feeling,
+        sickNote
     };
 }
 
 /**
- * Evaluate the 12 fixed order slots for the current unit selection.
+ * Evaluate the 13 fixed order slots for the current unit selection.
  * Unsupported orders return `supported: false` so their grid slot stays empty.
  */
 export function evaluateUnitOrders(units = [], { supply = null, playerId = null, keyMap = null } = {}) {
@@ -148,6 +155,9 @@ export function evaluateUnitOrders(units = [], { supply = null, playerId = null,
             break;
         case "land":
             supported = list.some(canLand);
+            break;
+        case "formation":
+            supported = list.filter((e) => e?.hasComponent?.(MovementComponent)).length > 1;
             break;
         case "unpack":
             supported = canUnpack;

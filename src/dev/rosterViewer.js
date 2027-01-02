@@ -54,6 +54,7 @@ import { BIOME_COLORS, TEAM_COLORS } from "../theme/colors.js";
 import { hasGrassFireSprites, renderGrassFireView } from "./grassFireViewer.js";
 import { hasPollutionSprites, renderPollutionView } from "./pollutionViewer.js";
 import { hasAcidRainSmogSprites, renderAcidRainSmogView } from "./acidRainSmogViewer.js";
+import { hasCrystalVarietySprites, renderCrystalVarietyView } from "./crystalViewer.js";
 
 const FACTION_META = [
     { prefix: "a", id: "factionA", label: "UN Containment Command" },
@@ -288,6 +289,7 @@ export async function openRosterViewer() {
         const hasAcidSmog = hasAcidRainSmogSprites(manifest);
         const hasIdeas = GV27_GROUPS.every((g) => g.sprites.every((id) => Boolean(manifest.sprites[id])));
         const hasFlood = hasFloodSprites(manifest);
+        const hasCrystals = hasCrystalVarietySprites(manifest);
         const viewItems = [
             ["overview", "Overview"],
             ["facings", "All Facings"],
@@ -303,6 +305,7 @@ export async function openRosterViewer() {
             ...(hasBushFire ? [["bush-fire", "Bush Fires (GV19)"]] : []),
             ...(hasIdeas ? [["ideas", "20 Ideas (GV27)"]] : []),
             ...(hasFlood ? [["flood", "Floods (GV73)"]] : []),
+            ...(hasCrystals ? [["crystals", "Crystals (GV132)"]] : []),
             ...(hasPollution ? [["pollution", "Pollution (GV28)"]] : []),
             ...(hasAcidSmog ? [["acid-smog", "Acid & Smog (GV81)"]] : []),
             ...(hasShared ? [["shared", "Shared Art"]] : [])
@@ -916,6 +919,10 @@ export async function openRosterViewer() {
 
         if (state.view === "flood" && hasFlood) {
             cleanupExtraView = renderFloodViewer({ root, state, manifest, pages, mkGroup, urlParams: params, onRerender: render });
+            return;
+        }
+        if (state.view === "crystals" && hasCrystals) {
+            renderCrystalVarietyView({ root, manifest, pages, urlParams: params });
             return;
         }
 

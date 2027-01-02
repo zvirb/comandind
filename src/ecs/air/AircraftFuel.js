@@ -685,7 +685,7 @@ export class AircraftFuel {
         }
         const behind = isNext ? 0 : this.runways.ahead(entity, field, "start", this.world.simTimeMs) * HOLD_TILES * this.tileSize;
         const way = Math.hypot(flight.startX - flight.x, endY - flight.y);
-        if (way <= behind) return false;
+        if (way <= behind) return isNext; // whoever waited there already goes as soon as it may
         const share = (way - behind) / way;
         const isThere = this.roll(entity, flight, flight.x + (flight.startX - flight.x) * share, flight.y + (endY - flight.y) * share,
             TAXI_TILES_S * this.tileSize, deltaTime);

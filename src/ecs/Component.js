@@ -694,6 +694,7 @@ export class AIComponent extends Component {
         this.patrolLegs = null;
         this.patrolIndex = 0;
         this.patrolDirection = 1;
+        this.patrolIsOpen = false; // three places or more, there and back instead of round (U84)
         this.patrolWaitUntil = 0; // it stands until then, for a carrier of its patrol (U48)
     }
     
@@ -841,7 +842,10 @@ export class CommandComponent extends Component {
     
     shiftPosition(shift) {
         this.commandTarget = shift.point(this.commandTarget);
-        this.commandQueue = this.commandQueue.map((order) => ({ ...order, target: shift.point(order.target) }));
+        this.commandQueue = this.commandQueue.map((order) => {
+            const target = shift.point(order.target);
+            return { ...order, target: target?.places ? { ...target, places: target.places.map((place) => shift.point(place)) } : target };
+        });
         this.rallyPoint = shift.point(this.rallyPoint);
     }
 

@@ -18,8 +18,10 @@ CONTOUR_RGB = (20, 20, 24)  # #141418
 CONTOUR_ALPHA = 220
 
 
-def apply_1px_contour(rgba_img: Image.Image, width_px: int = 1) -> Image.Image:
-    """Apply crisp #141418 exterior silhouette contour (scaled to 1 game px at density > 1)."""
+def apply_1px_contour(rgba_img: Image.Image, width_px: int = 1, uncut: np.ndarray | None = None) -> Image.Image:
+    """Apply crisp #141418 exterior silhouette contour (scaled to 1 game px at density > 1).
+
+    `uncut` is the alpha of a wall that runs on past the cut: where it does, the next piece follows and no contour goes."""
     steps = max(1, int(width_px))
     arr = np.array(rgba_img, dtype=np.uint8)
     alpha = arr[:, :, 3]
@@ -34,6 +36,8 @@ def apply_1px_contour(rgba_img: Image.Image, width_px: int = 1) -> Image.Image:
         dilated[:, :-1] |= step_src[:, 1:]
 
     outline = dilated & (alpha < 48)
+    if uncut is not None:
+        outline &= uncut < 48
     arr[outline, 0] = CONTOUR_RGB[0]
     arr[outline, 1] = CONTOUR_RGB[1]
     arr[outline, 2] = CONTOUR_RGB[2]
@@ -57,12 +61,21 @@ def polish_frame(
     fh: int,
     contour_px: int = 1,
     shadow_blur: float = 0.0,
+    uncut_crop: Image.Image | None = None,
 ) -> Image.Image:
     color = color_crop.convert("RGBA")
     if color.size != (fw, fh):
         color = color.resize((fw, fh), Image.Resampling.LANCZOS)
-    color = sharpen_rgba(color)
-    color = apply_1px_contour(color, width_px=contour_px)
+    uncut = None
+    if uncut_crop is None:
+        color = sharpen_rgba(color)
+    else:
+        # Sharpen the wall that runs on, then cut it: sharpening a cut edge draws a bright line there
+        whole = sharpen_rgba(uncut_crop.convert("RGBA").resize((fw, fh), Image.Resampling.LANCZOS))
+        uncut = np.array(whole)[:, :, 3]
+        whole.putalpha(color.getchannel("A"))
+        color = whole
+    color = apply_1px_contour(color, width_px=contour_px, uncut=uncut)
 
     if shadow_crop is not None:
         shadow = shadow_crop.convert("RGBA")
@@ -141,11 +154,13 @@ def process_unit(entry: dict) -> dict:
     ss = max(1, int(entry.get("supersample", 2)))
     density = max(1, int(entry.get("density", 1)))
     shadow_blur = float(entry.get("softShadowBlur", 0.0))
+    separate_shadow = bool(entry.get("separateShadow", False))
     skip_cameo = bool(entry.get("skipCameo", False))
 
     color_2x = Image.open(entry["colorSheet"]).convert("RGBA")
-    shadow_2x = Image.open(entry["shadowSheet"]).convert("RGBA")
+    shadow_src = Image.open(entry["shadowSheet"]).convert("RGBA")
     team_2x = Image.open(entry["teamSheet"]).convert("RGBA")
+    uncut_2x = Image.open(entry["uncutSheet"]).convert("RGBA") if entry.get("uncutSheet") else None
 
     out_sheet = Image.new("RGBA", (cols * fw, rows * fh), (0, 0, 0, 0))
     out_team = Image.new("RGBA", (cols * fw, rows * fh), (0, 0, 0, 0))
@@ -157,10 +172,11 @@ def process_unit(entry: dict) -> dict:
         for c in range(cols):
             box = (c * ss_w, r * ss_h, (c + 1) * ss_w, (r + 1) * ss_h)
             c_crop = color_2x.crop(box)
-            s_crop = shadow_2x.crop(box)
+            s_crop = None if separate_shadow else shadow_src.crop(box)
             t_crop = team_2x.crop(box)
 
-            frame = polish_frame(c_crop, s_crop, fw, fh, contour_px=density, shadow_blur=shadow_blur)
+            frame = polish_frame(c_crop, s_crop, fw, fh, contour_px=density, shadow_blur=shadow_blur,
+                                 uncut_crop=uncut_2x.crop(box) if uncut_2x else None)
             out_sheet.paste(frame, (c * fw, r * fh))
 
             team_frame = t_crop if t_crop.size == (fw, fh) else t_crop.resize((fw, fh), Image.Resampling.LANCZOS)
@@ -175,6 +191,8 @@ def process_unit(entry: dict) -> dict:
     os.makedirs(entry["outUnitDir"], exist_ok=True)
     out_sheet.save(os.path.join(entry["outUnitDir"], "sheet.png"), format="PNG", optimize=True)
     out_team.save(os.path.join(entry["outUnitDir"], "sheet.team.png"), format="PNG", optimize=True)
+    if separate_shadow:
+        shadow_src.save(os.path.join(entry["outUnitDir"], "sheet.shadow.png"), format="PNG", optimize=True)
 
     if not skip_cameo:
         # Cameo 144x108

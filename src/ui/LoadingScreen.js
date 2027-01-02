@@ -173,6 +173,40 @@ const LOADING_CSS = `
 .loading-tip[hidden] {
     display: none;
 }
+html[data-layout="phone"] .loading-overlay {
+    padding:
+        max(8px, var(--safe-top, 0px))
+        max(12px, var(--safe-right, 0px))
+        max(8px, var(--safe-bottom, 0px))
+        max(12px, var(--safe-left, 0px));
+}
+html[data-layout="phone"] .loading-panel {
+    width: min(34rem, 100%);
+    max-height: 100%;
+    overflow-y: auto;
+    touch-action: pan-y;
+    padding: 12px;
+    gap: 8px;
+}
+html[data-layout="phone"] .loading-header {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+}
+html[data-layout="phone"] .loading-footer {
+    position: sticky;
+    bottom: 0;
+    background: var(--hud-surface);
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+html[data-layout="phone"] .loading-hint {
+    font-size: 13px;
+}
+html[data-layout="phone"] .loading-error__actions {
+    flex-wrap: wrap;
+    gap: 8px;
+}
 `;
 
 function injectStyles(doc) {

@@ -6,7 +6,6 @@
  * unit-tested directly in Node.
  */
 
-import { BIOME_COLORS } from "../theme/colors.js";
 import { TERRAIN } from "../map/TileMap.js";
 import { WATER_DEPTH } from "../map/waterDepth.js";
 
@@ -25,6 +24,10 @@ const SEA_MIN_MAX_DIST = 5;
 /** Distance (in tiles) over which the shoreline shallow/foam field decays into open water. */
 const SHORE_FIELD_FALLOFF_TILES = 2.75;
 
+/** Three passes of this many corners to each side turn the three steps of depth into one slope of about ten tiles. */
+const DEPTH_BLUR_RADIUS = 2;
+const DEPTH_BLUR_PASSES = 3;
+
 /** Exact `pairSeed` for `water-shore` in `scripts/art/terrainTiles.js` (`materialSeed("water")*3 + materialSeed("shore")*7`). */
 const WATER_SHORE_BASE_SEED = (1 * 1013 + 7919) * 3 + (2 * 1013 + 7919) * 7;
 
@@ -33,35 +36,36 @@ const STATIC_WATER_QUALITIES = new Set(["very-low", "verylow", "very_low", "low"
 
 /**
  * Water surface palettes aligned with `BIOME_COLORS` and `scripts/art/terrainTiles.js`.
- * Strictly darker than every ground tile (DS15 §4) so units and ships read clearly.
+ * Water is the darkest part of the land, at least 8 steps of lightness below the rock at its shore (M101), so that units
+ * and ships read clearly (DS15 §4).
  */
 export const WATER_BIOME_PALETTES = Object.freeze({
     temperate: Object.freeze({
-        shallow: "#688A83",
-        mid: BIOME_COLORS.temperate.water, // #33505A
-        deep: "#1D3139",
-        crest: "#527884",
+        shallow: "#25494A",
+        mid: "#1F363D", // in the shade of a wave; the token #33505A is the water in the light
+        deep: "#132127",
+        crest: "#3A5C64",
         foam: "#C8DCE0"
     }),
     desert: Object.freeze({
-        shallow: "#7C9787",
-        mid: BIOME_COLORS.desert.water, // #3E6468
-        deep: "#223E42",
-        crest: "#639094",
+        shallow: "#3F635B",
+        mid: "#304E51", // in the shade of a wave; the token #3E6468 is the water in the light
+        deep: "#1B3235",
+        crest: "#4D7073",
         foam: "#DFD7C4"
     }),
     winter: Object.freeze({
-        shallow: "#6D8C9A",
-        mid: BIOME_COLORS.winter.water, // #3F5A6B
-        deep: "#213340",
-        crest: "#69899C",
+        shallow: "#4A5F69",
+        mid: "#354C5A", // in the shade of a wave; the token #3F5A6B is the water in the light
+        deep: "#1C2B36",
+        crest: "#597485",
         foam: "#DCE6EE"
     }),
     wetland: Object.freeze({
-        shallow: "#6E6545",
-        mid: BIOME_COLORS.wetland.water, // #4A432E
-        deep: "#2C2719",
-        crest: "#6C6447",
+        shallow: "#4D4730",
+        mid: "#3F3927", // in the shade of a wave; the token #4A432E is the water in the light
+        deep: "#282316",
+        crest: "#5C553C",
         foam: "#C6C2A8"
     })
 });
@@ -161,6 +165,96 @@ export function computeWaterShoreEraseAlpha(u, v, mask, version = 0) {
     return 1 - computeWaterShoreMix(u, v, mask, version);
 }
 
+/** Mean depth of the water tiles that touch a corner. */
+function cornerDepth(stored, cx, cy, mapW, mapH) {
+    let sum = 0;
+    let count = 0;
+    for (let ny = Math.max(0, cy - 1); ny <= Math.min(mapH - 1, cy); ny++) {
+        for (let nx = Math.max(0, cx - 1); nx <= Math.min(mapW - 1, cx); nx++) {
+            const depth = stored[ny * mapW + nx];
+            if (depth === WATER_DEPTH.NONE) continue;
+            sum += depth;
+            count++;
+        }
+    }
+    return count > 0 ? sum / count : WATER_DEPTH.SHALLOW;
+}
+
+/** The depth that the rules give a tile this far from the shore, for a map that has none stored. */
+function depthFromShore(distance) {
+    if (distance < 0) return WATER_DEPTH.DEEP;
+    return distance <= 4 ? WATER_DEPTH.SHALLOW : distance <= 8 ? WATER_DEPTH.MIDDLE : WATER_DEPTH.DEEP;
+}
+
+/** Cells of noise along one side of the picture of noise, and dots to a cell. */
+export const NOISE_CELLS = 32;
+const NOISE_DOTS = 8;
+
+/** Smooth noise that repeats after `NOISE_CELLS`, as a picture: one look at it is much cheaper than working it out. */
+export function buildNoisePicture() {
+    const size = NOISE_CELLS * NOISE_DOTS;
+    const data = new Uint8Array(size * size * 4);
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+            const value = periodicNoise((x + 0.5) / NOISE_DOTS, (y + 0.5) / NOISE_DOTS, NOISE_CELLS, 4711) * 255;
+            data.fill(Math.round(value), (y * size + x) * 4, (y * size + x) * 4 + 4);
+        }
+    }
+    return { data, size };
+}
+
+/** The masks with one corner on land, in the order of their cutouts. */
+export const BANK_MASKS = Object.freeze([1, 2, 4, 8]);
+
+/**
+ * How much is cut from a tile with rock on it that has only the corner `mask` on land (M96). The rock runs from corner
+ * to corner there, and so does the water's edge below it; the round edge of a beach would show water behind the rock.
+ */
+export function computeBankEraseAlpha(u, v, mask) {
+    const across = mask === 1 || mask === 8 ? 1 - u : u;
+    const down = mask === 1 || mask === 2 ? 1 - v : v;
+    return 1 - clamp(((across + down) / 2 - 0.5) * 16 + 0.5, 0, 1);
+}
+
+/** One pass of a running mean along rows or columns; cells beyond the edge count as the edge itself. */
+function runningSum(from, to, lines, length, lineStep, cellStep, radius) {
+    for (let line = 0; line < lines; line++) {
+        const start = line * lineStep;
+        const at = (cell) => from[start + clamp(cell, 0, length - 1) * cellStep];
+        let sum = 0;
+        for (let cell = -radius; cell <= radius; cell++) sum += at(cell);
+        for (let cell = 0; cell < length; cell++) {
+            to[start + cell * cellStep] = sum;
+            sum += at(cell + radius + 1) - at(cell - radius);
+        }
+    }
+}
+
+/**
+ * Depth for the picture (M96). The rules know three depths, and drawn as they are each change is a dark stripe as wide
+ * as a tile that follows every step of the coast. Here they become one slope. Land counts for nothing, so a
+ * coast doesn't make the water beside it shallower.
+ * @param {Float32Array} depths - for each corner, 0 on land
+ * @returns {Float32Array} the same corners, smoothed; only those in water mean something
+ */
+export function smoothWaterDepth(depths, width, height) {
+    const size = 2 * DEPTH_BLUR_RADIUS + 1;
+    const values = Float32Array.from(depths);
+    const weights = Float32Array.from(depths, (depth) => (depth > 0 ? 1 : 0));
+    const spare = new Float32Array(depths.length);
+    const pass = (from) => {
+        runningSum(from, spare, height, width, width, 1, DEPTH_BLUR_RADIUS);
+        runningSum(spare, from, width, height, 1, width, DEPTH_BLUR_RADIUS);
+        for (let i = 0; i < from.length; i++) from[i] /= size * size;
+    };
+    for (let i = 0; i < DEPTH_BLUR_PASSES; i++) {
+        pass(values);
+        pass(weights);
+    }
+    for (let i = 0; i < values.length; i++) spare[i] = weights[i] > 1e-4 ? values[i] / weights[i] : 0;
+    return spare;
+}
+
 /**
  * Build a compact `(width + 1) x (height + 1)` RGBA shoreline & water-body field
  * via deterministic BFS distance transform and connected-component classification.
@@ -169,7 +263,7 @@ export function computeWaterShoreEraseAlpha(u, v, mask, version = 0) {
  *   R: shore proximity (255 at water/shore boundary, smoothly decaying over ~2.75 tiles)
  *   G: water cadence (255 = sea surf speed, ~97 = slower river/pond flow)
  *   B: smooth spatial phase offset so neighbouring shore tiles never pulse together
- *   A: water depth & mask (0 = land, 85 = shallow, 170 = middle, 255 = deep)
+ *   A: water depth & mask (0 = land, 85 = shallow, 170 = middle, 255 = deep, and every value between on the slope)
  */
 export function classifyWaterBodiesAndShoreField(grid, cornerGrid = null) {
     const mapW = grid?.width || 0;
@@ -318,6 +412,13 @@ export function classifyWaterBodiesAndShoreField(grid, cornerGrid = null) {
     const seaByte = Math.round(SEA_FOAM_CADENCE * 255);
     const riverByte = Math.round(RIVER_FOAM_CADENCE * 255);
 
+    const stored = grid.waterDepth instanceof Uint8Array && grid.waterDepth.length === mapW * mapH ? grid.waterDepth : null;
+    const steps = new Float32Array(total);
+    for (let i = 0; i < total; i++) {
+        if (isWater[i]) steps[i] = stored ? cornerDepth(stored, i % cw, Math.floor(i / cw), mapW, mapH) : depthFromShore(dist[i]);
+    }
+    const depths = smoothWaterDepth(steps, cw, ch);
+
     for (let cy = 0; cy < ch; cy++) {
         for (let cx = 0; cx < cw; cx++) {
             const i = cy * cw + cx;
@@ -347,31 +448,7 @@ export function classifyWaterBodiesAndShoreField(grid, cornerGrid = null) {
             } else {
                 const d = dist[i] >= 0 ? dist[i] : SHORE_FIELD_FALLOFF_TILES;
                 const prox = clamp(1 - (d - 0.35) / SHORE_FIELD_FALLOFF_TILES, 0, 1);
-                // Average depth of touching water tiles when precomputed; else derive O(1) from BFS dist[].
-                let depthByte;
-                const storedDepth = grid.waterDepth;
-                if (storedDepth instanceof Uint8Array && storedDepth.length === mapW * mapH) {
-                    let depthSum = 0;
-                    let depthCount = 0;
-                    for (let dy = -1; dy <= 0; dy++) {
-                        const ny = cy + dy;
-                        if (ny < 0 || ny >= mapH) continue;
-                        for (let dx = -1; dx <= 0; dx++) {
-                            const nx = cx + dx;
-                            if (nx < 0 || nx >= mapW) continue;
-                            const wd = storedDepth[ny * mapW + nx];
-                            if (wd > WATER_DEPTH.NONE) {
-                                depthSum += wd;
-                                depthCount++;
-                            }
-                        }
-                    }
-                    const cornerDepth = depthCount > 0 ? depthSum / depthCount : WATER_DEPTH.SHALLOW;
-                    depthByte = clamp(Math.round((cornerDepth / WATER_DEPTH.DEEP) * 255), 85, 255);
-                } else {
-                    const cornerDepth = d <= 4 ? WATER_DEPTH.SHALLOW : (d <= 8 ? WATER_DEPTH.MIDDLE : WATER_DEPTH.DEEP);
-                    depthByte = Math.round((cornerDepth / WATER_DEPTH.DEEP) * 255);
-                }
+                const depthByte = clamp(Math.round((depths[i] / WATER_DEPTH.DEEP) * 255), 85, 255);
                 data[o] = Math.round(prox * 255);
                 data[o + 1] = isSeaBody[bodyId[i]] ? seaByte : riverByte;
                 data[o + 2] = phase;

@@ -540,6 +540,26 @@ export function loadMissionFile(missionInput, options = {}) {
     return JSON.parse(JSON.stringify(res.mission));
 }
 
+/** A straight railway or pipe of a mission's own, from tile to tile. It joins no two stations, so no goods train runs on it. */
+function layMissionLine({ type, tx, ty, to }, { world, entityFactory, tileSize, owner }) {
+    const { post: postType, postEvery } = entityFactory?.gameData?.rules?.lines?.[type] ?? { post: "rail", postEvery: 3 };
+    const steps = Math.max(1, Math.round(Math.hypot(to.tx - tx, to.ty - ty) / postEvery));
+    const tiles = Array.from({ length: steps + 1 }, (_, i) => [
+        Math.round(tx + (to.tx - tx) * i / steps), Math.round(ty + (to.ty - ty) * i / steps)
+    ]);
+    const key = -(ty * 4096 + tx + 1); // no building has such an id, and two lines never share one
+    return tiles.map(([x, y], index) => {
+        const post = entityFactory?.createBuilding?.(postType, (x + 0.5) * tileSize, (y + 0.5) * tileSize, owner);
+        if (!post) return null;
+        const building = post.getComponent(BuildingComponent);
+        building.constructing = false;
+        building.constructionProgress = 1;
+        post.addComponent(new LinePostComponent(type, key, key - 1, index, tiles));
+        world.refreshEntity(post);
+        return post;
+    }).filter(Boolean);
+}
+
 /**
  * Shared deterministic entity spawner for mission units, buildings, and replacements.
  * Works both with `EntityFactory` (browser/full game) and headless `World` tests.
@@ -558,12 +578,15 @@ export function spawnEntitySpec(spec, {
     const owner = spec.owner ?? defaultOwner;
     const tx = Number.isInteger(spec.tx) ? spec.tx : (fallbackTile?.tx ?? 4);
     const ty = Number.isInteger(spec.ty) ? spec.ty : (fallbackTile?.ty ?? 4);
+    if (spec.kind === "line") return layMissionLine(spec, { world, entityFactory, tileSize, owner });
     const count = spec.kind === "unit" ? Math.max(1, Math.trunc(spec.count ?? 1)) : 1;
     const created = [];
 
     for (let i = 0; i < count; i++) {
-        const col = count > 1 ? (i % 4) : 0;
-        const row = count > 1 ? Math.floor(i / 4) : 0;
+        // Side by side with room between them: wide vehicles that start on top of each other never get going
+        const room = created[0]?.getComponent?.(MovementComponent)?.navWidth || 1;
+        const col = count > 1 ? (i % 4) * room : 0;
+        const row = count > 1 ? Math.floor(i / 4) * room : 0;
         const spawnTx = tileMap ? Math.min(tileMap.width - 1, Math.max(0, tx + col)) : tx + col;
         const spawnTy = tileMap ? Math.min(tileMap.height - 1, Math.max(0, ty + row)) : ty + row;
         const wx = (spawnTx + 0.5) * tileSize;

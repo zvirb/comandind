@@ -38,7 +38,9 @@ import {
     isBuildingEntity,
     isOwnSelectable,
     selectSameTypeInViewport,
-    shouldShowHealthBar
+    shouldShowHealthBar,
+    sicknessOf,
+    sickestOfEachSquad
 } from "./selectionMath.js";
 import {
     FORMATION_DRAG_THRESHOLD_PX,
@@ -52,6 +54,17 @@ import { canRunForTown, townAt } from "./supply/TownRunSystem.js";
 /** The line between an aircraft and the ground: its dashes, and how high it must be to have one. */
 const LINK_DASH_PX = 6;
 const LINK_FROM_PX = 24;
+/** The sign of crystal sickness (UI97), and the zoom from which a squad shares one. */
+const SICK_COLOR = 0x2dd4bf;
+const SQUAD_SIGN_SCALE = 0.5;
+
+/** A drop round (0, 0), 9 px high at size 1. */
+function drawDrop(g, size) {
+    const at = (x, y) => [x * size, y * size];
+    return g.moveTo(...at(0, -5.5)).bezierCurveTo(...at(1, -3), ...at(3.5, -1), ...at(3.5, 1))
+        .bezierCurveTo(...at(3.5, 3), ...at(2, 4), ...at(0, 4)).bezierCurveTo(...at(-2, 4), ...at(-3.5, 3), ...at(-3.5, 1))
+        .bezierCurveTo(...at(-3.5, -1), ...at(-1, -3), ...at(0, -5.5)).closePath();
+}
 
 /**
  * Unified Selection System (U01 / DS11).
@@ -103,8 +116,15 @@ export class SelectionSystem extends System {
         this.typeCycle = null; // the group that selectNextType goes through
         this.isPickingArea = false; // the box that is drawn is an area for an order, not a selection (U50)
         this.onPointPicked = null; // set while the player chooses a place on the map
+        this.pointPickLasts = false; // every click is a place of one order, until the task is done (U84)
+        this.placeTool = null; // PlaceTool, which GameScene makes
+        this.placeDown = null; // the press that took hold of a flag
         this.pointPickMode = null; // DS07 cursor mode ("attack-move", "guard", "target") while picking a point
         this.matchTask = options.matchTask ?? new MatchTaskController();
+        this.touchBoxArmed = false;
+        this.onBoxArmedChange = options.onBoxArmedChange ?? null;
+        this.getOrderVisibility = options.getOrderVisibility ?? null;
+        this.onTouchTap = options.onTouchTap ?? null;
         this.commandsDisabled = false; // set when local player is beaten (watching / helping allies)
         this.deferEscape = false; // GameScene owns ordered Escape handling when true
         this.healthBarMode = options.healthBarMode || "smart";
@@ -112,6 +132,7 @@ export class SelectionSystem extends System {
         this.trackedHealthBars = new Set();
         this.shownZoom = 1; // the zoom that bars and rings were drawn for, 1 at most (UI90)
         this.holdSigns = new Map();
+        this.sickSigns = new Map(); // crystal sickness (UI97)
         this.rankBadges = new Map();
 
         // Performance tracking (replaces OptimizedSelectionSystem stats API)
@@ -214,9 +235,8 @@ export class SelectionSystem extends System {
         bar.visible = true;
         const fillColor = toPixi(getHealthBarColor(pct)).color;
         const owner = this.shapeCues ? entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent) : null;
-        const entry = this.shapeCues
-            ? teamColorEntryOfSide(this.world, owner ? (owner.playerId ?? owner.faction) : this.playerFaction, owner?.colorIndex ?? null)
-            : null;
+        // What nobody owns, such as a wild animal, carries no side's mark (FW06)
+        const entry = owner ? teamColorEntryOfSide(this.world, owner.playerId ?? owner.faction, owner.colorIndex ?? null) : null;
         // Most bars look the same from step to step, so they are only moved
         const look = `${pct}|${this.shownZoom}|${fillColor}|${entry?.shape}|${entry?.minimap}`;
         if (bar.look === look) return;
@@ -300,6 +320,40 @@ export class SelectionSystem extends System {
             selectable.healthBar = null;
         }
         this.trackedHealthBars.delete(entity);
+    }
+
+    /** A drop beside the health bar that fills as the crystal sickness grows. From far away a squad shares the sign of its sickest (UI97). */
+    _updateSickSigns(sick) {
+        const scale = this.camera?.scale || 1;
+        const shown = scale <= SQUAD_SIGN_SCALE ? sickestOfEachSquad(sick) : sick;
+        const kept = new Set();
+        for (const { entity, transform, spec, part } of shown) {
+            kept.add(entity);
+            let sign = this.sickSigns.get(entity);
+            if (!sign) {
+                sign = new PIXI.Graphics();
+                this.selectionGraphics.addChild(sign);
+                this.sickSigns.set(entity, sign);
+            }
+            const level = Math.max(1, Math.ceil(part * 4));
+            if (sign.level !== level) {
+                sign.level = level;
+                sign.clear();
+                drawDrop(sign, 1).fill({ color: 0x0b0d10, alpha: 0.9 }).stroke({ width: 1, color: SICK_COLOR });
+                drawDrop(sign, 0.35 + level * 0.12).fill({ color: SICK_COLOR });
+            }
+            sign.scale.set(scale < 1 ? Math.min(2, 1 / scale) : 1); // it stays as large on the screen
+            const { width, height, y, edge } = barBox(spec.hp, this.shownZoom);
+            sign.shownAside = width / 2 + 6 * edge;
+            sign.shownBelow = y + height / 2 - barLiftOf(entity) - (entity.getComponent(SelectableComponent)?.healthBar?.makesWay ?? 0);
+            sign.position.set(transform.x + sign.shownAside, transform.y + sign.shownBelow);
+        }
+        for (const [entity, sign] of [...this.sickSigns]) {
+            if (kept.has(entity)) continue;
+            sign.parent?.removeChild(sign);
+            sign.destroy();
+            this.sickSigns.delete(entity);
+        }
     }
 
     /** A round hatch lid with only the vision slit open, over a tank under rifle fire (C26). */
@@ -480,18 +534,25 @@ export class SelectionSystem extends System {
             if (this.isDestroyed) return;
             this.handleKeyDown(event);
         };
+
+        const touchgestureHandler = (action) => {
+            if (this.isDestroyed) return;
+            this.handleTouchGesture(action);
+        };
         
         // Store handlers for cleanup
         this.eventHandlers.set("mousedown", mousedownHandler);
         this.eventHandlers.set("mousemove", mousemoveHandler);
         this.eventHandlers.set("mouseup", mouseupHandler);
         this.eventHandlers.set("keydown", keydownHandler);
+        this.eventHandlers.set("touchgesture", touchgestureHandler);
         
         // Register event handlers
         this.inputHandler.on("mousedown", mousedownHandler);
         this.inputHandler.on("mousemove", mousemoveHandler);
         this.inputHandler.on("mouseup", mouseupHandler);
         this.inputHandler.on("keydown", keydownHandler);
+        this.inputHandler.on("touchgesture", touchgestureHandler);
         
         log.debug("✅ SelectionSystem input handlers setup completed");
     }
@@ -511,6 +572,10 @@ export class SelectionSystem extends System {
             return;
         }
         if (this.commandsDisabled) return;
+        if (!this.placeDown && !event.shiftKey && this.placeTool?.grab(worldPos)) {
+            this.placeDown = event; // a flag of the way of picked units, or what stands under it (U84)
+            return;
+        }
 
         this.isBoxSelecting = true;
         this.boxSelectStart = { x: event.clientX, y: event.clientY };
@@ -555,8 +620,9 @@ export class SelectionSystem extends System {
     /**
      * The next left click calls `callback({ x, y }, { shiftKey })` instead of selecting. Right click or Escape cancels.
      * With `isArea` the player can also drag a rectangle, which adds `endX` and `endY` (U50).
+     * With `isLasting` every click calls it, until `finishPick` or a cancel (U84).
      */
-    pickPoint(callback, mode = null, { isArea = false, task = null } = {}) {
+    pickPoint(callback, mode = null, { isArea = false, isLasting = false, task = null } = {}) {
         const defaults = defaultTaskCopyForMode(mode);
         const taskSpec = task || {};
         const token = this.matchTask.start({
@@ -588,23 +654,30 @@ export class SelectionSystem extends System {
         this.pointPickMode = mode;
         this.pointPickIsArea = Boolean(isArea);
         this.onPointPicked = (place, meta = {}) => {
-            if (this._activePickToken === token) {
-                this._activePickToken = null;
-                this.onPointPicked = null;
-                this.pointPickMode = null;
-                this.pointPickIsArea = false;
-                this.matchTask.complete(token);
-            }
+            if (this._activePickToken === token && !isLasting) this.finishPick();
             callback(place, meta);
         };
+        this.pointPickLasts = isLasting;
+    }
+
+    /** The task of `pickPoint` is done: clicks select again. */
+    finishPick() {
+        const token = this._activePickToken;
+        this._activePickToken = null;
+        this.onPointPicked = null;
+        this.pointPickMode = null;
+        this.pointPickIsArea = false;
+        if (token) this.matchTask.complete(token);
     }
 
     /** The place was chosen: hand it over. Whoever asked can ask for another one. */
     pointPicked(place, { shiftKey = false } = {}) {
         const picked = this.onPointPicked;
-        this.onPointPicked = null;
-        this.pointPickMode = null;
-        this.pointPickIsArea = false;
+        if (!this.pointPickLasts) {
+            this.onPointPicked = null;
+            this.pointPickMode = null;
+            this.pointPickIsArea = false;
+        }
         picked?.(place, { shiftKey: Boolean(shiftKey) });
     }
 
@@ -621,6 +694,12 @@ export class SelectionSystem extends System {
      * Handle left mouse button up: commit box selection when drag exceeds threshold.
      */
     handleLeftMouseUp(event) {
+        if (this.placeDown) {
+            const wasDragged = this.placeTool.drop();
+            if (!wasDragged) this.handleLeftMouseDown(this.placeDown); // a click: it picks what stands there
+            this.placeDown = null;
+            if (wasDragged) return;
+        }
         if (!this.isBoxSelecting) return;
         if (this.isPickingArea) {
             this.areaPicked(event);
@@ -656,7 +735,9 @@ export class SelectionSystem extends System {
         isExplored = null,
         isPassable = null,
         isTargetVisible = null,
-        canHarvestAt = null
+        canHarvestAt = null,
+        minWorldRadius = 0,
+        nearestWins = false
     } = {}) {
         if (!worldPos || this.selectedEntities.size === 0) return null;
         const hasUnits = [...this.selectedEntities].some((entity) => entity?.active && entity.hasComponent?.(UnitComponent));
@@ -671,7 +752,7 @@ export class SelectionSystem extends System {
         if (typeof isExplored === "function" && !isExplored(worldPos)) {
             return { kind: shiftKey ? "waypoint" : "move", target: null, explored: false };
         }
-        const rawTarget = this.getEntityAtPosition(worldPos.x, worldPos.y);
+        const rawTarget = this.getEntityAtPosition(worldPos.x, worldPos.y, false, { minWorldRadius, nearestWins });
         const target = rawTarget && (typeof isTargetVisible !== "function" || isTargetVisible(rawTarget))
             ? rawTarget
             : null;
@@ -745,8 +826,12 @@ export class SelectionSystem extends System {
             const burnerIds = [...this.selectedEntities].filter((entity) => residue.burnsCrystal(entity)).map((entity) => entity.id);
             if (burnerIds.length > 0) return { kind: "burn", target: null, burnerIds };
         }
-        if (typeof canHarvestAt === "function" && canHarvestAt(worldPos, target)) {
-            return { kind: "harvest", target };
+        const allInConvoy = shiftKey
+            && this.selectedEntities.size > 0
+            && [...this.selectedEntities].every((entity) => entity?.active && isInGroupOrder(entity, "convoy"));
+        if (!allInConvoy && typeof canHarvestAt === "function" && canHarvestAt(worldPos, target)) {
+            const harvestTarget = target && !this.selectedEntities.has(target) ? target : null;
+            return { kind: "harvest", target: harvestTarget };
         }
         if (shiftKey) {
             return { kind: "waypoint", target: null };
@@ -755,6 +840,287 @@ export class SelectionSystem extends System {
             return { kind: "blocked", target: null };
         }
         return { kind: "move", target: null };
+    }
+
+    _setTouchBoxArmed(armed) {
+        const next = Boolean(armed);
+        if (this.touchBoxArmed === next) return;
+        this.touchBoxArmed = next;
+        this.onBoxArmedChange?.(next);
+    }
+
+    _touchMinWorldRadius() {
+        const scale = Math.max(0.25, Number(this.camera?.scale) || 1);
+        return 22 / scale;
+    }
+
+    _executeImmediateOrder(order, worldPos, { shiftKey = false, fast = false } = {}) {
+        if (!order || order.kind === "blocked") return false;
+        if (order.kind === "rally") {
+            const entityIds = order.producers.map((entity) => entity.id);
+            const rx = order.clear ? null : worldPos.x;
+            const ry = order.clear ? null : worldPos.y;
+            if (this.commandSystem) {
+                this.commandSystem.enqueue(COMMAND_TYPES.SET_RALLY, { entityIds, x: rx, y: ry }, { tick: (this.world?.tick ?? 0) + 1 });
+            } else {
+                for (const producer of order.producers) {
+                    const cmdComp = producer.getComponent(CommandComponent);
+                    if (cmdComp) cmdComp.rallyPoint = order.clear ? null : { x: rx, y: ry };
+                }
+            }
+            if (typeof this.onRallySet === "function") {
+                this.onRallySet(order.clear ? null : { x: rx, y: ry }, order.producers);
+            } else if (!order.clear) {
+                this.showCommandMarker(worldPos.x, worldPos.y, "move");
+            }
+            return true;
+        }
+        if (order.kind === "clear_mine") {
+            this.issueCommandToSelected("clear_mine", { entityIds: order.clearerIds, targetId: order.target.id }, shiftKey);
+            this.showCommandMarker(worldPos.x, worldPos.y, "move");
+            return true;
+        }
+        if (order.kind === "capture") {
+            this.issueCommandToSelected("capture", { entityIds: order.engineerIds, targetId: order.target.id }, shiftKey);
+            this.showCommandMarker(worldPos.x, worldPos.y, "move");
+            return true;
+        }
+        if (order.kind === "supply_town") {
+            this.orderTownRun(order.townId, worldPos, shiftKey);
+            return true;
+        }
+        if (order.kind === "load_transport") {
+            this.issueCommandToSelected("load_transport", { entityIds: order.passengerIds, targetId: order.target.id }, shiftKey);
+            this.showCommandMarker(worldPos.x, worldPos.y, "move");
+            return true;
+        }
+        if (order.kind === "burn" && this.commandSystem) {
+            this.commandSystem.enqueue(
+                COMMAND_TYPES.HARVEST,
+                { entityIds: order.burnerIds, x: worldPos.x, y: worldPos.y, queued: Boolean(shiftKey) },
+                { tick: (this.world?.tick ?? 0) + 1 }
+            );
+            this.showCommandMarker(worldPos.x, worldPos.y, "attack");
+            return true;
+        }
+        if (order.kind === "attack") {
+            if (order.hunt) {
+                this.orderHunt(order.target, false, shiftKey);
+            } else {
+                this.issueCommandToSelected("attack", { targetId: order.target.id }, shiftKey);
+            }
+            this.showCommandMarker(worldPos.x, worldPos.y, "attack");
+            return true;
+        }
+        if (order.kind === "harvest") {
+            const payload = order.target?.id
+                ? { targetId: order.target.id }
+                : { x: worldPos.x, y: worldPos.y };
+            this.issueCommandToSelected("harvest", payload, shiftKey);
+            this.showCommandMarker(worldPos.x, worldPos.y, "move");
+            return true;
+        }
+        if (order.kind === "move" || order.kind === "waypoint") {
+            this.issueCommandToSelected("move", { x: worldPos.x, y: worldPos.y, ...(fast && { fast: true }) }, shiftKey);
+            this.showCommandMarker(worldPos.x, worldPos.y, "move");
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Handle normalised touch gestures from `InputHandler` (UI16 / DS30 §3).
+     * Never clears selection on an empty-ground or blocked tap.
+     */
+    handleTouchGesture(action) {
+        if (!action || this.isDestroyed || this.toolActive) return;
+        const type = action.type;
+
+        if (type === "cancel") {
+            this.cancelDrags();
+            this._setTouchBoxArmed(false);
+            return;
+        }
+        if (type === "boxReady") return;
+
+        if (type === "pinchPan") {
+            this.cancelDrags();
+            this._setTouchBoxArmed(false);
+            const rect = this.canvasElement?.getBoundingClientRect?.() || { left: 0, top: 0 };
+            this.camera?.pinchPan?.(
+                action.scaleFactor,
+                action.cx - (rect.left || 0),
+                action.cy - (rect.top || 0),
+                action.panDx,
+                action.panDy
+            );
+            return;
+        }
+
+        if (type === "pan") {
+            if (this.isPickingArea && this.pointPickMode === "formation" && this.isFormationDragging) {
+                this.formationDragEnd = { x: action.x, y: action.y };
+                this.updateFormationPreview();
+                return;
+            }
+            if (this.isPickingArea && this.isBoxSelecting) {
+                this.boxSelectEnd = { x: action.x, y: action.y };
+                this.updateSelectionBox();
+                return;
+            }
+            if (!this.pointPickIsArea) {
+                this.camera?.panByScreenDelta?.(action.dx, action.dy);
+            }
+            return;
+        }
+
+        if (type === "flick") {
+            if (!this.isPickingArea) {
+                this.camera?.startFlick?.(action.vx, action.vy);
+            }
+            return;
+        }
+
+        if (type === "boxStart") {
+            if (!this.camera) return;
+            if (this.pointPickMode === "formation" && this.pointPickIsArea) {
+                this.isPickingArea = true;
+                this.isFormationDragging = true;
+                this.formationDragStart = { x: action.x, y: action.y };
+                this.formationDragEnd = { x: action.x, y: action.y };
+                this.updateFormationPreview();
+                return;
+            }
+            this.isPickingArea = Boolean(this.pointPickIsArea);
+            this.isBoxSelecting = true;
+            this.boxSelectStart = { x: action.x, y: action.y };
+            this.boxSelectEnd = { x: action.x, y: action.y };
+            this.updateSelectionBox();
+            return;
+        }
+
+        if (type === "boxUpdate") {
+            if (this.isPickingArea && this.pointPickMode === "formation" && this.isFormationDragging) {
+                this.formationDragEnd = { x: action.endX, y: action.endY };
+                this.updateFormationPreview();
+                return;
+            }
+            if (this.isBoxSelecting) {
+                this.boxSelectEnd = { x: action.endX, y: action.endY };
+                this.updateSelectionBox();
+            }
+            return;
+        }
+
+        if (type === "boxEnd") {
+            if (!this.camera) return;
+            if (this.isPickingArea && this.pointPickMode === "formation" && this.isFormationDragging) {
+                const start = this.camera.screenToWorld(action.startX, action.startY, this.canvasElement);
+                const end = this.camera.screenToWorld(action.endX, action.endY, this.canvasElement);
+                this.cancelDrags();
+                this._setTouchBoxArmed(false);
+                if (this.onPointPicked) {
+                    this.pointPicked({ x: start.x, y: start.y, endX: end.x, endY: end.y }, {});
+                }
+                return;
+            }
+            if (this.isPickingArea) {
+                this.boxSelectStart = { x: action.startX, y: action.startY };
+                this.boxSelectEnd = { x: action.endX, y: action.endY };
+                this.areaPicked({});
+                this._setTouchBoxArmed(false);
+                return;
+            }
+            if (this.isBoxSelecting) {
+                this.boxSelectStart = { x: action.startX, y: action.startY };
+                this.boxSelectEnd = { x: action.endX, y: action.endY };
+                this.handleLeftMouseUp({});
+                this._setTouchBoxArmed(false);
+            }
+            return;
+        }
+
+        if (type === "doubleTap") {
+            if (this.commandsDisabled || !this.camera) return;
+            const worldPos = this.camera.screenToWorld(action.x, action.y, this.canvasElement);
+            const minWorldRadius = this._touchMinWorldRadius();
+            const ownHit = this.getEntityAtPosition(worldPos.x, worldPos.y, true, { minWorldRadius, nearestWins: true });
+            if (ownHit) {
+                if (!this.selectTeamOf(ownHit, false)) this.selectSameType(ownHit, false);
+            }
+            return;
+        }
+
+        if (type === "tap") {
+            if (!this.camera) return;
+            const worldPos = this.camera.screenToWorld(action.x, action.y, this.canvasElement);
+            if (action.fromBoxArmed && !this.onPointPicked) {
+                this._setTouchBoxArmed(false);
+                return;
+            }
+            if (this.onTouchTap?.(worldPos)) return;
+            if (this.onPointPicked) {
+                this._setTouchBoxArmed(false);
+                this.pointPicked(worldPos, {});
+                return;
+            }
+            if (this.commandsDisabled) return;
+
+            const minWorldRadius = this._touchMinWorldRadius();
+            const ownHit = this.getEntityAtPosition(worldPos.x, worldPos.y, true, { minWorldRadius, nearestWins: true });
+            const selectedActive = [...this.selectedEntities].filter((entity) => entity?.active);
+            const hasUnits = selectedActive.some((entity) => entity.hasComponent?.(UnitComponent));
+            const hasProducers = !hasUnits && selectedRallyProducers(selectedActive, this.playerFaction).length > 0;
+
+            if (!hasUnits && !hasProducers) {
+                if (ownHit) this.selectOnly([ownHit]);
+                return;
+            }
+
+            const visibility = typeof this.getOrderVisibility === "function" ? (this.getOrderVisibility() || {}) : {};
+            const order = SelectionSystem.prototype.resolveRightClickOrder.call(this, {
+                worldPos,
+                minWorldRadius,
+                nearestWins: true,
+                ...visibility
+            });
+
+            if (hasUnits) {
+                const isDirectTargetOrder = Boolean(
+                    order && (
+                        order.kind === "attack"
+                        || order.kind === "capture"
+                        || order.kind === "clear_mine"
+                        || order.kind === "load_transport"
+                        || order.kind === "burn"
+                        || order.kind === "supply_town"
+                        || (order.kind === "harvest" && order.target)
+                    )
+                );
+                if (isDirectTargetOrder) {
+                    SelectionSystem.prototype._executeImmediateOrder.call(this, order, worldPos);
+                    return;
+                }
+                if (order?.kind === "harvest" && (!ownHit || this.selectedEntities.has(ownHit))) {
+                    SelectionSystem.prototype._executeImmediateOrder.call(this, order, worldPos);
+                    return;
+                }
+                if (ownHit) {
+                    this.selectOnly([ownHit]);
+                    return;
+                }
+                SelectionSystem.prototype._executeImmediateOrder.call(this, order, worldPos);
+                return;
+            }
+
+            if (ownHit) {
+                this.selectOnly([ownHit]);
+                return;
+            }
+            if (order?.kind === "rally") {
+                SelectionSystem.prototype._executeImmediateOrder.call(this, order, worldPos);
+            }
+        }
     }
 
     /**
@@ -775,68 +1141,29 @@ export class SelectionSystem extends System {
         }
         if (this.commandsDisabled) return;
         const worldPos = camera.screenToWorld(event.clientX, event.clientY, canvas);
+        const mergedVisibility = {
+            ...(typeof this.getOrderVisibility === "function" ? (this.getOrderVisibility() || {}) : {}),
+            ...visibility
+        };
 
         const order = SelectionSystem.prototype.resolveRightClickOrder.call(this, {
             worldPos,
             shiftKey: Boolean(event.shiftKey),
             altKey: Boolean(event.altKey),
-            ...visibility
+            ...mergedVisibility
         });
         if (!order) return;
-        if (order.kind === "rally") {
-            const entityIds = order.producers.map((entity) => entity.id);
-            const rx = order.clear ? null : worldPos.x;
-            const ry = order.clear ? null : worldPos.y;
-            if (this.commandSystem) {
-                this.commandSystem.enqueue(COMMAND_TYPES.SET_RALLY, { entityIds, x: rx, y: ry }, { tick: (this.world?.tick ?? 0) + 1 });
-            } else {
-                for (const producer of order.producers) {
-                    const cmdComp = producer.getComponent(CommandComponent);
-                    if (cmdComp) cmdComp.rallyPoint = order.clear ? null : { x: rx, y: ry };
-                }
-            }
-            if (typeof this.onRallySet === "function") {
-                this.onRallySet(order.clear ? null : { x: rx, y: ry }, order.producers);
-            } else if (!order.clear) {
-                this.showCommandMarker(worldPos.x, worldPos.y, "move");
-            }
-            return;
-        }
-        if (order.kind === "clear_mine") {
-            this.issueCommandToSelected("clear_mine", { entityIds: order.clearerIds, targetId: order.target.id }, event.shiftKey);
-            this.showCommandMarker(worldPos.x, worldPos.y, "move");
-            return;
-        }
-        if (order.kind === "capture") {
-            this.issueCommandToSelected("capture", { entityIds: order.engineerIds, targetId: order.target.id }, event.shiftKey);
-            this.showCommandMarker(worldPos.x, worldPos.y, "move");
-            return;
-        }
-        if (order.kind === "supply_town") {
-            this.orderTownRun(order.townId, worldPos, event.shiftKey);
-            return;
-        }
-        if (order.kind === "load_transport") {
-            this.issueCommandToSelected("load_transport", { entityIds: order.passengerIds, targetId: order.target.id }, event.shiftKey);
-            this.showCommandMarker(worldPos.x, worldPos.y, "move");
-            return;
-        }
-        if (order.kind === "burn" && this.commandSystem) {
-            this.commandSystem.enqueue(
-                COMMAND_TYPES.HARVEST,
-                { entityIds: order.burnerIds, x: worldPos.x, y: worldPos.y, queued: Boolean(event.shiftKey) },
-                { tick: (this.world?.tick ?? 0) + 1 }
-            );
-            this.showCommandMarker(worldPos.x, worldPos.y, "attack");
-            return;
-        }
-        if (order?.kind === "attack") {
-            if (order.hunt) {
-                this.orderHunt(order.target, false, event.shiftKey);
-            } else {
-                this.issueCommandToSelected("attack", { targetId: order.target.id }, event.shiftKey);
-            }
-            this.showCommandMarker(worldPos.x, worldPos.y, "attack");
+        if (
+            order.kind === "rally"
+            || order.kind === "clear_mine"
+            || order.kind === "capture"
+            || order.kind === "supply_town"
+            || order.kind === "load_transport"
+            || order.kind === "burn"
+            || order.kind === "attack"
+            || order.kind === "harvest"
+        ) {
+            SelectionSystem.prototype._executeImmediateOrder.call(this, order, worldPos, { shiftKey: Boolean(event.shiftKey) });
             return;
         }
 
@@ -844,8 +1171,7 @@ export class SelectionSystem extends System {
             const fast = typeof this.checkDoubleRightClick === "function"
                 ? this.checkDoubleRightClick(event.clientX, event.clientY, worldPos)
                 : false;
-            this.issueCommandToSelected("move", { x: worldPos.x, y: worldPos.y, ...(fast && { fast: true }) }, event.shiftKey);
-            this.showCommandMarker(worldPos.x, worldPos.y, "move");
+            SelectionSystem.prototype._executeImmediateOrder.call(this, order, worldPos, { shiftKey: Boolean(event.shiftKey), fast });
             return;
         }
 
@@ -910,6 +1236,8 @@ export class SelectionSystem extends System {
 
     /** Drop a selection box or a formation being drawn, without selecting or ordering anything. */
     cancelDrags() {
+        this.placeTool?.letGo();
+        this.placeDown = null;
         this.isBoxSelecting = this.isPickingArea = false;
         if (this.selectionBoxGraphic) this.selectionBoxGraphic.visible = false;
         this.cancelFormationDrag();
@@ -1006,7 +1334,8 @@ export class SelectionSystem extends System {
         const worldPos = this.camera.screenToWorld(event.clientX, event.clientY, this.canvasElement);
         
         // Update box selection or right-drag formation preview
-        if (this.isBoxSelecting) {
+        if (this.placeDown) this.placeTool.drag(worldPos);
+        else if (this.isBoxSelecting) {
             this.boxSelectEnd = { x: event.clientX, y: event.clientY };
             this.updateSelectionBox();
         } else if (this.isFormationDragging) {
@@ -1031,6 +1360,10 @@ export class SelectionSystem extends System {
     
     /** Cancel any active formation drag or point pick; returns true if one was active. */
     cancelActiveOperation() {
+        if (this.placeTool?.letGo()) {
+            this.placeDown = null;
+            return true;
+        }
         if (this.isFormationDragging) {
             this.cancelFormationDrag();
             return true;
@@ -1052,13 +1385,15 @@ export class SelectionSystem extends System {
     /**
      * Get entity at world position using deterministic priority & distance hit testing.
      */
-    getEntityAtPosition(x, y, requireOwn = false) {
+    getEntityAtPosition(x, y, requireOwn = false, { minWorldRadius = 0, nearestWins = false } = {}) {
         const start = this.world?.simTimeMs ?? 0;
         this.performanceStats.spatialQueries++;
         const hit = hitTestPoint(this.entities, x, y, {
             playerFaction: this.playerFaction,
             requireOwn,
-            accept: this.isShown
+            accept: this.isShown,
+            minWorldRadius,
+            nearestWins
         });
         const elapsed = (this.world?.simTimeMs ?? 0) - start;
         this.performanceStats.lastSelectionTime = elapsed;
@@ -1331,7 +1666,7 @@ export class SelectionSystem extends System {
      * Update selection box visual
      */
     updateSelectionBox() {
-        if (!this.isBoxSelecting) return;
+        if (!this.isBoxSelecting || !this.selectionBoxGraphic) return;
         
         // Convert screen coordinates to world coordinates
         const worldStart = this.camera.screenToWorld(this.boxSelectStart.x, this.boxSelectStart.y, this.canvasElement);
@@ -1380,6 +1715,15 @@ export class SelectionSystem extends System {
         if (this.commandSystem && this.selectedEntities.size > 0) {
             const entityIds = Array.from(this.selectedEntities).map((entity) => entity.id);
             const tick = (this.world?.tick ?? 0) + 1;
+            if (command === "clear_mine" && target?.targetId) {
+                const clearerIds = Array.isArray(target.entityIds) && target.entityIds.length > 0
+                    ? target.entityIds
+                    : entityIds;
+                if (clearerIds.length > 0) {
+                    this.commandSystem.enqueue(COMMAND_TYPES.CLEAR_MINE, { entityIds: clearerIds, targetId: target.targetId, queued }, { tick });
+                }
+                return;
+            }
             if (command === "capture" && target?.targetId) {
                 const captureIds = Array.isArray(target.entityIds) && target.entityIds.length > 0
                     ? target.entityIds
@@ -1387,6 +1731,19 @@ export class SelectionSystem extends System {
                 if (captureIds.length > 0) {
                     this.commandSystem.enqueue(COMMAND_TYPES.CAPTURE, { entityIds: captureIds, targetId: target.targetId, queued }, { tick });
                 }
+                return;
+            }
+            if (command === "harvest" && target) {
+                const payload = { entityIds, queued };
+                if (target.targetId) {
+                    payload.targetId = target.targetId;
+                } else if (Number.isFinite(target.x) && Number.isFinite(target.y)) {
+                    payload.x = target.x;
+                    payload.y = target.y;
+                } else {
+                    return;
+                }
+                this.commandSystem.enqueue(COMMAND_TYPES.HARVEST, payload, { tick });
                 return;
             }
             if (command === "load_transport" && target?.targetId) {
@@ -1581,6 +1938,7 @@ export class SelectionSystem extends System {
         const seen = new Set();
         const seenHold = new Set();
         const seenRanks = new Set();
+        const sick = [];
         const withBar = [];
         for (const entity of entities) {
             if (!entity || entity.destroyed || entity.active === false) continue;
@@ -1590,13 +1948,16 @@ export class SelectionSystem extends System {
             if (!health || !transform || !selectable) continue;
             const spec = getSelectionShapeSpec(entity);
             const pct = Math.max(0, Math.min(1, health.getHealthPercentage()));
-            const show = this.isShown(entity) && shouldShowHealthBar(this.healthBarMode, {
+            const isShown = this.isShown(entity);
+            const show = isShown && !health.isDead && shouldShowHealthBar(this.healthBarMode, {
                 selected: this.selectedEntities.has(entity),
                 hovered: this.hoveredEntity === entity,
                 pct
             });
             if (show) withBar.push({ entity, selectable, transform, spec, pct });
-            if (hasHoldSign(entity, simTimeMs)) {
+            const part = isShown ? sicknessOf(health) : 0;
+            if (part > 0 && entity.getComponent(UnitComponent)?.embarkedInId == null) sick.push({ entity, transform, spec, part });
+            if (isShown && hasHoldSign(entity, simTimeMs)) {
                 seenHold.add(entity);
                 this._ensureHoldSign(entity, transform, spec);
             } else if (!health.isDead && areHatchesClosed(entity, simTimeMs) && this._isSeen(entity)) {
@@ -1620,6 +1981,7 @@ export class SelectionSystem extends System {
             seen.add(entity);
             this._ensureHealthBar(entity, selectable, transform, spec, pct);
         }
+        this._updateSickSigns(sick);
         for (const entity of [...this.trackedHealthBars]) {
             if (!seen.has(entity)) this._removeHealthBar(entity);
         }
@@ -1644,11 +2006,12 @@ export class SelectionSystem extends System {
             const transform = entity.getComponent(TransformComponent);
             if (!graphic || !transform) return;
             const { x, y } = transform.getInterpolated(interpolation);
-            graphic.position.set(x, y + (graphic.shownBelow ?? 0));
+            graphic.position.set(x + (graphic.shownAside ?? 0), y + (graphic.shownBelow ?? 0));
         };
         for (const entity of this.selectedEntities) move(entity.getComponent(SelectableComponent)?.selectionBox, entity);
         for (const entity of this.trackedHealthBars) move(entity.getComponent(SelectableComponent)?.healthBar, entity);
         for (const [entity, sign] of this.holdSigns) move(sign, entity);
+        for (const [entity, sign] of this.sickSigns) move(sign, entity);
         for (const [entity, badge] of this.rankBadges) move(badge, entity);
     }
 
@@ -1684,6 +2047,7 @@ export class SelectionSystem extends System {
         for (const entity of [...this.holdSigns.keys()]) {
             this._removeHoldSign(entity);
         }
+        this._updateSickSigns([]);
         for (const entity of [...this.rankBadges.keys()]) {
             this._removeRankBadge(entity);
         }

@@ -136,9 +136,28 @@ export class WreckLookSystem extends System {
             this.container.addChild(smoke);
         }
 
-        const entry = { sprite, fire, smoke, fireAnim, smokeAnim };
+        const entry = { sprite, fire, smoke, fireAnim, smokeAnim, wreckAnim: anim, wreckFrame: frame };
         this.wrecks.set(entity, entry);
         return entry;
+    }
+
+    /** Rebind wreck/fire/smoke sprite textures after a P11 picture-set hot-swap. */
+    refreshTextures() {
+        for (const entry of this.wrecks.values()) {
+            if (entry.sprite) {
+                const tex = this.textures?.getFrameTexture("fx-wrecks-debris", entry.wreckAnim, entry.wreckFrame, 0);
+                entry.sprite.texture = tex || PIXI.Texture.EMPTY;
+                entry.sprite.visible = Boolean(tex);
+            }
+            if (entry.fire && (!entry.fire.texture || entry.fire.texture.destroyed || !entry.fire.texture.source?.style)) {
+                entry.fire.texture = PIXI.Texture.EMPTY;
+                entry.fire.visible = false;
+            }
+            if (entry.smoke && (!entry.smoke.texture || entry.smoke.texture.destroyed || !entry.smoke.texture.source?.style)) {
+                entry.smoke.texture = PIXI.Texture.EMPTY;
+                entry.smoke.visible = false;
+            }
+        }
     }
 
     render(interpolation = 1) {
@@ -172,19 +191,26 @@ export class WreckLookSystem extends System {
             const alpha = (wreck.durationMs > 0 ? Math.min(1, left / WRECK_FADE_MS) : 1) * revealFactor;
 
             if (entry.sprite) {
+                if (!entry.sprite.texture || entry.sprite.texture.destroyed || !entry.sprite.texture.source?.style) {
+                    const tex = this.textures?.getFrameTexture("fx-wrecks-debris", entry.wreckAnim, entry.wreckFrame, 0);
+                    entry.sprite.texture = tex || PIXI.Texture.EMPTY;
+                    entry.sprite.visible = Boolean(tex);
+                }
                 entry.sprite.position?.set?.(transform.x, transform.y);
                 entry.sprite.alpha = alpha;
             }
 
             if (entry.fire) {
-                const showFire = age < WRECK_BURN_MS && !wreck.isCold;
+                const fireCfg = this.textures?.getSpriteConfig("fx-fire");
+                const animCfg = fireCfg?.animations?.[entry.fireAnim];
+                const showFire = Boolean(animCfg) && age < WRECK_BURN_MS && !wreck.isCold;
                 entry.fire.visible = showFire;
                 if (showFire) {
-                    const fireCfg = this.textures.getSpriteConfig("fx-fire");
-                    const animCfg = fireCfg.animations[entry.fireAnim];
                     const count = animCfg.frames[0].length || 1;
                     const frame = (Math.floor(now * (animCfg.fps || 12) / 1000) + entity.id) % count;
-                    entry.fire.texture = this.textures.getFrameTexture("fx-fire", entry.fireAnim, frame, 0);
+                    const tex = this.textures.getFrameTexture("fx-fire", entry.fireAnim, frame, 0);
+                    if (tex) entry.fire.texture = tex;
+                    else entry.fire.visible = false;
                     const baseScale = (fireCfg.displayScale ?? 1) * (wreck.wreckClass === "heavy" ? 0.95 : 0.72);
                     entry.fire.scale?.set?.(baseScale, baseScale);
                     entry.fire.skew?.set?.(lean.skewX * 0.42, 0);
@@ -194,14 +220,16 @@ export class WreckLookSystem extends System {
             }
 
             if (entry.smoke) {
-                const showSmoke = age < WRECK_SMOKE_MS;
+                const smokeCfg = this.textures?.getSpriteConfig("fx-damage-smoke");
+                const animCfg = smokeCfg?.animations?.[entry.smokeAnim];
+                const showSmoke = Boolean(animCfg) && age < WRECK_SMOKE_MS;
                 entry.smoke.visible = showSmoke;
                 if (showSmoke) {
-                    const smokeCfg = this.textures.getSpriteConfig("fx-damage-smoke");
-                    const animCfg = smokeCfg.animations[entry.smokeAnim];
                     const count = animCfg.frames[0].length || 1;
                     const frame = (Math.floor(now * (animCfg.fps || 8) / 1000) + entity.id) % count;
-                    entry.smoke.texture = this.textures.getFrameTexture("fx-damage-smoke", entry.smokeAnim, frame, 0);
+                    const tex = this.textures.getFrameTexture("fx-damage-smoke", entry.smokeAnim, frame, 0);
+                    if (tex) entry.smoke.texture = tex;
+                    else entry.smoke.visible = false;
                     const baseScale = (smokeCfg.displayScale ?? 1) * (wreck.wreckClass === "heavy" ? 1.05 : 0.8);
                     const gust = !this.reducedMotion && factor > 0
                         ? Math.sin(now * 0.004 + entity.id) * 0.035 * factor

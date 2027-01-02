@@ -19,6 +19,12 @@ export function formatTaskCopy(template, vars = {}) {
     ));
 }
 
+/** What to say about an order with Shift behind one that never ends by itself (U84). */
+export function endlessWords({ endless, endedEndless }) {
+    const { startsNow, nothing, ...orders } = TASKS_COPY.endless;
+    return formatTaskCopy(endless ? nothing : startsNow, { order: orders[endless ?? endedEndless] });
+}
+
 const MODE_TO_COPY_KEY = Object.freeze({
     "attack-move": "attackMove",
     guard: "guard",

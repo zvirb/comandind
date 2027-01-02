@@ -17,8 +17,8 @@ import { stepDoctorTownTrust } from "../ecs/economy/CrystalSicknessSystem.js";
 import { lookupBuildingDef } from "../ecs/economy/PowerGrid.js";
 import { stepGenevaPowerContracts, switchedOffBy } from "../ecs/economy/powerContracts.js";
 import { applyTownSupplyToLayout } from "../mapgen/townLayout.js";
-import { findTownSites } from "./townSites.js";
-import { getWinTargetsForMatch } from "./winScaling.js";
+export { townCountForPlayers } from "./townSites.js";
+import { findMatchTownSites, townClearance, townCountForPlayers } from "./townSites.js";
 
 const DEFAULT_TOWN_NAMES = Object.freeze([
     "Millbridge",
@@ -77,14 +77,6 @@ function isClearOfStarts(x, y, starts, minDist) {
     return true;
 }
 
-/**
- * Determine how many neutral towns belong on a map for `playerCount` players (GM05).
- * Always returns 5..11 inclusive.
- */
-export function townCountForPlayers(playerCount = 2) {
-    return getWinTargetsForMatch({ sideCount: Math.max(2, Math.trunc(Number(playerCount) || 2)) }).townsOnMap;
-}
-
 export function createTownRecord({ id, name, x, y, climate, mapW, mapH }) {
     const stationPad = clampPadToMap(x + 4, y - 1, 4, 3, mapW, mapH);
     const substationPad = clampPadToMap(x - 7, y - 1, 3, 3, mapW, mapH);
@@ -119,7 +111,8 @@ export function createTownRecord({ id, name, x, y, climate, mapW, mapH }) {
  * them (see `townSites.js`): level dry land clear of crystal, pits and water,
  * reachable by vehicle, at equal distance from all players or in equal groups.
  * The count comes from the size of the land, at most 5..11 by player count;
- * where no good place is left there is one town less.
+ * where no good place is left there is one town less. `carries(x, y)` may turn
+ * a place down because a whole town does not fit on it (see `townBuildUp.js`).
  *
  * Without a tile map (tests, previews) 5..11 towns stand rotationally
  * symmetrically around the map centre.
@@ -130,7 +123,8 @@ export function placeNeutralTowns({
     startPositions = [],
     seed = 1,
     climate = "temperate",
-    tileMap = null
+    tileMap = null,
+    carries = null
 } = {}) {
     const mapW = Math.max(32, Math.trunc(Number(width) || 128));
     const mapH = Math.max(32, Math.trunc(Number(height) || 128));
@@ -146,10 +140,10 @@ export function placeNeutralTowns({
     const cy = mapH / 2;
     const margin = 10;
     const avgStartDist = starts.reduce((sum, s) => sum + Math.hypot(s.x - cx, s.y - cy), 0) / starts.length;
-    const minStartClear = Math.max(10, Math.min(18, avgStartDist * 0.35));
+    const minStartClear = townClearance(starts, mapW, mapH);
 
     if (tileMap) {
-        const sites = findTownSites({ tileMap, starts, maxCount: count, seed, minStartClear });
+        const sites = findMatchTownSites({ tileMap, starts, seed, width: mapW, height: mapH, carries });
         return sites.map((site, i) => {
             const town = createTownRecord({
                 id: `town-${i + 1}`,

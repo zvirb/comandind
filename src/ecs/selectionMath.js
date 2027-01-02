@@ -69,6 +69,9 @@ export function isOwnSelectable(entity, playerFaction = null) {
     return true;
 }
 
+const MAX_SICK_PART = 0.6; // like maxSicknessFraction of AB20
+const SQUAD_PX = 120;
+
 /** Thin and see-through: the ring marks the unit, the unit stays the thing you look at. */
 const RING_LINE = Object.freeze({ strokeWidth: 1.25, alpha: RING_ALPHA, haloAlpha: RING_HALO_ALPHA });
 
@@ -214,6 +217,23 @@ export function shouldShowHealthBar(mode, { selected = false, hovered = false, p
     return Boolean(selected || hovered || damaged);
 }
 
+/** How sick a soldier is from crystals: 0 well, 1 as sick as it gets (AB20). */
+export function sicknessOf(health) {
+    const sick = Number(health?.crystalSickHp) || 0;
+    if (sick <= 0 || health.isDead) return 0;
+    return Math.min(1, sick / Math.max(1, health.maxHealth * MAX_SICK_PART));
+}
+
+/** One of every squad, the sickest: `sick` holds `{ transform, part }`, a squad stands within SQUAD_PX of it. */
+export function sickestOfEachSquad(sick) {
+    const signs = [];
+    for (const soldier of [...sick].sort((a, b) => b.part - a.part || a.entity.id - b.entity.id)) {
+        const { x, y } = soldier.transform;
+        if (signs.every(({ transform }) => Math.hypot(transform.x - x, transform.y - y) > SQUAD_PX)) signs.push(soldier);
+    }
+    return signs;
+}
+
 /** Return true iff world point `(x, y)` hits `entity`. */
 export function entityContainsPoint(entity, x, y) {
     const transform = entity?.getComponent(TransformComponent);
@@ -245,15 +265,42 @@ export function entityContainsPoint(entity, x, y) {
     return (dx * dx + dy * dy) <= (radius * radius);
 }
 
+function entityEdgeDistance(entity, x, y) {
+    const transform = entity.getComponent(TransformComponent);
+    const building = entity.getComponent(BuildingComponent);
+    if (building) {
+        const halfW = (building.footprintWidth || ((building.tileWidth || 2) * 48)) / 2;
+        const halfH = (building.footprintHeight || ((building.tileHeight || 2) * 48)) / 2;
+        const cx = Math.max(transform.x - halfW, Math.min(x, transform.x + halfW));
+        const cy = Math.max(transform.y - halfH, Math.min(y, transform.y + halfH));
+        return Math.hypot(x - cx, y - cy);
+    }
+    const selectable = entity.getComponent(SelectableComponent);
+    const dx = x - transform.x;
+    const dy = y - (transform.y - liftOf(entity));
+    if (selectable?.length > 0) {
+        const cos = Math.cos(transform.rotation);
+        const sin = Math.sin(transform.rotation);
+        const lx = Math.abs(dx * cos + dy * sin) - selectable.length / 2;
+        const ly = Math.abs(dy * cos - dx * sin) - selectable.width / 2;
+        return Math.hypot(Math.max(0, lx), Math.max(0, ly));
+    }
+    const radius = selectable?.selectableRadius ?? 20;
+    return Math.max(0, Math.hypot(dx, dy) - radius);
+}
+
 /**
  * Hit-test world point `(x, y)` against `entities`.
  * Orders matches by `selectable.selectionPriority` descending, then closest
  * center distance, then entity ID ascending for strict determinism.
+ * With `nearestWins: true` and `minWorldRadius > 0` (touch Play / UI16),
+ * matches within `minWorldRadius` of any visible entity and picks the nearest.
  */
-export function hitTestPoint(entities, x, y, { playerFaction = null, requireOwn = false, accept = () => true } = {}) {
+export function hitTestPoint(entities, x, y, { playerFaction = null, requireOwn = false, accept = () => true, minWorldRadius = 0, nearestWins = false } = {}) {
     let best = null;
     let bestPriority = -Infinity;
     let bestDistSq = Infinity;
+    const useRadius = Number.isFinite(minWorldRadius) && minWorldRadius > 0;
 
     for (const entity of entities) {
         if (requireOwn) {
@@ -264,7 +311,9 @@ export function hitTestPoint(entities, x, y, { playerFaction = null, requireOwn 
             if (health && (health.isDead || health.currentHealth <= 0)) continue;
         }
 
-        if (!entityContainsPoint(entity, x, y) || !accept(entity)) continue;
+        const direct = entityContainsPoint(entity, x, y);
+        if (!direct && (!useRadius || entityEdgeDistance(entity, x, y) > minWorldRadius)) continue;
+        if (!accept(entity)) continue;
 
         const transform = entity.getComponent(TransformComponent);
         const selectable = entity.getComponent(SelectableComponent);
@@ -273,13 +322,10 @@ export function hitTestPoint(entities, x, y, { playerFaction = null, requireOwn 
         const dy = transform.y - liftOf(entity) - y;
         const distSq = dx * dx + dy * dy;
 
-        if (
-            priority > bestPriority ||
-            (priority === bestPriority && (
-                distSq < bestDistSq ||
-                (distSq === bestDistSq && (!best || entity.id < best.id))
-            ))
-        ) {
+        const wins = nearestWins
+            ? (distSq < bestDistSq || (distSq === bestDistSq && (priority > bestPriority || (priority === bestPriority && (!best || entity.id < best.id)))))
+            : (priority > bestPriority || (priority === bestPriority && (distSq < bestDistSq || (distSq === bestDistSq && (!best || entity.id < best.id)))));
+        if (wins) {
             best = entity;
             bestPriority = priority;
             bestDistSq = distSq;

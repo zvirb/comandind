@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "url";
 import { buildAtlases } from "./buildAtlases.js";
 import { PICTURE_SETS, pictureScale, pictureSetFolder, pictureStep } from "../../src/rendering/pictureSets.js";
 import { formatBytes } from "./pack.js";
-import { BUILDING_ROLES, CIVILIAN_BUILDING_IDS_1950 } from "../art/buildingCatalog.js";
+import { BUILDING_ROLES, WALL_SPECS_1950, CIVILIAN_BUILDING_IDS_1950 } from "../art/buildingCatalog.js";
 import { WORKING_UNIT_ROLES } from "../art/unitCatalog.js";
 import { spritePages, spritePagesForFacings } from "../../src/rendering/atlasManifest.js";
 import { civilianBuildingClimates, civilianMatchArtIds, climateOf, matchArtIds, needsSea, suitsShared } from "../../src/data/matchArt.js";
@@ -129,7 +129,7 @@ try {
         importModule: (file) => import(pathToFileURL(file).href),
         knownIds: {
             units: spriteIds("units", [...WORKING_UNIT_ROLES, "train-engine", "train-wagon"]),
-            buildings: new Set([...spriteIds("buildings", BUILDING_ROLES), ...CIVILIAN_BUILDING_IDS_1950])
+            buildings: new Set([...spriteIds("buildings", BUILDING_ROLES), ...CIVILIAN_BUILDING_IDS_1950, ...Object.keys(WALL_SPECS_1950)])
         },
         bundleFor,
         bundleForFrame,
@@ -146,9 +146,30 @@ try {
     console.log(`Atlases: ${report.sprites.length} sprites in ${built.sets.length} picture sets, ${Math.round((Date.now() - started) / 1000)} s`);
     for (const { id, manifest, report: setReport } of built.sets) {
         const name = PICTURE_SETS.find((set) => set.id === id).name;
+        const shadowSprites = Object.values(manifest.sprites).filter((s) => s.shadowSize);
+        const shadowRectKeys = new Set();
+        let shadowRectBytes = 0;
+        let shadowFrameCount = 0;
+        for (const sp of shadowSprites) {
+            for (const { shadow = [] } of Object.values(sp.animations)) {
+                for (const list of shadow) {
+                    for (const idx of list) {
+                        const fr = manifest.frames[idx];
+                        if (!fr) continue;
+                        shadowFrameCount++;
+                        const key = `${fr[0]}:${fr[1]}:${fr[2]}:${fr[3]}:${fr[4]}`;
+                        if (!shadowRectKeys.has(key)) {
+                            shadowRectKeys.add(key);
+                            shadowRectBytes += fr[3] * fr[4] * 4;
+                        }
+                    }
+                }
+            }
+        }
         console.log(`${name} (${pictureSetFolder(id) || "top folder"}): ${setReport.pages.length} pages, `
             + `${formatBytes(setReport.totalBytes)} download (manifest ${formatBytes(setReport.manifestBytes)}), `
-            + `${formatBytes(setReport.textureBytes)} texture memory`);
+            + `${formatBytes(setReport.textureBytes)} texture memory`
+            + (shadowSprites.length > 0 ? ` [shadows: ${shadowSprites.length} sprites, ${shadowFrameCount} refs, ${shadowRectKeys.size} unique rects, ${formatBytes(shadowRectBytes)} RGBA]` : ""));
         // Every size below is for a grassland map; the pages of the other climates are about as large
         FACTION_IDS.forEach((faction, index) => {
             const factions = [faction, FACTION_IDS[(index + 1) % FACTION_IDS.length]];

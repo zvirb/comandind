@@ -2,7 +2,7 @@ import * as PIXI from "pixi.js";
 import { AtlasSprite } from "./AtlasSprite.js";
 import { fetchWithRetries, withRetries } from "../utils/retry.js";
 import { borrowedLandIds, civilianMatchArtIds, matchArtIds, missionArtIds, suitsShared } from "../data/matchArt.js";
-import { ATLAS_BASE_PATH, ATLAS_MANIFEST_VERSION, frameGeometry, spriteFrameIndexes, spritePages, spritePagesForFacings } from "./atlasManifest.js";
+import { ATLAS_BASE_PATH, ATLAS_MANIFEST_VERSION, frameGeometry, shadowFrameGeometry, spriteFrameIndexes, spritePages, spritePagesForFacings } from "./atlasManifest.js";
 import { FULL_PICTURE_SET, pictureSetFallbacks, pictureSetFolder, resolvePictureSet } from "./pictureSets.js";
 
 /**
@@ -198,11 +198,20 @@ export class TextureAtlasManager {
             const needed = this._neededPagesForSprite(id, sprite);
             const loaded = await Promise.all(needed.map((index) => this.loadPage(index)));
             const pages = new Map(needed.map((index, i) => [index, loaded[i]]));
+            const shadowIndexes = new Set();
+            for (const { shadow = [] } of Object.values(sprite.animations)) {
+                for (const list of shadow) list.forEach((index) => shadowIndexes.add(index));
+            }
             const textures = new Map();
             for (const index of spriteFrameIndexes(sprite)) {
                 const frame = this.manifest.frames[index];
                 if (!frame || !pages.has(frame[0])) continue;
-                textures.set(index, this.createFrameTexture(frame, sprite.size, pages, sprite.pictureScale));
+                textures.set(
+                    index,
+                    shadowIndexes.has(index) && sprite.shadowSize
+                        ? this.createShadowFrameTexture(frame, sprite, pages)
+                        : this.createFrameTexture(frame, sprite.size, pages, sprite.pictureScale)
+                );
             }
             if (!this.sprites.has(id)) this.sprites.set(id, textures);
         } catch (error) {
@@ -222,6 +231,12 @@ export class TextureAtlasManager {
 
     createFrameTexture(frame, size, pages, scale = 1) {
         const { page, frame: at, orig, trim } = frameGeometry(frame, size, scale);
+        const rect = ({ x, y, width, height }) => new PIXI.Rectangle(x, y, width, height);
+        return new PIXI.Texture({ source: pages.get(page).source, frame: rect(at), orig: rect(orig), trim: rect(trim) });
+    }
+
+    createShadowFrameTexture(frame, sprite, pages) {
+        const { page, frame: at, orig, trim } = shadowFrameGeometry(frame, sprite);
         const rect = ({ x, y, width, height }) => new PIXI.Rectangle(x, y, width, height);
         return new PIXI.Texture({ source: pages.get(page).source, frame: rect(at), orig: rect(orig), trim: rect(trim) });
     }
@@ -289,37 +304,77 @@ export class TextureAtlasManager {
                 return { changed: false, pictureSet: this.pictureSet };
             }
 
-            const activeSpriteIds = [...this.sprites.keys()];
-            const oldPages = [...this.pages.keys()];
-            const oldManifest = this.manifest;
-            const oldBasePath = this.basePath;
-
-            for (const textures of this.sprites.values()) {
-                textures.forEach((texture) => texture.destroy?.());
-            }
-            this.sprites.clear();
-            this.pages.clear();
-            await Promise.all(oldPages.map(async (index) => {
-                const img = oldManifest?.pages?.[index]?.image;
-                if (!img) return;
-                try {
-                    await this.unloadTexture(`${oldBasePath}/${img}`);
-                } catch {
-                    // Ignore eviction errors from already-dropped textures.
+            const oldPages = [...this.pages.keys()].map((index) => this.pageUrl(index));
+            const next = new TextureAtlasManager({
+                pictureSet: resolvedId, fetchFn: this.fetchFn, loadTexture: this.loadTexture, unloadTexture: this.unloadTexture
+            });
+            next.manifest = nextManifest;
+            next.basePath = nextBasePath;
+            if (reloadActive) {
+                // A match is on the screen: the old pictures stay until every new one is there. Art that it asks for
+                // in the meantime comes along too.
+                const missing = () => [...this.sprites.keys()].filter((id) => nextManifest.sprites[id] && !next.sprites.has(id));
+                for (let ids = missing(); ids.length > 0; ids = missing()) {
+                    await next.loadSprites(ids);
+                    if (ids.some((id) => !next.sprites.has(id))) {
+                        await this.freePages([...next.pages.keys()].map((index) => next.pageUrl(index)));
+                        return { changed: false, pictureSet: this.pictureSet };
+                    }
                 }
-            }));
-
-            this.manifest = nextManifest;
-            this.pictureSet = resolvedId;
-            this.basePath = nextBasePath;
-
-            if (reloadActive && activeSpriteIds.length > 0) {
-                await this.loadSprites(activeSpriteIds);
+                this.pointTexturesAt(next);
+            } else {
+                for (const textures of this.sprites.values()) textures.forEach((texture) => texture.destroy?.());
             }
+
+            this.manifest = next.manifest;
+            this.pictureSet = next.pictureSet;
+            this.basePath = next.basePath;
+            this.sprites = next.sprites;
+            this.pages = next.pages;
+            await this.freePages(oldPages);
             return { changed: true, pictureSet: this.pictureSet };
         });
         this.lastSwap = swap.catch(() => {});
         return swap;
+    }
+
+    async freePages(urls) {
+        await Promise.all(urls.map(async (url) => {
+            try {
+                await this.unloadTexture(url);
+            } catch {
+                // Already dropped
+            }
+        }));
+    }
+
+    /**
+     * Let every texture that was handed out show the same picture from another set. Anything that holds one
+     * (shadows, looks, pooled sprites) can then go on drawing when the old pages are gone.
+     */
+    pointTexturesAt(next) {
+        for (const [id, textures] of this.sprites) {
+            const sprite = next.manifest.sprites[id];
+            const fresh = next.sprites.get(id);
+            const newIndex = new Map();
+            for (const [name, animation] of Object.entries(this.manifest.sprites[id].animations)) {
+                for (const part of ["frames", "team"]) {
+                    (animation[part] ?? []).forEach((facing, f) => facing.forEach((index, i) => {
+                        const other = sprite?.animations[name]?.[part]?.[f]?.[i];
+                        if (!newIndex.has(index) && fresh?.has(other)) newIndex.set(index, other);
+                    }));
+                }
+            }
+            for (const [index, texture] of textures) {
+                const other = fresh?.get(newIndex.get(index)) ?? PIXI.Texture.EMPTY;
+                texture.source = other.source;
+                texture.frame?.copyFrom(other.frame);
+                texture.orig?.copyFrom(other.orig);
+                if (other.trim) texture.trim = other.trim.clone();
+                texture.updateUvs?.();
+                texture.update?.();
+            }
+        }
     }
 
     /**

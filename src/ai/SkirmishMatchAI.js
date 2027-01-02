@@ -665,7 +665,7 @@ export function findExpandedBasePlacement(baseSystem, playerId, buildingType, ho
                     if (farmBuffers.some((fb) => tx < fb.x1 && tx + w > fb.x0 && ty < fb.y1 && ty + h > fb.y0)) score += 35;
                     if (towardPoint) score += (dist(px, py, towardPoint.x, towardPoint.y) / tileSize) * 0.05;
                     score += streets.costOf(tx, ty, origin);
-                    score += Math.min(MOST_ROAD_COST, roadTilesBelow(tileMap, tx, ty, w, h) * 0.5); // rather beside a road than on it (B51)
+                    score += Math.min(MOST_ROAD_COST, roadTilesBelow(baseSystem.tileMap, tx, ty, w, h) * 0.5); // rather beside a road than on it (B51)
                     places.push({ tx, ty, x: px, y: py, score });
                 }
             }
@@ -1572,9 +1572,8 @@ export class SkirmishMatchAI {
         if (ctrl.waves.state === WAVE_STATES.ATTACKING) {
             for (const id of ctrl.waves.waveIds) committedIds.add(id);
         }
-        if (ctrl.finder.scoutId !== null && ctrl.finder.buildings.size === 0) {
-            committedIds.add(ctrl.finder.scoutId);
-        }
+        const { committedScoutId } = ctrl.finder;
+        if (committedScoutId !== null) committedIds.add(committedScoutId);
         const fuelRes = ctrl.fuelSupply.update({
             world: this.world,
             match: this.match,

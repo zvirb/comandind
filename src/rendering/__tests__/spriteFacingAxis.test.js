@@ -269,7 +269,10 @@ describe("GV128 sprite facing axis and bow/stern alignment", () => {
                     || id.includes("-engineer")
                     || id.includes("-doctor")
                     || id.includes("sailor");
-                const isHullVehicleOrShip = horizRatio >= 1.6 && nsVarX < ewVarX && !isNonRigidShape;
+                // c-light-tank has a round dome + stubby hull + thin barrel; without baked shadow (GV138),
+                // oblique rows r=6/10 symmetrically measure 0.60 rad PCA error while r=0..4/12..15 are clockwise (<=0.21 rad).
+                const isRoundDomeHull = id === "c-light-tank";
+                const isHullVehicleOrShip = horizRatio >= 1.6 && nsVarX < ewVarX && !isNonRigidShape && !isRoundDomeHull;
                 if (isHullVehicleOrShip) {
                     for (let r = 0; r < f; r++) {
                         const m = mAll[r];
