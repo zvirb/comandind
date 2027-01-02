@@ -5525,6 +5525,74 @@
     },
     "description": "Squat tracked tanker with hose reels and a swivelling nozzle. Its foam puts out fires, stops friends from cooking off and slows vehicles that drive through it."
   },
+  "crystal-battery-van": {
+    "name": "GEC Crystal Battery Van",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 560,
+    "costs": {
+      "food": 3,
+      "concrete": 3,
+      "steel": 11,
+      "diesel": 5,
+      "copper": 11,
+      "crystal": 4,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 7,
+    "health": 150,
+    "speed": 30,
+    "weight": "light",
+    "turnRate": 150,
+    "sight": 7,
+    "size": {
+      "length": 1.5,
+      "width": 0.9
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "fuel": {
+      "range": 320,
+      "tank": 1.5
+    },
+    "factions": [
+      "factionC"
+    ],
+    "spriteId": "c-1950-crystal-battery-van",
+    "standIn": {
+      "unit": "cargo-truck",
+      "tint": "#dfe3dc"
+    },
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "volatility": {
+      "deathDamage": 90,
+      "deathRadius": 2
+    },
+    "abilities": {
+      "powersBuilding": {
+        "output": 35,
+        "withinTiles": 2,
+        "seconds": 180,
+        "runsOn": "battery",
+        "chargesAt": "power",
+        "silent": true
+      }
+    },
+    "tooltip": {
+      "role": "Powers one cut-off building without a sound; unarmed (1.5x0.9)",
+      "strongAgainst": "Cut power lines and lost power plants",
+      "weakAgainst": "Any armed unit; its batteries burst"
+    },
+    "description": "Ivory delivery van with racks of glowing battery jars. Parked beside a cut-off building it runs it without a sound, then drives home to charge."
+  },
   "computing-truck": {
     "name": "GEC Computing Truck",
     "class": "vehicle",
@@ -7345,6 +7413,74 @@
       "weakAgainst": "Any armed combat unit"
     },
     "description": "Long low desert truck with tripod hoist, chains, hand winch, slatted wooden bed and salvaged tank road-wheels lashed along the sides; strips half a wreck fast and gets out."
+  },
+  "generator-trailer": {
+    "name": "NALF Generator Trailer",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 340,
+    "costs": {
+      "food": 2,
+      "concrete": 1,
+      "steel": 9,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 190,
+    "speed": 24,
+    "weight": "light",
+    "turnRate": 115,
+    "sight": 6,
+    "size": {
+      "length": 2.2,
+      "width": 0.9
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "fuel": {
+      "range": 380,
+      "tank": 2
+    },
+    "factions": [
+      "factionB"
+    ],
+    "spriteId": "b-1950-generator-trailer",
+    "standIn": {
+      "unit": "cargo-truck",
+      "tint": "#8f7d5c"
+    },
+    "voiceSet": "nalf-logistics",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "volatility": {
+      "deathDamage": 50,
+      "deathRadius": 1.5
+    },
+    "abilities": {
+      "powersBuilding": {
+        "output": 30,
+        "withinTiles": 2,
+        "seconds": 180,
+        "runsOn": "diesel",
+        "refuelsInField": true,
+        "heardWithinTiles": 12
+      }
+    },
+    "tooltip": {
+      "role": "Powers one cut-off building while its diesel lasts; unarmed (2.2x0.9)",
+      "strongAgainst": "Cut power lines and lost power plants",
+      "weakAgainst": "Any armed unit that hears it"
+    },
+    "description": "Small faded lorry with a dented diesel generator on a trailer. Parked beside a building without power, it feeds it while its diesel lasts. Everyone hears it."
   },
   "militia-fighter": {
     "name": "NALF Militia Fighter",
