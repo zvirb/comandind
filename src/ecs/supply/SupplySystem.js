@@ -688,8 +688,8 @@ export class SupplySystem extends System {
         return { ok: true, plane };
     }
 
-    landCrate(faction, x, y) {
-        const { stock, radius, fillSeconds, lastsSeconds } = this.rules.airDrop;
+    landCrate(faction, x, y, { stock = this.rules.airDrop.stock } = {}) {
+        const { radius, fillSeconds, lastsSeconds } = this.rules.airDrop;
         const crate = this.world.createEntity();
         crate.addComponent(new TransformComponent(x, y));
         crate.addComponent(new SupplySourceComponent({

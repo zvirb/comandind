@@ -12,6 +12,9 @@
 
 import { CARRIER_MODES } from "../ecs/transport/carrierModes.js";
 import { ESCORT_PLACES } from "../ecs/orders/escortPlaces.js";
+import { PAD_CHOICES, setPadWork } from "../ecs/air/padWorks.js";
+import { isHelipad } from "../ecs/building/helipads.js";
+import { cleanPlaces, endlessOrderOf, movePlace, patrolOf, placeErrors, stepsOf, takeBackLast } from "../ecs/orders/places.js";
 import { orderConvoy } from "../ecs/orders/ConvoySystem.js";
 import { orderScouting } from "../ecs/orders/ScoutSystem.js";
 import { LINE_MODES } from "../game/lineOrders.js";
@@ -57,6 +60,7 @@ import { getOwnerTechState, startOrQueuePlan } from "../game/townTechTree.js";
 import { orderTownRun } from "../ecs/supply/TownRunSystem.js";
 import { applyTownRequestCommand } from "../game/townRequests.js";
 import { applyTeamCommand, shapeOfMove, teamPayload, teamPayloadErrors } from "../ecs/teams/teams.js";
+import { canLand } from "../ecs/air/fieldLanding.js";
 import { areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
 import { buildPatrolLegs, computeScatterTargets } from "../ecs/orders/unitCommands.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
@@ -115,6 +119,7 @@ export const COMMAND_TYPES = Object.freeze({
     SUPPLY_TOWN: "supply_town", // goods trucks that keep a town fed (GM47, ecs/supply/TownRunSystem.js)
     LAY_SMOKE: "lay_smoke", // a Smoke Truck lays its wall of smoke (AB04)
     CARRIER_MODE: "carrier_mode", // whether a troop carrier lets its soldiers out by itself (U48)
+    PAD_WORK: "set_pad_work", // what the helicopters of a helipad do by themselves (U38)
     ESCORT: "escort", // where guards drive, and whether the unit that they guard slows down for them (U47)
     PATROL: "patrol",
     CONVOY: "convoy", // drive in a column along places (U50, ecs/orders/ConvoySystem.js)
@@ -126,6 +131,7 @@ export const COMMAND_TYPES = Object.freeze({
     CANCEL_BUILD: "cancel_build",
     PLACE_BUILDING: "place_building",
     BUILD_LINE: "build_line",
+    PLACE_WALL_SPAN: "place_wall_span",
     SET_LINE: "set_line",
     UPGRADE_BUILDING: "upgrade_building",
     RESEARCH_TIER: "research_tier",
@@ -151,6 +157,9 @@ export const COMMAND_TYPES = Object.freeze({
     HAND_OVER_STORES: "hand_over_stores",
     LOAD_TRANSPORT: "load_transport",
     UNLOAD_TRANSPORT: "unload_transport",
+    LAND: "land",
+    TAKE_BACK: "take_back", // the last order in line that has not started (U84)
+    MOVE_PLACE: "move_place", // one place of a way, dragged (U84)
     WAVE_LANDING: "wave_landing",
     CIVILIAN_ORDER: "civilian_order",
     TOWN_RESEARCH: "town_research",
@@ -175,12 +184,16 @@ const VALID_TYPE_SET = new Set(Object.values(COMMAND_TYPES));
 export const VALID_STANCES = STANCE_LIST;
 /** Orders after which a unit no longer holds its position. */
 /** What a unit does after one of these is the player's choice: a carrier no longer calls its soldiers back (U48). */
-const NEW_ORDERS = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.CONVOY, COMMAND_TYPES.SCOUT, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT, COMMAND_TYPES.UNLOAD_TRANSPORT]);
+const NEW_ORDERS = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.CONVOY, COMMAND_TYPES.SCOUT, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT, COMMAND_TYPES.UNLOAD_TRANSPORT, COMMAND_TYPES.LAND]);
+/** Nothing can wait behind an order that never ends by itself (U84). */
+export const BEHIND_ENDLESS = "behind_endless";
 /** Orders that can wait behind others (see ecs/orders/OrderQueueSystem.js). */
 const LINED_UP = new Set([
     COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.HARVEST, COMMAND_TYPES.CAPTURE,
-    COMMAND_TYPES.LAY_MINE, COMMAND_TYPES.CLEAR_MINE, COMMAND_TYPES.LOAD_TRANSPORT, COMMAND_TYPES.UNLOAD_TRANSPORT
+    COMMAND_TYPES.LAY_MINE, COMMAND_TYPES.CLEAR_MINE, COMMAND_TYPES.LOAD_TRANSPORT, COMMAND_TYPES.UNLOAD_TRANSPORT, COMMAND_TYPES.LAND
 ]);
+/** Orders that take several places at once (see ecs/orders/places.js). */
+const PLACE_ORDERS = new Set([COMMAND_TYPES.ATTACK, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.CONVOY]);
 const ENDS_HOLD = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.CONVOY, COMMAND_TYPES.SCOUT, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT]);
 export const VALID_BUILD_CATEGORIES = Object.freeze(["unit", "building", "upgrade"]);
 export const DEFAULT_SELL_REFUND_RATE = 0.5;
@@ -267,6 +280,7 @@ function sanitizePayload(type, rawPayload = {}) {
         if (p.x !== undefined) out.x = p.x;
         if (p.y !== undefined) out.y = p.y;
         if (p.hunt) out.hunt = true;
+        if (cleanPlaces(p.places)) out.places = cleanPlaces(p.places);
         return out;
     }
     case COMMAND_TYPES.STOP:
@@ -303,6 +317,7 @@ function sanitizePayload(type, rawPayload = {}) {
         if (p.targetId !== undefined && p.targetId !== null) out.targetId = p.targetId;
         if (p.x !== undefined) out.x = p.x;
         if (p.y !== undefined) out.y = p.y;
+        if (cleanPlaces(p.places)) out.places = cleanPlaces(p.places);
         return out;
     }
     case COMMAND_TYPES.PATROL:
@@ -310,13 +325,19 @@ function sanitizePayload(type, rawPayload = {}) {
             entityIds: normalizeEntityIds(p.entityIds),
             x: p.x,
             y: p.y,
-            queued: Boolean(p.queued)
+            queued: Boolean(p.queued),
+            ...(cleanPlaces(p.places) ? { places: cleanPlaces(p.places) } : {})
         };
+    case COMMAND_TYPES.TAKE_BACK:
+        return { entityIds: normalizeEntityIds(p.entityIds) };
+    case COMMAND_TYPES.MOVE_PLACE:
+        return { entityIds: normalizeEntityIds(p.entityIds), fromEnd: p.fromEnd, dx: p.dx, dy: p.dy };
     case COMMAND_TYPES.CONVOY:
     case COMMAND_TYPES.SCOUT: {
         const out = { entityIds: normalizeEntityIds(p.entityIds) };
         for (const key of ["x", "y", "endX", "endY", "groupId"]) if (p[key] !== undefined) out[key] = p[key];
         if (type === COMMAND_TYPES.CONVOY) out.queued = Boolean(p.queued);
+        if (type === COMMAND_TYPES.CONVOY && cleanPlaces(p.places)) out.places = cleanPlaces(p.places);
         return out;
     }
     case COMMAND_TYPES.TEAM:
@@ -327,6 +348,8 @@ function sanitizePayload(type, rawPayload = {}) {
         return { entityIds: normalizeEntityIds(p.entityIds) };
     case COMMAND_TYPES.CARRIER_MODE:
         return { entityIds: normalizeEntityIds(p.entityIds), mode: p.mode };
+    case COMMAND_TYPES.PAD_WORK:
+        return { entityIds: normalizeEntityIds(p.entityIds), work: p.work, toId: p.toId ?? null };
     case COMMAND_TYPES.ESCORT:
         return {
             entityIds: normalizeEntityIds(p.entityIds),
@@ -373,6 +396,13 @@ function sanitizePayload(type, rawPayload = {}) {
                 ...(Number.isInteger(item.facing) ? { facing: item.facing } : {})
             }));
         }
+        return out;
+    }
+    case COMMAND_TYPES.PLACE_WALL_SPAN: {
+        const out = { buildingType: p.buildingType, tileX: p.tileX, tileY: p.tileY };
+        if (Number.isInteger(p.fromX) && Number.isInteger(p.fromY)) Object.assign(out, { fromX: p.fromX, fromY: p.fromY });
+        if (p.standalone) out.standalone = true;
+        if (p.buildingId !== undefined && p.buildingId !== null) out.buildingId = p.buildingId;
         return out;
     }
     case COMMAND_TYPES.BUILD_LINE:
@@ -490,6 +520,8 @@ function sanitizePayload(type, rawPayload = {}) {
             targetId: p.targetId,
             queued: Boolean(p.queued)
         };
+    case COMMAND_TYPES.LAND:
+        return { entityIds: normalizeEntityIds(p.entityIds), x: p.x, y: p.y, queued: Boolean(p.queued) };
     case COMMAND_TYPES.UNLOAD_TRANSPORT: {
         const out = {
             entityIds: normalizeEntityIds(p.entityIds),
@@ -604,7 +636,17 @@ export function validateCommand(cmd) {
         return { valid: false, errors };
     }
 
+    if (PLACE_ORDERS.has(cmd.type)) errors.push(...placeErrors(p.places));
+
     switch (cmd.type) {
+    case COMMAND_TYPES.TAKE_BACK:
+        validateEntityIds(p, errors);
+        break;
+    case COMMAND_TYPES.MOVE_PLACE:
+        validateEntityIds(p, errors);
+        if (!Number.isInteger(p.fromEnd) || p.fromEnd < 0) errors.push("fromEnd must be a whole number");
+        if (!isFiniteNum(p.dx) || !isFiniteNum(p.dy)) errors.push("move_place requires finite numeric dx and dy");
+        break;
     case COMMAND_TYPES.MOVE:
     case COMMAND_TYPES.PATROL:
         validateEntityIds(p, errors);
@@ -691,6 +733,11 @@ export function validateCommand(cmd) {
         validateEntityIds(p, errors);
         if (!CARRIER_MODES.includes(p.mode)) errors.push(`carrier mode must be one of: ${CARRIER_MODES.join(", ")}`);
         break;
+    case COMMAND_TYPES.PAD_WORK:
+        validateEntityIds(p, errors);
+        if (!PAD_CHOICES.includes(p.work)) errors.push(`pad work must be one of: ${PAD_CHOICES.join(", ")}`);
+        if ((p.toId ?? null) !== null && !Number.isInteger(p.toId)) errors.push("pad work toId must be the id of a depot or null");
+        break;
     case COMMAND_TYPES.ESCORT:
         validateEntityIds(p, errors);
         if (p.place === undefined && p.slows === undefined) errors.push("escort requires place or slows");
@@ -751,6 +798,16 @@ export function validateCommand(cmd) {
             errors.push("place_building placements must be a list of { tileX, tileY, facing? }");
         }
         break;
+    case COMMAND_TYPES.PLACE_WALL_SPAN:
+        if (!isNonEmptyString(p.buildingType)) errors.push("place_wall_span requires non-empty buildingType");
+        if (!Number.isInteger(p.tileX) || !Number.isInteger(p.tileY)) errors.push("place_wall_span requires integer tileX and tileY");
+        if ((p.fromX !== undefined || p.fromY !== undefined) && !(Number.isInteger(p.fromX) && Number.isInteger(p.fromY))) {
+            errors.push("place_wall_span fromX and fromY must both be integers");
+        }
+        if (p.buildingId !== undefined && p.buildingId !== null && !isPosInt(p.buildingId)) {
+            errors.push("buildingId must be a positive integer");
+        }
+        break;
     case COMMAND_TYPES.BUILD_LINE:
         if (!isNonEmptyString(p.kind)) errors.push("build_line requires non-empty kind");
         if (!isPosInt(p.fromId) || !isPosInt(p.toId)) errors.push("build_line requires fromId and toId");
@@ -807,6 +864,10 @@ export function validateCommand(cmd) {
     case COMMAND_TYPES.LOAD_TRANSPORT:
         validateEntityIds(p, errors);
         if (!isPosInt(p.targetId)) errors.push("load_transport requires positive integer targetId");
+        break;
+    case COMMAND_TYPES.LAND:
+        validateEntityIds(p, errors);
+        if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) errors.push("land requires finite numeric x and y");
         break;
     case COMMAND_TYPES.UNLOAD_TRANSPORT:
         validateEntityIds(p, errors);
@@ -1120,6 +1181,17 @@ export function executeCommand(command, context = {}) {
         }
     }
 
+    // Attack-move and guard at several places are as many orders, one behind the other (U84)
+    if (payload.places && (type === COMMAND_TYPES.ATTACK || type === COMMAND_TYPES.GUARD)) {
+        const units = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const scared = units.filter((entity) => deferOrderIfPanicking(entity, type, payload)).map(({ id }) => id);
+        const entityIds = units.map(({ id }) => id).filter((id) => !scared.includes(id));
+        if (entityIds.length === 0) return { ...base, ok: scared.length > 0, affectedIds: scared };
+        const results = stepsOf(type, { ...payload, entityIds }).map((step) => executeCommand({ ...command, ...step }, context));
+        const told = results.find(({ ok }) => !ok) ?? results[0];
+        return { ...told, ...base, ok: results.some(({ ok }) => ok), affectedIds: [...new Set([...scared, ...results.flatMap(({ affectedIds }) => affectedIds)])] };
+    }
+
     // Aircraft don't take an order that they can't come back from (FU02)
     const goal = world.aircraftFuel && FLIGHT_ORDERS.has(type) ? goalOfOrder(world, payload) : null;
     if (goal) {
@@ -1142,8 +1214,14 @@ export function executeCommand(command, context = {}) {
     // With Shift, whoever is busy does this afterwards (U05)
     const queue = payload.queued && LINED_UP.has(type) ? world.orderQueueSystem : null;
     if (queue) {
-        const units = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const all = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        // Nothing starts behind an order in line that never ends (U84)
+        const shut = type === COMMAND_TYPES.PATROL ? [] : all.filter((entity) => queue.isBusy(entity) && endlessOrderOf(entity));
+        const units = all.filter((entity) => !shut.includes(entity));
+        if (shut.length > 0 && units.length === 0) return { ...base, ok: false, affectedIds: [], reason: BEHIND_ENDLESS, endless: endlessOrderOf(shut[0]) };
         const busy = units.filter((entity) => queue.isBusy(entity));
+        const ended = type === COMMAND_TYPES.PATROL ? null : units.map(endlessOrderOf).find(Boolean);
+        if (ended) base.endedEndless = ended;
         if (busy.length > 0) {
             const group = type === COMMAND_TYPES.MOVE && busy.length > 1 ? pathfindingSystem?.layoutGroup?.(busy, payload.x, payload.y, payload).layout : null;
             const places = group && new Map(group.slots.map(({ id, x, y }) => [id, { x, y, heading: group.headingAngle }]));
@@ -1444,6 +1522,20 @@ export function executeCommand(command, context = {}) {
         return { ...base, ok, affectedIds: [], ...(reason ? { reason } : {}) };
     }
 
+    case COMMAND_TYPES.TAKE_BACK: {
+        const affectedIds = takeBackLast(resolveEntities(world, payload.entityIds, playerId, enforceOwnership), world);
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.MOVE_PLACE: {
+        const affectedIds = movePlace(resolveEntities(world, payload.entityIds, playerId, enforceOwnership), payload, world, (entity, order) => {
+            const waiting = entity.getComponent(CommandComponent).commandQueue;
+            const { ok } = executeCommand({ ...command, type: order.type, payload: { ...order.payload, entityIds: [entity.id], queued: false } }, context);
+            if (ok) entity.getComponent(CommandComponent).commandQueue = waiting;
+        });
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
     case COMMAND_TYPES.GUARD: {
         const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
         const escortEntity = isPosInt(payload.targetId) ? world.getEntityById(payload.targetId) : null;
@@ -1517,15 +1609,17 @@ export function executeCommand(command, context = {}) {
             const transform = entity.getComponent(TransformComponent);
             const startPos = transform ? { x: transform.x, y: transform.y } : { x: payload.x, y: payload.y };
             const destPos = { x: payload.x, y: payload.y };
-            const isAppending = Boolean(payload.queued && ai?.behaviorType === "patrol" && Array.isArray(ai.patrolLegs) && ai.patrolLegs.length > 0);
-            const legs = buildPatrolLegs(startPos, destPos, isAppending ? ai.patrolLegs : null, isAppending);
+            const isAppending = Boolean(payload.queued && !payload.places && ai?.behaviorType === "patrol" && Array.isArray(ai.patrolLegs) && ai.patrolLegs.length > 0);
+            const laid = payload.places ? patrolOf(payload.places, world.tileMap?.tileSize ?? 48) : null;
+            const legs = laid ? laid.legs.map((leg) => ({ ...leg })) : buildPatrolLegs(startPos, destPos, isAppending ? ai.patrolLegs : null, isAppending);
             if (ai) {
                 ai.behaviorType = "patrol";
                 ai.isOnOrders = false;
                 ai.escortTargetId = null;
                 ai.patrolLegs = legs;
                 if (!isAppending) {
-                    ai.patrolIndex = legs.length > 1 ? 1 : 0;
+                    ai.patrolIndex = legs.length > 1 && !laid ? 1 : 0;
+                    ai.patrolIsOpen = Boolean(laid?.isOpen);
                     ai.patrolDirection = 1;
                     ai.setPost(startPos);
                 }
@@ -1616,6 +1710,12 @@ export function executeCommand(command, context = {}) {
             affectedIds.push(entity.id);
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.PAD_WORK: {
+        const pads = resolveEntities(world, payload.entityIds, playerId, enforceOwnership).filter((entity) => isHelipad(entity, context.buildingDefs));
+        for (const pad of pads) setPadWork(pad, payload);
+        return { ...base, ok: pads.length > 0, affectedIds: pads.map(({ id }) => id) };
     }
 
     case COMMAND_TYPES.ESCORT: {
@@ -1737,6 +1837,7 @@ export function executeCommand(command, context = {}) {
     case COMMAND_TYPES.UPGRADE_BUILDING:
     case COMMAND_TYPES.DIG_DEEPER:
     case COMMAND_TYPES.BUILD_LINE:
+    case COMMAND_TYPES.PLACE_WALL_SPAN:
     case COMMAND_TYPES.SET_LINE:
     case COMMAND_TYPES.RESEARCH_TIER:
     case COMMAND_TYPES.CANCEL_RESEARCH: {
@@ -2171,6 +2272,22 @@ export function executeCommand(command, context = {}) {
         const details = { targetId: target.id, boardedIds };
         emit({ type: COMMAND_TYPES.LOAD_TRANSPORT, tick, playerId: commandSide, affectedIds, ...details });
         return { ...base, ok: affectedIds.length > 0, affectedIds, details };
+    }
+
+    case COMMAND_TYPES.LAND: { // helicopters only: planes need a runway, and an airship a mast (U83)
+        const helicopters = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
+            .filter((entity) => canLand(entity) && world.airLiftSystem?.handles(entity));
+        if (helicopters.length === 0) return { ...base, ok: false, affectedIds: [], reason: "no_helicopters" };
+        const affectedIds = [];
+        let reason = null;
+        for (const entity of helicopters) {
+            const landing = world.airLiftSystem.orderLand(entity, { x: payload.x, y: payload.y }, Boolean(payload.queued));
+            if (landing.ok) affectedIds.push(entity.id);
+            else reason = landing.reason;
+        }
+        if (affectedIds.length === 0) return { ...base, ok: false, affectedIds, reason };
+        emit({ type: COMMAND_TYPES.LAND, tick, playerId: commandSide, affectedIds, x: payload.x, y: payload.y });
+        return { ...base, ok: true, affectedIds };
     }
 
     case COMMAND_TYPES.UNLOAD_TRANSPORT: {

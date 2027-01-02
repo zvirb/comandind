@@ -3,28 +3,40 @@
     "done": "Done",
     "buildHere": "Build here",
     "undo": "Undo",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "takeBack": "Undo last order"
+  },
+  "places": {
+    "mouse": "Places laid: {count}. Left click the last one, or press Done. Shift + left click: one more. Right click: take the last one back.",
+    "touch": "Places laid: {count}. Tap the next one, or Done."
+  },
+  "endless": {
+    "patrol": "Patrol goes on until you stop it",
+    "guard": "Guard goes on until you stop it",
+    "harvest": "Harvesting goes on until you stop it",
+    "startsNow": "{order}, so the new order starts now.",
+    "nothing": "{order}. Nothing can wait behind it."
   },
   "tasks": {
     "attackMove": {
       "name": "Attack-move",
-      "mouse": "Left click where to go. Right click: cancel.",
-      "touch": "Tap where to go."
+      "mouse": "Left click where to go. Shift + left click: more places after it. Right click: cancel.",
+      "touch": "Tap where to go, then Done or the next place."
     },
     "guard": {
       "name": "Guard",
-      "mouse": "Left click a place to guard or a friendly unit to escort. Right click: cancel.",
-      "touch": "Tap a place to guard or a friendly unit to escort."
+      "mouse": "Left click a place to guard or a friendly unit to escort. Shift + left click: clear that place first, then go on. Right click: cancel.",
+      "touch": "Tap a place to guard, then Done, or a friendly unit to escort."
     },
     "patrol": {
       "name": "Patrol",
-      "mouse": "Left click where to patrol. Right click: cancel.",
-      "touch": "Tap where to patrol."
+      "mouse": "Left click where to patrol. Shift + left click: more places; the first one again closes a round. Right click: cancel.",
+      "touch": "Tap where to patrol, then Done or the next place. The first one again closes a round."
     },
     "convoy": {
       "name": "Convoy",
-      "mouse": "Left click where the convoy drives. Shift + left click adds places. Right click: cancel.",
-      "touch": "Tap where the convoy drives."
+      "mouse": "Left click where the convoy drives. Shift + left click: more places; the first one again closes a round. Right click: cancel.",
+      "touch": "Tap where the convoy drives, then Done or the next place. The first one again closes a round."
     },
     "scout": {
       "name": "Scout",
@@ -40,6 +52,16 @@
       "name": "Air drop",
       "mouse": "Left click where the plane drops fuel. Right click: cancel.",
       "touch": "Tap where the plane drops fuel."
+    },
+    "padRoute": {
+      "name": "Route of the helipad",
+      "mouse": "Left click the base that its crates always go to. Right click: cancel.",
+      "touch": "Tap the base that its crates always go to."
+    },
+    "land": {
+      "name": "Land",
+      "mouse": "Left click where the helicopters land. Right click: cancel.",
+      "touch": "Tap where the helicopters land."
     },
     "unload": {
       "name": "Unload",
@@ -72,6 +94,20 @@
       "touch": "Drag to a clear spot, then tap Build here.",
       "rotateMouse": "Left click where to build. R turns it. Right click: cancel.",
       "rotateTouch": "Drag to a clear spot, then tap Build here."
+    },
+    "wall": {
+      "firstMouse": "Left click where the wall starts, or on a wall you have. Alt: stand alone. Right click: cancel.",
+      "firstTouch": "Tap where the wall starts, or a wall you have.",
+      "joinMouse": "Left click: joins your wall with {pieces} ({cost}). Alt: stand alone. Right click: cancel.",
+      "joinTouch": "Tap: joins your wall with {pieces} ({cost}).",
+      "nextMouse": "Left click the next corner. Right click: end this wall.",
+      "nextTouch": "Tap the next corner, or Done.",
+      "spanMouse": "{pieces} ({cost}). Left click: build to here. Right click: end this wall.",
+      "spanTouch": "{pieces} ({cost}). Tap the next corner, or Done.",
+      "shortMouse": "{pieces} need {missing} more. Right click: end this wall.",
+      "shortTouch": "{pieces} need {missing} more.",
+      "blockedMouse": "{reason} Right click: end this wall.",
+      "blockedTouch": "{reason}"
     },
     "line": {
       "firstMouse": "Left click the first {ends}. Right click: cancel.",

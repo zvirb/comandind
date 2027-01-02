@@ -10,7 +10,9 @@ import { createMatchState } from "../../game/matchState.js";
 import { TileMap } from "../../map/TileMap.js";
 import { BuildingProgressSystem } from "../../ecs/building/BuildingProgressSystem.js";
 import { BUILD_MESSAGES, BaseBuildingSystem } from "../../ecs/building/BaseBuildingSystem.js";
-import { BuildingComponent, HealthComponent, UnitComponent } from "../../ecs/Component.js";
+import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../../ecs/Component.js";
+import { MobileMineComponent } from "../../ecs/economy/MobileMineSystem.js";
+import { PadWorkSystem } from "../../ecs/air/PadWorkSystem.js";
 import { FuelComponent } from "../../ecs/supply/fuel.js";
 import { EntityFactory } from "../../ecs/EntityFactory.js";
 import { PathfindingSystem } from "../../ecs/PathfindingSystem.js";
@@ -83,7 +85,7 @@ beforeEach(() => {
     };
     const key = (letter, more = {}) => controls.onKeyDown({ key: letter, ...more });
     const open = () => [...selection.selectedEntities].map(({ id }) => id);
-    game = { world, base, controls, selection, camera, enqueue, onNotice, run, put, lose, mouse, key, open };
+    game = { world, factory: entityFactory, base, controls, selection, camera, enqueue, onNotice, run, put, lose, mouse, key, open };
 });
 afterEach(() => game.controls.destroy());
 
@@ -165,14 +167,14 @@ test("a key opens the building used last, the same key the next one, and an orde
 
 test("the strip counts what works, warns of what stands still, and says which building is missing", () => {
     game.key("q");
-    expect(game.onNotice).toHaveBeenLastCalledWith(expect.stringContaining("Unpack your builder"));
+    expect(game.onNotice).toHaveBeenLastCalledWith("No builder and no headquarters left");
     game.put("hq", 2, 10);
     const plant = game.put("power-adv", 8, 10);
     const barracks = game.put("barracks", 11, 10);
     game.run(0.7);
     expect(strip("vehicles").getAttribute("aria-disabled")).toBe("true");
     strip("vehicles").click();
-    expect(game.onNotice).toHaveBeenLastCalledWith("You have no uncc tank works yet.");
+    expect(game.onNotice).toHaveBeenLastCalledWith("Needs tank works");
     expect(title()).toBeNull();
 
     strip("infantry").click();
@@ -295,6 +297,59 @@ test("after the key of a card, digits pick a tile for three seconds, and V and C
     }
 });
 
+test("the strip says what comes first: unpack the builder, then the building each kind needs (UI94)", () => {
+    const note = () => find(".card-strip__note");
+    const start = () => find("#strip-start-btn");
+    game.run(0.7);
+    // No builder and no headquarters: nothing to press, only the reason
+    expect(start().hidden).toBe(true);
+    expect(note().textContent).toBe("No builder and no headquarters left");
+
+    const builder = game.factory.createUnit("builder", 5 * T, 5 * T, "factionA");
+    game.run(0.7);
+    expect(start().hidden).toBe(false);
+    expect(note().hidden).toBe(true);
+    expect(start().textContent).toBe("Unpack your builder to start");
+    start().click();
+    expect(game.open()).toEqual([builder.id]);
+
+    builder.active = false;
+    game.selection.selectedEntities.clear();
+    game.put("hq", 2, 10);
+    game.run(0.7);
+    expect(start().hidden).toBe(true);
+    expect(note().hidden).toBe(true);
+    for (const kind of ["infantry", "vehicles"]) {
+        expect(strip(kind).getAttribute("aria-disabled")).toBe("true");
+        expect(strip(kind).textContent).toMatch(/^Needs /);
+        expect(strip(kind).querySelector(".card-strip__lock svg")).not.toBeNull();
+    }
+    game.put("power-adv", 8, 10);
+    game.put("barracks", 11, 10);
+    game.run(0.7);
+    expect(strip("infantry").getAttribute("aria-disabled")).toBe("false");
+    expect(strip("infantry").textContent).toBe("");
+});
+
+test("power through the air shows only when the player asks for it (B49)", () => {
+    const [a, b] = [game.put("substation", 20, 10), game.put("substation", 40, 10)];
+    game.run(0.2);
+    const real = game.controls.power.powerOf.bind(game.controls.power);
+    jest.spyOn(game.controls.power, "powerOf").mockImplementation((side) => ({ ...real(side), airLinks: [[a.id, b.id]] }));
+    expect(game.controls.shownAirLinks()).toEqual([]);
+    game.controls.toggleRange();
+    expect(game.controls.shownAirLinks()).toHaveLength(1);
+    game.controls.toggleRange();
+    expect(game.controls.shownAirLinks()).toEqual([]);
+    game.controls.select(b);
+    expect(game.controls.shownAirLinks()).toHaveLength(1);
+    game.controls.select(game.put("hq", 2, 10));
+    expect(game.controls.shownAirLinks()).toEqual([]);
+    game.controls.tool = "line";
+    expect(game.controls.shownAirLinks()).toHaveLength(1);
+    game.controls.tool = null;
+});
+
 test("the card of a hangar lists the planes in it, and a button selects them", () => {
     game.put("airfield", 20, 23);
     const hangar = game.put("airfield-hangar", 20, 20);
@@ -328,4 +383,73 @@ test("the card of a helipad says where helicopters come in, and what the buildin
     game.run(0.7);
     game.controls.select(shut);
     expect(text()).toContain("Tall buildings on all sides: helicopters can't come in any more.");
+});
+
+test("the card of a helipad says what its helicopters do by themselves, and changes it (U38)", () => {
+    game.put("hq", 10, 10);
+    const pad = game.put("helipad", 15, 10);
+    new PadWorkSystem(game.world, { match: game.match, buildingDefs, unitDefs });
+    game.run(0.7);
+    game.controls.select(pad);
+    const words = () => find("#pad-work-status").textContent;
+    const pressed = () => [...document.querySelectorAll("#pad-work [aria-pressed=true]")].map(({ dataset }) => dataset.padWork);
+    expect(words()).toContain("Brings other bases the crates that they lack");
+    expect(pressed()).toEqual(["auto"]);
+    find("#pad-work [data-pad-work=wounded]").click();
+    game.run(0.7);
+    expect([words(), pressed()]).toEqual(["Fetches badly wounded soldiers out of the fight. Without a hospital, medics treat them beside the pad.", ["wounded"]]);
+    find("#pad-work [data-pad-work=none]").click();
+    game.run(0.7);
+    expect([words(), pad.getComponent(BuildingComponent).padWork]).toEqual(["Its helicopters wait for your orders.", { work: "none", toId: null }]);
+});
+
+describe("the card of what is not the player's (UI42)", () => {
+    let seen;
+    beforeEach(() => {
+        seen = true;
+        const inReach = (entity, x, y) => {
+            const at = entity.getComponent(TransformComponent);
+            return entity.hasComponent(UnitComponent) && Math.hypot(at.x - x, at.y - y) < T / 2;
+        };
+        const isShown = (entity) => seen || entity.getComponent(UnitComponent)?.faction === "factionA";
+        game.controls.foundThings = {
+            entityAt: (x, y) => [...game.world.entities].find((entity) => inReach(entity, x, y) && isShown(entity)) ?? null,
+            isShown, isTileSeen: () => seen, isExplored: () => true, nameOfSide: () => "the Front"
+        };
+        game.controls.getDieselSeeps = () => [{ id: "seep-1", x: 50, y: 20 }];
+    });
+    const unit = (type, tx, ty, side) => game.base.entityFactory.createUnit(type, tx * T, ty * T, side);
+
+    test("a click opens it, and it closes when the thing goes out of sight or with Escape", () => {
+        const tank = unit("light-tank", 40, 10, "factionB");
+        game.mouse(40, 10);
+        expect(title()).toBe(unitDefs.get("light-tank").name);
+        expect(find("#thing-box").textContent).toBe("The Front, an enemy.");
+        expect([find("#base-panel").classList.contains("is-found"), find(".base-card__health").hidden, find("#build-list").hidden]).toEqual([true, false, true]);
+        seen = false;
+        game.run(0.7);
+        expect(title()).toBeNull();
+        seen = true;
+        game.mouse(40, 10);
+        game.key("Escape");
+        expect(title()).toBeNull();
+        expect(tank.active).toBe(true);
+    });
+
+    test("the button sends the nearest free vehicle, and choosing something of one's own takes the card's place", () => {
+        const barracks = game.put("barracks", 16, 10);
+        const [near] = [unit("oil-rig", 45, 30, "factionA"), unit("oil-rig", 5, 30, "factionA")];
+        game.mouse(50.5, 20.5);
+        expect(title()).toBe("Oil seep");
+        find("#thing-send-btn").click();
+        expect(game.enqueue.mock.calls.map(([type, payload]) => [type, payload.entityIds])).toEqual([[COMMAND_TYPES.MOVE, [near.id]], [COMMAND_TYPES.DEPLOY, [near.id]]]);
+        expect(game.onNotice).toHaveBeenLastCalledWith(`${unitDefs.get("oil-rig").name} is on its way.`);
+        game.run(0.2);
+        const mine = near.getComponent(MobileMineComponent);
+        expect(mine.unpacked).toBe(false);
+        game.selection.selectEntity(barracks);
+        game.run(0.1);
+        expect(title()).toBe(buildingDefs.get("barracks").name);
+        expect(find("#base-panel").classList.contains("is-found")).toBe(false);
+    });
 });

@@ -15,6 +15,7 @@ import { getSoldierAmmoModes } from "../ecs/combat/soldierTactics.js";
 import { drivesItself } from "../ecs/orders/groupOrders.js";
 import { canScout } from "../ecs/orders/ScoutSystem.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
+import { canLand, isLandedInField } from "../ecs/air/fieldLanding.js";
 import { FuelComponent, REFUEL_COMMAND, isLowOnFuel } from "../ecs/supply/fuel.js";
 
 /** Fixed order layout on the unit card (DS29 / UI03 / UI79). */
@@ -30,6 +31,7 @@ export const UNIT_ORDER_SLOTS = Object.freeze([
     Object.freeze({ id: "airDrop", elementId: "air-drop-btn", label: "Air drop", iconId: "move", action: "airDrop", title: "A plane drops fuel where you click" }),
     Object.freeze({ id: "convoy", elementId: "order-convoy-btn", label: "Convoy", iconId: "convoy", action: "convoy", title: "Drive in a column to where you click. Shift-clicks add places, and one at the start makes a loop" }),
     Object.freeze({ id: "scout", elementId: "order-scout-btn", label: "Scout", iconId: "scout", action: "scout", title: "Look at all the ground round a click or in an area that you drag, in pairs" }),
+    Object.freeze({ id: "land", elementId: "order-land-btn", label: "Land", iconId: "move", action: "land", title: "Land on the clear ground nearest to where you click, and stay there" }),
     Object.freeze({ id: "formation", elementId: "order-formation-btn", label: "Line", iconId: "move", action: "formation", title: "Drag a line on the ground where these units should stand" })
 ]);
 
@@ -81,7 +83,7 @@ export function describeSelectedUnit(entity, { unitDefs = null, simTimeMs = 0 } 
 
     // An aircraft turns back by itself: say when that is near, and when it is on its way
     let fuelNote = "";
-    if (fuel?.flight && !fuel.flight.isDown) {
+    if (fuel?.flight && !fuel.flight.isDown && !isLandedInField(entity)) {
         if (entity.getComponent(CommandComponent)?.currentCommand === REFUEL_COMMAND) fuelNote = "Going back for fuel";
         else if (isLowOnFuel(fuel)) fuelNote = "Low fuel: turns back soon";
     }
@@ -103,7 +105,7 @@ export function describeSelectedUnit(entity, { unitDefs = null, simTimeMs = 0 } 
 }
 
 /**
- * Evaluate the 11 fixed order slots for the current unit selection.
+ * Evaluate the 13 fixed order slots for the current unit selection.
  * Unsupported orders return `supported: false` so their grid slot stays empty.
  */
 export function evaluateUnitOrders(units = [], { supply = null, playerId = null, keyMap = null } = {}) {
@@ -144,6 +146,9 @@ export function evaluateUnitOrders(units = [], { supply = null, playerId = null,
             break;
         case "scout":
             supported = list.some(canScout);
+            break;
+        case "land":
+            supported = list.some(canLand);
             break;
         case "formation":
             supported = list.filter((e) => e?.hasComponent?.(MovementComponent)).length > 1;

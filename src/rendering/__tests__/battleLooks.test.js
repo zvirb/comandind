@@ -10,7 +10,7 @@ import { BattleEffectsSystem, MAX_EFFECTS } from "../BattleEffectsSystem.js";
 import { AtlasSprite } from "../AtlasSprite.js";
 import { SteppedValue } from "../steppedValue.js";
 import { BuildingLookSystem } from "../BuildingLookSystem.js";
-import { buildingPicture, collapseBlasts, damageEffects, explosionPicture, impactPicture, muzzlePicture, pieceAt, puffPicture, shotPicture } from "../effectLooks.js";
+import { TRAILS, buildingPicture, collapseBlasts, damageEffects, explosionPicture, impactPicture, muzzlePicture, pieceAt, puffPicture, shotPicture, trailOf } from "../effectLooks.js";
 
 const T = 48;
 const SHEETS = Object.fromEntries(["fx-explosions", "fx-projectiles", "fx-muzzle-flash", "fx-damage-smoke", "fx-fire", "fx-building-damage"]
@@ -122,11 +122,74 @@ test("a cannon lights the ground for a moment, and its smoke stays longer", () =
     fire(effects, { id: "main-cannon", projectile: { type: "ballistic" } });
     const names = () => drawn.map(([, animation]) => animation.replace(/-\d$/, ""));
     step();
-    expect(names()).toEqual(["glow", "explosive-small"]);
+    expect(names()).toEqual(["glow", "explosive-small", "ground-small"]); // with dust below it (C34)
     step(3);
-    expect(names()).toEqual(["explosive-small"]);
+    expect(names()).toEqual(["explosive-small", "ground-small"]);
     step(5);
     expect(names()).toEqual([]);
+});
+
+const cameraAt = (scale) => ({ x: -1000, y: -1000, screenWidth: 4000, screenHeight: 4000, scale });
+const trails = (effects) => effects.trails.filter(({ visible }) => visible)
+    .map(({ scale, texture, tint, x, y, rotation }) => ({ long: scale.x * (texture.width || 1), wide: scale.y * (texture.height || 1), tint, x, y, rotation }));
+
+test("a shot has a bright trail along its way, at least 10 px long and 2 px wide on the screen at any zoom (C34)", () => {
+    for (const scale of [0.35, 0.5, 0.75, 1, 2]) {
+        for (const id of ["main-cannon", "rocket", "artillery-shell"]) {
+            const { effects, shots, step } = setup({ camera: cameraAt(scale) });
+            shots.push(flying({ weapon: { id }, rotation: 0 }));
+            step();
+            const [edge, tail, head] = trails(effects);
+            expect(tail).toMatchObject({ tint: trailOf({ id }).tint, x: 200, y: 0, rotation: 0 }); // exactly where the shot is
+            expect(tail.long * scale).toBeGreaterThanOrEqual(10);
+            expect(tail.wide * scale).toBeGreaterThanOrEqual(2);
+            expect(edge.wide).toBeGreaterThan(tail.wide);
+            expect(head.long).toBeLessThan(tail.long);
+        }
+        const { effects, step, world } = setup({ camera: cameraAt(scale) });
+        fire(effects);
+        step();
+        world.render(1);
+        const tail = trails(effects)[1];
+        expect(tail.tint).toBe(TRAILS.bullet.tint);
+        expect(tail.long * scale).toBeGreaterThanOrEqual(10);
+        expect(tail.wide * scale).toBeGreaterThanOrEqual(2);
+    }
+});
+
+test("bullets, shells, rockets and beams have trails of their own, and bombs and flames none (C34)", () => {
+    const kinds = ["rifle", "main-cannon", "rocket", "beam"].map((id) => trailOf({ id }));
+    expect(new Set(kinds).size).toBe(4);
+    expect(new Set(kinds.map(({ tint }) => tint)).size).toBe(4);
+    for (const id of ["bomb", "flamethrower", "chem-sprayer-jet", "shore-torpedo", "petrol-bomb"]) expect([id, trailOf({ id })]).toEqual([id, null]);
+});
+
+test("a soldier's trail shows for every third shot, a vehicle's for each, and hits come as before (C34)", () => {
+    const shoot = (unitClass) => {
+        const { effects } = setup();
+        const unit = { id: 7, getComponent: (type) => (type.name === "UnitComponent" ? { unitClass } : type.name === "TransformComponent" ? { x: 0, y: 0 } : undefined) };
+        for (let i = 0; i < 9; i++) {
+            effects.shotFired({ type: "instant", weapon: instant, attacker: unit, x: 0, y: 0, targetX: 400, targetY: 0 });
+            effects.shotLanded({ type: "instant", weapon: instant, x: 400, y: 0 });
+        }
+        const streaks = effects.effects.filter(({ toX }) => toX !== undefined);
+        const hits = effects.effects.filter(({ picture }) => picture?.id === "fx-explosions");
+        expect([streaks.length, hits.length]).toEqual([9, 9]);
+        return streaks.filter(({ trail }) => trail).length;
+    };
+    expect(shoot("infantry")).toBe(3);
+    expect(shoot("vehicle")).toBe(9);
+});
+
+test("a gun's flash keeps a size on the screen that can be seen (C34)", () => {
+    const sizeOf = (scale, weapon) => {
+        const { effects, step, visible } = setup({ camera: cameraAt(scale) });
+        fire(effects, weapon);
+        step();
+        return visible().map((sprite) => sprite.scale.x);
+    };
+    expect(Math.max(...sizeOf(0.35, instant))).toBeGreaterThan(Math.max(...sizeOf(1, instant)));
+    expect(sizeOf(2, instant)).toEqual(sizeOf(1, instant));
 });
 
 const flying = (more) => ({ startX: 0, startY: 0, x: 200, y: 0, z: 0, vx: 480, vy: 0, speedPx: 480, rotation: 0, traveled: 200, totalDistance: 400, peakHeight: 0, ...more });
