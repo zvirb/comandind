@@ -25,8 +25,8 @@ export const TOWN_SITE_RULES = Object.freeze({
     levelRadius: 8,
     /** Share of that disc that must be open, dry and at the centre's height. */
     minLevelShare: 0.45,
-    /** Minimum spacing between town centres. */
-    minTownSpacing: 16,
+    /** Minimum spacing between town centres: two towns' streets (12 tiles each way) never meet. */
+    minTownSpacing: 28,
     /** Dry land (vehicle-reachable tiles) needed per town. */
     landTilesPerTown: 800,
     /** An island without a player start needs at least this many tiles to get a town. */

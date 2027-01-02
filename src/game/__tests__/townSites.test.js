@@ -113,6 +113,12 @@ describe("TW50 towns look for a good place on the map", () => {
                             const fault = gateFault(tm, fields, t, starts);
                             if (fault) faults.push(`${label}: ${t.id} at ${t.x},${t.y} ${fault}`);
                         }
+                        for (let i = 0; i < towns.length; i++) {
+                            for (let j = i + 1; j < towns.length; j++) {
+                                const d = Math.hypot(towns[i].x - towns[j].x, towns[i].y - towns[j].y);
+                                if (d < TOWN_SITE_RULES.minTownSpacing) faults.push(`${label}: ${towns[i].id} and ${towns[j].id} only ${d.toFixed(1)} tiles apart`);
+                            }
+                        }
                         if (towns.length > 0) {
                             const spread = setSpreadPct(towns, starts);
                             if (spread > 10) faults.push(`${label}: players' town distances differ by ${spread.toFixed(1)}%`);

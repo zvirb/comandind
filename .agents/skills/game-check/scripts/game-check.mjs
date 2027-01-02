@@ -31,6 +31,7 @@ Options:
                         (a wrong unit name fails and lists the right ones)
   --select <type>       select the player's first unit or building of this type in the game page, e.g. --select airfield
   --advance <seconds>   fast-forward the game page by this many simulation seconds after cheats run
+  --town <n>            centre the game page on neutral town n (1 = first) and print every town's tile
   --town-minutes <min>  grow neutral towns in the game page by this many minutes (15s steps) and frame a coastal town
   --click <selector>    click a DOM selector in the game page after cheats/advance, repeatable
   --clean-hud           hide ?debug=1 overlays (#navigation-controls, #performance-monitor, #security-notice) so HUD corners stay visible
@@ -77,7 +78,7 @@ function options() {
     let parsed;
     try {
         parsed = parseArgs({ allowPositionals: true, options: {
-            out: text, overwrite: flag, name: many, cheat: many, select: text, click: many, "clean-hud": flag, advance: { type: "string", default: "0" }, "town-minutes": text, look: text, wildlife: text, zoom: text, players: { type: "string", default: "2" }, map: text, water: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
+            out: text, overwrite: flag, name: many, cheat: many, select: text, click: many, "clean-hud": flag, advance: { type: "string", default: "0" }, "town-minutes": text, town: text, look: text, wildlife: text, zoom: text, players: { type: "string", default: "2" }, map: text, water: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
             climate: { type: "string", default: "temperate" },
             size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
             "native-gl": flag, "check-view-sync": flag, "check-views": flag, "check-scroll": flag, train: text, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
@@ -107,6 +108,8 @@ function options() {
     });
     if (o.look !== undefined && !/^\d{1,4},\d{1,4}$/.test(o.look)) throw new CannotRun(`--look must be a tile like 128,90, got "${o.look}"`);
     if (o.look && !pages.some((p) => p.page === "game")) throw new CannotRun("--look needs the game page");
+    if (o.town !== undefined && !(Number.isInteger(Number(o.town)) && Number(o.town) >= 1)) throw new CannotRun(`--town must be a whole number from 1, got "${o.town}"`);
+    if (o.town !== undefined && !pages.some((p) => p.page === "game")) throw new CannotRun("--town needs the game page");
     if (o["town-minutes"] !== undefined && !pages.some((p) => p.page === "game")) throw new CannotRun("--town-minutes needs the game page");
     if (o.train && !pages.some((p) => p.page === "game")) throw new CannotRun("--train needs the game page");
     if (o.zoom !== undefined && !pages.some((p) => p.page === "game")) throw new CannotRun("--zoom needs the game page");
@@ -491,6 +494,22 @@ async function openPage(page, target, o) {
                     return `${fx},${fy}`;
                 }, Number(o["town-minutes"]));
                 if (tile && !o.look) await lookAt(page, tile);
+                await page.evaluate(() => {
+                    const scene = window.game.sceneManager.current;
+                    scene.update?.(1 / 60);
+                    scene.render?.(1);
+                });
+            }
+            if (o.town !== undefined) {
+                const found = await page.evaluate((n) => {
+                    const scene = window.game.sceneManager.current;
+                    const towns = Array.isArray(scene.match?.neutralTowns) ? scene.match.neutralTowns : [];
+                    scene.match.revealMap = true;
+                    return { all: towns.map((t) => `${t.id} ${t.x},${t.y}`), pick: towns[n - 1] ? `${towns[n - 1].x},${towns[n - 1].y}` : null };
+                }, Number(o.town));
+                console.error(`towns: ${found.all.join("; ") || "none"}`);
+                if (!found.pick) throw new Error(`No town ${o.town}: the match has ${found.all.length}`);
+                if (!o.look) await lookAt(page, found.pick);
                 await page.evaluate(() => {
                     const scene = window.game.sceneManager.current;
                     scene.update?.(1 / 60);
