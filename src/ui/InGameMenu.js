@@ -229,8 +229,9 @@ export class InGameMenu {
             onClick: () => this.promptExit()
         });
 
+        const isPhone = this.doc?.documentElement?.dataset?.layout === "phone";
         let panelsSection = null;
-        if (typeof this.getPanels === "function" && typeof this.onTogglePanel === "function") {
+        if (!isPhone && typeof this.getPanels === "function" && typeof this.onTogglePanel === "function") {
             const toggleBtns = [];
             const panelList = this.getPanels().filter((p) => p.closable);
             const paintToggle = (btn, panel) => {
@@ -276,7 +277,7 @@ export class InGameMenu {
             "div",
             { class: "ui-dialog__stack" },
             resumeBtn,
-            this.onOpenView ? makeBtn({
+            !isPhone && this.onOpenView ? makeBtn({
                 id: "ingame-menu-view",
                 label: "Open battlefield window",
                 onClick: () => {

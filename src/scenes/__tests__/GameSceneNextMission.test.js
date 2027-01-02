@@ -3,9 +3,9 @@
 import fs from "node:fs";
 import * as PIXI from "pixi.js";
 import { buildCampaignLaunchParams } from "../../campaign/campaignStore.js";
+import { buildStartingMap } from "../../campaign/missions/index.js";
 import { Camera } from "../../core/Camera.js";
 import { UnitComponent } from "../../ecs/index.js";
-import { createCompetitiveGenerator } from "../../mapgen/index.js";
 import { GameDataLoader } from "../../rendering/GameDataLoader.js";
 import { GameScene } from "../GameScene.js";
 
@@ -37,8 +37,7 @@ test("a builder comes with the next mission when none and no headquarters is lef
     const gameData = await new GameDataLoader({ fetchFn: readData }).loadGameData();
     gameData.getPlaceholderTexture = () => PIXI.Texture.EMPTY;
     const first = buildCampaignLaunchParams({ campaignId: "un", missionNumber: 1, rules: gameData.rules });
-    const mapData = await createCompetitiveGenerator(2, { seed: first.seed, width: 64, height: 64 }).generateMap({ seed: first.seed });
-    enter(gameData, { ...first, mapData });
+    enter(gameData, { ...first, mapData: buildStartingMap(first.mission) });
     for (const entity of builders()) scene.world.removeEntity(entity);
     scene.update(1 / 15);
     const carryOver = scene.captureCarryOver();

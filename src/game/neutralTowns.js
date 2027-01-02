@@ -85,7 +85,7 @@ export function townCountForPlayers(playerCount = 2) {
     return getWinTargetsForMatch({ sideCount: Math.max(2, Math.trunc(Number(playerCount) || 2)) }).townsOnMap;
 }
 
-function createTownRecord({ id, name, x, y, climate, mapW, mapH }) {
+export function createTownRecord({ id, name, x, y, climate, mapW, mapH }) {
     const stationPad = clampPadToMap(x + 4, y - 1, 4, 3, mapW, mapH);
     const substationPad = clampPadToMap(x - 7, y - 1, 3, 3, mapW, mapH);
     return {

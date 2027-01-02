@@ -1,0 +1,1111 @@
+{
+  "id": "characters-1950",
+  "row": "GV31",
+  "era": "1947-1956",
+  "portraitSource": "painted-jpg",
+  "paintedKeyCount": 39,
+  "characterCount": 34,
+  "portraitCount": 41,
+  "badgeCount": 136,
+  "onMapSpriteCount": 36,
+  "countsByFaction": {
+    "UNCC": 10,
+    "NALF": 10,
+    "GEC": 7,
+    "CIVIC": 7
+  },
+  "radioStates": [
+    {
+      "id": "calm",
+      "label": "Calm",
+      "code": "CALM",
+      "symbol": "●",
+      "ring": "#58B87E",
+      "badgeText": "STEADY"
+    },
+    {
+      "id": "urgent",
+      "label": "Urgent / Speaking",
+      "code": "ON AIR",
+      "symbol": "▶",
+      "ring": "#E89D24",
+      "badgeText": "TRANSMITTING"
+    },
+    {
+      "id": "shaken",
+      "label": "Shaken",
+      "code": "SHAKEN",
+      "symbol": "▲",
+      "ring": "#D96A52",
+      "badgeText": "DISTRESSED"
+    },
+    {
+      "id": "static-cut",
+      "label": "Static-Cut",
+      "code": "STATIC",
+      "symbol": "✕",
+      "ring": "#9BA3AE",
+      "badgeText": "SIGNAL LOST"
+    }
+  ],
+  "factions": {
+    "UNCC": {
+      "id": "UNCC",
+      "label": "UN Containment Command",
+      "short": "UNCC",
+      "frameBg": "#1F2420",
+      "frameAccent": "#C59B38",
+      "lamp": "#E89D24",
+      "ink": "#F2EFE6",
+      "backdropTop": "#2A3538",
+      "backdropBot": "#181F1D",
+      "rimColor": "#8CC4E8",
+      "badgeClass": "UNCC"
+    },
+    "NALF": {
+      "id": "NALF",
+      "label": "Non-Aligned Liberation Front",
+      "short": "NALF",
+      "frameBg": "#1A1F26",
+      "frameAccent": "#A9B8C8",
+      "lamp": "#D94B3D",
+      "ink": "#EFF3F8",
+      "backdropTop": "#423328",
+      "backdropBot": "#1E1918",
+      "rimColor": "#F0BA78",
+      "badgeClass": "NALF"
+    },
+    "GEC": {
+      "id": "GEC",
+      "label": "Geneva Energetics Commission",
+      "short": "GEC",
+      "frameBg": "#1B2229",
+      "frameAccent": "#C87643",
+      "lamp": "#38BDF8",
+      "ink": "#F5F2E8",
+      "backdropTop": "#253445",
+      "backdropBot": "#141B24",
+      "rimColor": "#7DD3FC",
+      "badgeClass": "GEC"
+    },
+    "CIVIC": {
+      "id": "CIVIC",
+      "label": "Townspeople, Civic Leaders & Broadcasters",
+      "short": "CIVIC",
+      "frameBg": "#242220",
+      "frameAccent": "#B8A47C",
+      "lamp": "#D8C292",
+      "ink": "#F2EFE6",
+      "backdropTop": "#3A332D",
+      "backdropBot": "#1B1917",
+      "rimColor": "#E5C998",
+      "badgeClass": "CIVIC"
+    }
+  },
+  "medicalRule": "Pale-blue armband and lamp only; zero red-cross or red-crescent emblems.",
+  "reducedMotionSafe": true,
+  "characters": [
+    {
+      "id": "C50-01",
+      "slug": "hollis",
+      "name": "Col. Arthur Hollis",
+      "shortName": "Hollis",
+      "role": "Sector Four Commander",
+      "faction": "UNCC",
+      "callsign": "SECTOR-4",
+      "missions": "UN 1–4 · Panels 2.1, 2.4, 4.1, 4.5c, 4.8",
+      "landmark": "HQ tent & bunker (Sector Command Post)",
+      "propSummary": "Greatcoat, pale-blue helmet, Marsa Zarqa tea glass",
+      "voiceNote": "Warm British baritone · tube radio 300 Hz–3.0 kHz",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "The old fisherman poured me a glass of tea. Told me to keep it till I bring them back.",
+      "portrait": "portraits/hollis.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/hollis-calm.png",
+        "urgent": "badges/hollis-urgent.png",
+        "shaken": "badges/hollis-shaken.png",
+        "static-cut": "badges/hollis-static-cut.png"
+      },
+      "sprites": [
+        "n-char-hollis"
+      ]
+    },
+    {
+      "id": "C50-02",
+      "slug": "lindqvist",
+      "name": "Dr. (Maj.) Ruth Lindqvist",
+      "shortName": "Lindqvist",
+      "role": "UN Field Physician",
+      "faction": "UNCC",
+      "callsign": "MED-01",
+      "missions": "UN 1, 3 · Panels 1.3, 4.2",
+      "landmark": "Field Hospital & white truce tent",
+      "propSummary": "Rolled sleeves, white coat, pale-blue armband (no red cross)",
+      "voiceNote": "Calm Swedish-English · canvas tent ambiance",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": true,
+      "quote": "It does not care about flags. Pale-blue armbands only — no exceptions.",
+      "portrait": "portraits/lindqvist.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/lindqvist-calm.png",
+        "urgent": "badges/lindqvist-urgent.png",
+        "shaken": "badges/lindqvist-shaken.png",
+        "static-cut": "badges/lindqvist-static-cut.png"
+      },
+      "sprites": [
+        "n-char-lindqvist"
+      ]
+    },
+    {
+      "id": "C50-03",
+      "slug": "vance-kerr",
+      "name": "Howard Vance-Kerr",
+      "shortName": "Vance-Kerr",
+      "role": "American UN Paymaster",
+      "faction": "UNCC",
+      "callsign": "PAY-NY",
+      "missions": "UN 2–3 · Panels 1.3, 2.4, 3.4",
+      "landmark": "Briefing telephone & pact tent",
+      "propSummary": "Wool suit, spectacles, fountain pen & cheque ledger",
+      "voiceNote": "Crisp mid-Atlantic desk voice · dry telephone",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "New York underwrote every cubic yard of that concrete. Keep the manifests tidy.",
+      "portrait": "portraits/vance-kerr.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/vance-kerr-calm.png",
+        "urgent": "badges/vance-kerr-urgent.png",
+        "shaken": "badges/vance-kerr-shaken.png",
+        "static-cut": "badges/vance-kerr-static-cut.png"
+      },
+      "sprites": [
+        "n-char-vance-kerr"
+      ]
+    },
+    {
+      "id": "C50-04",
+      "slug": "moreau",
+      "name": "Sister Claire Moreau",
+      "shortName": "Moreau",
+      "role": "Field Hospital Head Nurse",
+      "faction": "UNCC",
+      "callsign": "WARD-1",
+      "missions": "UN 1–2 · Panel 2.1",
+      "landmark": "Field Hospital awning & relief desk",
+      "propSummary": "Starched linen veil/coat, pale-blue lamp, enamel clipboard",
+      "voiceNote": "Steady French-English alto · soft ward bed",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": true,
+      "quote": "Quiet lamp, clean linen, warm broth. Every child gets a numbered card and a bed.",
+      "portrait": "portraits/moreau.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/moreau-calm.png",
+        "urgent": "badges/moreau-urgent.png",
+        "shaken": "badges/moreau-shaken.png",
+        "static-cut": "badges/moreau-static-cut.png"
+      },
+      "sprites": [
+        "n-char-moreau"
+      ]
+    },
+    {
+      "id": "C50-05",
+      "slug": "kowalski",
+      "name": "Capt. Sam \"Bulldog\" Kowalski",
+      "shortName": "Kowalski",
+      "role": "Line / Heavy Tank Lead",
+      "faction": "UNCC",
+      "callsign": "IRON-2",
+      "missions": "UN 2–4 · Panels 2.2, 4.1",
+      "landmark": "Forward Tank Works apron / lead column",
+      "propSummary": "Tanker coveralls, pale-blue beret, grease-stained map",
+      "voiceNote": "Gruff Polish-American crew radio",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Armor reads thick up front, thin on the road wheels. Keep the smoke rolling.",
+      "portrait": "portraits/kowalski.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/kowalski-calm.png",
+        "urgent": "badges/kowalski-urgent.png",
+        "shaken": "badges/kowalski-shaken.png",
+        "static-cut": "badges/kowalski-static-cut.png"
+      },
+      "sprites": [
+        "n-char-kowalski"
+      ]
+    },
+    {
+      "id": "C50-06",
+      "slug": "shaw",
+      "name": "Flt. Lt. Evelyn Shaw",
+      "shortName": "Shaw",
+      "role": "Spotter & Skyraider Lead",
+      "faction": "UNCC",
+      "callsign": "EYES-4",
+      "missions": "UN 3–4 · Panels 4.5c, 5.2",
+      "landmark": "Concrete Airbase tower / Spotter Plane",
+      "propSummary": "Flying jacket, goggles, throat microphone",
+      "voiceNote": "Clipped Commonwealth aviation VHF",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Sky looks brighter than noon from ten thousand feet. Hold fire till the shutters open.",
+      "portrait": "portraits/shaw.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/shaw-calm.png",
+        "urgent": "badges/shaw-urgent.png",
+        "shaken": "badges/shaw-shaken.png",
+        "static-cut": "badges/shaw-static-cut.png"
+      },
+      "sprites": [
+        "n-char-shaw"
+      ]
+    },
+    {
+      "id": "C50-07",
+      "slug": "bergstrom",
+      "name": "Inspector Gen. Nils Bergström",
+      "shortName": "Bergström",
+      "role": "Daytime Clean-Up Inspector",
+      "faction": "UNCC",
+      "callsign": "AUDIT-1",
+      "missions": "UN 2, GEC 2 · Panels 2.4, 3.3",
+      "landmark": "Clean-up gate weighbridge hut",
+      "propSummary": "Trench coat, homburg hat, stamped clipboard",
+      "voiceNote": "Polite Nordic baritone · daytime yard",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Every seal inspected before lunch. Signed ash manifests match the weighbridge ledger.",
+      "portrait": "portraits/bergstrom.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/bergstrom-calm.png",
+        "urgent": "badges/bergstrom-urgent.png",
+        "shaken": "badges/bergstrom-shaken.png",
+        "static-cut": "badges/bergstrom-static-cut.png"
+      },
+      "sprites": [
+        "n-char-bergstrom"
+      ]
+    },
+    {
+      "id": "C50-08",
+      "slug": "boateng",
+      "name": "Sgt. Maj. Kwame Boateng",
+      "shortName": "Boateng",
+      "role": "Royal Engineers Wall Foreman",
+      "faction": "UNCC",
+      "callsign": "MASON-4",
+      "missions": "UN 1–2, 4 · Panels 2.1, 2.3",
+      "landmark": "Sector Four gate & Wall Layer rig",
+      "propSummary": "Khaki battledress, pale-blue helmet, steel trowel/rule",
+      "voiceNote": "Deep West African-Commonwealth cadence",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Blue spikes pushed twelve inches through fresh pour last night. Pour it thicker.",
+      "portrait": "portraits/boateng.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/boateng-calm.png",
+        "urgent": "badges/boateng-urgent.png",
+        "shaken": "badges/boateng-shaken.png",
+        "static-cut": "badges/boateng-static-cut.png"
+      },
+      "sprites": [
+        "n-char-boateng"
+      ]
+    },
+    {
+      "id": "C50-09",
+      "slug": "mansoor",
+      "name": "Cpl. Idris Mansoor",
+      "shortName": "Mansoor",
+      "role": "Gate Four Sentry & Radio Clerk",
+      "faction": "UNCC",
+      "callsign": "GATE-4",
+      "missions": "UN 1–2 · Panel 2.4",
+      "landmark": "Sector Four sliding gate booth",
+      "propSummary": "Greatcoat, rifle slung, field telephone handset",
+      "voiceNote": "Young Levantine-English tenor · wind & mic click",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Sir, their turrets have wet pale-blue paint — and I can barely hear their engines.",
+      "portrait": "portraits/mansoor.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/mansoor-calm.png",
+        "urgent": "badges/mansoor-urgent.png",
+        "shaken": "badges/mansoor-shaken.png",
+        "static-cut": "badges/mansoor-static-cut.png"
+      },
+      "sprites": [
+        "n-char-mansoor"
+      ]
+    },
+    {
+      "id": "C50-10",
+      "slug": "conti",
+      "name": "Lt. Matteo Conti",
+      "shortName": "Conti",
+      "role": "Civil Affairs Liaison Officer",
+      "faction": "UNCC",
+      "callsign": "CIV-01",
+      "missions": "UN 1, 3 · Panel 2.1",
+      "landmark": "Marsa Zarqa square & Civil Affairs Office",
+      "propSummary": "Pale-blue beret, open khaki shirt, satchel of papers & sweets",
+      "voiceNote": "Warm Italian-English voice · street acoustic",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Sit down with a kettle first. People listen better when your hands aren't on a strap.",
+      "portrait": "portraits/conti.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/conti-calm.png",
+        "urgent": "badges/conti-urgent.png",
+        "shaken": "badges/conti-shaken.png",
+        "static-cut": "badges/conti-static-cut.png"
+      },
+      "sprites": [
+        "n-char-conti"
+      ]
+    },
+    {
+      "id": "C50-11",
+      "slug": "khalid",
+      "name": "Khalid \"Wadi-Six\" Darwish",
+      "shortName": "Khalid",
+      "role": "Raid Leader (GB-V22)",
+      "faction": "NALF",
+      "callsign": "WADI-6",
+      "missions": "Front 1–4 · Panels 2.2, 3.2, 4.5b",
+      "landmark": "Desert Workshop & command trailer",
+      "propSummary": "Leather flying jacket, goggles on headscarf, SMG",
+      "voiceNote": "Fast, grinning Egyptian-English aviation headset",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Drop the glare nets, pop oil smoke, three minutes before their spotter comes about!",
+      "portrait": "portraits/khalid.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/khalid-calm.png",
+        "urgent": "badges/khalid-urgent.png",
+        "shaken": "badges/khalid-shaken.png",
+        "static-cut": "badges/khalid-static-cut.png"
+      },
+      "sprites": [
+        "n-char-khalid"
+      ]
+    },
+    {
+      "id": "C50-12",
+      "slug": "boutros",
+      "name": "Father Boutros Hanna",
+      "shortName": "Boutros",
+      "role": "Coptic Priest & Truce Delegate",
+      "faction": "NALF",
+      "callsign": "BELL-1",
+      "missions": "Front 1, 4 · Panels 1.4, 3.1, 4.2, 4.5b",
+      "landmark": "Council Tent & quarry launch lip",
+      "propSummary": "Dark cassock, worn wooden book (closed in 4.5b)",
+      "voiceNote": "Gentle resonant Coptic-Egyptian baritone",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "I will sit under a white tent with any man who brings bread. I will not bless that rocket.",
+      "portrait": "portraits/boutros.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/boutros-calm.png",
+        "urgent": "badges/boutros-urgent.png",
+        "shaken": "badges/boutros-shaken.png",
+        "static-cut": "badges/boutros-static-cut.png"
+      },
+      "sprites": [
+        "n-char-boutros"
+      ]
+    },
+    {
+      "id": "C50-13",
+      "slug": "senussi",
+      "name": "Sheikh Ibrahim al-Senussi",
+      "shortName": "Senussi",
+      "role": "Desert Council Elder",
+      "faction": "NALF",
+      "callsign": "LAMP-1",
+      "missions": "Front 1–2 · Panels 1.4, 3.1",
+      "landmark": "Council Tent lamp & kettle ring",
+      "propSummary": "White cotton robe, wool cloak, brass kettle",
+      "voiceNote": "Unhurried, dignified Cyrenaican elder",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "No delegate from the harbour signed the map in New York. One lamp is enough to begin.",
+      "portrait": "portraits/senussi.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/senussi-calm.png",
+        "urgent": "badges/senussi-urgent.png",
+        "shaken": "badges/senussi-shaken.png",
+        "static-cut": "badges/senussi-static-cut.png"
+      },
+      "sprites": [
+        "n-char-senussi"
+      ]
+    },
+    {
+      "id": "C50-14",
+      "slug": "mehta",
+      "name": "Pandit Devraj Mehta",
+      "shortName": "Mehta",
+      "role": "South Asian Basin Delegate",
+      "faction": "NALF",
+      "callsign": "CHARTER",
+      "missions": "Front 1 · Panel 1.4",
+      "landmark": "Council Tent & Cairo walkout archive",
+      "propSummary": "Khadi waistcoat, round glasses, rolled charter",
+      "voiceNote": "Measured Indian-English tenor",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "If the basin belongs to the world, ask why only three signatures sit on the lease.",
+      "portrait": "portraits/mehta.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/mehta-calm.png",
+        "urgent": "badges/mehta-urgent.png",
+        "shaken": "badges/mehta-shaken.png",
+        "static-cut": "badges/mehta-static-cut.png"
+      },
+      "sprites": [
+        "n-char-mehta"
+      ]
+    },
+    {
+      "id": "C50-15",
+      "slug": "fisherman",
+      "name": "The Fisherman of Marsa Zarqa",
+      "shortName": "Fisherman",
+      "role": "Harbour Witness (Unnamed)",
+      "faction": "NALF",
+      "callsign": "HARBOUR",
+      "missions": "UN 1, Front 1, 3 · Panels 1.1, 2.1, 3.1, 3.3, 4.2",
+      "landmark": "Harbour boat crate, camp tent, ridge three",
+      "propSummary": "Sun-faded sweater, wool cap, spinning brass compass",
+      "voiceNote": "Low weathered coastal voice · soft cough by 1953",
+      "unnamed": true,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Keep the glass till we come home. Watch the needle — it spins whenever the crates are full.",
+      "portrait": "portraits/fisherman.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/fisherman-calm.png",
+        "urgent": "badges/fisherman-urgent.png",
+        "shaken": "badges/fisherman-shaken.png",
+        "static-cut": "badges/fisherman-static-cut.png"
+      },
+      "sprites": [
+        "n-char-fisherman"
+      ]
+    },
+    {
+      "id": "C50-16",
+      "slug": "child",
+      "name": "The Child from the Roof",
+      "shortName": "Child",
+      "role": "Unnamed Witness — 4 Age Stages (9, 12, 16, 18)",
+      "faction": "NALF",
+      "callsign": "COMPASS",
+      "missions": "UN 1, Front 1, 3–4 · Panels 1.1, 3.1, 4.2, 4.5b, 4.8, 5.2",
+      "landmark": "Roof (9), gate (12), quarry (16), Valais snow (18)",
+      "propSummary": "Cotton shirt → patched jacket → Alpine coat + compass",
+      "voiceNote": "Light adult voice (9/12) → quiet steady young adult (16/18)",
+      "unnamed": true,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Who decides when it's safe? The compass won't sit still above the cooling pipes.",
+      "portrait": "portraits/child.png",
+      "variants": [
+        {
+          "id": "age9",
+          "label": "Age 9 (1947)",
+          "subtitle": "Marsa Zarqa Roof",
+          "file": "portraits/child-age9.png",
+          "sprite": "n-char-child-age9"
+        },
+        {
+          "id": "age12",
+          "label": "Age 12 (1950)",
+          "subtitle": "Gate Four Eviction",
+          "file": "portraits/child-age12.png",
+          "sprite": "n-char-child-age12"
+        },
+        {
+          "id": "age16",
+          "label": "Age 16 (1954)",
+          "subtitle": "Quarry Launch Lip",
+          "file": "portraits/child-age16.png",
+          "sprite": "n-char-child-age16"
+        },
+        {
+          "id": "age18",
+          "label": "Age 18 (1956)",
+          "subtitle": "Valais Cooling Station",
+          "file": "portraits/child-age18.png",
+          "sprite": "n-char-child-age18"
+        }
+      ],
+      "badges": {
+        "calm": "badges/child-calm.png",
+        "urgent": "badges/child-urgent.png",
+        "shaken": "badges/child-shaken.png",
+        "static-cut": "badges/child-static-cut.png"
+      },
+      "sprites": [
+        "n-char-child-age9",
+        "n-char-child-age12",
+        "n-char-child-age16",
+        "n-char-child-age18"
+      ]
+    },
+    {
+      "id": "C50-17",
+      "slug": "layla",
+      "name": "Layla Mansour",
+      "shortName": "Layla",
+      "role": "Chief Editor, The Cairo Lantern",
+      "faction": "NALF",
+      "callsign": "PRESS-1",
+      "missions": "Front 3 · Panel 3.4",
+      "landmark": "The Cairo Lantern pressroom exit",
+      "propSummary": "Ink-smudged blouse, visor shade, galley proof",
+      "voiceNote": "Urgent, sharp Cairo newsroom alto",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Three hundred truckloads signed for as ash. Print it above the fold — every word.",
+      "portrait": "portraits/layla.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/layla-calm.png",
+        "urgent": "badges/layla-urgent.png",
+        "shaken": "badges/layla-shaken.png",
+        "static-cut": "badges/layla-static-cut.png"
+      },
+      "sprites": [
+        "n-char-layla"
+      ]
+    },
+    {
+      "id": "C50-18",
+      "slug": "tariq",
+      "name": "Tariq el-Masri",
+      "shortName": "Tariq",
+      "role": "Weighbridge Clerk & Photographer",
+      "faction": "NALF",
+      "callsign": "LENS-3",
+      "missions": "Front 3 · Panels 3.3, 3.4",
+      "landmark": "Ridge three above clean-up quay",
+      "propSummary": "Cut-finger wool gloves, long-lens 35 mm camera",
+      "voiceNote": "Quiet shivering whisper · shutter click",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Eleven tonnes through the glass at two in the morning. That's not ash.",
+      "portrait": "portraits/tariq.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/tariq-calm.png",
+        "urgent": "badges/tariq-urgent.png",
+        "shaken": "badges/tariq-shaken.png",
+        "static-cut": "badges/tariq-static-cut.png"
+      },
+      "sprites": [
+        "n-char-tariq"
+      ]
+    },
+    {
+      "id": "C50-19",
+      "slug": "amira",
+      "name": "Amira \"Mirage\" Haddad",
+      "shortName": "Amira",
+      "role": "Ambush-Car Mechanic & Driver",
+      "faction": "NALF",
+      "callsign": "MIRAGE",
+      "missions": "Front 2–3 · Panels 2.2, 3.2",
+      "landmark": "Mirage Ambush Car & Decoy Site",
+      "propSummary": "Oily overalls, bright headscarf, glare-slat wrench",
+      "voiceNote": "Brisk, wry Levantine-English alto",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Glare slats hold together with wire and grease. Don't stall on the bend.",
+      "portrait": "portraits/amira.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/amira-calm.png",
+        "urgent": "badges/amira-urgent.png",
+        "shaken": "badges/amira-shaken.png",
+        "static-cut": "badges/amira-static-cut.png"
+      },
+      "sprites": [
+        "n-char-amira"
+      ]
+    },
+    {
+      "id": "C50-20",
+      "slug": "youssef",
+      "name": "Youssef \"Tin-Ear\" Saleh",
+      "shortName": "Youssef",
+      "role": "Radio Listening Post Operator",
+      "faction": "NALF",
+      "callsign": "TIN-EAR",
+      "missions": "Front 2, 4 · Panels 3.2, 4.8",
+      "landmark": "Radio Listening Post mud hut",
+      "propSummary": "Rolled shirt sleeves, dual bakelite headphones",
+      "voiceNote": "Focused, husky radio-tuner voice",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Listen past the whistle — Geneva switches off its own lamps twenty seconds before.",
+      "portrait": "portraits/youssef.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/youssef-calm.png",
+        "urgent": "badges/youssef-urgent.png",
+        "shaken": "badges/youssef-shaken.png",
+        "static-cut": "badges/youssef-static-cut.png"
+      },
+      "sprites": [
+        "n-char-youssef"
+      ]
+    },
+    {
+      "id": "C50-21",
+      "slug": "senn",
+      "name": "Dr. Viktor Senn",
+      "shortName": "Senn",
+      "role": "Chief Chemist / Commissioner / Chairman",
+      "faction": "GEC",
+      "callsign": "GENEVA-1",
+      "missions": "GEC 1–4, UN 2 · Panels 1.2, 1.5, 2.4, 4.5–5.4",
+      "landmark": "Lab safe, pact tent, 1956-B gallery",
+      "propSummary": "Lab coat → dark suit → tailored overcoat",
+      "voiceNote": "Cultured Swiss-German · clean intercom 350 Hz–3.8 kHz",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Not one gram leaves without certification. Override the warning — we synchronize at four.",
+      "portrait": "portraits/senn.png",
+      "variants": [
+        {
+          "id": "chemist",
+          "label": "Chief Chemist (1947)",
+          "subtitle": "Panel 1.2 · Basel Lab",
+          "file": "portraits/senn-chemist.png",
+          "sprite": "n-char-senn-chemist"
+        },
+        {
+          "id": "commissioner",
+          "label": "Commissioner (1949–52)",
+          "subtitle": "Panel 2.4 · Pact Tent",
+          "file": "portraits/senn-commissioner.png",
+          "sprite": "n-char-senn-commissioner"
+        },
+        {
+          "id": "chairman",
+          "label": "Chairman (1953–56)",
+          "subtitle": "Panel 4.8 · 1956-B Gallery",
+          "file": "portraits/senn-chairman.png",
+          "sprite": "n-char-senn-chairman"
+        }
+      ],
+      "badges": {
+        "calm": "badges/senn-calm.png",
+        "urgent": "badges/senn-urgent.png",
+        "shaken": "badges/senn-shaken.png",
+        "static-cut": "badges/senn-static-cut.png"
+      },
+      "sprites": [
+        "n-char-senn-chemist",
+        "n-char-senn-commissioner",
+        "n-char-senn-chairman"
+      ]
+    },
+    {
+      "id": "C50-22",
+      "slug": "young-chemist",
+      "name": "The Young Chemist",
+      "shortName": "Young Chemist",
+      "role": "Senn's Assistant & Basel Professor (Unnamed)",
+      "faction": "GEC",
+      "callsign": "LAB-02",
+      "missions": "GEC 1–4, UN 3 · Panels 1.2, 2.4, 3.3, 4.2, 4.3, 4.6, 5.1, 5.4",
+      "landmark": "Lab bench, furnaces, truce tent, Basel brick",
+      "propSummary": "Oversized white coat (singed sleeve), powder tin",
+      "voiceNote": "Clear, earnest young Swiss-French/German voice",
+      "unnamed": true,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "He gave me his own coat in forty-seven. Tonight the machine printed: RING LOAD ABOVE LIMIT.",
+      "portrait": "portraits/young-chemist.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/young-chemist-calm.png",
+        "urgent": "badges/young-chemist-urgent.png",
+        "shaken": "badges/young-chemist-shaken.png",
+        "static-cut": "badges/young-chemist-static-cut.png"
+      },
+      "sprites": [
+        "n-char-young-chemist"
+      ]
+    },
+    {
+      "id": "C50-23",
+      "slug": "rochat",
+      "name": "Marcel Rochat",
+      "shortName": "Rochat",
+      "role": "Zurich Commercial Attaché",
+      "faction": "GEC",
+      "callsign": "ZURICH",
+      "missions": "GEC 3–4 · Panels 4.3, 4.5",
+      "landmark": "Hotel Baur au Lac & Exhibition Pavilion",
+      "propSummary": "Slim grey suit, flippable lapel flag pin, brochure",
+      "voiceNote": "Velvet, amused hotel-lobby tenor",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "A gentleman changes pins between ballrooms. Here is the brochure for clean Alpine current.",
+      "portrait": "portraits/rochat.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/rochat-calm.png",
+        "urgent": "badges/rochat-urgent.png",
+        "shaken": "badges/rochat-shaken.png",
+        "static-cut": "badges/rochat-static-cut.png"
+      },
+      "sprites": [
+        "n-char-rochat"
+      ]
+    },
+    {
+      "id": "C50-24",
+      "slug": "meyer",
+      "name": "Lukas Meyer",
+      "shortName": "Meyer",
+      "role": "Switching-Hall Clerk",
+      "faction": "GEC",
+      "callsign": "BOARD-7",
+      "missions": "GEC 4 · Panel 4.7",
+      "landmark": "Marble European switchboard hall",
+      "propSummary": "Sleeve garters, spectacles, Marta K.'s lamp card",
+      "voiceNote": "Tired, careful Swiss clerk",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Little Marta drew a yellow lamp on her card. The order says pull HOSPITALS at midnight.",
+      "portrait": "portraits/meyer.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/meyer-calm.png",
+        "urgent": "badges/meyer-urgent.png",
+        "shaken": "badges/meyer-shaken.png",
+        "static-cut": "badges/meyer-static-cut.png"
+      },
+      "sprites": [
+        "n-char-meyer"
+      ]
+    },
+    {
+      "id": "C50-25",
+      "slug": "vetter",
+      "name": "Heinrich Vetter",
+      "shortName": "Vetter",
+      "role": "Chief Engineer, Cabinet Computer",
+      "faction": "GEC",
+      "callsign": "TAPE-0",
+      "missions": "GEC 1, 3 · Panels 1.5, 4.1",
+      "landmark": "Sub-level lab & Computing Truck",
+      "propSummary": "Slate coat, brass calipers, sand bucket, tape strip",
+      "voiceNote": "Dry, precise Zurich technical bass",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "The punched tape does not lie. Keep a sand bucket beside the relay cabinet.",
+      "portrait": "portraits/vetter.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/vetter-calm.png",
+        "urgent": "badges/vetter-urgent.png",
+        "shaken": "badges/vetter-shaken.png",
+        "static-cut": "badges/vetter-static-cut.png"
+      },
+      "sprites": [
+        "n-char-vetter"
+      ]
+    },
+    {
+      "id": "C50-26",
+      "slug": "steiger",
+      "name": "Commandant Rolf Steiger",
+      "shortName": "Steiger",
+      "role": "Escort Column Commander",
+      "faction": "GEC",
+      "callsign": "IVORY-1",
+      "missions": "GEC 2–3 · Panels 3.2, 4.1",
+      "landmark": "Blue-banded Precision Rangefinder Tank",
+      "propSummary": "Swiss M18/40 helmet, ivory greatcoat, binoculars",
+      "voiceNote": "Crisp Alpine garrison intercom",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Wipe the blue bands off the turrets. Lock at eighteen hundred metres — fire.",
+      "portrait": "portraits/steiger.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/steiger-calm.png",
+        "urgent": "badges/steiger-urgent.png",
+        "shaken": "badges/steiger-shaken.png",
+        "static-cut": "badges/steiger-static-cut.png"
+      },
+      "sprites": [
+        "n-char-steiger"
+      ]
+    },
+    {
+      "id": "C50-27",
+      "slug": "favre",
+      "name": "Benoît \"Quay-Book\" Favre",
+      "shortName": "Favre",
+      "role": "Night Quay & Manifest Clerk",
+      "faction": "GEC",
+      "callsign": "QUAY-N",
+      "missions": "GEC 2 · Panel 3.3",
+      "landmark": "Precision Loading Quay weighbridge",
+      "propSummary": "Raincoat, ledger book, wax ASH stamp",
+      "voiceNote": "Soft, uneasy Romandy French-English",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Gross weight eleven thousand kilos. Stamp the wax: CONTAMINATED ASH.",
+      "portrait": "portraits/favre.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/favre-calm.png",
+        "urgent": "badges/favre-urgent.png",
+        "shaken": "badges/favre-shaken.png",
+        "static-cut": "badges/favre-static-cut.png"
+      },
+      "sprites": [
+        "n-char-favre"
+      ]
+    },
+    {
+      "id": "C50-28",
+      "slug": "mahmoud",
+      "name": "Harbourmaster Mahmoud Ben-ali",
+      "shortName": "Mahmoud",
+      "role": "Marsa Zarqa Port Elder",
+      "faction": "CIVIC",
+      "callsign": "PORT-MZ",
+      "missions": "UN 1, Front 1 · Panel 2.1",
+      "landmark": "Marsa Zarqa quay & boat shed",
+      "propSummary": "Peaked sea cap, wool vest, harbour bell rope",
+      "voiceNote": "Gruff, warm coastal elder",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Tie the boats double tonight. Concrete never asks what the tide wants.",
+      "portrait": "portraits/mahmoud.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/mahmoud-calm.png",
+        "urgent": "badges/mahmoud-urgent.png",
+        "shaken": "badges/mahmoud-shaken.png",
+        "static-cut": "badges/mahmoud-static-cut.png"
+      },
+      "sprites": [
+        "n-char-mahmoud"
+      ]
+    },
+    {
+      "id": "C50-29",
+      "slug": "umm-salma",
+      "name": "Umm Salma",
+      "shortName": "Umm Salma",
+      "role": "Quarry-Village Grandmother",
+      "faction": "CIVIC",
+      "callsign": "QUARRY",
+      "missions": "Front 4 · Panel 4.5b",
+      "landmark": "Quarry village courtyard & washing line",
+      "propSummary": "Patterned shawl, glass-ringing blue sleeve",
+      "voiceNote": "Quiet, piercing elder alto",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Listen to my sleeve when the wind turns east. Even the laundry hums now.",
+      "portrait": "portraits/umm-salma.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/umm-salma-calm.png",
+        "urgent": "badges/umm-salma-urgent.png",
+        "shaken": "badges/umm-salma-shaken.png",
+        "static-cut": "badges/umm-salma-static-cut.png"
+      },
+      "sprites": [
+        "n-char-umm-salma"
+      ]
+    },
+    {
+      "id": "C50-30",
+      "slug": "zahnd",
+      "name": "Frau Hanna Zahnd",
+      "shortName": "Zahnd",
+      "role": "Valais Alpine Village Mayor",
+      "faction": "CIVIC",
+      "callsign": "VALAIS",
+      "missions": "GEC 1, 4, Front 4 · Panels 4.6, 5.1",
+      "landmark": "Valais square & coal-plant gate",
+      "propSummary": "Loden coat, knitted scarf, town-hall keys",
+      "voiceNote": "Practical Swiss-Alpine alto",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "They promised free lamps for the square. Nobody told us what lives under the glacier.",
+      "portrait": "portraits/zahnd.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/zahnd-calm.png",
+        "urgent": "badges/zahnd-urgent.png",
+        "shaken": "badges/zahnd-shaken.png",
+        "static-cut": "badges/zahnd-static-cut.png"
+      },
+      "sprites": [
+        "n-char-zahnd"
+      ]
+    },
+    {
+      "id": "C50-31",
+      "slug": "dvorak",
+      "name": "Minister Antonín Dvořák",
+      "shortName": "Dvořák",
+      "role": "Dissenting Capital Official",
+      "faction": "CIVIC",
+      "callsign": "PARL-W",
+      "missions": "GEC 4 · Panel 4.7",
+      "landmark": "Darkened European parliament window",
+      "propSummary": "Overcoat draped over suit, candle stub",
+      "voiceNote": "Shaken, dignified Central European baritone",
+      "unnamed": false,
+      "onMap": true,
+      "medicalPaleBlue": false,
+      "quote": "Our parliament voted no at six. At eight o'clock the whole capital went dark.",
+      "portrait": "portraits/dvorak.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/dvorak-calm.png",
+        "urgent": "badges/dvorak-urgent.png",
+        "shaken": "badges/dvorak-shaken.png",
+        "static-cut": "badges/dvorak-static-cut.png"
+      },
+      "sprites": [
+        "n-char-dvorak"
+      ]
+    },
+    {
+      "id": "C50-32",
+      "slug": "ashworth",
+      "name": "Edward Ashworth",
+      "shortName": "Ashworth",
+      "role": "BBC Overseas (15.07 MHz)",
+      "faction": "CIVIC",
+      "callsign": "15.07 MHZ",
+      "missions": "All campaigns · Act I–V",
+      "landmark": "[PUBLIC WAVE] London radio studio",
+      "propSummary": "Studio portrait, desk ribbon mic",
+      "voiceNote": "Formal RP mid-century newsreader",
+      "unnamed": false,
+      "onMap": false,
+      "medicalPaleBlue": false,
+      "quote": "This is London calling on fifteen point zero seven megacycles. Here is the news.",
+      "portrait": "portraits/ashworth.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/ashworth-calm.png",
+        "urgent": "badges/ashworth-urgent.png",
+        "shaken": "badges/ashworth-shaken.png",
+        "static-cut": "badges/ashworth-static-cut.png"
+      },
+      "sprites": []
+    },
+    {
+      "id": "C50-33",
+      "slug": "fouad",
+      "name": "Nadia Fouad",
+      "shortName": "Fouad",
+      "role": "Voice of the Free Basin (9.45 MHz)",
+      "faction": "CIVIC",
+      "callsign": "9.45 MHZ",
+      "missions": "All campaigns · Act I–V",
+      "landmark": "[PUBLIC WAVE] Cairo shortwave studio",
+      "propSummary": "Studio portrait, coil mic, ink notes",
+      "voiceNote": "Fierce poetic Maghrebi-Egyptian announcer",
+      "unnamed": false,
+      "onMap": false,
+      "medicalPaleBlue": false,
+      "quote": "Good manners do not open a locked gate — Marsa Zarqa remembers who brought water.",
+      "portrait": "portraits/fouad.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/fouad-calm.png",
+        "urgent": "badges/fouad-urgent.png",
+        "shaken": "badges/fouad-shaken.png",
+        "static-cut": "badges/fouad-static-cut.png"
+      },
+      "sprites": []
+    },
+    {
+      "id": "C50-34",
+      "slug": "delacroix",
+      "name": "Henri Delacroix",
+      "shortName": "Delacroix",
+      "role": "Radio-Genève (11.86 MHz)",
+      "faction": "CIVIC",
+      "callsign": "11.86 MHZ",
+      "missions": "All campaigns · Act I–V",
+      "landmark": "[PUBLIC WAVE] Geneva radio / TV ad",
+      "propSummary": "Double-breasted suit, studio placard",
+      "voiceNote": "Smooth continental radio host & pitchman",
+      "unnamed": false,
+      "onMap": false,
+      "medicalPaleBlue": false,
+      "quote": "Five minutes to continental synchronization — clean Alpine current for every kitchen!",
+      "portrait": "portraits/delacroix.png",
+      "variants": [],
+      "badges": {
+        "calm": "badges/delacroix-calm.png",
+        "urgent": "badges/delacroix-urgent.png",
+        "shaken": "badges/delacroix-shaken.png",
+        "static-cut": "badges/delacroix-static-cut.png"
+      },
+      "sprites": []
+    }
+  ]
+}
