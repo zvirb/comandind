@@ -68,7 +68,7 @@ function putUpBase(seed) {
         world.update(1 / 15);
     }
     const footprints = extractFriendlyBuildingFootprints(world, "factionA", T, buildings);
-    return { nav: pathfinding.nav, footprints, unplaced, world, base, match };
+    return { nav: pathfinding.nav, footprints, unplaced, world, base, tileMap, home: basesOf(match, "factionA")[0] };
 }
 
 test.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])("base %i has room for everything, a street round each building and a way out for each vehicle", (seed) => {
@@ -88,8 +88,16 @@ test.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])("base %i has room for everything, a s
     world.destroy();
 });
 
-test("the wider search around the other buildings finds a place too, and doesn't stop the match", () => {
-    const { base, match, world } = putUpBase(1);
-    expect(findExpandedBasePlacement(base, "factionA", "power", basesOf(match, "factionA")[0])).toMatchObject({ x: expect.any(Number), y: expect.any(Number) });
+test("the search round every building of a full base finds a spot, rather beside a road than on it (B51)", () => {
+    const { base, tileMap, home, world } = putUpBase(1);
+    const roadsUnder = ({ tx, ty }) => {
+        let count = 0;
+        for (let y = ty; y < ty + 3; y++) for (let x = tx; x < tx + 3; x++) if (tileMap.getTerrain(x, y) === TERRAIN.ROAD) count++;
+        return count;
+    };
+    const before = findExpandedBasePlacement(base, "factionA", "power", home);
+    expect(before).toEqual({ tx: expect.any(Number), ty: expect.any(Number), x: expect.any(Number), y: expect.any(Number) });
+    for (let y = before.ty; y < before.ty + 3; y++) for (let x = before.tx; x < before.tx + 3; x++) tileMap.setTerrain(x, y, TERRAIN.ROAD);
+    expect(roadsUnder(findExpandedBasePlacement(base, "factionA", "power", home))).toBeLessThan(9);
     world.destroy();
 });

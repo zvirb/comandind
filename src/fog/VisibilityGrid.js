@@ -144,6 +144,16 @@ export class PlayerVisibilityLayer {
         return VISIBILITY_STATE.UNEXPLORED;
     }
 
+    /** Make the ground round a tile known, as from a photo: it shows, but nothing that moves there does. */
+    explore(cx, cy, radius) {
+        const offsets = circleOffsets(radius);
+        for (let i = 0; i < offsets.length; i += 2) {
+            const [tx, ty] = [cx + offsets[i], cy + offsets[i + 1]];
+            if (this.inBounds(tx, ty)) this.explored[this.index(tx, ty)] = 1;
+        }
+        this.version++;
+    }
+
     revealAll() {
         this.explored.fill(1);
         this.version++;

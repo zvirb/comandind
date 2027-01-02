@@ -92,6 +92,15 @@ export class PanelManager {
         return out;
     }
 
+    /** What the panels really cover. On a phone the build panel has no frame: its strip and its card stand apart. */
+    coveredRects() {
+        const rects = this._visibleRects();
+        if (!this.isPhoneLayout() || !rects.build) return Object.values(rects);
+        delete rects.build;
+        const parts = [...this.panels.get("build").element.querySelectorAll(".card-strip, .base-panel")];
+        return [...Object.values(rects), ...parts.map((part) => part.getBoundingClientRect()).filter(({ width }) => width > 0)];
+    }
+
     safeInsets() {
         return readSafeAreaInsets(this.doc, this.win);
     }
