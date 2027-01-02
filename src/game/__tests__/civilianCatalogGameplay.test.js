@@ -38,7 +38,7 @@ describe("TW59 civilian building catalog and gameplay integration", () => {
         const specIds = Object.keys(CIVILIAN_BUILDING_SPECS_1950);
         expect(specIds).toHaveLength(623);
         expect(Object.keys(CIVILIAN_BUILDING_CATALOG)).toHaveLength(623);
-        expect(INITIAL_SKIRMISH_CIVILIAN_IDS).toHaveLength(41);
+        expect(INITIAL_SKIRMISH_CIVILIAN_IDS).toHaveLength(42);
         expect(CIVILIAN_BUILDING_CATALOG).toEqual(civilianBuildingsData.buildings);
 
         for (const id of specIds) {

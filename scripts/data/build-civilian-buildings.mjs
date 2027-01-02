@@ -23,7 +23,7 @@ const JSON_OUT = path.join(REPO_ROOT, "public/assets/data/civilian-buildings.jso
 const JS_OUT = path.join(REPO_ROOT, "src/mapgen/civilianBuildingCatalog.js");
 
 /**
- * Exact 41 baseline CV09 sprite IDs kept in INITIAL_SKIRMISH_CIVILIAN_IDS so
+ * Exact 41 baseline CV09 sprite IDs plus TW51's n-1950-one-room-school (42) kept in INITIAL_SKIRMISH_CIVILIAN_IDS so
  * army-only skirmishes keep their light startup preload while growing towns
  * load additional n-1950-* atlas pages on demand.
  */
@@ -32,6 +32,7 @@ const BASELINE_CV09 = Object.freeze({
     "n-1950-desert-house-2": { role: "home", climate: "desert", category: "homes", health: 280, garrisonCapacity: 8, roofCapable: true },
     "n-1950-desert-house-3": { role: "home", climate: "desert", category: "homes", health: 260, garrisonCapacity: 6, roofCapable: true },
     "n-1950-town-hall": { role: "town-hall", climate: "desert", category: "publicAndFaith", health: 420, garrisonCapacity: 8, roofCapable: true },
+    "n-1950-one-room-school": { role: "one-room-school", climate: "temperate", category: "publicAndFaith", health: 205, garrisonCapacity: 4, roofCapable: true },
     "n-1950-street-tap": { role: "water-supply", climate: "shared", category: "publicAndFaith", health: 90, garrisonCapacity: 0, roofCapable: false },
     "n-1950-mosque": { role: "faith", climate: "desert", category: "publicAndFaith", health: 480, garrisonCapacity: 0, roofCapable: false },
     "n-1950-school": { role: "school", climate: "desert", category: "publicAndFaith", health: 360, garrisonCapacity: 6, roofCapable: true },

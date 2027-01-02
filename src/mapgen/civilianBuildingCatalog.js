@@ -10,6 +10,7 @@ export const INITIAL_SKIRMISH_CIVILIAN_IDS = Object.freeze([
   "n-1950-desert-house-2",
   "n-1950-desert-house-3",
   "n-1950-town-hall",
+  "n-1950-one-room-school",
   "n-1950-street-tap",
   "n-1950-mosque",
   "n-1950-school",

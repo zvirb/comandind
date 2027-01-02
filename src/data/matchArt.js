@@ -216,7 +216,8 @@ const CROSS_CLIMATE_TOWN_BUILDINGS = new Set([
     "n-1950-windmill",
     "n-1950-doctors-house-green",
     "n-1950-bakery-green",
-    "n-1950-repair-yard-green"
+    "n-1950-repair-yard-green",
+    "n-1950-one-room-school"
 ]);
 
 /** Return the list of climates a civilian building sprite belongs to, or null if shared/unknown. */

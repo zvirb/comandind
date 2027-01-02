@@ -19,6 +19,7 @@
         "treeSpacingAvenueTiles": 3,
         "benchPerSquareTiles": 6,
         "gardenShareOfHomesPercent": {
+            "hamlet": 90,
             "village": 80,
             "small-town": 65,
             "big-town": 40,
@@ -38,6 +39,84 @@
         ]
     },
     "sizes": {
+        "hamlet": {
+            "buildings": {
+                "min": 4,
+                "typical": 7,
+                "max": 7
+            },
+            "growthMode": "organic-radial",
+            "categorySharesPercent": {
+                "homes": 60,
+                "shopsAndInns": 15,
+                "workFarmsAndStores": 15,
+                "publicAndFaith": 10,
+                "daysOut": 0
+            },
+            "requiredCounts": {
+                "homes": {
+                    "min": 3,
+                    "max": 5
+                },
+                "townHall": {
+                    "min": 0,
+                    "max": 1
+                },
+                "faith": {
+                    "min": 0,
+                    "max": 1
+                },
+                "waterSupply": {
+                    "min": 1,
+                    "max": 1
+                },
+                "school": {
+                    "min": 0,
+                    "max": 0
+                },
+                "shopsAndInns": {
+                    "min": 1,
+                    "max": 1
+                },
+                "workFarmsAndStores": {
+                    "min": 0,
+                    "max": 1
+                },
+                "daysOut": {
+                    "min": 0,
+                    "max": 0
+                }
+            },
+            "fireBrigade": {
+                "stations": 0,
+                "engines": 0,
+                "handPumps": 1
+            },
+            "population": {
+                "storyResidentsPerHome": 5,
+                "noonOutdoorTarget": 6,
+                "midnightOutdoorRange": [
+                    0,
+                    1
+                ],
+                "maxDrawnPeople": 8
+            },
+            "vehicles1950": {
+                "carsPer10Homes": 1,
+                "noonDrivingSharePercent": 20,
+                "bicycles": 1,
+                "cartsAndTractors": 1,
+                "buses": 0,
+                "maxDrawnVehicles": 3
+            },
+            "animals1950": {
+                "dogsAndCats": 2,
+                "pigeonsAndBirds": 1,
+                "chickensAndDucks": 4,
+                "goatsAndDonkeys": 1,
+                "maxDrawnAnimals": 8
+            }
+        },
         "village": {
             "buildings": {
                 "min": 8,
@@ -395,6 +474,7 @@
     },
     "coastalModifier": {
         "minWaterfrontBuildingsBySize": {
+            "hamlet": 0,
             "village": 1,
             "small-town": 2,
             "big-town": 3,
