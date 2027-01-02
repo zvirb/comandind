@@ -182,6 +182,7 @@ import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
 import { BaseControls, powerReading } from "../ui/BaseControls.js";
 import { PanelManager } from "../ui/PanelManager.js";
 import { ResourceBar } from "../ui/ResourceBar.js";
+import { installTouchHoldHints } from "../ui/touchHoldHint.js";
 import { ResourceIncomeTracker, countPlayerArmy, detectActiveIncomeSources } from "../ui/resourceVisibility.js";
 import { currentTier, ownedBuildings } from "../ecs/building/techTree.js";
 import { Minimap } from "../ui/Minimap.js";
@@ -200,7 +201,8 @@ import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { GroundDebugController, isGroundDebug, seedGroundDebugSample } from "../dev/groundDebug.js";
 import { cameraScroll } from "./cameraScroll.js";
-import { getActiveControls, getDeviceProfile, setControlModePreference } from "../core/deviceProfile.js";
+import { getActiveControls, getDeviceProfile, setControlModePreference, subscribeDeviceProfile } from "../core/deviceProfile.js";
+import { MatchWakeLock } from "../core/phoneMatchSession.js";
 import { MatchAttention } from "./matchAttention.js";
 import { SCROLL_AXES, edgeScrollVelocity, resolveEscapeAction } from "./gameInput.js";
 import { CursorController, edgeScrollCursor, resolveMatchCursor } from "../ui/cursorResolver.js";
@@ -977,6 +979,9 @@ export class GameScene {
         this.world.addSystem(new RenderingSystem(this.world, application, (entity) => this.isOnBattlefield(entity)));
         this.battleViews = new BattleViews(this);
         this.watchAttention();
+        this.wakeLock?.destroy?.();
+        this.wakeLock = new MatchWakeLock();
+        this.wakeLock.acquire();
         this.showBattle(application, camera);
         this.startSounds(camera);
 
@@ -2566,29 +2571,14 @@ export class GameScene {
 
         if (typeof window !== "undefined") {
             // Ctrl and W closes the page, and it lies next to the keys for groups
-            const canSaveNow = () => (
-                this.world
-                && this.match
-                && !this.ending
-                && !this.christmas
-                && !this.playback
-                && this.isSinglePlayerMatch()
-                && !isSideOut(this.match, this.playerId)
-            );
-            const saveBeforeClosing = () => {
-                if (this._closeAutosaveDone || !canSaveNow()) return;
-                this._closeAutosaveDone = true;
-                try {
-                    stashUnloadAutosave({ payload: this.saveMatch(), ...this.getSaveMetadata() });
-                } catch (error) {
-                    log.error("Autosave on close failed:", error);
-                }
-            };
             const askBeforeLeaving = (event) => {
                 if (this.ending || this.playback || isSideOut(this.match, this.playerId)) return;
-                saveBeforeClosing();
+                this.saveMatchOnLeave();
                 event.preventDefault();
                 event.returnValue = "";
+            };
+            const saveBeforeClosing = () => {
+                this.saveMatchOnLeave({ closing: true });
             };
             window.addEventListener("beforeunload", askBeforeLeaving);
             window.addEventListener("pagehide", saveBeforeClosing);
@@ -4861,6 +4851,15 @@ export class GameScene {
         document.body.appendChild(banner);
         this.pauseBanner = banner;
 
+        this.touchHoldHints?.destroy?.();
+        this.touchHoldHints = installTouchHoldHints({
+            root: document.body,
+            doc: document,
+            win: typeof window !== "undefined" ? window : null,
+            buildTooltip: this.baseControls?.buildTooltip ?? null,
+            resourceBar: this.resourceBar
+        });
+
         this.updateResourceHud();
         this.updatePauseUi();
     }
@@ -4979,10 +4978,46 @@ export class GameScene {
         return paused;
     }
 
-    /** Pause, go on and let go of keys and drags when the tab or the window is left (E13). */
+    /** Save single-player match synchronously to unload stash and best-effort to IndexedDB when leaving the page (UI62 / E13 / UI20). */
+    saveMatchOnLeave({ closing = false } = {}) {
+        const canSaveNow = Boolean(
+            this.world
+            && this.match
+            && !this.ending
+            && !this.christmas
+            && !this.playback
+            && this.isSinglePlayerMatch()
+            && !isSideOut(this.match, this.playerId)
+        );
+        if (!canSaveNow) return false;
+        if (closing && this._closeAutosaveDone) return false;
+        if (!closing && this._lastLeaveSaveTick === this.world.tick) return false;
+        if (closing) this._closeAutosaveDone = true;
+        this._lastLeaveSaveTick = this.world.tick;
+        try {
+            const payload = this.saveMatch();
+            const meta = this.getSaveMetadata();
+            stashUnloadAutosave({ payload, ...meta });
+            saveAutosave({ payload, reason: "close", ...meta }).catch((err) => {
+                log.warn("Autosave on leave skipped:", err);
+            });
+            return true;
+        } catch (error) {
+            log.error("Autosave on leave failed:", error);
+            return false;
+        }
+    }
+
+    /** Pause, save, go on and let go of keys and drags when the tab or the window is left (E13 / UI62). */
     watchAttention() {
         if (typeof document === "undefined") return;
         this.attention?.destroy();
+        this._unsubDeviceHints?.();
+        this._unsubDeviceHints = subscribeDeviceProfile(() => {
+            this.resourceBar?.showKeys(this.keyMap);
+            this.minimap?.showKeys(this.keyMap);
+            this.baseControls?.refresh?.();
+        });
         const setPaused = (paused) => {
             setMatchPaused(this.match, paused);
             this.updatePauseUi();
@@ -5009,7 +5044,10 @@ export class GameScene {
                 if (this.minimap) this.minimap.dragging = false;
                 if (this.bigMap) this.bigMap.dragState = null;
             },
-            leave: () => this.baseControls?.putAway()
+            leave: () => {
+                this.baseControls?.putAway();
+                this.saveMatchOnLeave();
+            }
         });
     }
 
@@ -5173,6 +5211,12 @@ export class GameScene {
         drawLivePlaces();
         this.attention?.destroy();
         this.attention = null;
+        this._unsubDeviceHints?.();
+        this._unsubDeviceHints = null;
+        this.wakeLock?.destroy?.();
+        this.wakeLock = null;
+        this.touchHoldHints?.destroy?.();
+        this.touchHoldHints = null;
         this.battleViews?.destroy();
         this.battleViews = null;
         this.cursorController?.destroy();

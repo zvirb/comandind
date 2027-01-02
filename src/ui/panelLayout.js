@@ -33,7 +33,7 @@ export function panelConstraints(id, vw = 1280, vh = 720) {
             minWidth: 280,
             minHeight: 32,
             maxWidth: safeW - VIEWPORT_MARGIN_PX * 2,
-            maxHeight: 48
+            maxHeight: 56
         };
     case "map": {
         const maxSide = Math.max(140, Math.floor(safeH * 0.6));
@@ -434,3 +434,129 @@ export function resetPanelLayouts(storage = typeof localStorage !== "undefined" 
         return false;
     }
 }
+
+/**
+ * Fixed, non-overlapping DS30 section 5 panel rects for phones (`data-layout="phone"`).
+ * Keeps the middle clear, honours safe-area insets, and respects <= 20% idle /
+ * <= 45% card-open screen coverage in both landscape and portrait.
+ */
+export function phonePanelRect(id, vw = 863, vh = 360, insets = null) {
+    const safeW = Math.max(320, Math.round(vw));
+    const safeH = Math.max(240, Math.round(vh));
+    const left = VIEWPORT_MARGIN_PX + Math.max(0, Math.round(insets?.left || 0));
+    const right = VIEWPORT_MARGIN_PX + Math.max(0, Math.round(insets?.right || 0));
+    const top = VIEWPORT_MARGIN_PX + Math.max(0, Math.round(insets?.top || 0));
+    const bottom = VIEWPORT_MARGIN_PX + Math.max(0, Math.round(insets?.bottom || 0));
+    const availW = Math.max(120, safeW - left - right);
+    const landscape = safeW >= safeH;
+    const mapSide = landscape ? 96 : (availW < 380 ? 88 : 92);
+    const gap = PANEL_GAP_PX;
+
+    switch (id) {
+    case "map":
+        return clampRectToViewport({
+            x: safeW - right - mapSide,
+            y: top,
+            width: mapSide,
+            height: mapSide
+        }, safeW, safeH, VIEWPORT_MARGIN_PX, insets);
+    case "resource-bar": {
+        const maxBarW = Math.max(200, availW - mapSide - gap);
+        const width = Math.min(landscape ? 280 : 284, maxBarW);
+        return clampRectToViewport({
+            x: left,
+            y: top,
+            width,
+            height: 48
+        }, safeW, safeH, VIEWPORT_MARGIN_PX, insets);
+    }
+    case "alerts": {
+        const maxAlertW = Math.max(160, availW - mapSide - gap);
+        const width = Math.min(landscape ? 240 : 260, maxAlertW);
+        return clampRectToViewport({
+            x: left,
+            y: top + 48 + gap,
+            width,
+            height: 48
+        }, safeW, safeH, VIEWPORT_MARGIN_PX, insets);
+    }
+    case "strip": {
+        const width = Math.min(landscape ? 404 : availW, availW);
+        return clampRectToViewport({
+            x: left,
+            y: safeH - bottom - 48,
+            width,
+            height: 48
+        }, safeW, safeH, VIEWPORT_MARGIN_PX, insets);
+    }
+    case "card": {
+        if (landscape) {
+            const width = Math.min(336, Math.max(220, availW - 404 - gap));
+            const height = Math.min(200, Math.max(140, safeH - top - bottom - mapSide - gap * 2));
+            return clampRectToViewport({
+                x: safeW - right - width,
+                y: safeH - bottom - height,
+                width,
+                height
+            }, safeW, safeH, VIEWPORT_MARGIN_PX, insets);
+        }
+        const height = Math.min(safeH <= 660 ? 220 : 240, Math.floor(safeH * 0.36));
+        return clampRectToViewport({
+            x: left,
+            y: safeH - bottom - height,
+            width: availW,
+            height
+        }, safeW, safeH, VIEWPORT_MARGIN_PX, insets);
+    }
+    default:
+        return defaultPanelRect(id, safeW, safeH, 1);
+    }
+}
+
+/**
+ * Compute union screen-coverage fraction (`0..1`) of visible HUD rectangles
+ * inside `(vw, vh)` so overlapping areas are never double-counted.
+ */
+export function computeHudCoverageShare(rects = [], vw = 863, vh = 360) {
+    const safeW = Math.max(1, Math.round(vw));
+    const safeH = Math.max(1, Math.round(vh));
+    const list = (Array.isArray(rects) ? rects : Object.values(rects || {}))
+        .filter((r) => r && r.width > 0 && r.height > 0)
+        .map((r) => ({
+            x0: Math.max(0, Math.min(safeW, r.x)),
+            y0: Math.max(0, Math.min(safeH, r.y)),
+            x1: Math.max(0, Math.min(safeW, r.x + r.width)),
+            y1: Math.max(0, Math.min(safeH, r.y + r.height))
+        }))
+        .filter((r) => r.x1 > r.x0 && r.y1 > r.y0);
+    if (list.length === 0) return 0;
+
+    // Coordinate sweep over unique X slices gives exact union area
+    const xs = [...new Set(list.flatMap((r) => [r.x0, r.x1]))].sort((a, b) => a - b);
+    let area = 0;
+    for (let i = 0; i < xs.length - 1; i++) {
+        const x0 = xs[i];
+        const x1 = xs[i + 1];
+        if (x1 <= x0) continue;
+        const intervals = list
+            .filter((r) => r.x0 <= x0 && r.x1 >= x1)
+            .map((r) => [r.y0, r.y1])
+            .sort((a, b) => a[0] - b[0]);
+        let yCovered = 0;
+        let curStart = -1;
+        let curEnd = -1;
+        for (const [y0, y1] of intervals) {
+            if (y0 > curEnd) {
+                if (curEnd > curStart) yCovered += curEnd - curStart;
+                curStart = y0;
+                curEnd = y1;
+            } else if (y1 > curEnd) {
+                curEnd = y1;
+            }
+        }
+        if (curEnd > curStart) yCovered += curEnd - curStart;
+        area += (x1 - x0) * yCovered;
+    }
+    return area / (safeW * safeH);
+}
+

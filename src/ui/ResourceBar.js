@@ -18,6 +18,7 @@ import {
     EMPTY_LINGER_MS,
     evaluateResourceVisibility,
     formatResourceAmount,
+    selectPhoneTopResources,
     smogStep,
     tradeableResources
 } from "./resourceVisibility.js";
@@ -350,6 +351,17 @@ export class ResourceBar {
             this._wireExplain(this.editorBtn, "editor");
         }
 
+        this.phoneActionsOpen = false;
+        this.phoneActionsBtn = button({
+            label: "Menu",
+            onClick: () => this.togglePhoneActions()
+        });
+        this.phoneActionsBtn.id = "phone-actions-btn";
+        this.phoneActionsBtn.classList.add("resource-bar__btn", "resource-bar__phone-actions-btn");
+        this.phoneActionsBtn.setAttribute("aria-haspopup", "menu");
+        this.phoneActionsBtn.setAttribute("aria-expanded", "false");
+        this.phoneActionsBtn.setAttribute("aria-label", "Match actions");
+
         const sep = () => el("span", { class: "resource-bar__sep", "aria-hidden": "true" });
         const controls = el(
             "div",
@@ -357,7 +369,8 @@ export class ResourceBar {
             this.pauseBtn,
             this.reportBtn,
             this.menuBtn,
-            this.editorBtn
+            this.editorBtn,
+            this.phoneActionsBtn
         );
 
         const barChildren = [
@@ -425,6 +438,13 @@ export class ResourceBar {
         });
         closeDrawerBtn.classList.add("resource-drawer__close");
 
+        this.phoneStocksEl = el("div", {
+            id: "phone-stocks-summary",
+            class: "resource-drawer__stocks",
+            role: "group",
+            "aria-label": "All stocks and power"
+        });
+
         this.drawerEl = el(
             "section",
             {
@@ -437,9 +457,10 @@ export class ResourceBar {
             el(
                 "div",
                 { class: "resource-drawer__header" },
-                el("h3", {}, "Trade"),
+                el("h3", {}, "Stocks & Trade"),
                 closeDrawerBtn
             ),
+            this.phoneStocksEl,
             el(
                 "div",
                 { class: "resource-drawer__row" },
@@ -449,9 +470,75 @@ export class ResourceBar {
                 this.tradeBtn
             ),
             this.tradeNote,
-            el("p", { class: "resource-drawer__note" }, "Energy can't be traded. Click a power plant to see what it makes.")
+            el("p", { class: "resource-drawer__note" }, "Energy can't be traded. Tap a power plant to see what it makes.")
         );
         this._syncTradeOptions(1);
+
+        // Phone single-button actions popover (Pause, Report, Menu, Editor)
+        this.phonePauseBtn = button({
+            label: "Pause",
+            wide: true,
+            onClick: () => {
+                this.closePhoneActions();
+                this.onTogglePause?.();
+            }
+        });
+        this.phonePauseBtn.id = "phone-menu-pause-btn";
+        this.phonePauseBtn.setAttribute("role", "menuitem");
+
+        this.phoneReportBtn = this.onReport ? button({
+            label: "Report a problem",
+            wide: true,
+            onClick: () => {
+                this.closePhoneActions();
+                this.onReport?.();
+            }
+        }) : null;
+        if (this.phoneReportBtn) {
+            this.phoneReportBtn.id = "phone-menu-report-btn";
+            this.phoneReportBtn.setAttribute("role", "menuitem");
+        }
+
+        this.phoneMenuBtn = button({
+            label: "Menu",
+            wide: true,
+            onClick: () => {
+                this.closePhoneActions();
+                this.onOpenMenu?.();
+            }
+        });
+        this.phoneMenuBtn.id = "phone-menu-open-btn";
+        this.phoneMenuBtn.setAttribute("role", "menuitem");
+
+        this.phoneEditorBtn = this.fromEditor && this.onBackToEditor ? button({
+            label: "Editor",
+            kind: "primary",
+            wide: true,
+            onClick: () => {
+                this.closePhoneActions();
+                this.onBackToEditor?.();
+            }
+        }) : null;
+        if (this.phoneEditorBtn) {
+            this.phoneEditorBtn.id = "phone-menu-editor-btn";
+            this.phoneEditorBtn.setAttribute("role", "menuitem");
+        }
+
+        this.phoneActionsMenu = el(
+            "div",
+            {
+                id: "phone-actions-menu",
+                class: "ui ui-panel phone-actions-menu",
+                "data-faction": this.faction,
+                role: "menu",
+                "aria-label": "Match actions",
+                hidden: true
+            },
+            this.phonePauseBtn,
+            this.phoneReportBtn,
+            this.phoneMenuBtn,
+            this.phoneEditorBtn
+        );
 
         // Temporary bottom bar for unit orders until UI03 lands
         this.unpackBtn = button({ label: "Unpack", onClick: () => this.onUnpack?.() });
@@ -491,6 +578,7 @@ export class ResourceBar {
         this.parent.appendChild(this.barEl);
         this.parent.appendChild(this.tipEl);
         this.parent.appendChild(this.drawerEl);
+        this.parent.appendChild(this.phoneActionsMenu);
         if (!this.hideOrderBar) {
             this.parent.appendChild(this.orderBarEl);
         }
@@ -583,11 +671,44 @@ export class ResourceBar {
             if (!this.barEl.contains(event.target)) {
                 this.hideExplanation();
             }
+            if (this.phoneActionsOpen && !this.phoneActionsMenu.contains(event.target) && !this.phoneActionsBtn.contains(event.target)) {
+                this.closePhoneActions();
+            }
             if (!this.drawerOpen) return;
             if (this.drawerEl.contains(event.target) || this.barEl.contains(event.target)) return;
             this.closeDrawer();
         };
+        this._onDocKeyDown = (event) => {
+            if (event.key === "Escape") {
+                this.closePhoneActions();
+            }
+        };
         this.doc.addEventListener("mousedown", this._onDocMouseDown);
+        this.doc.addEventListener("keydown", this._onDocKeyDown);
+    }
+
+    togglePhoneActions() {
+        if (this.phoneActionsOpen) {
+            this.closePhoneActions();
+            return false;
+        }
+        this.closeDrawer();
+        this.phoneActionsOpen = true;
+        this.phoneActionsMenu.hidden = false;
+        this.phoneActionsBtn.setAttribute("aria-expanded", "true");
+        if (typeof this.barEl.getBoundingClientRect === "function") {
+            const rect = this.barEl.getBoundingClientRect();
+            if (rect.bottom > 0) this.phoneActionsMenu.style.top = `${Math.ceil(rect.bottom + 6)}px`;
+        }
+        return true;
+    }
+
+    closePhoneActions() {
+        if (!this.phoneActionsOpen && this.phoneActionsMenu?.hidden) return;
+        this.phoneActionsOpen = false;
+        if (this.phoneActionsMenu) this.phoneActionsMenu.hidden = true;
+        this.phoneActionsBtn?.setAttribute("aria-expanded", "false");
+        this.onFocus();
     }
 
     _syncTradeOptions(techTier) {
@@ -691,6 +812,50 @@ export class ResourceBar {
         const text = isPaused ? "Resume" : "Pause";
         if (this.pauseBtn.textContent !== text) this.pauseBtn.textContent = text;
         this.pauseBtn.setAttribute("aria-pressed", String(isPaused));
+        if (this.phonePauseBtn) {
+            if (this.phonePauseBtn.textContent !== text) this.phonePauseBtn.textContent = text;
+            this.phonePauseBtn.setAttribute("aria-pressed", String(isPaused));
+        }
+    }
+
+    _renderPhoneStocks({ items, pool, localBase, showLocal, incomePerMin, power, smog, armyCount, clockShort, shortageSet }) {
+        if (!this.phoneStocksEl) return;
+        const rows = [];
+        for (const item of items) {
+            if (!item.visible && !shortageSet.has(item.id)) continue;
+            const def = this.resources[item.id] || { name: item.id };
+            const ico = icon(`res-${item.id}`);
+            if (def.color) ico.style.color = def.color;
+            const globalAmt = formatResourceAmount(Math.floor(Math.max(0, Number(pool[item.id]) || 0) + ROUNDING_EPS));
+            const isStored = def.kind !== "energy";
+            const localAmt = showLocal && isStored && localBase
+                ? formatResourceAmount(Math.floor(Math.max(0, Number(localBase.goods?.[item.id]) || 0) + ROUNDING_EPS))
+                : null;
+            const rate = Math.round(item.incomePerMin || 0);
+            const valText = localAmt !== null ? `${localAmt}/${globalAmt}` : globalAmt;
+            rows.push(el(
+                "div",
+                { class: `resource-drawer__stock-row${shortageSet.has(item.id) ? " is-shortage" : ""}`, "data-stock-id": item.id },
+                ico,
+                el("span", { class: "resource-drawer__stock-name" }, shortLabel(def, item.id)),
+                el("span", { class: "resource-drawer__stock-val" }, rate > 0 ? `${valText} (+${formatResourceAmount(rate)}/m)` : valText)
+            ));
+        }
+        const localPow = formatPowerCompact(power?.local);
+        const globalPow = formatPowerCompact(power?.global);
+        const lowPow = power?.local?.state === "low" || power?.global?.state === "low";
+        const meta = el(
+            "div",
+            { class: "resource-drawer__meta-grid" },
+            el("div", { class: `resource-drawer__meta-item${lowPow ? " is-shortage" : ""}` }, `Power: ${localPow}${showLocal ? ` / ${globalPow}` : ""}${lowPow ? " LOW" : ""}`),
+            el("div", { class: "resource-drawer__meta-item" }, `Smog: ${smog.value}/100`),
+            el("div", { class: "resource-drawer__meta-item" }, `Army: ${armyCount}`),
+            el("div", { class: "resource-drawer__meta-item" }, `Time: ${clockShort}`)
+        );
+        this.phoneStocksEl.replaceChildren(
+            el("div", { class: "resource-drawer__stock-grid" }, ...rows),
+            meta
+        );
     }
 
     update({
@@ -735,6 +900,7 @@ export class ResourceBar {
         });
 
         const showLocal = this.hasBases && baseCount > 1;
+        const enteringIds = new Set();
         for (const item of items) {
             const chip = this.chips[item.id];
             if (!chip) continue;
@@ -749,6 +915,7 @@ export class ResourceBar {
             if (isVisible) this.previouslyVisible.add(item.id);
             else this.previouslyVisible.delete(item.id);
             const entering = isVisible && (this.enterUntilMs[item.id] ?? 0) > nowMs;
+            if (entering) enteringIds.add(item.id);
             chip.btn.classList.toggle("is-entering", entering);
 
             const globalAmt = Math.floor(Math.max(0, Number(pool[item.id]) || 0) + ROUNDING_EPS);
@@ -808,6 +975,19 @@ export class ResourceBar {
                 : `${name}: ${globalText}${isShortage ? " — shortage" : ""}`;
             chip.btn.setAttribute("aria-label", ariaTip);
             chip.btn.removeAttribute("title");
+        }
+        const phoneTopIds = new Set(selectPhoneTopResources({
+            items,
+            pool,
+            shortageSet,
+            activeSources,
+            incomePerMin,
+            enteringIds,
+            maxCount: 4
+        }));
+        for (const [id, chip] of Object.entries(this.chips)) {
+            if (phoneTopIds.has(id)) chip.btn.dataset.phoneTop = "true";
+            else delete chip.btn.dataset.phoneTop;
         }
         this.hasInitializedVisibility = true;
 
@@ -914,6 +1094,8 @@ export class ResourceBar {
             this.orderBarEl.hidden = true;
         }
 
+        this._renderPhoneStocks({ items, pool, localBase, showLocal, incomePerMin, power, smog, armyCount, clockShort, shortageSet });
+
         if (this.drawerOpen) {
             this._positionDrawer();
             this._updateTradeNote();
@@ -945,11 +1127,13 @@ export class ResourceBar {
 
     destroy() {
         this.doc.removeEventListener("mousedown", this._onDocMouseDown);
+        this.doc.removeEventListener("keydown", this._onDocKeyDown);
         if (this.panelManager) this.panelManager.unregister("resource-bar");
         this.frame?.destroy();
         this.barEl?.remove();
         this.tipEl?.remove();
         this.drawerEl?.remove();
+        this.phoneActionsMenu?.remove();
         this.orderBarEl?.remove();
     }
 }

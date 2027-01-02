@@ -12,6 +12,7 @@ import {
     defaultPanelRect,
     loadPanelLayouts,
     panelConstraints,
+    phonePanelRect,
     readSafeAreaInsets,
     rectFromAnchor,
     resetPanelLayouts,
@@ -19,6 +20,7 @@ import {
     savePanelLayouts,
     snapPanelRect
 } from "./panelLayout.js";
+import { subscribeDeviceProfile } from "../core/deviceProfile.js";
 
 const HEADER_HEIGHT_PX = 24;
 
@@ -54,6 +56,11 @@ export class PanelManager {
 
         this._onWindowResize = () => this.relayout();
         this.win?.addEventListener?.("resize", this._onWindowResize);
+        this._unsubProfile = subscribeDeviceProfile(() => this.relayout(), this.win);
+    }
+
+    isPhoneLayout() {
+        return this.doc?.documentElement?.dataset?.layout === "phone";
     }
 
     viewport() {
@@ -95,14 +102,27 @@ export class PanelManager {
         this.rects[id] = finalRect;
         const el = entry.element;
         if (el?.style) {
-            el.style.left = `${Math.round(finalRect.x)}px`;
-            el.style.top = `${Math.round(finalRect.y)}px`;
-            el.style.right = "auto";
-            el.style.bottom = "auto";
-            el.style.transform = "none";
-            if (entry.resizable) {
-                el.style.width = `${Math.round(finalRect.width)}px`;
-                el.style.height = `${Math.round(finalRect.height)}px`;
+            if (this.isPhoneLayout() && id === "build") {
+                el.style.left = "";
+                el.style.top = "";
+                el.style.right = "";
+                el.style.bottom = "";
+                el.style.width = "";
+                el.style.height = "";
+                el.style.transform = "";
+            } else {
+                el.style.left = `${Math.round(finalRect.x)}px`;
+                el.style.top = `${Math.round(finalRect.y)}px`;
+                el.style.right = "auto";
+                el.style.bottom = "auto";
+                el.style.transform = "none";
+                if (this.isPhoneLayout() && id === "resource-bar") {
+                    el.style.width = "";
+                    el.style.height = "";
+                } else if (entry.resizable) {
+                    el.style.width = `${Math.round(finalRect.width)}px`;
+                    el.style.height = `${Math.round(finalRect.height)}px`;
+                }
             }
         }
         entry.onRectChange?.(finalRect);
@@ -123,6 +143,7 @@ export class PanelManager {
     }
 
     _persist() {
+        if (this.isPhoneLayout()) return;
         const { vw, vh } = this.viewport();
         const data = { ...this.saved };
         for (const [id, entry] of this.panels) {
@@ -151,18 +172,19 @@ export class PanelManager {
         onMeasure = null
     }) {
         const { vw, vh } = this.viewport();
+        const phone = this.isPhoneLayout();
         const c = panelConstraints(id, vw, vh);
-        const stored = this.saved[id];
-        const canClose = Boolean(closable && c.closable);
+        const stored = phone ? null : this.saved[id];
+        const canClose = phone ? false : Boolean(closable && c.closable);
         const entry = {
             id,
             title,
             element,
             frame,
             closable: canClose,
-            resizable: Boolean(resizable && c.resizable),
+            resizable: phone ? false : Boolean(resizable && c.resizable),
             closed: canClose ? Boolean(stored?.closed) : false,
-            pinned: Boolean(stored?.pinned),
+            pinned: phone ? true : Boolean(stored?.pinned),
             available: true,
             onRectChange,
             onVisibilityChange,
@@ -170,6 +192,15 @@ export class PanelManager {
         };
         this.panels.set(id, entry);
         frame?.setPinned?.(entry.pinned);
+
+        if (phone) {
+            const rect = phonePanelRect(id, vw, vh, this.safeInsets());
+            this.rects[id] = rect;
+            if (element) element.hidden = false;
+            this._applyRect(id, rect);
+            onVisibilityChange?.(true);
+            return this.getPanelState(id);
+        }
 
         let rect = stored
             ? rectFromAnchor(id, stored, vw, vh, this.scale)
@@ -202,6 +233,7 @@ export class PanelManager {
 
     /** Refresh dynamic dimensions of non-resizable panels (e.g. resource bar chip changes). */
     measurePanel(id) {
+        if (this.isPhoneLayout()) return;
         const entry = this.panels.get(id);
         if (!entry || entry.resizable || typeof entry.onMeasure !== "function") return;
         const measured = entry.onMeasure();
@@ -235,6 +267,7 @@ export class PanelManager {
     }
 
     beginDrag(id) {
+        if (this.isPhoneLayout()) return;
         const rect = this.rects[id];
         if (!rect) return;
         this.dragStartRect = { ...rect };
@@ -242,7 +275,7 @@ export class PanelManager {
     }
 
     moveDrag(id, dx, dy) {
-        if (!this.dragStartRect) return;
+        if (this.isPhoneLayout() || !this.dragStartRect) return;
         const { vw, vh } = this.viewport();
         const raw = {
             x: this.dragStartRect.x + dx,
@@ -256,7 +289,7 @@ export class PanelManager {
     }
 
     endDrag(id) {
-        if (!this.dragStartRect) return;
+        if (this.isPhoneLayout() || !this.dragStartRect) return;
         const target = this.activeGhostRect || this.rects[id];
         this.dragStartRect = null;
         this._showGhost(null);
@@ -271,6 +304,7 @@ export class PanelManager {
     }
 
     nudgePanel(id, dx, dy) {
+        if (this.isPhoneLayout()) return;
         const entry = this.panels.get(id);
         const rect = this.rects[id];
         if (!entry || entry.pinned || !rect) return;
@@ -287,12 +321,14 @@ export class PanelManager {
     }
 
     beginResize(id) {
+        if (this.isPhoneLayout()) return;
         const rect = this.rects[id];
         if (!rect) return;
         this.resizeStartRect = { ...rect };
     }
 
     moveResize(id, dw, dh) {
+        if (this.isPhoneLayout()) return;
         const entry = this.panels.get(id);
         if (!entry?.resizable || !this.resizeStartRect) return;
         const { vw, vh } = this.viewport();
@@ -330,7 +366,7 @@ export class PanelManager {
     }
 
     endResize(id) {
-        if (!this.resizeStartRect) return;
+        if (this.isPhoneLayout() || !this.resizeStartRect) return;
         this.resizeStartRect = null;
         const { vw, vh } = this.viewport();
         const resolved = resolveOverlaps(id, this._visibleRects(), vw, vh, this._pinnedIds());
@@ -341,12 +377,14 @@ export class PanelManager {
     }
 
     resizeByKey(id, dw, dh) {
+        if (this.isPhoneLayout()) return;
         this.beginResize(id);
         this.moveResize(id, dw, dh);
         this.endResize(id);
     }
 
     resetPanelSize(id) {
+        if (this.isPhoneLayout()) return;
         const entry = this.panels.get(id);
         if (!entry) return;
         const { vw, vh } = this.viewport();
@@ -363,6 +401,7 @@ export class PanelManager {
     }
 
     closePanel(id) {
+        if (this.isPhoneLayout()) return false;
         const entry = this.panels.get(id);
         if (!entry || !entry.closable) return false;
         entry.closed = true;
@@ -377,6 +416,10 @@ export class PanelManager {
         entry.closed = false;
         this.syncVisibility(id);
         const { vw, vh } = this.viewport();
+        if (this.isPhoneLayout()) {
+            this._applyRect(id, phonePanelRect(id, vw, vh, this.safeInsets()));
+            return true;
+        }
         const resolved = resolveOverlaps(id, this._visibleRects(), vw, vh, this._pinnedIds());
         for (const [pid, r] of Object.entries(resolved)) {
             this._applyRect(pid, r);
@@ -392,6 +435,7 @@ export class PanelManager {
     }
 
     setPinned(id, pinned) {
+        if (this.isPhoneLayout()) return;
         const entry = this.panels.get(id);
         if (!entry) return;
         entry.pinned = Boolean(pinned);
@@ -406,6 +450,10 @@ export class PanelManager {
         if (nextScale === this.scale) return;
         const { vw, vh } = this.viewport();
         this.scale = nextScale;
+        if (this.isPhoneLayout()) {
+            this.relayout(this.scale);
+            return;
+        }
         for (const [id] of this.panels) {
             if (!this.saved[id]) {
                 this.rects[id] = defaultPanelRect(id, vw, vh, this.scale);
@@ -428,6 +476,16 @@ export class PanelManager {
     relayout(scale = this.scale) {
         this.scale = scale;
         const { vw, vh } = this.viewport();
+        if (this.isPhoneLayout()) {
+            const insets = this.safeInsets();
+            for (const [id, entry] of this.panels) {
+                entry.closed = false;
+                const rect = phonePanelRect(id, vw, vh, insets);
+                this._applyRect(id, rect);
+                this.syncVisibility(id);
+            }
+            return;
+        }
         const visible = {};
         for (const [id, entry] of this.panels) {
             const stored = this.saved[id];
@@ -450,6 +508,10 @@ export class PanelManager {
     }
 
     resetAll() {
+        if (this.isPhoneLayout()) {
+            this.relayout(this.scale);
+            return;
+        }
         resetPanelLayouts(this.storage);
         this.saved = {};
         const { vw, vh } = this.viewport();
@@ -493,6 +555,8 @@ export class PanelManager {
     }
 
     destroy() {
+        this._unsubProfile?.();
+        this._unsubProfile = null;
         this.win?.removeEventListener?.("resize", this._onWindowResize);
         this.ghostEl?.remove();
         this.ghostEl = null;
