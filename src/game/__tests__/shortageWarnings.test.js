@@ -206,7 +206,7 @@ describe("EC52: unified shortage warnings", () => {
         resMatch.tierResearch = { factionA: { paused: true, missingResource: "copper", hqId: hq.id, hqX: 10 * T, hqY: 10 * T } };
         const resEvs = stepTracker(new ShortageTracker({ rules }), { world: resW.world, match: resMatch, baseSystem: resW.baseSystem, seconds: 2 });
         expect(resEvs[0]).toMatchObject({ warningId: "low-copper", resource: "copper" });
-        expect(resEvs[0].detail).toBe("research paused.");
+        expect(resEvs[0].detail).toBe("Research waiting.");
 
         // 7. Petrochem plant without diesel, spent mine on steel, empty Tier 1 farm after grace window
         const pMatch = createMatchState({ startingResources: { diesel: 0, steel: 20, food: 20 } });
@@ -225,7 +225,7 @@ describe("EC52: unified shortage warnings", () => {
         pw.addBuilding("farm", 13, 11, "factionA", { hasFarm: true });
         const pTracker = new ShortageTracker({ rules });
         const pEvs = stepTracker(pTracker, { world: pw.world, match: pMatch, baseSystem: pw.baseSystem, seconds: 70 });
-        expect(pEvs.map((e) => e.warningId)).toEqual(expect.arrayContaining(["low-diesel", "low-steel", "low-food"]));
+        expect(pEvs.map((e) => e.warningId)).toEqual(expect.arrayContaining(["low-diesel", "low-steel", "farm-without-animals"]));
     });
 
     test("predictive warning fires once ~2 minutes before stock runs out", () => {

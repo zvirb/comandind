@@ -1,6 +1,8 @@
 import { createCompetitiveGenerator } from "./index.js";
 import { log } from "../utils/logger.js";
 
+export const createMapWorker = () => new Worker(new URL("./map.worker.js", import.meta.url), { type: "module" });
+
 async function generateHere(playerCount, options, onProgress) {
     const generator = createCompetitiveGenerator(playerCount, options);
     generator.onProgress = onProgress;
@@ -14,7 +16,7 @@ async function generateHere(playerCount, options, onProgress) {
 export async function generateInBackground(playerCount, options, onProgress = () => {}) {
     let worker;
     try {
-        worker = new Worker(new URL("./map.worker.js", import.meta.url), { type: "module" });
+        worker = createMapWorker();
         return await new Promise((resolve, reject) => {
             worker.onmessage = ({ data }) => {
                 if (data.map) resolve(data.map);
