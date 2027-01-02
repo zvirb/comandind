@@ -8,6 +8,7 @@
 
 import { button, el, icon } from "./kit/controls.js";
 import { buildTownPanelViewModel } from "./townPanelModel.js";
+import { keepPlace } from "./kit/keepPlace.js";
 
 function stopProp(event) {
     event.stopPropagation();
@@ -140,6 +141,10 @@ export class TownPanel {
     }
 
     render() {
+        return keepPlace(this.root, () => this.draw());
+    }
+
+    draw() {
         if (!this.root) return;
         const vm = buildTownPanelViewModel(this.currentTown, {
             viewerSide: this.viewerSide,

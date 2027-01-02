@@ -107,6 +107,25 @@ test("a bay mends its own side's vehicles beside it, one at a time, and only wit
     expect(hp(second)).toBe(before);
 });
 
+test("a recovery vehicle that stands still mends one standing vehicle near it, for the same materials as a bay", () => {
+    const { match, unit, run, hp } = setup();
+    const helper = unit(0, 50, "recovery-tank");
+    helper.getComponent(UnitComponent).abilities = { fieldVehicleRepair: { radiusTiles: 2.5, healPerSecond: 10 } };
+    const [first, second] = [unit(2, 50), unit(-2, 50)];
+    const others = [unit(3, 50), unit(1, 50, "rifle", "infantry"), unit(1, 50, "main-tank", "tracked", "factionB")];
+    helper.getComponent(MovementComponent).isMoving = true;
+    run(2);
+    expect(hp(first)).toBe(50);
+    helper.getComponent(MovementComponent).isMoving = false;
+    run(3);
+    expect([hp(first), hp(second)].map(Math.round)).toEqual([80, 50]);
+    first.getComponent(MovementComponent).isMoving = true; // it drives off, and the next one gets its turn
+    run(2);
+    expect([hp(first), hp(second)].map(Math.round)).toEqual([80, 70]);
+    expect([helper, ...others].map(hp)).toEqual([50, 50, 50, 50]);
+    expect(match.resources.factionA.concrete).toBeLessThan(100);
+});
+
 test("an engineer who stands beside a building mends it slowly and for free", () => {
     const { match, building, unit, run, hp } = setup();
     const factory = building(0, 50);

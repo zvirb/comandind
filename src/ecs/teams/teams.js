@@ -13,7 +13,7 @@ import { sideOf } from "../combat/targeting.js";
 import { isHunter } from "../economy/HerdSystem.js";
 import { isWorkVehicle } from "../economy/workVehicleRules.js";
 import { VALID_FORMATIONS, classifyMarchRole } from "../formationMath.js";
-import { TEAM_BEHAVIOURS, TEAM_PACES, changeSettings, forgetHalf, standardOf } from "./teamwork.js";
+import { TEAM_PACES, TEAM_SWITCHES, changeSettings, forgetHalf, standardOf } from "./teamwork.js";
 
 export const TEAM_ACTIONS = Object.freeze(["make", "join", "leave", "split", "name", "number", "shape", "fill", "pace", "behaviour"]);
 /** Without a team these set the standard of the side, for its new teams and for groups without one (U51). */
@@ -159,7 +159,7 @@ export function teamPayloadErrors({ action, entityIds, teamId, number, name, sha
     if (action === "shape" && shape !== null && !TEAM_SHAPES.includes(shape)) errors.push(`team shape must be null or one of: ${TEAM_SHAPES.join(", ")}`);
     if (["fill", "behaviour"].includes(action) && typeof enabled !== "boolean") errors.push(`team ${action} requires enabled`);
     if (action === "pace" && !TEAM_PACES.includes(pace)) errors.push(`team pace must be one of: ${TEAM_PACES.join(", ")}`);
-    if (action === "behaviour" && !Object.hasOwn(TEAM_BEHAVIOURS, behaviour ?? "")) errors.push(`team behaviour must be one of: ${Object.keys(TEAM_BEHAVIOURS).join(", ")}`);
+    if (action === "behaviour" && !TEAM_SWITCHES.includes(behaviour)) errors.push(`team behaviour must be one of: ${TEAM_SWITCHES.join(", ")}`);
     return errors;
 }
 

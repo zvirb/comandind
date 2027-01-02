@@ -160,6 +160,8 @@ describe("pit shade and cliff shadows (M69)", () => {
         const high = cliffShadowInto(map, 4, 8, { pxPerLevel: 10 });
         expect(high.west).toBe(48); // 60 px: the whole next tile...
         expect(cliffShadowInto(map, 5, 8, { pxPerLevel: 10 }).west).toBe(12); // ...and 12 px of the one after
+        map.setHeight(4, 10, -2);
+        expect(cliffShadowInto(map, 4, 10, { pxPerLevel: 10 })).toMatchObject({ west: 0, north: 0 }); // a pit's edge has its own shade
         expect(cliffShadowInto(map, 2, 5, { pxPerLevel: 10 }).west).toBe(0); // nothing to the upper left side
         expect(cliffShadowInto(map, 3, 6, { pxPerLevel: 10 }).north).toBe(10); // the south side gets it from the north
     });

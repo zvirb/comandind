@@ -138,6 +138,7 @@ export const COMMAND_TYPES = Object.freeze({
     TRADE_RESOURCES: "trade_resources",
     CONVERT_ENERGY: "convert_energy",
     BURN_COAL: "burn_coal",
+    DIG_DEEPER: "dig_deeper",
     SURRENDER: "surrender",
     CAPTURE: "capture",
     LAY_MINE: "lay_mine",
@@ -384,6 +385,7 @@ function sanitizePayload(type, rawPayload = {}) {
             stopped: Array.isArray(p.stopped) ? p.stopped : []
         };
     case COMMAND_TYPES.UPGRADE_BUILDING:
+    case COMMAND_TYPES.DIG_DEEPER:
     case COMMAND_TYPES.SELL:
         return { entityId: p.entityId };
     case COMMAND_TYPES.RESEARCH_TIER: {
@@ -752,6 +754,7 @@ export function validateCommand(cmd) {
         }
         break;
     case COMMAND_TYPES.UPGRADE_BUILDING:
+    case COMMAND_TYPES.DIG_DEEPER:
     case COMMAND_TYPES.SELL:
     case COMMAND_TYPES.REPAIR:
     case COMMAND_TYPES.BURN_COAL:
@@ -1696,6 +1699,7 @@ export function executeCommand(command, context = {}) {
     }
 
     case COMMAND_TYPES.UPGRADE_BUILDING:
+    case COMMAND_TYPES.DIG_DEEPER:
     case COMMAND_TYPES.BUILD_LINE:
     case COMMAND_TYPES.SET_LINE:
     case COMMAND_TYPES.RESEARCH_TIER:

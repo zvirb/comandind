@@ -1,0 +1,29 @@
+{
+  "size": [
+    48,
+    48
+  ],
+  "anchor": [
+    0.5,
+    0.8
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "sniff": {
+      "frames": 6,
+      "fps": 7,
+      "loop": true
+    },
+    "point": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "bark": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

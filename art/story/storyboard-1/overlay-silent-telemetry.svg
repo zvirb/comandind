@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" data-overlay="silent-telemetry" role="img" aria-label="High-altitude silent weather telemetry grid">
+<style>
+  @media (prefers-reduced-motion: reduce) {
+    .anim-dash, .anim-pulse, .anim-spin, .anim-blink, .anim-sweep { animation: none !important; }
+  }
+  .anim-dash { stroke-dasharray: 12 8; animation: dashFlow 8s linear infinite; }
+  .anim-dash-slow { stroke-dasharray: 18 10; animation: dashFlow 14s linear infinite; }
+  .anim-pulse { animation: pulseRing 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .anim-spin { animation: slowSpin 18s linear infinite; transform-box: fill-box; transform-origin: center; }
+  .anim-blink { animation: lampBlink 2.2s steps(2, end) infinite; }
+  .anim-sweep { animation: radarSweep 6s linear infinite; transform-origin: 640px 360px; }
+  @keyframes dashFlow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -120; } }
+  @keyframes pulseRing { 0%, 100% { opacity: 0.42; transform: scale(0.96); } 50% { opacity: 0.92; transform: scale(1.06); } }
+  @keyframes slowSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes lampBlink { 0%, 49% { opacity: 0.9; } 50%, 100% { opacity: 0.25; } }
+  @keyframes radarSweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+</style>
+  <g opacity="0.7">
+    <g stroke="#C4E8FF" stroke-opacity="0.16" stroke-width="0.8" fill="none">
+      <ellipse cx="640" cy="400" rx="480" ry="200"/>
+      <ellipse cx="640" cy="400" rx="340" ry="140"/>
+      <path d="M180 280 Q500 220 820 260 T1180 220" stroke="#67E8F9" stroke-opacity="0.45" stroke-width="1.6" class="anim-dash-slow"/>
+    </g>
+    <g font-family="'IBM Plex Mono', monospace" font-size="11" fill="#C4E8FF" letter-spacing="1.4">
+      <text x="42" y="42">ALT 42,000 M · STRATOSPHERIC DRIFT</text>
+      <text x="1038" y="42">04:04:00 UTC · SILENT</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Panel 3.1: Outside Our Own Gate" data-panel="3.1" data-act="III" data-motifs="compass">
+<defs>
+  <linearGradient id="sky-night" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#070B12"/><stop offset="55%" stop-color="#101A28"/><stop offset="100%" stop-color="#182C40"/>
+  </linearGradient>
+  <linearGradient id="sky-newsreel" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#121417"/><stop offset="60%" stop-color="#282C30"/><stop offset="100%" stop-color="#484E54"/>
+  </linearGradient>
+  <linearGradient id="sky-dusk" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#2B2428"/><stop offset="46%" stop-color="#7B4B3A"/><stop offset="82%" stop-color="#C9874A"/><stop offset="100%" stop-color="#E5B974"/>
+  </linearGradient>
+  <linearGradient id="sky-dawn" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#1D2A3A"/><stop offset="52%" stop-color="#4D667B"/><stop offset="84%" stop-color="#C09A72"/><stop offset="100%" stop-color="#E4C89B"/>
+  </linearGradient>
+  <linearGradient id="sky-rain" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#2A3138"/><stop offset="58%" stop-color="#4C555E"/><stop offset="100%" stop-color="#707A82"/>
+  </linearGradient>
+  <linearGradient id="sky-alpine" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#08101C"/><stop offset="58%" stop-color="#13253B"/><stop offset="100%" stop-color="#223F5C"/>
+  </linearGradient>
+  <linearGradient id="sky-salt" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#36628A"/><stop offset="62%" stop-color="#7BA4C4"/><stop offset="100%" stop-color="#CEDCE6"/>
+  </linearGradient>
+  <linearGradient id="sky-orbit" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#030508"/><stop offset="45%" stop-color="#091524"/><stop offset="100%" stop-color="#17446E"/>
+  </linearGradient>
+  <linearGradient id="sky-lab" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#232B33"/><stop offset="100%" stop-color="#14191F"/>
+  </linearGradient>
+  <linearGradient id="sand-grad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#A89069"/><stop offset="55%" stop-color="#8A7252"/><stop offset="100%" stop-color="#584632"/>
+  </linearGradient>
+  <linearGradient id="concrete-grad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#9CA4AC"/><stop offset="55%" stop-color="#707880"/><stop offset="100%" stop-color="#484F56"/>
+  </linearGradient>
+  <linearGradient id="crystal-grad" x1="0" y1="0" x2="0.4" y2="1">
+    <stop offset="0%" stop-color="#E0F7FF"/><stop offset="35%" stop-color="#67E8F9"/><stop offset="72%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0C4A6E"/>
+  </linearGradient>
+  <linearGradient id="crystal-facet-l" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#C4E8FF"/><stop offset="100%" stop-color="#38BDF8"/>
+  </linearGradient>
+  <linearGradient id="crystal-facet-r" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#4CB8FF"/><stop offset="100%" stop-color="#0C4A6E"/>
+  </linearGradient>
+  <radialGradient id="glow-cyan" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#E0F7FF" stop-opacity="0.92"/>
+    <stop offset="28%" stop-color="#67E8F9" stop-opacity="0.58"/>
+    <stop offset="62%" stop-color="#38BDF8" stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glow-amber" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFE4A3" stop-opacity="0.9"/>
+    <stop offset="40%" stop-color="#E89D24" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#E89D24" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glow-fire" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFF7DC" stop-opacity="0.98"/>
+    <stop offset="32%" stop-color="#FFB347" stop-opacity="0.72"/>
+    <stop offset="70%" stop-color="#D94B3D" stop-opacity="0.28"/>
+    <stop offset="100%" stop-color="#8F2720" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="vignette" cx="50%" cy="50%" r="72%">
+    <stop offset="60%" stop-color="#0B0D10" stop-opacity="0"/>
+    <stop offset="100%" stop-color="#0B0D10" stop-opacity="0.62"/>
+  </radialGradient>
+  <pattern id="halftone" width="8" height="8" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="0.9" fill="#0B0D10" fill-opacity="0.16"/>
+    <circle cx="6" cy="6" r="0.7" fill="#0B0D10" fill-opacity="0.1"/>
+  </pattern>
+  <pattern id="rain-lines" width="28" height="44" patternUnits="userSpaceOnUse">
+    <line x1="22" y1="0" x2="10" y2="44" stroke="#C4E8FF" stroke-opacity="0.24" stroke-width="1"/>
+    <line x1="8" y1="6" x2="0" y2="38" stroke="#DCE6EE" stroke-opacity="0.16" stroke-width="0.8"/>
+  </pattern>
+  <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+    <line x1="0" y1="0" x2="0" y2="10" stroke="#0B0D10" stroke-opacity="0.14" stroke-width="1.2"/>
+  </pattern>
+  <pattern id="map-stipple" width="12" height="12" patternUnits="userSpaceOnUse">
+    <circle cx="3" cy="3" r="1.4" fill="#4CB8FF" fill-opacity="0.55"/>
+    <circle cx="9" cy="8" r="1.1" fill="#67E8F9" fill-opacity="0.4"/>
+  </pattern>
+  <clipPath id="clip-3-1">
+    <rect x="0" y="0" width="1280" height="720"/>
+  </clipPath>
+</defs>
+<g clip-path="url(#clip-3-1)">
+
+  <rect width="1280" height="720" fill="url(#sky-dusk)"/>
+  <!-- Massive concrete wall taking the sun & blocking view of Marsa Zarqa -->
+  <polygon points="0,120 1280,175 1280,455 0,455" fill="url(#concrete-grad)" stroke="#141619" stroke-width="3"/>
+  <!-- Shutting steel gate -->
+  <rect x="440" y="195" width="380" height="260" fill="#2A3238" stroke="#141619" stroke-width="4"/>
+  <line x1="630" y1="195" x2="630" y2="455" stroke="#141619" stroke-width="6"/>
+  <text x="630" y="232" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-weight="600" font-size="14" fill="#F5B447">GATE 04 · SEALED</text>
+  <rect x="0" y="455" width="1280" height="265" fill="#6F5942"/>
+  <!-- Families of Marsa Zarqa looking back at wall -->
+  <g transform="translate(210,565) scale(1.65)">
+    <path d="M-14,-44 Q0,-50 14,-44 L18,-4 L-18,-4 Z" fill="#3E362E" stroke="#141619" stroke-width="1.4"/>
+    <rect x="-12" y="-4" width="10" height="34" fill="#1E2228"/>
+    <rect x="2" y="-4" width="10" height="34" fill="#1E2228"/>
+    <circle cx="0" cy="-55" r="10" fill="#9A7454" stroke="#141619" stroke-width="1.2"/>
+    <rect x="-9" y="-66" width="18" height="8" rx="3" fill="#F2EFE6" stroke="#141619" stroke-width="1"/>
+  </g>
+  <g transform="translate(292,575) scale(1.15)">
+    <path d="M-14,-44 Q0,-50 14,-44 L18,-4 L-18,-4 Z" fill="#52463A" stroke="#141619" stroke-width="1.4"/>
+    <rect x="-12" y="-4" width="10" height="34" fill="#1E2228"/>
+    <rect x="2" y="-4" width="10" height="34" fill="#1E2228"/>
+    <circle cx="0" cy="-55" r="10" fill="#9A7454" stroke="#141619" stroke-width="1.2"/>
+    
+  </g>
+  <g transform="translate(385,568) scale(1.48)">
+    <path d="M-14,-44 Q0,-50 14,-44 L18,-4 L-18,-4 Z" fill="#2C332D" stroke="#141619" stroke-width="1.4"/>
+    <rect x="-12" y="-4" width="10" height="34" fill="#1E2228"/>
+    <rect x="2" y="-4" width="10" height="34" fill="#1E2228"/>
+    <circle cx="0" cy="-55" r="10" fill="#C4A488" stroke="#141619" stroke-width="1.2"/>
+    <path d="M-11,-58 Q0,-70 11,-58 Z" fill="#5DA6F0" stroke="#141619" stroke-width="1.2"/>
+  </g>
+  <!-- Compass held in foreground pointing straight at the wall -->
+  <g transform="translate(640,565)">
+    <g data-motif="compass" transform="translate(0,0)">
+    <circle cx="0" cy="-64" r="7" fill="none" stroke="#C59B38" stroke-width="3"/>
+    <circle r="61" fill="#C59B38" stroke="#6E5218" stroke-width="2.5"/>
+    <circle r="54" fill="#F2EFE6" stroke="#141619" stroke-width="1.5"/>
+    <line x1="0.0" y1="-40.3" x2="0.0" y2="-49.3" stroke="#141619" stroke-width="2"/><line x1="20.2" y1="-34.9" x2="23.0" y2="-39.8" stroke="#141619" stroke-width="1"/><line x1="34.9" y1="-20.2" x2="39.8" y2="-23.0" stroke="#141619" stroke-width="1"/><line x1="40.3" y1="-0.0" x2="49.3" y2="-0.0" stroke="#141619" stroke-width="2"/><line x1="34.9" y1="20.2" x2="39.8" y2="23.0" stroke="#141619" stroke-width="1"/><line x1="20.2" y1="34.9" x2="23.0" y2="39.8" stroke="#141619" stroke-width="1"/><line x1="0.0" y1="40.3" x2="0.0" y2="49.3" stroke="#141619" stroke-width="2"/><line x1="-20.2" y1="34.9" x2="-23.0" y2="39.8" stroke="#141619" stroke-width="1"/><line x1="-34.9" y1="20.2" x2="-39.8" y2="23.0" stroke="#141619" stroke-width="1"/><line x1="-40.3" y1="0.0" x2="-49.3" y2="0.0" stroke="#141619" stroke-width="2"/><line x1="-34.9" y1="-20.2" x2="-39.8" y2="-23.0" stroke="#141619" stroke-width="1"/><line x1="-20.2" y1="-34.9" x2="-23.0" y2="-39.8" stroke="#141619" stroke-width="1"/>
+    <text x="0" y="-26.88" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-weight="600" font-size="13.44" fill="#141619">N</text>
+    
+    <g transform="rotate(0)">
+      <polygon points="0,-40.32 6.72,0 0,6 -6.72,0" fill="#D94B3D"/>
+      <polygon points="0,40.32 6.72,0 0,-6 -6.72,0" fill="#1B5291"/>
+    </g>
+    <circle r="4.48" fill="#C59B38" stroke="#141619" stroke-width="1"/>
+  </g>
+    <text x="0" y="84" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" fill="#F2EFE6">POINTS TO THE WALL</text>
+  </g>
+  <!-- Evening camp inset: imam and priest sharing one warm lamp -->
+  <g transform="translate(995,535)">
+    <rect x="-185" y="-110" width="370" height="220" rx="4" fill="#181512" stroke="#C59B38" stroke-width="2"/>
+    <ellipse cx="0" cy="-12" rx="145" ry="95" fill="url(#glow-amber)" opacity="0.45"/>
+    <g transform="translate(-68,56) scale(1.35)">
+    <path d="M-14,-44 Q0,-50 14,-44 L18,-4 L-18,-4 Z" fill="#2A3038" stroke="#141619" stroke-width="1.4"/>
+    <rect x="-12" y="-4" width="10" height="34" fill="#1E2228"/>
+    <rect x="2" y="-4" width="10" height="34" fill="#1E2228"/>
+    <circle cx="0" cy="-55" r="10" fill="#9E7858" stroke="#141619" stroke-width="1.2"/>
+    <ellipse cx="0" cy="-62" rx="12" ry="7" fill="#F2EFE6" stroke="#141619" stroke-width="1.2"/>
+  </g>
+    <g transform="translate(68,56) scale(1.35)">
+    <path d="M-14,-44 Q0,-50 14,-44 L18,-4 L-18,-4 Z" fill="#1B1E24" stroke="#141619" stroke-width="1.4"/>
+    <rect x="-12" y="-4" width="10" height="34" fill="#1E2228"/>
+    <rect x="2" y="-4" width="10" height="34" fill="#1E2228"/>
+    <circle cx="0" cy="-55" r="10" fill="#A68262" stroke="#141619" stroke-width="1.2"/>
+    <rect x="-9" y="-66" width="18" height="8" rx="3" fill="#F2EFE6" stroke="#141619" stroke-width="1"/>
+  </g>
+    <circle cx="0" cy="4" r="10" fill="#F5B447"/>
+    <text x="0" y="-82" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#F2EFE6">CAMP EVENING · ONE LAMP</text>
+  </g>
+
+  <rect x="0" y="0" width="1280" height="720" fill="url(#halftone)" pointer-events="none"/>
+  <rect x="0" y="0" width="1280" height="720" fill="url(#vignette)" pointer-events="none"/>
+  <rect x="8" y="8" width="1264" height="704" fill="none" stroke="#141619" stroke-width="4" opacity="0.65"/>
+  <rect x="12" y="12" width="1256" height="696" fill="none" stroke="#F2EFE6" stroke-opacity="0.14" stroke-width="1"/>
+
+  <g transform="translate(22,664)" opacity="0.95">
+    <rect x="0" y="0" width="388.5" height="36" rx="2" fill="#0B0D10" fill-opacity="0.86" stroke="#C59B38" stroke-width="1.2"/>
+    <rect x="0" y="0" width="52" height="36" fill="#2C332D"/>
+    <text x="26" y="24" text-anchor="middle" font-family="'Barlow Condensed', 'Bahnschrift', sans-serif" font-weight="700" font-size="18" fill="#67E8F9">3.1</text>
+    <text x="64" y="16" font-family="'Barlow Condensed', 'Bahnschrift', sans-serif" font-weight="700" font-size="14" letter-spacing="0.9" fill="#F2EFE6">OUTSIDE OUR OWN GATE</text>
+    <text x="64" y="30" font-family="'IBM Plex Mono', monospace" font-size="10.5" fill="#B7B8AA">11 May 1950</text>
+  </g>
+</g>
+</svg>

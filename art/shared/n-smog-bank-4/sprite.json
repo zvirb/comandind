@@ -1,0 +1,25 @@
+{
+  "size": [48, 48],
+  "anchor": [0.5, 0.5],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "m1": { "frames": 4, "fps": 4, "loop": true },
+    "m2": { "frames": 4, "fps": 4, "loop": true },
+    "m3": { "frames": 4, "fps": 4, "loop": true },
+    "m4": { "frames": 4, "fps": 4, "loop": true },
+    "m5": { "frames": 4, "fps": 4, "loop": true },
+    "m6": { "frames": 4, "fps": 4, "loop": true },
+    "m7": { "frames": 4, "fps": 4, "loop": true },
+    "m8": { "frames": 4, "fps": 4, "loop": true },
+    "m9": { "frames": 4, "fps": 4, "loop": true },
+    "m10": { "frames": 4, "fps": 4, "loop": true },
+    "m11": { "frames": 4, "fps": 4, "loop": true },
+    "m12": { "frames": 4, "fps": 4, "loop": true },
+    "m13": { "frames": 4, "fps": 4, "loop": true },
+    "m14": { "frames": 4, "fps": 4, "loop": true },
+    "m15": { "frames": 4, "fps": 4, "loop": true },
+    "gather": { "frames": 6, "fps": 4, "loop": false },
+    "thin": { "frames": 6, "fps": 4, "loop": false }
+  }
+}

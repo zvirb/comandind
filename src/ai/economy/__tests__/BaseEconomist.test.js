@@ -355,3 +355,59 @@ test("after Tier 2 with 3 scouts and surplus concrete/crystal but no copper, tra
         payload: expect.objectContaining({ receiveType: "copper", baseId: yard.id })
     });
 });
+
+describe("deeper mines (EC46)", () => {
+    const ARMY = 6;
+    const RICH = { steel: 100, concrete: 90, diesel: 60, copper: 60 };
+    const COSTS = { steel: 40, concrete: 30 };
+    let mines;
+    beforeEach(() => {
+        economist.openingDone = true;
+        economist.currentTier = () => 2;
+        world.mineDepthSystem = {
+            nextOf: (entity) => {
+                const mine = entity.getComponent(MobileMineComponent);
+                return mine && mine.level < 4 ? { level: mine.level + 1, tier: mine.level + 1, costs: COSTS } : null;
+            }
+        };
+        for (let i = 0; i < ARMY; i++) addUnit("rifle");
+        mines = ["steel", "copper"].map((resourceType) => {
+            const entity = addMine("unpacked");
+            entity.getComponent(MobileMineComponent).resourceType = resourceType;
+            return entity;
+        });
+    });
+    const wanted = (stock, knows = { hasSeam: false }) => economist.wantedDig(addBuilding("hq-b"), stock, knows);
+
+    test("the mine whose metal is shortest goes first", () => {
+        expect(wanted({ steel: 90, copper: 5 }).id).toBe(mines[1].id);
+        expect(wanted({ steel: 5, copper: 60 }).id).toBe(mines[0].id);
+    });
+
+    test("one at a time, only with the tier, an army, and as many mines as it wants", () => {
+        mines[0].getComponent(MobileMineComponent).deeperMs = 1000;
+        expect(wanted(RICH)).toBeNull();
+        mines[0].getComponent(MobileMineComponent).deeperMs = 0;
+        expect(wanted(RICH)).not.toBeNull();
+        economist.profile = { ...economist.profile, maxMines: 3 };
+        economist.growthPlan = { ...economist.growthPlan, maxMines: 3 };
+        expect(wanted(RICH, { hasSeam: true })).toBeNull();
+        economist.currentTier = () => 1;
+        expect(wanted(RICH)).toBeNull();
+    });
+
+    test("it pays only if something stays in the stock", () => {
+        economist.digGoal = { id: mines[0].id, costs: COSTS };
+        expect(economist.digOrder({ ...RICH })).toEqual({ type: "dig_deeper", payload: { entityId: mines[0].id } });
+        expect(economist.digOrder({ ...RICH, steel: 45 })).toBeNull();
+    });
+
+    test("it saves up for some minutes, then spends as usual for as long", () => {
+        economist.digGoal = { id: mines[0].id, costs: COSTS };
+        expect(economist.digSavings(600000).steel).toBeGreaterThan(40);
+        expect(economist.digSavings(600000 + 200000)).toBeNull();
+        expect(economist.digSavings(600000 + 400000)).not.toBeNull();
+        economist.digGoal = null;
+        expect(economist.digSavings(600000)).toBeNull();
+    });
+});

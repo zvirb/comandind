@@ -125,6 +125,7 @@ try {
         },
         bundleFor,
         bundleForFrame,
+        excludeGroups: ["story"],
         sets
     });
     const { report } = built;

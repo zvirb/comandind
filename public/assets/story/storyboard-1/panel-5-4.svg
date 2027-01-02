@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Panel 5.4: Three Front Pages" data-panel="5.4" data-act="V" data-motifs="white-coat,newsreel-frontpage">
+<defs>
+  <linearGradient id="sky-night" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#070B12"/><stop offset="55%" stop-color="#101A28"/><stop offset="100%" stop-color="#182C40"/>
+  </linearGradient>
+  <linearGradient id="sky-newsreel" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#121417"/><stop offset="60%" stop-color="#282C30"/><stop offset="100%" stop-color="#484E54"/>
+  </linearGradient>
+  <linearGradient id="sky-dusk" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#2B2428"/><stop offset="46%" stop-color="#7B4B3A"/><stop offset="82%" stop-color="#C9874A"/><stop offset="100%" stop-color="#E5B974"/>
+  </linearGradient>
+  <linearGradient id="sky-dawn" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#1D2A3A"/><stop offset="52%" stop-color="#4D667B"/><stop offset="84%" stop-color="#C09A72"/><stop offset="100%" stop-color="#E4C89B"/>
+  </linearGradient>
+  <linearGradient id="sky-rain" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#2A3138"/><stop offset="58%" stop-color="#4C555E"/><stop offset="100%" stop-color="#707A82"/>
+  </linearGradient>
+  <linearGradient id="sky-alpine" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#08101C"/><stop offset="58%" stop-color="#13253B"/><stop offset="100%" stop-color="#223F5C"/>
+  </linearGradient>
+  <linearGradient id="sky-salt" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#36628A"/><stop offset="62%" stop-color="#7BA4C4"/><stop offset="100%" stop-color="#CEDCE6"/>
+  </linearGradient>
+  <linearGradient id="sky-orbit" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#030508"/><stop offset="45%" stop-color="#091524"/><stop offset="100%" stop-color="#17446E"/>
+  </linearGradient>
+  <linearGradient id="sky-lab" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#232B33"/><stop offset="100%" stop-color="#14191F"/>
+  </linearGradient>
+  <linearGradient id="sand-grad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#A89069"/><stop offset="55%" stop-color="#8A7252"/><stop offset="100%" stop-color="#584632"/>
+  </linearGradient>
+  <linearGradient id="concrete-grad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#9CA4AC"/><stop offset="55%" stop-color="#707880"/><stop offset="100%" stop-color="#484F56"/>
+  </linearGradient>
+  <linearGradient id="crystal-grad" x1="0" y1="0" x2="0.4" y2="1">
+    <stop offset="0%" stop-color="#E0F7FF"/><stop offset="35%" stop-color="#67E8F9"/><stop offset="72%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0C4A6E"/>
+  </linearGradient>
+  <linearGradient id="crystal-facet-l" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#C4E8FF"/><stop offset="100%" stop-color="#38BDF8"/>
+  </linearGradient>
+  <linearGradient id="crystal-facet-r" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#4CB8FF"/><stop offset="100%" stop-color="#0C4A6E"/>
+  </linearGradient>
+  <radialGradient id="glow-cyan" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#E0F7FF" stop-opacity="0.92"/>
+    <stop offset="28%" stop-color="#67E8F9" stop-opacity="0.58"/>
+    <stop offset="62%" stop-color="#38BDF8" stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glow-amber" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFE4A3" stop-opacity="0.9"/>
+    <stop offset="40%" stop-color="#E89D24" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#E89D24" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glow-fire" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFF7DC" stop-opacity="0.98"/>
+    <stop offset="32%" stop-color="#FFB347" stop-opacity="0.72"/>
+    <stop offset="70%" stop-color="#D94B3D" stop-opacity="0.28"/>
+    <stop offset="100%" stop-color="#8F2720" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="vignette" cx="50%" cy="50%" r="72%">
+    <stop offset="60%" stop-color="#0B0D10" stop-opacity="0"/>
+    <stop offset="100%" stop-color="#0B0D10" stop-opacity="0.62"/>
+  </radialGradient>
+  <pattern id="halftone" width="8" height="8" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="0.9" fill="#0B0D10" fill-opacity="0.16"/>
+    <circle cx="6" cy="6" r="0.7" fill="#0B0D10" fill-opacity="0.1"/>
+  </pattern>
+  <pattern id="rain-lines" width="28" height="44" patternUnits="userSpaceOnUse">
+    <line x1="22" y1="0" x2="10" y2="44" stroke="#C4E8FF" stroke-opacity="0.24" stroke-width="1"/>
+    <line x1="8" y1="6" x2="0" y2="38" stroke="#DCE6EE" stroke-opacity="0.16" stroke-width="0.8"/>
+  </pattern>
+  <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+    <line x1="0" y1="0" x2="0" y2="10" stroke="#0B0D10" stroke-opacity="0.14" stroke-width="1.2"/>
+  </pattern>
+  <pattern id="map-stipple" width="12" height="12" patternUnits="userSpaceOnUse">
+    <circle cx="3" cy="3" r="1.4" fill="#4CB8FF" fill-opacity="0.55"/>
+    <circle cx="9" cy="8" r="1.1" fill="#67E8F9" fill-opacity="0.4"/>
+  </pattern>
+  <clipPath id="clip-5-4">
+    <rect x="0" y="0" width="1280" height="720"/>
+  </clipPath>
+</defs>
+<g clip-path="url(#clip-5-4)">
+
+  <rect width="1280" height="720" fill="#131B24"/>
+  <ellipse cx="640" cy="185" rx="580" ry="180" fill="url(#glow-cyan)" opacity="0.22"/>
+  <!-- Three newspapers each blaming another side -->
+  <g transform="translate(235,225) rotate(-7)">
+    <rect x="-131.5" y="-154.5" width="275" height="325" fill="#0B0D10" opacity="0.48"/>
+    <rect x="-137.5" y="-162.5" width="275" height="325" fill="#DDD4BE" stroke="#1D1B17" stroke-width="2"/>
+    <line x1="-125.5" y1="-128.5" x2="125.5" y2="-128.5" stroke="#1D1B17" stroke-width="2.2"/>
+    <line x1="-125.5" y1="-124.5" x2="125.5" y2="-124.5" stroke="#1D1B17" stroke-width="0.9"/>
+    <text x="0" y="-136.5" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="19" letter-spacing="0.8" fill="#1D1B17">LONDON HERALD</text>
+    <text x="0" y="-96.5" text-anchor="middle" font-family="'Barlow Condensed', 'Bahnschrift', sans-serif" font-weight="700" font-size="32" fill="#D94B3D">SABOTEURS!</text>
+    <rect x="-121.5" y="-82.5" width="243" height="117" fill="#1E3A54" stroke="#1D1B17" stroke-width="1.2"/>
+    <ellipse cx="0" cy="-48.5" rx="66" ry="26" fill="#67E8F9" opacity="0.65"/><rect x="-7" y="-48.5" width="14" height="65" fill="#E0F7FF"/>
+    <text x="0" y="114.5" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#1D1B17">COOLING DESTROYED</text>
+    <line x1="-121.5" y1="128.5" x2="121.5" y2="128.5" stroke="#1D1B17" stroke-opacity="0.45" stroke-width="2"/><line x1="-121.5" y1="138.5" x2="121.5" y2="138.5" stroke="#1D1B17" stroke-opacity="0.45" stroke-width="2"/><line x1="-121.5" y1="148.5" x2="121.5" y2="148.5" stroke="#1D1B17" stroke-opacity="0.45" stroke-width="2"/>
+  </g>
+  <g transform="translate(640,205) rotate(0)">
+    <rect x="-131.5" y="-154.5" width="275" height="325" fill="#0B0D10" opacity="0.48"/>
+    <rect x="-137.5" y="-162.5" width="275" height="325" fill="#DDD4BE" stroke="#1D1B17" stroke-width="2"/>
+    <line x1="-125.5" y1="-128.5" x2="125.5" y2="-128.5" stroke="#1D1B17" stroke-width="2.2"/>
+    <line x1="-125.5" y1="-124.5" x2="125.5" y2="-124.5" stroke="#1D1B17" stroke-width="0.9"/>
+    <text x="0" y="-136.5" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="16" letter-spacing="0.8" fill="#1D1B17">THE CAIRO LANTERN</text>
+    <text x="0" y="-96.5" text-anchor="middle" font-family="'Barlow Condensed', 'Bahnschrift', sans-serif" font-weight="700" font-size="28" fill="#0EA5E9">GENEVA'S GREED</text>
+    <rect x="-121.5" y="-82.5" width="243" height="117" fill="#1E3A54" stroke="#1D1B17" stroke-width="1.2"/>
+    <ellipse cx="0" cy="-48.5" rx="66" ry="26" fill="#67E8F9" opacity="0.65"/><rect x="-7" y="-48.5" width="14" height="65" fill="#E0F7FF"/>
+    <text x="0" y="114.5" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#1D1B17">PAST LIMIT</text>
+    <line x1="-121.5" y1="128.5" x2="121.5" y2="128.5" stroke="#1D1B17" stroke-opacity="0.45" stroke-width="2"/><line x1="-121.5" y1="138.5" x2="121.5" y2="138.5" stroke="#1D1B17" stroke-opacity="0.45" stroke-width="2"/><line x1="-121.5" y1="148.5" x2="121.5" y2="148.5" stroke="#1D1B17" stroke-opacity="0.45" stroke-width="2"/>
+  </g>
+  <g transform="translate(1045,225) rotate(7)">
+    <rect x="-131.5" y="-154.5" width="275" height="325" fill="#0B0D10" opacity="0.48"/>
+    <rect x="-137.5" y="-162.5" width="275" height="325" fill="#DDD4BE" stroke="#1D1B17" stroke-width="2"/>
+    <line x1="-125.5" y1="-128.5" x2="125.5" y2="-128.5" stroke="#1D1B17" stroke-width="2.2"/>
+    <line x1="-125.5" y1="-124.5" x2="125.5" y2="-124.5" stroke="#1D1B17" stroke-width="0.9"/>
+    <text x="0" y="-136.5" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="16" letter-spacing="0.8" fill="#1D1B17">TRIBUNE DE GENEVE</text>
+    <text x="0" y="-96.5" text-anchor="middle" font-family="'Barlow Condensed', 'Bahnschrift', sans-serif" font-weight="700" font-size="24" fill="#E89D24">UN GUNS DID THIS</text>
+    <rect x="-121.5" y="-82.5" width="243" height="117" fill="#1E3A54" stroke="#1D1B17" stroke-width="1.2"/>
+    <ellipse cx="0" cy="-48.5" rx="66" ry="26" fill="#67E8F9" opacity="0.65"/><rect x="-7" y="-48.5" width="14" height="65" fill="#E0F7FF"/>
+    <text x="0" y="114.5" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" font-weight="600" fill="#1D1B17">STATION ONE HIT</text>
+    <line x1="-121.5" y1="128.5" x2="121.5" y2="128.5" stroke="#1D1B17" stroke-opacity="0.45" stroke-width="2"/><line x1="-121.5" y1="138.5" x2="121.5" y2="138.5" stroke="#1D1B17" stroke-opacity="0.45" stroke-width="2"/><line x1="-121.5" y1="148.5" x2="121.5" y2="148.5" stroke="#1D1B17" stroke-opacity="0.45" stroke-width="2"/>
+  </g>
+  <!-- Lower left: Brass vault stamped 1956-B -->
+  <g transform="translate(260,550)">
+    <rect x="-130" y="-80" width="260" height="160" rx="6" fill="#32383F" stroke="#C59B38" stroke-width="4"/>
+    <circle cx="-48" cy="0" r="34" fill="#C59B38" stroke="#141619" stroke-width="2.5"/>
+    <text x="52" y="8" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-weight="700" font-size="22" fill="#F2EFE6">1956-B</text>
+  </g>
+  <!-- Centre: Chair draped with her WHITE COAT -->
+  <g transform="translate(640,565)">
+    <g transform="translate(0,0) scale(1.32,1.32)">
+    
+    <rect x="-19" y="-58" width="38" height="36" rx="3" fill="#3A4652" stroke="#9BA8B4" stroke-width="2"/>
+    <rect x="-15" y="-50" width="30" height="5" fill="#141619" opacity="0.35"/>
+    <rect x="-15" y="-38" width="30" height="5" fill="#141619" opacity="0.35"/>
+    <rect x="-21" y="-22" width="42" height="10" rx="2" fill="#3A4652" stroke="#9BA8B4" stroke-width="1.5"/>
+    <polygon points="-24,6 24,6 19,-12 -19,-12" fill="#9BA8B4" stroke="#141619" stroke-width="1.5"/>
+    <line x1="-20" y1="6" x2="-22" y2="48" stroke="#3A4652" stroke-width="5"/>
+    <line x1="20" y1="6" x2="22" y2="48" stroke="#3A4652" stroke-width="5"/>
+    <line x1="-13" y1="-12" x2="-14" y2="34" stroke="#141619" stroke-width="3.5"/>
+    <line x1="13" y1="-12" x2="14" y2="34" stroke="#141619" stroke-width="3.5"/>
+    
+  </g>
+    <g data-motif="white-coat" transform="translate(0,-28) scale(1.05)">
+    <path d="M-24,-18 C-14,-28 14,-28 24,-18 L34,42 L12,48 L4,12 L-4,12 L-12,48 L-34,42 Z" fill="#F2EFE6" stroke="#9BA4AD" stroke-width="1.6"/>
+    <path d="M-10,-22 L0,4 L10,-22" fill="none" stroke="#8C96A0" stroke-width="1.8"/>
+    <path d="M-26,-10 C-36,4 -34,26 -26,38" fill="none" stroke="#F2EFE6" stroke-width="11" stroke-linecap="round"/>
+    <path d="M26,-10 C36,4 34,26 26,38" fill="none" stroke="#F2EFE6" stroke-width="11" stroke-linecap="round"/>
+    <ellipse cx="29" cy="31" rx="7" ry="5" fill="#2A1E18" opacity="0.85"/>
+    <circle cx="0" cy="8" r="1.8" fill="#6A727A"/>
+    <circle cx="0" cy="20" r="1.8" fill="#6A727A"/>
+  </g>
+  </g>
+  <!-- Right: Basel cellar loose brick concealing powder tin + truce maps -->
+  <g transform="translate(1015,550)">
+    <rect x="-165" y="-80" width="330" height="160" fill="#463732" stroke="#141619" stroke-width="3"/>
+    <rect x="-155" y="-72" width="72" height="40" fill="#6D4F44" stroke="#141619" stroke-width="1.5"/><rect x="-76" y="-72" width="72" height="40" fill="#6D4F44" stroke="#141619" stroke-width="1.5"/><rect x="3" y="-72" width="72" height="40" fill="#6D4F44" stroke="#141619" stroke-width="1.5"/><rect x="82" y="-72" width="72" height="40" fill="#6D4F44" stroke="#141619" stroke-width="1.5"/><rect x="-155" y="-24" width="72" height="40" fill="#6D4F44" stroke="#141619" stroke-width="1.5"/><rect x="-76" y="-24" width="72" height="40" fill="#1A1614" stroke="#141619" stroke-width="1.5"/><rect x="3" y="-24" width="72" height="40" fill="#6D4F44" stroke="#141619" stroke-width="1.5"/><rect x="82" y="-24" width="72" height="40" fill="#6D4F44" stroke="#141619" stroke-width="1.5"/><rect x="-155" y="24" width="72" height="40" fill="#6D4F44" stroke="#141619" stroke-width="1.5"/><rect x="-76" y="24" width="72" height="40" fill="#6D4F44" stroke="#141619" stroke-width="1.5"/><rect x="3" y="24" width="72" height="40" fill="#6D4F44" stroke="#141619" stroke-width="1.5"/><rect x="82" y="24" width="72" height="40" fill="#6D4F44" stroke="#141619" stroke-width="1.5"/>
+    <rect x="-68" y="-16" width="52" height="26" rx="3" fill="#C4E8FF" stroke="#141619" stroke-width="1.5"/>
+    <text x="0" y="68" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#F2EFE6">BASEL · LOOSE BRICK TIN</text>
+  </g>
+
+  <rect x="0" y="0" width="1280" height="720" fill="url(#halftone)" pointer-events="none"/>
+  <rect x="0" y="0" width="1280" height="720" fill="url(#vignette)" pointer-events="none"/>
+  <rect x="8" y="8" width="1264" height="704" fill="none" stroke="#141619" stroke-width="4" opacity="0.65"/>
+  <rect x="12" y="12" width="1256" height="696" fill="none" stroke="#F2EFE6" stroke-opacity="0.14" stroke-width="1"/>
+
+  <g transform="translate(22,664)" opacity="0.95">
+    <rect x="0" y="0" width="362.7" height="36" rx="2" fill="#0B0D10" fill-opacity="0.86" stroke="#C59B38" stroke-width="1.2"/>
+    <rect x="0" y="0" width="52" height="36" fill="#2C332D"/>
+    <text x="26" y="24" text-anchor="middle" font-family="'Barlow Condensed', 'Bahnschrift', sans-serif" font-weight="700" font-size="18" fill="#67E8F9">5.4</text>
+    <text x="64" y="16" font-family="'Barlow Condensed', 'Bahnschrift', sans-serif" font-weight="700" font-size="14" letter-spacing="0.9" fill="#F2EFE6">THREE FRONT PAGES</text>
+    <text x="64" y="30" font-family="'IBM Plex Mono', monospace" font-size="10.5" fill="#B7B8AA">09 May 1956</text>
+  </g>
+</g>
+</svg>

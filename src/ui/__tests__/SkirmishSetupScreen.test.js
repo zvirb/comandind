@@ -23,6 +23,7 @@ import {
     validateSkirmishSetup
 } from "../skirmishSetupModel.js";
 import { SkirmishSetupScreen } from "../SkirmishSetupScreen.js";
+import { forgetPlaces } from "../kit/keepPlace.js";
 
 const SAMPLE_FACTIONS = new Map([
     ["factionA", { id: "factionA", name: "UN Containment Command" }],
@@ -219,6 +220,7 @@ describe("skirmishSetupModel", () => {
 
 describe("SkirmishSetupScreen DOM", () => {
     afterEach(() => {
+        forgetPlaces();
         document.body.replaceChildren();
         delete document.documentElement.dataset.faction;
     });

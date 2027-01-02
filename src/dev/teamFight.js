@@ -15,6 +15,9 @@ import { ProjectileSystem } from "../ecs/combat/ProjectileSystem.js";
 import { resolveWarheads } from "../ecs/combat/damage.js";
 import { resolveWeapons } from "../ecs/combat/weapons.js";
 import { ShieldEachOther } from "../ecs/teams/ShieldEachOther.js";
+import { TakeTurns } from "../ecs/teams/TakeTurns.js";
+import { ThickSide } from "../ecs/teams/ThickSide.js";
+import { Umbrella } from "../ecs/teams/Umbrella.js";
 import { TeamSystem } from "../ecs/teams/TeamSystem.js";
 import { TeamworkSystem } from "../ecs/teams/TeamworkSystem.js";
 import { createMatchState } from "../game/matchState.js";
@@ -41,8 +44,10 @@ export function realData() {
     return data;
 }
 
-/** A small battlefield. `acts` are the sides whose teams shield each other. */
-export function field({ rows = null, width = 50, height = 30, seed = 1, acts = [A] } = {}) {
+/** A small battlefield. `acts` are the sides whose teams shield each other, `turns` those whose tanks turn
+ * their thick side, `swaps` those who take turns at the front, `covers` those whose anti-aircraft guns
+ * spread out. */
+export function field({ rows = null, width = 50, height = 30, seed = 1, acts = [A], turns = [], swaps = [], covers = [] } = {}) {
     Entity.nextId = 1;
     const gameData = realData();
     const map = mapFrom(rows ?? Array.from({ length: height }, () => ".".repeat(width)));
@@ -56,9 +61,14 @@ export function field({ rows = null, width = 50, height = 30, seed = 1, acts = [
     const lying = new InfantrySuppressionSystem(world, { tileSize: T, unitDefs: gameData.units, projectileSystem: projectiles });
     const teamwork = new TeamworkSystem(world, { match, rules: { ...gameData.rules.teamwork, levels: gameData.rules.teamwork.levels.map((level) => ({ ...level, chance: 1 })) } });
     const shield = new ShieldEachOther(world, { tileMap: map, pathfinding, rules: gameData.rules.shield });
-    const { look } = shield;
-    shield.look = (group) => (acts.includes(group.side) ? look.call(shield, group) : null);
-    teamwork.register(shield);
+    const thick = new ThickSide(world, { eyes: shield, tileMap: map, rules: gameData.rules.thickSide, combatRules: gameData.rules.combat, hitSeconds: gameData.rules.teamwork.hitSeconds });
+    const change = new TakeTurns(world, { eyes: shield, tileMap: map, pathfinding, rules: gameData.rules.takeTurns, repair: gameData.rules.repair });
+    const umbrella = new Umbrella(world, { tileMap: map, pathfinding, rules: gameData.rules.umbrella });
+    for (const [behaviour, sides] of [[shield, acts], [thick, turns], [change, swaps], [umbrella, covers]]) {
+        const { look } = behaviour;
+        behaviour.look = (group) => (sides.includes(group.side) ? look.call(behaviour, group) : null);
+        teamwork.register(behaviour);
+    }
     for (const system of [stealth, new MovementSystem(world), new TeamSystem(world, { match, pathfinding, tileMap: map }), teamwork, pathfinding, new UnitMovementSystem(world),
         new CombatSystem(world, projectiles, { tileMap: map, combatRules: gameData.rules.combat }), projectiles, lying, new AISystem(world)]) world.addSystem(system);
     const commands = new CommandSystem();
@@ -78,7 +88,7 @@ export function field({ rows = null, width = 50, height = 30, seed = 1, acts = [
         run(1 / 15);
         for (const entity of units) entity.getComponent(UnitComponent).teamwork = level;
     };
-    return { world, map, match, commands, pathfinding, teamwork, shield, unit, order, run, team };
+    return { world, map, match, commands, pathfinding, teamwork, shield, thick, change, umbrella, unit, order, run, team };
 }
 
 export const at = (entity) => entity.getComponent(TransformComponent);

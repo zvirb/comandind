@@ -72,9 +72,9 @@ class ScreenScene {
     }
 
     /** A choice in a menu that is drawn on the canvas, whose buttons the page doesn't hear. */
-    choose(name) {
+    choose(name, params) {
         this.services.audio?.click();
-        this.go(name);
+        this.go(name, params);
     }
 
     go(name, params) {
@@ -435,7 +435,10 @@ export class LoadingScene extends ScreenScene {
         this.cancelled = true;
         this.loadToken = ++nextLoadGeneration;
         if (this.params?.campaign) {
-            this.go(SCENES.CAMPAIGN, { selectedCampaignId: this.params.campaign.campaignId });
+            this.go(SCENES.CAMPAIGN, {
+                selectedCampaignId: this.params.campaign.campaignId,
+                selectedMissionNumber: this.params.campaign.missionNumber
+            });
             return;
         }
         this.go(this.params?.fromEditor ? SCENES.EDITOR : SCENES.SETUP);

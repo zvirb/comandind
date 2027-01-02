@@ -23,6 +23,7 @@ import {
     MAP_PRESET_SIZES,
     MapEditorModel
 } from "./MapEditorModel.js";
+import { placeOf, restorePlace, savePlace } from "../ui/kit/keepPlace.js";
 
 const STYLE_ID = "map-editor-styles";
 export const EDITOR_STORAGE_KEY = "cit.editor.lastMap";
@@ -223,10 +224,11 @@ export class MapEditorScreen {
         this.playDialog = null;
         this.onBack = onBack;
 
-        this.activeTool = "ground";
-        this.brushSize = 1;
-        this.playerSlot = 1;
-        this.autotileEnabled = true;
+        const { tool = "ground", brushSize = 1, playerSlot = 1, autotile = true } = placeOf("editor") ?? {};
+        this.activeTool = tool;
+        this.brushSize = brushSize;
+        this.playerSlot = playerSlot;
+        this.autotileEnabled = autotile;
         this.tilePx = 18;
         this.hoverTile = null;
         this.painting = false;
@@ -405,7 +407,7 @@ export class MapEditorScreen {
             })
         );
 
-        this.autotileBtn = el("button", { type: "button", class: "maped-chip active" }, "Autotile: ON");
+        this.autotileBtn = el("button", { type: "button", class: `maped-chip${this.autotileEnabled ? " active" : ""}` }, `Autotile: ${this.autotileEnabled ? "ON" : "OFF"}`);
         this.autotileBtn.addEventListener("click", () => {
             this.autotileEnabled = !this.autotileEnabled;
             this.autotileBtn.textContent = `Autotile: ${this.autotileEnabled ? "ON" : "OFF"}`;
@@ -1006,11 +1008,23 @@ export class MapEditorScreen {
         this.applySettings(loadSettings());
         this.updateStatus();
         this.fitZoom();
+        const last = placeOf("editor");
+        if (last && last.size === `${this.model.width}x${this.model.height}`) this.tilePx = last.tilePx;
         this.draw();
+        restorePlace("editor", this.root);
         window.addEventListener("keydown", this._onKeyDown);
     }
 
+    savePlace() {
+        if (!this.root || this.root.hidden) return;
+        savePlace("editor", this.root, {
+            tool: this.activeTool, brushSize: this.brushSize, playerSlot: this.playerSlot, autotile: this.autotileEnabled,
+            tilePx: this.tilePx, size: `${this.model.width}x${this.model.height}`
+        });
+    }
+
     hide() {
+        this.savePlace();
         if (this.root) this.root.hidden = true;
         window.removeEventListener("keydown", this._onKeyDown);
     }
@@ -1021,6 +1035,7 @@ export class MapEditorScreen {
     }
 
     destroy() {
+        this.savePlace();
         this.destroyed = true;
         this.playDialog?.close();
         this.unsubscribeSettings?.();

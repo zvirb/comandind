@@ -20,6 +20,15 @@ import {
     MINE_GROWTH_WATER_ANIMS,
     MINE_GROWTH_WORKS_ANIMS
 } from "../data/mineGrowthCatalog.js";
+import {
+    SMOG_STEPS,
+    SMOG_TIMES_OF_DAY,
+    SMOG_LIGHT_AMBIENT,
+    SMOG_BANK_TRANSITION_FRAMES,
+    SMOG_CHIMNEY_FRAMES,
+    SMOG_GLOW_FRAMES
+} from "../data/smogCatalog.js";
+import { GV27_GROUPS, getGv27SpriteSpec } from "../data/twentyIdeasCatalog.js";
 import { turretScreenOffset } from "../ecs/combat/turretAndFlank.js";
 import { REGIONAL_CLOTH_PALETTES, applyClothTintPixels } from "../rendering/clothTint.js";
 import { BIOME_COLORS, TEAM_COLORS } from "../theme/colors.js";
@@ -144,7 +153,16 @@ export async function openRosterViewer() {
         set: ["1950", "2050"].includes(params.get("set")) ? params.get("set") : "both",
         team: Math.max(0, Math.min(TEAM_COLORS.length - 1, Number(params.get("team") ?? 0) || 0)),
         turretOffset: ((Math.trunc(Number(params.get("turretOffset") ?? 0)) || 0) % 16 + 16) % 16,
-        ground: ["temperate", "desert", "winter"].includes(params.get("ground")) ? params.get("ground") : "dark"
+        ground: ["temperate", "desert", "winter"].includes(params.get("ground")) ? params.get("ground") : "dark",
+        smogTod: ["all", "day", "dusk", "night"].includes(params.get("tod")) ? params.get("tod") : "all",
+        ideasPage: ["all", "1", "2", "3"].includes(params.get("page")) ? params.get("page") : "all"
+    };
+    let activeRaf = null;
+    const stopLoop = () => {
+        if (activeRaf !== null) {
+            cancelAnimationFrame(activeRaf);
+            activeRaf = null;
+        }
     };
 
     const root = document.createElement("div");
@@ -174,6 +192,7 @@ export async function openRosterViewer() {
         .map(([, id]) => id);
 
     const render = () => {
+        stopLoop();
         const tintHex = TEAM_COLORS[state.team].base;
         root.innerHTML = "";
 
@@ -220,6 +239,8 @@ export async function openRosterViewer() {
             || manifest.sprites["n-mine-growth-works-a"]
             || manifest.sprites["n-mine-growth-water"]
         );
+        const hasSmog = Boolean(manifest.sprites["n-smog-chimney"] && manifest.sprites["n-smog-bank-4"] && manifest.sprites["n-smog-glow"]);
+        const hasIdeas = GV27_GROUPS.every((g) => g.sprites.every((id) => Boolean(manifest.sprites[id])));
         const viewItems = [
             ["overview", "Overview"],
             ["facings", "All Facings"],
@@ -228,6 +249,8 @@ export async function openRosterViewer() {
             ...(hasAnimals ? [["animals", "Animals"]] : []),
             ...(hasCivilians ? [["civilians", "Civilians"]] : []),
             ...(hasMines ? [["mines", "Mines (GV66)"]] : []),
+            ...(hasSmog ? [["smog", "Smog (GV17)"]] : []),
+            ...(hasIdeas ? [["ideas", "20 Ideas (GV27)"]] : []),
             ...(hasShared ? [["shared", "Shared Art"]] : [])
         ];
         const animalAnims = [["graze", "Graze"], ["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["death", "Death"]];
@@ -663,7 +686,7 @@ export async function openRosterViewer() {
                 .sort(([a], [b]) => a.localeCompare(b));
             const list = document.createElement("div");
             list.className = "rv-facings-grid";
-            const isFullBleed = (id) => id.startsWith("terrain-") || id === "strip-mine-pit" || id.startsWith("n-cliffs-") || id.startsWith("n-quarry-");
+            const isFullBleed = (id) => id.startsWith("terrain-") || id === "strip-mine-pit" || id.startsWith("n-cliffs-") || id.startsWith("n-quarry-") || id.startsWith("n-smog-bank-");
             for (const [id, sprite] of sSprites) {
                 const row = document.createElement("div");
                 row.style.cssText = `display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:${groundHex};color:${groundText};border:1px solid #3b443c;border-radius:2px;padding:6px 8px;`;
@@ -814,8 +837,8 @@ export async function openRosterViewer() {
             return;
         }
 
-        const drawUnitWithTurret = (ctx, id, sprite, animName, facing, frameIdx, tintHex, opts) => {
-            drawCompositeFrame(ctx, manifest, pages, sprite, animName, facing, frameIdx, tintHex, opts);
+        const drawUnitWithTurret = (ctx, id, sprite, animName, facing, frameIdx, unitTintHex, opts) => {
+            drawCompositeFrame(ctx, manifest, pages, sprite, animName, facing, frameIdx, unitTintHex, opts);
             const turret = manifest.sprites[`${id}-turret`];
             if (!turret || animName === "death") return;
             const scale = opts?.scale ?? 1;
@@ -824,13 +847,542 @@ export async function openRosterViewer() {
             const tAnim = turret.animations[animName] ? animName : "idle";
             const relScale = (turret.displayScale || 1) / (sprite.displayScale || 1);
             const tScale = scale * relScale;
-            drawCompositeFrame(ctx, manifest, pages, turret, tAnim, tFacing, frameIdx, tintHex, {
+            drawCompositeFrame(ctx, manifest, pages, turret, tAnim, tFacing, frameIdx, unitTintHex, {
                 ...opts,
                 scale: tScale,
                 dx: (opts?.dx ?? 0) + (sprite.anchor[0] * sprite.size[0] + off.x) * scale - turret.anchor[0] * turret.size[0] * tScale,
                 dy: (opts?.dy ?? 0) + (sprite.anchor[1] * sprite.size[1] + off.y) * scale - turret.anchor[1] * turret.size[1] * tScale
             });
         };
+
+        if (state.view === "ideas" && hasIdeas) {
+            const ctrlBar = document.createElement("div");
+            ctrlBar.className = "rv-bar";
+            ctrlBar.style.marginTop = "-6px";
+            ctrlBar.appendChild(mkGroup(
+                "Page",
+                [
+                    ["all", "All (9)"],
+                    ["1", "1: C23 · WL01–09"],
+                    ["2", "2: WL06–14"],
+                    ["3", "3: WL15–20"]
+                ],
+                state.ideasPage,
+                (k) => { state.ideasPage = k; render(); }
+            ));
+            ctrlBar.appendChild(mkGroup(
+                "Ground",
+                [["dark", "Auto"], ["temperate", "Grass"], ["desert", "Sand"], ["winter", "Snow"]],
+                state.ground,
+                (k) => { state.ground = k; render(); }
+            ));
+            root.appendChild(ctrlBar);
+
+            const bgFor = (hint) => {
+                if (state.ground !== "dark") return BIOME_COLORS[state.ground].ground;
+                if (hint === "water") return "#1e4b68";
+                if (hint === "desert") return BIOME_COLORS.desert.ground;
+                return BIOME_COLORS.temperate.ground;
+            };
+
+            const shownGroups = state.ideasPage === "1"
+                ? GV27_GROUPS.slice(0, 3)
+                : state.ideasPage === "2"
+                    ? GV27_GROUPS.slice(3, 6)
+                    : state.ideasPage === "3"
+                        ? GV27_GROUPS.slice(6, 9)
+                        : GV27_GROUPS;
+
+            const wrap = document.createElement("div");
+            wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;";
+
+            for (const grp of shownGroups) {
+                const sec = document.createElement("div");
+                sec.style.cssText = "display:flex;flex-direction:column;gap:5px;";
+                const head = document.createElement("div");
+                head.style.cssText = "display:flex;align-items:baseline;justify-content:space-between;border-bottom:1px solid #394238;padding-bottom:2px;";
+                head.innerHTML = `<span style="font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#f5b447;">${grp.label}</span><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#b7b8aa;">${grp.summary}</span>`;
+                sec.appendChild(head);
+
+                const grid = document.createElement("div");
+                grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit, minmax(290px, 1fr));gap:8px;";
+
+                for (const id of grp.sprites) {
+                    const spec = getGv27SpriteSpec(id);
+                    const sp = manifest.sprites[id];
+                    if (!spec || !sp) continue;
+
+                    const card = document.createElement("div");
+                    card.className = "rv-card";
+                    card.style.padding = "6px 8px";
+
+                    // Check outer 1 px border clipping across every frame of every animation
+                    let clipped = 0;
+                    const tmp = document.createElement("canvas");
+                    tmp.width = sp.size[0];
+                    tmp.height = sp.size[1];
+                    const tctx = tmp.getContext("2d");
+                    for (const [, anim] of Object.entries(sp.animations)) {
+                        const flist = anim.frames[0] || [];
+                        for (let fi = 0; fi < flist.length; fi++) {
+                            const [bp, bx, by, bw, bh, box, boy] = manifest.frames[flist[fi]];
+                            tctx.clearRect(0, 0, tmp.width, tmp.height);
+                            tctx.drawImage(pages[bp], bx, by, bw, bh, box, boy, bw, bh);
+                            const d = tctx.getImageData(0, 0, tmp.width, tmp.height).data;
+                            let hit = false;
+                            for (let x = 0; x < tmp.width && !hit; x++) {
+                                if (d[x * 4 + 3] > 2 || d[((tmp.height - 1) * tmp.width + x) * 4 + 3] > 2) hit = true;
+                            }
+                            for (let y = 0; y < tmp.height && !hit; y++) {
+                                if (d[y * tmp.width * 4 + 3] > 2 || d[(y * tmp.width + tmp.width - 1) * 4 + 3] > 2) hit = true;
+                            }
+                            if (hit) clipped++;
+                        }
+                    }
+
+                    const ch = document.createElement("div");
+                    ch.className = "rv-card-head";
+                    ch.style.gap = "8px";
+                    ch.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${spec.label} <em style="color:#8a928a;">(${id})</em></span><span style="white-space:nowrap;flex-shrink:0;">${sp.size[0]}×${sp.size[1]} · ${clipped} clip</span>`;
+                    card.appendChild(ch);
+
+                    const row = document.createElement("div");
+                    row.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;";
+                    const bg = bgFor(spec.ground);
+                    const scale = Math.max(1, Math.min(2, 92 / Math.max(sp.size[0], sp.size[1])));
+
+                    for (const [animName, anim] of Object.entries(sp.animations)) {
+                        const box = document.createElement("div");
+                        box.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:2px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:#d8d9ce;";
+                        const c = document.createElement("canvas");
+                        c.width = Math.round(sp.size[0] * scale);
+                        c.height = Math.round(sp.size[1] * scale);
+                        c.style.cssText = `background:${bg};border:1px solid #3b443c;border-radius:2px;display:block;`;
+                        const keyFrame = Math.min(1, Math.max(0, (anim.frames[0]?.length || 1) - 1));
+                        drawCompositeFrame(c.getContext("2d"), manifest, pages, sp, animName, 0, keyFrame, tintHex, { scale });
+                        box.appendChild(c);
+                        const cap = document.createElement("span");
+                        cap.textContent = `${animName} (${anim.frames[0]?.length || 0}f)`;
+                        box.appendChild(cap);
+                        row.appendChild(box);
+                    }
+
+                    card.appendChild(row);
+                    grid.appendChild(card);
+                }
+
+                sec.appendChild(grid);
+                wrap.appendChild(sec);
+            }
+
+            root.appendChild(wrap);
+            return;
+        }
+
+        if (state.view === "smog" && hasSmog) {
+            const smogGround = state.ground === "dark" && !state.smogGroundChosen ? "temperate" : state.ground;
+            const ctrlBar = document.createElement("div");
+            ctrlBar.className = "rv-bar";
+            ctrlBar.style.marginTop = "-6px";
+            ctrlBar.appendChild(mkGroup(
+                "Ground",
+                [["temperate", "Grass"], ["desert", "Sand"], ["winter", "Snow"], ["dark", "Dark"]],
+                smogGround,
+                (k) => { state.ground = k; state.smogGroundChosen = true; render(); }
+            ));
+            ctrlBar.appendChild(mkGroup(
+                "Time",
+                [["all", "All 3"], ["day", "Day"], ["dusk", "Dusk"], ["night", "Night"]],
+                state.smogTod,
+                (k) => { state.smogTod = k; render(); }
+            ));
+            root.appendChild(ctrlBar);
+
+            const groundHex = smogGround === "dark" ? "#1e2421" : BIOME_COLORS[smogGround].ground;
+            const chimneySp = manifest.sprites["n-smog-chimney"];
+            const glowSp = manifest.sprites["n-smog-glow"];
+            const activeTod = state.smogTod === "all" ? "day" : state.smogTod;
+            const shownTods = state.smogTod === "all" ? SMOG_TIMES_OF_DAY : [state.smogTod];
+
+            const hexRgba = (hex, a) => {
+                const n = parseInt(hex.replace("#", ""), 16);
+                return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+            };
+            const fillAmbientAndTint = (ctx, w, h, tod, stepCfg) => {
+                const amb = SMOG_LIGHT_AMBIENT[tod] || SMOG_LIGHT_AMBIENT.day;
+                if (amb.backdropAlpha > 0) {
+                    ctx.fillStyle = hexRgba(amb.tint, amb.backdropAlpha);
+                    ctx.fillRect(0, 0, w, h);
+                }
+                const mt = stepCfg.mapTint[tod] || stepCfg.mapTint.day;
+                ctx.fillStyle = hexRgba(mt.color, mt.alpha);
+                ctx.fillRect(0, 0, w, h);
+            };
+            const fillGroundNightTint = (ctx, w, h, tod, stepCfg) => {
+                const amb = SMOG_LIGHT_AMBIENT[tod] || SMOG_LIGHT_AMBIENT.day;
+                if (amb.backdropAlpha > 0) {
+                    ctx.fillStyle = hexRgba(amb.tint, amb.backdropAlpha * 0.65);
+                    ctx.fillRect(0, 0, w, h);
+                }
+                const mt = stepCfg.mapTint[tod] || stepCfg.mapTint.day;
+                ctx.fillStyle = hexRgba(mt.color, mt.alpha * 0.5);
+                ctx.fillRect(0, 0, w, h);
+            };
+            const drawMiniStack = (ctx, x, mouthY) => {
+                ctx.fillStyle = "#4d382c";
+                ctx.fillRect(x - 7, mouthY, 14, 24);
+                ctx.fillStyle = "#6c4e3d";
+                ctx.fillRect(x - 7, mouthY, 5, 24);
+                ctx.fillStyle = "#2b201a";
+                ctx.fillRect(x - 8, mouthY - 1, 16, 4);
+                ctx.fillStyle = "#18120e";
+                ctx.fillRect(x - 5, mouthY - 1, 10, 2);
+            };
+
+            const wrap = document.createElement("div");
+            wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;";
+
+            const addHead = (titleText, subText) => {
+                const h = document.createElement("div");
+                h.style.cssText = "display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-bottom:1px solid #394238;padding-bottom:2px;";
+                const s1 = document.createElement("span");
+                s1.style.cssText = "font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#f5b447;";
+                s1.textContent = titleText;
+                const s2 = document.createElement("span");
+                s2.style.cssText = "font-family:'IBM Plex Mono',monospace;font-size:10px;color:#b7b8aa;";
+                s2.textContent = subText;
+                h.append(s1, s2);
+                wrap.appendChild(h);
+            };
+
+            const livePainters = [];
+
+            // Row 1: 4 Smog Strengths — Chimney Plumes + Map Tints
+            addHead(
+                "1. Dirty Plant Chimney Smoke — 4 Strengths (London, December 1952)",
+                `Seamless 8-frame plumes (64×96), DS16 opacity cap ≤60%, map tint (${activeTod})`
+            );
+            const plumeGrid = document.createElement("div");
+            plumeGrid.style.cssText = "display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:8px;";
+            for (const cfg of SMOG_STEPS) {
+                const mt = cfg.mapTint[activeTod];
+                const card = document.createElement("div");
+                card.className = "rv-card";
+                card.style.padding = "5px 7px";
+                const head = document.createElement("div");
+                head.className = "rv-card-head";
+                head.innerHTML = `<span>Step ${cfg.step}: ${cfg.label}</span><span style="display:inline-flex;align-items:center;gap:4px;"><i style="width:9px;height:9px;border:1px solid #888;background:${mt.color};display:inline-block;"></i>${mt.color} ${Math.round(mt.alpha * 100)}%</span>`;
+                card.appendChild(head);
+
+                const mainCan = document.createElement("canvas");
+                mainCan.width = 264;
+                mainCan.height = 104;
+                mainCan.style.cssText = "width:100%;height:auto;border:1px solid #3b443c;border-radius:2px;display:block;";
+                const paintPlumeCard = (tick) => {
+                    const ctx = mainCan.getContext("2d");
+                    ctx.fillStyle = groundHex;
+                    ctx.fillRect(0, 0, mainCan.width, mainCan.height);
+                    const bankSp = manifest.sprites[cfg.bankSpriteId];
+                    const bFrame = Math.floor(tick / 14) % 4;
+                    if (bankSp) {
+                        for (let bx = 0; bx < mainCan.width; bx += 48) {
+                            drawCompositeFrame(ctx, manifest, pages, bankSp, "m15", 0, bFrame, tintHex, { dx: bx, dy: mainCan.height - 40, scale: 1 });
+                        }
+                    }
+                    fillAmbientAndTint(ctx, mainCan.width, mainCan.height, activeTod, cfg);
+                    const pFrame = Math.floor(tick / 6) % SMOG_CHIMNEY_FRAMES;
+                    drawMiniStack(ctx, 48, 80);
+                    drawCompositeFrame(ctx, manifest, pages, chimneySp, cfg.chimneyAnim, 0, pFrame, tintHex, { dx: 16, dy: -6, scale: 1 });
+                    for (let i = 0; i < 3; i++) {
+                        const sx = 104 + i * 52;
+                        drawMiniStack(ctx, sx + 22, 83);
+                        drawCompositeFrame(ctx, manifest, pages, chimneySp, cfg.chimneyAnim, 0, (i * 2 + 1) % SMOG_CHIMNEY_FRAMES, tintHex, { dx: sx, dy: 20, scale: 0.72 });
+                    }
+                };
+                paintPlumeCard(0);
+                livePainters.push(paintPlumeCard);
+                card.appendChild(mainCan);
+
+                const foot = document.createElement("div");
+                foot.style.cssText = "font-family:'IBM Plex Mono',monospace;font-size:10px;color:#b7b8aa;";
+                foot.textContent = `plume ≤${Math.round(cfg.plumeMaxAlpha * 100)}% · bank ≤${Math.round(cfg.bankMaxAlpha * 100)}% · lamp ×${cfg.lampHaloScale.toFixed(2)}`;
+                card.appendChild(foot);
+                plumeGrid.appendChild(card);
+            }
+            wrap.appendChild(plumeGrid);
+
+            // Row 2: Joined Dual-Grid 16-Corner Banks (m1..m15) + Gather & Thin lifecycle strips
+            addHead(
+                "2. Joined Seamless Smog Banks (Dual-Grid m1..m15) & Gather / Thin",
+                "48×48 periodic tiles · outer corners, straight edges, concave inner bend & interior drift"
+            );
+            const BANK_CORNERS = [
+                [0, 1, 1, 0, 0, 0],
+                [1, 1, 1, 1, 0, 0],
+                [1, 1, 0, 1, 1, 0],
+                [0, 1, 1, 1, 0, 0]
+            ];
+            const bankRow = document.createElement("div");
+            bankRow.style.cssText = "display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:8px;";
+            for (const cfg of SMOG_STEPS) {
+                const card = document.createElement("div");
+                card.className = "rv-card";
+                card.style.padding = "4px 6px";
+                const head = document.createElement("div");
+                head.className = "rv-card-head";
+                head.innerHTML = `<span>${cfg.bankSpriteId}</span><span>${cfg.shortLabel}</span>`;
+                card.appendChild(head);
+
+                const island = document.createElement("canvas");
+                island.width = 5 * 48;
+                island.height = 3 * 48;
+                island.style.cssText = "width:100%;height:auto;border:1px solid #3b443c;border-radius:2px;display:block;";
+                const bankSp = manifest.sprites[cfg.bankSpriteId];
+                const paintIsland = (tick) => {
+                    const ctx = island.getContext("2d");
+                    ctx.fillStyle = groundHex;
+                    ctx.fillRect(0, 0, island.width, island.height);
+                    // Subtle scattered terrain patches so seamless fog transparency reads naturally
+                    ctx.fillStyle = "rgba(0,0,0,0.08)";
+                    for (let i = 0; i < 16; i++) {
+                        const hx = Math.sin(i * 12.9898) * 43758.5453;
+                        const hy = Math.sin(i * 78.233 + 1.7) * 43758.5453;
+                        const rx = (hx - Math.floor(hx)) * (island.width - 18) + 9;
+                        const ry = (hy - Math.floor(hy)) * (island.height - 16) + 8;
+                        ctx.beginPath();
+                        ctx.ellipse(rx, ry, 7 + (i % 5), 3.5 + (i % 3), (i % 4) * 0.2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    const f = Math.floor(tick / 15) % 4;
+                    if (bankSp) {
+                        for (let ty = 0; ty < 3; ty++) {
+                            for (let tx = 0; tx < 5; tx++) {
+                                const m = BANK_CORNERS[ty][tx] * 1
+                                    + BANK_CORNERS[ty][tx + 1] * 2
+                                    + BANK_CORNERS[ty + 1][tx + 1] * 4
+                                    + BANK_CORNERS[ty + 1][tx] * 8;
+                                if (m > 0) {
+                                    drawCompositeFrame(ctx, manifest, pages, bankSp, `m${m}`, 0, f, tintHex, { dx: tx * 48, dy: ty * 48, scale: 1 });
+                                }
+                            }
+                        }
+                    }
+                };
+                paintIsland(0);
+                livePainters.push(paintIsland);
+                card.appendChild(island);
+                bankRow.appendChild(card);
+            }
+            wrap.appendChild(bankRow);
+
+            const lifeRow = document.createElement("div");
+            lifeRow.style.cssText = "display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px;";
+            for (const [animName, label] of [["gather", "Gather (Step 4: wisps → dense pea-souper)"], ["thin", "Thin Out (Step 4: dense bank → drifting wisps)"]]) {
+                const card = document.createElement("div");
+                card.className = "rv-card";
+                card.style.padding = "4px 6px";
+                const head = document.createElement("div");
+                head.className = "rv-card-head";
+                head.textContent = label;
+                card.appendChild(head);
+                const strip = document.createElement("canvas");
+                strip.width = SMOG_BANK_TRANSITION_FRAMES * 56;
+                strip.height = 50;
+                strip.style.cssText = "width:100%;height:auto;border:1px solid #3b443c;border-radius:2px;display:block;";
+                const sctx = strip.getContext("2d");
+                sctx.fillStyle = groundHex;
+                sctx.fillRect(0, 0, strip.width, strip.height);
+                const b4 = manifest.sprites["n-smog-bank-4"];
+                for (let f = 0; f < SMOG_BANK_TRANSITION_FRAMES; f++) {
+                    if (b4) drawCompositeFrame(sctx, manifest, pages, b4, animName, 0, f, tintHex, { dx: f * 56 + 4, dy: 1, scale: 1 });
+                    sctx.fillStyle = "#f2efe6";
+                    sctx.font = "9px monospace";
+                    sctx.fillText(`f${f}`, f * 56 + 6, 46);
+                }
+                card.appendChild(strip);
+                lifeRow.appendChild(card);
+            }
+            wrap.appendChild(lifeRow);
+
+            // Row 3: Day/Dusk/Night Halos + Step-4 Unit Readability
+            const bottomSplit = document.createElement("div");
+            bottomSplit.style.cssText = "display:grid;grid-template-columns:1.2fr 1fr;gap:10px;";
+
+            const lightWrap = document.createElement("div");
+            lightWrap.style.cssText = "display:flex;flex-direction:column;gap:5px;";
+            const lh = document.createElement("div");
+            lh.style.cssText = "font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;text-transform:uppercase;color:#f5b447;border-bottom:1px solid #394238;padding-bottom:2px;";
+            lh.textContent = "3. Day, Dusk & Night — Lamp Halos & Dull Fire Glows";
+            lightWrap.appendChild(lh);
+            const todGrid = document.createElement("div");
+            todGrid.style.cssText = `display:grid;grid-template-columns:repeat(${shownTods.length}, minmax(0, 1fr));gap:6px;align-items:start;`;
+            const step4 = SMOG_STEPS[3];
+            for (const tod of shownTods) {
+                const card = document.createElement("div");
+                card.className = "rv-card";
+                card.style.padding = "4px 6px";
+                const head = document.createElement("div");
+                head.className = "rv-card-head";
+                const mt = step4.mapTint[tod];
+                head.innerHTML = `<span>${tod.toUpperCase()}</span><span>${mt.color} · ${Math.round(mt.alpha * 100)}%</span>`;
+                card.appendChild(head);
+                const c = document.createElement("canvas");
+                c.width = shownTods.length === 1 ? 612 : 204;
+                c.height = 96;
+                c.style.cssText = "width:100%;height:auto;border:1px solid #3b443c;border-radius:2px;display:block;";
+                const paintTod = (tick) => {
+                    const ctx = c.getContext("2d");
+                    ctx.fillStyle = groundHex;
+                    ctx.fillRect(0, 0, c.width, c.height);
+                    const b4 = manifest.sprites["n-smog-bank-4"];
+                    const bf = Math.floor(tick / 16) % 4;
+                    if (b4) {
+                        for (let y = 0; y < c.height; y += 48) {
+                            for (let x = 0; x < c.width; x += 48) {
+                                drawCompositeFrame(ctx, manifest, pages, b4, "m15", 0, bf, tintHex, { dx: x, dy: y, scale: 1 });
+                            }
+                        }
+                    }
+                    fillAmbientAndTint(ctx, c.width, c.height, tod, step4);
+                    const gf = Math.floor(tick / 10) % SMOG_GLOW_FRAMES;
+                    const lampX = Math.round(c.width * 0.28);
+                    const fireX = Math.round(c.width * 0.72);
+                    const lightY = 46;
+                    const gSize = 96 * 0.96;
+                    ctx.fillStyle = "#1d1f21";
+                    ctx.fillRect(lampX - 2, lightY + 2, 4, 24);
+                    ctx.fillRect(lampX - 5, lightY + 24, 10, 3);
+                    drawCompositeFrame(ctx, manifest, pages, glowSp, `lamp-halo-${tod}`, 0, gf, tintHex, { dx: lampX - gSize * 0.5, dy: lightY - gSize * 0.5, scale: 0.96 });
+                    ctx.fillStyle = "#ffe8ad";
+                    ctx.beginPath();
+                    ctx.arc(lampX, lightY, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    drawCompositeFrame(ctx, manifest, pages, glowSp, `fire-glow-${tod}`, 0, gf, tintHex, { dx: fireX - gSize * 0.5, dy: lightY - gSize * 0.5, scale: 0.96 });
+                    ctx.fillStyle = "#5c2a14";
+                    ctx.beginPath();
+                    ctx.arc(fireX, lightY, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = "#d96c2a";
+                    ctx.beginPath();
+                    ctx.arc(fireX, lightY - 1, 2.8, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = "#f2efe6";
+                    ctx.font = "10px monospace";
+                    ctx.textAlign = "center";
+                    ctx.fillText("Lamp halo", lampX, 88);
+                    ctx.fillText("Dull fire glow", fireX, 88);
+                    ctx.textAlign = "left";
+                };
+                paintTod(0);
+                livePainters.push(paintTod);
+                card.appendChild(c);
+                todGrid.appendChild(card);
+            }
+            lightWrap.appendChild(todGrid);
+            bottomSplit.appendChild(lightWrap);
+
+            const readWrap = document.createElement("div");
+            readWrap.style.cssText = "display:flex;flex-direction:column;gap:5px;";
+            const rh = document.createElement("div");
+            rh.style.cssText = "font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;text-transform:uppercase;color:#f5b447;border-bottom:1px solid #394238;padding-bottom:2px;";
+            rh.textContent = "4. Unit & Faction Readability — Clear vs Step-4 Smog";
+            readWrap.appendChild(rh);
+
+            const pickUnit = (candidates) => candidates.find((id) => manifest.sprites[id]?.group === "units") || null;
+            const showcaseUnits = [
+                { id: pickUnit(["a-1950-line-tank", "a-1950-medium-tank", "a-main-tank", "a-light-tank"]), teamIdx: 0, tag: "UNCC · P1" },
+                { id: pickUnit(["b-1950-t34-tank", "b-1950-medium-tank", "b-main-tank", "b-light-tank"]), teamIdx: 1, tag: "NALF · P2" },
+                { id: pickUnit(["c-1950-light-tank", "c-1950-medium-tank", "c-main-tank", "c-light-tank"]), teamIdx: 2, tag: "GEC · P3" }
+            ].filter((u) => Boolean(u.id));
+            const readGrid = document.createElement("div");
+            readGrid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:6px;";
+            for (const [withSmog, title] of [[false, "Clear Ground"], [true, "Step-4 Pea-Souper + Tint"]]) {
+                const card = document.createElement("div");
+                card.className = "rv-card";
+                card.style.padding = "4px 6px";
+                const head = document.createElement("div");
+                head.className = "rv-card-head";
+                head.textContent = title;
+                card.appendChild(head);
+                const c = document.createElement("canvas");
+                c.width = 252;
+                c.height = 96;
+                c.style.cssText = "width:100%;height:auto;border:1px solid #3b443c;border-radius:2px;display:block;";
+                const paintRead = (tick) => {
+                    const ctx = c.getContext("2d");
+                    ctx.fillStyle = groundHex;
+                    ctx.fillRect(0, 0, c.width, c.height);
+                    if (withSmog) fillGroundNightTint(ctx, c.width, c.height, activeTod, step4);
+                    showcaseUnits.forEach((u, i) => {
+                        const sp = manifest.sprites[u.id];
+                        const tc = TEAM_COLORS[u.teamIdx];
+                        const ds = sp.displayScale || 1;
+                        const w = sp.size[0] * ds;
+                        const h = sp.size[1] * ds;
+                        const cx = 42 + i * 84;
+                        drawUnitWithTurret(ctx, u.id, sp, "idle", 3, 0, tc.base, {
+                            dx: cx - w * 0.5,
+                            dy: 42 - h * 0.5,
+                            scale: ds
+                        });
+                        ctx.fillStyle = tc.base;
+                        ctx.fillRect(cx - 28, 70, 56, 14);
+                        ctx.fillStyle = "#0b0d10";
+                        ctx.font = "bold 9px monospace";
+                        ctx.textAlign = "center";
+                        ctx.fillText(u.tag, cx, 80);
+                        ctx.textAlign = "left";
+                    });
+                    if (withSmog) {
+                        const b4 = manifest.sprites["n-smog-bank-4"];
+                        const bf = Math.floor(tick / 16) % 4;
+                        if (b4) {
+                            for (let y = 0; y < c.height; y += 48) {
+                                for (let x = 0; x < c.width; x += 48) {
+                                    drawCompositeFrame(ctx, manifest, pages, b4, "m15", 0, bf, tintHex, { dx: x, dy: y, scale: 1 });
+                                }
+                            }
+                        }
+                        // Map tint on units stays gentle (matching entityTintAt rule in M16) so team enamel pops
+                        const mt = step4.mapTint[activeTod] || step4.mapTint.day;
+                        ctx.fillStyle = hexRgba(mt.color, mt.alpha * 0.75);
+                        ctx.fillRect(0, 0, c.width, c.height);
+                        showcaseUnits.forEach((u, i) => {
+                            const tc = TEAM_COLORS[u.teamIdx];
+                            const cx = 42 + i * 84;
+                            ctx.fillStyle = tc.base;
+                            ctx.fillRect(cx - 28, 70, 56, 14);
+                            ctx.fillStyle = "#0b0d10";
+                            ctx.font = "bold 9px monospace";
+                            ctx.textAlign = "center";
+                            ctx.fillText(u.tag, cx, 80);
+                            ctx.textAlign = "left";
+                        });
+                    }
+                };
+                paintRead(0);
+                livePainters.push(paintRead);
+                card.appendChild(c);
+                readGrid.appendChild(card);
+            }
+            readWrap.appendChild(readGrid);
+            bottomSplit.appendChild(readWrap);
+
+            wrap.appendChild(bottomSplit);
+            root.appendChild(wrap);
+
+            const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+            if (!reducedMotion) {
+                let tick = 0;
+                const stepLoop = () => {
+                    tick++;
+                    if (tick % 3 === 0) livePainters.forEach((fn) => fn(tick));
+                    activeRaf = requestAnimationFrame(stepLoop);
+                };
+                activeRaf = requestAnimationFrame(stepLoop);
+            }
+            return;
+        }
 
         if (state.faction === "all") {
             const grid = document.createElement("div");

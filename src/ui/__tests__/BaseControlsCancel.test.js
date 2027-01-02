@@ -247,3 +247,26 @@ test("a power plant burns dirty coal or diesel, a clean one tells how fast it st
     document.getElementById("building-trade-btn").click();
     expect(harness.controls.onTrade).toHaveBeenCalled();
 });
+
+test("the build card keeps its place and focus while it is drawn again, closed and opened", () => {
+    harness = createHarness();
+    const { controls, put, run } = harness;
+    const hq = put("hq", 2, 10);
+    run(0.2);
+    controls.select(hq);
+    controls.body.scrollTop = 120;
+    const tile = () => document.querySelector("[data-building=farm]");
+    const before = tile();
+    before.focus();
+    controls.listKey = "";
+    controls.refresh();
+    expect(tile()).not.toBe(before);
+    expect(document.activeElement).toBe(tile());
+    expect(controls.body.scrollTop).toBe(120);
+
+    controls.closeCard();
+    controls.body.scrollTop = 0; // as a browser does with what is hidden
+    controls.select(hq);
+    controls.refresh();
+    expect(controls.body.scrollTop).toBe(120);
+});

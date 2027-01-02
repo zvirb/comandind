@@ -57,6 +57,12 @@ const CLEAN_RESERVE = 1;
 const HIGH_WATER = Object.freeze({ steel: 92, concrete: 55, diesel: 65, copper: 48, food: 36, crystal: 12 });
 const REBALANCE_TARGET = Object.freeze({ food: 24, concrete: 32, steel: 48, diesel: 36, copper: 28, crystal: 8 });
 const REBALANCE_GOODS = Object.freeze(["food", "steel", "concrete", "diesel", "copper", "crystal"]);
+/** What stays in the stock when a mine is paid to dig deeper (EC46), so that the base can go on building meanwhile. */
+const DIG_KEEP = Object.freeze({ steel: 16, concrete: 10, diesel: 4, copper: 4 });
+/** Before this many armed units stand, metal goes into the army and not into a deeper pit. */
+const DIG_MIN_ARMY = 5;
+/** It saves up for a deeper mine this long, and if that isn't enough, it spends as usual for as long again. */
+const DIG_SAVE_MS = 180000;
 const SECOND_BASE_MIN_MS = 480000;
 const SECOND_BASE_MIN_ARMY = 8;
 
@@ -470,6 +476,8 @@ export class BaseEconomist {
         this.proactiveStep = false;
         this.lastWantedUnitCosts = null;
         this.lastPreTradeMs = -Infinity;
+        this.digGoal = null; // the next level of a mine that it saves up for: see wantedDig
+        this.digSinceMs = null; // when it began to save up for that
     }
 
     /** Back off a building that finished with no valid placement site so the AI doesn't re-queue and deadlock. */
@@ -586,7 +594,56 @@ export class BaseEconomist {
         if (!compactMap && type === "diesel" && this.currentTier() === 2) {
             return this.tier2DieselFloor(simTimeMs) + 2;
         }
-        return HIGH_WATER[type];
+        return this.capOf(type);
+    }
+
+    /** More than this of a material is a surplus, unless it saves up for a deeper mine. */
+    capOf(type) {
+        const wanted = this.digGoal?.costs[type];
+        return wanted ? Math.max(HIGH_WATER[type], wanted + (DIG_KEEP[type] ?? 0)) : HIGH_WATER[type];
+    }
+
+    /**
+     * The mine of this base that should dig deeper next (EC46): the one whose metal is shortest, one mine at a time, and
+     * only once the side has as many mines as it wants, since another one costs less.
+     */
+    wantedDig(yard, stock, { hasSeam = false } = {}) {
+        const depths = this.world.mineDepthSystem;
+        if (!depths || this.currentTier() < 2 || !this.openingDone) return null;
+        const census = takeCensus(this.world, this.baseSystem, this.playerId);
+        const working = census.mines.filter((mine) => !mine.isSpent?.()).length;
+        if (working === 0 || census.army < DIG_MIN_ARMY || census.mines.some(({ deeperMs }) => deeperMs > 0)) return null;
+        if (hasSeam && working < Math.min(this.profile.maxMines, this.growthPlan.maxMines)) return null;
+        const { x, y } = yard.getComponent(TransformComponent);
+        const home = baseAt(this.match, this.playerId, x, y)?.id;
+        let best = null;
+        for (const entity of this.world.entities) {
+            if (!isAlive(entity) || sideOf(entity) !== this.playerId) continue;
+            const next = depths.nextOf(entity);
+            if (!next || next.tier > this.currentTier()) continue;
+            const at = entity.getComponent(TransformComponent);
+            if (baseAt(this.match, this.playerId, at.x, at.y)?.id !== home) continue;
+            const { resourceType } = entity.getComponent(MobileMineComponent);
+            // Two levels of one mine cost more than one of each: a tie goes to the shallower one
+            const share = (stock[resourceType] || 0) / (LIKED_STOCK[resourceType] ?? 1) + next.level * 4;
+            if (!best || share < best.share || (share === best.share && entity.id < best.id)) best = { id: entity.id, share, costs: next.costs };
+        }
+        return best;
+    }
+
+    /** What orders for anything else leave in the stock while it saves up for a deeper mine. */
+    digSavings(simTimeMs) {
+        if (!this.digGoal) return null;
+        this.digSinceMs ??= simTimeMs;
+        const isSaving = (simTimeMs - this.digSinceMs) % (2 * DIG_SAVE_MS) < DIG_SAVE_MS;
+        if (!isSaving) return null;
+        const { costs } = this.digGoal;
+        return Object.fromEntries(Object.entries(costs).map(([type, amount]) => [type, amount + (DIG_KEEP[type] ?? 0)]));
+    }
+
+    digOrder(stock) {
+        const goal = this.digGoal;
+        return goal && this.canPay(stock, goal.costs, DIG_KEEP) ? { type: COMMAND_TYPES.DIG_DEEPER, payload: { entityId: goal.id } } : null;
     }
 
     rebalanceTargetFor(type, compactMap = false, simTimeMs = 0) {
@@ -605,6 +662,7 @@ export class BaseEconomist {
         const compactMap = Boolean(knows.compactMap);
         const stock = this.stockOf(yard);
         const rawStock = !compactMap ? this.rawStockOf(yard) : stock;
+        this.digGoal = compactMap ? null : this.wantedDig(yard, stock, knows);
         const coal = this.coalOrder(stock);
         if (coal) return coal;
         const pipe = this.pipeOrder(stock, simTimeMs);
@@ -616,9 +674,14 @@ export class BaseEconomist {
         }
         const research = this.researchOrder(yard, stock, simTimeMs);
         if (research) return research;
+        const dig = this.digOrder(stock);
+        if (dig) {
+            this.digSinceMs = null;
+            return dig;
+        }
         if (this.currentTier() >= 2 && (simTimeMs === 0 || simTimeMs - this.lastPreTradeMs >= 4500)) {
             const ratio = getFactionTradeRatio(this.world, this.playerId, { buildingDefs: this.baseSystem.buildingDefs });
-            const capFor = (type) => 2 * HIGH_WATER[type];
+            const capFor = (type) => 2 * this.capOf(type);
             const [giveType] = REBALANCE_GOODS
                 .filter((type) => (stock[type] || 0) - ratio >= capFor(type))
                 .sort((a, b) => (stock[b] || 0) / capFor(b) - (stock[a] || 0) / capFor(a));
@@ -628,7 +691,7 @@ export class BaseEconomist {
                     return { type: COMMAND_TYPES.CONVERT_ENERGY, payload: { mode: "dirty", baseId: yard.id } };
                 }
                 let candidates = ["food", "concrete", "steel", "diesel", "copper"]
-                    .filter((type) => type !== giveType && (stock[type] || 0) < HIGH_WATER[type] * 1.25);
+                    .filter((type) => type !== giveType && (stock[type] || 0) < this.capOf(type) * 1.25);
                 if (candidates.length === 0 && (stock[giveType] || 0) >= capFor(giveType) * 1.25) {
                     candidates = ["food", "concrete", "steel", "diesel", "copper"]
                         .filter((type) => type !== giveType && (stock[type] || 0) < capFor(type));
@@ -1087,6 +1150,8 @@ export class BaseEconomist {
                 steel: Math.max(keep.steel || 0, 16)
             };
         }
+        const savings = underAttack ? null : this.digSavings(simTimeMs);
+        for (const [type, amount] of Object.entries(savings ?? {})) keep[type] = Math.max(keep[type] || 0, amount);
         if (hasSeam && working < mineCap && ((stock.concrete || 0) < 12 || missingCopperMine || bottleneckNeedsMine)) {
             const order = this.unitOrder(mineId, stock);
             if (order) return order;
@@ -1100,7 +1165,9 @@ export class BaseEconomist {
             if (order) return order;
         }
         const truckLimit = (growthActive && (firstWaveReady || bottleneckNeedsMine)) ? plan.maxTrucks : this.profile.maxTrucks;
-        if (trucks < Math.min(truckLimit, working + 1)) {
+        // Every level that a mine is deeper needs another truck
+        const deeper = census.mines.reduce((sum, { level = 1 }) => sum + level - 1, 0);
+        if (trucks < Math.min(truckLimit + Math.min(deeper, 4), working + 1 + deeper)) {
             const order = this.unitOrder(truckId, stock, keep);
             if (order) return order;
         }

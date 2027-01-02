@@ -129,13 +129,16 @@ export function pitShadeAlpha(level, perLevel = settings.pitShadePerLevel) {
  * (the sun stands upper left). Returns `{ west, north, alpha }`: how many px from
  * its west and its north edge lie in shadow. A shadow longer than a tile reaches
  * on into the next one, and heights are read from the whole map, so shadows
- * carry over chunk borders. Ramps throw none: they are slopes, not walls.
+ * carry over chunk borders. Ramps throw none: they are slopes, not walls. None
+ * falls into a pit: its rounded edges are drawn with their own shade, and a
+ * square shadow beside them showed as dark bars.
  */
 export function cliffShadowInto(tileMap, tx, ty, { pxPerLevel = settings.cliffShadowPxPerLevel, maxReach = 3 } = {}) {
     const out = { west: 0, north: 0, alpha: CLIFF_SHADOW_ALPHA };
     if (!tileMap || !inBounds(tileMap, tx, ty)) return out;
     const size = tileMap.tileSize || 48;
     const own = terrainHeightAt(tileMap, tx, ty);
+    if (own < 0) return out;
     for (const [dx, dy, side] of [[-1, 0, "west"], [0, -1, "north"]]) {
         for (let k = 1; k <= maxReach; k++) {
             const cx = tx + dx * k;

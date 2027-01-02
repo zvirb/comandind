@@ -1,0 +1,14 @@
+{
+  "size": [96, 96],
+  "anchor": [0.5, 0.5],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "lamp-halo-day": { "frames": 4, "fps": 4, "loop": true },
+    "lamp-halo-dusk": { "frames": 4, "fps": 4, "loop": true },
+    "lamp-halo-night": { "frames": 4, "fps": 4, "loop": true },
+    "fire-glow-day": { "frames": 4, "fps": 6, "loop": true },
+    "fire-glow-dusk": { "frames": 4, "fps": 6, "loop": true },
+    "fire-glow-night": { "frames": 4, "fps": 6, "loop": true }
+  }
+}

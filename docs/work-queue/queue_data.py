@@ -6059,7 +6059,7 @@ for gid, title, goal, dec in GSH:
     J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"] + (["HM07"] if gid == "HM02" else []) + (["HM08"] if gid == "GT08" else []), decisions=dec,
       goal=goal + " Graphics only, following the design system.",
       gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
-GFX_IDS += ["GV10", "GV11", "GV12", "GV13", "GT12", "BR04", "GV30", "GV31", "GV110", "GV111", "GV113"]
+GFX_IDS += ["GV10", "GV127", "GV11", "GV12", "GV13", "GT12", "BR04", "GV30", "GV31", "GV110", "GV111", "GV113"]
 J("GV110", "Modular workshop attack-kit layers and conversion animations for Front cars, vans and pickups", "Graphics: shared",
   "art/units, art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GB-V31", "GB-V32", "GB-V33"],
   read=[SOLDIERS_VEH, "docs/gameplay/working-animations.md", "docs/design-system/unit-art-spec.md"],
@@ -6190,6 +6190,16 @@ J("GV10", "Storyboards: 1950s War Chronicle panels, theater maps and newsreel ov
   do=["Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for all 28 panels across Acts I-V in canonical order: Act I (1.1 Marsa Zarqa rooftop bolides & spinning compass, 1.2 Geneva floating magnet, two reports & crystal sprouting from broken dust, 1.3 UN health tent blue sickness & Council quarantine map, 1.4 multi-faith Cairo walkout & *TERRORISTS*/*HEROES* front pages, 1.5 split-level Geneva *CAUTION* press hall above a lab of smoking hand-built prototypes); Act II (2.1 Cyrenaica concrete belt, village walkout & the fisherman's tea with the UN commander, 2.2 dusk wadi harvester raid, 2.3 rainy-season Blueglass cracking Wall Sector Four, 2.4 rainy clean-up signing & wet blue UN turret bands on Geneva tanks); Act III (3.1 outside the shutting gate & multi-faith camp, 3.2 ambush shocked by blue-banded white Geneva tanks, 3.3 night camera viewfinder on cold smokeless furnaces & quay trucks marked as ash, 3.4 spinning *The Cairo Lantern* *WHERE DOES IT GO?* front page & Geneva's empty UN seat); Act IV (4.1 wiping off UN bands on Cyrenaica crater rim & propellant cook-off, 4.2 stalemate map & one-day truce tent with three occupied chairs and overlaid maps, plus its second picture *The Compass Changes Hands*, 4.3 Zurich hotel split corridor & lapel-pin salesman, 4.4 *RESTRICTED* teletype energy manifest showing Geneva at `400 t`, 4.5 Splinter Missile dart split & crystal-choked street tap, 4.5b patchwork NALF gas rocket raised in full view & blue mist drifting back over the village, 4.5c silver four-propeller UN bomber over leaflets, herders & a salt flat turned to glass, 4.6 Valais Crystal Power Towers marching to Station One past a chained coal plant, 4.7 marble European switchboard with a child's thank-you card, darkening an unpaid capital, 4.8 `04:00` triple command desks & 18-year-old saboteur in snow); Act V (5.1 twelve lit Alpine valleys & `RING LOAD ABOVE LIMIT` tape, 5.2 cooling-station blast, Station One's dome opening & the railway-gun hit through it, 5.3 silent stratospheric cyan anvil plume, 5.4 three front pages, `1956-B` vault & Basel loose-brick powder tin, 5.5 1956-2049 global spore time-lapse with Basel brick inset -> `2050`).",
       "Preserve the recurring **empty chair** visual motif in panels 1.3, 1.4, 2.4, 3.4, 4.6 and 4.8 (contrasted with all three chairs occupied in 4.2), the recurring **white coat** (`1.2` chief chemist's coat over burned sleeve -> Basel/2050) and the **UN commander's Marsa Zarqa tea glass** (`2.1`, `2.4`, `4.5c`, `4.8`); keep download weight lean (vector/procedural map overlays + compressed keyframe plates) and previewable in `?debug=ui`."],
   gate="All 28 panels render cleanly in `?debug=ui` at 1280x720 and 1920x1080 with zero old faction names or green crystal leftovers; screenshots in PR.")
+J("GV127", "Story pictures painted like the menu picture", "Graphics: shared",
+  "art/story, scripts/art", "L", ["DS-OK", "F09", "GV10"],
+  goal="All 28 pictures of the first war's story look like the painted picture behind the main menu (`public/assets/title-crater.webp`): real light, depth, weather and people with faces. The pictures of GV10 tell the right story, but they are flat shapes with faceless figures.",
+  read=["public/assets/title-crater.webp", "art/story/storyboard-1", "docs/expansion-2050/storyboard-1950-first-war.md", "docs/design-system/mood-board.md"],
+  do=["Start with three pictures, one in daylight (2.1), one indoors with people (4.2) and one at night (4.8), and put them beside the menu picture. Go on to the other 25 only when the four look as if one hand made them.",
+      "Keep what each panel of GV10 shows, its composition, and its signs that come back: the empty chair, all three chairs taken in 4.2, the white coat, the tea glass and the compass. The same person looks the same in every panel. Vehicles and buildings look like the game's own 1950s models.",
+      "1950s only: no walking machines, no monsters, no beams, coils or lightning weapons, no real flags, emblems or living or historical people.",
+      "Words, clocks, map lines and everything that moves stay separate layers over the picture, as GV10 made them, so that they are spelled right and can be translated. Keep the names of files and panels, so that CM08 needs no change.",
+      "Write down in the PR how each picture was made and with which tool, so that one of them can be made again. No tool that costs money without asking Markus."],
+  gate="All 28 in `?debug=ui` at 1280x720 and 1920x1080, before and after side by side in the PR, with the menu picture beside them; a check that no panel is missing; all 28 together at most 8 MB, and the published game stays below 1 GB.")
 J("GV11", "Show changed ground in matches: mud, burns, craters, crystal, tracks and trails", "Graphics: shared",
   "src/rendering", "M", ["DS-OK", "F09", "M14", "GV03", "M19", "GT13"],
   goal="Matches draw what M19 stores about each tile, with the pictures of GT13, below units and buildings. Also the subtle blue spore shimmer over crystal craters. Rain and snow in the air are GV08.",
@@ -8107,6 +8117,12 @@ NOT_NEEDED = {
 # decisions.md. Markus can overrule any of them. Example:
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
+    {
+        "date": "2027-01-02", "job": "U67", "question": "How fast and how far ahead do aircraft climb over high ground?",
+        "chose": "Look 4 tiles ahead; keep 64 px (planes), 80 px (bombers) or 96 px (airships) over the highest ground; climb faster the faster the aircraft flies (80 px/s plus 0.6 of its speed), sink back at the old 80 px/s",
+        "instead_of": ["A fixed climb rate for all", "Raise every cruise height to clear the tallest mountain"],
+        "why": "A fixed 80 px/s lets a 280 px/s jet reach a +10 cliff before it has climbed over it. Higher cruise heights everywhere would move every aircraft and shadow on flat maps, where most matches are played.",
+    },
     {
         "date": "2027-01-02", "job": "UR103", "question": "What should selection show for automatic trains?",
         "chose": "Keep the station selectable and the train automatic. Show each wagon loaded while it carries goods",
@@ -11795,7 +11811,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["EC46", "U54", "U55"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U57", "U60", "U62"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11808,6 +11824,10 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "EC46": "the PR \"EC46: Dig deeper, a mine grows into a large operation\"",
+    "U56": "the PR \"U56: Anti-aircraft guns spread out over the whole team\"",
+    "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
+    "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
     "U49": "the PR \"U49: Teams that stay together, fill up and have a name\"",
     "U50": "the PR \"U50: Two more orders for groups, convoy and scout\"",
@@ -12348,4 +12368,144 @@ RUN_CHOICES.append({
     "chose": "Along the track beside it; without track, the way the player turned it with the turn key",
     "instead_of": ["Always the way the player turned it", "Always left to right, as now"],
     "why": "A station across its own line is never wanted, and the player should not have to notice it.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC46", "question": "How deep does the floor get under a patch that is dug deeper?",
+    "chose": "It stays at the depth it has (two steps down); each level digs a new ring, and the old top step goes down to the floor",
+    "instead_of": ["Lower the floor by another step for each level"],
+    "why": "Whoever takes the patch over has to drive down to it, and a step without a way down would lock them out.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC46", "question": "How many trucks load at a mine at once?",
+    "chose": "As many as get near it, as before; deeper mines hold and give more, so they need more trucks",
+    "instead_of": ["1, 2, 3 and 4 trucks for levels 1 to 4"],
+    "why": "Several trucks already load at once, so a limit would make mines at the first level slower than today.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC46", "question": "What does a ring of the pit keep clear of?",
+    "chose": "Three tiles beside water, roads, cliffs, buildings, posts, oil seeps and other pits, and the ground in front of the ways in",
+    "instead_of": ["Dig right up to them"],
+    "why": "The widest vehicles and the trucks still have to get past the pit.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC46", "question": "What happens to units that stand where the ring is dug?",
+    "chose": "They are put on the ground beside it at once, unharmed",
+    "instead_of": ["Wait until nobody stands there", "Let them fall in"],
+    "why": "Waiting would let one enemy soldier stop a paid level, and the ring has no way up.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC46", "question": "Does a mine that is taken over start at the old level?",
+    "chose": "No: the patch keeps its level, the new mine starts at level 1 and pays half the price and time for each level dug before",
+    "instead_of": ["Start at the old level for free"],
+    "why": "The queue row asks for half the price; level by level keeps the same button and the same rules.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC46", "question": "When does a computer player dig deeper?",
+    "chose": "On maps from 96 tiles, where its stock is shortest, one mine at a time, once it has the mines it wants; it saves up for at most three minutes at a time",
+    "instead_of": ["As soon as the tier is there", "On small maps too"],
+    "why": "Another mine costs less than a deeper one, and small maps keep their own slower plan.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U54", "question": "How fast does a tank drive backwards?",
+    "chose": "0.7 of its speed, the same for every tank",
+    "instead_of": ["A number of its own for each tank"],
+    "why": "The units have no reverse speed in their data, and one number is easy to tune.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U54", "question": "Which guns does a tank turn to?",
+    "chose": "Those in reach, or at most one tile short of it, whose hit costs at least 2% of its health",
+    "instead_of": ["Every enemy gun", "Only the one that it shoots at"],
+    "why": "Rifles would keep tanks turning for nothing, and the worst gun is often not the target.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U54", "question": "When does a tank go back forwards instead?",
+    "chose": "When the shots it will take cost less that way, worked out for each gun from its loading time, its aim at that distance and the cover on the way",
+    "instead_of": ["Always backwards within 8 tiles"],
+    "why": "The queue row asks for the safer of the two; driving backwards although it was expected to cost 10% to 25% more lost 40% more health against a heavy gun with a long reload.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U55", "question": "Can turns at the front run while the team shields each other?",
+    "chose": "Yes, beside it; the few who are on a turn are left out of the shielding",
+    "instead_of": ["Only one of the two at a time"],
+    "why": "Shielding has the earlier place and runs in nearly every fight, so turns would hardly ever come up.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U55", "question": "How many of a team may leave the front at once?",
+    "chose": "At most a third, rounded down, so a pair never does it",
+    "instead_of": ["At least one in any team"],
+    "why": "The queue row says never more than a third, and half of a pair is more.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U55", "question": "When does somebody change places?",
+    "chose": "Only when fewer enemy guns reach the place behind",
+    "instead_of": ["Whenever somebody healthier stands behind"],
+    "why": "In staged fights a change to a place that is hit as often only cost shots.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U55", "question": "What does a repair vehicle do for a team?",
+    "chose": "It mends one standing vehicle beside it at a time, for the same materials as a repair bay",
+    "instead_of": ["Repair for nothing", "Repair bays only"],
+    "why": "Its description in the data already promised this, and the same price keeps the bay worth building.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U55", "question": "How long does a damaged one wait for repair?",
+    "chose": "Until 80% health, or 30 seconds without any repair",
+    "instead_of": ["Until it is mended, however long"],
+    "why": "Without materials it would stay away for good.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GV127", "question": "Should the 28 story pictures be drawn again in the painted style of the menu picture?",
+    "chose": "Yes, as a queue row of its own. Chosen for Markus by Claude; he has not answered yet",
+    "instead_of": ["Keep the flat drawings of GV10"],
+    "why": "The flat pictures with faceless figures look much plainer than the menu picture Markus picked, and a queue row is easy to take out again.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U56", "question": "When does an anti-aircraft gun cover somebody?",
+    "chose": "When it reaches an aircraft that attacks them: its range less the range of the aircraft, and never less than four tiles",
+    "instead_of": ["When they are within the gun's range"],
+    "why": "A gun ten tiles away reaches its comrade but not the bomber that bombs them from the other side.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U56", "question": "Which members spread out as anti-aircraft guns?",
+    "chose": "Only what is made against aircraft; soldiers with rockets count as cover where they stand",
+    "instead_of": ["Everybody who can hit aircraft"],
+    "why": "Soldiers with rockets are needed against tanks, and walk too slowly to get anywhere in time.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U56", "question": "What does a team do about an aircraft that attacks out of reach of its guns?",
+    "chose": "One gun goes where it reaches the aircraft",
+    "instead_of": ["Guns only stand over the members"],
+    "why": "Without it two attack planes stayed just out of reach of two guns and destroyed one tank after the other.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U56", "question": "How far off does a team notice aircraft?",
+    "chose": "Seen by its side within 40 tiles, or heard within 20 without being seen",
+    "instead_of": ["Only once it is seen from the team itself"],
+    "why": "Guns need about ten seconds to drive along a column, and an engine in the air is heard from far away.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U56", "question": "Does spreading the guns on the march keep other team behaviours from running?",
+    "chose": "No, it only keeps distances, so it runs beside the others until aircraft come",
+    "instead_of": ["Only one behaviour at a time, as in the plan"],
+    "why": "Otherwise no team with an anti-aircraft gun would ever shield each other on the way.",
 })

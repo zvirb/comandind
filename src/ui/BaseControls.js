@@ -39,6 +39,7 @@ import { formatRankGlyphs, veterancyTierLabel } from "../ecs/combat/veterancy.js
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { CrystalBatteryComponent } from "../ecs/supply/crystalBattery.js";
 import { MobileMineComponent, isOilRigEntity } from "../ecs/economy/MobileMineSystem.js";
+import { mineLevels } from "../ecs/economy/mineLevels.js";
 import { LinePostComponent, distanceToPath, isPumpingRig, linesOf } from "../ecs/economy/NetworkLines.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
@@ -87,6 +88,7 @@ import {
     isPartDefinition,
     planLinearPartDrag
 } from "../ecs/building/BuildingParts.js";
+import { keepFocus } from "./kit/keepPlace.js";
 
 const YELLOW = 0xffd83d;
 /** A substation that no power plant feeds: it reaches, but there is nothing to hand on. */
@@ -138,6 +140,10 @@ export class BaseControls {
         this.page = "buildings"; // of the headquarters
         this.lastUsed = {}; // capability -> id of the building whose card was open last
         this.lastCard = null;
+        this.openedCard = null;
+        this.cardScrolls = new Map(); // kind of card -> how far down the player had scrolled
+        this.cardTop = 0;
+        this.cardReturns = false;
         this.chosenId = null; // which of several selected buildings of one kind takes the orders
         this.placingFrom = null; // the headquarters that built what is being placed
         this.rangeOn = false;
@@ -610,9 +616,11 @@ export class BaseControls {
         if (key === this.listKey) return;
         this.listKey = key;
         this.updateTierBox(entity, isYard, researched, research, nextResearch);
-        const opened = `${entity?.id}/${kind?.id}`;
-        if (opened !== this.openedCard) this.body.scrollTop = 0;
-        this.openedCard = opened;
+        const opened = kind?.id ?? entity?.id;
+        if (opened !== this.openedCard) {
+            this.leaveCard();
+            this.openedCard = opened;
+        }
         this.building = null;
         this.producerNotes = [];
         this.drawnCameos = [];
@@ -771,6 +779,17 @@ export class BaseControls {
             ))
         );
         this.showProgress();
+    }
+
+    /** Look how far down the card is, before anything changes its height. */
+    noteScroll() {
+        if (!this.panel.hidden && !this.list.hidden) this.cardTop = this.body.scrollTop;
+    }
+
+    /** Remember how far down the open card is. showCard goes back there. */
+    leaveCard() {
+        if (!this.panel.hidden && !this.list.hidden) this.cardScrolls.set(this.openedCard, this.cardTop);
+        this.cardReturns = true;
     }
 
     /** Format research duration in seconds (e.g. `720` -> `12m`, `90` -> `1m 30s`). */
@@ -2530,6 +2549,36 @@ export class BaseControls {
         ];
     }
 
+    /** How deep an own mine is, what it gives, and the button for the next level (EC46). */
+    _buildMineLevelNodes(entity, mine) {
+        const depths = this.world?.mineDepthSystem;
+        const levels = mineLevels(depths?.rules);
+        if (!depths || isOilRigEntity(entity) || levels.length < 2) return [];
+        const line = (id, text) => el("p", { id, role: "status", style: "margin:4px 0;font-size:12px;opacity:0.92;" }, text);
+        const now = levels[mine.level - 1];
+        const name = mine.resourceType === "concrete" && now.stoneName ? now.stoneName : now.name;
+        const nodes = [line("mine-level", `Level ${mine.level} of ${levels.length}: ${name}. ${Math.round(mine.yieldPerMinute || 0)} a minute.`)];
+        if (mine.deeperMs > 0) {
+            return [...nodes, line("mine-deeper", `Digging deeper: ${Math.ceil(mine.deeperMs / 1000)} s left. Half speed until then.`)];
+        }
+        const next = depths.nextOf(entity);
+        if (!next) return nodes;
+        const gain = next.again || depths.hasRoom(entity) ? "" : " No room to widen the pit here, so it gives three quarters of the gain.";
+        const researched = this.base.researchedTiersOf(this.playerId).includes(next.tier);
+        const { x, y } = entity.getComponent(TransformComponent);
+        const stock = baseAt(this.base.match, this.playerId, x, y)?.goods ?? getFactionResources(this.base.match, this.playerId);
+        const short = Object.entries(next.costs).filter(([type, amount]) => (stock[type] || 0) < amount).map(([type]) => this.base.rules.resources[type]?.name?.toLowerCase() ?? type);
+        const button1 = button({
+            label: `${next.again ? "Reopen" : "Dig deeper"}: ${next.name}`,
+            kind: "primary",
+            disabledReason: !researched ? `Research Tier ${next.tier} first` : short.length > 0 ? `Not enough ${short.join(", ")}` : undefined,
+            onClick: () => this.send(COMMAND_TYPES.DIG_DEEPER, { entityId: entity.id })
+        });
+        button1.id = "mine-dig-deeper";
+        const times = (next.again ? "These works were dug before, so they cost half. " : "") + `Takes ${Math.round(next.seconds)} s.`;
+        return [...nodes, button1, line("mine-next", `${this.costText(next.costs)}. ${times}${gain}`)];
+    }
+
     _buildMineGuideNodes(units) {
         if (!Array.isArray(units) || units.length === 0) return [];
         const mines = units.filter((u) => u.hasComponent(MobileMineComponent));
@@ -2544,6 +2593,7 @@ export class BaseControls {
                 const rockMs = mine.oreAtMs - (this.world?.simTimeMs ?? 0);
                 const haul = isOilRigEntity(units[0]) ? "oil tankers or pipes haul to base" : "mine trucks haul to base";
                 return [
+                    ...this._buildMineLevelNodes(units[0], mine),
                     el(
                         "p",
                         { id: "mobile-mine-status", role: "status", style: "margin:4px 0;font-size:12px;opacity:0.92;" },
@@ -2664,7 +2714,12 @@ export class BaseControls {
         this.panel.classList.toggle("is-line", Boolean(line || hasUnits || unit));
         this.panel.classList.toggle("is-unit", Boolean((hasUnits || unit) && !line));
         this.tierBox.hidden = !building || (!isYard && !isTechBuilding);
-        this.list.hidden = Boolean(line || hasUnits || unit);
+        const hidesList = Boolean(line || hasUnits || unit);
+        if (hidesList && !this.list.hidden) {
+            this.noteScroll();
+            this.leaveCard();
+        }
+        this.list.hidden = hidesList;
         const allowedLines = !line && !unit ? this.lineKindsForSelection(building, units) : [];
         for (const [kind, node] of Object.entries(this.lineButtons)) {
             node.hidden = allowedLines.length > 0 && !allowedLines.includes(kind);
@@ -2682,6 +2737,10 @@ export class BaseControls {
             this.health.dataset.state = percent > 60 ? "ok" : percent > 30 ? "warn" : "low";
             this.health.title = `Health ${percent}%`;
             this.health.setAttribute("aria-label", `Health ${percent}%`);
+        }
+        if (this.cardReturns && !this.panel.hidden && !hidesList) {
+            this.cardReturns = false;
+            this.body.scrollTop = this.cardScrolls.get(this.openedCard) ?? 0;
         }
     }
 
@@ -2795,6 +2854,11 @@ export class BaseControls {
     }
 
     refresh() {
+        keepFocus(this.dock, () => this.redraw());
+    }
+
+    redraw() {
+        this.noteScroll();
         this.placeDock();
         this.updateLineButtons();
         this.updateUnitCard();
@@ -2823,8 +2887,11 @@ export class BaseControls {
         } else if (++this.frames % REFRESH_FRAMES === 0) {
             this.refresh();
         } else if (queueKey !== this.shownQueue) {
-            this.updateList();
-            this.updateStrip();
+            keepFocus(this.dock, () => {
+                this.noteScroll();
+                this.updateList();
+                this.updateStrip();
+            });
         }
         this.shownQueue = queueKey;
     }

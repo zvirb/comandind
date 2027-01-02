@@ -436,6 +436,16 @@
     "digIntervalMs": 2000,
     "rockSeconds": 20,
     "storeCapacity": 60,
+    "levels": [
+      { "name": "Cut", "output": 1, "store": 60 },
+      { "name": "Benches", "tier": 2, "output": 2, "store": 120, "seconds": 90, "costs": { "steel": 40, "concrete": 30 } },
+      { "name": "Deep pit", "tier": 3, "output": 3.5, "store": 180, "seconds": 150, "costs": { "steel": 80, "concrete": 60, "diesel": 40, "copper": 20 } },
+      { "name": "Shaft mine", "stoneName": "Second quarry face", "tier": 4, "output": 5, "store": 240, "seconds": 240, "costs": { "steel": 140, "concrete": 100, "diesel": 80, "copper": 60 } }
+    ],
+    "widenSpeed": 0.5,
+    "crampedGain": 0.75,
+    "reopenShare": 0.5,
+    "beltLevel": 3,
     "referencePatchAmount": 110,
     "referenceSeepAmount": 220,
     "crystalFieldUnits": 50,
@@ -1303,6 +1313,45 @@
     "coverShare": 0.5,
     "coverTiles": 3.5,
     "fightSeconds": 3
+  },
+  "takeTurns": {
+    "_note": "Damaged ones of a team drop back and healthy ones step up (U55, src/ecs/teams/TakeTurns.js). Health as a share of the whole: below changeBelow somebody changes places with one that has at least betterBy more, below leaveBelow it goes out of reach and comes back above backAbove. At most mostShare of the team leaves the front at once, and nobody once the enemy they were sent against has almostDone left. A repair place counts within repairTiles, a doctor within doctorTiles. safeTiles is how far out of reach they go, furthestTiles how far they look for such a place.",
+    "changeBelow": 0.4,
+    "betterBy": 0.25,
+    "leaveBelow": 0.2,
+    "backAbove": 0.8,
+    "mostShare": 0.3334,
+    "almostDone": 0.25,
+    "repairTiles": 15,
+    "doctorTiles": 10,
+    "safeTiles": 1.5,
+    "furthestTiles": 14
+  },
+  "umbrella": {
+    "_note": "A team's anti-aircraft guns spread out over the whole team (U56, src/ecs/teams/Umbrella.js). They begin when an enemy aircraft is seen within seenTiles or only heard within heardTiles. A gun covers as far as its range less that of the aircraft (usualReachTiles while nobody knows it), and never less than leastCoverTiles. Guns go at most mostGunTiles from their place, the others mostCloseTiles. The most valuable valuableShare of the team count secondShare more with a second gun, and an aircraft that attacks already and that no other gun reaches counts as attackerShare of the whole team. Places change every changeSeconds at most, and quietSeconds after the last aircraft all go back. A gun is taken to shoot for passSeconds at an aircraft that flies past. On the way those who are too far ahead drive at slowShare of their speed. Under bombs they stand spreadTiles apart.",
+    "seenTiles": 40,
+    "heardTiles": 20,
+    "leastCoverTiles": 4,
+    "usualReachTiles": 4.5,
+    "mostGunTiles": 30,
+    "mostCloseTiles": 6,
+    "spreadTiles": 2.5,
+    "changeSeconds": 4,
+    "quietSeconds": 15,
+    "valuableShare": 0.3,
+    "secondShare": 0.5,
+    "attackerShare": 0.5,
+    "passSeconds": 5,
+    "slowShare": 0.75
+  },
+  "thickSide": {
+    "_note": "Tanks in a team turn their front to the guns and back away from them (U54, src/ecs/teams/ThickSide.js). backShare is how fast they drive backwards, backTiles how far at most. A gun counts when a hit costs at least leastShare of the tank's health and it is at most noticeTiles out of reach. They turn for a place that saves at least gainShare, or to have the front less than squareDeg away from the gun.",
+    "backShare": 0.7,
+    "backTiles": 8,
+    "noticeTiles": 1,
+    "leastShare": 0.02,
+    "gainShare": 0.03,
+    "squareDeg": 45
   },
   "convoyRaiding": {
     "defaultCrateDropShare": 0.7,

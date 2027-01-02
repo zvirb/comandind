@@ -7,6 +7,7 @@
  */
 
 import { button, el } from "./controls.js";
+import { restorePlace, savePlace } from "./keepPlace.js";
 
 const FOCUSABLE_SELECTOR = [
     "button:not(:disabled):not([hidden])",
@@ -128,6 +129,7 @@ export function openDialog(specOrRoot = {}, maybeOpts = {}) {
         closeOnEscape = true,
         initialFocusSelector = null,
         onClose = null,
+        placeId = null, // a name here opens the dialog again where the player had scrolled to
         doc = document
     } = specOrRoot;
     dialogCounter += 1;
@@ -219,6 +221,7 @@ export function openDialog(specOrRoot = {}, maybeOpts = {}) {
         if (idx >= 0) dialogStack.splice(idx, 1);
         doc.removeEventListener("keydown", handleKeyDown, true);
         doc.defaultView?.removeEventListener("keydown", handleKeyDown, true);
+        if (placeId) savePlace(placeId, card);
         if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
         if (previousFocus && previousFocus.isConnected) {
             try { previousFocus.focus(); } catch { /* ignore */ }
@@ -244,6 +247,7 @@ export function openDialog(specOrRoot = {}, maybeOpts = {}) {
     doc.addEventListener("keydown", handleKeyDown, true);
     doc.body.appendChild(backdrop);
     api.focusInitial();
+    if (placeId) restorePlace(placeId, card);
     return api;
 }
 

@@ -30,7 +30,8 @@ import { hasSea, needsSea } from "../../data/matchArt.js";
 import { BASE_REACH_TILES, DEPOT_TYPES, atBase, baseAt, baseOfDepot, basesOf, refundAcrossBases, spendAcrossBases } from "../../game/baseStocks.js";
 import { workLightSpeedMultiplier } from "../../game/baseLights.js";
 import { setLineOrder } from "../../game/lineOrders.js";
-import { getFactionResources } from "../../game/matchState.js";
+import { getFactionResources, spendFactionResources } from "../../game/matchState.js";
+import { sideOf } from "../combat/targeting.js";
 import { attachUniqueFactionAliases, factionOfSide, resolveSideId, sidesOfMatch } from "../../game/players.js";
 import { RESOURCE_IDS, normalizeCost } from "../../game/resources.js";
 import { addUpgrade, hasUpgrade, upgradeEffects, upgradesFor } from "../../game/upgrades.js";
@@ -930,6 +931,7 @@ export class BaseBuildingSystem extends System {
         }
         if (type === COMMAND_TYPES.BUILD_LINE) return this.buildLine(faction, order);
         if (type === COMMAND_TYPES.UPGRADE_BUILDING) return this.upgradeFarm(faction, order.entityId);
+        if (type === COMMAND_TYPES.DIG_DEEPER) return this.digDeeper(faction, order.entityId);
         if (type === COMMAND_TYPES.SET_LINE) return this.setLine(faction, order);
         if (type === COMMAND_TYPES.RESEARCH_TIER) return this.startTierResearch(faction, order.tier ?? null, order.buildingId ?? null);
         if (type === COMMAND_TYPES.CANCEL_RESEARCH) return this.cancelTierResearch(faction, order.buildingId ?? null);
@@ -1428,6 +1430,21 @@ export class BaseBuildingSystem extends System {
         if (!ok) return reason === "insufficient-resources" && this.refuse(faction, "This base doesn't have the materials for that yet.");
         this.onFarmUpgraded?.(entity);
         return true;
+    }
+
+    /** A mine starts on its next level (EC46). The base beside it pays, or all of them where none is near. */
+    digDeeper(sideOrFaction, entityId) {
+        const side = this.resolveSide(sideOrFaction);
+        const entity = this.world.getEntityById(entityId);
+        const depths = this.world.mineDepthSystem;
+        if (!entity?.active || sideOf(entity) !== side || !depths) return false;
+        const next = depths.nextOf(entity);
+        if (!next) return false;
+        if (!this.researchedTiersOf(side).includes(next.tier)) return this.refuse(side, `Research Tier ${next.tier} first.`);
+        const { x, y } = entity.getComponent(TransformComponent);
+        const paid = atBase(this.match, side, baseAt(this.match, side, x, y), (stock) => spendFactionResources(stock, side, next.costs));
+        if (!paid) return this.refuse(side, "There is not enough in stock to dig deeper yet.");
+        return depths.start(entity);
     }
 
     /** Posts whose line lost an end for good come down with it. */

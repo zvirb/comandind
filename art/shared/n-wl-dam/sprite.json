@@ -1,0 +1,29 @@
+{
+  "size": [
+    96,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.7
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "whole": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "cracked": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "broken": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

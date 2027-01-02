@@ -17,6 +17,7 @@ import { VehicleClearanceSystem } from "../VehicleClearanceSystem.js";
 import { OilFireSystem } from "../combat/OilFireSystem.js";
 import { DEPLOY_REASONS, McvDeploySystem, isConstructionYardEntity, isMcvEntity } from "../deploy/McvDeploySystem.js";
 import { MOBILE_MINE_REASONS, MobileMineSystem, isMobileMineEntity } from "./MobileMineSystem.js";
+import { MineDepthSystem } from "./MineDepthSystem.js";
 import { MetalTruckComponent, MetalTruckSystem } from "./MetalTruckSystem.js";
 import { WorkDangerSystem } from "./WorkDangerSystem.js";
 import { scaleUnloadDurationMs } from "./cargoSteps.js";
@@ -86,6 +87,14 @@ export class MatchEconomy {
             rules: miningRules,
             onEvent,
             onFiniteTileDepleted: (tx, ty) => this.terrain.invalidateTile(tx, ty)
+        });
+        this.depthSystem = new MineDepthSystem(world, {
+            tileMap,
+            stripMines,
+            dieselSeeps,
+            rules: miningRules ?? {},
+            onEvent,
+            onGroundChanged: (tx, ty) => this.terrain.invalidateTile(tx, ty)
         });
         this.fireSystem = new OilFireSystem(world, { tileSize, versus: entityFactory?.gameData?.warheads?.get("fire")?.versus ?? null });
         this.dangerSystem = new WorkDangerSystem(world, { match, tileMap, pathfinding, rules: entityFactory?.gameData?.rules ?? null });
@@ -203,6 +212,7 @@ export class MatchEconomy {
             this.dangerSystem,
             this.deploySystem,
             this.mineSystem,
+            this.depthSystem,
             this.fireSystem,
             this.harvesterSystem,
             this.foodHarvesterSystem,
@@ -326,6 +336,7 @@ export class MatchEconomy {
         const { dx, dy, oldWidth, oldHeight, newFeatures = null } = shift;
         const { stripMines, dieselSeeps } = this.terrain.grid;
         this.mineSystem.setSites(stripMines, dieselSeeps);
+        this.depthSystem.setSites(stripMines, dieselSeeps);
         this.haulageCrateSystem?.shiftPosition?.(shift);
         this.crystalNodesByTile.clear();
         for (const entity of this.world.getEntitiesWith(ResourceNodeComponent, TransformComponent)) {
