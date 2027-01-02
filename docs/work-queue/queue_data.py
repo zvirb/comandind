@@ -12042,7 +12042,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U58", "U59"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U58", "TW54"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -12061,6 +12061,7 @@ CLOSED = {
     "U57": "the PR \"U57: Half a team moves while the other half covers it\"",
     "AB04": "the PR \"AB04: Smoke screens that nobody can aim through\"",
     "U62": "the PR \"U62: Teams cover their own retreat\"",
+    "U59": "the PR \"U59: One hits a mine: all stop, back out, and engineers clear a lane\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
@@ -12890,4 +12891,53 @@ RUN_CHOICES.append({
     "chose": "The same move within 3 tiles of the same place while the team still deals with that enemy",
     "instead_of": ["A double click within half a second"],
     "why": "A player who sees it go wrong clicks again a little later, and not on the same spot.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U59", "question": "How big is the place that a blast marks?",
+    "chose": "2.5 tiles around it, and 1.25 more for each other blast within 7 tiles, 5.5 at most",
+    "instead_of": ["Always the same size"],
+    "why": "One mine may be alone; two near each other mean a field, with more mines between them.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U59", "question": "How far may a way around lead?",
+    "chose": "Twice as long as the straight way, and never less than 20 tiles of detour are accepted",
+    "instead_of": ["Only twice as long"],
+    "why": "Over a short stretch twice is next to nothing, and the team would drive into the mines to save ten tiles.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U59", "question": "Who goes back, and who goes on?",
+    "chose": "All back out, other than those who have the place behind them already, or are more than half through under fire",
+    "instead_of": ["Everybody backs out"],
+    "why": "Backing out through the place would mean crossing it twice.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U59", "question": "Who leads afterwards, without an engineer?",
+    "chose": "Whoever has the most health, with the others in its tracks 1.8 tiles apart",
+    "instead_of": ["The one in front"],
+    "why": "The one in front is mostly the one that was hit.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U59", "question": "What when the only way leads through the mines?",
+    "chose": "The team stops before it and the player gets one notice; the same order again means drive through. Computer players drive on at once",
+    "instead_of": ["Ask with a window", "Drive on"],
+    "why": "A notice leaves the match running, and a computer player has nobody to ask.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U59", "question": "How long does a sign stand?",
+    "chose": "Until somebody who finds mines stands there and sees none",
+    "instead_of": ["Until a timer runs out"],
+    "why": "A mine doesn't go by itself.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U59", "question": "How long is the lane?",
+    "chose": "Through every sign that it crosses, and on while more mines show ahead, 24 tiles at most",
+    "instead_of": ["As long as one sign"],
+    "why": "In deep fields the team came out of the lane onto the next mine.",
 })

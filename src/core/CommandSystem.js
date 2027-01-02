@@ -1152,8 +1152,8 @@ export function executeCommand(command, context = {}) {
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) world.teamSystem.orderGiven(entity);
     }
 
-    // The same retreat ordered once more means run: everybody at once, at full speed (U62)
-    if (type === COMMAND_TYPES.MOVE && !payload.fast && world.teamworkSystem?.isSameRetreat(resolveEntities(world, payload.entityIds, playerId, enforceOwnership), payload)) {
+    // The same retreat ordered once more means run: everybody at once, at full speed (U62). The same with a minefield in the way: drive through (U59)
+    if (type === COMMAND_TYPES.MOVE && !payload.fast && world.teamworkSystem?.isSameOrderAgain(resolveEntities(world, payload.entityIds, playerId, enforceOwnership), payload)) {
         payload = { ...payload, fast: true };
     }
 

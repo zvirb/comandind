@@ -547,6 +547,7 @@ export class PathfindingSystem extends System {
                 // The same order again, as units chasing a standing target give: keep going
                 movement.path = old.path;
                 movement.pathIndex = old.index;
+                movement.pathPlanned = old.path.length > 0;
                 continue;
             }
             let baseRank = ordered ? ranks.get(group?.id) : old.rank;

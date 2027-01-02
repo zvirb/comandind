@@ -501,7 +501,7 @@ export function runHeadlessMatch({
     const repairSystem = new RepairSystem(world, { match, rules: gameData.rules.repair, tileSize });
     world.addSystem(repairSystem);
     world.addSystem(new SpecialistAndHeroSystem(world, { tileSize }));
-    world.addSystem(new MineSystem(world, { tileMap, tileSize }));
+    world.addSystem(new MineSystem(world, { match, tileMap, tileSize }));
     const baseSystem = new BaseBuildingSystem(world, {
         match,
         tileMap,

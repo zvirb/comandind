@@ -57,6 +57,7 @@ import { TeamSystem } from "../ecs/teams/TeamSystem.js";
 import { TeamworkSystem } from "../ecs/teams/TeamworkSystem.js";
 import { SmokeSystem } from "../ecs/combat/SmokeSystem.js";
 import { Leapfrog } from "../ecs/teams/Leapfrog.js";
+import { Mines } from "../ecs/teams/Mines.js";
 import { Retreat } from "../ecs/teams/Retreat.js";
 import { ShareTargets } from "../ecs/teams/ShareTargets.js";
 import { ShieldEachOther } from "../ecs/teams/ShieldEachOther.js";
@@ -143,6 +144,7 @@ import { OrderQueueSystem } from "../ecs/orders/OrderQueueSystem.js";
 import { AirLiftSystem, NO_LANDING_PLACE } from "../ecs/air/AirLiftSystem.js";
 import { AircraftLookSystem } from "../rendering/AircraftLookSystem.js";
 import { FallingAircraftLookSystem } from "../rendering/FallingAircraftLookSystem.js";
+import { MineSignLookSystem } from "../rendering/MineSignLookSystem.js";
 import { SmokeLookSystem } from "../rendering/SmokeLookSystem.js";
 import { VehicleLookSystem } from "../rendering/VehicleLookSystem.js";
 import { WildlifeSystem } from "../ecs/economy/WildlifeSystem.js";
@@ -620,6 +622,12 @@ export class GameScene {
             .register(new TakeTurns(this.world, { eyes: shield, tileMap: this.tileMap, pathfinding: this.pathfindingSystem, rules: gameData.rules.takeTurns, repair: gameData.rules.repair }))
             .register(new ShareTargets(this.world, { eyes: shield, tileMap: this.tileMap, combatRules, rules: gameData.rules.shareTargets }))
             .register(leapfrog)
+            .register(new Mines(this.world, {
+                pathfinding: this.pathfindingSystem, match: this.match, tileMap: this.tileMap, rules: gameData.rules.mines,
+                onAsk: ({ side }) => {
+                    if (side === this.playerId) this.showNotice("A minefield blocks the only way. Send the team there again to drive through, or clear it with engineers.");
+                }
+            }))
             .register(new Retreat(this.world, { eyes: shield, leapfrog, tileMap: this.tileMap, rules: gameData.rules.retreat }))
             .register(new ThickSide(this.world, { eyes: shield, tileMap: this.tileMap, rules: gameData.rules.thickSide, combatRules, hitSeconds: teamworkRules?.hitSeconds })));
         this.world.addSystem(new ConvoySystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.convoy }));
@@ -809,6 +817,7 @@ export class GameScene {
             });
             this.world.addSystem(this.specialistsAndHeroes);
             this.mines = new MineSystem(this.world, {
+                match: this.match,
                 tileMap: this.tileMap,
                 tileSize: this.tileMap.tileSize
             });
@@ -1465,6 +1474,7 @@ export class GameScene {
             this.superweaponSystem.visibilityGrid = this.dayNight?.visibilityGrid || this.contacts?.grid || null;
         }
         this.world.addSystem(new SmokeLookSystem(this.world, { application, reducedMotion }));
+        this.world.addSystem(new MineSignLookSystem(this.world, { application, getSide: () => this.playerId }));
         this.superweaponLook = new SuperweaponLookSystem(this.world, {
             application,
             camera,
