@@ -48,6 +48,29 @@ async function play(name, steps) {
         // DEBUG
         console.log(error.message);
         const limit = (promise) => Promise.race([promise, new Promise((r) => setTimeout(r, 15000, "no answer"))]).catch((e) => e.message);
+        const cdp = await limit(page.context().newCDPSession(page));
+        if (cdp.send) {
+            await limit(cdp.send("Performance.enable"));
+            const pick = async () => { const m = await limit(cdp.send("Performance.getMetrics")); return m.metrics ? JSON.stringify(Object.fromEntries(m.metrics.filter((x) => /Duration|Timestamp|Nodes|Heap|Process/.test(x.name)).map((x) => [x.name, x.value]))) : m; };
+            console.log("metrics", await pick());
+            const paused = new Promise((r) => cdp.once("Debugger.paused", r));
+            await limit(cdp.send("Debugger.enable"));
+            for (let k = 0; k < 3; k++) {
+                const next = k === 0 ? paused : new Promise((r) => cdp.once("Debugger.paused", r));
+                await limit(cdp.send("Debugger.pause"));
+                const at = await limit(next);
+                if (!at.callFrames) { console.log("stack", at); break; }
+                for (const f of at.callFrames.slice(0, 14)) {
+                    const src = await limit(cdp.send("Debugger.getScriptSource", { scriptId: f.location.scriptId }));
+                    const line = (src.scriptSource ?? "").split("\n")[f.location.lineNumber] ?? "";
+                    console.log("stack", k, f.functionName, f.url.split("/").pop(), f.location.lineNumber, f.location.columnNumber, line.slice(Math.max(0, f.location.columnNumber - 150), f.location.columnNumber + 150));
+                }
+                await limit(cdp.send("Debugger.resume"));
+                await new Promise((r) => setTimeout(r, 1500));
+            }
+            await limit(cdp.send("Debugger.disable"));
+            console.log("metrics", await pick());
+        }
         console.log("frames", await limit(page.evaluate(() => new Promise((done) => {
             let n = 0;
             const count = () => { n++; requestAnimationFrame(count); };
