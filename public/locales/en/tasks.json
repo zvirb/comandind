@@ -83,6 +83,20 @@
       "rotateMouse": "Left click where to build. R turns it. Right click: cancel.",
       "rotateTouch": "Drag to a clear spot, then tap Build here."
     },
+    "wall": {
+      "firstMouse": "Left click where the wall starts, or on a wall you have. Alt: stand alone. Right click: cancel.",
+      "firstTouch": "Tap where the wall starts, or a wall you have.",
+      "joinMouse": "Left click: joins your wall with {pieces} ({cost}). Alt: stand alone. Right click: cancel.",
+      "joinTouch": "Tap: joins your wall with {pieces} ({cost}).",
+      "nextMouse": "Left click the next corner. Right click: end this wall.",
+      "nextTouch": "Tap the next corner, or Done.",
+      "spanMouse": "{pieces} ({cost}). Left click: build to here. Right click: end this wall.",
+      "spanTouch": "{pieces} ({cost}). Tap the next corner, or Done.",
+      "shortMouse": "{pieces} need {missing} more. Right click: end this wall.",
+      "shortTouch": "{pieces} need {missing} more.",
+      "blockedMouse": "{reason} Right click: end this wall.",
+      "blockedTouch": "{reason}"
+    },
     "line": {
       "firstMouse": "Left click the first {ends}. Right click: cancel.",
       "firstTouch": "Tap the first {ends}.",

@@ -17854,16 +17854,16 @@ _Queue position 932 · size M · area scripts/art/hd, art/buildings, art/units_
 1. Redraw `a-1950-wire-fence`: a grey galvanised chain-link fence, a mesh of diamonds you can see through, stretched tight between thin round steel posts with a rail or tension wire at top and bottom. Three thin strands of barbed wire run along the top on short angled arms.
 2. Make the mesh a cut-out texture with see-through holes, coarse enough that the diamonds still read at game size and don't flicker when you zoom. Its shadow shows the mesh too.
 3. Take away the hoops, the thick slab and the striped bollards. The posts stand in small concrete feet on the bare ground. The owner's colour is a small sign on the mesh.
-4. Keep the id, the 1x1 tile and the height of 0.6 tiles. Render all four straight 3D axes (`E-W`, `N-S`, `NE-SW`, `NW-SE`) under the fixed upper-left sun without 2D mirroring, plus corner, 135° bend, T, cross, end and single post pieces so neighbours join into one unbroken fence (`docs/gameplay/walls-and-gates.md`).
+4. Draw it as the new sheet `a-1950-wire-fence-joined` with all 47 shapes, as `The drawing contract` in `docs/gameplay/walls-and-gates.md` says, 1x1 tile and 0.6 tiles high, so neighbours join into one unbroken fence. Look at it with `node scripts/art/hd/preview-wall.mjs a-1950-wire-fence <out.png>`. No change to game code is needed. Also draw its gate of 3 tiles, `a-1950-wire-gate`.
 5. Damaged: mesh torn and sagging, a post bent. Crushed by a tank: mesh and posts flat on the ground. Draw a new build menu picture.
-6. Keep the old model file, renamed, as with the other redraws.
+6. Keep the old files of `a-1950-wire-fence` as they are.
 7. Build it as 3D models with the same materials, sun and camera as the vehicles (`scripts/art/hd/`), not as flat shapes with a thick black outline. Bevel or round what is round in real life, and put wear, dirt and small parts where a real one has them.
 
 **Gate:** Before and after beside a 1950s tank and building, at game size and four times larger, on grass, sand and snow; `?debug=roster` shows 0 clipped cells; `npm run atlas` stays inside the texture budget; screenshots in the PR.
 
 **Starts after:** F09
 
-_Queue position 934 · size S · area scripts/art/hd/buildings, art/buildings/a-1950-wire-fence_
+_Queue position 934 · size S · area scripts/art/hd/buildings, art/buildings/a-1950-wire-fence-joined, art/buildings/a-1950-wire-gate_
 
 ## RA10 | Spore trees (Blossom Trees) as diseased, leafless trees
 
@@ -19106,17 +19106,19 @@ _Queue position 1408 · size M · area scripts/art/hd, src/rendering_
 
 ## GV111 | Directional 1950s wall sections, corner posts, 3-tile gates and gun-placement joins
 
-**Goal:** Draw real 3D directional in-between wall sections (`E-W`, `N-S`, `NE-SW`, `NW-SE`), corner/junction posts, dedicated 3-tile vehicle gates and gun-placement abutment collars for the 1950s walls of all three factions (`B06`, `B36`).
+**Goal:** Draw the walls of all three 1950s sides so that they join up: straight pieces in all four directions, and corners, bends, T-pieces, crosses and ends that look different from the straight pieces, plus gates of 3 tiles. Markus, 2 Jan 2027: "I want them to join up and I want corners to look different to straight bits".
 
-**Read first:** `docs/gameplay/walls-and-gates.md`; `docs/gameplay/buildings-1950.md`; `docs/design-system/building-art-spec.md`; `.agents/skills/terrain-tile-fitting/SKILL.md`
+**Read first:** `docs/gameplay/walls-and-gates.md`; `src/data/wallShapes.js`; `docs/gameplay/buildings-1950.md`; `docs/design-system/building-art-spec.md`
 
 **Do:**
-1. Render pure in-between wall sections (removing the per-tile embedded gate leaves and lifting booms from middle spans) in all four straight 3D axes (`E-W`, `N-S`, `NE-SW`, `NW-SE`) under the fixed upper-left sun `(-10, 14, -8)` — never by 2D mirroring or rotating PNGs — with skirted diagonal miter overlap so 45° spans join corner-to-corner without step-gaps or ladder-rung bars: UNCC Concrete Blast Wall, UNCC Dragon's Teeth belt, NALF Rubble Barricade and GEC Reinforced Perimeter dragon-tooth & I-beam wall.
-2. Render dedicated `1x1` corner and junction posts (end post, four 90° L-corners, 135° cardinal-to-diagonal bends, T-junctions and 4-way crosses): UNCC bolted concrete bastion pier, NALF stone-timber-and-drum barricade bastion, and GEC chamfered Alpine granite-and-ivory pylon.
-3. Render dedicated `3x1` and `1x3` road gates clearing a 3-tile pass for trucks, tanks and `3x` builders (`idle` closed, `active` opening/open, `damaged`, `critical`, `destroyed`, `build`, team mask and DS10 cameo): UNCC twin-leaf riveted sliding steel blast gate and chain-link perimeter gate (`RA08`), NALF swung scrap-iron and timber checkpoint gate, and GEC hinged Swiss red-and-ivory barrier boom with retracting dragon-tooth road sill.
-4. Render short directional abutment collars so wall spans meet `1x1` and `2x2` gun placements flush with their slab or earth berm without covering firing slits, turret rings or doors. Keep existing `a-1950-blast-wall`, `a-1950-dragons-teeth`, `b-1950-rubble-barricade` and `c-1950-perimeter-fence` files intact.
+1. The game picks the picture by itself from what stands beside a piece (`src/data/wallShapes.js`, 47 shapes). Each wall gets a new sheet with one row for each shape: `a-1950-blast-wall-joined`, `a-1950-dragons-teeth-joined`, `b-1950-rubble-barricade-joined` and `c-1950-perimeter-fence-joined`. Size, rows and animations stand in `WALL_SPECS_1950` (`scripts/art/buildingCatalog.js`). No change to game code is needed: a sheet shows in matches as soon as it is in `art/buildings`.
+2. One model per wall, `scripts/art/hd/buildings/<id>.mjs`, built as `The drawing contract` in `docs/gameplay/walls-and-gates.md` says: one arm for each of the eight directions that runs on past the edge of the tile, and a post that hides in straight pieces. The script cuts neighbours to fit, so outlines and shadows meet without a seam. Real 3D for every direction, never a turned or mirrored picture.
+3. Straight pieces are plain wall: no gate leaf, no barrier boom, no bollards, no post. Posts are a bolted concrete pier (UNCC), a pile of stone, timber and oil drums (NALF) and a chamfered granite pylon (GEC), only a little taller than the wall.
+4. Render with `node scripts/art/hd/render-hd-buildings.mjs <id>`, then look at all 47 shapes and a sample fort with `node scripts/art/hd/preview-wall.mjs <id without -joined> <out.png> [idle|damaged|critical|destroyed]`. Put that picture into the PR for every wall.
+5. Gates of 3 tiles: `a-1950-blast-gate` (two riveted steel leaves that slide), `b-1950-barricade-gate` (scrap iron and timber that swings) and `c-1950-perimeter-gate` (red and ivory barrier boom, dragon's teeth that sink into the road). Row 0 stands in a wall that runs east to west, row 1 in one that runs north to south. `idle` is shut, `opening` runs to fully open, and then the whole middle is free for a wide lorry. Their two ends meet the wall of that side.
+6. Keep the old `a-1950-blast-wall`, `a-1950-dragons-teeth`, `b-1950-rubble-barricade` and `c-1950-perimeter-fence` files as they are.
 
-**Gate:** `?debug=roster` shows all directional spans, corners, junctions, gates and gun-placement collars with 0 clipped cells, consistent upper-left sun shadows and seamless joins; `npm run atlas` stays within texture budget; screenshots in PR.
+**Gate:** `preview-wall.mjs` pictures of all four walls, in all four states, without a gap, seam or doubled shadow; the renderer reports 0 clipped cells; a closed fort in a match on grass, sand and snow; `npm run atlas` stays within the texture budget; screenshots in PR.
 
 **Starts after:** DS-OK, F09, GA-W14, GA-W33, GB-W14, GC-W12
 
