@@ -12811,11 +12811,8 @@ HOLDS = {
     **dict.fromkeys(["F25", "E15", "GM47", "NV22", "U85", "EC84", "M102", "UI88", "VO12"], _HOLD_REVIEW),
     **dict.fromkeys(["CM17", "CM18", "CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
     **dict.fromkeys([
-        "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
-        "SC-V03", "SC-V04", "SC-V05", "SC-V07", "SC-V08", "SC-V09", "SC-V10", "SC-V11", "SC-V12", "SC-V14", "SC-V16",
-        "SC-V17", "SC-V18", "SC-V19", "SC-V20", "SC-V21", "SC-V22", "SC-V23", "SC-V25", "SC-V26", "SC-V27", "SC-W14",
-        "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
-        "SC-W31", "SN-U01",
+        "SC-W14", "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29",
+        "SC-W30", "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
     **dict.fromkeys(["U37", "M41", "AU27"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
@@ -12830,6 +12827,11 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    **dict.fromkeys([
+        "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
+        "SC-V03", "SC-V04", "SC-V05", "SC-V07", "SC-V08", "SC-V09", "SC-V10", "SC-V11", "SC-V12", "SC-V14", "SC-V16",
+        "SC-V17", "SC-V18", "SC-V19", "SC-V20", "SC-V21", "SC-V22", "SC-V23", "SC-V25", "SC-V26", "SC-V27",
+    ], "the PR \"Stats: Geneva's 21 own units and its own working vehicles\""),
     **dict.fromkeys([
         "SB-W14", "SB-W15", "SB-W16", "SB-W17", "SB-W18", "SB-W23", "SB-W25", "SB-W26", "SB-W27", "SB-W28", "SB-W29",
         "SB-W30", "SB-W31", "SB-W32",
