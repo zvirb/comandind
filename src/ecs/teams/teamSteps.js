@@ -50,3 +50,22 @@ export function endStep(entity) {
     unit.teamStep = null;
     entity.getComponent(MovementComponent)?.stop();
 }
+
+/** Places at least `least` pixels apart, each as near as possible to where it was. */
+export function spreadOut(places, least) {
+    const spots = places.map(({ x, y }) => ({ x, y }));
+    for (let round = 0; round < 6; round++) {
+        for (let i = 0; i < spots.length; i++) {
+            for (let j = i + 1; j < spots.length; j++) {
+                let [dx, dy] = [spots[j].x - spots[i].x, spots[j].y - spots[i].y];
+                let far = Math.sqrt(dx * dx + dy * dy);
+                if (far >= least) continue;
+                if (far < 1) [dx, dy, far] = [1, (i + j) % 2 ? 1 : -1, Math.SQRT2];
+                const push = (least - Math.min(far, least)) / 2 / far;
+                spots[i] = { x: spots[i].x - dx * push, y: spots[i].y - dy * push };
+                spots[j] = { x: spots[j].x + dx * push, y: spots[j].y + dy * push };
+            }
+        }
+    }
+    return spots;
+}
