@@ -409,6 +409,7 @@ export class NightLookSystem extends System {
 
         const isDark = clock.sunlight < 1;
         const darkness = 1 - clock.sunlight;
+        this.terrainRenderer?.setNightDarkness?.(darkness);
         const tileMap = lighting?.tileMap ?? this.dayNight?.tileMap ?? null;
         const lightMapActive = isDark
             ? this.updateLightMapTexture({ ...lighting, tileMap }, darkness)
@@ -666,6 +667,7 @@ export class NightLookSystem extends System {
 
     destroy() {
         this.terrainRenderer?.setTint?.(0xffffff);
+        this.terrainRenderer?.setNightDarkness?.(0);
         this.sprites.length = 0;
         if (this.container) {
             if (this.container.parent) this.container.parent.removeChild(this.container);

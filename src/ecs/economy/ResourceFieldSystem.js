@@ -96,6 +96,7 @@ export class ResourceFieldSystem extends System {
         onSeedCrystal = null,
         onClearCrystal = null,
         onDepletedChange = null,
+        onStageChange = null,
         startingPositions = [],
         startClearRadiusTiles = 10
     } = {}) {
@@ -107,9 +108,11 @@ export class ResourceFieldSystem extends System {
         this.onClearCrystal = onClearCrystal;
         this.groundTaken = false; // something was built since the last step
         this.onDepletedChange = onDepletedChange;
+        this.onStageChange = onStageChange;
         this.startingPositions = Array.isArray(startingPositions) ? startingPositions.map((p) => ({ x: p.x, y: p.y })) : [];
         this.startClearRadiusTiles = Number.isFinite(startClearRadiusTiles) ? Math.max(0, startClearRadiusTiles) : 10;
         this.knownDepleted = new Set();
+        this.knownStages = new Map();
         this.warnedSpreadTiles = new Map();
         this.nodeEntries = new Map();
         this.regrowingCrystalEntries = new Map();
@@ -146,6 +149,8 @@ export class ResourceFieldSystem extends System {
     }
 
     onEntityRemoved(entity) {
+        const entry = this.nodeEntries.get(entity.id);
+        if (entry?.node) this.knownStages.delete(entry.node);
         this.nodeEntries.delete(entity.id);
         this.regrowingCrystalEntries.delete(entity.id);
         this.treeEntries.delete(entity.id);
@@ -154,6 +159,7 @@ export class ResourceFieldSystem extends System {
     /** The map grew and is drawn again, so every used-up node has to be reported again. */
     shiftPosition(shift) {
         this.knownDepleted.clear();
+        this.knownStages.clear();
         this._spreadCandidateCache.clear();
         this._spreadCacheSig = null;
         if (shift && this.startingPositions.length > 0) {
@@ -180,14 +186,20 @@ export class ResourceFieldSystem extends System {
         }
     }
 
-    /** Tell the renderer which nodes ran out or came back since the last step. */
+    /** Tell the renderer which nodes ran out, came back, or changed growth stage since the last step. */
     reportDepleted(nodeEntries) {
-        if (!this.onDepletedChange) return;
+        if (!this.onDepletedChange && !this.onStageChange) return;
         for (const { entity, node, pos } of nodeEntries) {
-            if (!entity.active || !pos || node.depleted === this.knownDepleted.has(node)) continue;
-            if (node.depleted) this.knownDepleted.add(node);
-            else this.knownDepleted.delete(node);
-            this.onDepletedChange(pos, node.depleted);
+            if (!entity.active || !pos) continue;
+            if (this.onDepletedChange && node.depleted !== this.knownDepleted.has(node)) {
+                if (node.depleted) this.knownDepleted.add(node);
+                else this.knownDepleted.delete(node);
+                this.onDepletedChange(pos, node.depleted);
+            }
+            if (this.onStageChange && node.stage !== this.knownStages.get(node)) {
+                this.knownStages.set(node, node.stage);
+                this.onStageChange(pos, node.stage);
+            }
         }
     }
 
@@ -214,7 +226,7 @@ export class ResourceFieldSystem extends System {
             }
         }
 
-        if (this.onDepletedChange) this.reportDepleted(this.nodeEntries.values());
+        if (this.onDepletedChange || this.onStageChange) this.reportDepleted(this.nodeEntries.values());
 
         // 2. Blossom Tree regrowth boost and periodic seeding pulses.
         this.warnedSpreadTiles.clear();
