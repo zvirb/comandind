@@ -11268,7 +11268,8 @@ J('M78', 'Shores that go all the way round, and lakes without corners', 'Map', '
   do=['Between water and any land there is always a bank: sand, reeds, stones, mud or ice by climate, 1 to 3 tiles wide, with all corners. A steep coast gets a cliff foot instead.',
       'Coasts are uneven on large and small scale. No straight side longer than 4 tiles and no run of equal steps.',
       'The pond behind each base goes. Where a seep needs water round it, it lies in a natural lake at different places.',
-      'Shallow water shows where vehicles may ford, if they may.'],
+      'Shallow water shows where vehicles may ford, if they may.',
+      'Depth changes softly. In the picture town-in-the-sea-2027-01-02.jpg bundles of thin lines with corners run across the sea. Find out if they are steps of depth or trails worn by walking people, and take them away.'],
   gate='No border of water and land without bank or cliff; the drawn shore and the data agree on where units can go. The check of M73 finds none of it on 5 seeds in each climate, on land, coast and island maps. Pictures before and after in the PR.')
 J('M79', 'Rivers run from a source to a lake or the sea', 'Map', 'src/mapgen, src/map', 'M', ['M78', 'M70'],
   read=['docs/gameplay/map-quality.md', 'src/mapgen/SkirmishTerrain.js', 'src/mapgen/GreatRiverBuilder.js'],
@@ -11347,7 +11348,7 @@ J('M89', 'Look at every screen of every kind of map, and mend what is left', 'Ma
       'Write each fault with picture and seed. Mend small ones here, add a row for each large one.',
       "Set the limits of M73 to what is now reached, so that it can't come back, and bring part 2 of the page up to date."],
   gate='A page with all screens before and after. No fault of part 1 left open without a row.')
-J('TW50', 'Towns look for a good place on the map', 'Map', 'src/mapgen, src/game, src/scenes', 'S', ['M73'],
+J('TW50', 'Towns look for a good place on the map', 'Map', 'src/mapgen, src/game, src/scenes', 'S', [],
   read=['docs/gameplay/map-quality.md', 'src/game/neutralTowns.js', 'src/mapgen/townLayout.js', 'src/scenes/skirmishCivilians.js'],
   goal='Markus, 2 Jan 2027: "Do something similar for town generation and the rules that surround it". Towns are put at five fixed places without looking at the map: the middle one stands on the crystal crater, others in lakes and woods.',
   do=['`placeNeutralTowns` gets the finished map and weighs places: level, dry, large enough, at a road, river or coast, away from crystals, pits and starts, reachable by vehicle from every start.',
@@ -11375,10 +11376,11 @@ J('TW53', 'Streets that one can see, joined to the roads of the map', 'Map', 'sr
       'Each town is a point of the road network of M80, with at least one road in and a second from 10 buildings on.',
       'Units and traffic use them at road speed. A street never runs into water or a wall. TW42 goes on from there.'],
   gate='Every door is at most 3 tiles from a street, and a car gets from each town to the next by road on land maps. 5 seeds in each climate, on land, coast and islands, for 2 and 4 players. Pictures before and after in the PR.')
-J('TW54', 'Fault: townspeople and lorries walk and drive on the water', 'Map', 'src/mapgen, src/game, src/scenes', 'S', ['TW50'],
+J('TW54', 'Fault: townspeople, cars, vans and buses walk and drive on the water', 'Map', 'src/mapgen, src/game, src/scenes', 'S', [],
   read=['docs/gameplay/map-quality.md', 'src/game/neutralTowns.js', 'src/mapgen/townLayout.js', 'src/scenes/skirmishCivilians.js'],
-  goal='Seen on island, coast and wetland maps: people stroll and lorries drive across the sea and a lake.',
+  goal='Markus, 2 Jan 2027, with a picture (docs/gameplay/town-in-the-sea-2027-01-02.jpg): "Civilian buildings and people on water?" People stroll and cars, a van, a handcart and a bus drive on the sea. `townTraffic.js` runs cars along fixed points round the square and never asks what ground is there.',
   do=['Ways of people, cars, carts and animals are checked against the ground. They use land, streets, bridges and fords only. Boats use water.',
+      'Cars, vans, buses, tractors and carts of `townTraffic.js` get only points that are joined by dry land, and park beside a house, not inside it.',
       'Who finds no way stays at home, and who would start in the water is put at the nearest door. The same for patients, refugees, traders and herds.',
       'It costs nothing noticeable: ways are kept for each town and worked out again when a bridge falls.'],
   gate='Ten minutes of five towns: nobody on water, in a wall or inside a pit, counted each second. 5 seeds in each climate, on land, coast and islands, for 2 and 4 players. Pictures before and after in the PR.')
@@ -11395,6 +11397,45 @@ J('TW57', 'Walk through every town, and mend what is left', 'Map', 'src/mapgen, 
   do=['Four towns in each climate, at the start, after 20 minutes of growth and after a raid. Look at 100% and 50% zoom, by day and night, with the checks of the page. Houses that turn to their street are TW48, a row of its own.',
       'Compare with the ratios of TW01 and the growth rules of TW31: does it look like a place where people live? Write each fault with a picture, mend small ones, add a row for large ones.'],
   gate='A page with pictures of all towns. No fault left open without a row.')
+# Markus, 2 Jan 2027, while playing: "Boats don't face the direction they travel and they are not sized appropriately compared to their units" and "Civilian buildings and people on water?"
+J('GV128', 'Fault: ships, buses, ambulances and airliners face the wrong way when they turn', 'Graphics: shared', 'scripts/art/hd, art, tests', 'S', ['DS-OK'],
+  read=['docs/gameplay/ships-and-docks.md', 'art/README.md', 'scripts/art/hd/render-hd-units.mjs', 'src/rendering/atlasManifest.js'],
+  goal='Markus, 2 Jan 2027: "Boats don\'t face the direction they travel". The match turns each ship right; its picture is the mirrored one. 27 scripts in `scripts/art/hd` turn the model by `(r / rows) * Math.PI * 2`, which is anticlockwise, while `art/README.md` and `render-hd-units.mjs` (`-(r / rows)`) go clockwise. So a frigate that sails east shows its bow to the west.',
+  do=["Ships first: frigate, cruiser and its turret, aircraft carrier, container ship, tanker barge and the Front's and Geneva's offshore rig, for all three sides. Then salvage ships, wrecks, civilian boats, town cars, buses, service and emergency vehicles, civil aircraft, and people or animals from the same scripts.",
+      'No new drawing is needed: row r of such a sheet is the right picture for row (rows - r) % rows. Put the rows of sheet and team mask in that order with one small script, and turn the sign in the 27 scripts, so that the next drawing comes out right.',
+      'Look through who uses each sheet before changing it: a place that already turns the heading round to hide the fault must be mended with it. Things that lie still, like containers and camp beds, may stay if nothing looks worse.',
+      'Propeller wash, bow wave, guns on deck and lights sit where the picture shows them afterwards.'],
+  gate='A test goes through every sheet with 8 or more facings that moves, and compares the long axis of each row with its heading; it fails for the mirrored ones of today and passes after. Each kind is listed as checked by eye for bow and stern. Screenshot of each ship sailing in 8 directions in a match.')
+J('GV129', 'Ships as long as the rules say: from 3 tiles for a gunboat to 12 for a container ship', 'Graphics: shared', 'scripts/art/hd, art, src/rendering', 'M', ['GV128'],
+  read=['docs/gameplay/ships-and-docks.md', 'scripts/art/unitCatalog.js', 'scripts/art/hd/render-hd-warships.mjs', 'scripts/art/hd/render-hd-carriers.mjs', 'scripts/art/hd/render-hd-container-ships.mjs'],
+  goal='Markus, 2 Jan 2027: "they are not sized appropriately compared to their units". Ships are drawn at 19 to 39% of their length in `units.json`: a gunboat 1.1 tiles instead of 3, a landing craft 1.2 instead of 5, a cruiser 1.8 instead of 8, a carrier 2.3 instead of 10, a container ship 2.3 instead of 12. A metal truck is 2.7 tiles, longer than any of them, and a landing craft is smaller than the vehicles it carries.',
+  do=['Draw every ship of all three sides again from its model at the real length, sharp at 100% zoom, not as a stretched picture. Keep detail in scale: people, doors and rails on deck have the size of the soldiers.',
+      'Nothing of it is trimmed by the cell of the sheet. Large sheets load only on maps with a sea (`matchArt.js`), and the row states how much memory they take.',
+      'What belongs to a ship grows with it: wake, bow wave, shadow, smoke, gun and turret places, muzzle flash, selection ring, health bar, click area, wreck (GV61), aircraft on deck and cargo on deck.',
+      "Check against the naval yard, pier, slipway and container quay: a ship fits where it is built and where it ties up. If a dock is too small, write a row for it; don't shrink the ship."],
+  gate='A test compares the drawn length with `size.length` for every ship: within 10%. Picture of all ships beside a soldier, a main tank, a builder and a metal truck, and of a landing craft with two tanks that fit in it. Smooth with 20 ships on the screen.')
+J('NV21', 'Long ships keep bow and stern off land, docks and each other', 'Unit behaviour', 'src/ecs, src/pathfinding', 'M', ['GV129'],
+  read=['docs/gameplay/ships-and-docks.md', 'src/pathfinding/navalRouting.js', 'src/ecs/PathfindingSystem.js', 'src/ecs/VehicleClearanceSystem.js'],
+  goal='The route of a ship knows only its width (`navWidth` 1 to 3). Once a container ship is drawn 12 tiles long, its ends would swing over beaches, piers and other ships.',
+  do=['A ship takes the room of its hull, as a row of circles from bow to stern or a turned box, for collisions, turning room, clicks and hits.',
+      'Ships turn in a curve and no faster than their kind, large ones slowly and wide. No turning on the spot at speed. In narrow water a large ship is refused with a reason, or backs out.',
+      'Ships that arrive together take places side by side. Measured today: a gunboat ordered south was pushed 5 tiles west by the ships behind it.',
+      'Saved matches with ships too close to the shore are moved to the nearest free water.'],
+  gate='Every kind of ship sails a course round an island, into a yard and along a pier, in 5 seeds: no part of its hull over land or inside another ship, counted each step. Same result twice. Routes for 20 ships cost no more than today plus 10%.')
+J('GV130', 'Land vehicles as long as the rules say', 'Graphics: shared', 'scripts/art, art, tests', 'M', ['GV128'],
+  read=['docs/gameplay/units-1950.md', 'scripts/art/unitCatalog.js'],
+  goal="Found while measuring the boats: 25 land vehicles and oil rigs are drawn at 53 to 76% of their length in `units.json`. Lowest are the wreck cutter (53%), the Front's decoy truck, scrap truck, van and pickup (57 to 60%), and the UNCC tanks of the 1950s (64 to 73%). Builders, harvesters and metal trucks fit.",
+  do=['For each, compare the length in the rules with the picture, a soldier and the real vehicle, and mend the one that is wrong. The sizes Markus chose stay: builder 3x, harvester 1.5x, metal truck 2x.',
+      'Where the picture is drawn larger, its turret, flash, ring, shadow and wreck grow with it. Where the number changes, routes through gaps are tested again.'],
+  gate='The length test of GV129 covers every unit, within 15%. One picture of all vehicles of each side in a line beside a soldier.')
+J('TW58', 'Fault: growing towns build houses in the sea', 'Map', 'src/game, src/scenes', 'S', [],
+  read=['docs/gameplay/map-quality.md', 'src/game/townBuilder.js', 'src/scenes/GameScene.js', 'src/scenes/skirmishCivilians.js'],
+  goal='Markus, 2 Jan 2027, with a picture (docs/gameplay/town-in-the-sea-2027-01-02.jpg): "Civilian buildings and people on water?" At the start of a match `isFootprintClear` keeps houses off the water. Later `findValidBuildSite` picks a place by steps of 3 tiles round the square without seeing the map, and `_spawnCompletedTownBuilding` checks only the map edge and other buildings. In the picture, 87 minutes into the match, whole rows of houses stand in the sea.',
+  do=['`findValidBuildSite` gets the tile map. A house needs dry, level ground on its whole plot: no water, shore, cliff, step, road, bridge, crystal, pit or seam, and a way on foot to the square.',
+      'The same check runs again when the house is finished, for all who build in a town: the town itself, the mayor of the computer, rebuilding after a raid, and town mines and workplaces. One shared function, the one used at the start.',
+      'A town with no room left builds taller or denser on its own land, or stops and says so in its panel. It never builds on water.',
+      'A saved match that has houses in the water: they go when it loads, and their people move to houses on land.'],
+  gate="90 minutes of growth on 5 seeds each of coast, islands and river maps: no town building touches water, a cliff or a road. The test fails on today's code. A saved match with a house in the sea loads without it. Screenshot of a coast town after 90 minutes.")
 J('U69', 'Animation: the builder unfolds into the headquarters, and packs up again', 'Unit behaviour', 'src/ecs/building, src/rendering', 'M', ['U34'],
   read=['docs/gameplay/things-that-appear.md', 'src/ecs/building/BaseBuildingSystem.js', 'src/rendering/VehicleLookSystem.js'],
   goal='Markus, 2 Jan 2027: "if a vehicle or unit or building just "appears" it instead needs an animation that adds continuity". `deployMcvToYard` takes the truck away and puts the finished building of 5x5 tiles there in one step. Packing up shows nothing at all.',
@@ -11783,6 +11824,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "UI20", "UI03", "B05", "UI14",  # long matches are comfortable
          "P03", "P06",  # matches got slower and take more memory every day
          "UI68",
+         "TW58", "TW54", "TW50", "GV128", "GV129", "NV21",  # Markus saw these while playing, 2 Jan 2027: houses and cars on the sea, boats that face the wrong way
          "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "EC77", "UR103", "M59", "UI54", "UI56", "B31", "B32", "B38", "RA13", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "M72", "M69", "U67", "U44", "B39", "M70", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "P12", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
          "F24"]
