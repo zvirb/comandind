@@ -6082,7 +6082,7 @@ for gid, title, goal, dec in GSH:
     J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"] + (["HM07"] if gid == "HM02" else []) + (["HM08"] if gid == "GT08" else []), decisions=dec,
       goal=goal + " Graphics only, following the design system.",
       gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
-GFX_IDS += ["GV10", "GV127", "GV160", "GV131", "GV11", "GV12", "GV13", "GT12", "BR04", "GV30", "GV31", "GV110", "GV111", "GV113"]
+GFX_IDS += ["GV10", "GV127", "GV160", "GV170", "GV131", "GV11", "GV12", "GV13", "GT12", "BR04", "GV30", "GV31", "GV110", "GV111", "GV113"]
 J("GV110", "Modular workshop attack-kit layers and conversion animations for Front cars, vans and pickups", "Graphics: shared",
   "art/units, art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GB-V31", "GB-V32", "GB-V33"],
   read=[SOLDIERS_VEH, "docs/gameplay/working-animations.md", "docs/design-system/unit-art-spec.md"],
@@ -6243,6 +6243,15 @@ J("GV160", "The right people on five painted story pictures", "Graphics: shared"
       "Look over the other 23 pictures for people who have a portrait and list in the PR any who don't match; change only the five here.",
       "Same file names, size and format, so that the cutscenes need no change. No real flags or emblems, and no tool that costs money without asking Markus."],
   gate="The five before and after beside the portraits in the PR; all 28 still load in `?debug=ui` and in the cutscenes at 1280x720 and 1920x1080; `tests/unit/storyboard1.test.js` passes.")
+J("GV170", "The same faces on seven more painted story pictures", "Graphics: shared",
+  "art/story, scripts/art", "S", ["DS-OK", "GV127", "GV31", "GV160"],
+  goal="The check that came with GV160 (pull request 1155) found seven more painted pictures whose people don't look like their portraits. Plainly wrong: on 1.3 Dr. Lindqvist is a dark-haired man in an army shirt, on 5.2 the Child from the Roof, 18, is a broad man of about thirty, and on 4.8 both the Child and Col. Hollis are somebody else. Small things on 1.4, 2.4, 4.5b and 4.7.",
+  read=["https://github.com/zvirb/comandind/pull/1155", "docs/expansion-2050/storyboard-1950-first-war.md", "scripts/art/gv127-briefs.json", "art/story/storyboard-1/plates", "art/story/characters"],
+  do=["Paint 1.3, 4.8 and 5.2 again, the way GV160 did: Dr. Lindqvist in her white coat with the plain pale blue armband on 1.3; Hollis greying with his pale blue steel helmet, and the slim 18-year-old Child, on 4.8; the same Child on 5.2. Keep place, light and composition.",
+      "Keep the layout of 4.8 and 5.2: the cutscenes show the UN and the Front only their own part of them, cut by fixed shares (`SIDE_VIEWS` in `src/campaign/cutscenes.js`). 4.8: UN bunker 0 to 32.5% of the width, the Front's part 34 to 66%, Geneva's gallery on the right. 5.2: the hand on the plunger in the left 48% and lower 78%, the shells over the dome in the right 64% and upper half. If the layout has to change, change the shares in the same pull request.",
+      "Change only what is wrong on the others: Hollis's helmet instead of a beret on 2.4, Father Boutros's black cap on 1.4 and 4.5b, Meyer in waistcoat and shirt sleeves on 4.7.",
+      "Same file names, size and quality as GV160. No real flags or emblems, and no tool that costs money without asking Markus."],
+  gate="The seven before and after beside the portraits in the PR; all 28 still load in `?debug=ui` and in the cutscenes at 1280x720 and 1920x1080; `tests/unit/storyboard1.test.js` passes.")
 J("GV11", "Show changed ground in matches: mud, burns, craters, crystal, tracks and trails", "Graphics: shared",
   "src/rendering", "M", ["DS-OK", "F09", "M14", "GV03", "M19", "GT13"],
   goal="Matches draw what M19 stores about each tile, with the pictures of GT13, below units and buildings. Also the subtle blue spore shimmer over crystal craters. Rain and snow in the air are GV08.",
@@ -12986,7 +12995,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "FW06", "AI61", "UI98", "U87", "M111", "UI97", "UI99", "UI100", "AI62", "GV161",  # Claude's own look at eight real matches (2 Jan 2027)
          # the review of the whole game, 2 Jan 2027: "please fix all of the issues identified"
          "F25", "CM24", "E15", "GM47", "NV22", "U85", "EC84", "M102", "UI88", "VO12",  # finished work that no match used
-         "CM17", "CM20", "CM18", "GV127", "GV160", "GV140", "CM19", "CM21", "CM22", "CM23",  # cutscenes and the first campaign
+         "CM17", "CM20", "CM18", "GV127", "GV160", "GV170", "GV140", "CM19", "CM21", "CM22", "CM23",  # cutscenes and the first campaign
          "AI53", "QA01", "P14", "P05", "P13", "QA43",  # fair levels, speed and checks
          "AU10", "AU04", "B06", "M13", "U25", "AB01", "EC32", "C18", "UI71",  # thin areas
          "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "EC77", "UR103", "M59", "UI54", "UI56", "B31", "B32", "B38", "RA13", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "M72", "M69", "U67", "U44", "B39", "M70", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
@@ -13411,7 +13420,7 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["AU27", "TW51", "EC91"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AU27", "EC91", "M25", "M34"], _HOLD_CLAUDE_THREAD),
     **dict.fromkeys(["B06", "B35"], _HOLD_WALLS),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
@@ -13429,6 +13438,7 @@ CLOSED = {
     "M93": "the PR \"M73, M93, M94, EC83: Map check, and crystal that grows in seams\"",
     "M94": "the PR \"M73, M93, M94, EC83: Map check, and crystal that grows in seams\"",
     "EC83": "the PR \"M73, M93, M94, EC83: Map check, and crystal that grows in seams\"",
+    "TW51": "the PR \"TW51: No town loses half its houses\"",
     "E16": "the PR \"E16: Every match has its own luck\"",
     "U84": "the PR \"U84: Lay several places for one order\"",
     "FW06": "PR 1137",
@@ -14155,6 +14165,13 @@ RUN_CHOICES.append({
 })
 
 RUN_CHOICES.append({
+    "date": "2027-01-03", "job": "GV170", "question": "Are the other story pictures whose people don't match their portraits painted again too?",
+    "chose": "Yes, seven of them, in one small row. Chosen for Markus by Claude",
+    "instead_of": ["Only the three that are plainly wrong", "Leave them"],
+    "why": "It follows GV160 and the rule that the story decides; the four small ones cost little once the painter is at it.",
+})
+
+RUN_CHOICES.append({
     "date": "2027-01-02", "job": "U56", "question": "When does an anti-aircraft gun cover somebody?",
     "chose": "When it reaches an aircraft that attacks them: its range less the range of the aircraft, and never less than four tiles",
     "instead_of": ["When they are within the gun's range"],
@@ -14860,4 +14877,32 @@ RUN_CHOICES.append({
     "chose": "Computer players sell or use diesel from 12 on instead of 14 in the second tier",
     "instead_of": ["Allow more idle stock in the test"],
     "why": "The limit of five minutes stays. They keep enough for several vehicles and win as fast as before on both test maps.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "TW51", "question": "What does a town of a match start with?",
+    "chose": "16 buildings: hall, tap, church or mosque, school, doctor, two shops, repair yard and eight homes",
+    "instead_of": ["14 as before, without a church, a school and a second shop, which checkTown refuses", "A village of 11 without a doctor"],
+    "why": "Smallest plan with the three helpers that passes checkTown: at least half of the buildings have to be homes."
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "TW51", "question": "What happens where no whole town fits after three tries for each town?",
+    "chose": "A village of 11 buildings, and where that has no room either a hamlet of 6 or 7 without a hall. Hamlet is a size of its own in town-rules.json",
+    "instead_of": ["Leave the town out", "Build half a town"],
+    "why": "A small place can be complete in its own way, and the distances to the players stay fair."
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "TW51", "question": "How much ground may a town level?",
+    "chose": "Bumps and hollows one step high, up to 24 tiles, without ramps. Hills and pits stay, and a whole town stands on one level",
+    "instead_of": ["Level everything within 13 tiles", "Cut single plots into a slope"],
+    "why": "A levelled bump only loses its edges, so it can never close a way for units."
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "TW51", "question": "What about the town of a mission?",
+    "chose": "It stays where the story puts it, keeps its plan with a harbour, and only looks for other plots. It may lack a school",
+    "instead_of": ["Move it like the others"],
+    "why": "Goals and areas of the mission are tied to the place."
 })

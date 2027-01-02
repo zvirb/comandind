@@ -116,7 +116,7 @@ Since M41 random land maps are no longer mirrored ([fair-maps.md](fair-maps.md))
 | Fault | What was measured | Row |
 |---|---|---|
 | Towns are put at fixed places without looking at the map: the middle one stands on the crystal crater, others in lakes and woods | `placeNeutralTowns` gets no tile map. Centres at the same five places on four maps of four climates | TW50 |
-| A third to four fifths of a town is missing | Land maps lose 28 to 47% of the buildings, coast and islands 49 to 81%. Some towns have 1 building of 14 | TW51 |
+| A third to four fifths of a town is missing | Land maps lose 28 to 47% of the buildings, coast and islands 49 to 81%. Some towns have 1 building of 14. Mended: on 120 maps every building planned stands, 16 in each town, and a place without room gets a village or a hamlet | TW51 |
 | Every town has the same plan: a square with two crossing streets | One plan for all. Districts, parks, fenced plots and industrial estates exist in code, and no match uses them | TW52 |
 | Streets exist only as numbers | No street is painted, and no town joins the roads of the map | TW53 |
 | All houses look the same way | 226 of 269 town buildings have side pictures (M58), yet in a match every one gets facing 0 | TW48 |

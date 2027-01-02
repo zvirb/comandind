@@ -61,6 +61,7 @@ import {
     sporeTreeAnimationName,
     sporeTreeVariantAt
 } from "./sporeTreeRendering.js";
+import { GroundGrain } from "./GroundGrain.js";
 import { WaterSurface, getWaterCutoutTextures } from "./WaterSurface.js";
 import { BANK_MASKS, isWaterAnimated } from "./waterMath.js";
 import { renderRoadChunk, ROAD_CLIMATE_PALETTES } from "./roadSurface.js";
@@ -72,6 +73,10 @@ const SKIP_PIECE_KINDS = new Set(["scorch", "crater"]);
 
 /** How far, in tiles, one tile can change the blended edges around it. */
 const BLEND_REACH = 4;
+/** Rock is darker than the land on top of it, so that a wall shows at a glance (M101). Winter rock is dark enough. */
+const ROCK_TINTS = { temperate: 0xbcb9b6, desert: 0xe6ded8, wetland: 0xd6d3d0 };
+/** Pebbles and tufts let a little of the ground through, which also makes their drawn shadow paler (M107). */
+const LYING_ALPHA = 0.88;
 /** What miners left beside the stain over a patch of ore (M54). */
 const ORE_SIGN_SETS = [["survey-stakes", "core-box"], ["drill-rig"], ["test-shaft", "survey-stakes"], ["drill-rig", "core-box"]];
 /** How many pictures of chunks that were thrown away wait for a new chunk. */
@@ -189,6 +194,9 @@ export class ChunkedTerrainRenderer {
         this.crystalsStand = options.crystalsStand !== undefined ? Boolean(options.crystalsStand) : this.treesStand; // M28 standing crystal sprites (RA03)
         this.crystalVersion = 0; // goes up when a crystal grows, spawns, depletes, or changes stage
         this.getCrystalStage = options.getCrystalStage || null; // optional (tx, ty) => 0..11 | null
+        /** Set by NightLookSystem while lamps and night are laid over the ground: the tint of what stands at a place (M98). */
+        this.lightAt = null;
+        this.lightKey = "";
         this.nightDarkness = 0; // updated by NightLookSystem (GV09) so crystal ground glow lights up at night
         this.chunkTiles = options.chunkTiles || DEFAULT_CHUNK_TILES;
         this.maxCachedChunks = Math.max(1, options.maxCachedChunks ?? DEFAULT_MAX_CACHED_CHUNKS);
@@ -236,6 +244,10 @@ export class ChunkedTerrainRenderer {
         this.groundLayer.label = "ground-layer";
         this.container.addChild(this.waterLayer);
         this.container.addChild(this.groundLayer);
+        this.grain = new GroundGrain(); // blades, crumbs and ripples over the painted ground (M107)
+        this.grain.setBiome(this.biome);
+        this.grain.setQuality(this.quality);
+        this.container.addChild(this.grain.container);
         this.waterSurface = new WaterSurface(null, {
             biome: this.biome,
             animated: this.waterAnimated,
@@ -298,6 +310,7 @@ export class ChunkedTerrainRenderer {
     setWaterMotion({ quality = this.quality, reducedMotion = this.reducedMotion } = {}) {
         this.quality = quality;
         this.reducedMotion = Boolean(reducedMotion);
+        this.grain.setQuality(this.quality);
         const next = isWaterAnimated({ quality: this.quality, reducedMotion: this.reducedMotion });
         this.waterSurface?.setAnimated(next);
         if (next !== this.waterAnimated) {
@@ -316,6 +329,7 @@ export class ChunkedTerrainRenderer {
         if (tint === this.tint) return;
         this.tint = tint;
         this.waterSurface?.setTint(tint);
+        this.grain.setTint(tint);
         for (const entry of this.chunks.values()) {
             entry.sprite.tint = tint;
         }
@@ -535,13 +549,16 @@ export class ChunkedTerrainRenderer {
             this.biome = normalizeBiome(grid.biome ?? this.biome);
             this.stats.totalChunks = this._getGridDims().totalChunks;
             this.waterSurface?.setBiome(this.biome);
+            this.grain.setBiome(this.biome);
             const cornerGrid = this.tileAtlas?.hasBiome?.(this.biome) ? this._ensureAutotileGrid().cornerGrid : null;
             this.waterSurface?.setMap(grid, cornerGrid);
+            this.grain.setMap(grid);
             this._surfaceMapDirty = false;
             this.surfacePool?.setMap(grid);
         } else {
             this.stats.totalChunks = 0;
             this.waterSurface?.setMap(null, null);
+            this.grain.setMap(null);
         }
     }
 
@@ -565,13 +582,16 @@ export class ChunkedTerrainRenderer {
                 this.sightMemory.resize(nextGrid.width, nextGrid.height, 0, 0);
             }
             this.waterSurface?.setBiome(this.biome);
+            this.grain.setBiome(this.biome);
             const cornerGrid = this.tileAtlas?.hasBiome?.(this.biome) ? this._ensureAutotileGrid().cornerGrid : null;
             this.waterSurface?.setMap(nextGrid, cornerGrid);
+            this.grain.setMap(nextGrid);
             this._surfaceMapDirty = false;
             this.surfacePool?.setMap(nextGrid);
         } else {
             this.stats.totalChunks = 0;
             this.waterSurface?.setMap(null, null);
+            this.grain.setMap(null);
         }
         return this.stats;
     }
@@ -582,6 +602,7 @@ export class ChunkedTerrainRenderer {
         this.biome = next;
         this.treeVersion++;
         this.waterSurface?.setBiome(next);
+        this.grain.setBiome(next);
         this._clearAllStaticCaches();
         for (const key of this.chunks.keys()) {
             this.dirtyChunks.add(key);
@@ -631,6 +652,7 @@ export class ChunkedTerrainRenderer {
         }
         this.autotileGrid = null;
         this._shoreFieldDirty = true;
+        this.grain.refresh();
         this._surfaceMapDirty = true;
         for (let cy = Math.floor((ty - reach) / this.chunkTiles); cy <= Math.floor((ty + reach) / this.chunkTiles); cy++) {
             for (let cx = Math.floor((tx - reach) / this.chunkTiles); cx <= Math.floor((tx + reach) / this.chunkTiles); cx++) {
@@ -755,7 +777,7 @@ export class ChunkedTerrainRenderer {
             const versions = this.tileAtlas.frameCount(this.biome, animName, "n-cliffs");
             const frame = versions > 0 ? Math.floor(tileRandom(tx, ty, 91, seed) * versions) : 0;
             const cliffTex = this.tileAtlas.getSpriteTexture("n-cliffs", this.biome, animName, frame);
-            if (cliffTex) return { tile, sprite: new PIXI.Sprite({ texture: cliffTex }), waterCutout: null };
+            if (cliffTex) return { tile, sprite: new PIXI.Sprite({ texture: cliffTex, tint: ROCK_TINTS[this.biome] ?? 0xffffff }), waterCutout: null };
         }
         let { animation, frame } = tile;
         if (animation === "water" && this.waterAnimated) {
@@ -875,6 +897,25 @@ export class ChunkedTerrainRenderer {
         return wrap(texture, true);
     }
 
+    /** Snow at the foot of something, on the side away from the wind, `wide` tiles across (M107). */
+    _snowDrift(x, y, rect, scale, wide) {
+        if (!this._driftTexture) {
+            const [w, h] = [32, 16];
+            const pixels = new Uint8ClampedArray(w * h * 4);
+            for (let i = 0; i < w * h; i++) {
+                const away = Math.hypot(((i % w) + 0.5) / (w / 2) - 1, (Math.floor(i / w) + 0.5) / (h / 2) - 1);
+                pixels.set([244, 247, 252, 255 * Math.max(0, 1 - away) ** 0.8], i * 4);
+            }
+            this._driftTexture = this._pixelsToTexture(pixels, w, h) ?? PIXI.Texture.EMPTY;
+        }
+        const { tileSize } = this.grid;
+        const turn = tileRandom(Math.floor(x * 16), Math.floor(y * 16), 71);
+        const drift = new PIXI.Sprite({ texture: this._driftTexture, anchor: 0.5, alpha: 0.45 + turn * 0.3 });
+        drift.setSize(tileSize * wide * scale * (0.8 + turn * 0.5), tileSize * wide * scale * 0.3);
+        drift.position.set((x - rect.x0 + wide * 0.12) * tileSize, (y - rect.y0 + wide * 0.03) * tileSize);
+        return drift;
+    }
+
     /**
      * Trees and ground details that show in a chunk, also those that reach
      * into it from the tiles around it. The lower on the screen, the later drawn.
@@ -898,12 +939,16 @@ export class ChunkedTerrainRenderer {
             : () => false;
         const propOpts = { seed, blockedAt };
         const plants = [];
+        const drifts = []; // snow that the wind piled up at the trees (M107)
         for (let ty = rect.y0 - VARIETY_REACH; ty < rect.y0 + rect.height + VARIETY_REACH; ty++) {
             if (ty % 4 === 0) yield;
             for (let tx = rect.x0 - VARIETY_REACH; tx < rect.x0 + rect.width + VARIETY_REACH; tx++) {
                 if (tx < 0 || ty < 0 || tx >= width || ty >= height) continue;
                 const isWood = terrainAt(tx, ty) === TERRAIN.TREES;
                 if (!isWood && mineTileSet && mineTileSet.has(ty * width + tx)) continue;
+                if (isWood && this.biome === "winter") {
+                    for (const { x, y, scale } of treesOn(tx, ty, this.biome, seed)) drifts.push(this._snowDrift(x, y, rect, scale, 1.5));
+                }
                 if (!(isWood && this.treesStand)) {
                     for (const plant of isWood ? treesOn(tx, ty, this.biome, seed) : detailsOn(tx, ty, this.biome, terrainAt, detailOpts)) {
                         plants.push({ ...plant, sprite: isWood ? "n-trees" : "n-ground" });
@@ -940,7 +985,7 @@ export class ChunkedTerrainRenderer {
             const bGround = (b.sprite === "n-ground" || b.groundFlat) ? -1 : 1;
             return aGround === bGround ? a.y - b.y : aGround - bGround;
         });
-        return plants.flatMap(({ sprite, animation, pick, x, y, scale, tint }) => {
+        return drifts.concat(plants.flatMap(({ sprite, animation, pick, x, y, scale, tint }) => {
             const art = sprite === SPORE_TREE_SPRITE_PREFIX
                 ? (() => {
                     const texture = this.tileAtlas.getSpriteTexture(SPORE_TREE_SPRITE_PREFIX, this.biome, animation, 0);
@@ -954,8 +999,10 @@ export class ChunkedTerrainRenderer {
                 picture.skew?.set?.(treeSkew, 0);
             }
             picture.position.set((x - rect.x0) * tileSize, (y - rect.y0) * tileSize);
-            return [picture];
-        });
+            if (sprite !== "n-ground") return [picture];
+            picture.alpha = LYING_ALPHA;
+            return this.biome === "winter" ? [picture, this._snowDrift(x, y, rect, scale, 0.5)] : [picture];
+        }));
     }
 
     /** Cached tile lookup for `grid.blossomTrees` so per-tile M28 queries stay O(1). */
@@ -2885,6 +2932,7 @@ export class ChunkedTerrainRenderer {
             this.surfacePool.setMap(this.grid);
         }
         this.waterSurface?.updateViewport(viewport);
+        this.grain.updateViewport(viewport, this.renderer?.canvas?.width);
         const dims = this._getGridDims();
         this.stats.totalChunks = dims.totalChunks;
 
@@ -3536,9 +3584,11 @@ export class ChunkedTerrainRenderer {
         this.surfacePool?.destroy();
         this.surfacePool = null;
         this.waterSurface?.destroy();
+        this.grain.destroy();
         this.waterSurface = null;
         for (const texture of this._wornPatches?.values() ?? []) texture?.destroy(true);
         this._wornPatches = null;
+        if (this._driftTexture !== PIXI.Texture.EMPTY) this._driftTexture?.destroy(true);
         this.patches?.texture.destroy(true);
         this.patches = null;
         this.scratch.destroy();

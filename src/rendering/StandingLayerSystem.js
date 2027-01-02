@@ -8,6 +8,7 @@
  */
 
 import * as PIXI from "pixi.js";
+import { lerpColor, multiplyTint } from "../game/dayNight.js";
 import { BuildingComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { AnimalComponent } from "../ecs/ResourceComponents.js";
 import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSystem.js";
@@ -139,9 +140,9 @@ export class StandingLayerSystem extends System {
         const y0 = Math.max(0, Math.floor(top / tileSize) - TREE_REACH);
         const x1 = Math.min(width - 1, Math.floor(right / tileSize) + TREE_REACH);
         const y1 = Math.min(height - 1, Math.floor(bottom / tileSize) + TREE_REACH);
-        const view = [x0, y0, x1, y1, terrain.treeVersion, terrain.tint].join();
+        const view = [x0, y0, x1, y1, terrain.treeVersion, terrain.tint, terrain.lightKey].join();
         if (view === this.treeView) return;
-        const content = `${terrain.treeVersion},${terrain.tint}`;
+        const content = `${terrain.treeVersion},${terrain.tint},${terrain.lightKey}`;
         const isSame = this.treeContent === content;
         this.treeView = view;
         this.treeContent = content;
@@ -164,6 +165,12 @@ export class StandingLayerSystem extends System {
         }
     }
 
+    /** Trees are as dark as the ground that they stand on (M98). */
+    litTint(tint, x, y) {
+        const { lightAt } = this.terrainRenderer;
+        return lightAt ? multiplyTint(tint, lightAt(x, y)) : tint;
+    }
+
     placeTree({ texture, anchor, x, y, scale, skew = 0, tint, sporeTree = null }) {
         let sprite = this.spareTrees.pop();
         if (!sprite) {
@@ -176,7 +183,7 @@ export class StandingLayerSystem extends System {
         sprite.skew.set(skew, 0);
         // A tree on a plateau stands up there, one in a pit down below (M69); it is sorted by where it grows
         sprite.position.set(x, y - groundLiftAt(this.world?.tileMap, x, y));
-        sprite.tint = tint;
+        sprite.tint = this.litTint(tint, x, y);
         sprite.zIndex = Math.round(y);
         sprite.visible = true;
         if (sporeTree) this.sporeSprites.set(sprite, sporeTree);
@@ -196,14 +203,14 @@ export class StandingLayerSystem extends System {
         const y0 = Math.max(0, Math.floor(top / tileSize) - CRYSTAL_REACH);
         const x1 = Math.min(width - 1, Math.floor(right / tileSize) + CRYSTAL_REACH);
         const y1 = Math.min(height - 1, Math.floor(bottom / tileSize) + CRYSTAL_REACH);
-        const content = `${terrain.crystalVersion ?? 0},${terrain.tint}`;
+        const content = `${terrain.crystalVersion ?? 0},${terrain.tint},${terrain.lightKey}`;
         const view = `${x0},${y0},${x1},${y1},${content}`;
         if (view !== this.crystalView) {
             const isSame = this.crystalContent === content;
-            const isSameLight = this.crystalTint === terrain.tint;
+            const isSameLight = this.crystalLight === `${terrain.tint},${terrain.lightKey}`;
             this.crystalView = view;
             this.crystalContent = content;
-            this.crystalTint = terrain.tint;
+            this.crystalLight = `${terrain.tint},${terrain.lightKey}`;
             for (const [tile, rec] of this.crystals) {
                 const tx = tile % width;
                 const ty = Math.floor(tile / width);
@@ -231,14 +238,18 @@ export class StandingLayerSystem extends System {
         }
         // Update GV09 night ground-glow intensity without rebuilding sprites
         const darkness = Math.max(0, Math.min(1, terrain.nightDarkness ?? 0));
-        const boost = 1 + darkness * 2.1;
+        const isUnderNight = Boolean(terrain.lightAt); // the night of the ground lies over the glow too
+        const boost = 1 + darkness * (isUnderNight ? 4.2 : 2.1);
         for (const rec of this.crystals.values()) {
-            if (rec.glow) rec.glow.alpha = Math.min(0.58, rec.glowBaseAlpha * boost);
+            if (rec.glow) rec.glow.alpha = Math.min(isUnderNight ? 0.95 : 0.58, rec.glowBaseAlpha * boost);
         }
     }
 
     /** All crystals of a tile (M94) and the glow under them. They share one picture sheet, so they go out in one draw call. */
     placeCrystal({ pieces, anchor, x, y, glowTexture = null, glowColor = 0x22d3ee, glowSize = 48, glowBaseAlpha = 0.16 }) {
+        // Crystals have a light of their own, so the night darkens them less than the ground (M98)
+        const { lightAt, nightDarkness = 0 } = this.terrainRenderer;
+        const light = lightAt ? lerpColor(lightAt(x, y), 0xffffff, nightDarkness * 0.62) : 0xffffff;
         const sprites = pieces.map((piece) => {
             let sprite = this.spareCrystals.pop();
             if (!sprite) {
@@ -250,7 +261,7 @@ export class StandingLayerSystem extends System {
             sprite.scale.set(piece.mirror ? -piece.scale : piece.scale, piece.scale);
             sprite.rotation = piece.rotation;
             sprite.position.set(piece.x, piece.y);
-            sprite.tint = piece.tint;
+            sprite.tint = multiplyTint(piece.tint, light);
             sprite.zIndex = Math.round(piece.sortY ?? piece.y);
             sprite.visible = true;
             return sprite;

@@ -32,7 +32,8 @@ export const UNIT_ORDER_SLOTS = Object.freeze([
     Object.freeze({ id: "airDrop", elementId: "air-drop-btn", label: "Air drop", iconId: "move", action: "airDrop", title: "A plane drops fuel where you click" }),
     Object.freeze({ id: "convoy", elementId: "order-convoy-btn", label: "Convoy", iconId: "convoy", action: "convoy", title: "Drive in a column to where you click. Shift-clicks add places, and one at the start makes a loop" }),
     Object.freeze({ id: "scout", elementId: "order-scout-btn", label: "Scout", iconId: "scout", action: "scout", title: "Look at all the ground round a click or in an area that you drag, in pairs" }),
-    Object.freeze({ id: "land", elementId: "order-land-btn", label: "Land", iconId: "move", action: "land", title: "Land on the clear ground nearest to where you click, and stay there" })
+    Object.freeze({ id: "land", elementId: "order-land-btn", label: "Land", iconId: "move", action: "land", title: "Land on the clear ground nearest to where you click, and stay there" }),
+    Object.freeze({ id: "formation", elementId: "order-formation-btn", label: "Line", iconId: "move", action: "formation", title: "Drag a line on the ground where these units should stand" })
 ]);
 
 function sideOfEntity(entity) {
@@ -110,7 +111,7 @@ export function describeSelectedUnit(entity, { unitDefs = null, simTimeMs = 0 } 
 }
 
 /**
- * Evaluate the 12 fixed order slots for the current unit selection.
+ * Evaluate the 13 fixed order slots for the current unit selection.
  * Unsupported orders return `supported: false` so their grid slot stays empty.
  */
 export function evaluateUnitOrders(units = [], { supply = null, playerId = null, keyMap = null } = {}) {
@@ -154,6 +155,9 @@ export function evaluateUnitOrders(units = [], { supply = null, playerId = null,
             break;
         case "land":
             supported = list.some(canLand);
+            break;
+        case "formation":
+            supported = list.filter((e) => e?.hasComponent?.(MovementComponent)).length > 1;
             break;
         case "unpack":
             supported = canUnpack;

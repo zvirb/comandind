@@ -94,6 +94,14 @@ export function prepareTerrain(scene, view) {
     if (ground.width !== w) ground.width = w;
     if (ground.height !== h) ground.height = h;
     ground.getContext("2d").drawImage(application.view, 0, 0, w, h);
+    const night = scene.nightLook?.groundLight ? scene.nightLook.groundTint : 0xffffff;
+    if (night !== 0xffffff) { // a popup has the night, but no lamps
+        const ctx = ground.getContext("2d");
+        ctx.globalCompositeOperation = "multiply";
+        ctx.fillStyle = `#${night.toString(16).padStart(6, "0")}`;
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalCompositeOperation = "source-over";
+    }
     view.key = key;
     view.stamp = now;
 }
