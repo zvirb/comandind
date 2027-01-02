@@ -7,8 +7,8 @@ import { defineConfig, mergeConfig } from 'vite';
 import production from './vite.config.prod.js';
 import { FULL_PICTURE_SET, PICTURE_SETS, pictureSetFolder, pictureSetsThatFit } from './src/rendering/pictureSets.js';
 
-/** GitHub Pages: "Published GitHub Pages sites may be no larger than 1 GB". */
-const SITE_LIMIT = 1e9;
+/** No web build size cap by default for AAA asset expansion; set SITE_LIMIT_MB (e.g. 1000) to enforce a finite cap. */
+const SITE_LIMIT = process.env.SITE_LIMIT_MB ? Number(process.env.SITE_LIMIT_MB) * 1e6 : Infinity;
 
 const outDir = 'dist-web';
 const git = (...args) => execFileSync('git', args, { cwd: import.meta.dirname, encoding: 'utf8' }).trim();
@@ -36,7 +36,8 @@ const folderBytes = (folder, shallow = false) => fs.readdirSync(folder, { withFi
   .reduce((sum, entry) => sum + fs.statSync(path.join(entry.parentPath, entry.name)).size, 0);
 
 /**
- * GitHub Pages holds sites of up to 1 GB, and all five picture sets together are larger. Keeps the full-size set
+ * Keeps all picture sets by default so the web build can exceed 1 GB for AAA quality.
+ * When SITE_LIMIT_MB is set to a finite cap (e.g. for GitHub Pages' 1 GB limit), keeps the full-size set
  * and as many smaller ones as fit with a tenth to spare; the game falls back to the nearest set that is there.
  */
 function keepSetsThatFit(root, atlases) {
@@ -44,12 +45,18 @@ function keepSetsThatFit(root, atlases) {
     const folder = path.join(atlases, pictureSetFolder(id));
     return [id, fs.existsSync(folder) ? folderBytes(folder, id === FULL_PICTURE_SET) : 0];
   }).filter(([, bytes]) => bytes > 0));
+  const mb = (bytes) => `${Math.round(bytes / 1e6)} MB`;
+  if (!Number.isFinite(SITE_LIMIT)) {
+    const kept = Object.keys(sizes);
+    console.log(`Picture sets on the site: ${kept.map((id) => `${id} ${mb(sizes[id])}`).join(', ')}; `
+      + `left out: none; site ${mb(folderBytes(root))} (no size cap)`);
+    return;
+  }
   const rest = folderBytes(root) - Object.values(sizes).reduce((sum, bytes) => sum + bytes, 0);
   const kept = pictureSetsThatFit(sizes, SITE_LIMIT * 0.9 - rest);
   for (const id of Object.keys(sizes)) {
     if (!kept.includes(id)) fs.rmSync(path.join(atlases, pictureSetFolder(id)), { recursive: true });
   }
-  const mb = (bytes) => `${Math.round(bytes / 1e6)} MB`;
   console.log(`Picture sets on the site: ${kept.map((id) => `${id} ${mb(sizes[id])}`).join(', ')}; `
     + `left out: ${Object.keys(sizes).filter((id) => !kept.includes(id)).map((id) => `${id} ${mb(sizes[id])}`).join(', ') || 'none'}; `
     + `site ${mb(folderBytes(root))} of ${mb(SITE_LIMIT)}`);
