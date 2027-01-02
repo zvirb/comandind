@@ -12129,6 +12129,41 @@ RUN_CHOICES.append({
     "why": "50 is the most that words alone can reach in a town.",
 })
 
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U66", "question": "Which side do they keep to?",
+    "chose": "The right-hand side of their own way",
+    "instead_of": ["The side that each group is nearer to"],
+    "why": "The row says right, and two groups then always choose different sides without having to agree.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U66", "question": "When is there room for two lanes?",
+    "chose": "When the narrowest part is twice as wide as the widest unit of both groups",
+    "instead_of": ["Only from four tiles on"],
+    "why": "In trials with 8 tanks a side even a lane of two tiles took 42 seconds on average this way, and 71 before.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U66", "question": "Who goes first where there is room for one only?",
+    "chose": "The group that gets there sooner, and the older order if both are as near",
+    "instead_of": ["The larger group"],
+    "why": "The first is often in there already when they see each other.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U66", "question": "When does the second group take another way?",
+    "chose": "When the detour takes less time than the others need to get through",
+    "instead_of": ["Always if there is one"],
+    "why": "A long way round would cost more than the wait.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U66", "question": "Do groups that pass keep together as a march?",
+    "chose": "Not while they are in the narrow place",
+    "instead_of": ["Yes, the front waits for the last ones"],
+    "why": "Leaders that waited in there stopped everybody behind them.",
+})
+
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
@@ -12144,7 +12179,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["TW54", "U66"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["GM35", "B19", "U37"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -12165,6 +12200,7 @@ CLOSED = {
     "U62": "the PR \"U62: Teams cover their own retreat\"",
     "U59": "the PR \"U59: One hits a mine: all stop, back out, and engineers clear a lane\"",
     "U58": "the PR \"U58: Soldiers check a town, wood or bridge before the tanks drive in\"",
+    "U66": "the PR \"U66: Groups keep to their right in a narrow pass, or wait outside it\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
