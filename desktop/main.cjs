@@ -54,6 +54,13 @@ function openWindow() {
         }) === 0;
         if (leave) event.preventDefault();
     });
+    if (process.env.BEAT) { // DEBUG: a beat twice a second from the page; gaps show that the page stands still
+        window.webContents.once("dom-ready", () => window.webContents.executeJavaScript("{let n=0;setInterval(()=>fetch('/beat?'+(++n)+'&'+Math.round(performance.now())),500);let f=0;const c=()=>{f++;requestAnimationFrame(c)};c();setInterval(()=>fetch('/frames?'+f),5000)}"));
+        setTimeout(() => {
+            require("fs").writeFileSync(process.env.BEAT, JSON.stringify(globalThis.beats));
+            app.exit(0);
+        }, 45000);
+    }
     window.loadURL(HOME);
 }
 
@@ -82,6 +89,10 @@ if (!app.requestSingleInstanceLock()) {
         const open = globalThis.openRequests = {}; // DEBUG
         let id = 0;
         protocol.handle("app", async (request) => {
+            if (/\/(beat|frames)\?/.test(request.url)) {
+                (globalThis.beats ??= []).push([Math.round(performance.now()), request.url.slice(10)]);
+                return new Response("ok");
+            }
             const key = `${++id} ${request.url} ${request.headers.get("Range")}`;
             open[key] = "asked";
             const reply = await answer(root, request);
