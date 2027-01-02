@@ -2,6 +2,9 @@ name: Debug Windows loading
 on:
   pull_request:
     paths: [.github/workflows/debug-windows.yml]
+concurrency:
+  group: debug-windows
+  cancel-in-progress: true
 permissions:
   contents: read
   actions: read
@@ -33,4 +36,4 @@ jobs:
           cp "$GITHUB_WORKSPACE/scripts/playtest/check-desktop.mjs" "$GITHUB_WORKSPACE/scripts/playtest/debug-frames.mjs" .
       - run: |
           cd ../player
-          node debug-frames.mjs "$GITHUB_WORKSPACE/dist-desktop/win-unpacked/Command & Independence.exe" ${{ matrix.mode }}
+          timeout 170 node debug-frames.mjs "$GITHUB_WORKSPACE/dist-desktop/win-unpacked/Command & Independence.exe" ${{ matrix.mode }}
