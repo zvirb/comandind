@@ -16,6 +16,7 @@ import { hashSimState } from "../../core/fixedPoint.js";
 import { VisibilityGrid } from "../../fog/VisibilityGrid.js";
 import { TileMap, TERRAIN } from "../TileMap.js";
 import { MOISTURE_MUD_MIN, WET_STEPS, getSoftGroundSpeedMultiplier, getWetStepAt } from "../wetGround.js";
+import { addArrivalTracks } from "../tracksAndTrails.js";
 import { applyExplosionGroundMark, applyFireGroundMark } from "../shelledAndBurntGround.js";
 import {
     GroundSightMemory,
@@ -478,5 +479,18 @@ describe("M23: Vehicle tracks, footprints and worn trails", () => {
         const dirtyTracked = sight.sync(map, vis, ["factionA"], 1500);
         expect(dirtyTracked).toBe(true);
         expect(map.ground.hasDirtyTiles()).toBe(true);
+    });
+
+    test("vehicles that stand ready have a few tiles of their own track behind them, and no tile is worn by it (M105)", () => {
+        const map = makeMap(24);
+        const { world } = makeWorldWithGround(map);
+        const before = map.ground.hash();
+        const truck = spawnUnit(world, { tx: 12, ty: 8, unitType: "main-tank", movementClass: "tracked", width: 34 });
+        expect(addArrivalTracks(map, truck.e)).toBe(8);
+        const pieces = map.ground.trackStore.getPiecesForTileRect(map, 0, 0, 24, 24, { nowMs: 50 });
+        expect(pieces).toHaveLength(8);
+        expect(pieces.every(({ x }) => x < 12.5 * 48)).toBe(true);
+        expect(map.ground.getWorn(10, 8)).toBe(0);
+        expect(map.ground.hash()).toBe(before);
     });
 });

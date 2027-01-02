@@ -9,10 +9,14 @@
 
 import * as PIXI from "pixi.js";
 import {
+    BANK_MASKS,
+    NOISE_CELLS,
     WATER_MACRO_GRID,
     WATER_MACRO_PX,
     WATER_TILE_PX,
+    buildNoisePicture,
     classifyWaterBodiesAndShoreField,
+    computeBankEraseAlpha,
     computeWaterShoreEraseAlpha,
     getWaterPaletteRgb
 } from "./waterMath.js";
@@ -41,9 +45,8 @@ const WATER_VERT = `
 `;
 
 /**
- * Multi-octave world-space wave field using frequencies coprime to 48px
- * (wavelengths ~67px, ~113px, ~181px, ~283px) rotated at non-orthogonal angles
- * so neither a square tile grid nor obvious wave repeats appear at 50% zoom.
+ * Waves in world space: three trains around the direction of the wind, bent by slow noise, so that neither the grid
+ * of the map nor a repeat shows at 50% zoom.
  */
 const WATER_FRAG = `
     precision highp float;
@@ -53,6 +56,7 @@ const WATER_FRAG = `
     in vec4 vColor;
 
     uniform sampler2D uShoreField;
+    uniform sampler2D uNoise;
     uniform float uTime;
     uniform vec2 uMapSize;
     uniform float uTileSize;
@@ -63,6 +67,7 @@ const WATER_FRAG = `
     uniform vec3 uFoamColor;
     uniform vec2 uWindDir;
     uniform float uWindSpeed;
+    uniform vec4 uSeeps[8]; // middle and half size of each oil seep in sight, in world pixels; size 0 = none
 
     out vec4 finalColor;
 
@@ -73,14 +78,7 @@ const WATER_FRAG = `
     }
 
     float vnoise(vec2 p) {
-        vec2 i = floor(p);
-        vec2 f = fract(p);
-        vec2 u = f * f * (3.0 - 2.0 * f);
-        float a = hash21(i);
-        float b = hash21(i + vec2(1.0, 0.0));
-        float c = hash21(i + vec2(0.0, 1.0));
-        float d = hash21(i + vec2(1.0, 1.0));
-        return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+        return texture(uNoise, p / ${NOISE_CELLS.toFixed(1)}).r;
     }
 
     void main(void) {
@@ -94,37 +92,86 @@ const WATER_FRAG = `
         vec2 wDir = normalize(length(uWindDir) > 0.001 ? uWindDir : vec2(0.86, 0.51));
         float t = uTime * (0.42 + 0.42 * cadence) * windBoost;
 
-        // Broad non-repeating water depth & current drift (scales coprime to 48px tile size)
-        vec2 broadP = vWorldPos / vec2(197.0, 163.0) + wDir * t * 0.08;
-        float broad = vnoise(broadP) * 0.65 + vnoise(vWorldPos / vec2(107.0, 89.0) - vec2(t * 0.07, -t * 0.05)) * 0.35;
+        // Broad patches that drift with the wind, and a slow bend of the waves, so that no crest runs straight or far
+        vec2 drift = wDir * t;
+        float broad = vnoise(vWorldPos / vec2(197.0, 163.0) - drift * 0.08) * 0.65
+                    + vnoise(vWorldPos / vec2(107.0, 89.0) - drift * 0.07 + 7.7) * 0.35;
+        float bend = vnoise(vWorldPos / vec2(71.0, 53.0) - drift * 0.11 + 31.4);
 
-        // Two overlapping subtle swell bands (elongated horizontally for oblique 3/4 RTS look)
-        vec2 swellCoord = vWorldPos + vec2(sin(vWorldPos.y / 113.0 + t * 0.45) * 18.0, cos(vWorldPos.x / 137.0 - t * 0.38) * 10.0);
-        float swellA = sin(dot(swellCoord, vec2(0.16, 0.98)) * (6.2831853 / 83.0) - t * 0.72 + phaseOff * 0.25);
-        float swellB = sin(dot(swellCoord, vec2(-0.22, 0.97)) * (6.2831853 / 127.0) + t * 0.54 - broad * 2.1);
-        float swell = (swellA * 0.55 + swellB * 0.45) * 0.5 + 0.5;
-
-        // Base water shading: M46 shallow (lighter, ground showing through) -> middle -> deep (dark), softly blended (DS15 §4)
-        float rawDepth = shore.a > 0.01 ? clamp((shore.a - 0.3333) / 0.6667, 0.0, 1.0) : 0.0;
-        float depthT = clamp(mix(rawDepth, (1.0 - shoreProx) * 0.88, 0.18) + (1.0 - broad) * 0.10, 0.0, 1.0);
+        // Depth is one slope (M96). Slow noise that stays in place makes its edge uneven, like a seabed
+        float bed = vnoise(vWorldPos / 311.0) * 0.6 + vnoise(vWorldPos / 127.0 + 5.3) * 0.4;
+        float rawDepth = clamp((shore.a - 0.3333) / 0.6667, 0.0, 1.0);
+        float depthT = clamp(rawDepth + (bed - 0.5) * 0.55 * smoothstep(0.0, 0.25, rawDepth), 0.0, 1.0);
         vec3 col = depthT < 0.5
-            ? mix(uShallowColor, uMidColor, smoothstep(0.0, 0.5, depthT))
-            : mix(uMidColor, uDeepColor, smoothstep(0.5, 1.0, depthT));
-        // Subtle sandbank/seabed warmth bleeding through shallow water
-        col = mix(col, uShallowColor, smoothstep(0.32, 0.0, rawDepth) * 0.22);
-        // Gentle moving caustic tint from broad swells
-        col = mix(col, uCrestColor, (swell - 0.5) * 0.22 + (broad - 0.5) * 0.14);
+            ? mix(uShallowColor, uMidColor, depthT * 2.0)
+            : mix(uMidColor, uDeepColor, depthT * 2.0 - 1.0);
+        // In the shallows the ground shows through: pale banks and darker weed that stay where they are
+        float clear = 1.0 - smoothstep(0.0, 0.42, rawDepth);
+        float seabed = vnoise(vWorldPos / vec2(83.0, 61.0) + 11.9) * 0.6 + bed * 0.4;
+        col *= 1.0 + (seabed - 0.5) * 0.34 * clear;
 
-        // Crisp elongated horizontal wavelet glints (DS15 §4 short light waves, zero blobby dots)
-        vec2 rippleP1 = vWorldPos / vec2(62.0, 19.0) + vec2(t * 0.24, t * 0.09);
-        vec2 rippleP2 = vWorldPos / vec2(43.0, 15.0) - vec2(t * 0.19, -t * 0.06) + vec2(17.3, 9.1);
-        float r1 = vnoise(rippleP1);
-        float r2 = vnoise(rippleP2);
-        float crestLong = smoothstep(0.68, 0.94, r1 * 0.65 + swell * 0.35)
-                        * smoothstep(0.32, 0.78, sin(vWorldPos.y * (6.2831853 / 37.0) + r2 * 4.5 - t * 1.1) * 0.5 + 0.5);
-        float crestFine = smoothstep(0.76, 0.96, r2 * 0.72 + (1.0 - swell) * 0.28);
-        float glintAmt = (crestLong * 0.28 + crestFine * 0.18) * (0.55 + 0.45 * cadence);
-        col = mix(col, uCrestColor, glintAmt);
+        // Oil that seeps from the seabed (M110): a ragged dark patch in the water, drawn out a little by the wind
+        float oil = 0.0;
+        vec2 oilAt = vec2(0.0);
+        for (int i = 0; i < 8; i++) {
+            if (uSeeps[i].z <= 0.0) break;
+            vec2 from = vWorldPos - uSeeps[i].xy;
+            float downwind = dot(from, wDir) / uSeeps[i].z;
+            if (abs(downwind) > 2.0 || dot(from, from) > uSeeps[i].z * uSeeps[i].z * 4.0) continue;
+            float ragged = vnoise(vWorldPos / vec2(41.0, 33.0) - drift * 0.05) * 0.6 + vnoise(vWorldPos / 15.0 + 2.7) * 0.25;
+            float away = length(from / uSeeps[i].zw) * (1.0 - 0.18 * clamp(downwind, -1.0, 1.0)) + (ragged - 0.42) * 0.95;
+            float here = 1.0 - smoothstep(0.45, 1.0, away);
+            if (here > oil) { oil = here; oilAt = from; }
+        }
+        col = mix(col, vec3(0.045, 0.043, 0.04), oil * 0.78);
+
+        // Waves that run with the wind. Each has a side to the light (upper left) and a side away from it
+        vec2 seen = vec2(vWorldPos.x, vWorldPos.y * 1.45);
+        vec2 side = vec2(-wDir.y, wDir.x);
+        vec2 dirA = normalize(wDir + side * 0.22);
+        vec2 dirB = normalize(wDir - side * 0.47);
+        vec2 dirC = normalize(wDir + side * 0.81);
+        float far = (broad - 0.5) * 7.0;
+        float near = (bend - 0.5) * 5.2;
+        float a = dot(seen, dirA) * (6.2831853 / 97.0) - t * 1.2 + far + near;
+        float b = dot(seen, dirB) * (6.2831853 / 61.0) - t * 1.5 - (far + near) * 0.8;
+        float c = dot(seen, dirC) * (6.2831853 / 41.0) - t * 1.85 + far + near * 0.6;
+        vec2 slope = dirA * cos(a) * 0.95 + dirB * cos(b) * 0.75 + dirC * cos(c) * 0.38;
+        vec2 light = vec2(-0.55, -0.83);
+        // Short chop breaks the crests up, lit by how it falls towards the light
+        vec2 along = vec2(dot(seen, wDir), dot(seen, side));
+        vec2 chopAt = along / vec2(21.0, 33.0) - vec2(t * 0.45, 0.0) + near * 0.25;
+        float towards = dot(wDir, light) < 0.0 ? -0.4 : 0.4;
+        float chop = vnoise(chopAt) - vnoise(chopAt + vec2(towards, 0.15));
+        float ridge = smoothstep(0.2, 0.75, vnoise(chopAt * 0.47 + 8.1)); // where the swell stands high
+        // A river is calm, the shallows calmer than the open sea, and gusts leave quiet patches
+        float rough = mix(0.32, 1.0, cadence) * mix(0.42, 1.0, smoothstep(0.0, 0.5, rawDepth))
+                    * mix(0.55, 1.15, broad) * mix(0.8, 1.15, clamp(uWindSpeed, 0.0, 1.0));
+        rough *= 1.0 - oil * 0.45; // oil smooths the water
+        float lit = dot(slope, light) * mix(0.35, 1.15, ridge) + chop * 1.1;
+        col = lit > 0.0
+            ? mix(col, uCrestColor, clamp(lit * 0.30 * rough, 0.0, 0.6))
+            : col * (1.0 + clamp(lit * 0.17 * rough, -0.3, 0.0));
+        // Bright edges where chop meets the back of a swell
+        float crest = smoothstep(0.9, 2.0, lit);
+        col = mix(col, mix(uCrestColor, uFoamColor, 0.35), crest * 0.5 * rough);
+
+        if (oil > 0.01) {
+            // The film shows colours where it is thin and the light falls on a wave
+            float thin = oil * (1.0 - oil) * 4.0;
+            vec3 film = 0.5 + 0.5 * cos(6.2831853 * (oil * 1.7 + bend * 0.9) + vec3(0.0, 2.1, 4.2));
+            col += film * thin * (0.035 + 0.06 * clamp(lit, 0.0, 1.0));
+            // Now and then a bubble rises and bursts into a ring
+            vec2 cell = floor(oilAt / 26.0);
+            float beat = uTime * 0.35 + hash21(cell + 3.3) * 7.0;
+            float turn = fract(beat);
+            vec2 spot = (cell + 0.3 + 0.4 * vec2(hash21(cell + floor(beat)), hash21(cell - floor(beat)))) * 26.0;
+            float far2 = length((oilAt - spot) * vec2(1.0, 1.25));
+            float wide = 1.5 + turn * 7.0;
+            float ring = (1.0 - smoothstep(0.6, 1.8, abs(far2 - wide))) * (1.0 - turn) * smoothstep(0.0, 0.1, turn);
+            float rises = step(0.55, hash21(cell + floor(beat) * 1.7)) * smoothstep(0.55, 0.9, oil);
+            col = mix(col, uCrestColor, ring * rises * 0.55);
+        }
 
         // Organic broken shore foam: soft lapping wash (slower & calmer on rivers, livelier surf on seas)
         float foamSpeed = mix(0.38, 1.0, cadence);
@@ -140,9 +187,14 @@ const WATER_FRAG = `
         col = mix(col, uFoamColor, foam * mix(0.26, 0.46, cadence));
 
         // Premultiplied output multiplied by mesh tint (day/night cycle)
-        finalColor = vec4(col * vColor.rgb, 1.0) * vColor.a;
+        // Half a step of noise that stays on the screen, so that no band is left in a dark slope
+        float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+        finalColor = vec4(col * vColor.rgb + grain / 255.0, 1.0) * vColor.a;
     }
 `;
+
+/** As many seeps as the water draws at once, as in the shader. */
+const MAX_SEEPS = 8;
 
 const cutoutCache = new Map();
 
@@ -171,28 +223,30 @@ export function getWaterCutoutTextures(versionCount = 3) {
 
     const totalShoreFrames = versions * 16;
     const cols = 16;
-    const rows = versions + 1; // row 0..versions-1 = water-shore masks; last row col 0 = solid erase
+    const rows = versions + 1; // row 0..versions-1 = water-shore masks; last row = solid erase, then the banks below rock
     sample.width = cols * WATER_TILE_PX;
     sample.height = rows * WATER_TILE_PX;
     ctx.clearRect(0, 0, sample.width, sample.height);
 
     // Draw each exact inverse water-shore mask matching scripts/art/terrainTiles.js
-    for (let v = 0; v < versions; v++) {
-        for (let mask = 0; mask < 16; mask++) {
-            const ox = mask * WATER_TILE_PX;
-            const oy = v * WATER_TILE_PX;
-            for (let cy = 0; cy < WATER_MACRO_GRID; cy++) {
-                const tv = (cy + 0.5) / WATER_MACRO_GRID;
-                for (let cx = 0; cx < WATER_MACRO_GRID; cx++) {
-                    const tu = (cx + 0.5) / WATER_MACRO_GRID;
-                    const eraseAlpha = computeWaterShoreEraseAlpha(tu, tv, mask, v);
-                    if (eraseAlpha <= 0.002) continue;
-                    ctx.fillStyle = `rgba(0,0,0,${eraseAlpha.toFixed(4)})`;
-                    ctx.fillRect(ox + cx * WATER_MACRO_PX, oy + cy * WATER_MACRO_PX, WATER_MACRO_PX, WATER_MACRO_PX);
-                }
+    const drawCut = (ox, oy, alphaAt) => {
+        for (let cy = 0; cy < WATER_MACRO_GRID; cy++) {
+            for (let cx = 0; cx < WATER_MACRO_GRID; cx++) {
+                const alpha = alphaAt((cx + 0.5) / WATER_MACRO_GRID, (cy + 0.5) / WATER_MACRO_GRID);
+                if (alpha <= 0.002) continue;
+                ctx.fillStyle = `rgba(0,0,0,${alpha.toFixed(4)})`;
+                ctx.fillRect(ox + cx * WATER_MACRO_PX, oy + cy * WATER_MACRO_PX, WATER_MACRO_PX, WATER_MACRO_PX);
             }
         }
+    };
+    for (let v = 0; v < versions; v++) {
+        for (let mask = 0; mask < 16; mask++) {
+            drawCut(mask * WATER_TILE_PX, v * WATER_TILE_PX, (tu, tv) => computeWaterShoreEraseAlpha(tu, tv, mask, v));
+        }
     }
+    BANK_MASKS.forEach((mask, i) => {
+        drawCut((i + 1) * WATER_TILE_PX, versions * WATER_TILE_PX, (tu, tv) => computeBankEraseAlpha(tu, tv, mask));
+    });
 
     // Solid black tile on the last row col 0 for full water erasure
     const solidX = 0;
@@ -214,7 +268,11 @@ export function getWaterCutoutTextures(versionCount = 3) {
         source,
         frame: new PIXI.Rectangle(solidX, solidY, WATER_TILE_PX, WATER_TILE_PX)
     });
-    const entry = { source, solid, shoreFrames, versions };
+    const banks = new Map(BANK_MASKS.map((mask, i) => [mask, new PIXI.Texture({
+        source,
+        frame: new PIXI.Rectangle((i + 1) * WATER_TILE_PX, solidY, WATER_TILE_PX, WATER_TILE_PX)
+    })]));
+    const entry = { source, solid, shoreFrames, banks, versions };
     cutoutCache.set(versions, entry);
     return entry;
 }
@@ -277,17 +335,24 @@ export class WaterSurface {
             uCrestColor: { value: new Float32Array(pal.crest), type: "vec3<f32>" },
             uFoamColor: { value: new Float32Array(pal.foam), type: "vec3<f32>" },
             uWindDir: { value: new Float32Array([0.86, 0.51]), type: "vec2<f32>" },
-            uWindSpeed: { value: 0.35, type: "f32" }
+            uWindSpeed: { value: 0.35, type: "f32" },
+            uSeeps: { value: new Float32Array(MAX_SEEPS * 4), type: "vec4<f32>", size: MAX_SEEPS }
         });
 
         this._uploadShoreTexture();
 
+        const noise = buildNoisePicture();
+        this.noiseSource = new PIXI.BufferImageSource({
+            resource: noise.data, width: noise.size, height: noise.size, format: "rgba8unorm", scaleMode: "linear", addressMode: "repeat"
+        });
         this.shader = PIXI.Shader.from({
             gl: { vertex: WATER_VERT, fragment: WATER_FRAG },
             resources: {
                 waterUniforms: this.uniforms,
                 uShoreField: this.shoreSource,
-                uSampler: this.shoreSource.style
+                uSampler: this.shoreSource.style,
+                uNoise: this.noiseSource,
+                uNoiseSampler: this.noiseSource.style
             }
         });
 
@@ -401,6 +466,23 @@ export class WaterSurface {
         this.setTime(this.timeSeconds + dtSeconds);
     }
 
+    /** Hand the seeps in sight to the shader (M110). */
+    _showSeeps(viewport) {
+        const seeps = this.uniforms?.uniforms.uSeeps;
+        if (!seeps) return;
+        const size = this.grid.tileSize;
+        seeps.fill(0);
+        let used = 0;
+        for (const { x, y, width = 4, height = 4 } of this.grid.marineOilSeeps || []) {
+            const [halfX, halfY] = [(width * size) / 2, (height * size) / 2];
+            const [midX, midY] = [x * size + halfX, y * size + halfY];
+            if (used === MAX_SEEPS || Math.abs(midX - viewport.x - viewport.width / 2) > viewport.width / 2 + halfX * 2
+                || Math.abs(midY - viewport.y - viewport.height / 2) > viewport.height / 2 + halfY * 2) continue;
+            seeps.set([midX, midY, halfX * 1.1, halfY * 1.1], used++ * 4);
+        }
+        this.uniforms.update?.();
+    }
+
     /** Fit the single world-space quad tightly to the camera viewport. */
     updateViewport(viewport) {
         this.lastViewport = viewport || null;
@@ -416,6 +498,7 @@ export class WaterSurface {
         const x1 = Math.min(mapW, viewport.x + viewport.width + pad);
         const y1 = Math.min(mapH, viewport.y + viewport.height + pad);
         if (x1 <= x0 || y1 <= y0) return;
+        this._showSeeps(viewport);
 
         const pos = this.geometry.positions;
         if (pos && pos.length >= 8) {
@@ -450,12 +533,14 @@ export class WaterSurface {
         this.shader?.destroy?.(false);
         this.geometry?.destroy?.();
         this.shoreSource?.destroy?.();
+        this.noiseSource?.destroy?.();
         this.container?.destroy?.({ children: true });
         this.mesh = null;
         this.shader = null;
         this.geometry = null;
         this.uniforms = null;
         this.shoreSource = null;
+        this.noiseSource = null;
         this.container = null;
         this.grid = null;
         this.shoreField = null;
