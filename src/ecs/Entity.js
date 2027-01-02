@@ -17,6 +17,9 @@ function componentNameOf(ComponentType) {
 const CID_BY_NAME = new Map();
 let nextCid = 0;
 
+/** What every entity has of its own. Anything else was hung onto it during its life. */
+const OWN_FIELDS = new Set(["id", "world", "components", "_compSlots", "active", "destroyed", "creationTime", "lastAccessTime"]);
+
 function componentSlotOf(ComponentType) {
     if (typeof ComponentType === "string") {
         let id = CID_BY_NAME.get(ComponentType);
@@ -197,7 +200,8 @@ export class Entity {
         this.destroyed = false;
         this.creationTime = 0;
         this.lastAccessTime = 0;
-        delete this.deployed;
+        // Marks such as `missionTag`, `ledBy` or `deployed` belong to the one that is gone
+        for (const key of Object.keys(this)) if (!OWN_FIELDS.has(key)) delete this[key];
         Entity.livingEntities.add(this);
         return this;
     }
