@@ -45,6 +45,7 @@ import {
     GAS_WALL_SPECIALS
 } from "../data/gasCatalog.js";
 import { GV27_GROUPS, getGv27SpriteSpec } from "../data/twentyIdeasCatalog.js";
+import { hasFloodSprites, renderFloodViewer } from "./floodViewer.js";
 import { hasBushFireSprites, renderBushFireView } from "./bushFireViewer.js";
 import { turretScreenOffset } from "../ecs/combat/turretAndFlank.js";
 import { REGIONAL_CLOTH_PALETTES, applyClothTintPixels } from "../rendering/clothTint.js";
@@ -177,10 +178,15 @@ export async function openRosterViewer() {
         ideasPage: ["all", "1", "2", "3"].includes(params.get("page")) ? params.get("page") : "all"
     };
     let activeRaf = null;
+    let cleanupExtraView = null;
     const stopLoop = () => {
         if (activeRaf !== null) {
             cancelAnimationFrame(activeRaf);
             activeRaf = null;
+        }
+        if (cleanupExtraView) {
+            cleanupExtraView();
+            cleanupExtraView = null;
         }
         if (typeof root._gv18Cleanup === "function") {
             root._gv18Cleanup();
@@ -267,6 +273,7 @@ export async function openRosterViewer() {
         const hasGrassFire = hasGrassFireSprites(manifest);
         const hasBushFire = hasBushFireSprites(manifest);
         const hasIdeas = GV27_GROUPS.every((g) => g.sprites.every((id) => Boolean(manifest.sprites[id])));
+        const hasFlood = hasFloodSprites(manifest);
         const viewItems = [
             ["overview", "Overview"],
             ["facings", "All Facings"],
@@ -280,6 +287,7 @@ export async function openRosterViewer() {
             ...(hasGrassFire ? [["grass-fire", "Grass Fire (GV18)"]] : []),
             ...(hasBushFire ? [["bush-fire", "Bush Fires (GV19)"]] : []),
             ...(hasIdeas ? [["ideas", "20 Ideas (GV27)"]] : []),
+            ...(hasFlood ? [["flood", "Floods (GV73)"]] : []),
             ...(hasShared ? [["shared", "Shared Art"]] : [])
         ];
         const animalAnims = [["graze", "Graze"], ["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["death", "Death"]];
@@ -883,6 +891,11 @@ export async function openRosterViewer() {
                 dy: (opts?.dy ?? 0) + (sprite.anchor[1] * sprite.size[1] + off.y) * scale - turret.anchor[1] * turret.size[1] * tScale
             });
         };
+
+        if (state.view === "flood" && hasFlood) {
+            cleanupExtraView = renderFloodViewer({ root, state, manifest, pages, mkGroup, urlParams: params, onRerender: render });
+            return;
+        }
 
         if (state.view === "grass-fire" && hasGrassFire) {
             root._gv18Cleanup = renderGrassFireView({

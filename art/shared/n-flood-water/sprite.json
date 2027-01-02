@@ -1,0 +1,134 @@
+{
+  "size": [
+    48,
+    48
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "shallow-n": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "shallow-ne": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "shallow-e": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "shallow-se": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "shallow-s": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "shallow-sw": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "shallow-w": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "shallow-nw": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "mid-n": {
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "mid-ne": {
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "mid-e": {
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "mid-se": {
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "mid-s": {
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "mid-sw": {
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "mid-w": {
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "mid-nw": {
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "deep-n": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "deep-ne": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "deep-e": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "deep-se": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "deep-s": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "deep-sw": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "deep-w": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "deep-nw": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

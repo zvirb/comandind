@@ -1,0 +1,29 @@
+{
+  "size": [
+    48,
+    48
+  ],
+  "anchor": [
+    0.5,
+    0.72
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "seep": {
+      "frames": 4,
+      "fps": 5,
+      "loop": true
+    },
+    "spout": {
+      "frames": 6,
+      "fps": 9,
+      "loop": true
+    },
+    "culvert": {
+      "frames": 6,
+      "fps": 9,
+      "loop": true
+    }
+  }
+}
