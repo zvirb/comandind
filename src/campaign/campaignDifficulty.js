@@ -218,7 +218,7 @@ export function resolveMissionForDifficulty(
             const actions = Array.isArray(ev.actions) ? ev.actions : [];
             const isAttackEvent = actions.some((a) => (
                 (a?.type === "spawn" && Array.isArray(a.spawns) && a.spawns.some((sp) => sp?.kind === "unit" && isEnemy(sp.owner ?? a.side)))
-                || (a?.type === "attack-move" && isEnemy(a.side))
+                || ((a?.type === "attack-move" || a?.type === "splinter-strike") && isEnemy(a.side))
             ));
             const isLoseTimer = actions.some((a) => a?.type === "lose");
 
