@@ -232,7 +232,7 @@ export class Crowd {
             // Unpacked mines and the like stay where they are
             body.free = Boolean(velocity) && body.speed > 0 && !entity.deployed && unit?.canMove !== false;
             // One that lets others pass stands beside their way, and makes room like any other standing unit
-            body.moving = movement.isMoving && movement.path.length > 0 && !this.knots?.isWaiting(entity.id);
+            body.moving = movement.isMoving && !movement.teamHold && movement.path.length > 0 && !this.knots?.isWaiting(entity.id);
             const knotShift = this.knots?.rankShift(entity.id) ?? 0;
             body.knotShift = body.moving ? knotShift : 0;
             body.rank = body.moving ? rankOf(entity) + knotShift : Infinity;
