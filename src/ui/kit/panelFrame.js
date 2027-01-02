@@ -6,7 +6,7 @@
  * the frame never propagate through to the battlefield canvas.
  */
 
-import { el } from "./controls.js";
+import { el, icon } from "./controls.js";
 
 const KEY_STEP_PX = 16;
 const KEY_STEP_FAST_PX = 48;
@@ -76,7 +76,7 @@ export function createPanelFrame({
             event.stopPropagation();
             onPinToggle?.(!isPinned);
         }
-    }, "P");
+    }, icon(isPinned ? "pinned" : "unpinned"));
 
     const closeBtn = closable ? el("button", {
         type: "button",
@@ -88,7 +88,7 @@ export function createPanelFrame({
             event.stopPropagation();
             onClose?.();
         }
-    }, "×") : null;
+    }, icon("close")) : null;
 
     const header = el(
         "div",
@@ -117,7 +117,7 @@ export function createPanelFrame({
         tabindex: "0",
         title: `Drag corner to resize ${title} (double-click to reset size)`,
         "aria-label": `Resize ${title} panel`
-    }) : null;
+    }, icon("resize")) : null;
 
     const frameProps = {
         id: elementId || undefined,
@@ -251,6 +251,7 @@ export function createPanelFrame({
             isPinned = Boolean(nextPinned);
             root.dataset.pinned = isPinned ? "true" : "false";
             pinBtn.setAttribute("aria-pressed", String(isPinned));
+            pinBtn.replaceChildren(icon(isPinned ? "pinned" : "unpinned"));
             pinBtn.title = isPinned ? `Unpin ${title} panel` : `Pin ${title} panel`;
             pinBtn.setAttribute("aria-label", pinBtn.title);
         },

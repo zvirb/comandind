@@ -87,7 +87,7 @@ export function getSelectionShapeSpec(entity) {
             arm: 10,
             strokeWidth: 2,
             alpha: 0.85,
-            haloAlpha: 0.4,
+            haloAlpha: RING_HALO_ALPHA,
             dashed: false,
             color: SIGNAL_COLORS["signal-select"],
             hp: {

@@ -65,14 +65,14 @@ export class Minimap {
         this.canvas = document.createElement("canvas");
         this.canvas.id = "game-minimap";
         this.canvas.style.cssText = this.panelManager
-            ? "display:block;width:100%;height:100%;background:#0B0D10;cursor:crosshair;user-select:none;touch-action:none;"
+            ? "display:block;width:100%;height:100%;background:var(--color-void);cursor:crosshair;user-select:none;touch-action:none;"
             : [
                 "position:fixed",
                 "z-index:25",
-                "background:#0B0D10",
-                "border:2px solid #C59B38",
+                "background:var(--color-void)",
+                "border:2px solid var(--hud-bezel-trim)",
                 "border-radius:2px",
-                "box-shadow:0 4px 12px rgba(8,10,14,0.65)",
+                "box-shadow:var(--shadow-float)",
                 "cursor:crosshair",
                 "user-select:none",
                 "touch-action:none"
@@ -252,10 +252,12 @@ export class Minimap {
         this.fit = computeMinimapFit(this.grid.width, this.grid.height, this.boxSize, this.boxSize);
         if (this.fit.drawWidth <= 0 || this.fit.drawHeight <= 0) return;
 
-        this.terrainCanvas.width = this.fit.drawWidth;
-        this.terrainCanvas.height = this.fit.drawHeight;
-        const rgba = rasterizeTerrainToRGBA(this.grid, this.fit.drawWidth, this.fit.drawHeight);
-        const img = new ImageData(rgba, this.fit.drawWidth, this.fit.drawHeight);
+        // As fine as the screen, so that it needs no stretching
+        const sharpness = Math.min(2, Math.max(1, this.pixelRatio || 1));
+        const [width, height] = [Math.round(this.fit.drawWidth * sharpness), Math.round(this.fit.drawHeight * sharpness)];
+        Object.assign(this.terrainCanvas, { width, height });
+        const rgba = rasterizeTerrainToRGBA(this.grid, width, height);
+        const img = new ImageData(rgba, width, height);
         this.terrainCtx.putImageData(img, 0, 0);
     }
 
@@ -344,7 +346,7 @@ export class Minimap {
         // Cached terrain bitmap
         if (this.fit.drawWidth > 0 && this.fit.drawHeight > 0) {
             ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(this.terrainCanvas, this.fit.drawX, this.fit.drawY);
+            ctx.drawImage(this.terrainCanvas, this.fit.drawX, this.fit.drawY, this.fit.drawWidth, this.fit.drawHeight);
             this.fogMap?.draw(ctx, this.fit.drawX, this.fit.drawY, this.fit.drawWidth, this.fit.drawHeight);
         }
 
@@ -388,7 +390,7 @@ export class Minimap {
                 : null;
             for (const mark of marksFor(this.world.entities, (entity) => this.contacts?.shows(entity) ?? true, locate, this.contacts?.memory?.outOfSight())) {
                 const at = place(mark.x, mark.y);
-                drawMark(ctx, mark, at.x, at.y, this.world, { shapeCues: this.shapeCues });
+                drawMark(ctx, mark, at.x, at.y, this.world, { shapeCues: this.shapeCues, viewer: this.contacts?.faction });
             }
         }
 

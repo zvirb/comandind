@@ -10,6 +10,7 @@ import {
     clampPanelResize,
     clampRectToViewport,
     defaultPanelRect,
+    frameHeaderHeight,
     loadPanelLayouts,
     panelConstraints,
     readSafeAreaInsets,
@@ -20,7 +21,6 @@ import {
     snapPanelRect
 } from "./panelLayout.js";
 
-const HEADER_HEIGHT_PX = 24;
 
 export class PanelManager {
     constructor({
@@ -171,15 +171,7 @@ export class PanelManager {
         this.panels.set(id, entry);
         frame?.setPinned?.(entry.pinned);
 
-        let rect = stored
-            ? rectFromAnchor(id, stored, vw, vh, this.scale)
-            : defaultPanelRect(id, vw, vh, this.scale);
-        if (!entry.resizable && typeof onMeasure === "function") {
-            const measured = onMeasure();
-            if (measured?.width > 0 && measured?.height > 0) {
-                rect = clampRectToViewport({ ...rect, width: measured.width, height: measured.height }, vw, vh);
-            }
-        }
+        const rect = this._startRect(id, entry, stored);
         this.rects[id] = rect;
         if (element) {
             element.hidden = entry.closed;
@@ -195,6 +187,19 @@ export class PanelManager {
         return this.getPanelState(id);
     }
 
+    /** Where a panel lies by the player's layout or the default one. One that sizes itself keeps its edge or its middle. */
+    _startRect(id, entry, stored = null) {
+        const { vw, vh } = this.viewport();
+        const measured = entry.resizable ? null : entry.onMeasure?.();
+        const isMeasured = measured?.width > 0 && measured?.height > 0;
+        if (stored) return rectFromAnchor(id, isMeasured ? { ...stored, width: measured.width, height: measured.height } : stored, vw, vh, this.scale);
+        const rect = defaultPanelRect(id, vw, vh, this.scale);
+        if (!isMeasured) return rect;
+        return clampRectToViewport({
+            x: id === "resource-bar" ? Math.round((vw - measured.width) / 2) : rect.x, y: rect.y, width: measured.width, height: measured.height
+        }, vw, vh);
+    }
+
     unregister(id) {
         this.panels.delete(id);
         delete this.rects[id];
@@ -204,18 +209,7 @@ export class PanelManager {
     measurePanel(id) {
         const entry = this.panels.get(id);
         if (!entry || entry.resizable || typeof entry.onMeasure !== "function") return;
-        const measured = entry.onMeasure();
-        if (!measured || measured.width <= 0 || measured.height <= 0) return;
-        const { vw, vh } = this.viewport();
-        const prev = this.rects[id] || defaultPanelRect(id, vw, vh, this.scale);
-        const cx = prev.x + prev.width / 2;
-        const next = clampRectToViewport({
-            x: Math.round(cx - measured.width / 2),
-            y: prev.y,
-            width: measured.width,
-            height: measured.height
-        }, vw, vh);
-        this._applyRect(id, next);
+        this._applyRect(id, this._startRect(id, entry, this.saved[id]));
     }
 
     /** Mark whether a panel is currently allowed by game rules (e.g. radar building). */
@@ -297,18 +291,19 @@ export class PanelManager {
         if (!entry?.resizable || !this.resizeStartRect) return;
         const { vw, vh } = this.viewport();
         const c = panelConstraints(id, vw, vh);
+        const headerHeight = frameHeaderHeight(this.win);
         let width;
         let height;
         if (c.square) {
             const inner = clampPanelResize(
                 id,
                 this.resizeStartRect.width + dw,
-                this.resizeStartRect.height - HEADER_HEIGHT_PX + dh,
+                this.resizeStartRect.height - headerHeight + dh,
                 vw,
                 vh
             );
             width = inner.width;
-            height = inner.height + HEADER_HEIGHT_PX;
+            height = inner.height + headerHeight;
         } else {
             const clamped = clampPanelResize(
                 id,
@@ -431,15 +426,7 @@ export class PanelManager {
         const visible = {};
         for (const [id, entry] of this.panels) {
             const stored = this.saved[id];
-            let rect = stored
-                ? rectFromAnchor(id, stored, vw, vh, this.scale)
-                : defaultPanelRect(id, vw, vh, this.scale);
-            if (!entry.resizable && typeof entry.onMeasure === "function") {
-                const measured = entry.onMeasure();
-                if (measured?.width > 0 && measured?.height > 0) {
-                    rect = clampRectToViewport({ ...rect, width: measured.width, height: measured.height }, vw, vh);
-                }
-            }
+            const rect = this._startRect(id, entry, stored);
             this.rects[id] = rect;
             if (!entry.closed && entry.available) visible[id] = rect;
         }
@@ -457,13 +444,7 @@ export class PanelManager {
             entry.closed = false;
             entry.pinned = false;
             entry.frame?.setPinned?.(false);
-            let rect = defaultPanelRect(id, vw, vh, this.scale);
-            if (!entry.resizable && typeof entry.onMeasure === "function") {
-                const measured = entry.onMeasure();
-                if (measured?.width > 0 && measured?.height > 0) {
-                    rect = clampRectToViewport({ ...rect, width: measured.width, height: measured.height }, vw, vh);
-                }
-            }
+            const rect = this._startRect(id, entry);
             this._applyRect(id, rect);
             this.syncVisibility(id);
         }

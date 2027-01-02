@@ -6,6 +6,7 @@
 
 import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { FACTION_IDS } from "../data/gameData.js";
+import { areSidesEnemies } from "../ecs/combat/targeting.js";
 import { teamColorEntryOfSide } from "../game/players.js";
 import { FONT_FAMILIES, NEUTRAL_COLOR, getSignalColors, getTeamColors } from "../theme/index.js";
 import { getUnitMinimapColor } from "./minimapMath.js";
@@ -121,7 +122,24 @@ function house(ctx, x, y) {
     ctx.closePath();
 }
 
-export function drawMark(ctx, { kind, faction, side = faction, colorIndex = null }, x, y, matchOrWorld = null, { shapeCues = true } = {}) {
+/** Buildings: a square for one's own and friends, one on its corner for an enemy, a disc for towns and others without a side. */
+function buildingShape(ctx, relation, x, y) {
+    ctx.beginPath();
+    if (relation === "hostile") {
+        ctx.moveTo(x, y - 3.8);
+        ctx.lineTo(x + 3.8, y);
+        ctx.lineTo(x, y + 3.8);
+        ctx.lineTo(x - 3.8, y);
+        ctx.closePath();
+    } else if (relation === "neutral") {
+        ctx.arc(x, y, 2.8, 0, Math.PI * 2);
+    } else {
+        ctx.rect(x - 2.5, y - 2.5, 5, 5);
+    }
+}
+
+/** `viewer`: the side that looks at the map, for the shape of buildings. */
+export function drawMark(ctx, { kind, faction, side = faction, colorIndex = null }, x, y, matchOrWorld = null, { shapeCues = true, viewer = null } = {}) {
     const palette = getTeamColors();
     const colorEntry = Number.isInteger(colorIndex) || matchOrWorld
         ? teamColorEntryOfSide(matchOrWorld, side, colorIndex)
@@ -130,12 +148,16 @@ export function drawMark(ctx, { kind, faction, side = faction, colorIndex = null
     ctx.strokeStyle = OUTLINE;
     ctx.lineJoin = "round";
     if (kind === "small") {
+        const color = ctx.fillStyle;
+        ctx.fillStyle = OUTLINE;
+        ctx.fillRect(x - 1.75, y - 1.75, 3.5, 3.5);
+        ctx.fillStyle = color;
         ctx.fillRect(x - 1, y - 1, 2, 2);
         return;
     }
     if (kind === "building") {
-        ctx.beginPath();
-        ctx.rect(x - 2.5, y - 2.5, 5, 5);
+        const isNobodys = !side || side === "neutral";
+        buildingShape(ctx, isNobodys ? "neutral" : viewer && shapeCues && areSidesEnemies(viewer, side, matchOrWorld) ? "hostile" : "allied", x, y);
     } else if (kind === "hq") {
         house(ctx, x, y);
         ctx.lineWidth = 4;

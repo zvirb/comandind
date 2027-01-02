@@ -13,6 +13,7 @@ import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { getSelectionShapeSpec } from "../ecs/selectionMath.js";
 import { FuelComponent, LOW_FUEL, SupplySourceComponent, isLowOnFuel } from "../ecs/supply/fuel.js";
 import { PIXI_COLORS } from "../theme/pixi.js";
+import { barBox } from "../ecs/healthBars.js";
 import { drawBar, drawRangeCircle } from "./kit/worldOverlays.js";
 
 const token = (name) => PIXI_COLORS[name].color;
@@ -102,8 +103,11 @@ export class SupplyOverlay {
             const barY = y - liftOf(entity) + hp.offsetY;
             const isLow = isLowOnFuel(fuel);
             if (selected) {
-                drawBar(g, x, barY + hp.height + 1, hp.width, 2, fuel.level(), isLow ? "status-power-low" : fuelToken(fuel.level()));
-                if (source) drawBar(g, x, barY + hp.height + 4, hp.width, 2, source.stock / source.capacity, "signal-move");
+                // As wide as the health bar above them, and 2 px high on the screen at every zoom (UI90)
+                const { width, edge } = barBox(hp, this.selection.shownZoom);
+                const top = y + (entity.getComponent(SelectableComponent).healthBar?.shownBelow ?? -liftOf(entity)) + hp.offsetY + hp.height;
+                drawBar(g, x, top + edge, width, 2 * edge, fuel.level(), isLow ? "status-power-low" : fuelToken(fuel.level()), edge);
+                if (source) drawBar(g, x, top + 4 * edge, width, 2 * edge, source.stock / source.capacity, "signal-move", edge);
             }
             const empty = fuel.stranded || fuel.drifting;
             if (empty || isLow) {

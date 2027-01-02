@@ -30,6 +30,8 @@ import {
 
 const ENTER_HIGHLIGHT_MS = 1600;
 const ROUNDING_EPS = 1e-6;
+/** How tight the bar is set, from figures of 18 px to folded on two rows (UI92). */
+const FITS = Object.freeze(["roomy", "snug", "tight", "folded"]);
 
 function shortLabel(def, id) {
     return (def?.name || id)
@@ -42,7 +44,7 @@ function shortLabel(def, id) {
 }
 
 function powerTooltip(scopeLabel, reading) {
-    if (!reading || reading.state === "none") return `${scopeLabel} power: none`;
+    if (!reading || reading.state === "none") return `${scopeLabel}: no power`;
     const suffix = reading.state === "low" ? " — LOW POWER" : reading.state === "warn" ? " — Near capacity" : "";
     return `${scopeLabel} power: ${formatPowerCompact(reading)} (used/made)${suffix}`;
 }
@@ -81,6 +83,7 @@ export class ResourceBar {
         onOpenMenu = null,
         onReport = null,
         onBackToEditor = null,
+        onNeedPower = null,
         onUnpack = null,
         onRefuel = null,
         onHunt = null,
@@ -105,6 +108,7 @@ export class ResourceBar {
         this.onOpenMenu = onOpenMenu;
         this.onReport = onReport;
         this.onBackToEditor = onBackToEditor;
+        this.onNeedPower = onNeedPower;
         this.onUnpack = onUnpack;
         this.onRefuel = onRefuel;
         this.onHunt = onHunt;
@@ -187,6 +191,7 @@ export class ResourceBar {
                 "aria-label": "Smog 0/100, Clean Skies"
             },
             smogIcon,
+            el("span", { class: "resource-bar__word", "aria-hidden": "true" }, TOP_BAR_COPY.indicators.smog.name),
             el("span", { class: "resource-bar__smog-pips", "aria-hidden": "true" }, ...this.smogPips),
             this.smogValueEl
         );
@@ -196,7 +201,7 @@ export class ResourceBar {
         const makePowerRow = (id, label) => {
             const fill = el("span", { class: "resource-bar__power-fill" });
             const track = el("span", { class: "resource-bar__power-track" }, fill);
-            const val = el("span", { class: "resource-bar__num resource-bar__power-val" }, "none");
+            const val = el("span", { class: "resource-bar__num resource-bar__power-val" }, "–");
             const lowBadge = el("span", { class: "resource-bar__low-badge", hidden: true }, "LOW");
             const scopeIcon = makeScopeIcon(this.doc, id);
             const row = el(
@@ -207,7 +212,7 @@ export class ResourceBar {
                     "data-state": "none",
                     role: "meter",
                     tabIndex: 0,
-                    "aria-label": `${label} power: none`
+                    "aria-label": `${label}: no power`
                 },
                 el("span", { class: "resource-bar__power-label", "aria-hidden": "true" }, scopeIcon),
                 track,
@@ -223,10 +228,14 @@ export class ResourceBar {
         };
         const powerIcon = icon("power");
         powerIcon.classList.add("resource-bar__power-icon");
+        this.noPowerBtn = el("button", { type: "button", id: "no-power-btn", class: "resource-bar__no-power", onclick: () => this.onNeedPower?.() },
+            TOP_BAR_COPY.indicators.noPower.name);
+        this._wireExplain(this.noPowerBtn, "power:none");
         this.powerBar = el(
             "div",
             { id: "power-bar", class: "resource-bar__power", role: "group", "aria-label": "Power grids" },
             powerIcon,
+            this.noPowerBtn,
             el("div", { class: "resource-bar__power-stack" }, this.powerMeters.local.row, this.powerMeters.global.row)
         );
 
@@ -776,7 +785,7 @@ export class ResourceBar {
                 chip.sepEl.hidden = true;
                 chip.globalEl.hidden = false;
                 chip.emptyTag.hidden = true;
-                const localText = localBase && isStored ? formatResourceAmount(localAmt) : "none";
+                const localText = localBase && isStored ? formatResourceAmount(localAmt) : "";
                 if (chip.localEl.textContent !== localText) chip.localEl.textContent = localText;
                 if (chip.globalEl.textContent !== globalText) chip.globalEl.textContent = globalText;
             }
@@ -814,6 +823,7 @@ export class ResourceBar {
         // Smog 4-step meter
         const smog = smogStep(pollution);
         this.smogBadge.dataset.smogStep = String(smog.step);
+        this.smogBadge.dataset.smog = String(smog.value);
         const smogText = String(smog.value);
         if (this.smogValueEl.textContent !== smogText) this.smogValueEl.textContent = smogText;
         for (let i = 0; i < this.smogPips.length; i++) {
@@ -825,15 +835,19 @@ export class ResourceBar {
         this.explanations.set("smog", buildTopBarExplanation("smog", { value: smog.value, label: smog.label }));
 
         // Stacked This base / All bases power bars
+        const hasPower = ["local", "global"].some((key) => power?.[key] && power[key].state !== "none");
+        this.powerBar.classList.toggle("is-none", !hasPower);
         this.powerBar?.classList.toggle("is-shortage", shortageSet.has("power") || power?.local?.state === "low" || power?.global?.state === "low");
         for (const key of ["local", "global"]) {
             const meter = this.powerMeters[key];
-            const reading = power?.[key] || { text: "none", fill: 0, state: "none" };
+            const reading = power?.[key] || { text: "", fill: 0, state: "none" };
             meter.row.dataset.state = reading.state;
             meter.fill.style.width = `${Math.round((reading.fill || 0) * 100)}%`;
             const valText = formatPowerCompact(reading);
             if (meter.val.textContent !== valText) meter.val.textContent = valText;
-            meter.lowBadge.hidden = reading.state !== "low";
+            meter.lowBadge.hidden = reading.state !== "low" && reading.state !== "warn";
+            const badgeText = reading.state === "warn" ? "!" : "LOW";
+            if (meter.lowBadge.textContent !== badgeText) meter.lowBadge.textContent = badgeText;
             const tip = powerTooltip(meter.label, reading);
             meter.row.removeAttribute("title");
             meter.row.setAttribute("aria-label", tip);
@@ -888,6 +902,7 @@ export class ResourceBar {
             this.weatherBadge.setAttribute("aria-label", `Weather: ${hudText}`);
             this.explanations.set("weather", buildTopBarExplanation("weather", { text: hudText, kind, nextKind: next?.kind }));
         }
+        this._fit();
         if (this.activeTipKey && this.activeTipAnchor && this.tipEl && !this.tipEl.hidden) {
             this.showExplanation(this.activeTipKey, this.activeTipAnchor);
         }
@@ -918,6 +933,20 @@ export class ResourceBar {
             this._positionDrawer();
             this._updateTradeNote();
         }
+    }
+
+    /** Set the bar as large as fits on one line, and fold it where even the tightest doesn't. Measured only when its length changes. */
+    _fit() {
+        const length = this.barEl.textContent.length;
+        const shown = Object.values(this.chips).filter(({ btn }) => !btn.hidden).length;
+        const key = `${length}:${shown}:${this.barEl.dataset.pinned}:${this.doc.defaultView?.innerWidth}:${this.doc.documentElement.style.fontSize}`;
+        if (key === this.fitKey) return;
+        this.fitKey = key;
+        for (const fit of FITS) {
+            this.barEl.dataset.fit = fit;
+            if (this.barEl.scrollWidth <= this.barEl.clientWidth) break;
+        }
+        this.panelManager?.measurePanel?.("resource-bar");
     }
 
     /** Recolour resource chip icons for the active colour-vision palette (UI29). */

@@ -54,7 +54,8 @@
     },
     "powerLocal": {
       "name": "Power (This base)",
-      "use": "Power used / made by the base in view. Keep used at or below made to avoid brownouts."
+      "use": "Power used / made by the base in view. Keep used at or below made to avoid brownouts.",
+      "none": "No power here"
     },
     "powerGlobal": {
       "name": "Power (All bases)",
@@ -82,6 +83,10 @@
         "snow": "Snow: wheels drive slower and burn more fuel, tracks a little. Trains don't mind.",
         "sandstorm": "Sandstorm: everyone sees half as far, aircraft stay on the ground, and the wind is strong."
       }
+    },
+    "noPower": {
+      "name": "No power plant yet",
+      "use": "Buildings work slowly or not at all without power. A power plant makes it, and its range shows where it reaches."
     }
   },
   "controls": {
@@ -105,6 +110,7 @@
   "actions": {
     "clickToTrade": "Click to open the trade drawer.",
     "energyNoTrade": "Energy cannot be traded. Select a power plant to see its output.",
-    "shortageWarning": "A stopped build is waiting for this resource."
+    "shortageWarning": "A stopped build is waiting for this resource.",
+    "openPowerBuilds": "Click to open the buildings of your headquarters."
   }
 }

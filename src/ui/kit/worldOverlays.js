@@ -44,7 +44,7 @@ export function drawSelectionRing(g, x, y, sizeClass, mode = "selected") {
     const color = token({ enemy: "signal-attack", ally: "signal-ally" }[mode] || "signal-select");
     const strength = mode === "hover" ? 0.55 : 1;
     const alpha = RING_ALPHA * strength;
-    for (const line of [{ width: stroke + 1.5, color: HALO, alpha: RING_HALO_ALPHA * strength }, { width: stroke, color, alpha }]) {
+    for (const line of [{ width: stroke + 2, color: HALO, alpha: RING_HALO_ALPHA * strength }, { width: stroke, color, alpha }]) {
         if (dashed || sizeClass === "air" || sizeClass === "bomber") dashedEllipse(g, x, y, rx, ry, 12);
         else g.ellipse(x, y, rx, ry);
         g.stroke(line);
@@ -65,7 +65,7 @@ export function drawBuildingBrackets(g, x, y, tilesWide, tilesHigh, mode = "sele
     const h = tilesHigh * TILE;
     const arm = 10;
     const color = token(mode === "enemy" ? "signal-attack" : "signal-select");
-    for (const [width, c, a] of [[3.5, HALO, 0.4], [2, color, mode === "hover" ? 0.55 : 0.85]]) {
+    for (const [width, c, a] of [[4, HALO, RING_HALO_ALPHA], [2, color, mode === "hover" ? 0.55 : 0.85]]) {
         for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x + w, y + h, -1, -1], [x, y + h, 1, -1]]) {
             g.moveTo(cx + sx * arm, cy).lineTo(cx, cy).lineTo(cx, cy + sy * arm);
         }
@@ -73,12 +73,12 @@ export function drawBuildingBrackets(g, x, y, tilesWide, tilesHigh, mode = "sele
     }
 }
 
-/** Bar centred on x with its top at y. A full one is fainter. */
-export function drawBar(g, x, y, width, height, fraction, name = healthToken(fraction)) {
+/** Bar centred on x with its top at y. A full one is fainter. `edge` is the width of its dark frame. */
+export function drawBar(g, x, y, width, height, fraction, name = healthToken(fraction), edge = 1) {
     const left = Math.round(x - width / 2);
     const f = Math.min(1, Math.max(0, fraction));
     const alpha = barAlpha(f);
-    g.rect(left - 1, y - 1, width + 2, height + 2).fill({ color: token("status-hp-track"), alpha });
+    g.rect(left - edge, y - edge, width + 2 * edge, height + 2 * edge).fill({ color: token("status-hp-track"), alpha });
     if (f > 0) g.rect(left, y, Math.max(1, Math.round(width * f)), height).fill({ color: token(name), alpha });
 }
 

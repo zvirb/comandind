@@ -12,9 +12,21 @@ export const ALERT_SEVERITIES = Object.freeze({
     INFO: "info"
 });
 
+/**
+ * How long an alert stands in full before it shrinks to its icon (UI95). Losses and the base stay longer.
+ * A rule's `many` is the title once more than one unit is meant. `perUnit` marks kinds that come with every hit:
+ * they count the units that were hit (`unitId`), never the hits.
+ */
+export const ALERT_OPEN_MS = 4000;
+const LONG_OPEN_MS = 8000;
+
 export const ALERT_RULES = Object.freeze({
     "base-under-attack": Object.freeze({
         title: "Base under attack",
+        iconId: "attack",
+        openMs: LONG_OPEN_MS,
+        perUnit: true,
+        many: (n) => `Base under attack: ${n} buildings hit`,
         severity: ALERT_SEVERITIES.CRITICAL,
         priority: 0,
         areaPx: 480,
@@ -26,6 +38,9 @@ export const ALERT_RULES = Object.freeze({
     }),
     "harvester-under-attack": Object.freeze({
         title: "Harvester under attack",
+        iconId: "attack",
+        perUnit: true,
+        many: (n) => `${n} harvesters under attack`,
         severity: ALERT_SEVERITIES.CRITICAL,
         priority: 0,
         areaPx: 480,
@@ -37,6 +52,9 @@ export const ALERT_RULES = Object.freeze({
     }),
     "harvester-lost": Object.freeze({
         title: "Harvester lost!",
+        iconId: "lost",
+        openMs: LONG_OPEN_MS,
+        many: (n) => `${n} harvesters lost!`,
         severity: ALERT_SEVERITIES.CRITICAL,
         priority: 0,
         areaPx: 640,
@@ -48,6 +66,9 @@ export const ALERT_RULES = Object.freeze({
     }),
     "building-lost": Object.freeze({
         title: "Building lost",
+        iconId: "lost",
+        openMs: LONG_OPEN_MS,
+        many: (n) => `${n} buildings lost`,
         severity: ALERT_SEVERITIES.CRITICAL,
         priority: 0,
         areaPx: 480,
@@ -59,6 +80,9 @@ export const ALERT_RULES = Object.freeze({
     }),
     "unit-lost": Object.freeze({
         title: "Unit lost",
+        iconId: "lost",
+        openMs: LONG_OPEN_MS,
+        many: (n) => `${n} units lost`,
         severity: ALERT_SEVERITIES.WARN,
         priority: 1,
         areaPx: 480,
@@ -70,6 +94,7 @@ export const ALERT_RULES = Object.freeze({
     }),
     "low-power": Object.freeze({
         title: "Low power",
+        iconId: "power",
         severity: ALERT_SEVERITIES.WARN,
         priority: 1,
         areaPx: Infinity,
@@ -81,6 +106,8 @@ export const ALERT_RULES = Object.freeze({
     }),
     "building-complete": Object.freeze({
         title: "Construction complete",
+        iconId: "done",
+        many: (n) => `${n} buildings ready`,
         severity: ALERT_SEVERITIES.INFO,
         priority: 2,
         areaPx: 640,
@@ -92,6 +119,8 @@ export const ALERT_RULES = Object.freeze({
     }),
     "unit-ready": Object.freeze({
         title: "Unit ready",
+        iconId: "done",
+        many: (n) => `${n} units ready`,
         severity: ALERT_SEVERITIES.INFO,
         priority: 2,
         areaPx: 640,
@@ -103,6 +132,8 @@ export const ALERT_RULES = Object.freeze({
     }),
     "upgrade-complete": Object.freeze({
         title: "Upgrade complete",
+        iconId: "done",
+        many: (n) => `${n} upgrades complete`,
         severity: ALERT_SEVERITIES.INFO,
         priority: 2,
         areaPx: 640,
@@ -114,6 +145,9 @@ export const ALERT_RULES = Object.freeze({
     }),
     "enemy-spotted": Object.freeze({
         title: "Enemy spotted",
+        iconId: "scout",
+        perUnit: true,
+        many: (n) => `${n} enemies spotted`,
         severity: ALERT_SEVERITIES.WARN,
         priority: 1,
         areaPx: 480,
@@ -125,6 +159,8 @@ export const ALERT_RULES = Object.freeze({
     }),
     "under-long-range-fire": Object.freeze({
         title: "Units under long-range fire",
+        iconId: "attack",
+        perUnit: true,
         severity: ALERT_SEVERITIES.WARN,
         priority: 1,
         areaPx: 576,
@@ -136,6 +172,7 @@ export const ALERT_RULES = Object.freeze({
     }),
     shortage: Object.freeze({
         title: "Low stock",
+        iconId: "warning",
         severity: ALERT_SEVERITIES.WARN,
         priority: 1,
         areaPx: Infinity,
@@ -147,6 +184,8 @@ export const ALERT_RULES = Object.freeze({
     }),
     "superweapon-ready": Object.freeze({
         title: "Superweapon ready",
+        iconId: "warning",
+        openMs: LONG_OPEN_MS,
         severity: ALERT_SEVERITIES.INFO,
         priority: 1,
         areaPx: Infinity,
@@ -158,6 +197,8 @@ export const ALERT_RULES = Object.freeze({
     }),
     "superweapon-launched": Object.freeze({
         title: "Superweapon launched!",
+        iconId: "warning",
+        openMs: LONG_OPEN_MS,
         severity: ALERT_SEVERITIES.CRITICAL,
         priority: 0,
         areaPx: Infinity,
@@ -169,6 +210,8 @@ export const ALERT_RULES = Object.freeze({
     }),
     "radio-intercept": Object.freeze({
         title: "Radio intercept",
+        iconId: "radio",
+        openMs: Infinity,
         severity: ALERT_SEVERITIES.INFO,
         priority: 1,
         areaPx: Infinity,
@@ -180,6 +223,8 @@ export const ALERT_RULES = Object.freeze({
     }),
     "teletype-intercept": Object.freeze({
         title: "Teletype dispatch",
+        iconId: "radio",
+        openMs: Infinity,
         severity: ALERT_SEVERITIES.INFO,
         priority: 1,
         areaPx: Infinity,
@@ -191,6 +236,8 @@ export const ALERT_RULES = Object.freeze({
     }),
     "ring-load-warning": Object.freeze({
         title: "RING LOAD ABOVE LIMIT",
+        iconId: "warning",
+        openMs: Infinity,
         severity: ALERT_SEVERITIES.CRITICAL,
         priority: 0,
         areaPx: Infinity,
@@ -202,6 +249,8 @@ export const ALERT_RULES = Object.freeze({
     }),
     custom: Object.freeze({
         title: "Alert",
+        iconId: "warning",
+        openMs: Infinity,
         severity: ALERT_SEVERITIES.INFO,
         priority: 2,
         areaPx: Infinity,
@@ -258,6 +307,7 @@ export class AlertManager {
         help = "",
         iconId = null,
         entityIds = null,
+        unitId = null,
         warningId = null,
         x = null,
         y = null,
@@ -292,12 +342,18 @@ export class AlertManager {
         const existing = this.active.find((entry) => {
             if (entry.dedupeKey !== dedupeKey) return false;
             if (now - entry.lastAt >= resolvedCooldown) return false;
+            if (unitId !== null && entry.unitIds.has(unitId)) return true; // it drove on, but it is the same fight
             if (!withCoords || !hasCoords(entry.x, entry.y) || resolvedArea === Infinity) return true;
             return Math.hypot(entry.x - x, entry.y - y) < resolvedArea;
         });
 
         if (existing) {
-            existing.count += 1;
+            const wasOver = existing.expiresAt <= now;
+            const isMore = !rule.perUnit || (unitId !== null && !existing.unitIds.has(unitId));
+            if (unitId !== null) existing.unitIds.add(unitId);
+            if (isMore) existing.count = rule.perUnit ? Math.max(1, existing.unitIds.size) : existing.count + 1;
+            if (isMore || wasOver) existing.openUntil = now + existing.openMs;
+            if (rule.many && existing.count > 1 && (!title || title !== existing.title)) existing.title = rule.many(existing.count);
             existing.lastAt = now;
             existing.expiresAt = Math.max(existing.expiresAt, now + resolvedDuration);
             if (detail) existing.detail = detail;
@@ -323,8 +379,9 @@ export class AlertManager {
             title: title || rule.title,
             detail: detail || "",
             help: help || "",
-            iconId: iconId || null,
+            iconId: iconId || rule.iconId,
             entityIds: Array.isArray(entityIds) ? [...entityIds] : null,
+            unitIds: new Set(unitId === null ? [] : [unitId]),
             warningId: warningId || null,
             severity: resolvedSeverity,
             priority: resolvedPriority,
@@ -334,17 +391,21 @@ export class AlertManager {
             createdAt: now,
             lastAt: now,
             expiresAt: now + resolvedDuration,
+            forgetAfterMs: rule.perUnit ? resolvedCooldown : 0,
+            openMs: rule.openMs ?? ALERT_OPEN_MS,
+            openUntil: now + (rule.openMs ?? ALERT_OPEN_MS),
+            isDismissed: false,
             soundId: resolvedSound,
             voiceId: resolvedVoice,
             ping: resolvedPing && withCoords
         };
 
         this.active.unshift(alert);
-        this.history.unshift({ ...alert });
+        this._remember(alert);
         if (this.history.length > this.maxHistory) {
             this.history.length = this.maxHistory;
         }
-        this._enforceCap();
+        this._enforceCap(now);
 
         // Sound throttling: P0 always speaks; P2 info quiets down during active combat or rapid bursts
         const lastKeySound = this.lastSoundByKey.get(dedupeKey) ?? -Infinity;
@@ -372,23 +433,27 @@ export class AlertManager {
         };
     }
 
-    _enforceCap() {
-        while (this.active.length > this.maxVisible) {
+    _remember(alert) {
+        this.history.unshift({ ...alert });
+    }
+
+    _isShown(entry, now) {
+        return !entry.isDismissed && entry.expiresAt > now;
+    }
+
+    _enforceCap(now = this.now()) {
+        for (;;) {
+            const shown = this.active.filter((entry) => this._isShown(entry, now));
+            if (shown.length <= this.maxVisible) return;
             // Evict lowest-priority (highest numeric value), oldest first
-            let evictIdx = this.active.length - 1;
-            let worstPriority = this.active[evictIdx].priority;
-            for (let i = this.active.length - 2; i >= 0; i--) {
-                if (this.active[i].priority > worstPriority) {
-                    worstPriority = this.active[i].priority;
-                    evictIdx = i;
-                }
-            }
-            this.active.splice(evictIdx, 1);
+            const worst = shown.reduceRight((out, entry) => (!out || entry.priority > out.priority ? entry : out), null);
+            this.active.splice(this.active.indexOf(worst), 1);
         }
     }
 
+    /** A fight that has gone quiet, or was closed, is kept for its cooldown, so that the next hit in it says nothing new. */
     prune(now = this.now()) {
-        this.active = this.active.filter((entry) => entry.expiresAt > now);
+        this.active = this.active.filter((entry) => entry.expiresAt > now || now - entry.lastAt < entry.forgetAfterMs);
     }
 
     upsertShortage({
@@ -431,6 +496,7 @@ export class AlertManager {
             iconId,
             entityIds: Array.isArray(entityIds) ? [...entityIds] : [],
             warningId,
+            unitIds: new Set(),
             severity,
             priority: 1,
             x: withCoords ? x : null,
@@ -439,14 +505,18 @@ export class AlertManager {
             createdAt: now,
             lastAt: now,
             expiresAt: Infinity,
+            forgetAfterMs: 0,
+            openMs: LONG_OPEN_MS,
+            openUntil: now + LONG_OPEN_MS,
+            isDismissed: false,
             soundId: null,
             voiceId: null,
             ping: false
         };
         this.active.unshift(alert);
-        this.history.unshift({ ...alert });
+        this._remember(alert);
         if (this.history.length > this.maxHistory) this.history.length = this.maxHistory;
-        this._enforceCap();
+        this._enforceCap(now);
         return { ...alert };
     }
 
@@ -462,15 +532,33 @@ export class AlertManager {
         return this.active.length < before;
     }
 
+    /** Close an alert and all others of its kind. They stay away until that fight or shortage is over. */
     dismiss(id) {
-        const before = this.active.length;
-        this.active = this.active.filter((entry) => entry.id !== id);
-        return this.active.length < before;
+        const chosen = this.active.find((entry) => entry.id === id);
+        if (!chosen || chosen.isDismissed) return false;
+        for (const entry of this.active) {
+            if (entry.dedupeKey === chosen.dedupeKey) entry.isDismissed = true;
+        }
+        this.active = this.active.filter((entry) => !entry.isDismissed || entry.forgetAfterMs > 0 || entry.expiresAt === Infinity);
+        return true;
     }
 
+    /** Where a press on an alert goes: first to its own place, then from one place of the same kind to the next. */
+    nextPlace(id, now = this.now()) {
+        const own = this.active.find((entry) => entry.id === id);
+        if (!own || !hasCoords(own.x, own.y)) return null;
+        const places = [own, ...this.active.filter((entry) => entry !== own && entry.dedupeKey === own.dedupeKey
+            && this._isShown(entry, now) && hasCoords(entry.x, entry.y))];
+        const { x, y } = places[(own.visits ?? 0) % places.length];
+        own.visits = (own.visits ?? 0) + 1;
+        return { x, y };
+    }
+
+    /** What the feed shows. `isSmall` alerts are down to their icon. */
     getVisible(now = this.now()) {
         this.prune(now);
-        return this.active.map((entry) => ({ ...entry }));
+        return this.active.filter((entry) => this._isShown(entry, now))
+            .map((entry) => ({ ...entry, isSmall: now >= entry.openUntil }));
     }
 
     getHistory() {

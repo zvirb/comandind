@@ -264,7 +264,8 @@ import { SkirmishMatchAI } from "../ai/SkirmishMatchAI.js";
 import { SpriteComponent } from "../ecs/Component.js";
 import { drawLivePlaces, keepShownPlaces } from "../ecs/shownPlaces.js";
 import { animalSpriteId } from "../game/livestock.js";
-import { createAcrossWaterHintTracker, findStartingLandingCraftSpot } from "../game/acrossTheWaterMode.js";
+import { HintCard } from "../ui/HintCard.js";
+import { ACROSS_WATER_HINTS, createAcrossWaterHintTracker, findStartingLandingCraftSpot, homeLand, nearestAcrossWater } from "../game/acrossTheWaterMode.js";
 import { button, el } from "../ui/kit/controls.js";
 import { log } from "../utils/logger.js";
 
@@ -1401,15 +1402,14 @@ export class GameScene {
         if (typeof document !== "undefined" && document.body) {
             this.alertFeed = new AlertFeed({
                 faction: this.playerFaction,
-                onJump: (pt, alert) => this.jumpToAlert(pt, alert),
+                onJump: (pt, alert) => this.jumpToAlert(this.alertManager?.nextPlace(alert.id) ?? pt, alert),
                 onDismiss: (id) => {
                     this.alertManager?.dismiss(id);
                     this.refreshAlertFeed();
                 }
             });
             if (params.skirmishMode === "across-the-water" && !params.christmas && !isSpriteTest()) {
-                this.acrossWaterHints = createAcrossWaterHintTracker();
-                this.showNextAcrossWaterHint();
+                this.startHints();
             }
         }
         this.focusGame();
@@ -1597,12 +1597,9 @@ export class GameScene {
                     this.shortageTracker?.notifyBaseAttack(side, this.match, at?.x ?? impact.x, at?.y ?? impact.y, this.world.simTimeMs, this.tileMap.tileSize);
                     if (side !== this.playerId) continue;
                     if (this.isHarvesterEntity(target)) {
-                        this.emitAlert({ kind: "harvester-under-attack", x: at?.x ?? impact.x, y: at?.y ?? impact.y });
-                        break;
-                    }
-                    if (target.hasComponent?.(BuildingComponent)) {
-                        this.emitAlert({ kind: "base-under-attack", x: at?.x ?? impact.x, y: at?.y ?? impact.y });
-                        break;
+                        this.emitAlert({ kind: "harvester-under-attack", unitId: target.id, x: at?.x ?? impact.x, y: at?.y ?? impact.y });
+                    } else if (target.hasComponent?.(BuildingComponent)) {
+                        this.emitAlert({ kind: "base-under-attack", unitId: target.id, x: at?.x ?? impact.x, y: at?.y ?? impact.y });
                     }
                 }
             }
@@ -2156,19 +2153,18 @@ export class GameScene {
         root.setAttribute("aria-valuemin", "0");
         root.setAttribute("aria-valuemax", "100");
         root.setAttribute("aria-valuenow", "0");
-        root.style.cssText = "position:fixed;inset:0;z-index:540;display:flex;align-items:center;justify-content:center;background:rgba(10,14,18,0.68);pointer-events:auto;";
+        root.className = "ui map-grow";
+        if (this.playerFaction) root.dataset.faction = this.playerFaction;
         const card = document.createElement("div");
-        card.className = "loading-panel";
-        card.style.cssText = "width:min(28rem,calc(100vw - 2rem));padding:1rem;background:var(--hud-bg,rgba(18,24,30,0.96));border:1px solid var(--hud-border,#4c5a67);color:var(--color-ink,#e6edf3);font-family:var(--font-body,sans-serif);";
+        card.className = "map-grow__card";
         const labelEl = document.createElement("div");
         labelEl.textContent = "Expanding theater map...";
-        labelEl.style.cssText = "margin-bottom:0.5rem;font-size:0.875rem;letter-spacing:0.04em;text-transform:uppercase;";
+        labelEl.className = "map-grow__label";
         const track = document.createElement("div");
-        track.className = "loading-bar";
-        track.style.cssText = "height:8px;background:rgba(255,255,255,0.12);overflow:hidden;";
+        track.className = "map-grow__bar";
         const fill = document.createElement("div");
-        fill.className = "loading-bar__fill";
-        fill.style.cssText = "height:100%;width:0%;background:var(--hud-accent,#d4a84f);transition:width 60ms linear;";
+        fill.className = "map-grow__fill";
+        fill.style.width = "0%";
         track.appendChild(fill);
         card.appendChild(labelEl);
         card.appendChild(track);
@@ -2504,6 +2500,10 @@ export class GameScene {
                 }
                 if (this.bigMap?.isOpen()) {
                     this.closeBigMap();
+                    return;
+                }
+                if (this.hintCard?.isOpen() && !this.settingsOverlay && !this.inGameMenu?.isOpen() && !this.surrenderDialog && !hasOpenDialog()) {
+                    this.hintCard.finish();
                     return;
                 }
                 const action = resolveEscapeAction({
@@ -3340,21 +3340,8 @@ export class GameScene {
         notice.id = "match-notice";
         notice.setAttribute("role", "status");
         notice.textContent = message;
-        notice.style.cssText = [
-            "position:fixed",
-            "bottom:48px",
-            "left:50%",
-            "transform:translateX(-50%)",
-            "padding:8px 16px",
-            "background:rgba(15,23,42,0.92)",
-            "border:1px solid #f59e0b",
-            "border-radius:6px",
-            "color:#fef3c7",
-            "font-family:monospace",
-            "font-size:14px",
-            "z-index:901",
-            "pointer-events:none"
-        ].join(";");
+        notice.className = "ui match-notice";
+        if (this.playerFaction) notice.dataset.faction = this.playerFaction;
         document.body.appendChild(notice);
         this.notice = notice;
         this.noticeTimer = setTimeout(() => this.removeNotice(), durationMs);
@@ -3367,70 +3354,62 @@ export class GameScene {
         this.noticeTimer = null;
     }
 
-    /** Show the next unseen Across the water hint card (GM41). */
-    showNextAcrossWaterHint() {
-        this.removeAcrossWaterHint();
-        if (!this.acrossWaterHints || typeof document === "undefined" || !document.body) return;
-        const hint = this.acrossWaterHints.getNextHint();
-        if (!hint) return;
-        const remaining = this.acrossWaterHints.getRemainingHints().length;
-        const card = document.createElement("aside");
-        card.id = "across-water-hint";
-        card.setAttribute("role", "status");
-        card.setAttribute("aria-label", hint.title);
-        card.style.cssText = [
-            "position:fixed",
-            "bottom:96px",
-            "right:16px",
-            "max-width:300px",
-            "padding:10px 12px",
-            "background:rgba(15,23,42,0.94)",
-            "border:1px solid #38bdf8",
-            "border-radius:6px",
-            "color:#e2e8f0",
-            "font-family:sans-serif",
-            "font-size:13px",
-            "line-height:1.35",
-            "z-index:902",
-            "box-shadow:0 8px 24px rgba(0,0,0,0.45)"
-        ].join(";");
-
-        const title = document.createElement("div");
-        title.textContent = hint.title;
-        title.style.cssText = "font-weight:700;color:#7dd3fc;margin-bottom:4px;font-size:13px;";
-        const body = document.createElement("div");
-        body.textContent = hint.body;
-        body.style.cssText = "margin-bottom:8px;";
-        const actions = document.createElement("div");
-        actions.style.cssText = "display:flex;gap:8px;justify-content:flex-end;";
-
-        const hideBtn = document.createElement("button");
-        hideBtn.type = "button";
-        hideBtn.textContent = "Hide hints";
-        hideBtn.style.cssText = "padding:3px 8px;border:1px solid #475569;border-radius:4px;background:transparent;color:#cbd5e1;font-size:12px;cursor:pointer;";
-        hideBtn.onclick = () => {
-            this.acrossWaterHints?.setDisabled(true);
-            this.removeAcrossWaterHint();
-        };
-
-        const nextBtn = document.createElement("button");
-        nextBtn.type = "button";
-        nextBtn.textContent = remaining > 1 ? "Next hint" : "Got it";
-        nextBtn.style.cssText = "padding:3px 10px;border:1px solid #38bdf8;border-radius:4px;background:#0369a1;color:#f8fafc;font-size:12px;font-weight:600;cursor:pointer;";
-        nextBtn.onclick = () => {
-            this.acrossWaterHints?.markSeen(hint.id);
-            this.showNextAcrossWaterHint();
-        };
-
-        actions.append(hideBtn, nextBtn);
-        card.append(title, body, actions);
-        document.body.appendChild(card);
-        this.acrossWaterHintEl = card;
+    /** The hints for a match across the water (GM41) on a card that covers neither panels nor what it speaks of (UI91). */
+    startHints() {
+        const tracker = createAcrossWaterHintTracker();
+        const first = [...(this.world?.entities ?? [])].find((entity) => sideOf(entity) === this.playerId
+            && entity.getComponent(UnitComponent)?.unitType !== "landing-craft")?.getComponent(TransformComponent);
+        if (!first || !this.tileMap) return;
+        const start = { x: Math.floor(first.x / this.tileMap.tileSize), y: Math.floor(first.y / this.tileMap.tileSize) };
+        const home = homeLand(this.tileMap, start);
+        const across = nearestAcrossWater(this.tileMap, start, home, this.terrainRenderer?.grid?.dieselSeeps ?? []);
+        this.hintFacts = { home, across };
+        const camera = this.services.camera;
+        this.hintCard = new HintCard({
+            hints: ACROSS_WATER_HINTS,
+            tracker,
+            faction: this.playerFaction,
+            getBlocked: () => [...Object.values(this.panelManager?._visibleRects() ?? {}), ...this.alertFeed.openRects()],
+            getPlace: (hint) => {
+                const place = this.hintPlace(hint.id);
+                return place && camera ? camera.worldToScreen(place.x, place.y) : null;
+            },
+            onShowPlace: (hint) => this.shortcuts?.goTo(this.hintPlace(hint.id))
+        });
+        this.alertFeed.setHintButton(() => this.hintCard.reopen());
+        this.hintCard.showNext();
     }
 
-    removeAcrossWaterHint() {
-        if (this.acrossWaterHintEl) this.acrossWaterHintEl.remove();
-        this.acrossWaterHintEl = null;
+    /** Is this thing of the player's on land across the water? */
+    isAcrossWater(entity) {
+        const transform = entity.getComponent(TransformComponent);
+        if (!transform || !this.hintFacts) return false;
+        const size = this.tileMap.tileSize;
+        const [x, y] = [Math.floor(transform.x / size), Math.floor(transform.y / size)];
+        return this.tileMap.getTerrain(x, y) !== TERRAIN.WATER && !this.hintFacts.home[y * this.tileMap.width + x];
+    }
+
+    /** What a hint speaks of, as a point of the map, or null where there is none (any more). */
+    hintPlace(id) {
+        const size = this.tileMap.tileSize;
+        const { across } = this.hintFacts;
+        if (id === "middle-islands") return across && { x: (across.x + 0.5) * size, y: (across.y + 0.5) * size };
+        const mine = this.hintThings ?? [];
+        const isCraft = (entity) => entity.getComponent(UnitComponent)?.unitType === "landing-craft";
+        const thing = (id === "sea-supply" && mine.find((entity) => this.isAcrossWater(entity))) || mine.find(isCraft);
+        const at = thing?.getComponent(TransformComponent);
+        return at ? { x: at.x, y: at.y } : null;
+    }
+
+    /** Move the card out of the way, and go on once the player has done what it says. */
+    updateHints() {
+        if (!this.hintCard) return;
+        this.hintThings = [...(this.world?.entities ?? [])].filter((entity) => entity.active && sideOf(entity) === this.playerId
+            && !entity.getComponent(HealthComponent)?.isDead);
+        const landed = this.hintThings.filter((entity) => this.isAcrossWater(entity));
+        if (landed.some((entity) => entity.getComponent(BuildingComponent))) this.hintCard.stepDone("middle-islands");
+        if (landed.some((entity) => entity.getComponent(UnitComponent) && entity.getComponent(UnitComponent).unitClass !== "air")) this.hintCard.stepDone("first-landing");
+        this.hintCard.update();
     }
 
     /** Show CM14 Finish now / Look after my base first prompt when all goals are complete. */
@@ -3767,20 +3746,7 @@ export class GameScene {
                 const counter = document.createElement("div");
                 counter.id = "fps-counter";
                 counter.setAttribute("aria-label", "Frames per second");
-                counter.style.cssText = [
-                    "position:fixed",
-                    "top:4px",
-                    "left:6px",
-                    "z-index:920",
-                    "padding:2px 6px",
-                    "background:rgba(11,13,16,0.78)",
-                    "border:1px solid var(--hud-border,#525C50)",
-                    "border-radius:2px",
-                    "color:var(--hud-ink-primary,#F2EFE6)",
-                    "font:600 11px/1.2 var(--font-mono,monospace)",
-                    "font-variant-numeric:tabular-nums",
-                    "pointer-events:none"
-                ].join(";");
+                counter.className = "ui fps-counter";
                 counter.textContent = "— FPS";
                 document.body.appendChild(counter);
                 this.fpsCounterEl = counter;
@@ -4822,6 +4788,7 @@ export class GameScene {
             onBackToEditor: () => {
                 this.manager.change(SCENES.EDITOR).catch((err) => log.error("Return to editor failed:", err));
             },
+            onNeedPower: () => this.baseControls?.openKind("base"),
             onUnpack: () => this.orderUnpack(),
             onRefuel: () => this.orderRefuel(),
             onHunt: () => this.orderHunt(),
@@ -4841,23 +4808,9 @@ export class GameScene {
         const banner = document.createElement("div");
         banner.id = "pause-banner";
         banner.textContent = "PAUSED";
-        banner.style.cssText = [
-            "position:fixed",
-            "top:48px",
-            "left:50%",
-            "transform:translateX(-50%)",
-            "padding:6px 18px",
-            "background:rgba(15,23,42,0.92)",
-            "border:2px solid #f59e0b",
-            "border-radius:6px",
-            "color:#fef3c7",
-            "font-family:\"Arial Black\",Gadget,sans-serif",
-            "font-size:18px",
-            "letter-spacing:2px",
-            "z-index:901",
-            "pointer-events:none",
-            "display:none"
-        ].join(";");
+        banner.className = "ui pause-banner";
+        if (this.playerFaction) banner.dataset.faction = this.playerFaction;
+        banner.style.display = "none";
         document.body.appendChild(banner);
         this.pauseBanner = banner;
 
@@ -4903,6 +4856,7 @@ export class GameScene {
     updateResourceHud() {
         if (!this.resourceBar || !this.match) return;
         this.updateTownPanel();
+        this.updateHints();
         const pool = getFactionResources(this.match, this.playerId);
         const nowMs = this.world?.simTimeMs ?? 0;
         this.incomeTracker.sample(pool, nowMs);
@@ -5292,9 +5246,10 @@ export class GameScene {
             this.panelManager = null;
         }
         this.removeNotice();
-        this.removeAcrossWaterHint();
+        this.hintCard?.close();
+        this.hintCard = null;
         this.removeMissionFinishPrompt();
-        this.acrossWaterHints = null;
+        this.hintFacts = this.hintThings = null;
         this.pointsBoard?.destroy();
         this.pointsBoard = null;
         this.winWaysBoard?.destroy();

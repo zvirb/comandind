@@ -162,7 +162,7 @@ describe("ResourceBar DOM (UI01)", () => {
         const localRow = bar.barEl.querySelector("[data-power-scope='local']");
         const globalRow = bar.barEl.querySelector("[data-power-scope='global']");
         expect(localRow.dataset.state).toBe("none");
-        expect(localRow.querySelector(".resource-bar__power-val").textContent).toBe("none");
+        expect(localRow.querySelector(".resource-bar__power-val").textContent).toBe("–");
         expect(globalRow.dataset.state).toBe("low");
         expect(globalRow.querySelector(".resource-bar__low-badge").hidden).toBe(false);
 

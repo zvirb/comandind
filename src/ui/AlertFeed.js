@@ -2,7 +2,8 @@
  * Clickable top-left match alert feed (UI05 / DS22).
  *
  * Displays throttled alerts with severity stripe, count badge, optional detail,
- * click-to-jump to alert coordinates, and dismiss control. Stops pointer
+ * click-to-jump to alert coordinates, and dismiss control. After a few seconds
+ * an alert is down to its icon and opens under the pointer or the keyboard (UI95). Stops pointer
  * propagation so clicks never issue orders on the battlefield beneath.
  */
 
@@ -40,9 +41,13 @@ export class AlertFeed {
 
     render(alerts = []) {
         if (!this.root) return;
-        const key = alerts.map((a) => `${a.id}:${a.count}:${a.title}:${a.detail}:${a.help || ""}:${a.iconId || ""}`).join("|");
+        const key = alerts.map((a) => `${a.id}:${a.count}:${a.title}:${a.detail}:${a.help || ""}:${a.iconId || ""}:${Boolean(a.isSmall)}`).join("|");
         if (key === this.lastKey) return;
         this.lastKey = key;
+        // The list is built anew: whoever stands on an alert with the keyboard stays there
+        const focused = this.root.contains(this.doc.activeElement) ? this.doc.activeElement : null;
+        const focusedId = focused?.closest("[data-alert-id]")?.dataset.alertId;
+        const focusedClass = focused?.className;
 
         const nodes = alerts.map((alert) => {
             const hasLoc = Number.isFinite(alert.x) && Number.isFinite(alert.y);
@@ -61,7 +66,8 @@ export class AlertFeed {
                 {
                     type: "button",
                     class: "alert-toast__main",
-                    title: hasLoc || hasEntities ? "Jump to location and select" : alert.title,
+                    title: hasLoc || hasEntities ? `${alert.title}: show the place. Press again for the next one.` : alert.title,
+                    "aria-label": [alert.title, alert.count > 1 && !alert.title.includes(String(alert.count)) ? `×${alert.count}` : "", alert.detail].filter(Boolean).join(", "),
                     onmousedown: stopProp,
                     onpointerdown: stopProp,
                     onclick: (event) => {
@@ -74,7 +80,7 @@ export class AlertFeed {
                     { class: "alert-toast__head" },
                     iconNode,
                     el("span", { class: "alert-toast__title" }, alert.title),
-                    alert.count > 1 ? el("span", { class: "alert-toast__count" }, `×${alert.count}`) : null
+                    alert.count > 1 && !alert.title.includes(String(alert.count)) ? el("span", { class: "alert-toast__count" }, `×${alert.count}`) : null
                 ),
                 alert.detail ? el("span", { class: "alert-toast__detail" }, alert.detail) : null,
                 alert.help ? el("span", { class: "alert-toast__help" }, alert.help) : null
@@ -86,7 +92,7 @@ export class AlertFeed {
                     type: "button",
                     class: "alert-toast__close",
                     "aria-label": `Dismiss ${alert.title}`,
-                    title: "Dismiss",
+                    title: "Close all of this kind until it is over",
                     onmousedown: stopProp,
                     onpointerdown: stopProp,
                     onclick: (event) => {
@@ -94,13 +100,13 @@ export class AlertFeed {
                         this.onDismiss?.(alert.id);
                     }
                 },
-                "×"
+                icon("close")
             );
 
             return el(
                 "div",
                 {
-                    class: `alert-toast alert-toast--${alert.severity || "info"}`,
+                    class: `alert-toast alert-toast--${alert.severity || "info"}${alert.isSmall ? " is-small" : ""}`,
                     role: alert.severity === "critical" ? "alert" : "status",
                     "data-alert-kind": alert.kind,
                     "data-alert-id": String(alert.id)
@@ -110,7 +116,28 @@ export class AlertFeed {
             );
         });
 
-        this.root.replaceChildren(...nodes);
+        this.root.replaceChildren(...nodes, ...(this.hintButton ? [this.hintButton] : []));
+        if (focusedId) {
+            this.root.querySelector(`[data-alert-id="${focusedId}"] .${focusedClass}`)?.focus({ preventScroll: true });
+        }
+    }
+
+    /** A button below the alerts that opens the last hint again (UI91). */
+    setHintButton(onOpen) {
+        this.hintButton = el("button", {
+            type: "button", class: "alert-feed__hints", title: "Show the last hint again", "aria-label": "Hints",
+            onmousedown: stopProp, onpointerdown: stopProp,
+            onclick: (event) => {
+                stopProp(event);
+                onOpen();
+            }
+        }, icon("radio"), "Hints");
+        this.root.append(this.hintButton);
+    }
+
+    /** The rects of the alerts on the screen, for what must not lie on them. */
+    openRects() {
+        return [...(this.root?.children ?? [])].map((node) => node.getBoundingClientRect());
     }
 
     destroy() {

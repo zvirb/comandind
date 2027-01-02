@@ -140,6 +140,11 @@ export function clampPanelResize(id, rawWidth, rawHeight, vw = 1280, vh = 720) {
     return { width, height };
 }
 
+/** Height of the title line of a panel in kit.css: taller for fingers, so that its buttons are 44 px (UI96). */
+export function frameHeaderHeight(win = globalThis.window) {
+    return win?.matchMedia?.("(pointer: coarse)")?.matches ? 44 : 24;
+}
+
 /** Default rect for each HUD panel using DS09 `hudLayout`. */
 export function defaultPanelRect(id, vw = 1280, vh = 720, scale = 1) {
     const layout = hudLayout(vw, vh, scale);
@@ -154,7 +159,7 @@ export function defaultPanelRect(id, vw = 1280, vh = 720, scale = 1) {
     case "map": {
         const c = panelConstraints("map", vw, vh);
         const inner = Math.min(Math.max(c.minWidth, layout.minimap.width), c.maxWidth);
-        const height = inner + 24;
+        const height = inner + frameHeaderHeight();
         return clampRectToViewport({
             x: vw - inner - 12,
             y: 44,
@@ -232,9 +237,9 @@ export function rectFromAnchor(id, entry, vw = 1280, vh = 720, scale = 1) {
         height = def.height;
     } else if (c.resizable) {
         if (c.square) {
-            const inner = clampPanelResize(id, width, height - 24, vw, vh);
+            const inner = clampPanelResize(id, width, height - frameHeaderHeight(), vw, vh);
             width = inner.width;
-            height = inner.height + 24;
+            height = inner.height + frameHeaderHeight();
         } else {
             const clamped = clampPanelResize(id, width, height, vw, vh);
             width = clamped.width;

@@ -2,7 +2,11 @@ import { minimapPointToWorld } from "./minimapMath.js";
 import { Camera } from "../core/Camera.js";
 import { SCROLL_AXES } from "../scenes/gameInput.js";
 import { createPanelFrame } from "./kit/panelFrame.js";
+import { FACTION_SKINS, SHARED_COLORS } from "../theme/colors.js";
 import { drawView, prepareTerrain, visibleFrames } from "./battleViewRenderer.js";
+
+/** A window of its own has no style sheet of the game, so its few colours come straight from the theme. */
+const SKIN = FACTION_SKINS.factionA;
 
 // Move the live controls, retaining their command handlers and state. A marker
 // restores their original position when the player switches panel or closes.
@@ -11,7 +15,7 @@ export function dockControls(panels, popup) {
     const doc = popup.document;
     const picker = doc.createElement("select");
     picker.setAttribute("aria-label", "Move a panel to this window");
-    picker.style.cssText = "position:absolute;right:6px;top:3px;max-width:28%;background:#202720;color:#f4d38b";
+    picker.style.cssText = `position:absolute;right:6px;top:3px;max-width:28%;background:${SKIN["hud-surface"]};color:${SKIN["hud-accent-hover"]}`;
     const option = (value, label) => {
         const item = doc.createElement("option");
         item.value = value;
@@ -215,15 +219,15 @@ export class BattleViews {
         const map = doc.createElement("canvas");
         map.width = map.height = 180;
         map.hidden = true;
-        map.style.cssText = "position:absolute;right:8px;top:32px;width:180px;height:180px;border:1px solid #c59b38";
+        map.style.cssText = `position:absolute;right:8px;top:32px;width:180px;height:180px;border:1px solid ${SKIN["hud-bezel-trim"]}`;
         const id = [1, 2, 3].map(i => "battlefield-" + i).find(name => ![...this.views].some(v => v.id === name));
         const view = { id, popup, camera, canvas, center, map, ground: document.createElement("canvas") };
         this.views.add(view);
         if (popup) {
             doc.title = "Battlefield " + id.slice(-1);
-            doc.body.style.cssText = "margin:0;background:#0b0d10;overflow:hidden;color:#eee;font:13px system-ui";
+            doc.body.style.cssText = `margin:0;background:${SHARED_COLORS["color-void"]};overflow:hidden;color:${SKIN["hud-ink-primary"]};font:13px system-ui`;
             const title = doc.createElement("div");
-            title.style.cssText = "padding:0 10px;line-height:28px;color:#f4d38b";
+            title.style.cssText = `padding:0 10px;line-height:28px;color:${SKIN["hud-accent-hover"]}`;
             canvas.style.height = "calc(100vh - 28px)";
             doc.body.append(title, canvas, map);
             view.title = title;

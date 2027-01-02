@@ -223,7 +223,7 @@ export function cameo({ name, cost, stock = null, otherStock = null, showName = 
                     triggerCancel(event);
                 }
             }
-        }, "×")
+        }, icon("close"))
         : null;
 
     const costTag = isRecipeCost(cost)
