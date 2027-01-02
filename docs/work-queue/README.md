@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2388 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2389 rows.
 
 | File | What it is |
 |---|---|
@@ -120,6 +120,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Boats that face and measure wrong (GV128-GV130, NV21):** mirrored pictures, ships drawn at a fifth to a third of their length, and room for long hulls. Seen by Markus, 2 January 2027.
 - **Towns on the sea (TW58, TW54, TW50):** growing towns that build in the water, and people and cars on it. Seen by Markus, 2 January 2027.
 - **Problem reports of 2 January 2027 (M92, B47, E14, QA40):** walls along the water, superweapons that leave from the wrong building, a picture lost after loading, and better reports. Sent by Markus with the Report button.
+- **Order buttons (UI78):** patrol, escort, convoy, scout and team orders get buttons on the card of the picked units; today they have only keys.
 - **Stopped builds stand out (UI56):** a build that lacks material gets a strong edge and the icon of what is missing, in the menu and over the building. Asked for by Markus, 28 December 2026.
 - **Units that block each other (U64, B34, QA27, and an edit to UI05):** groups that wait for each other in a pass or a base, buildings that go up over units, a count of stuck units in real matches, and alerts that no longer wait for the voices. Seen in real matches; asked for by Markus, 28 December 2026.
 - **Lessons from badly reviewed games (E12, E13, U63, UI58, UI59, AI52, GM38, CM14, QA22-QA26):** what reviews of 26 similar games complain about, the likely cause of each, and the fixes, tests and checks that nothing covered yet (docs/gameplay/lessons-from-reviews.md). Asked for by Markus, 28 December 2026.

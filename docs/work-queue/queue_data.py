@@ -11481,6 +11481,14 @@ J('QA40', 'Problem reports name the build and carry only errors of this session'
       'It also names map kind, seed, side, length of the match and the place on the map in the middle of the screen, so that `read-report.mjs` prints them.',
       'Hiding the menus for the picture stays as it is, but what is selected is written down.'],
   gate='Tests for the version and for old errors. `read-report.mjs` prints the new lines and still reads the four older files.')
+J('UI78', 'Order buttons for the picked units: patrol, escort, convoy, scout, team', 'Interface', 'src/ui, src/scenes, src/core', 'S', ['U24', 'U49', 'U50'],
+  read=['src/ui/BaseControls.js', 'src/scenes/matchShortcuts.js', 'src/core/keyMap.js', 'docs/design-system/click-for-options.md'],
+  goal='Markus asked on 2 Jan 2027 when patrol and the other smart orders come, while patrol has worked since 29 December. Patrol, escort, hold fire, scatter, convoy, scout and team have only a key; the card of the picked units shows stances and no orders, so nobody finds them.',
+  do=['The card of picked units gets a row of icon buttons: attack-move, stop, guard or escort, patrol, convoy, scout, scatter, hold fire, make or split a team. Each shows its key from `keyMap.js`, also after the player changed it.',
+      'A button does the same as its key and then says what to click ("Click where to patrol to"). Right click or Escape puts it away.',
+      'Only what the picked units can do is there. While they carry out an order, its button is lit and the card names it in words.',
+      'Big enough for a finger, so that UI16 uses the same buttons on a phone. The tutorial shows patrol and a team once.'],
+  gate='With the mouse alone: pick tanks, patrol, convoy, scout, make a team and split it. Tests for each button and for a changed key. Screenshot of the card.')
 J('U69', 'Animation: the builder unfolds into the headquarters, and packs up again', 'Unit behaviour', 'src/ecs/building, src/rendering', 'M', ['U34'],
   read=['docs/gameplay/things-that-appear.md', 'src/ecs/building/BaseBuildingSystem.js', 'src/rendering/VehicleLookSystem.js'],
   goal='Markus, 2 Jan 2027: "if a vehicle or unit or building just "appears" it instead needs an animation that adds continuity". `deployMcvToYard` takes the truck away and puts the finished building of 5x5 tiles there in one step. Packing up shows nothing at all.',
@@ -11870,7 +11878,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "P03", "P06",  # matches got slower and take more memory every day
          "UI68",
          "TW58", "TW54", "TW50", "GV128", "GV129", "NV21", "M92",  # Markus saw these while playing, 2 Jan 2027: houses and cars on the sea, boats that face the wrong way
-         "GC-W17", "SC-W17", "GB-W18", "SB-W18", "GA-W18", "SA-W18", "B47", "E14",  # his problem reports of the same day: superweapons without their own building
+         "GC-W17", "SC-W17", "GB-W18", "SB-W18", "GA-W18", "SA-W18", "B47", "E14", "UI78",  # no buttons for patrol and team orders; his problem reports of the same day: superweapons without their own building
          "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "EC77", "UR103", "M59", "UI54", "UI56", "B31", "B32", "B38", "RA13", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "M72", "M69", "U67", "U44", "B39", "M70", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "P12", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
          "F24"]
