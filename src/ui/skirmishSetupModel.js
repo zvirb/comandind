@@ -527,31 +527,25 @@ export function getPreviewMapDimensions(setup, mapSizes = [], acrossTheWaterMapS
 
 /**
  * Return clickable start marker positions in preview canvas pixels.
- * Handmade maps use their authored `startingPositions`; random maps place
- * markers evenly around the ring matching the generator layout.
+ * Handmade maps use their authored `startingPositions`; random maps have
+ * starts once their `picture` is there (see `paintMapPicture`).
  */
-export function getPreviewStartPoints(setup, previewWidth, previewHeight) {
+export function getPreviewStartPoints(setup, previewWidth, previewHeight, picture = null) {
+    const isAcrossWater = normalizeSkirmishMode(setup?.skirmishMode) === "across-the-water";
     const mapEntry = getMapPoolEntry(setup?.mapId);
-    if (mapEntry.kind === "handmade" && Array.isArray(mapEntry.startingPositions)) {
+    if (!isAcrossWater && mapEntry.kind === "handmade" && Array.isArray(mapEntry.startingPositions)) {
         return mapEntry.startingPositions.map((p, startIndex) => ({
             startIndex,
             x: p.x * previewWidth,
             y: p.y * previewHeight
         }));
     }
-    const activeCount = Math.max(2, getActiveSlots(setup).length);
-    const cx = previewWidth / 2;
-    const cy = previewHeight / 2;
-    const rx = previewWidth * 0.34;
-    const ry = previewHeight * 0.34;
-    return Array.from({ length: activeCount }, (_, startIndex) => {
-        const angle = (startIndex / activeCount) * Math.PI * 2 - Math.PI * 0.75;
-        return {
-            startIndex,
-            x: cx + Math.cos(angle) * rx,
-            y: cy + Math.sin(angle) * ry
-        };
-    });
+    // A map can have more starts than the match has players: those stay free
+    return (picture?.starts ?? []).slice(0, Math.max(2, getActiveSlots(setup).length)).map(({ x, y }, startIndex) => ({
+        startIndex,
+        x: ((x + 0.5) / picture.mapWidth) * previewWidth,
+        y: ((y + 0.5) / picture.mapHeight) * previewHeight
+    }));
 }
 
 /**

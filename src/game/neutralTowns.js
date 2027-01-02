@@ -17,8 +17,8 @@ import { stepDoctorTownTrust } from "../ecs/economy/CrystalSicknessSystem.js";
 import { lookupBuildingDef } from "../ecs/economy/PowerGrid.js";
 import { stepGenevaPowerContracts, switchedOffBy } from "../ecs/economy/powerContracts.js";
 import { applyTownSupplyToLayout } from "../mapgen/townLayout.js";
-import { findTownSites } from "./townSites.js";
-import { getWinTargetsForMatch } from "./winScaling.js";
+export { townCountForPlayers } from "./townSites.js";
+import { findMatchTownSites, townClearance, townCountForPlayers } from "./townSites.js";
 
 const DEFAULT_TOWN_NAMES = Object.freeze([
     "Millbridge",
@@ -75,14 +75,6 @@ function isClearOfStarts(x, y, starts, minDist) {
         if (Math.hypot(x - s.x, y - s.y) < minDist) return false;
     }
     return true;
-}
-
-/**
- * Determine how many neutral towns belong on a map for `playerCount` players (GM05).
- * Always returns 5..11 inclusive.
- */
-export function townCountForPlayers(playerCount = 2) {
-    return getWinTargetsForMatch({ sideCount: Math.max(2, Math.trunc(Number(playerCount) || 2)) }).townsOnMap;
 }
 
 export function createTownRecord({ id, name, x, y, climate, mapW, mapH }) {
@@ -146,10 +138,10 @@ export function placeNeutralTowns({
     const cy = mapH / 2;
     const margin = 10;
     const avgStartDist = starts.reduce((sum, s) => sum + Math.hypot(s.x - cx, s.y - cy), 0) / starts.length;
-    const minStartClear = Math.max(10, Math.min(18, avgStartDist * 0.35));
+    const minStartClear = townClearance(starts, mapW, mapH);
 
     if (tileMap) {
-        const sites = findTownSites({ tileMap, starts, maxCount: count, seed, minStartClear });
+        const sites = findMatchTownSites({ tileMap, starts, seed, width: mapW, height: mapH });
         return sites.map((site, i) => {
             const town = createTownRecord({
                 id: `town-${i + 1}`,

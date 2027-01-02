@@ -217,7 +217,8 @@ export class VehicleClearanceSystem extends System {
         harvesterAISystem = null,
         supplySystem = null,
         repairSystem = null,
-        onNotice = null
+        onNotice = null,
+        whereWords = () => ""
     } = {}) {
         super(world);
         this.priority = 4.3;
@@ -227,6 +228,7 @@ export class VehicleClearanceSystem extends System {
         this.supplySystem = supplySystem;
         this.repairSystem = repairSystem;
         this.onNotice = onNotice;
+        this.whereWords = whereWords; // " near your refinery" for a side and a point
         this.notices = [];
         this.recentNoticeKeys = new Map();
     }
@@ -638,8 +640,8 @@ export class VehicleClearanceSystem extends System {
         if (lastAt !== undefined && now - lastAt < NOTICE_COOLDOWN_MS) return;
         this.recentNoticeKeys.set(key, now);
 
-        const message = `Vehicle blocked by ${label} at (${tx}, ${ty}).`;
-        const detail = { side, blockerKind: kind, label, tx, ty, message, atMs: now };
+        const message = `A vehicle${this.whereWords(side, pos.x, pos.y)} is held up by ${label}.`;
+        const detail = { side, blockerKind: kind, label, tx, ty, x: pos.x, y: pos.y, message, atMs: now };
         this.notices.push(detail);
         if (this.notices.length > NOTICE_HISTORY_LIMIT) {
             this.notices.splice(0, this.notices.length - NOTICE_HISTORY_LIMIT);

@@ -4,7 +4,7 @@
  */
 
 import {
-    ACROSS_WATER_HINTS,
+    acrossWaterHintsFor,
     ACROSS_WATER_HINTS_STORAGE_KEY,
     buildAlliancesFromPlayers,
     createAcrossWaterHintTracker,
@@ -157,16 +157,18 @@ describe("GM41 starting landing craft water lookup", () => {
 });
 
 describe("GM41 first-time hints", () => {
+    const hints = acrossWaterHintsFor("islands", { island: { x: 1, y: 1, holds: ["crystals"] } });
+
     test("serves each of the 3 hints once and persists seen state", () => {
         const storage = createMemoryStorage();
-        const trackerA = createAcrossWaterHintTracker({ storage });
-        expect(ACROSS_WATER_HINTS).toHaveLength(3);
+        const trackerA = createAcrossWaterHintTracker({ hints, storage });
+        expect(hints).toHaveLength(3);
 
         const h1 = trackerA.getNextHint();
         expect(h1.id).toBe("middle-islands");
         trackerA.markSeen(h1.id);
 
-        const trackerB = createAcrossWaterHintTracker({ storage });
+        const trackerB = createAcrossWaterHintTracker({ hints, storage });
         const h2 = trackerB.getNextHint();
         expect(h2.id).toBe("first-landing");
         trackerB.markSeen(h2.id);
@@ -181,7 +183,7 @@ describe("GM41 first-time hints", () => {
 
     test("stops returning hints once disabled", () => {
         const storage = createMemoryStorage();
-        const tracker = createAcrossWaterHintTracker({ storage });
+        const tracker = createAcrossWaterHintTracker({ hints, storage });
         expect(tracker.getNextHint()).not.toBeNull();
         tracker.setDisabled(true);
         expect(tracker.getNextHint()).toBeNull();
