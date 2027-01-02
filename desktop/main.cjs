@@ -12,7 +12,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: t
 app.commandLine.appendSwitch("force_high_performance_gpu");
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 
-// Would fetch word lists from Google, and the game works without the internet
+// Players type names, not prose. (On Linux, which friends do not get, Electron still fetches a word list.)
 app.on("session-created", (created) => created.setSpellCheckerEnabled(false));
 
 let window = null;
