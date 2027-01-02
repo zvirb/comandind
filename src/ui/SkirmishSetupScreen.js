@@ -56,6 +56,7 @@ import {
     getPreviewMapDimensions,
     getPreviewStartPoints,
     getSkirmishModeEntry,
+    getWinWayOptions,
     normalizeAcrossWaterKind,
     normalizeSkirmishMode,
     validateSkirmishSetup
@@ -957,6 +958,8 @@ export class SkirmishSetupScreen {
             })
         );
 
+        this.winWaysWrap = el("div", { class: "skirmish-toggles", role: "group", "aria-label": "More ways to win" });
+        this.winWaysNote = el("p", { class: "skirmish-mode-summary" });
         const toggles = el(
             "div",
             { class: "skirmish-toggles" },
@@ -987,7 +990,7 @@ export class SkirmishSetupScreen {
         );
 
         // Room in `.skirmish-fields` / `.skirmish-toggles` for NV08 (sea), GM17 (win modes) and EX01 (era).
-        const rulesCol = el("aside", { class: "skirmish-rules" }, previewWrap, fields, toggles);
+        const rulesCol = el("aside", { class: "skirmish-rules" }, previewWrap, fields, this.winWaysWrap, this.winWaysNote, toggles);
         const body = el("div", { class: "skirmish-body" }, leftCol, rulesCol);
 
         const backBtn = button({
@@ -1289,6 +1292,24 @@ export class SkirmishSetupScreen {
                 }
             }));
         }
+        const winWays = getWinWayOptions(this.setup);
+        this.winWaysNote.textContent = winWays.find(({ reason }) => reason)?.reason ?? "";
+        this.winWaysNote.hidden = !this.winWaysNote.textContent;
+        this.winWaysWrap.replaceChildren(...winWays.map(({ id, label, hint, on, reason }) => {
+            const node = toggle({
+                label,
+                on,
+                disabled: Boolean(reason),
+                disabledReason: reason,
+                onChange: (isOn) => {
+                    const others = (this.setup.extraWinConditions ?? []).filter((way) => way !== id);
+                    this.setup.extraWinConditions = isOn ? [...others, id] : others;
+                    this.notifyChange();
+                }
+            });
+            if (!reason) node.title = hint;
+            return node;
+        }));
         const dims = getPreviewMapDimensions(this.setup, this.mapSizes, this.acrossTheWaterMapSizes);
         const sizeText = `${dims.width}x${dims.height}`;
         const biomeLabel = isHandmade

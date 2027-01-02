@@ -13116,7 +13116,7 @@ _HOLD_CLAUDE_STATS = {
 }
 HOLDS = {
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
-    **dict.fromkeys(["GM47", "M102", "UI88", "VO12"], _HOLD_REVIEW),
+    **dict.fromkeys(["M102", "UI88", "VO12"], _HOLD_REVIEW),
     **dict.fromkeys(["CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
     **dict.fromkeys([
         "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
@@ -13138,6 +13138,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "NV22": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "U85": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
@@ -13145,6 +13146,18 @@ CLOSED = {
     "E15": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "CM17": "PR 1110",
     "CM18": "PR 1110",
+    **dict.fromkeys([
+        "SB-V34", "SC-V32", "SN-U01",
+    ], "the PR \"Stats: 45 units and buildings for Geneva, the wild crystal creature and two power vehicles\""),
+    **dict.fromkeys([
+        "SC-W14", "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29",
+        "SC-W30", "SC-W31",
+    ], "the PR \"Stats: 45 units and buildings for Geneva, the wild crystal creature and two power vehicles\""),
+    **dict.fromkeys([
+        "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
+        "SC-V03", "SC-V04", "SC-V05", "SC-V07", "SC-V08", "SC-V09", "SC-V10", "SC-V11", "SC-V12", "SC-V14", "SC-V16",
+        "SC-V17", "SC-V18", "SC-V19", "SC-V20", "SC-V21", "SC-V22", "SC-V23", "SC-V25", "SC-V26", "SC-V27",
+    ], "the PR \"Stats: 45 units and buildings for Geneva, the wild crystal creature and two power vehicles\""),
     **dict.fromkeys([
         "SB-W14", "SB-W15", "SB-W16", "SB-W17", "SB-W18", "SB-W23", "SB-W25", "SB-W26", "SB-W27", "SB-W28", "SB-W29",
         "SB-W30", "SB-W31", "SB-W32",
@@ -14096,6 +14109,27 @@ RUN_CHOICES.append({
     "chose": 'No: full quality on computers that can show it, and only what a match needs is loaded. Phones and weak computers have the graphics levels. Chosen for Markus by Claude',
     "instead_of": ['Smaller pictures for all', 'No phones'],
     "why": 'Markus: "i want this to end up being a AAA quality game, and this goes against that".',
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM47", "question": "How does a player feed a town?",
+    "chose": "Goods trucks: a right click on the town, and they bring food again and again. Chosen for Markus by Claude",
+    "instead_of": ["A new food truck", "Only trains"],
+    "why": "No unit could bring food to a town, so no town could be won. The goods truck had no work yet, and new units are not for Claude sessions.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM47", "question": "Who takes samples and runs trials of the cure for a side without doctors?",
+    "chose": "Engineers. Only the UN has a doctor. Chosen for Markus by Claude",
+    "instead_of": ["Only the UN can find the cure", "New doctors for the other two sides"],
+    "why": "Every side needs the same chance, without new units.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM47", "question": "How many towns win on land that has room for fewer?",
+    "chose": "The same share of them, at least two; with fewer than three towns neither way can be ticked. Chosen for Markus by Claude",
+    "instead_of": ["Always the number in the table"],
+    "why": "Island maps have four towns where the table says seven, so four of four would have been needed.",
 })
 
 RUN_CHOICES.append({

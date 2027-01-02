@@ -115,6 +115,37 @@
           "strongAgainst": "Relocating a camp quickly before a cordon closes",
           "weakAgainst": "Tanks, anti-tank guns and strike aircraft"
         }
+      },
+      "factionC": {
+        "name": "GEC Expedition Builder Tractor",
+        "description": "Articulated alpine tractor with a lattice jib crane, a survey cab and modular laboratory forms; unpacks into the Assay Institute.",
+        "cost": 1640,
+        "costs": {
+          "food": 6,
+          "concrete": 18,
+          "steel": 30,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 4,
+          "clean-energy": 0
+        },
+        "buildTime": 20,
+        "health": 510,
+        "speed": 20,
+        "turnRate": 80,
+        "sight": 9,
+        "spriteId": "c-1950-builder",
+        "voiceSet": "gec-vehicle",
+        "abilities": {
+          "unpacksToHeadquarters": true,
+          "deploysTo": "assay-institute"
+        },
+        "tooltip": {
+          "role": "GEC tractor that unpacks into the Assay Institute (4x2.5)",
+          "strongAgainst": "Founding a second base with a good view",
+          "weakAgainst": "Tanks, anti-tank guns and bombers"
+        }
       }
     }
   },
@@ -232,6 +263,39 @@
           "role": "Fast six-wheeled NALF Cherenkovite harvester; carries less per trip but outruns trouble (2x1.5)",
           "strongAgainst": "Outrunning slow tanks and infantry patrols",
           "weakAgainst": "Dedicated anti-tank ambushes and strike aircraft"
+        }
+      },
+      "factionC": {
+        "name": "GEC Sealed-Drum Harvester",
+        "description": "Narrow tracked tender with rotary jaws and two pressurized drums whose sight-glasses glow pale blue when full. Nothing is lost, and its crew stays healthy.",
+        "cost": 1120,
+        "costs": {
+          "food": 5,
+          "concrete": 6,
+          "steel": 18,
+          "diesel": 12,
+          "copper": 8,
+          "crystal": 0,
+          "dirty-energy": 2,
+          "clean-energy": 0
+        },
+        "buildTime": 14,
+        "health": 590,
+        "speed": 18,
+        "turnRate": 135,
+        "sight": 8,
+        "spriteId": "c-1950-harvester",
+        "voiceSet": "gec-hazmat",
+        "abilities": {
+          "harvestsCrystal": true,
+          "sealedDrums": true,
+          "crateLossResistance": 1,
+          "crewCrystalImmune": true
+        },
+        "tooltip": {
+          "role": "Gathers Cherenkovite in sealed drums; loses nothing (2x1.5)",
+          "strongAgainst": "Crystal dust and spills",
+          "weakAgainst": "Anti-tank guns, raiders and aircraft"
         }
       }
     }
@@ -356,6 +420,39 @@
         "tooltip": {
           "role": "NALF Oasis Farm crop and livestock tractor-cart (1.4x1)",
           "weakAgainst": "Patrol cars and aircraft"
+        }
+      },
+      "factionC": {
+        "name": "GEC Alpine Forage Tractor",
+        "description": "Narrow slate-ivory tractor with a cutter bar and a covered trailer for greenhouse crops, hay and livestock.",
+        "cost": 715,
+        "costs": {
+          "food": 0,
+          "concrete": 6,
+          "steel": 16,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 2,
+          "clean-energy": 0
+        },
+        "buildTime": 9,
+        "health": 410,
+        "speed": 22,
+        "turnRate": 145,
+        "sight": 8,
+        "spriteId": "c-food-harvester",
+        "voiceSet": "gec-vehicle",
+        "abilities": {
+          "harvestsFood": true,
+          "gathers": [
+            "wheat",
+            "livestock"
+          ]
+        },
+        "tooltip": {
+          "role": "GEC crop and livestock tractor (1.4x1)",
+          "weakAgainst": "Raider cars and aircraft"
         }
       }
     }
@@ -483,6 +580,40 @@
         "tooltip": {
           "role": "NALF drill-and-blast rig that unpacks on metal or stone seams (2.7x1.7)",
           "weakAgainst": "Artillery and bombers once unpacked"
+        }
+      },
+      "factionC": {
+        "name": "GEC Rotary Core Shovel",
+        "description": "Tracked excavator with a toothed cutting wheel, sample drill and covered belt; unpacks permanently on stone, iron or copper seams.",
+        "cost": 1320,
+        "costs": {
+          "food": 4,
+          "concrete": 8,
+          "steel": 24,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 4,
+          "clean-energy": 0
+        },
+        "buildTime": 16,
+        "health": 550,
+        "speed": 14,
+        "turnRate": 85,
+        "sight": 8,
+        "spriteId": "c-mobile-mine",
+        "voiceSet": "gec-vehicle",
+        "abilities": {
+          "unpacksOnOreSeam": true,
+          "extracts": [
+            "concrete",
+            "steel",
+            "copper"
+          ]
+        },
+        "tooltip": {
+          "role": "GEC rotary shovel that unpacks on metal/stone seams (2.7x1.7)",
+          "weakAgainst": "Artillery, bombers and saboteurs"
         }
       }
     }
@@ -612,6 +743,40 @@
           "role": "Fast, lightly built NALF ore and stone lorry (2.7x1.7)",
           "weakAgainst": "Ambush fire and aircraft"
         }
+      },
+      "factionC": {
+        "name": "GEC Articulated Ore Lorry",
+        "description": "Jointed lorry with a lidded alloy ore box and exact load scales, hauling from the Rotary Core Shovel to the smelter.",
+        "cost": 770,
+        "costs": {
+          "food": 3,
+          "concrete": 4,
+          "steel": 17,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 1,
+          "clean-energy": 0
+        },
+        "buildTime": 10,
+        "health": 400,
+        "speed": 25,
+        "turnRate": 125,
+        "sight": 8,
+        "spriteId": "c-mine-truck",
+        "voiceSet": "gec-vehicle",
+        "abilities": {
+          "mineHaulage": true,
+          "hauls": [
+            "concrete",
+            "steel",
+            "copper"
+          ]
+        },
+        "tooltip": {
+          "role": "GEC articulated ore hauler (2.7x1.7)",
+          "weakAgainst": "Flank raiders and road mines"
+        }
       }
     }
   },
@@ -735,6 +900,38 @@
         },
         "tooltip": {
           "role": "NALF wildcat drilling rig that unpacks on land oil seeps (2.7x1.7)",
+          "weakAgainst": "Artillery, bombers and fire"
+        }
+      },
+      "factionC": {
+        "name": "GEC Alpine Core-Drilling Rig",
+        "description": "Tracked carrier with a slim folding derrick, sealed mud tanks and a pressure house; unpacks permanently over land oil seeps.",
+        "cost": 1650,
+        "costs": {
+          "food": 5,
+          "concrete": 10,
+          "steel": 28,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 4,
+          "clean-energy": 0
+        },
+        "buildTime": 21,
+        "health": 550,
+        "speed": 14,
+        "turnRate": 85,
+        "sight": 8,
+        "spriteId": "c-oil-rig",
+        "voiceSet": "gec-vehicle",
+        "abilities": {
+          "unpacksOnOilSeep": true,
+          "extracts": [
+            "diesel"
+          ]
+        },
+        "tooltip": {
+          "role": "GEC core-drilling rig for land oil seeps (2.7x1.7)",
           "weakAgainst": "Artillery, bombers and fire"
         }
       }
@@ -864,6 +1061,38 @@
           "strongAgainst": "Outrunning slow patrols on desert tracks",
           "weakAgainst": "Armoured cars, aircraft and incendiary fire"
         }
+      },
+      "factionC": {
+        "name": "GEC Alpine Tank Lorry",
+        "description": "Six-wheeled lorry with a polished double-walled tank and enamel hazard plates, running from the drilling rig to the chemistry works.",
+        "cost": 880,
+        "costs": {
+          "food": 3,
+          "concrete": 5,
+          "steel": 19,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 2,
+          "clean-energy": 0
+        },
+        "buildTime": 11,
+        "health": 380,
+        "speed": 25,
+        "turnRate": 115,
+        "sight": 8,
+        "spriteId": "c-oil-tanker",
+        "voiceSet": "gec-vehicle",
+        "abilities": {
+          "crudeOilHaulage": true,
+          "hauls": [
+            "diesel"
+          ]
+        },
+        "tooltip": {
+          "role": "GEC crude-oil lorry from rigs to refineries (2.7x1.7)",
+          "weakAgainst": "Raider ambushes and petrol bombs"
+        }
       }
     }
   },
@@ -980,6 +1209,35 @@
         "tooltip": {
           "role": "Fast NALF jerrycan fuel pickup (1.5x1)",
           "weakAgainst": "Patrol cars, machine guns and aircraft"
+        }
+      },
+      "factionC": {
+        "name": "GEC Propellant Bowser",
+        "description": "Tidy six-wheeled bowser with pressure flasks, metered hoses and brass couplings; refills Geneva's vehicles in the field.",
+        "cost": 550,
+        "costs": {
+          "food": 3,
+          "concrete": 4,
+          "steel": 14,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 1,
+          "clean-energy": 0
+        },
+        "buildTime": 7,
+        "health": 260,
+        "speed": 25,
+        "turnRate": 145,
+        "sight": 8,
+        "spriteId": "c-supply-truck",
+        "voiceSet": "gec-vehicle",
+        "abilities": {
+          "fieldRefuel": true
+        },
+        "tooltip": {
+          "role": "GEC field refuelling bowser (1.5x1)",
+          "weakAgainst": "Raider cars and aircraft"
         }
       }
     }
@@ -1860,6 +2118,43 @@
           "role": "Fast patched NALF inter-base freight train (3x1)",
           "weakAgainst": "Track demolition and strike aircraft"
         }
+      },
+      "factionC": {
+        "name": "GEC Diesel-Hydraulic Railcar",
+        "description": "Streamlined ivory railcar that pulls light alloy wagons quickly and quietly up steep lines between bases.",
+        "cost": 560,
+        "costs": {
+          "food": 0,
+          "concrete": 4,
+          "steel": 20,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 2,
+          "clean-energy": 0
+        },
+        "buildTime": 7,
+        "health": 420,
+        "speed": 66,
+        "turnRate": 95,
+        "sight": 6,
+        "spriteId": "c-train",
+        "voiceSet": "gec-vehicle",
+        "abilities": {
+          "railLineTransport": true,
+          "consist": {
+            "lengthTiles": 3,
+            "bogieSpacingTiles": 0.95,
+            "couplerGapTiles": 0.25,
+            "wagonCount": 2,
+            "engineSpriteId": "c-train-engine",
+            "wagonSpriteId": "c-train-wagon"
+          }
+        },
+        "tooltip": {
+          "role": "Fast GEC inter-base goods railcar (3x1)",
+          "weakAgainst": "Track demolition and strike aircraft"
+        }
       }
     }
   },
@@ -2061,6 +2356,21 @@
           "role": "Fast NALF beach-landing coastal lighter (5x3)",
           "strongAgainst": "Surprise landings on undefended beaches",
           "weakAgainst": "Shore batteries, gunboats and cruisers"
+        }
+      },
+      "factionC": {
+        "name": "GEC Twin-Hull Landing Lighter",
+        "description": "Shallow twin-hull lighter with a hinged bow bridge and enclosed bridge house. Carries soldiers, tanks or a Builder Tractor ashore.",
+        "health": 500,
+        "cost": 800,
+        "speed": 16,
+        "sight": 8,
+        "spriteId": "c-landing-craft",
+        "voiceSet": "gec-vehicle",
+        "tooltip": {
+          "role": "GEC fast twin-hull transport (5x3)",
+          "strongAgainst": "Quick landings in shallow water",
+          "weakAgainst": "Shore batteries and aircraft"
         }
       }
     },
@@ -2630,6 +2940,35 @@
           "role": "Fast hand-painted NALF inter-base cargo lorry with swappable plank-and-tarp bodies (2.1x1.3)",
           "strongAgainst": "Quick supply runs along desert and town roads",
           "weakAgainst": "Armoured patrols and strafing runs"
+        }
+      },
+      "factionC": {
+        "name": "GEC Exchange-Body Lorry",
+        "description": "Flat lorry whose boxes, tanks and flatbeds are swapped in minutes by its own folding crane.",
+        "cost": 630,
+        "costs": {
+          "food": 3,
+          "concrete": 4,
+          "steel": 14,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 1,
+          "clean-energy": 0
+        },
+        "buildTime": 8,
+        "health": 340,
+        "speed": 24,
+        "turnRate": 135,
+        "sight": 8,
+        "spriteId": "c-cargo-truck",
+        "voiceSet": "gec-vehicle",
+        "abilities": {
+          "modularBodies": true
+        },
+        "tooltip": {
+          "role": "GEC inter-base hauler with exchangeable bodies (1.5x1)",
+          "weakAgainst": "Flank raiders"
         }
       }
     }
@@ -4065,6 +4404,1471 @@
       "factionC"
     ]
   },
+  "alpine-guard": {
+    "name": "GEC Alpine Security Guard",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 125,
+    "costs": {
+      "food": 3,
+      "concrete": 0,
+      "steel": 4,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 78,
+    "speed": 13.5,
+    "turnRate": 340,
+    "sight": 8,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "alpine-battle-rifle",
+    "factions": [
+      "factionC"
+    ],
+    "covers": "rifle",
+    "spriteId": "c-1950-alpine-guard",
+    "voiceSet": "gec-guard",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "steadyAim": true
+    },
+    "tooltip": {
+      "role": "Accurate long-range rifleman",
+      "strongAgainst": "Riflemen and raiders in the open",
+      "weakAgainst": "Artillery, machine guns and vehicles"
+    },
+    "description": "Treaty-security rifleman with a steel mountain helmet, binoculars and a long precision battle rifle. Few, steady, and deadly at a distance."
+  },
+  "recoilless-guard": {
+    "name": "GEC Recoilless AT Guard",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 275,
+    "costs": {
+      "food": 4,
+      "concrete": 0,
+      "steel": 9,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 3.4,
+    "health": 64,
+    "speed": 12.5,
+    "turnRate": 320,
+    "sight": 8,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "raketenrohr-83",
+    "factions": [
+      "factionC"
+    ],
+    "covers": "rocket",
+    "spriteId": "c-1950-recoilless-guard",
+    "voiceSet": "gec-guard",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "opticalSight": true
+    },
+    "tooltip": {
+      "role": "Accurate long-range shoulder anti-tank guard",
+      "strongAgainst": "Tanks and armoured cars at a distance",
+      "weakAgainst": "Riflemen, sharpshooters and artillery"
+    },
+    "description": "Light anti-tank specialist with a slim 83 mm shoulder tube, crisp optics and two shaped-charge rounds on an alpine pack frame."
+  },
+  "survey-engineer": {
+    "name": "GEC Chemical Survey Engineer",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 440,
+    "costs": {
+      "food": 5,
+      "concrete": 3,
+      "steel": 9,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 5.5,
+    "health": 58,
+    "speed": 13.5,
+    "turnRate": 340,
+    "sight": 9,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": null,
+    "capabilities": [
+      "engineer"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "covers": "engineer",
+    "spriteId": "c-1950-survey-engineer",
+    "voiceSet": "gec-officer",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "capturesBuildings": true,
+      "repairsBuildings": true,
+      "clearsMines": true,
+      "mineDetectorRadiusTiles": 4,
+      "detectsHiddenTiles": 4
+    },
+    "tooltip": {
+      "role": "Repairs and captures buildings; finds mines and hidden units",
+      "strongAgainst": "Damaged structures, minefields and ambushes",
+      "weakAgainst": "Any armed combat unit"
+    },
+    "description": "Specialist in a rubberized apron with a gas-sampling case and scintillator wand. Repairs, captures buildings, and finds buried mines and hidden raiders."
+  },
+  "alpine-marksman": {
+    "name": "GEC Alpine Marksman",
+    "class": "infantry",
+    "tier": 4,
+    "prerequisites": [
+      "barracks",
+      "tech"
+    ],
+    "cost": 1450,
+    "costs": {
+      "food": 8,
+      "concrete": 0,
+      "steel": 14,
+      "diesel": 3,
+      "copper": 15,
+      "crystal": 6,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 18,
+    "health": 165,
+    "speed": 14,
+    "turnRate": 360,
+    "sight": 14,
+    "armour": "none",
+    "movementClass": "infantry",
+    "weapon": "alpine-precision-rifle",
+    "stationaryFire": {
+      "movingCooldownMultiplier": 1.6,
+      "movingDispersionTiles": 1.2
+    },
+    "factions": [
+      "factionC"
+    ],
+    "spriteId": "c-1950-alpine-marksman",
+    "standIn": {
+      "unit": "rifle",
+      "tint": "#dfe7ee"
+    },
+    "voiceSet": "gec-officer",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "heroLimit": 1,
+      "uniquePerPlayer": true,
+      "antiInfantryOnly": true
+    },
+    "tooltip": {
+      "role": "GEC hero sharpshooter (limit 1); outranges every soldier",
+      "strongAgainst": "Soldiers, heroes and open gun crews",
+      "weakAgainst": "Armoured vehicles, aircraft and artillery"
+    },
+    "description": "Geneva's hero, one at a time: a lone mountain soldier in slate greatcoat and white hood whose long rifle takes out soldiers and gun crews from very far away."
+  },
+  "rangefinder-car": {
+    "name": "GEC Rangefinder Recon Car",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 360,
+    "costs": {
+      "food": 3,
+      "concrete": 3,
+      "steel": 11,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 4.5,
+    "health": 150,
+    "speed": 41,
+    "weight": "light",
+    "turnRate": 220,
+    "sight": 13,
+    "size": {
+      "length": 1.4,
+      "width": 1
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "fuel": {
+      "range": 360,
+      "tank": 1
+    },
+    "factions": [
+      "factionC"
+    ],
+    "covers": "scout",
+    "spriteId": "c-1950-rangefinder-car",
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "rangefinderLink": {
+        "radiusTiles": 10,
+        "tightensDispersion": 0.45
+      },
+      "detectsHiddenTiles": 7
+    },
+    "tooltip": {
+      "role": "Fast unarmed scout; spots for guns and finds hidden units (1.4x1)",
+      "strongAgainst": "Ambushes, mines and far targets for artillery",
+      "weakAgainst": "Any armed vehicle"
+    },
+    "description": "Brisk unarmed four-wheel scout with wide stereoscopic rangefinder ears. Finds hidden units and feeds exact ranges to Geneva's guns."
+  },
+  "alpine-halftrack": {
+    "name": "GEC Alpine Half-Track Carrier",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 650,
+    "costs": {
+      "food": 5,
+      "concrete": 4,
+      "steel": 17,
+      "diesel": 11,
+      "copper": 10,
+      "crystal": 1,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 8,
+    "health": 280,
+    "speed": 30,
+    "weight": "medium",
+    "turnRate": 150,
+    "sight": 8,
+    "size": {
+      "length": 1.6,
+      "width": 1.1
+    },
+    "armour": "light",
+    "movementClass": "tracked",
+    "weapon": "halftrack-ring-mg",
+    "hasTurret": true,
+    "turretTraverseRate": 220,
+    "fuel": {
+      "range": 290,
+      "shots": 130,
+      "tank": 2
+    },
+    "transport": {
+      "capacity": 6,
+      "allowedClasses": [
+        "infantry"
+      ]
+    },
+    "factions": [
+      "factionC"
+    ],
+    "covers": "apc",
+    "spriteId": "c-1950-alpine-halftrack",
+    "standIn": {
+      "unit": "apc",
+      "tint": "#c5cfc4"
+    },
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "crystalBattery": true
+    },
+    "tooltip": {
+      "role": "Quick carrier for 6 soldiers; runs silent on its battery (1.6x1.1)",
+      "strongAgainst": "Small arms and surprise landings",
+      "weakAgainst": "Tanks, recoilless guns and mines"
+    },
+    "description": "Mountain troop carrier on steered front wheels and narrow tracks. On its crystal battery it runs without a sound for a while."
+  },
+  "oscillating-light-tank": {
+    "name": "GEC Oscillating Light Tank",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 660,
+    "costs": {
+      "food": 5,
+      "concrete": 5,
+      "steel": 17,
+      "diesel": 14,
+      "copper": 11,
+      "crystal": 3,
+      "dirty-energy": 1,
+      "clean-energy": 1
+    },
+    "buildTime": 8,
+    "health": 240,
+    "speed": 27,
+    "weight": "light",
+    "turnRate": 165,
+    "sight": 8,
+    "size": {
+      "length": 1.5,
+      "width": 1
+    },
+    "armour": "light",
+    "movementClass": "tracked",
+    "weapon": "oscillating-75mm",
+    "hatches": true,
+    "hasTurret": true,
+    "turretTraverseRate": 230,
+    "stationaryFire": {
+      "reloadMultiplier": 0.9,
+      "rangeBonusTiles": 0.3,
+      "movingCooldownMultiplier": 1.25,
+      "movingDispersionTiles": 0.4
+    },
+    "fuel": {
+      "range": 240,
+      "shots": 90,
+      "tank": 1.5
+    },
+    "volatility": {
+      "deathDamage": 28,
+      "deathRadius": 1.6,
+      "cookOffChance": 0
+    },
+    "factions": [
+      "factionC"
+    ],
+    "covers": "light-tank",
+    "spriteId": "c-1950-oscillating-light-tank",
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "autoloaderDrum": true
+    },
+    "tooltip": {
+      "role": "Fast autoloading 75 mm light tank (1.5x1)",
+      "strongAgainst": "Scouts, carriers and tanks from the side",
+      "weakAgainst": "Battle tanks face to face, aircraft"
+    },
+    "description": "Compact tank whose two-part turret feeds a long 75 mm gun from twin drums. Hunts scouts and flanks heavier tanks, then pulls back to reload."
+  },
+  "precision-tank": {
+    "name": "GEC Precision Rangefinder Tank",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 1000,
+    "costs": {
+      "food": 6,
+      "concrete": 8,
+      "steel": 26,
+      "diesel": 17,
+      "copper": 19,
+      "crystal": 5,
+      "dirty-energy": 1,
+      "clean-energy": 1
+    },
+    "buildTime": 12,
+    "health": 390,
+    "speed": 18,
+    "weight": "medium",
+    "turnRate": 120,
+    "sight": 8,
+    "size": {
+      "length": 1.8,
+      "width": 1.2
+    },
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "weapon": "hypergolic-90mm",
+    "hatches": true,
+    "hasTurret": true,
+    "turretTraverseRate": 180,
+    "stationaryFire": {
+      "reloadMultiplier": 0.85,
+      "rangeBonusTiles": 0.5,
+      "movingCooldownMultiplier": 1.35,
+      "movingDispersionTiles": 0.55
+    },
+    "fuel": {
+      "range": 205,
+      "shots": 80,
+      "tank": 2
+    },
+    "volatility": {
+      "deathDamage": 40,
+      "deathRadius": 2,
+      "cookOffChance": 0
+    },
+    "factions": [
+      "factionC"
+    ],
+    "covers": "main-tank",
+    "spriteId": "c-1950-precision-tank",
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "rangefinderOptics": true
+    },
+    "tooltip": {
+      "role": "Long-range battle tank that hits first (1.8x1.2)",
+      "strongAgainst": "Medium and heavy armour at a distance",
+      "weakAgainst": "Close-in rushes, aircraft and flanking guns"
+    },
+    "description": "Geneva's battle tank. A small gun computer finds the range before the gunner does, so it hits first and from further away."
+  },
+  "oerlikon-flak-track": {
+    "name": "GEC Oerlikon Twin-Flak Track",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 760,
+    "costs": {
+      "food": 4,
+      "concrete": 4,
+      "steel": 16,
+      "diesel": 11,
+      "copper": 14,
+      "crystal": 3,
+      "dirty-energy": 1,
+      "clean-energy": 1
+    },
+    "buildTime": 10,
+    "health": 195,
+    "speed": 24,
+    "weight": "medium",
+    "turnRate": 145,
+    "sight": 12,
+    "size": {
+      "length": 1.6,
+      "width": 1.1
+    },
+    "armour": "light",
+    "movementClass": "tracked",
+    "weapon": "oerlikon-twin-35mm",
+    "hasTurret": true,
+    "turretTraverseRate": 290,
+    "fuel": {
+      "range": 240,
+      "shots": 120,
+      "tank": 2
+    },
+    "volatility": {
+      "deathDamage": 30,
+      "deathRadius": 1.6,
+      "cookOffChance": 0
+    },
+    "factions": [
+      "factionC"
+    ],
+    "covers": "aa",
+    "spriteId": "c-1950-oerlikon-flak-track",
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "radarAimed": true
+    },
+    "tooltip": {
+      "role": "Radar-aimed twin 35 mm anti-air track (1.6x1.1)",
+      "strongAgainst": "Aircraft, helicopters and light raiders",
+      "weakAgainst": "Battle tanks and artillery"
+    },
+    "description": "Fast narrow-tracked mount with twin 35 mm guns, a radar dish and a box computer with dials. Shreds aircraft and light raiders."
+  },
+  "casemate-destroyer": {
+    "name": "GEC Casemate Tank Destroyer",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "tech"
+    ],
+    "cost": 1330,
+    "costs": {
+      "food": 6,
+      "concrete": 8,
+      "steel": 30,
+      "diesel": 19,
+      "copper": 18,
+      "crystal": 9,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 17,
+    "health": 400,
+    "speed": 19,
+    "weight": "medium",
+    "turnRate": 100,
+    "sight": 7,
+    "size": {
+      "length": 1.9,
+      "width": 1.2
+    },
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "weapon": "casemate-105mm",
+    "hasTurret": false,
+    "fireArcDeg": 30,
+    "stationaryFire": {
+      "reloadMultiplier": 0.85,
+      "rangeBonusTiles": 0.6,
+      "movingCooldownMultiplier": 1.5,
+      "movingDispersionTiles": 0.9
+    },
+    "fuel": {
+      "range": 200,
+      "shots": 55,
+      "tank": 2
+    },
+    "volatility": {
+      "deathDamage": 70,
+      "deathRadius": 2.5,
+      "cookOffThreshold": 0.35,
+      "cookOffChance": 0.18,
+      "misfireChance": 0.06,
+      "misfireDamage": 22
+    },
+    "factions": [
+      "factionC"
+    ],
+    "covers": "special-1",
+    "spriteId": "c-1950-casemate-destroyer",
+    "standIn": {
+      "unit": "special-1",
+      "tint": "#c8d0cf"
+    },
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "rangefinderOptics": true,
+      "lowProfile": true
+    },
+    "tooltip": {
+      "role": "Low long-range ambush tank destroyer (1.9x1.2)",
+      "strongAgainst": "Heavy tanks at long range",
+      "weakAgainst": "Flanking attacks, aircraft and infantry"
+    },
+    "description": "Low turretless hull with an over-long 105 mm gun that punches through thick steel. Its charge may misfire, and it cooks off when badly hit."
+  },
+  "chemical-mortar": {
+    "name": "GEC Rocket-Assisted Chemical Mortar",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "tech"
+    ],
+    "cost": 940,
+    "costs": {
+      "food": 6,
+      "concrete": 7,
+      "steel": 22,
+      "diesel": 16,
+      "copper": 17,
+      "crystal": 6,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 12,
+    "health": 130,
+    "speed": 15,
+    "weight": "medium",
+    "turnRate": 95,
+    "sight": 7,
+    "size": {
+      "length": 1.9,
+      "width": 1.2
+    },
+    "armour": "light",
+    "movementClass": "tracked",
+    "weapon": "chemical-mortar-shell",
+    "hasTurret": false,
+    "fireArcDeg": 60,
+    "stationaryFire": {
+      "reloadMultiplier": 0.85,
+      "rangeBonusTiles": 1,
+      "movingCooldownMultiplier": 1.5,
+      "movingDispersionTiles": 0.9
+    },
+    "fuel": {
+      "range": 185,
+      "shots": 40,
+      "tank": 2
+    },
+    "volatility": {
+      "deathDamage": 65,
+      "deathRadius": 2.4,
+      "cookOffThreshold": 0.35,
+      "cookOffChance": 0.18,
+      "misfireChance": 0.06,
+      "misfireDamage": 18
+    },
+    "factions": [
+      "factionC"
+    ],
+    "covers": "artillery",
+    "spriteId": "c-1950-chemical-mortar",
+    "standIn": {
+      "unit": "artillery",
+      "tint": "#bfd0d6"
+    },
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "leavesChemicalResidue": true
+    },
+    "tooltip": {
+      "role": "Long-range mortar that leaves reactive residue (1.9x1.2)",
+      "strongAgainst": "Buildings, defences and massed soldiers",
+      "weakAgainst": "Fast raiders, aircraft and close combat"
+    },
+    "description": "Tracked breech-loading mortar that lobs rocket-boosted shells from afar and leaves a reactive residue. Its shell racks cook off violently."
+  },
+  "twin-drum-tank": {
+    "name": "GEC Twin-Drum Experimental Tank",
+    "class": "vehicle",
+    "tier": 4,
+    "prerequisites": [
+      "factory",
+      "tech"
+    ],
+    "cost": 1850,
+    "costs": {
+      "food": 8,
+      "concrete": 10,
+      "steel": 36,
+      "diesel": 26,
+      "copper": 28,
+      "crystal": 14,
+      "dirty-energy": 1,
+      "clean-energy": 3
+    },
+    "buildTime": 23,
+    "health": 720,
+    "speed": 16,
+    "weight": "heavy",
+    "turnRate": 85,
+    "sight": 7,
+    "size": {
+      "length": 2.2,
+      "width": 1.4
+    },
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "weapon": "twin-drum-90mm",
+    "hatches": true,
+    "capabilities": [
+      "heavy"
+    ],
+    "hasTurret": true,
+    "turretTraverseRate": 140,
+    "stationaryFire": {
+      "reloadMultiplier": 0.88,
+      "rangeBonusTiles": 0.5,
+      "movingCooldownMultiplier": 1.35,
+      "movingDispersionTiles": 0.6
+    },
+    "fuel": {
+      "range": 155,
+      "shots": 64,
+      "tank": 4
+    },
+    "volatility": {
+      "deathDamage": 140,
+      "deathRadius": 3.4,
+      "cookOffThreshold": 0.35,
+      "cookOffChance": 0.2,
+      "misfireChance": 0.06,
+      "misfireDamage": 30
+    },
+    "factions": [
+      "factionC"
+    ],
+    "covers": "heavy-tank",
+    "spriteId": "c-1950-twin-drum-tank",
+    "standIn": {
+      "unit": "heavy-tank",
+      "tint": "#c8d8dc"
+    },
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "autoloaderDrum": true,
+      "rangefinderOptics": true
+    },
+    "tooltip": {
+      "role": "Fast-firing twin 90 mm heavy tank; explodes violently (2.2x1.4)",
+      "strongAgainst": "All armour, in short bursts",
+      "weakAgainst": "Aircraft, artillery and tank destroyers"
+    },
+    "description": "Prototype heavy tank with two rapid-fire 90 mm guns fed by glowing propellant drums. Huge bursts, and a huge blast when it is lost."
+  },
+  "turboprop-strike": {
+    "name": "GEC Turboprop Observation & Strike Plane",
+    "class": "air",
+    "tier": 3,
+    "prerequisites": [
+      "airfield",
+      "tech"
+    ],
+    "cost": 1240,
+    "costs": {
+      "food": 4,
+      "concrete": 4,
+      "steel": 18,
+      "diesel": 22,
+      "copper": 20,
+      "crystal": 6,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 16,
+    "health": 170,
+    "speed": 46,
+    "turnRate": 110,
+    "sight": 14,
+    "armour": "aircraft",
+    "movementClass": "air",
+    "weapon": "chemical-rocket-pod",
+    "fuel": {
+      "range": 520,
+      "tank": 4.5,
+      "loiterBurnPerSec": 1.3,
+      "reserveRatio": 0.1
+    },
+    "flightMode": "runway",
+    "runwayLength": 12,
+    "aircraft": {
+      "crash": "cargo",
+      "flightMode": "runway",
+      "kind": "runway",
+      "altitude": 120,
+      "maxAmmo": 6,
+      "rearmRatePerSec": 2,
+      "turnRateDegPerSec": 110,
+      "minRunwayLength": 3,
+      "payloadType": "rocket",
+      "canInterceptAir": true,
+      "interceptRange": 240,
+      "airWeaponDamage": 28,
+      "airWeaponCooldown": 0.95,
+      "carrierCapable": true
+    },
+    "factions": [
+      "factionC"
+    ],
+    "covers": "air",
+    "spriteId": "c-1950-turboprop-strike",
+    "standIn": {
+      "unit": "air",
+      "tint": "#d6dcd2"
+    },
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "artillerySpotter": {
+        "radiusTiles": 11,
+        "tightensDispersion": 0.5
+      }
+    },
+    "tooltip": {
+      "role": "Spotter and rocket strike plane",
+      "strongAgainst": "Vehicles, guns and targets for artillery",
+      "weakAgainst": "Jet fighters and flak batteries"
+    },
+    "description": "Crisp mountain turboprop with camera blisters and rocket pods. Spots for artillery and strikes what it sees."
+  },
+  "helium-airship": {
+    "name": "GEC Rigid Helium Airship Bomber",
+    "class": "air",
+    "tier": 4,
+    "prerequisites": [
+      "airfield",
+      "tech"
+    ],
+    "cost": 2200,
+    "costs": {
+      "food": 6,
+      "concrete": 5,
+      "steel": 26,
+      "diesel": 34,
+      "copper": 32,
+      "crystal": 16,
+      "dirty-energy": 0,
+      "clean-energy": 4
+    },
+    "buildTime": 28,
+    "health": 345,
+    "speed": 27,
+    "turnRate": 35,
+    "sight": 14,
+    "armour": "aircraft",
+    "movementClass": "air",
+    "weapon": "airship-demolition-bomb",
+    "fuel": {
+      "range": 800,
+      "tank": 10,
+      "hoverBurnPerSec": 0.6,
+      "reserveRatio": 0.1
+    },
+    "flightMode": "hover",
+    "runwayLength": 0,
+    "airship": {
+      "factions": [
+        "factionC"
+      ],
+      "length": 5,
+      "width": 2
+    },
+    "aircraft": {
+      "crash": "airship",
+      "flightMode": "hover",
+      "kind": "hover",
+      "altitude": 168,
+      "maxAmmo": 5,
+      "rearmRatePerSec": 1.5,
+      "turnRateDegPerSec": 35,
+      "minRunwayLength": 0,
+      "payloadType": "bomb",
+      "canInterceptAir": false,
+      "carrierCapable": false
+    },
+    "factions": [
+      "factionC"
+    ],
+    "covers": "bomber",
+    "spriteId": "c-1950-helium-airship",
+    "standIn": {
+      "unit": "bomber",
+      "tint": "#dfe3e0"
+    },
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "precisionBombing": true
+    },
+    "tooltip": {
+      "role": "Slow precision bomber that needs no runway (5x2)",
+      "strongAgainst": "Fortifications, factories and defences",
+      "weakAgainst": "Fighters, flak and missile sites"
+    },
+    "description": "Ribbed silver-ivory airship that drops heavy demolition bombs exactly where they are wanted. Needs no runway, and its helium does not burn."
+  },
+  "squash-head-tank": {
+    "name": "GEC Squash-Head Tank",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "tech"
+    ],
+    "cost": 1160,
+    "costs": {
+      "food": 6,
+      "concrete": 9,
+      "steel": 28,
+      "diesel": 18,
+      "copper": 16,
+      "crystal": 6,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 14,
+    "health": 430,
+    "speed": 17,
+    "weight": "medium",
+    "turnRate": 112,
+    "sight": 7,
+    "size": {
+      "length": 1.8,
+      "width": 1.2
+    },
+    "armour": "heavy",
+    "movementClass": "tracked",
+    "weapon": "squash-head-shell",
+    "hatches": true,
+    "hasTurret": true,
+    "turretTraverseRate": 160,
+    "stationaryFire": {
+      "reloadMultiplier": 0.88,
+      "rangeBonusTiles": 0.4,
+      "movingCooldownMultiplier": 1.35,
+      "movingDispersionTiles": 0.55
+    },
+    "fuel": {
+      "range": 200,
+      "shots": 60,
+      "tank": 2
+    },
+    "volatility": {
+      "deathDamage": 45,
+      "deathRadius": 2,
+      "cookOffChance": 0
+    },
+    "factions": [
+      "factionC"
+    ],
+    "spriteId": "c-1950-squash-head-tank",
+    "standIn": {
+      "unit": "main-tank",
+      "tint": "#c9c3b2"
+    },
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "rangefinderOptics": true,
+      "squashHeadShells": true
+    },
+    "tooltip": {
+      "role": "Bunker-breaking 105 mm tank (1.8x1.2)",
+      "strongAgainst": "Bunkers, buildings and armour",
+      "weakAgainst": "Long-range guns, infantry and aircraft"
+    },
+    "description": "Rangefinder tank hull with a rounder turret and one short, fat gun. Its plastic-explosive shells flatten on the target and break it from behind."
+  },
+  "missile-carrier": {
+    "name": "GEC Wire-Guided Missile Carrier",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "tech"
+    ],
+    "cost": 1080,
+    "costs": {
+      "food": 4,
+      "concrete": 5,
+      "steel": 20,
+      "diesel": 14,
+      "copper": 20,
+      "crystal": 10,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 14,
+    "health": 175,
+    "speed": 22,
+    "weight": "light",
+    "turnRate": 150,
+    "sight": 10,
+    "size": {
+      "length": 1.6,
+      "width": 1.1
+    },
+    "armour": "light",
+    "movementClass": "tracked",
+    "weapon": "carrier-wire-missile",
+    "hasTurret": true,
+    "turretTraverseRate": 150,
+    "stationaryFire": {
+      "movingCooldownMultiplier": 2.5,
+      "movingDispersionTiles": 2.5
+    },
+    "fuel": {
+      "range": 240,
+      "shots": 32,
+      "tank": 2
+    },
+    "volatility": {
+      "deathDamage": 55,
+      "deathRadius": 2,
+      "cookOffThreshold": 0.3,
+      "cookOffChance": 0.1
+    },
+    "factions": [
+      "factionC"
+    ],
+    "spriteId": "c-1950-missile-carrier",
+    "standIn": {
+      "unit": "artillery",
+      "tint": "#aebfc4"
+    },
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "wireGuidedStationary": true
+    },
+    "tooltip": {
+      "role": "Steers one missile at a time far out; must stand still (1.6x1.1)",
+      "strongAgainst": "Heavy tanks at very long range",
+      "weakAgainst": "Infantry, fast raiders and aircraft"
+    },
+    "description": "Low open tracked carrier with four finned missiles on a rail frame. Steers one at a time along a thin wire, and must stand still until it lands."
+  },
+  "foam-tender": {
+    "name": "GEC Foam Tender",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "tech"
+    ],
+    "cost": 720,
+    "costs": {
+      "food": 3,
+      "concrete": 5,
+      "steel": 17,
+      "diesel": 12,
+      "copper": 10,
+      "crystal": 2,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 9,
+    "health": 320,
+    "speed": 22,
+    "weight": "medium",
+    "turnRate": 130,
+    "sight": 7,
+    "size": {
+      "length": 1.7,
+      "width": 1.1
+    },
+    "armour": "light",
+    "movementClass": "tracked",
+    "weapon": null,
+    "fuel": {
+      "range": 280,
+      "tank": 2
+    },
+    "factions": [
+      "factionC"
+    ],
+    "spriteId": "c-1950-foam-tender",
+    "standIn": {
+      "unit": "supply-truck",
+      "tint": "#d8ddd4"
+    },
+    "voiceSet": "gec-hazmat",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "foam": {
+        "radiusTiles": 2.5,
+        "rangeTiles": 4,
+        "extinguishes": true,
+        "stopsCookOff": true,
+        "vehicleSpeedFactor": 0.6,
+        "lastsSeconds": 25
+      }
+    },
+    "tooltip": {
+      "role": "Puts out fires and stops cook-offs; foam slows vehicles (1.7x1.1)",
+      "strongAgainst": "Fires, burning friends and tank rushes",
+      "weakAgainst": "Any armed combat unit"
+    },
+    "description": "Squat tracked tanker with hose reels and a swivelling nozzle. Its foam puts out fires, stops friends from cooking off and slows vehicles that drive through it."
+  },
+  "crystal-battery-van": {
+    "name": "GEC Crystal Battery Van",
+    "class": "vehicle",
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 560,
+    "costs": {
+      "food": 3,
+      "concrete": 3,
+      "steel": 11,
+      "diesel": 5,
+      "copper": 11,
+      "crystal": 4,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 7,
+    "health": 150,
+    "speed": 30,
+    "weight": "light",
+    "turnRate": 150,
+    "sight": 7,
+    "size": {
+      "length": 1.5,
+      "width": 0.9
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "fuel": {
+      "range": 320,
+      "tank": 1.5
+    },
+    "factions": [
+      "factionC"
+    ],
+    "spriteId": "c-1950-crystal-battery-van",
+    "standIn": {
+      "unit": "cargo-truck",
+      "tint": "#dfe3dc"
+    },
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "volatility": {
+      "deathDamage": 90,
+      "deathRadius": 2
+    },
+    "abilities": {
+      "powersBuilding": {
+        "output": 35,
+        "withinTiles": 2,
+        "seconds": 180,
+        "runsOn": "battery",
+        "chargesAt": "power",
+        "silent": true
+      }
+    },
+    "tooltip": {
+      "role": "Powers one cut-off building without a sound; unarmed (1.5x0.9)",
+      "strongAgainst": "Cut power lines and lost power plants",
+      "weakAgainst": "Any armed unit; its batteries burst"
+    },
+    "description": "Ivory delivery van with racks of glowing battery jars. Parked beside a cut-off building it runs it without a sound, then drives home to charge."
+  },
+  "computing-truck": {
+    "name": "GEC Computing Truck",
+    "class": "vehicle",
+    "tier": 3,
+    "prerequisites": [
+      "factory",
+      "tech"
+    ],
+    "cost": 1150,
+    "costs": {
+      "food": 4,
+      "concrete": 4,
+      "steel": 16,
+      "diesel": 10,
+      "copper": 26,
+      "crystal": 14,
+      "dirty-energy": 0,
+      "clean-energy": 3
+    },
+    "buildTime": 14,
+    "health": 210,
+    "speed": 24,
+    "weight": "medium",
+    "turnRate": 125,
+    "sight": 9,
+    "size": {
+      "length": 1.8,
+      "width": 1.1
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "fuel": {
+      "range": 320,
+      "tank": 2
+    },
+    "factions": [
+      "factionC"
+    ],
+    "spriteId": "c-1950-computing-truck",
+    "standIn": {
+      "unit": "supply-truck",
+      "tint": "#c2cdd6"
+    },
+    "voiceSet": "gec-officer",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "computingAura": true
+    },
+    "tooltip": {
+      "role": "Computer aims for guns within 8 tiles; unarmed (1.8x1.1)",
+      "strongAgainst": "Making every Geneva gun nearby better",
+      "weakAgainst": "Any armed unit that reaches it"
+    },
+    "description": "Box-bodied truck around a cabinet-sized computer with rows of small lamps. Geneva's guns near it shoot further and more exactly."
+  },
+  "alloy-reclaimer": {
+    "name": "GEC Alloy Reclaimer",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 800,
+    "costs": {
+      "food": 3,
+      "concrete": 4,
+      "steel": 18,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 10,
+    "health": 360,
+    "speed": 19,
+    "weight": "medium",
+    "turnRate": 120,
+    "sight": 6,
+    "size": {
+      "length": 1.8,
+      "width": 1.2
+    },
+    "armour": "light",
+    "movementClass": "tracked",
+    "weapon": null,
+    "fuel": {
+      "range": 380,
+      "tank": 2.5
+    },
+    "factions": [
+      "factionC"
+    ],
+    "spriteId": "c-1950-alloy-reclaimer",
+    "voiceSet": "gec-hazmat",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "wreckSalvage": {
+        "salvageRatio": 0.95,
+        "capacity": 24,
+        "resources": [
+          "steel",
+          "copper"
+        ],
+        "sortsAlloys": true
+      },
+      "clearsCrystalSafely": true
+    },
+    "tooltip": {
+      "role": "Takes wrecks apart with the best yield; unarmed (1.8x1.2)",
+      "strongAgainst": "Recovering steel and copper after a battle",
+      "weakAgainst": "Any armed combat unit"
+    },
+    "description": "Clean tracked carrier with a folding shear, a magnet arm and sorted steel boxes. Gets more metal out of a wreck than anyone, and clears crystal safely."
+  },
+  "light-helicopter": {
+    "name": "GEC Light Mountain Helicopter",
+    "class": "air",
+    "tier": 2,
+    "prerequisites": [
+      "airfield"
+    ],
+    "cost": 700,
+    "costs": {
+      "food": 3,
+      "concrete": 2,
+      "steel": 10,
+      "diesel": 14,
+      "copper": 13,
+      "crystal": 2,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 9,
+    "health": 115,
+    "speed": 38,
+    "turnRate": 160,
+    "sight": 13,
+    "armour": "aircraft",
+    "movementClass": "air",
+    "weapon": null,
+    "fuel": {
+      "range": 380,
+      "tank": 3,
+      "hoverBurnPerSec": 1,
+      "reserveRatio": 0.1
+    },
+    "transport": {
+      "capacity": 4,
+      "allowedClasses": [
+        "infantry"
+      ],
+      "loadRadiusTiles": 2,
+      "unloadRadiusTiles": 2
+    },
+    "flightMode": "hover",
+    "runwayLength": 0,
+    "aircraft": {
+      "crash": "helicopter",
+      "flightMode": "hover",
+      "kind": "hover",
+      "altitude": 106,
+      "maxAmmo": 0,
+      "rearmRatePerSec": 0,
+      "turnRateDegPerSec": 160,
+      "minRunwayLength": 0,
+      "cargoCapacity": 4,
+      "payloadType": "transport",
+      "canInterceptAir": false,
+      "carrierCapable": true
+    },
+    "factions": [
+      "factionC"
+    ],
+    "spriteId": "c-1950-light-helicopter",
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "carriesWounded": 2,
+      "crossesWallsAndWater": true
+    },
+    "tooltip": {
+      "role": "Early unarmed helicopter for 4 soldiers",
+      "strongAgainst": "Mountain landings, rescue and spotting",
+      "weakAgainst": "Any anti-air gun and fighters"
+    },
+    "description": "A round glass cabin before an open tube tail, with a stretcher on each side. Carries four soldiers or two wounded from pad to pad and up mountains. Unarmed."
+  },
+  "four-rotor-lifter": {
+    "name": "GEC Four-Rotor Lifter",
+    "class": "air",
+    "tier": 3,
+    "prerequisites": [
+      "airfield",
+      "tech"
+    ],
+    "cost": 1280,
+    "costs": {
+      "food": 4,
+      "concrete": 3,
+      "steel": 18,
+      "diesel": 20,
+      "copper": 22,
+      "crystal": 6,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 16,
+    "health": 200,
+    "speed": 29,
+    "turnRate": 90,
+    "sight": 12,
+    "armour": "aircraft",
+    "movementClass": "air",
+    "weapon": null,
+    "fuel": {
+      "range": 400,
+      "tank": 5,
+      "hoverBurnPerSec": 1.4,
+      "reserveRatio": 0.1
+    },
+    "transport": {
+      "capacity": 2,
+      "allowedClasses": [
+        "infantry"
+      ],
+      "loadRadiusTiles": 2,
+      "unloadRadiusTiles": 2,
+      "sling": "light"
+    },
+    "flightMode": "hover",
+    "runwayLength": 0,
+    "aircraft": {
+      "crash": "helicopter",
+      "flightMode": "hover",
+      "kind": "hover",
+      "altitude": 108,
+      "maxAmmo": 0,
+      "rearmRatePerSec": 0,
+      "turnRateDegPerSec": 90,
+      "minRunwayLength": 0,
+      "cargoCapacity": 2,
+      "payloadType": "lift",
+      "canInterceptAir": false,
+      "carrierCapable": false
+    },
+    "factions": [
+      "factionC"
+    ],
+    "spriteId": "c-1950-four-rotor-lifter",
+    "standIn": {
+      "unit": "transport-helicopter",
+      "tint": "#d4ddd8"
+    },
+    "voiceSet": "gec-vehicle",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "abilities": {
+      "steadySling": true,
+      "crossesWallsAndWater": true
+    },
+    "tooltip": {
+      "role": "Slow sky crane for one light vehicle; unarmed",
+      "strongAgainst": "Lifting vehicles over walls, water and cliffs",
+      "weakAgainst": "Any anti-air gun and fighters"
+    },
+    "description": "Four open rotors on a light alloy frame with a hook on a cable. Lifts one light vehicle steadier than any other helicopter. Unarmed and slow."
+  },
   "civilian": {
     "name": "Civilian",
     "class": "infantry",
@@ -4089,6 +5893,100 @@
     "buildMenu": false,
     "spriteId": "n-civilian",
     "description": "Unarmed villagers and technicians around neutral towns and buildings. Cannot be trained and flee nearby combat.",
+    "factions": [
+      "neutral"
+    ]
+  },
+  "visceroid": {
+    "name": "Wild Visceroid",
+    "description": "A soft, glowing creature that grows where soldiers died in Cherenkovite. Stays near the crystals and attacks whoever comes close. Two of them melt into a large one.",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [],
+    "cost": 0,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 0,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "health": 130,
+    "speed": 11,
+    "sight": 6,
+    "armour": "light",
+    "movementClass": "infantry",
+    "weapon": "visceroid-acid",
+    "buildMenu": false,
+    "spriteId": "n-visceroid",
+    "size": {
+      "length": 0.9,
+      "width": 0.9
+    },
+    "abilities": {
+      "crystalImmune": true,
+      "wildCreature": {
+        "staysWithinTilesOfCrystal": 8,
+        "attacksEveryone": true,
+        "tameable": false,
+        "mergesInto": "visceroid-large",
+        "mergeCount": 2
+      }
+    },
+    "tooltip": {
+      "role": "Wild creature near crystal fields; belongs to nobody",
+      "strongAgainst": "Lone soldiers and harvesters",
+      "weakAgainst": "Machine guns, flamethrowers and keeping your distance"
+    },
+    "factions": [
+      "neutral"
+    ]
+  },
+  "visceroid-large": {
+    "name": "Large Wild Visceroid",
+    "description": "Two wild Visceroids in one. Slow, tough and dangerous to light vehicles, and still tied to its crystal field.",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [],
+    "cost": 0,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 0,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "health": 380,
+    "speed": 9,
+    "sight": 7,
+    "armour": "light",
+    "movementClass": "infantry",
+    "weapon": "visceroid-acid-large",
+    "buildMenu": false,
+    "spriteId": "n-visceroid",
+    "size": {
+      "length": 1.6,
+      "width": 1.6
+    },
+    "abilities": {
+      "crystalImmune": true,
+      "wildCreature": {
+        "staysWithinTilesOfCrystal": 8,
+        "attacksEveryone": true,
+        "tameable": false
+      }
+    },
+    "tooltip": {
+      "role": "Large wild creature near crystal fields; belongs to nobody",
+      "strongAgainst": "Infantry, harvesters and light vehicles",
+      "weakAgainst": "Tanks, flamethrowers and artillery"
+    },
     "factions": [
       "neutral"
     ]
@@ -5515,6 +7413,74 @@
       "weakAgainst": "Any armed combat unit"
     },
     "description": "Long low desert truck with tripod hoist, chains, hand winch, slatted wooden bed and salvaged tank road-wheels lashed along the sides; strips half a wreck fast and gets out."
+  },
+  "generator-trailer": {
+    "name": "NALF Generator Trailer",
+    "class": "vehicle",
+    "tier": 1,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 340,
+    "costs": {
+      "food": 2,
+      "concrete": 1,
+      "steel": 9,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 190,
+    "speed": 24,
+    "weight": "light",
+    "turnRate": 115,
+    "sight": 6,
+    "size": {
+      "length": 2.2,
+      "width": 0.9
+    },
+    "armour": "light",
+    "movementClass": "wheeled",
+    "weapon": null,
+    "fuel": {
+      "range": 380,
+      "tank": 2
+    },
+    "factions": [
+      "factionB"
+    ],
+    "spriteId": "b-1950-generator-trailer",
+    "standIn": {
+      "unit": "cargo-truck",
+      "tint": "#8f7d5c"
+    },
+    "voiceSet": "nalf-logistics",
+    "veterancy": {
+      "maxRank": 5
+    },
+    "volatility": {
+      "deathDamage": 50,
+      "deathRadius": 1.5
+    },
+    "abilities": {
+      "powersBuilding": {
+        "output": 30,
+        "withinTiles": 2,
+        "seconds": 180,
+        "runsOn": "diesel",
+        "refuelsInField": true,
+        "heardWithinTiles": 12
+      }
+    },
+    "tooltip": {
+      "role": "Powers one cut-off building while its diesel lasts; unarmed (2.2x0.9)",
+      "strongAgainst": "Cut power lines and lost power plants",
+      "weakAgainst": "Any armed unit that hears it"
+    },
+    "description": "Small faded lorry with a dented diesel generator on a trailer. Parked beside a building without power, it feeds it while its diesel lasts. Everyone hears it."
   },
   "militia-fighter": {
     "name": "NALF Militia Fighter",
