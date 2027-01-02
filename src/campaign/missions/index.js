@@ -9,6 +9,7 @@ import { buildStarterMissionFile, getCampaignById, getCampaignMission } from "..
 import { buildUn1, paintUn1Map } from "./un1.js";
 import { buildUn2, paintUn2Map } from "./un2.js";
 import { buildUn3, paintUn3Map } from "./un3.js";
+import { buildUn4, paintUn4Map } from "./un4.js";
 
 /**
  * By mission id: `build` makes the mission file and `map` paints its ground. Where the map grows,
@@ -17,7 +18,8 @@ import { buildUn3, paintUn3Map } from "./un3.js";
 const MISSIONS = {
     "un-1": { build: buildUn1, map: paintUn1Map },
     "un-2": { build: buildUn2, map: paintUn2Map, before: paintUn1Map },
-    "un-3": { build: buildUn3, map: paintUn3Map, before: paintUn2Map }
+    "un-3": { build: buildUn3, map: paintUn3Map, before: paintUn2Map },
+    "un-4": { build: buildUn4, map: paintUn4Map, before: paintUn3Map }
 };
 
 export function buildMissionFile(campaignId, missionNumber) {

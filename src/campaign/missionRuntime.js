@@ -58,6 +58,7 @@ import {
     shiftConvoys,
     startConvoy,
     stepConvoys,
+    describeUnFinale,
     stepPowerRingFinale,
     stripPaintVariantFromSide
 } from "./campaignSetpieces.js";
@@ -66,6 +67,8 @@ import {
 const LOOK_SECONDS = 0.25;
 const RAIDER_SECONDS = 1;
 const RAID_THERE_TILES = 6;
+/** So long the light over Station One can be seen before the last mission of the UN ends. */
+const AFTER_BREACH_SECONDS = 7;
 /** How far from there raiders look for a building to break. */
 const RAID_LOOK_TILES = 50;
 /** So few targets of a "destroy" goal are marked on the map. */
@@ -310,6 +313,7 @@ export class MissionRuntime {
                     for (const sp of action.spawns) {
                         sp.tx += dx;
                         sp.ty += dy;
+                        if (sp.to) sp.to = { tx: sp.to.tx + dx, ty: sp.to.ty + dy };
                     }
                 }
             }
@@ -366,6 +370,9 @@ export class MissionRuntime {
         }
         if (goal.type === "bring" && goal.count > 1) {
             return `${state.brought ?? 0} of ${goal.count} there`;
+        }
+        if (goal.type === "power-ring-finale" && this.powerRingFinale && (goal.perspective ?? this.powerRingFinale.perspective) === "un") {
+            return describeUnFinale(this.powerRingFinale);
         }
         if (goal.type === "convoy-escort") {
             const convoy = convoyOfGoal(this.convoyTracker, goal);
@@ -544,11 +551,28 @@ export class MissionRuntime {
                 return Boolean(finale.frontObjectiveResolved);
             }
             if (view === "un") {
-                return Boolean(finale.unObjectiveResolved);
+                if (finale.failedReason === "dome-closed" || this._hasNoGunLeft(entities)) {
+                    state.failed = true;
+                    state.failReason = finale.failedReason ?? "guns-lost";
+                    return false;
+                }
+                return finale.unObjectiveResolved && finale.postBreachSeconds >= AFTER_BREACH_SECONDS;
             }
             return false;
         }
         return false;
+    }
+
+    /** Where Geneva's missiles come from, if the mission has Station One. */
+    _stationOne() {
+        const tag = this.powerRingFinale?.stationOneTag;
+        return tag ? Array.from(this.world?.entities || []).find((entity) => isEntityAlive(entity) && entityTag(entity) === tag)?.getComponent(TransformComponent) ?? null : null;
+    }
+
+    /** No railway gun stands, none is on its way, and nothing stands that could order a new one. */
+    _hasNoGunLeft(entities) {
+        if (!this.convoyTracker || this.convoyTracker.convoys.some(({ arrived, destroyed, total }) => arrived + destroyed < total)) return false;
+        return !entities.some((entity) => entityOwner(entity) === this.playerSide && ["railway-siege-gun", "tech", "ordnance-office"].includes(entityType(entity)));
     }
 
     /** Fails a goal whose `mustStand…` things are gone. */
@@ -750,6 +774,10 @@ export class MissionRuntime {
                 const node = residue.spawnRegrowingCrystal(tx, ty)?.getComponent(ResourceNodeComponent);
                 if (node) node.ephemeralResidue = true; // burnt off it is gone, and the ground can be built on
             }
+        } else if (action.type === "splinter-strike" && action.target) {
+            const missiles = this.world?.systems?.find((system) => typeof system.fire === "function" && system.recentBlasts);
+            const { tx, ty } = action.target;
+            missiles?.fire(action.side, { weaponId: "splinter-missile", x: (tx + 0.5) * ts, y: (ty + 0.5) * ts, force: true, from: this._stationOne(), sees: [this.playerSide] });
         } else if (action.type === "release-evacuees") {
             releaseEvacuees(this.evacuees.find(({ id }) => id === action.groupId));
         } else if (action.type === "intercept") {
@@ -967,7 +995,7 @@ export class MissionRuntime {
             channel: "command",
             speaker: ev.warningSpeaker ?? "Warning",
             text: ev.warningMessage,
-            warning: (ev.actions || []).some(({ type }) => type === "attack-move"),
+            warning: (ev.actions || []).some(({ type }) => type === "attack-move" || type === "splinter-strike"),
             timeSeconds: this.elapsedSeconds
         };
         this.messages.push(warnMsg);
@@ -1135,7 +1163,8 @@ export class MissionRuntime {
                 tileSize: ts,
                 deltaSeconds: dt,
                 elapsedSeconds: this.elapsedSeconds,
-                emitIntercept: (msg) => this._emitIntercept(msg)
+                emitIntercept: (msg) => this._emitIntercept(msg),
+                onBreach: (station) => this.world.systems?.find((system) => system.showCoreBreach)?.showCoreBreach?.(station.getComponent(TransformComponent))
             });
         }
         if (

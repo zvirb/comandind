@@ -43,7 +43,9 @@ export async function playThrough(mission, play, seconds = 1500) {
         });
         for (const { at, speaker, text } of player.said) note(`${at} ${speaker}: ${text.slice(0, 70)}`);
         note(`${mission.difficulty} ${player.seconds}s ${JSON.stringify(player.ended)}`);
-        return { won: Boolean(player.runtime.awaitingFinishChoice), lost: player.ended, seconds: player.seconds };
+        // With every optional goal met the match is over; otherwise the player may still play on
+        const won = Boolean(player.runtime.awaitingFinishChoice) || player.ended?.outcome === "won";
+        return { won, lost: won ? null : player.ended, seconds: player.seconds };
     } finally {
         player.leave();
     }

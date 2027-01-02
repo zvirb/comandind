@@ -173,6 +173,8 @@
           "tag": { "type": "string", "minLength": 1 },
           "despawnOnArrival": { "type": "boolean" },
           "waitsForEvent": { "type": "boolean" },
+          "speedShare": { "type": "number", "exclusiveMinimum": 0 },
+          "stopsAtCrystal": { "type": "boolean" },
           "arrivalResources": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 } }
         }
       }
@@ -203,6 +205,8 @@
         "valleysLightOffsetSeconds": { "type": "number", "exclusiveMinimum": 0 },
         "detonationOffsetSeconds": { "type": "number", "exclusiveMinimum": 0 },
         "domeVentDelaySeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "clockStartsMinutesBefore": { "type": "number", "exclusiveMinimum": 0 },
+        "domeOpenSeconds": { "type": "number", "exclusiveMinimum": 0 },
         "shellFlightSeconds": { "type": "number", "exclusiveMinimum": 0 },
         "autoArmFrontCharges": { "type": "boolean" }
       }
@@ -397,8 +401,14 @@
         "additionalProperties": false,
         "required": ["kind", "type", "owner", "tx", "ty"],
         "properties": {
-          "kind": { "enum": ["unit", "building"] },
+          "kind": { "enum": ["unit", "building", "line"] },
           "type": { "type": "string", "minLength": 1 },
+          "to": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tx", "ty"],
+            "properties": { "tx": { "type": "integer", "minimum": 0 }, "ty": { "type": "integer", "minimum": 0 } }
+          },
           "owner": { "type": "string", "minLength": 1 },
           "tx": { "type": "integer", "minimum": 0 },
           "ty": { "type": "integer", "minimum": 0 },
@@ -603,7 +613,7 @@
               "type": { "enum": ["timer", "enter-area", "goal-done", "evacuees", "convoy"] },
               "convoyId": { "type": "string", "minLength": 1 },
               "groupId": { "type": "string", "minLength": 1 },
-              "stage": { "enum": ["gate", "arrived", "failed", "lost", "hiding", "shut-out", "over"] },
+              "stage": { "enum": ["gate", "arrived", "failed", "lost", "hiding", "shut-out", "over", "blocked"] },
               "atSeconds": { "type": "number", "minimum": 0 },
               "area": {
                 "type": "object",
@@ -650,6 +660,7 @@
                     "hand-over",
                     "truce",
                     "leave-map",
+                    "splinter-strike",
                     "win",
                     "lose"
                   ]
