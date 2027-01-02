@@ -39,6 +39,10 @@ const createFlight = (waitBurnPerSec, reserveRatio) => ({
     runwayUntil: 0,
     endX: null, // the end of the runway that it comes in over; null once it is past it
     endY: null,
+    wayX: null, // where it turns in towards a helipad, over the side that is free (B22)
+    wayY: null,
+    leaveX: null, // and where it is on its own way again after it left
+    leaveY: null,
     isRolling: false, // it is past that end and on its way to its place
     orbit: null, // which of the eight points round the airfield it circles to
     deckPlace: null, // where it stands on a carrier

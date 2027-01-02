@@ -24,6 +24,7 @@ import {
     UnitComponent
 } from "../Component.js";
 import { sideOf } from "../combat/targeting.js";
+import { isHelipad, wayShown, waysOfPad } from "./helipads.js";
 import {
     PLACEMENT_REASONS,
     autoCoastFacing,
@@ -57,7 +58,9 @@ export const PART_REASONS = Object.freeze({
     TRACK_IN_WAY: "track-in-way",
     BAD_WATER_SIDE: "bad-water-side",
     NO_SEA_ACCESS: "no-sea-access",
-    CLOSES_CHANNEL: "closes-channel"
+    CLOSES_CHANNEL: "closes-channel",
+    NO_WAY_IN: "no-way-in",
+    NO_WAY_OFF: "no-way-off"
 });
 
 export const PART_MESSAGES = Object.freeze({
@@ -70,7 +73,9 @@ export const PART_MESSAGES = Object.freeze({
     [PART_REASONS.TRACK_IN_WAY]: "Railway track enters this end — reroute track or extend the other end.",
     [PART_REASONS.BAD_WATER_SIDE]: "Must be placed completely in open water.",
     [PART_REASONS.NO_SEA_ACCESS]: "This water side cannot reach open sea.",
-    [PART_REASONS.CLOSES_CHANNEL]: "This would close a navigable water channel."
+    [PART_REASONS.CLOSES_CHANNEL]: "This would close a navigable water channel.",
+    [PART_REASONS.NO_WAY_IN]: "Helicopters find no way in: one side needs 2 tiles without anything taller than a wall.",
+    [PART_REASONS.NO_WAY_OFF]: "Nobody could walk off this pad: leave open ground beside it."
 });
 
 /** Known 1950s aircraft runway length requirements (tiles). */
@@ -806,17 +811,36 @@ function withoutBlockedRunway(world, parts, buildingDefs, tileSize) {
     });
 }
 
+const HELICOPTERS = new Set(["transport-helicopter", "light-helicopter", "four-rotor-lifter"]);
+export const isHelicopterType = (unitType) => HELICOPTERS.has(unitType);
+
+/** Living aircraft whose place is on this airfield, carrier or pad. */
+function tenantsOf(world, field) {
+    return activeEntitiesOf(world).filter((entity) => {
+        if (entity.getComponent?.(UnitComponent)?.parkedAirfieldId !== field.id || entity.getComponent(HealthComponent)?.isDead) return false;
+        return (entity.getComponent(MovementComponent)?.movementClass ?? "air") === "air";
+    });
+}
+
 /** Public query: parking pad counts, repair bays, rearm multiplier, and current aircraft usage. */
 export function getAirfieldPadSummary(world, airfieldEntity, buildingDefs = null) {
     if (!airfieldEntity) {
         return {
             totalPlanePads: 0, shelteredPads: 0, openPads: 0, heliPads: 0,
             usedPlanePads: 0, usedHeliPads: 0, rearmMultiplier: 1, airRepairBays: 0,
-            hangarEntities: [], padFootprints: []
+            hangarEntities: [], padFootprints: [], ownPads: 0, padParts: []
         };
     }
     const b = airfieldEntity.getComponent?.(BuildingComponent);
     const side = sideOf(airfieldEntity);
+    if (isHelipad(airfieldEntity, buildingDefs)) { // a landing place by itself (B22)
+        const usedHeliPads = tenantsOf(world, airfieldEntity).length;
+        const footprint = footprintOfEntity(airfieldEntity, buildingDefs);
+        return {
+            totalPlanePads: 0, shelteredPads: 0, openPads: 0, heliPads: 1, usedPlanePads: 0, usedHeliPads, rearmMultiplier: 1, airRepairBays: 0,
+            hangarEntities: [], padFootprints: [footprint], ownPads: 0, padParts: [{ entity: airfieldEntity, shelteredPads: 0, openPads: 0, heliPads: 1 }]
+        };
+    }
     const def = effectiveDef(buildingDefs, b?.buildingType, b?.faction);
     const baseAirPads = Number.isFinite(def?.baseAirPads) ? def.baseAirPads : CIVILIAN_AIRPORT_PADS[b?.buildingType] ?? 2;
     const parts = partsOfParent(world, side, airfieldEntity.id, buildingDefs).filter(isFinishedBuilding);
@@ -828,6 +852,7 @@ export function getAirfieldPadSummary(world, airfieldEntity, buildingDefs = null
     let airRepairBays = 0;
     const hangarEntities = [];
     const padFootprints = [];
+    const padParts = [];
 
     for (const p of parts) {
         const pb = p.getComponent(BuildingComponent);
@@ -844,19 +869,14 @@ export function getAirfieldPadSummary(world, airfieldEntity, buildingDefs = null
         if (fx.shelteredPads || fx.openPads || fx.heliPads) {
             const fp = footprintOfEntity(p, buildingDefs);
             if (fp) padFootprints.push(fp);
+            padParts.push({ entity: p, shelteredPads: fx.shelteredPads ?? 0, openPads: fx.openPads ?? 0, heliPads: fx.heliPads ?? 0 });
         }
     }
 
     let usedPlanePads = 0;
     let usedHeliPads = 0;
-    for (const e of activeEntitiesOf(world)) {
-        const h = e.getComponent?.(HealthComponent);
-        if (h?.isDead) continue;
-        const u = e.getComponent?.(UnitComponent);
-        if (!u || u.parkedAirfieldId !== airfieldEntity.id) continue;
-        const m = e.getComponent?.(MovementComponent);
-        if (m && m.movementClass !== "air") continue;
-        if (u.unitType === "transport-helicopter" || u.unitType === "light-helicopter" || u.unitType === "four-rotor-lifter") {
+    for (const e of tenantsOf(world, airfieldEntity)) {
+        if (isHelicopterType(e.getComponent(UnitComponent).unitType)) {
             usedHeliPads++;
         } else {
             usedPlanePads++;
@@ -873,7 +893,9 @@ export function getAirfieldPadSummary(world, airfieldEntity, buildingDefs = null
         rearmMultiplier,
         airRepairBays,
         hangarEntities,
-        padFootprints
+        padFootprints,
+        ownPads: baseAirPads,
+        padParts
     };
 }
 
@@ -882,7 +904,9 @@ export function checkAircraftEligibilityAtAirfield(world, airfieldEntity, unitDe
     const reqRunway = requiredRunwayLengthForUnit(unitDef, faction);
     const runway = getEffectiveRunwayLength(world, airfieldEntity, buildingDefs, tileSize);
     const pads = getAirfieldPadSummary(world, airfieldEntity, buildingDefs);
-    const isHeli = unitDef?.id === "transport-helicopter" || unitDef?.id === "light-helicopter" || unitDef?.id === "four-rotor-lifter";
+    const isHeli = isHelicopterType(unitDef?.id);
+    // Helicopters without a helipad stand where planes stand
+    const freePads = pads.totalPlanePads - pads.usedPlanePads - Math.max(0, pads.usedHeliPads - pads.heliPads);
 
     if (runway.isMud && runway.dryLengthTiles >= reqRunway && runway.lengthTiles < reqRunway) {
         return { ok: false, missingRunwayTiles: 0, missingPieces: 0, noFreePad: false, isMud: true, reason: "The strip is mud after the rain: light planes only until it dries" };
@@ -900,16 +924,17 @@ export function checkAircraftEligibilityAtAirfield(world, airfieldEntity, unitDe
     }
 
     if (isHeli) {
-        if (pads.heliPads > 0 && pads.usedHeliPads >= pads.heliPads && pads.usedPlanePads >= pads.totalPlanePads) {
-            return { ok: false, missingRunwayTiles: 0, missingPieces: 0, noFreePad: true, reason: `No free helipad (${pads.usedHeliPads}/${pads.heliPads} full)` };
+        if (pads.usedHeliPads >= pads.heliPads && freePads <= 0) {
+            const reason = pads.heliPads > 0 ? `No free helipad (${pads.usedHeliPads}/${pads.heliPads} full)` : "No free place: build a helipad, a stand or a hangar";
+            return { ok: false, missingRunwayTiles: 0, missingPieces: 0, noFreePad: true, reason };
         }
-    } else if (pads.usedPlanePads >= pads.totalPlanePads) {
+    } else if (freePads <= 0) {
         return {
             ok: false,
             missingRunwayTiles: 0,
             missingPieces: 0,
             noFreePad: true,
-            reason: `No free stand or hangar (${pads.usedPlanePads}/${pads.totalPlanePads} full)`
+            reason: `No free stand or hangar (${pads.totalPlanePads - Math.max(0, freePads)}/${pads.totalPlanePads} full)`
         };
     }
 
@@ -1157,7 +1182,8 @@ export function evaluatePartPlacement({
     facing = null,
     buildingDefs = null,
     site = null,
-    extraChainFps = []
+    extraChainFps = [],
+    friendlyBuildings = []
 }) {
     const tileSize = tileMap?.tileSize || DEFAULT_TILE_SIZE;
     const partDef = faction ? definitionForFaction(def, faction) : def;
@@ -1177,7 +1203,8 @@ export function evaluatePartPlacement({
         footprint: { tx, ty, width: w, height: h }
     });
 
-    if (parents.length === 0) {
+    const isPad = partDef?.partEffects?.heliPads > 0;
+    if (parents.length === 0 && !(isPad && friendlyBuildings.length > 0)) {
         return makeFail(PART_REASONS.NO_PARENT, partDef?.width || 1, partDef?.height || 1);
     }
 
@@ -1290,7 +1317,7 @@ export function evaluatePartPlacement({
     // Ground parts: `runway`, `platform`, or `adjacent`
     const width = partDef?.width || 1;
     const height = partDef?.height || 1;
-    const ground = evaluateBuildingPlacement({
+    let ground = evaluateBuildingPlacement({
         tileMap, tx, ty, width, height, friendlyBuildings: [], allowInitialBase: true, site
     });
     const fp = { tx, ty, width, height };
@@ -1326,7 +1353,9 @@ export function evaluatePartPlacement({
         }
     }
 
-    if (!targetParent) {
+    if (!targetParent && isPad && friendlyBuildings.length > 0) { // anywhere in the base it is just a place to land (B22)
+        ground = evaluateBuildingPlacement({ tileMap, tx, ty, width, height, friendlyBuildings, site });
+    } else if (!targetParent) {
         const failReason = kind === "runway"
             ? PART_REASONS.MISALIGNED_RUNWAY
             : kind === "platform"
@@ -1344,12 +1373,19 @@ export function evaluatePartPlacement({
         };
     }
 
-    return {
-        ...ground,
-        facing: 2,
-        targetParentId: targetParent.id,
-        previewSummary: buildPartPreviewSummary(world, targetParent, partDef, buildingDefs, tileSize)
-    };
+    let previewSummary = targetParent ? buildPartPreviewSummary(world, targetParent, partDef, buildingDefs, tileSize) : "A place to land";
+    let wayIn = null;
+    if (isPad) {
+        const { ways, hasWayOff } = waysOfPad(world, fp, { buildingDefs, tileMap, tileSize });
+        const reason = ways.length === 0 ? PART_REASONS.NO_WAY_IN : hasWayOff ? null : PART_REASONS.NO_WAY_OFF;
+        if (reason) {
+            const cells = ground.cells.map((row) => row.map(() => false));
+            return { ...ground, cells, valid: false, reason, message: PART_MESSAGES[reason], facing: 2, targetParentId: null, previewSummary: "" };
+        }
+        wayIn = wayShown(fp, ways[0]);
+        previewSummary += `. Helicopters come in from the ${ways[0].name}`;
+    }
+    return { ...ground, facing: 2, targetParentId: targetParent?.id ?? null, previewSummary, wayIn };
 }
 
 /**
