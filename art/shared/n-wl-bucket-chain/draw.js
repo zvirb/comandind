@@ -1,8 +1,3 @@
-/**
- * GV27 (WL06) — Bucket Chain.
- */
-import { drawTwentyIdeasFrame } from "../../../scripts/art/twentyIdeasArt.js";
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-export function drawFrame(ctx, info) {
-    drawTwentyIdeasFrame(ctx, "n-wl-bucket-chain", info);
-}
+export const drawFrame = createRowDrawer("n-wl-bucket-chain");

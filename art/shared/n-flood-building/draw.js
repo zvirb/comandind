@@ -1,8 +1,3 @@
-/**
- * GV73 — Buildings in Water, Wet Line & Mud.
- */
-import { drawFloodFrame } from "../../../scripts/art/floodArt.js";
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-export function drawFrame(ctx, info) {
-    drawFloodFrame(ctx, "n-flood-building", info);
-}
+export const drawFrame = createRowDrawer("n-flood-building");
