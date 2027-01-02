@@ -114,8 +114,8 @@ export const WARSHIP_SPECS = Object.freeze([
             id: "a-cruiser-turret",
             variant: "uncc-cruiser-turret",
             size: Object.freeze([128, 128]),
-            anchor: Object.freeze([0.5, 0.52]),
-            turretPivot: Object.freeze([0, 0]),
+            anchor: Object.freeze([0.5, 0.615]),
+            turretPivot: Object.freeze([0, -57]),
             ppm: 15.2,
             facings: 16,
             animations: WARSHIP_TURRET_ANIMS
@@ -147,8 +147,8 @@ export const WARSHIP_SPECS = Object.freeze([
             id: "b-cruiser-turret",
             variant: "nalf-cruiser-turret",
             size: Object.freeze([128, 128]),
-            anchor: Object.freeze([0.5, 0.52]),
-            turretPivot: Object.freeze([0, 0]),
+            anchor: Object.freeze([0.5, 0.615]),
+            turretPivot: Object.freeze([0, -62]),
             ppm: 15.2,
             facings: 16,
             animations: WARSHIP_TURRET_ANIMS
@@ -180,8 +180,8 @@ export const WARSHIP_SPECS = Object.freeze([
             id: "c-cruiser-turret",
             variant: "gec-cruiser-turret",
             size: Object.freeze([128, 128]),
-            anchor: Object.freeze([0.5, 0.52]),
-            turretPivot: Object.freeze([0, 0]),
+            anchor: Object.freeze([0.5, 0.615]),
+            turretPivot: Object.freeze([0, -59]),
             ppm: 15.2,
             facings: 16,
             animations: WARSHIP_TURRET_ANIMS

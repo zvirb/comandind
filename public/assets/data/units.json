@@ -2545,6 +2545,11 @@
         "speed": 11,
         "spriteId": "a-cruiser",
         "voiceSet": "uncc-naval",
+        "turrets": [
+          { "id": "fore-1", "fireArcDeg": 270, "restAngleDeg": 0, "offsetX": 0.589, "offsetY": 0 },
+          { "id": "fore-2", "fireArcDeg": 270, "restAngleDeg": 0, "offsetX": 0.404, "offsetY": 0 },
+          { "id": "aft-1", "fireArcDeg": 270, "restAngleDeg": 180, "offsetX": -0.578, "offsetY": 0 }
+        ],
         "tooltip": {
           "role": "UNCC bombardment cruiser (8x3)",
           "strongAgainst": "Fortifications and fleets",
@@ -2559,6 +2564,10 @@
         "speed": 13,
         "spriteId": "b-cruiser",
         "voiceSet": "nalf-naval",
+        "turrets": [
+          { "id": "fore-1", "fireArcDeg": 270, "restAngleDeg": 0, "offsetX": 0.649, "offsetY": 0 },
+          { "id": "aft-1", "fireArcDeg": 270, "restAngleDeg": 180, "offsetX": -0.641, "offsetY": 0 }
+        ],
         "tooltip": {
           "role": "NALF rocket bombardment freighter (8x3)",
           "strongAgainst": "Coastal bases and slow fleets",
@@ -2573,6 +2582,10 @@
         "speed": 15,
         "spriteId": "c-cruiser",
         "voiceSet": "gec-naval",
+        "turrets": [
+          { "id": "fore-1", "fireArcDeg": 270, "restAngleDeg": 0, "offsetX": 0.61, "offsetY": 0 },
+          { "id": "fore-2", "fireArcDeg": 270, "restAngleDeg": 0, "offsetX": 0.404, "offsetY": 0 }
+        ],
         "tooltip": {
           "role": "GEC fast rocket cruiser (8x3)",
           "strongAgainst": "Shore fortifications and fleets",
