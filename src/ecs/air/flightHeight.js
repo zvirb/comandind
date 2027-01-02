@@ -11,6 +11,7 @@
  */
 
 import { CombatComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent, BuildingComponent, VelocityComponent } from "../Component.js";
+import { FuelComponent } from "../supply/fuel.js";
 import { groundLiftAt } from "../../map/groundLift.js";
 
 /** Height above the ground in px of the map (a tile is 48). `moored` is where it waits on its airfield. */
@@ -59,6 +60,9 @@ export function setGroundLift(entity, px) {
 
 /** Whether an aircraft stands on the airfield it was built on. It keeps the airfield's id after it has flown off. */
 export function isOnAirfield(entity, world, now = world?.simTimeMs ?? 0) {
+    // On a stand, behind a strip that it ran off, or rolling along the runway (U37)
+    const flight = entity.getComponent(FuelComponent)?.flight;
+    if (flight?.isDown || flight?.isRolling) return true;
     const unit = entity.getComponent(UnitComponent);
     if (!unit?.parkedAirfieldId || entity.getComponent(MovementComponent)?.isMoving) return false;
     const shotAt = entity.getComponent(CombatComponent)?.lastAttackTime ?? 0;

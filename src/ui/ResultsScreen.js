@@ -19,6 +19,7 @@ import { applyTheme, getTeamColors, installTheme } from "../theme/index.js";
 import { formatClock, formatCount } from "../theme/typography.js";
 import { button, dropdown, el, icon, panel, tabs } from "./kit/controls.js";
 import { effectiveShapeCues, loadSettings } from "./settingsStore.js";
+import { log } from "../utils/logger.js";
 
 const STYLE_ID = "results-screen-styles";
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -432,6 +433,7 @@ export class ResultsScreen {
         onMainMenu = () => {},
         onCampaign = null,
         onDifficultyChange = null,
+        onKeepReplay = null,
         primaryLabel = null,
         campaignLabel = "Campaign",
         doc = document
@@ -441,6 +443,7 @@ export class ResultsScreen {
         this.onMainMenu = onMainMenu;
         this.onCampaign = onCampaign;
         this.onDifficultyChange = onDifficultyChange;
+        this.onKeepReplay = onKeepReplay;
         this.primaryLabel = primaryLabel;
         this.campaignLabel = campaignLabel;
         this.doc = doc;
@@ -497,6 +500,26 @@ export class ResultsScreen {
         };
     }
 
+    /** The recording of the match stays until the player deletes it (E15). `params.replay` promises its id, or null. */
+    buildReplayButton() {
+        const btn = button({
+            label: "Save replay",
+            onClick: async () => {
+                btn.disabled = true;
+                try {
+                    const id = await this.params.replay;
+                    if (!id) throw new Error("There is no recording of this match.");
+                    await this.onKeepReplay(id);
+                    btn.textContent = "Replay saved";
+                } catch (error) {
+                    log.warn("Saving the replay failed:", error);
+                    btn.textContent = "Replay not saved";
+                }
+            }
+        });
+        return btn;
+    }
+
     build() {
         const outcome = this.params.outcome || "ended";
         const title = this.params.title || OUTCOME_TITLES[outcome] || OUTCOME_TITLES.ended;
@@ -551,6 +574,7 @@ export class ResultsScreen {
             label: "Inspect battlefield",
             onClick: () => this.setInspecting(true)
         });
+        const replayBtn = this.params.replay && this.onKeepReplay ? this.buildReplayButton() : null;
         const mainMenuBtn = button({
             label: "Main menu",
             onClick: () => this.onMainMenu?.()
@@ -605,7 +629,7 @@ export class ResultsScreen {
         const footer = el(
             "footer",
             { class: "results-footer" },
-            el("div", { class: "results-footer__left" }, mainMenuBtn, campaignBtn, this.inspectBtn),
+            el("div", { class: "results-footer__left" }, mainMenuBtn, campaignBtn, this.inspectBtn, replayBtn),
             difficultyControl
                 ? el("div", { class: "results-footer__right" }, difficultyControl, this.playAgainBtn)
                 : this.playAgainBtn

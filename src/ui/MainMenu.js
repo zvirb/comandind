@@ -192,6 +192,7 @@ export class MainMenu {
         continueMeta = null,
         onContinue = null,
         onLoad = null,
+        onReplays = null,
         onCampaign = null,
         onMultiplayer = null,
         onMapEditor = null,
@@ -207,6 +208,7 @@ export class MainMenu {
         this.continueMeta = continueMeta;
         this.onContinue = onContinue;
         this.onLoad = onLoad;
+        this.onReplays = onReplays;
         this.hasSaves = Boolean(continueMeta);
         this.campaignEnabled = Boolean(campaignEnabled);
         this.onCampaign = onCampaign;
@@ -260,6 +262,10 @@ export class MainMenu {
         if (typeof this.onLoad === "function") {
             this.loadBtn = this.buildLoadButton();
             stackChildren.push(this.loadBtn);
+        }
+        if (typeof this.onReplays === "function") {
+            const replays = button({ label: "Replays", wide: true, onClick: () => this.onReplays(replays) });
+            stackChildren.push(replays);
         }
         if (this.campaignEnabled) {
             stackChildren.push(button({

@@ -1,6 +1,6 @@
 /**
- * Deterministic guard tiredness, post rotation, wake-up, false-alarm shots,
- * watch-circle UI indicators, and AI day-rest helpers (U20).
+ * Deterministic guard tiredness, post rotation, wake-up and false-alarm shots
+ * (U20). GuardFatigueSystem steps it in a match (U85).
  *
  * Separate from the four emotions (`EM02`): feelings never change sight,
  * whereas tiredness reduces watch distance (including against hidden units)
@@ -125,11 +125,6 @@ export function getGuardSightPermille(state, rules = GUARD_FATIGUE_RULES) {
     const maxLoss = maxSightLossPermille(state.rank, r);
     const loss = Math.trunc((t * maxLoss) / r.maxTiredness);
     return Math.max(0, 1000 - loss);
-}
-
-/** Detection distance multiplier against hidden/stealthed enemies (`600..1000`). */
-export function getHiddenSightPermille(state, rules = GUARD_FATIGUE_RULES) {
-    return getGuardSightPermille(state, rules);
 }
 
 /** Additional delay in ms before the first shot (`0..1500` ms). */
@@ -324,100 +319,8 @@ export function maybeFireFalseAlarm(state, {
     };
 }
 
-/** Scaled radius of the watch circle drawn for a selected guard. */
-export function watchCircleRadius(baseSightTiles, state, rules = GUARD_FATIGUE_RULES) {
-    const base = Math.max(0, Number(baseSightTiles) || 0);
-    return (base * getGuardSightPermille(state, rules)) / 1000;
-}
-
 /** Whether to show the small "very tired" mark on the unit. */
 export function isVeryTired(state, rules = GUARD_FATIGUE_RULES) {
     const r = rules || GUARD_FATIGUE_RULES;
     return effectiveTiredness(state, r) >= r.veryTiredThreshold;
-}
-
-/** Read-only UI snapshot for a selected guard. */
-export function getGuardFatigueIndicator(state, baseSightTiles = 6, rules = GUARD_FATIGUE_RULES) {
-    const r = rules || GUARD_FATIGUE_RULES;
-    return {
-        tiredness: effectiveTiredness(state, r),
-        sightPermille: getGuardSightPermille(state, r),
-        hiddenSightPermille: getHiddenSightPermille(state, r),
-        watchRadiusTiles: watchCircleRadius(baseSightTiles, state, r),
-        firstShotDelayMs: getFirstShotDelayMs(state, r),
-        showVeryTiredMark: isVeryTired(state, r),
-        wideAwake: Boolean(state?.wideAwake),
-        rotating: Boolean(state?.rotating)
-    };
-}
-
-/** Computer-player policy: rest tired troops by day when not in combat. */
-export function shouldAiRestUnit(state, {
-    isDay = true,
-    inCombat = false,
-    currentlyResting = false,
-    rules = GUARD_FATIGUE_RULES
-} = {}) {
-    const r = rules || GUARD_FATIGUE_RULES;
-    if (!isDay || inCombat || !isFatigueEligible(state)) return false;
-    const t = effectiveTiredness(state, r);
-    if (currentlyResting) return t > r.aiRestStopTiredness;
-    return t >= r.aiRestStartTiredness;
-}
-
-/** Serialize a guard-fatigue state to a plain JSON-safe integer object. */
-export function serializeGuardFatigue(state) {
-    return {
-        id: Math.max(0, Math.trunc(Number(state?.id) || 0)),
-        rank: clampInt(state?.rank, 0, GUARD_FATIGUE_RULES.maxRank),
-        unitClass: String(state?.unitClass || "infantry"),
-        hasCrew: Boolean(state?.hasCrew ?? true),
-        unmanned: Boolean(state?.unmanned),
-        x: Number(state?.x) || 0,
-        y: Number(state?.y) || 0,
-        tiredness: clampInt(state?.tiredness, GUARD_FATIGUE_RULES.minTiredness, GUARD_FATIGUE_RULES.maxTiredness),
-        remainderMilli: Math.trunc(Number(state?.remainderMilli) || 0),
-        attackedAtMs: state?.attackedAtMs === null || state?.attackedAtMs === undefined ? null : Math.trunc(Number(state.attackedAtMs)),
-        wakeAtMs: state?.wakeAtMs === null || state?.wakeAtMs === undefined ? null : Math.trunc(Number(state.wakeAtMs)),
-        wideAwake: Boolean(state?.wideAwake),
-        rotating: Boolean(state?.rotating),
-        lastFalseAlarmMs: state?.lastFalseAlarmMs === null || state?.lastFalseAlarmMs === undefined ? null : Math.trunc(Number(state.lastFalseAlarmMs)),
-        falseAlarmCount: Math.max(0, Math.trunc(Number(state?.falseAlarmCount) || 0))
-    };
-}
-
-/** Restore a guard-fatigue state from serialized save data. */
-export function deserializeGuardFatigue(data, rules = GUARD_FATIGUE_RULES) {
-    const r = rules || GUARD_FATIGUE_RULES;
-    const state = createGuardFatigueState({
-        id: data?.id,
-        rank: data?.rank,
-        unitClass: data?.unitClass,
-        hasCrew: data?.hasCrew ?? true,
-        unmanned: data?.unmanned,
-        x: data?.x,
-        y: data?.y,
-        tiredness: data?.tiredness,
-        rules: r
-    });
-    state.remainderMilli = Math.trunc(Number(data?.remainderMilli) || 0);
-    state.attackedAtMs = data?.attackedAtMs === null || data?.attackedAtMs === undefined ? null : Math.trunc(Number(data.attackedAtMs));
-    state.wakeAtMs = data?.wakeAtMs === null || data?.wakeAtMs === undefined ? null : Math.trunc(Number(data.wakeAtMs));
-    state.wideAwake = Boolean(data?.wideAwake);
-    state.rotating = Boolean(data?.rotating);
-    state.lastFalseAlarmMs = data?.lastFalseAlarmMs === null || data?.lastFalseAlarmMs === undefined ? null : Math.trunc(Number(data.lastFalseAlarmMs));
-    state.falseAlarmCount = Math.max(0, Math.trunc(Number(data?.falseAlarmCount) || 0));
-    return state;
-}
-
-/** Deterministic FNV-1a hash for `hashSimState` and replay checks. */
-export function hashGuardFatigue(states = []) {
-    const ordered = [...states].sort((a, b) => (a.id || 0) - (b.id || 0));
-    const payload = JSON.stringify(ordered.map(serializeGuardFatigue));
-    let hash = 2166136261;
-    for (let i = 0; i < payload.length; i++) {
-        hash ^= payload.charCodeAt(i);
-        hash = Math.imul(hash, 16777619);
-    }
-    return hash >>> 0;
 }
