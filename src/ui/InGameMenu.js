@@ -21,6 +21,7 @@ export class InGameMenu {
         onOpenSaveDialog = null,
         onOpenLoadDialog = null,
         onSettings = () => {},
+        onTechTree = null,
         onRestart = () => {},
         onSurrender = () => {},
         onSaveAndExit = null,
@@ -40,6 +41,7 @@ export class InGameMenu {
         this.onOpenSaveDialog = onOpenSaveDialog;
         this.onOpenLoadDialog = onOpenLoadDialog;
         this.onSettings = onSettings;
+        this.onTechTree = onTechTree;
         this.onRestart = onRestart;
         this.onSurrender = onSurrender;
         this.onSaveAndExit = onSaveAndExit;
@@ -287,6 +289,7 @@ export class InGameMenu {
             }) : null,
             saveBtn,
             this.loadBtn,
+            this.onTechTree ? makeBtn({ id: "ingame-menu-tech-tree", label: "Technology tree", onClick: () => this.onTechTree() }) : null,
             settingsBtn,
             restartBtn,
             surrenderBtn,

@@ -96,7 +96,8 @@ export class MatchShortcuts {
             pause: () => scene.togglePause(),
             quickSave: () => scene.quickSave(),
             keyList: () => scene.openKeyList(),
-            bigMap: () => scene.toggleBigMap?.()
+            bigMap: () => scene.toggleBigMap?.(),
+            techTree: () => scene.openTechTree?.()
         };
     }
 
