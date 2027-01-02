@@ -172,6 +172,11 @@ export const VALID_STANCES = STANCE_LIST;
 /** Orders after which a unit no longer holds its position. */
 /** What a unit does after one of these is the player's choice: a carrier no longer calls its soldiers back (U48). */
 const NEW_ORDERS = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.CONVOY, COMMAND_TYPES.SCOUT, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT, COMMAND_TYPES.UNLOAD_TRANSPORT]);
+/** Orders that can wait behind others (see ecs/orders/OrderQueueSystem.js). */
+const LINED_UP = new Set([
+    COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.HARVEST, COMMAND_TYPES.CAPTURE,
+    COMMAND_TYPES.LAY_MINE, COMMAND_TYPES.CLEAR_MINE, COMMAND_TYPES.LOAD_TRANSPORT, COMMAND_TYPES.UNLOAD_TRANSPORT
+]);
 const ENDS_HOLD = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.CONVOY, COMMAND_TYPES.SCOUT, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT]);
 export const VALID_BUILD_CATEGORIES = Object.freeze(["unit", "building", "upgrade"]);
 export const DEFAULT_SELL_REFUND_RATE = 0.5;
@@ -1115,6 +1120,22 @@ export function executeCommand(command, context = {}) {
             base.refusedIds = refused;
         }
         if (risky.length > 0) base.riskyFuelIds = risky;
+    }
+
+    // With Shift, whoever is busy does this afterwards (U05)
+    const queue = payload.queued && LINED_UP.has(type) ? world.orderQueueSystem : null;
+    if (queue) {
+        const units = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const busy = units.filter((entity) => queue.isBusy(entity));
+        if (busy.length > 0) {
+            const group = type === COMMAND_TYPES.MOVE && busy.length > 1 ? pathfindingSystem?.layoutGroup?.(busy, payload.x, payload.y, payload).layout : null;
+            const places = group && new Map(group.slots.map(({ id, x, y }) => [id, { x, y, heading: group.headingAngle }]));
+            queue.lineUp(busy, type, payload, places);
+        }
+        const ready = units.filter((entity) => !busy.includes(entity)).map(({ id }) => id);
+        base.linedUpIds = busy.map(({ id }) => id);
+        if (ready.length === 0) return { ...base, ok: busy.length > 0, affectedIds: base.linedUpIds };
+        payload = { ...payload, entityIds: ready, queued: type === COMMAND_TYPES.PATROL }; // a patrol gets one more leg
     }
 
     // A new unit with an order of its own doesn't go to a team by itself any more (U49)
@@ -2620,6 +2641,7 @@ export class CommandSystem {
             enforceOwnership: this.enforceOwnership,
             ...context
         };
+        if (context.world?.orderQueueSystem) context.world.orderQueueSystem.context = execContext;
         for (const cmd of due) {
             const result = executeCommand(cmd, execContext);
             results.push(result);

@@ -237,8 +237,8 @@ export class AirLiftSystem extends System {
         if (!isDone) return;
         entity.getComponent(AIComponent)?.setPost(this.pointOf(entity)); // or it would fly back to where it stood before
         const command = entity.getComponent(CommandComponent);
-        if (!command.nextCommand()) command.clearCommands();
-        else if (command.currentCommand !== UNLOAD_COMMAND && Number.isFinite(command.commandTarget?.x)) {
+        command.finishCommand(this.world);
+        if (command.currentCommand && command.currentCommand !== UNLOAD_COMMAND && Number.isFinite(command.commandTarget?.x)) {
             entity.getComponent(MovementComponent).setTarget(command.commandTarget.x, command.commandTarget.y);
         }
     }

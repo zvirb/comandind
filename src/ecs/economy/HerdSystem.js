@@ -520,6 +520,6 @@ export class HerdSystem extends System {
         );
         hunter.getComponent(CombatComponent).target = next || null;
         if (next) command.commandTarget = { ...command.commandTarget, targetId: next.id };
-        else if (!command.nextCommand()) command.clearCommands();
+        else command.finishCommand(this.world);
     }
 }

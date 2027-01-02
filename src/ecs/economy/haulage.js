@@ -184,6 +184,7 @@ export function isUnderOrders(entity, movement) {
     const mt = entity.getComponent?.("MetalTruckComponent");
     if (mt?.parked) return true;
     const orders = entity.getComponent(CommandComponent);
+    if (orders?.commandQueue.length > 0) return true; // more waits (see OrderQueueSystem)
     if (!orders?.currentCommand) return false;
     if (orders.currentCommand === REFUEL_COMMAND) return true; // it ends by itself, once the tank is full
     if (isInGroupOrder(entity)) return true; // a convoy, also while it waits for the others (U50)

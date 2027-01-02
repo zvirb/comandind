@@ -806,7 +806,7 @@ export class CommandComponent extends Component {
      * Issue a new command
      */
     issueCommand(command, target = null, queued = false) {
-        if (queued && this.currentCommand) {
+        if (queued && (this.currentCommand || this.commandQueue.length > 0)) {
             this.commandQueue.push({ command, target });
         } else {
             this.currentCommand = command;
@@ -834,6 +834,13 @@ export class CommandComponent extends Component {
         return false;
     }
     
+    /** This one is done. What the player lined up behind it stays: OrderQueueSystem starts it, and without that system it is the current one now. */
+    finishCommand(world = null) {
+        if (world && !world.orderQueueSystem && this.nextCommand()) return;
+        this.currentCommand = null;
+        this.commandTarget = null;
+    }
+
     /**
      * Clear all commands
      */
