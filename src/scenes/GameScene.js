@@ -156,6 +156,7 @@ import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
 import { OrderQueueSystem } from "../ecs/orders/OrderQueueSystem.js";
 import { AirLiftSystem, NO_LANDING_PLACE } from "../ecs/air/AirLiftSystem.js";
+import { PadWorkSystem } from "../ecs/air/PadWorkSystem.js";
 import { AircraftLookSystem } from "../rendering/AircraftLookSystem.js";
 import { FallingAircraftLookSystem } from "../rendering/FallingAircraftLookSystem.js";
 import { MineSignLookSystem } from "../rendering/MineSignLookSystem.js";
@@ -168,6 +169,7 @@ import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
 import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
 import { SuperweaponLookSystem } from "../rendering/SuperweaponLookSystem.js";
 import { SuperweaponSystem } from "../ecs/combat/SuperweaponSystem.js";
+import { SlabEdgeLookSystem } from "../rendering/SlabEdgeLookSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
 import { SmallThingsLookSystem } from "../rendering/SmallThingsLookSystem.js";
 import { CivilianLookSystem } from "../rendering/CivilianLookSystem.js";
@@ -190,6 +192,7 @@ import { MatchTaskController, TASKS_COPY } from "../ui/matchTask.js";
 import { TaskBar } from "../ui/TaskBar.js";
 import { PanelManager } from "../ui/PanelManager.js";
 import { ResourceBar } from "../ui/ResourceBar.js";
+import { installTouchHoldHints } from "../ui/touchHoldHint.js";
 import { ResourceIncomeTracker, countPlayerArmy, detectActiveIncomeSources } from "../ui/resourceVisibility.js";
 import { currentTier, ownedBuildings } from "../ecs/building/techTree.js";
 import { Minimap } from "../ui/Minimap.js";
@@ -208,7 +211,8 @@ import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { GroundDebugController, isGroundDebug, seedGroundDebugSample } from "../dev/groundDebug.js";
 import { cameraScroll } from "./cameraScroll.js";
-import { getActiveControls, getDeviceLayout, getDeviceProfile, setControlModePreference } from "../core/deviceProfile.js";
+import { getActiveControls, getDeviceLayout, getDeviceProfile, setControlModePreference, subscribeDeviceProfile } from "../core/deviceProfile.js";
+import { MatchWakeLock } from "../core/phoneMatchSession.js";
 import { pictureSet } from "../rendering/pictureSets.js";
 import {
     PhoneFrameWatchdog,
@@ -282,7 +286,8 @@ import { SkirmishMatchAI } from "../ai/SkirmishMatchAI.js";
 import { SpriteComponent } from "../ecs/Component.js";
 import { drawLivePlaces, keepShownPlaces } from "../ecs/shownPlaces.js";
 import { animalSpriteId } from "../game/livestock.js";
-import { createAcrossWaterHintTracker, findStartingLandingCraftSpot } from "../game/acrossTheWaterMode.js";
+import { HintCard } from "../ui/HintCard.js";
+import { ACROSS_WATER_HINTS, createAcrossWaterHintTracker, findStartingLandingCraftSpot, homeLand, nearestAcrossWater } from "../game/acrossTheWaterMode.js";
 import { button, el } from "../ui/kit/controls.js";
 import { log } from "../utils/logger.js";
 
@@ -1015,6 +1020,10 @@ export class GameScene {
                 onEvent: (event) => this.onSupplyEvent(event)
             });
             this.world.addSystem(this.supply);
+            this.world.addSystem(new PadWorkSystem(this.world, {
+                match: this.match, rules: rules.padWork, buildingDefs: gameData.buildings, unitDefs: gameData.units, base: this.base,
+                transport: this.transport, supply: this.supply, getNav: () => this.pathfindingSystem?.nav, tileSize: this.tileMap.tileSize
+            }));
             this.offshoreOilSystem = new OffshoreOilSystem(this.world, {
                 match: this.match,
                 tileSize: this.tileMap.tileSize,
@@ -1036,6 +1045,9 @@ export class GameScene {
         this.world.addSystem(new RenderingSystem(this.world, application, (entity) => this.isOnBattlefield(entity)));
         this.battleViews = new BattleViews(this);
         this.watchAttention();
+        this.wakeLock?.destroy?.();
+        this.wakeLock = new MatchWakeLock();
+        this.wakeLock.acquire();
         this.showBattle(application, camera);
         this.startSounds(camera);
 
@@ -1408,6 +1420,14 @@ export class GameScene {
                 onSendMine: (resourceType, viewOnly = false) => this.orderMineResource(resourceType, viewOnly),
                 getStripMines: () => this.terrainRenderer?.grid?.stripMines || [],
                 getDieselSeeps: () => this.terrainRenderer?.grid?.dieselSeeps || [],
+                foundThings: {
+                    entityAt: (x, y) => this.selectionSystem.getEntityAtPosition(x, y),
+                    isShown: (entity) => this.isInSight(entity),
+                    isTileSeen: (tx, ty) => this.isTileSeen(tx, ty),
+                    isExplored: (tx, ty) => this.isTileExplored(tx, ty),
+                    nameOfSide: (side) => labelOfSide(this.match, side, this.services.gameData?.factions),
+                    miningRules: this.services.gameData?.rules?.mining
+                },
                 onStance: (stance) => this.shortcuts.orderStance(stance),
                 isKnown: (entity) => this.isOnBattlefield(entity),
                 isRadarShown: () => Boolean(this.minimap?.isVisible()),
@@ -1480,7 +1500,7 @@ export class GameScene {
         if (typeof document !== "undefined" && document.body) {
             this.alertFeed = new AlertFeed({
                 faction: this.playerFaction,
-                onJump: (pt, alert) => this.jumpToAlert(pt, alert),
+                onJump: (pt, alert) => this.jumpToAlert(this.alertManager?.nextPlace(alert.id) ?? pt, alert),
                 onDismiss: (id) => {
                     this.alertManager?.dismiss(id);
                     this.refreshAlertFeed();
@@ -1488,12 +1508,20 @@ export class GameScene {
             });
             if (this.missionRuntime) this.openMissionHud();
             if (params.skirmishMode === "across-the-water" && !params.christmas && !isSpriteTest()) {
-                this.acrossWaterHints = createAcrossWaterHintTracker();
-                this.showNextAcrossWaterHint();
+                this.startHints();
             }
         }
         this.focusGame();
         this.setPerformanceMonitorVisible(this.services.debug);
+        if (this.terrainRenderer && camera) {
+            // Still behind the loading picture, so the first picture of the match has no unfinished ground (M109)
+            this.terrainRenderer.finishView({
+                x: camera.x,
+                y: camera.y,
+                width: camera.screenWidth / camera.scale,
+                height: camera.screenHeight / camera.scale
+            }, { ringMs: 400 });
+        }
     }
 
     /** The whole match as JSON, to go on with later through `enter({ savedMatch })`. */
@@ -1503,6 +1531,15 @@ export class GameScene {
         const tileSize = gameData.getTileSize();
         const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();
         const getWind = () => this.getWind();
+        if (this.terrainRenderer) {
+            this.world.addSystem(new SlabEdgeLookSystem(this.world, {
+                layer: application.layers.terrain,
+                camera,
+                getTerrain: () => this.terrainRenderer,
+                lookOf: (entity) => this.knownLookOf(entity),
+                isTileSeen: (tx, ty) => this.isTileSeen(tx, ty)
+            }));
+        }
         this.world.addSystem(new BuildingLookSystem(this.world, {
             application,
             textures,
@@ -1707,12 +1744,9 @@ export class GameScene {
                     this.shortageTracker?.notifyBaseAttack(side, this.match, at?.x ?? impact.x, at?.y ?? impact.y, this.world.simTimeMs, this.tileMap.tileSize);
                     if (side !== this.playerId) continue;
                     if (this.isHarvesterEntity(target)) {
-                        this.emitAlert({ kind: "harvester-under-attack", x: at?.x ?? impact.x, y: at?.y ?? impact.y });
-                        break;
-                    }
-                    if (target.hasComponent?.(BuildingComponent)) {
-                        this.emitAlert({ kind: "base-under-attack", x: at?.x ?? impact.x, y: at?.y ?? impact.y });
-                        break;
+                        this.emitAlert({ kind: "harvester-under-attack", unitId: target.id, x: at?.x ?? impact.x, y: at?.y ?? impact.y });
+                    } else if (target.hasComponent?.(BuildingComponent)) {
+                        this.emitAlert({ kind: "base-under-attack", unitId: target.id, x: at?.x ?? impact.x, y: at?.y ?? impact.y });
                     }
                 }
             }
@@ -2289,19 +2323,18 @@ export class GameScene {
         root.setAttribute("aria-valuemin", "0");
         root.setAttribute("aria-valuemax", "100");
         root.setAttribute("aria-valuenow", "0");
-        root.style.cssText = "position:fixed;inset:0;z-index:540;display:flex;align-items:center;justify-content:center;background:rgba(10,14,18,0.68);pointer-events:auto;";
+        root.className = "ui map-grow";
+        if (this.playerFaction) root.dataset.faction = this.playerFaction;
         const card = document.createElement("div");
-        card.className = "loading-panel";
-        card.style.cssText = "width:min(28rem,calc(100vw - 2rem));padding:1rem;background:var(--hud-bg,rgba(18,24,30,0.96));border:1px solid var(--hud-border,#4c5a67);color:var(--color-ink,#e6edf3);font-family:var(--font-body,sans-serif);";
+        card.className = "map-grow__card";
         const labelEl = document.createElement("div");
         labelEl.textContent = "Expanding theater map...";
-        labelEl.style.cssText = "margin-bottom:0.5rem;font-size:0.875rem;letter-spacing:0.04em;text-transform:uppercase;";
+        labelEl.className = "map-grow__label";
         const track = document.createElement("div");
-        track.className = "loading-bar";
-        track.style.cssText = "height:8px;background:rgba(255,255,255,0.12);overflow:hidden;";
+        track.className = "map-grow__bar";
         const fill = document.createElement("div");
-        fill.className = "loading-bar__fill";
-        fill.style.cssText = "height:100%;width:0%;background:var(--hud-accent,#d4a84f);transition:width 60ms linear;";
+        fill.className = "map-grow__fill";
+        fill.style.width = "0%";
         track.appendChild(fill);
         card.appendChild(labelEl);
         card.appendChild(track);
@@ -2635,6 +2668,11 @@ export class GameScene {
                     this.resourceBar.closeDrawer();
                     return;
                 }
+                const busy = this.matchTask?.active || this.baseControls?.tool || this.bigMap?.isOpen();
+                if (this.hintCard?.isOpen() && !busy && !this.settingsOverlay && !this.inGameMenu?.isOpen() && !this.surrenderDialog && !hasOpenDialog()) {
+                    this.hintCard.finish();
+                    return;
+                }
                 const action = resolveEscapeAction({
                     settingsOpen: Boolean(this.settingsOverlay),
                     confirmOpen: Boolean(this.surrenderDialog) || (this.inGameMenu?.isOpen() && hasOpenDialog() && document.querySelectorAll(".ui-dialog-backdrop").length > 1),
@@ -2705,29 +2743,14 @@ export class GameScene {
 
         if (typeof window !== "undefined") {
             // Ctrl and W closes the page, and it lies next to the keys for groups
-            const canSaveNow = () => (
-                this.world
-                && this.match
-                && !this.ending
-                && !this.christmas
-                && !this.playback
-                && this.isSinglePlayerMatch()
-                && !isSideOut(this.match, this.playerId)
-            );
-            const saveBeforeClosing = () => {
-                if (this._closeAutosaveDone || !canSaveNow()) return;
-                this._closeAutosaveDone = true;
-                try {
-                    stashUnloadAutosave({ payload: this.saveMatch(), ...this.getSaveMetadata() });
-                } catch (error) {
-                    log.error("Autosave on close failed:", error);
-                }
-            };
             const askBeforeLeaving = (event) => {
                 if (this.ending || this.playback || isSideOut(this.match, this.playerId)) return;
-                saveBeforeClosing();
+                this.saveMatchOnLeave();
                 event.preventDefault();
                 event.returnValue = "";
+            };
+            const saveBeforeClosing = () => {
+                this.saveMatchOnLeave({ closing: true });
             };
             window.addEventListener("beforeunload", askBeforeLeaving);
             window.addEventListener("pagehide", saveBeforeClosing);
@@ -3392,6 +3415,8 @@ export class GameScene {
             keepKeys.add(ep.key);
             this.alertManager.upsertShortage({
                 key: ep.key,
+                resource: ep.resource,
+                hasMark: this.resourceBar?.marksShortage(ep.resource) ?? false,
                 title: ep.title,
                 detail: ep.detail,
                 help: ep.help,
@@ -3509,6 +3534,7 @@ export class GameScene {
 
     refreshAlertFeed() {
         if (!this.alertFeed || !this.alertManager) return;
+        this.alertFeed.keepBelow(this.panelManager?._visibleRects()["resource-bar"]);
         this.alertFeed.render(this.alertManager.getVisible());
     }
 
@@ -3520,21 +3546,8 @@ export class GameScene {
         notice.id = "match-notice";
         notice.setAttribute("role", "status");
         notice.textContent = message;
-        notice.style.cssText = [
-            "position:fixed",
-            "bottom:48px",
-            "left:50%",
-            "transform:translateX(-50%)",
-            "padding:8px 16px",
-            "background:rgba(15,23,42,0.92)",
-            "border:1px solid #f59e0b",
-            "border-radius:6px",
-            "color:#fef3c7",
-            "font-family:monospace",
-            "font-size:14px",
-            "z-index:901",
-            "pointer-events:none"
-        ].join(";");
+        notice.className = "ui match-notice";
+        if (this.playerFaction) notice.dataset.faction = this.playerFaction;
         document.body.appendChild(notice);
         this.notice = notice;
         this.noticeTimer = setTimeout(() => this.removeNotice(), durationMs);
@@ -3547,70 +3560,62 @@ export class GameScene {
         this.noticeTimer = null;
     }
 
-    /** Show the next unseen Across the water hint card (GM41). */
-    showNextAcrossWaterHint() {
-        this.removeAcrossWaterHint();
-        if (!this.acrossWaterHints || typeof document === "undefined" || !document.body) return;
-        const hint = this.acrossWaterHints.getNextHint();
-        if (!hint) return;
-        const remaining = this.acrossWaterHints.getRemainingHints().length;
-        const card = document.createElement("aside");
-        card.id = "across-water-hint";
-        card.setAttribute("role", "status");
-        card.setAttribute("aria-label", hint.title);
-        card.style.cssText = [
-            "position:fixed",
-            "bottom:96px",
-            "right:16px",
-            "max-width:300px",
-            "padding:10px 12px",
-            "background:rgba(15,23,42,0.94)",
-            "border:1px solid #38bdf8",
-            "border-radius:6px",
-            "color:#e2e8f0",
-            "font-family:sans-serif",
-            "font-size:13px",
-            "line-height:1.35",
-            "z-index:902",
-            "box-shadow:0 8px 24px rgba(0,0,0,0.45)"
-        ].join(";");
-
-        const title = document.createElement("div");
-        title.textContent = hint.title;
-        title.style.cssText = "font-weight:700;color:#7dd3fc;margin-bottom:4px;font-size:13px;";
-        const body = document.createElement("div");
-        body.textContent = hint.body;
-        body.style.cssText = "margin-bottom:8px;";
-        const actions = document.createElement("div");
-        actions.style.cssText = "display:flex;gap:8px;justify-content:flex-end;";
-
-        const hideBtn = document.createElement("button");
-        hideBtn.type = "button";
-        hideBtn.textContent = "Hide hints";
-        hideBtn.style.cssText = "padding:3px 8px;border:1px solid #475569;border-radius:4px;background:transparent;color:#cbd5e1;font-size:12px;cursor:pointer;";
-        hideBtn.onclick = () => {
-            this.acrossWaterHints?.setDisabled(true);
-            this.removeAcrossWaterHint();
-        };
-
-        const nextBtn = document.createElement("button");
-        nextBtn.type = "button";
-        nextBtn.textContent = remaining > 1 ? "Next hint" : "Got it";
-        nextBtn.style.cssText = "padding:3px 10px;border:1px solid #38bdf8;border-radius:4px;background:#0369a1;color:#f8fafc;font-size:12px;font-weight:600;cursor:pointer;";
-        nextBtn.onclick = () => {
-            this.acrossWaterHints?.markSeen(hint.id);
-            this.showNextAcrossWaterHint();
-        };
-
-        actions.append(hideBtn, nextBtn);
-        card.append(title, body, actions);
-        document.body.appendChild(card);
-        this.acrossWaterHintEl = card;
+    /** The hints for a match across the water (GM41) on a card that covers neither panels nor what it speaks of (UI91). */
+    startHints() {
+        const tracker = createAcrossWaterHintTracker();
+        const first = [...(this.world?.entities ?? [])].find((entity) => sideOf(entity) === this.playerId
+            && entity.getComponent(UnitComponent)?.unitType !== "landing-craft")?.getComponent(TransformComponent);
+        if (!first || !this.tileMap) return;
+        const start = { x: Math.floor(first.x / this.tileMap.tileSize), y: Math.floor(first.y / this.tileMap.tileSize) };
+        const home = homeLand(this.tileMap, start);
+        const across = nearestAcrossWater(this.tileMap, start, home, this.terrainRenderer?.grid?.dieselSeeps ?? []);
+        this.hintFacts = { home, across };
+        const camera = this.services.camera;
+        this.hintCard = new HintCard({
+            hints: ACROSS_WATER_HINTS,
+            tracker,
+            faction: this.playerFaction,
+            getBlocked: () => [...Object.values(this.panelManager?._visibleRects() ?? {}), ...this.alertFeed.openRects()],
+            getPlace: (hint) => {
+                const place = this.hintPlace(hint.id);
+                return place && camera ? camera.worldToScreen(place.x, place.y) : null;
+            },
+            onShowPlace: (hint) => this.shortcuts?.goTo(this.hintPlace(hint.id))
+        });
+        this.alertFeed.setHintButton(() => this.hintCard.reopen());
+        this.hintCard.showNext();
     }
 
-    removeAcrossWaterHint() {
-        if (this.acrossWaterHintEl) this.acrossWaterHintEl.remove();
-        this.acrossWaterHintEl = null;
+    /** Is this thing of the player's on land across the water? */
+    isAcrossWater(entity) {
+        const transform = entity.getComponent(TransformComponent);
+        if (!transform || !this.hintFacts) return false;
+        const size = this.tileMap.tileSize;
+        const [x, y] = [Math.floor(transform.x / size), Math.floor(transform.y / size)];
+        return this.tileMap.getTerrain(x, y) !== TERRAIN.WATER && !this.hintFacts.home[y * this.tileMap.width + x];
+    }
+
+    /** What a hint speaks of, as a point of the map, or null where there is none (any more). */
+    hintPlace(id) {
+        const size = this.tileMap.tileSize;
+        const { across } = this.hintFacts;
+        if (id === "middle-islands") return across && { x: (across.x + 0.5) * size, y: (across.y + 0.5) * size };
+        const mine = this.hintThings ?? [];
+        const isCraft = (entity) => entity.getComponent(UnitComponent)?.unitType === "landing-craft";
+        const thing = (id === "sea-supply" && mine.find((entity) => this.isAcrossWater(entity))) || mine.find(isCraft);
+        const at = thing?.getComponent(TransformComponent);
+        return at ? { x: at.x, y: at.y } : null;
+    }
+
+    /** Move the card out of the way, and go on once the player has done what it says. */
+    updateHints() {
+        if (!this.hintCard) return;
+        this.hintThings = [...(this.world?.entities ?? [])].filter((entity) => entity.active && sideOf(entity) === this.playerId
+            && !entity.getComponent(HealthComponent)?.isDead);
+        const landed = this.hintThings.filter((entity) => this.isAcrossWater(entity));
+        if (landed.some((entity) => entity.getComponent(BuildingComponent))) this.hintCard.stepDone("middle-islands");
+        if (landed.some((entity) => entity.getComponent(UnitComponent) && entity.getComponent(UnitComponent).unitClass !== "air")) this.hintCard.stepDone("first-landing");
+        this.hintCard.update();
     }
 
     /** Show CM14 Finish now / Look after my base first prompt when all goals are complete. */
@@ -3705,17 +3710,55 @@ export class GameScene {
         const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
         const baseX = centre.x + (Number(offsetTiles?.x) || 0) * tileSize;
         const baseY = centre.y + (Number(offsetTiles?.y) || 0) * tileSize;
-        const spacing = 2 * tileSize;
+        // Wide vehicles and aircraft need more room, so that none stands on another
+        const def = this.services.gameData.getUnitInfo?.(unitId);
+        const wide = Math.max(navWidthOf(def ?? {}), def?.size?.length ?? 0);
+        const spacing = Math.max(2, Math.ceil(wide) + 1) * tileSize;
         const columns = Math.ceil(Math.sqrt(count));
         const rows = Math.ceil(count / columns);
         const units = [];
         for (let i = 0; i < count; i++) {
             const x = baseX + ((i % columns) - (columns - 1) / 2) * spacing;
             const y = baseY + (Math.floor(i / columns) - (rows - 1) / 2) * spacing;
-            const unit = this.entityFactory.createPlayerUnit(unitId, x, y, faction);
+            const place = this.placeToStand(def, x, y, spacing, units);
+            const unit = this.entityFactory.createPlayerUnit(unitId, place.x, place.y, faction);
             if (unit) units.push(unit);
         }
         return units;
+    }
+
+    /** The point nearest to `x, y` where a unit of this kind can stand: a ship in the water, a tank on land, clear of `others`. */
+    placeToStand(def, x, y, spacing, others) {
+        const map = this.tileMap;
+        const movement = movementClassOf(def ?? {});
+        if (!map || !def || movement === "air" || def.class === "air") return { x, y };
+        const size = map.tileSize;
+        const half = Math.floor(navWidthOf(def) / 2);
+        const isGood = (tx, ty) => {
+            for (let dy = -half; dy <= half; dy++) {
+                for (let dx = -half; dx <= half; dx++) {
+                    if (!map.inBounds(tx + dx, ty + dy) || !map.isPassable(tx + dx, ty + dy, movement)) return false;
+                }
+            }
+            return true;
+        };
+        const [cx, cy] = [Math.floor(x / size), Math.floor(y / size)];
+        if (isGood(cx, cy)) return { x, y };
+        const taken = others.map((unit) => unit.getComponent(TransformComponent));
+        let best = { x, y };
+        let nearest = Infinity;
+        for (let r = 1; r < Math.min(nearest + 1, 60); r++) {
+            for (let dy = -r; dy <= r; dy++) {
+                for (let dx = -r; dx <= r; dx += Math.abs(dy) === r ? 1 : 2 * r) {
+                    const far = Math.hypot(dx, dy);
+                    if (far >= nearest || !isGood(cx + dx, cy + dy)) continue;
+                    const at = { x: (cx + dx + 0.5) * size, y: (cy + dy + 0.5) * size };
+                    if (taken.some((other) => Math.hypot(other.x - at.x, other.y - at.y) < spacing)) continue;
+                    [best, nearest] = [at, far];
+                }
+            }
+        }
+        return best;
     }
 
     /** Place grown wild or farm animals in a cluster at the centre of the view. */
@@ -3947,20 +3990,7 @@ export class GameScene {
                 const counter = document.createElement("div");
                 counter.id = "fps-counter";
                 counter.setAttribute("aria-label", "Frames per second");
-                counter.style.cssText = [
-                    "position:fixed",
-                    "top:4px",
-                    "left:6px",
-                    "z-index:920",
-                    "padding:2px 6px",
-                    "background:rgba(11,13,16,0.78)",
-                    "border:1px solid var(--hud-border,#525C50)",
-                    "border-radius:2px",
-                    "color:var(--hud-ink-primary,#F2EFE6)",
-                    "font:600 11px/1.2 var(--font-mono,monospace)",
-                    "font-variant-numeric:tabular-nums",
-                    "pointer-events:none"
-                ].join(";");
+                counter.className = "ui fps-counter";
                 counter.textContent = "— FPS";
                 document.body.appendChild(counter);
                 this.fpsCounterEl = counter;
@@ -5037,6 +5067,8 @@ export class GameScene {
             onBackToEditor: () => {
                 this.manager.change(SCENES.EDITOR).catch((err) => log.error("Return to editor failed:", err));
             },
+            onNeedPower: () => this.baseControls?.openKind("base"),
+            onShortage: (resource) => this.alertManager?.showShortage(resource),
             onUnpack: () => this.orderUnpack(),
             onRefuel: () => this.orderRefuel(),
             onHunt: () => this.orderHunt(),
@@ -5056,25 +5088,20 @@ export class GameScene {
         const banner = document.createElement("div");
         banner.id = "pause-banner";
         banner.textContent = "PAUSED";
-        banner.style.cssText = [
-            "position:fixed",
-            "top:48px",
-            "left:50%",
-            "transform:translateX(-50%)",
-            "padding:6px 18px",
-            "background:rgba(15,23,42,0.92)",
-            "border:2px solid #f59e0b",
-            "border-radius:6px",
-            "color:#fef3c7",
-            "font-family:\"Arial Black\",Gadget,sans-serif",
-            "font-size:18px",
-            "letter-spacing:2px",
-            "z-index:901",
-            "pointer-events:none",
-            "display:none"
-        ].join(";");
+        banner.className = "ui pause-banner";
+        if (this.playerFaction) banner.dataset.faction = this.playerFaction;
+        banner.style.display = "none";
         document.body.appendChild(banner);
         this.pauseBanner = banner;
+
+        this.touchHoldHints?.destroy?.();
+        this.touchHoldHints = installTouchHoldHints({
+            root: document.body,
+            doc: document,
+            win: typeof window !== "undefined" ? window : null,
+            buildTooltip: this.baseControls?.buildTooltip ?? null,
+            resourceBar: this.resourceBar
+        });
 
         this.updateResourceHud();
         this.updatePauseUi();
@@ -5118,6 +5145,7 @@ export class GameScene {
     updateResourceHud() {
         if (!this.resourceBar || !this.match) return;
         this.updateTownPanel();
+        this.updateHints();
         const pool = getFactionResources(this.match, this.playerId);
         const nowMs = this.world?.simTimeMs ?? 0;
         this.incomeTracker.sample(pool, nowMs);
@@ -5145,6 +5173,7 @@ export class GameScene {
         const shortageResources = this.shortageMode === "off"
             ? new Set()
             : (this.shortageTracker?.getActiveShortageResources(this.match, this.playerId) ?? new Set());
+        for (const resource of this.alertManager?.shortResources() ?? []) shortageResources.add(resource);
         const yardItems = this.base?.yardOf?.(this.playerId)?.queue?.items || [];
         for (const entry of yardItems) {
             if (!entry.pausedMessage || /power/i.test(entry.pausedMessage)) continue;
@@ -5194,10 +5223,46 @@ export class GameScene {
         return paused;
     }
 
-    /** Pause, go on and let go of keys and drags when the tab or the window is left (E13). */
+    /** Save single-player match synchronously to unload stash and best-effort to IndexedDB when leaving the page (UI62 / E13 / UI20). */
+    saveMatchOnLeave({ closing = false } = {}) {
+        const canSaveNow = Boolean(
+            this.world
+            && this.match
+            && !this.ending
+            && !this.christmas
+            && !this.playback
+            && this.isSinglePlayerMatch()
+            && !isSideOut(this.match, this.playerId)
+        );
+        if (!canSaveNow) return false;
+        if (closing && this._closeAutosaveDone) return false;
+        if (!closing && this._lastLeaveSaveTick === this.world.tick) return false;
+        if (closing) this._closeAutosaveDone = true;
+        this._lastLeaveSaveTick = this.world.tick;
+        try {
+            const payload = this.saveMatch();
+            const meta = this.getSaveMetadata();
+            stashUnloadAutosave({ payload, ...meta });
+            saveAutosave({ payload, reason: "close", ...meta }).catch((err) => {
+                log.warn("Autosave on leave skipped:", err);
+            });
+            return true;
+        } catch (error) {
+            log.error("Autosave on leave failed:", error);
+            return false;
+        }
+    }
+
+    /** Pause, save, go on and let go of keys and drags when the tab or the window is left (E13 / UI62). */
     watchAttention() {
         if (typeof document === "undefined") return;
         this.attention?.destroy();
+        this._unsubDeviceHints?.();
+        this._unsubDeviceHints = subscribeDeviceProfile(() => {
+            this.resourceBar?.showKeys(this.keyMap);
+            this.minimap?.showKeys(this.keyMap);
+            this.baseControls?.refresh?.();
+        });
         const setPaused = (paused) => {
             setMatchPaused(this.match, paused);
             this.updatePauseUi();
@@ -5224,7 +5289,10 @@ export class GameScene {
                 if (this.minimap) this.minimap.dragging = false;
                 if (this.bigMap) this.bigMap.dragState = null;
             },
-            leave: () => this.baseControls?.putAway()
+            leave: () => {
+                this.baseControls?.putAway();
+                this.saveMatchOnLeave();
+            }
         });
     }
 
@@ -5567,6 +5635,12 @@ export class GameScene {
         drawLivePlaces();
         this.attention?.destroy();
         this.attention = null;
+        this._unsubDeviceHints?.();
+        this._unsubDeviceHints = null;
+        this.wakeLock?.destroy?.();
+        this.wakeLock = null;
+        this.touchHoldHints?.destroy?.();
+        this.touchHoldHints = null;
         this.battleViews?.destroy();
         this.battleViews = null;
         this.cursorController?.destroy();
@@ -5690,15 +5764,16 @@ export class GameScene {
             this.panelManager = null;
         }
         this.removeNotice();
+        this.hintCard?.close();
+        this.hintCard = null;
         this.taskBar?.destroy?.();
         this.taskBar = null;
         this.matchTask?.clearListeners?.();
         this.matchTask = null;
-        this.removeAcrossWaterHint();
         this.removeMissionFinishPrompt();
+        this.hintFacts = this.hintThings = null;
         this.missionHud?.destroy();
         this.missionHud = null;
-        this.acrossWaterHints = null;
         this.pointsBoard?.destroy();
         this.pointsBoard = null;
         this.winWaysBoard?.destroy();

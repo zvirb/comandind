@@ -62,12 +62,17 @@ export function workingAirWarningRadars(entities, sideOrSides) {
     });
 }
 
-/** Whether `sideOrSides` has a powered NALF Radio Listening Post (or factionB shared radar stand-in) (B08). */
-export function hasWorkingListeningPost(entities, sideOrSides) {
-    return workingRadarBuildings(entities, sideOrSides).some((entity) => {
+/** Powered NALF Radio Listening Posts (or factionB shared radar stand-ins). */
+export function workingListeningPosts(entities, sideOrSides) {
+    return workingRadarBuildings(entities, sideOrSides).filter((entity) => {
         const b = entity.getComponent(BuildingComponent);
         return b.buildingType === "listening-post" || b.radioIntercept === true || (b.buildingType === "radar" && b.faction === "factionB");
     });
+}
+
+/** Whether `sideOrSides` has a powered NALF Radio Listening Post (or factionB shared radar stand-in) (B08). */
+export function hasWorkingListeningPost(entities, sideOrSides) {
+    return workingListeningPosts(entities, sideOrSides).length > 0;
 }
 
 /** Powered GEC Fire-Control Stations (or factionC shared radar stand-in) boosting local precision rangefinding (B08). */

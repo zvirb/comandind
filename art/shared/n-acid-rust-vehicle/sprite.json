@@ -1,0 +1,29 @@
+{
+  "size": [
+    96,
+    80
+  ],
+  "anchor": [
+    0.5,
+    0.72
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "clean": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "spread": {
+      "frames": 6,
+      "fps": 3,
+      "loop": true
+    },
+    "rusted": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    }
+  }
+}

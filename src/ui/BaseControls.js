@@ -13,7 +13,7 @@ import * as PIXI from "pixi.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { FACTION_IDS, RESOURCE_IDS, canEndLine, producerCapabilityForUnit, resolveForFaction, rosterForFaction } from "../data/gameData.js";
 import { hasBuildingCapability } from "../data/capabilities.js";
-import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
+import { BASE_REACH_TILES, baseAt, baseOfDepot, basesOf } from "../game/baseStocks.js";
 import { getBaseLightState } from "../game/baseLights.js";
 import { lineKey, lineOrder } from "../game/lineOrders.js";
 import { hasUpgrade, isUpgradeEnabled, upgradesFor } from "../game/upgrades.js";
@@ -41,7 +41,9 @@ import { smokeGeneratorOf } from "../ecs/combat/SmokeSystem.js";
 import { TRAJECTORIES, weaponTrajectory } from "../ecs/combat/weapons.js";
 import { formatRankGlyphs, veterancyTierLabel } from "../ecs/combat/veterancy.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
+import { countsAsArmyUnit } from "../ecs/economy/VehicleConversionSystem.js";
 import { CrystalBatteryComponent } from "../ecs/supply/crystalBattery.js";
+import { isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
 import { MobileMineComponent, isOilRigEntity } from "../ecs/economy/MobileMineSystem.js";
 import { mineLevels } from "../ecs/economy/mineLevels.js";
 import { LinePostComponent, distanceToPath, isPumpingRig, linesOf } from "../ecs/economy/NetworkLines.js";
@@ -58,7 +60,7 @@ import { isPointOnBuilding, isUnitProducerBuilding, selectedRallyProducers } fro
 import { RADAR_BUILDINGS } from "../ecs/building/radar.js";
 import { PlacementGhost } from "./PlacementGhost.js";
 import { LineTool } from "./lineTool.js";
-import { button, el, tabs } from "./kit/controls.js";
+import { button, el, icon, tabs } from "./kit/controls.js";
 import { createPanelFrame } from "./kit/panelFrame.js";
 import { hudLayout } from "../theme/layout.js";
 import { KeyMap, chordOf } from "../core/keyMap.js";
@@ -73,12 +75,13 @@ import { describeTeam, teamNodes } from "./teamCard.js";
 import { describeSelectedUnit, evaluateUnitOrders, evaluateVehicleKitOptions, selectCardMode } from "./selectionPanelModel.js";
 import { MatchTaskController, TASKS_COPY, formatTaskCopy } from "./matchTask.js";
 import { compassOf, nearestFreePit } from "./oreHint.js";
+import { describeThing, thingAt } from "./foundThings.js";
 import { seepsForSelection } from "./SeepOverlay.js";
 import { getFactionResources } from "../game/matchState.js";
 import { sightOf } from "../fog/RadarContacts.js";
 import { FLYING, STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
 import { buildRailwayCenterline, resolvePowerWireStretches, smoothLinePath } from "../ecs/economy/lineGeometry.js";
-import { drawAirLink, drawLine, drawPickedLine, drawPowerLine } from "./kit/lineArt.js";
+import { drawAirLink, drawLine, drawPickedLine, drawPowerLine, wireUnit } from "./kit/lineArt.js";
 import { groundLiftAt } from "../map/groundLift.js";
 import { linedUpWays } from "../ecs/orders/commandQueue.js";
 import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawRangeCircle, drawReach, markerProgress } from "./kit/worldOverlays.js";
@@ -94,7 +97,8 @@ import {
     isPartDefinition,
     planLinearPartDrag
 } from "../ecs/building/BuildingParts.js";
-import { padWork, waysOfPad } from "../ecs/building/helipads.js";
+import { PAD_CHOICES, PAD_WORKS, padChoiceOf, workOfPad } from "../ecs/air/padWorks.js";
+import { isHelipad, padWork, waysOfPad } from "../ecs/building/helipads.js";
 import { keepFocus } from "./kit/keepPlace.js";
 
 const YELLOW = 0xffd83d;
@@ -129,6 +133,9 @@ export function compass(from, to) {
     return dy >= 0 ? "south" : "north";
 }
 
+/** "UNCC Tank Works" -> "tank works": inside a sentence, without the side in front. */
+const plainName = (name) => name.replace(/^(UNCC|NALF|GEC)\s+/, "").toLowerCase();
+
 /** One half of the power bar, from a power grid (see computeFactionPowerGrid) or null in the dark. */
 export function powerReading(grid) {
     if (!grid) return { text: "none", fill: 0, state: "none" };
@@ -137,9 +144,20 @@ export function powerReading(grid) {
     return { text: `${used} / ${made}`, fill: made > 0 ? Math.min(1, used / made) : used > 0 ? 1 : 0, state };
 }
 
+/** What a helipad's helicopters do by themselves (U38). */
+const PAD_WORK_WORDS = Object.freeze({
+    auto: { label: "By itself", text: "What the building beside it is for: crates at a headquarters, squads at barracks, wounded at a hospital, a mechanic at a repair building, fuel at a supply depot." },
+    freight: { label: "Crates", text: "Brings other bases the crates that they lack, and takes some back." },
+    squads: { label: "Squads", text: "Flies new soldiers of the barracks beside it to their rally point." },
+    wounded: { label: "Wounded", text: "Fetches badly wounded soldiers out of the fight." },
+    mechanic: { label: "Mechanic", text: "Brings a mechanic to vehicles that stand broken." },
+    fuel: { label: "Fuel", text: "Brings a crate of fuel to vehicles that ran dry." },
+    none: { label: "Nothing", text: "Its helicopters wait for your orders." }
+});
+
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, dayNight = null, commandSystem, selectionSystem, matchTask = null, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], onStance = () => {}, isRadarShown = () => false, isKnown = () => true, keyMap = new KeyMap() }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, dayNight, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOpenBigMap, onOrder, onSendMine, getStripMines, getDieselSeeps, onStance, isRadarShown, isKnown, keyMap });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, dayNight = null, commandSystem, selectionSystem, matchTask = null, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], foundThings = null, onStance = () => {}, isRadarShown = () => false, isKnown = () => true, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, dayNight, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOpenBigMap, onOrder, onSendMine, getStripMines, getDieselSeeps, foundThings, onStance, isRadarShown, isKnown, keyMap });
         this.matchTask = matchTask ?? selectionSystem?.matchTask ?? new MatchTaskController();
         if (selectionSystem && !selectionSystem.matchTask) selectionSystem.matchTask = this.matchTask;
         this._inDestroy = false;
@@ -199,11 +217,13 @@ export class BaseControls {
         this.overheadWires.zIndex = FLYING - 20;
         const wireLayer = application?.layers?.[STANDING_LAYER] ? STANDING_LAYER : "effects";
         application.addToLayer(this.overheadWires, wireLayer);
+        this.airLinkGraphics = new PIXI.Graphics();
+        this._airLinksDrawn = false;
         this.lastLightSig = "";
         this.placeRange = new PIXI.Graphics();
         this.ghostGraphics = new PIXI.Graphics();
         this.rallyGraphics = new PIXI.Graphics();
-        this.graphics = [this.rangeArea, this.rangeEdge, this.placeRange, this.lines, this.rallyGraphics, this.ghostGraphics];
+        this.graphics = [this.rangeArea, this.rangeEdge, this.placeRange, this.airLinkGraphics, this.lines, this.rallyGraphics, this.ghostGraphics];
         for (const graphic of this.graphics) {
             graphic.eventMode = "none";
             application.addToLayer(graphic, "ui"); // the player put it there, so it shows above the fog too
@@ -265,7 +285,7 @@ export class BaseControls {
         }, "Pin");
         this.closeButton = el("button", {
             type: "button", class: "base-card__tool", id: "card-close", title: "Close", "aria-label": "Close this card", onclick: () => this.closeCard()
-        }, "×");
+        }, icon("close"));
         this.health = el("div", { class: "base-card__health", role: "img" }, el("i", {}));
         this.numbers = el("div", { class: "base-card__numbers", id: "card-numbers", role: "group", "aria-label": "Which one takes your orders" });
         this.status = el("p", { class: "base-card__status", id: "card-status", role: "status" });
@@ -273,20 +293,31 @@ export class BaseControls {
         this.tierBox = el("div", { class: "base-panel__tier", id: "tier-research-box", hidden: true });
         this.unitCard = el("div", { class: "unit-card", id: "unit-card", hidden: true });
         this.unitCardKey = "";
+        this.thingBox = el("div", { class: "base-panel__building", id: "thing-box", hidden: true });
+        this.thing = null; // what was clicked that isn't the player's (UI42)
+        this.thingShown = null;
+        this.thingKey = "";
         this.selectedUnitsShown = [];
         this.list = el("div", { class: "base-panel__list", id: "build-list" });
         this.body = el("div", { class: "base-card__body" }, this.tierBox, this.list, this.rangeButton, this.lineList, this.lineBox);
         this.panel = el("section", { class: "ui base-panel", id: "base-panel", "aria-label": "Selected building", "data-faction": this.faction, hidden: true },
             el("div", { class: "ui-panel" },
                 el("div", { class: "base-card__head" }, this.title, this.pinButton, this.closeButton),
-                this.health, this.numbers, this.status, this.pages, this.body, this.buildingBox, this.unitCard));
+                this.health, this.numbers, this.status, this.pages, this.body, this.buildingBox, this.unitCard, this.thingBox));
         const roster = rosterForFaction(this.base.buildingDefs, this.faction, "buildings");
         const maker = ({ capability }) => roster.find(({ id }) => hasBuildingCapability(id, capability, this.base.buildingDefs));
         this.kinds = CARD_KINDS.filter((kind) => !kind.onlyWithYard || maker(kind))
             .map((kind) => ({ ...kind, makerName: maker(kind)?.name ?? kind.label }));
         this.superweaponStrip = el("div", { class: "superweapon-strip", id: "superweapon-strip", role: "status", hidden: true });
         this.superweaponStripKey = "";
-        this.strip = new CardStrip({ kinds: this.kinds, onOpen: (id) => this.openKind(id) });
+        this.strip = new CardStrip({
+            kinds: this.kinds,
+            onOpen: (id) => this.openKind(id),
+            onStart: () => this.showBuilder(),
+            onArmy: () => this.selectArmyScreenFirst(),
+            onBox: () => this.toggleBoxSelect()
+        });
+        this.touchBoxArmed = false;
         if (this.panelManager) {
             this.frame = createPanelFrame({
                 id: "build",
@@ -353,6 +384,7 @@ export class BaseControls {
 
     closeCard() {
         this.pinned = false;
+        this.thing = null;
         if (this.tool === "line") this.endTool();
         this.pickLine(null);
         this.selectionSystem.clearSelection();
@@ -466,8 +498,28 @@ export class BaseControls {
         return makers.find(({ id }) => id === this.lastUsed[capability]) ?? this.nearest(makers);
     }
 
+    /** Why nothing of a kind can be built yet. The strip and the notice both say it with these words (UI94). */
     missingText({ page, makerName }) {
-        return page ? "Unpack your builder into a headquarters first." : `You have no ${makerName.toLowerCase()} yet.`;
+        if (this.base.yardsOf(this.playerId).length === 0) {
+            return this.builder() ? "Unpack your builder to start" : "No builder and no headquarters left";
+        }
+        return page ? "Needs headquarters" : `Needs ${plainName(makerName)}`;
+    }
+
+    /** The player's vehicle that turns into a headquarters, or null. */
+    builder() {
+        return this.world.getEntitiesWith(UnitComponent).find((entity) => entity.active
+            && (entity.getComponent(UnitComponent).playerId ?? entity.getComponent(UnitComponent).faction) === this.playerId
+            && !entity.getComponent(HealthComponent)?.isDead && isMcvEntity(entity, this.base.unitDefs)) ?? null;
+    }
+
+    /** Pick the builder and bring it into view: its card then has the order to unpack. */
+    showBuilder() {
+        const builder = this.builder();
+        if (!builder) return;
+        const { x, y } = builder.getComponent(TransformComponent);
+        this.select(builder);
+        this.camera.centerOn(x, y);
     }
 
     select(...entities) {
@@ -490,11 +542,64 @@ export class BaseControls {
         return best;
     }
 
+    /** Pick own fighting units on screen; tap again (or if none in view) for all on the map (DS30 section 3). */
+    selectArmyScreenFirst() {
+        const sel = this.selectionSystem;
+        if (!sel || typeof sel.ownUnits !== "function" || typeof sel.selectOnly !== "function") return [];
+        const fighters = sel.ownUnits().filter((entity) => isHunter(entity) && countsAsArmyUnit(entity));
+        if (fighters.length === 0) {
+            this.onNotice("You have no units with guns yet.");
+            return [];
+        }
+        const view = typeof sel.getViewportWorldBounds === "function" ? sel.getViewportWorldBounds() : null;
+        const onScreen = view
+            ? fighters.filter((entity) => {
+                const pos = entity.getComponent?.(TransformComponent);
+                return pos && pos.x >= view.x && pos.x <= view.x + view.width && pos.y >= view.y && pos.y <= view.y + view.height;
+            })
+            : fighters;
+        const current = sel.selectedEntities || new Set();
+        const screenAlreadyPicked = onScreen.length > 0
+            && onScreen.length === current.size
+            && onScreen.every((entity) => current.has(entity));
+        const next = (screenAlreadyPicked || onScreen.length === 0) ? fighters : onScreen;
+        this.touchBoxArmed = false;
+        this.strip?.setBoxArmed(false);
+        if (this.selectionSystem) this.selectionSystem.touchBoxArmed = false;
+        sel.selectOnly(next);
+        this.refresh();
+        return next;
+    }
+
+    /** Toggle touch box-selection mode for players who prefer tapping a button instead of holding. */
+    toggleBoxSelect() {
+        this.touchBoxArmed = !this.touchBoxArmed;
+        if (this.selectionSystem) this.selectionSystem.touchBoxArmed = this.touchBoxArmed;
+        this.strip?.setBoxArmed(this.touchBoxArmed);
+        if (this.touchBoxArmed) {
+            this.onNotice("Drag across units to pick them.");
+        }
+        return this.touchBoxArmed;
+    }
+
     updateStrip() {
         const { entity } = this.card();
         const open = this.kindOf(entity)?.id;
         const { readyEntries } = this.base.yardOf(this.playerId);
         const research = this.base.researchOf?.(this.playerId) ?? null;
+        const hasYard = this.base.yardsOf(this.playerId).length > 0;
+        const start = hasYard ? null : { text: this.missingText(this.kinds[0]), canShow: Boolean(this.builder()) };
+        const sel = this.selectionSystem;
+        if (sel && typeof sel.touchBoxArmed === "boolean" && sel.touchBoxArmed !== this.touchBoxArmed) {
+            this.touchBoxArmed = sel.touchBoxArmed;
+        }
+        const fighters = typeof sel?.ownUnits === "function"
+            ? sel.ownUnits().filter((unit) => isHunter(unit) && countsAsArmyUnit(unit))
+            : [];
+        const current = sel?.selectedEntities || new Set();
+        const armyActive = fighters.length > 0 && fighters.every((unit) => current.has(unit));
+        this.strip.setArmyState({ count: fighters.length, active: armyActive });
+        this.strip.setBoxArmed(this.touchBoxArmed);
         this.strip.show(this.kinds.map((kind) => {
             const { id, label, action, page } = kind;
             const makers = this.makersOf(kind);
@@ -517,10 +622,11 @@ export class BaseControls {
                 working > 0 ? `${working} working` : null, trouble[0]?.text ?? null
             ].filter(Boolean).join(". ");
             return {
-                id, key: this.keyMap.label(action), missing: makers.length === 0, open: open === id, ready, working, trouble: trouble.length > 0,
+                id, key: this.keyMap.label(action), missing: makers.length === 0,
+                needs: makers.length === 0 && hasYard ? this.missingText(kind) : "", open: open === id, ready, working, trouble: trouble.length > 0,
                 title: `${this.keyMap.hint(label, action)}${makers.length === 0 ? `: ${this.missingText(kind)}` : words ? `: ${words}` : ""}`
             };
-        }));
+        }), start);
     }
 
     toggleRange() {
@@ -717,8 +823,13 @@ export class BaseControls {
             node.removeAttribute("title");
             node.title = "";
             node.setAttribute("aria-description", [header, costTip].filter(Boolean).join(". "));
-            node.addEventListener("mouseenter", () => this.buildTooltip?.schedule(node, tipModel, this.panel));
-            node.addEventListener("focus", () => this.buildTooltip?.schedule(node, tipModel, this.panel));
+            node._buildTipModel = tipModel;
+            const allowAutoTip = () => {
+                const ds = typeof document !== "undefined" ? document.documentElement?.dataset : null;
+                return ds?.controls !== "touch" && ds?.layout !== "phone";
+            };
+            node.addEventListener("mouseenter", () => { if (allowAutoTip()) this.buildTooltip?.schedule(node, tipModel, this.panel); });
+            node.addEventListener("focus", () => { if (allowAutoTip()) this.buildTooltip?.schedule(node, tipModel, this.panel); });
             node.addEventListener("mouseleave", () => this.buildTooltip?.hideSoon());
             node.addEventListener("blur", () => this.buildTooltip?.hideSoon());
             node.addEventListener("contextmenu", (event) => {
@@ -865,7 +976,7 @@ export class BaseControls {
                     event.stopPropagation();
                     this.send(COMMAND_TYPES.CANCEL_RESEARCH, { buildingId: research.hqId });
                 }
-            }, "×");
+            }, icon("close"));
             if (this.researchEntry !== research) this.researchStepper = new SteppedValue();
             this.researchEntry = research;
             this.researchProgressTarget = {
@@ -1546,12 +1657,13 @@ export class BaseControls {
             ids: helicopters.map(({ id }) => id),
             taken: transports.reduce((sum, { passengerIds }) => sum + passengerIds.length, 0) - loads.length,
             seats: transports.reduce((sum, { capacity }) => sum + capacity, 0),
+            landed: transports.filter(({ landed }) => landed).length,
             isFetching: transports.some(({ lift }) => lift?.job === "fetch"),
             onHook: loads.map((load) => lifts.unitDefs?.get(load.getComponent(UnitComponent).unitType)?.name ?? "a vehicle")
         };
     }
 
-    helicopterNodes({ ids, taken, seats, onHook, isFetching }) {
+    helicopterNodes({ ids, taken, seats, onHook, isFetching, landed }) {
         const order = (place = {}) => {
             this.commandSystem?.enqueue?.(COMMAND_TYPES.UNLOAD_TRANSPORT, { entityIds: ids, ...place }, { tick: (this.world?.tick ?? 0) + 1, playerId: this.playerId });
         };
@@ -1586,7 +1698,7 @@ export class BaseControls {
         there.id = "unit-unload-there";
         there.title = "Choose on the map where it lands or puts the vehicle down. While it fetches somebody it goes there afterwards.";
         return [
-            el("p", { id: "unit-helicopter-seats", role: "status" }, [`Seats ${taken} / ${seats}`, ...onHook.map((name) => `on the hook: ${name}`)].join(", ")),
+            el("p", { id: "unit-helicopter-seats", role: "status" }, [`Seats ${taken} / ${seats}`, ...onHook.map((name) => `on the hook: ${name}`), ...(landed > 0 ? [ids.length === 1 ? "landed" : `${landed} landed`] : [])].join(", ")),
             el("div", { class: "base-panel__row", role: "group", "aria-label": "Unload the helicopter" }, here, there)
         ];
     }
@@ -1677,6 +1789,64 @@ export class BaseControls {
         return { text, parts: compatible };
     }
 
+    /** What the helicopters of an own helipad do by themselves (U38), or null. */
+    padStatus(entity) {
+        const building = entity?.getComponent?.(BuildingComponent);
+        const { buildingDefs, match } = this.base;
+        if (!building || building.constructing || !this.world?.padWorkSystem || !isHelipad(entity, buildingDefs)) return null;
+        if ((building.playerId ?? building.faction) !== this.playerId) return null;
+        const work = workOfPad(this.world, entity, buildingDefs);
+        const { toId = null } = building.padWork ?? {};
+        const flying = aircraftAt(this.world, entity).filter((one) => one.getComponent(TransportComponent)?.errand).length;
+        const bases = basesOf(match, this.playerId);
+        const fixed = toId === null ? null : baseOfDepot(match, this.playerId, toId);
+        return {
+            choice: padChoiceOf(entity), work, toId: fixed ? toId : null, canFix: work === PAD_WORKS.FREIGHT && bases.length > 1,
+            text: [
+                PAD_WORK_WORDS[work ?? "none"].text,
+                fixed ? `Always to base ${bases.indexOf(fixed) + 1}.` : "",
+                work === PAD_WORKS.WOUNDED && !this.world.padWorkSystem.hospitalFor(this.playerId, entity.getComponent(TransformComponent)) ? "Without a hospital, medics treat them beside the pad." : "",
+                work === PAD_WORKS.FREIGHT && bases.length < 2 ? "It needs a second base." : "",
+                flying > 0 ? "On its way now." : ""
+            ].filter(Boolean).join(" ")
+        };
+    }
+
+    padNodes(entity, { choice, toId, canFix, text }) {
+        const order = (work, to = null) => this.send(COMMAND_TYPES.PAD_WORK, { entityIds: [entity.id], work, toId: to });
+        const buttons = PAD_CHOICES.map((id) => {
+            const node = button({ label: PAD_WORK_WORDS[id].label, pressed: choice === id, onClick: () => order(id) });
+            node.dataset.padWork = id;
+            node.title = PAD_WORK_WORDS[id].text;
+            return node;
+        });
+        const nodes = [
+            el("p", { id: "pad-work-status", role: "status" }, text),
+            el("div", { class: "base-panel__row", id: "pad-work", role: "group", "aria-label": "What its helicopters do by themselves" }, ...buttons)
+        ];
+        if (canFix) {
+            const isPicking = Boolean(this.matchTask?.is("padRoute"));
+            const route = button({
+                label: toId === null ? "Fix the route…" : "To any base",
+                pressed: isPicking,
+                onClick: () => {
+                    if (toId !== null) order(choice);
+                    else if (isPicking) this.matchTask.cancel({ reason: "toggle" });
+                    else this.selectionSystem?.pickPoint(({ x, y }) => {
+                        const base = baseAt(this.base.match, this.playerId, x, y, BASE_REACH_TILES * this.tileMap.tileSize);
+                        if (base) order(choice, base.depots[0].id);
+                        this.refresh();
+                    }, "deploy", { task: { id: "padRoute", ...TASKS_COPY.tasks.padRoute } });
+                    this.refresh();
+                }
+            });
+            route.id = "pad-route-btn";
+            route.title = toId === null ? "Choose one of your bases on the map. Its crates then always go there." : "Crates go to the base that needs them most again.";
+            nodes.push(el("div", { class: "base-panel__row" }, route));
+        }
+        return nodes;
+    }
+
     /** Who stands in a hangar, on a stand or on a helipad, and who has the place while in the air (B21). */
     placesText(entity, places, def) {
         if (def.partEffects?.heliPads) return `${this.wayInText(entity)} ${this.tenantsText(entity, places, def)}`;
@@ -1730,6 +1900,7 @@ export class BaseControls {
         const farm = this.farmStatus(entity);
         const plant = this.powerPlantStatus(entity);
         const expansion = this.expansionStatus(entity);
+        const padStatus = this.padStatus(entity);
         const isOwnField = Boolean(expansion) && canonicalBuildingRole(entity, this.base.buildingDefs, entity.getComponent(BuildingComponent).faction) === "airfield";
         const planes = expansion ? aircraftAt(this.world, entity, { isField: isOwnField }) : [];
         const canTrade = this.canTradeAt(entity);
@@ -1759,7 +1930,7 @@ export class BaseControls {
         const swRemainSec = swSlot ? Math.max(0, Math.ceil((swSlot.requiredMs - swSlot.chargeMs) / 1000)) : 0;
         const swAiming = Boolean(isSuperweaponBldg && swWeaponId && (this.matchTask?.is(`superweapon:${swWeaponId}`) || this.selectionSystem?.pointPickMode === "target"));
         const key = JSON.stringify([
-            entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, expansion?.text ?? "", expansion?.parts?.map((p) => p.id) ?? [], planes.map(({ id }) => id), canTrade,
+            entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, expansion?.text ?? "", padStatus, this.matchTask?.is("padRoute") ?? false, expansion?.parts?.map((p) => p.id) ?? [], planes.map(({ id }) => id), canTrade,
             canOpenBigMap, canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally,
             isIndirectDef, bldgComp?.holdFire, bldgComp?.bombardSpot, bldgComp?.shellMode, bldgComp?.crewEmpty, Math.trunc(bldgComp?.crewHealth || 0), pickingBombard,
             canControlLights, lightBase?.id ?? null, lightState?.mode ?? null, lightState?.lit ?? null, goingDarkSec,
@@ -1798,6 +1969,7 @@ export class BaseControls {
                 nodes.push(row);
             }
         }
+        if (padStatus) nodes.push(...this.padNodes(entity, padStatus));
         if (planes.length > 0) {
             const planesBtn = button({
                 label: planes.length === 1 ? "Select its aircraft" : `Select its ${planes.length} aircraft`,
@@ -2027,6 +2199,60 @@ export class BaseControls {
         this.drawLines();
     }
 
+    // ---- what is not the player's (UI42) -----------------------------------
+
+    hasOwnSelected() {
+        return this.selectedBuildings().length > 0 || this.selectedUnits().length > 0;
+    }
+
+    /** All that a card of such a thing may know. */
+    thingView() {
+        return {
+            world: this.world, tileMap: this.tileMap, buildingDefs: this.base.buildingDefs, unitDefs: this.base.unitDefs,
+            playerId: this.playerId, faction: this.faction, stripMines: this.getStripMines(), dieselSeeps: this.getDieselSeeps(), ...this.foundThings
+        };
+    }
+
+    findThing(x, y) {
+        const view = this.foundThings && this.thingView();
+        const thing = view ? thingAt(view, x, y) : null;
+        return describeThing(view, thing) ? thing : null;
+    }
+
+    /** The card closes when the thing is gone or out of sight, or when the player selects something of their own. */
+    updateThingBox() {
+        if (this.thing && (this.tool || this.picked || this.hasOwnSelected())) this.thing = null;
+        const shown = this.thing ? describeThing(this.thingView(), this.thing) : null;
+        if (!shown) this.thing = null;
+        this.thingShown = shown;
+        const canSend = Boolean(shown?.send) && !this.selectionSystem.commandsDisabled;
+        const key = shown ? JSON.stringify([this.thing, shown.lines, canSend && [shown.send.label, shown.send.disabledReason]]) : "";
+        if (key === this.thingKey) return;
+        this.thingKey = key;
+        const nodes = (shown?.lines ?? []).map((line) => el("p", {}, line));
+        if (canSend) {
+            const { send } = shown;
+            const node = button({
+                label: send.label, disabledReason: send.disabledReason,
+                onClick: () => this.sendToThing()
+            });
+            node.id = "thing-send-btn";
+            nodes.push(node);
+            if (send.disabledReason) nodes.push(el("p", { class: "is-refused" }, send.disabledReason));
+        }
+        this.thingBox.replaceChildren(...nodes);
+    }
+
+    /** Send the one that is nearest and free at this moment. */
+    sendToThing() {
+        const send = this.thing && describeThing(this.thingView(), this.thing)?.send;
+        if (!send?.orders.length) return;
+        send.orders.forEach(({ type, payload }, i) => {
+            this.commandSystem.enqueue(type, payload, { tick: this.world.tick + 1 + i, playerId: this.playerId });
+        });
+        this.onNotice(`${send.name} is on its way.`);
+    }
+
     lineNear(x, y) {
         const reach = PICK_TILES * this.tileMap.tileSize;
         let best = null;
@@ -2198,7 +2424,9 @@ export class BaseControls {
             // A line ends at a building, and a click there means the building
             if (event.button === 0) {
                 const onThing = [...this.selectionSystem.selectedEntities].some((entity) => !entity.hasComponent(LinePostComponent));
-                this.pickLine(onThing ? null : this.lineNear(x, y));
+                const line = onThing ? null : this.lineNear(x, y);
+                this.thing = line || this.hasOwnSelected() ? null : this.findThing(x, y);
+                this.pickLine(line);
                 this.refresh();
             }
             return;
@@ -2269,6 +2497,11 @@ export class BaseControls {
             this.refresh();
             return true;
         }
+        if (event.key === "Escape" && this.thing) {
+            this.thing = null;
+            this.refresh();
+            return true;
+        }
         if (event.key === "Escape" && this.picked) {
             this.pickLine(null);
             return true;
@@ -2330,6 +2563,7 @@ export class BaseControls {
         const g = this.lines.clear();
         const ground = this.tracks.clear();
         const overhead = this.overheadWires.clear();
+        this.drawnWireUnit = wireUnit(this.camera?.scale);
         const { tileSize } = this.tileMap;
         const clock = this.dayNight?.lighting?.clock ?? this.dayNight?.getClock?.() ?? null;
         const lighting = clock
@@ -2363,6 +2597,7 @@ export class BaseControls {
                             highlighted,
                             lighting,
                             shadowGraphics: ground,
+                            unit: this.drawnWireUnit,
                             tornBefore: stretch.tornBefore && !isPartlyKnown,
                             tornAfter: stretch.tornAfter && !isPartlyKnown
                         });
@@ -2396,8 +2631,7 @@ export class BaseControls {
             const flow = Math.sign(this.transport.flows.get(this.picked) ?? 0);
             drawPickedLine(g, picked.points, { forward: 1, back: -1, off: 0, auto: flow }[mode]);
         }
-        const { dark, airLinks } = this.power.powerOf(this.playerId);
-        for (const pair of airLinks) drawAirLink(overhead, ...pair.map((id) => at(this.world.getEntityById(id))));
+        const { dark } = this.power.powerOf(this.playerId);
         for (const { x, y } of dark) drawNoPower(g, x, y);
         for (const entity of this.selectedBuildings()) {
             if (!isIndirectDefenceBuilding(entity)) continue;
@@ -2428,6 +2662,30 @@ export class BaseControls {
         }
         this.drawWaitingSites(g, tileSize);
         if (this.lineTool) this.drawLineTool(g, tileSize);
+    }
+
+    /**
+     * Power through the air has no cable, so nothing shows until the player asks for it: with the key for the
+     * power range, while power or a line is being placed, or for a picked substation (B49).
+     */
+    shownAirLinks() {
+        const { airLinks } = this.power.powerOf(this.playerId);
+        if (airLinks.length === 0 || this.rangeShown) return airLinks;
+        const picked = new Set(this.selectedBuildings().map(({ id }) => id));
+        return airLinks.filter((pair) => pair.some((id) => picked.has(id)));
+    }
+
+    drawAirLinks() {
+        const g = this.airLinkGraphics;
+        const links = this.shownAirLinks();
+        if (links.length === 0 && !this._airLinksDrawn) return;
+        g.clear();
+        this._airLinksDrawn = links.length > 0;
+        const atMs = this.camera?.reducedMotion ? null : this.nowMs();
+        for (const pair of links) {
+            const ends = pair.map((id) => this.world.getEntityById(id)?.getComponent(TransformComponent));
+            if (ends.every(Boolean)) drawAirLink(g, ...ends, atMs);
+        }
     }
 
     /** The buildings the player has put down whose ground units still have to leave. */
@@ -2921,28 +3179,31 @@ export class BaseControls {
         const unit = hasUnits && units.length === 1 ? units[0] : (!hasUnits ? this.unitShown : null);
         const isYard = Boolean(this.kindOf(entity)?.page);
         const onBuildings = isYard && this.page === "buildings";
+        const found = !line && !hasUnits && !unit ? this.thingShown : null;
         const nameOf = (id) => this.base.itemOf(id)?.name || id;
         const unitTypes = [...new Set(units.map((one) => one.getComponent(UnitComponent).unitType))];
         const unitTitle = unitTypes.length > 1 ? `${units.length} units` : `${nameOf(unitTypes[0])}${units.length > 1 ? ` × ${units.length}` : ""}`;
-        const title = line ?? (hasUnits ? unitTitle
+        const title = line ?? found?.title ?? (hasUnits ? unitTitle
             : unit ? nameOf(unit.getComponent(UnitComponent).unitType)
                 : entity ? nameOf(entity.getComponent(BuildingComponent).buildingType) : group.length > 0 ? `${group.length} buildings` : "");
         if (this.title.textContent !== title) this.title.textContent = title;
         this.panel.hidden = !title;
-        const building = !line && !hasUnits && !unit && entity;
+        const building = !line && !found && !hasUnits && !unit && entity;
         const isTechBuilding = Boolean(building && !isYard && !entity.getComponent(BuildingComponent).constructing && entity.getComponent(BuildingComponent).buildingType === "tech");
         this.lineBox.hidden = !line;
         if (this.panel.hidden) this.buildTooltip?.hideNow();
         this.panel.classList.toggle("is-line", Boolean(line || hasUnits || unit));
+        this.panel.classList.toggle("is-found", Boolean(found));
+        this.thingBox.hidden = !found;
         this.panel.classList.toggle("is-unit", Boolean((hasUnits || unit) && !line));
         this.tierBox.hidden = !building || (!isYard && !isTechBuilding);
-        const hidesList = Boolean(line || hasUnits || unit);
+        const hidesList = Boolean(line || found || hasUnits || unit);
         if (hidesList && !this.list.hidden) {
             this.noteScroll();
             this.leaveCard();
         }
         this.list.hidden = hidesList;
-        const allowedLines = !line && !unit ? this.lineKindsForSelection(building, units) : [];
+        const allowedLines = !line && !found && !unit ? this.lineKindsForSelection(building, units) : [];
         for (const [kind, node] of Object.entries(this.lineButtons)) {
             node.hidden = allowedLines.length > 0 && !allowedLines.includes(kind);
         }
@@ -2951,10 +3212,10 @@ export class BaseControls {
         this.unitCard.hidden = !hasUnits || Boolean(line);
         if (hasUnits && !line) this.buildingBox.hidden = true;
         this.pinButton.setAttribute("aria-pressed", String(this.pinned));
-        const health = building && entity.getComponent(HealthComponent);
-        this.health.hidden = !health;
-        if (health) {
-            const percent = Math.ceil(health.getHealthPercentage() * 100);
+        const share = found ? found.health ?? null : building ? entity.getComponent(HealthComponent)?.getHealthPercentage() ?? null : null;
+        this.health.hidden = share === null;
+        if (share !== null) {
+            const percent = Math.ceil(share * 100);
             this.health.style.setProperty("--health", `${percent}%`);
             this.health.dataset.state = percent > 60 ? "ok" : percent > 30 ? "warn" : "low";
             this.health.title = `Health ${percent}%`;
@@ -3099,6 +3360,7 @@ export class BaseControls {
         this.updateBuildingBox();
         this.updateSuperweaponStrip();
         this.updateOrders();
+        this.updateThingBox();
         this.hideLineParts();
         this.updateList();
         this.updateStrip();
@@ -3132,6 +3394,9 @@ export class BaseControls {
 
     render(interpolation) {
         this.showProgress(interpolation);
+        this.drawAirLinks();
+        // Cables keep their width on the screen
+        if (wireUnit(this.camera?.scale) !== this.drawnWireUnit) this.drawLines();
         if (this._rallyDrawn || this.rallyMarker) this.drawRallies();
     }
 

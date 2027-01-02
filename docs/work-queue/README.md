@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2502 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2504 rows.
 
 | File | What it is |
 |---|---|
@@ -125,6 +125,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Problem reports of 2 January 2027 (M92, B47, E14, QA40):** walls along the water, superweapons that leave from the wrong building, a picture lost after loading, and better reports. Sent by Markus with the Report button.
 - **Helicopters that land (U83) and order buttons (UI78):** landing on order, on any own airfield and by themselves while they wait; buttons for patrol, scatter and hold fire, which have only keys.
 - **Crystal seams (M93, M94, GV132, EC83):** crystals grow along cracks in the ground, each field in a shape of its own, in many sizes and at least ten different clumps of each kind, and spread along the crack. Today every common field is the same diamond of 25 full grown crystals. Asked for by Markus, 2 January 2027.
+- **Weather on local radio (AU44, AU45):** sixteen local stations, each with its own host, mention the weather before it comes, in 512 different reports ([page](../gameplay/local-radio.md)). Asked for by Markus, 2 January 2027.
 - **Crystal cores (GV133, M95):** the middle of a crystal crater becomes a great crystal mass in shattered, melted rock with a rim of thrown-up earth, in place of flat blue circles and cut blocks. Asked for by Markus, 2 January 2027.
 - **A base at the coast by night (M96-M101, B48, B49, GV134-GV139, QA42, and edits to M40, M78, M83, B22, B33, UR97 and AI46):** water without lines and bands, one night for ground and buildings, searchlights that throw shadows, cliffs that stand in the sea, paths between buildings, whole shadows, taller pylons, and a measure for every building ([each point with its cause](../gameplay/base-at-the-coast.md)). From a review that Markus passed on, 2 January 2027.
 - **Claude's own look at eight real matches (FW06, UI97-UI100, U87, AI61, AI62, M111, GV161, and edits to RA07, UI90 and UI95):** enemies that show through the fog, soldiers who march through crystals, refineries without power, warnings with the wrong reason, a true map picture before the match ([each point with its cause](../gameplay/own-screenshot-review.md)). Asked for by Markus, 2 January 2027.

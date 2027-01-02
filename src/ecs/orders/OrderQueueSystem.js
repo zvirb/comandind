@@ -37,6 +37,7 @@ export class OrderQueueSystem extends System {
         const orders = entity.getComponent(CommandComponent);
         if (!orders || !entity.hasComponent(MovementComponent)) return false;
         if (orders.commandQueue.length > 0) return true;
+        if (entity.getComponent("TransportComponent")?.errand) return false; // what it does for its pad waits for the player (U38)
         const { currentCommand } = orders;
         if (!currentCommand || ENDLESS.has(currentCommand)) return false;
         return currentCommand !== COMMAND_TYPES.MOVE || !this.isThere(entity, orders);
