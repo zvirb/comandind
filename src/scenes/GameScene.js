@@ -200,7 +200,16 @@ import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { GroundDebugController, isGroundDebug, seedGroundDebugSample } from "../dev/groundDebug.js";
 import { cameraScroll } from "./cameraScroll.js";
-import { getActiveControls, getDeviceProfile, setControlModePreference } from "../core/deviceProfile.js";
+import { getActiveControls, getDeviceLayout, getDeviceProfile, setControlModePreference } from "../core/deviceProfile.js";
+import { pictureSet } from "../rendering/pictureSets.js";
+import {
+    PhoneFrameWatchdog,
+    formatPictureMemorySummary,
+    measureMatchPictureMemory,
+    nextSmallerPictureSet,
+    readDeviceMemoryGb,
+    resolveMatchPoolLimits
+} from "../rendering/phoneBudget.js";
 import { MatchAttention } from "./matchAttention.js";
 import { SCROLL_AXES, edgeScrollVelocity, resolveEscapeAction } from "./gameInput.js";
 import { CursorController, edgeScrollCursor, resolveMatchCursor } from "../ui/cursorResolver.js";
@@ -360,6 +369,16 @@ export class GameScene {
         this.contextLost = false;
         this.autoPausedForContextLoss = false;
         this.cleanupContextListeners = null;
+        this._contextLossCheckpoint = null;
+        this._contextLossFallbackTimer = null;
+        this._contextLossRecovering = false;
+        this.poolLimits = resolveMatchPoolLimits({ layout: "computer" });
+        this.phoneFrameWatchdog = null;
+        this.watchdogFrames = 0;
+        this.watchdogElapsedSec = 0;
+        this.wreckLooks = null;
+        this.battleEffects = null;
+        this._pictureSetSwapInFlight = false;
         this.startedAt = 0;
         this.ending = false;
         this.participatingSides = new Set();
@@ -393,6 +412,19 @@ export class GameScene {
     /** `params.savedMatch` is what saveMatch() returned; the match then goes on from there. */
     enter(params = {}) {
         const { application, camera, inputHandler, gameData, textureAtlasManager } = this.services;
+        const win = typeof window !== "undefined" ? window : null;
+        const deviceLayout = getDeviceLayout(win);
+        const deviceMemory = readDeviceMemoryGb(win);
+        this.poolLimits = resolveMatchPoolLimits({ layout: deviceLayout, deviceMemory });
+        this.phoneFrameWatchdog = new PhoneFrameWatchdog({ enabled: deviceLayout === "phone" });
+        this.watchdogFrames = 0;
+        this.watchdogElapsedSec = 0;
+        this._contextLossCheckpoint = null;
+        if (this._contextLossFallbackTimer) {
+            clearTimeout(this._contextLossFallbackTimer);
+            this._contextLossFallbackTimer = null;
+        }
+        this._contextLossRecovering = false;
         const saved = params.savedMatch ? JSON.parse(params.savedMatch) : null;
         if (saved) params = { ...params, ...saved.meta.params, seed: saved.seed };
         const carryData = !saved && params.carryOver
@@ -554,10 +586,10 @@ export class GameScene {
                 treesStand: true,
                 repaintShare: 0.1,
                 paintBudgetMs: 3,
-                maxCachedChunks: 80,
+                maxCachedChunks: this.poolLimits.maxCachedChunks,
                 maxDirtyRebuildsPerFrame: 2,
                 maxFullBuildsPerFrame: 1,
-                prefetchMargin: 2,
+                prefetchMargin: this.poolLimits.prefetchMargin,
                 asyncStaticOverlays: true,
                 quality: uiSettings.display?.quality,
                 reducedMotion: uiSettings.accessibility?.reducedMotion || prefersReducedMotion()
@@ -816,7 +848,7 @@ export class GameScene {
             tileSize: gameData.getTileSize()
         });
         this.world.addSystem(this.containerQuaySystem);
-        this.world.addSystem(new AISystem(this.world));
+        this.world.addSystem(new AISystem(this.world, { enableLearning: this.poolLimits.enableLearning }));
         this.veterancySystem = new VeterancySystem(this.world, { rules: gameData.rules.veterancy });
         this.world.addSystem(this.veterancySystem);
         this.emotionSystem = new EmotionSystem(this.world, {
@@ -1450,8 +1482,14 @@ export class GameScene {
             application, textures, isOnFoot: (unitType) => gameData.getUnitInfo(unitType)?.class === "infantry"
         }));
         const wreckLooks = new WreckLookSystem(this.world, {
-            application, textures, camera, getWind, reducedMotion
+            application,
+            textures,
+            camera,
+            getWind,
+            reducedMotion,
+            maxScorches: this.poolLimits.maxScorches
         });
+        this.wreckLooks = wreckLooks;
         this.world.addSystem(wreckLooks);
         this.world.addSystem(new ShipWreckLookSystem(this.world, {
             application, textures, unitDefs: gameData.units
@@ -1536,7 +1574,16 @@ export class GameScene {
         this.world.addSystem(this.civilianLooks);
         if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion }));
         const effects = new BattleEffectsSystem(this.world, {
-            application, textures, camera, tileSize, projectiles: this.projectileSystem, reducedMotion, getWind
+            application,
+            textures,
+            camera,
+            tileSize,
+            projectiles: this.projectileSystem,
+            reducedMotion,
+            getWind,
+            maxEffects: this.poolLimits.maxEffects,
+            maxPieces: this.poolLimits.maxPieces,
+            maxPuffs: this.poolLimits.maxPuffs
         });
         this.world.addSystem(effects);
         this.battleEffects = effects;
@@ -1544,7 +1591,13 @@ export class GameScene {
         if (this.superweaponSystem) {
             this.superweaponSystem.visibilityGrid = this.dayNight?.visibilityGrid || this.contacts?.grid || null;
         }
-        this.world.addSystem(new SmokeLookSystem(this.world, { application, reducedMotion }));
+        this.world.addSystem(new SmokeLookSystem(this.world, {
+            application,
+            reducedMotion,
+            puffsPerPatch: this.poolLimits.smokePuffsPerPatch,
+            artSize: this.poolLimits.smokeArtPx
+        }));
+        log.info(formatPictureMemorySummary(this.getPictureMemoryStats()));
         this.world.addSystem(new MineSignLookSystem(this.world, { application, getSide: () => this.playerId }));
         this.superweaponLook = new SuperweaponLookSystem(this.world, {
             application,
@@ -4158,7 +4211,9 @@ export class GameScene {
     }
 
     renderMapMarks() {
-        const visible = this.getVisibleMapMarks();
+        const allVisible = this.getVisibleMapMarks();
+        const cap = this.poolLimits?.maxMapMarks ?? allVisible.length;
+        const visible = allVisible.length > cap ? allVisible.slice(-cap) : allVisible;
         if (this.minimap?.setMarks) this.minimap.setMarks(visible);
         if (visible.length === 0) {
             if (this.mapMarksGraphic) this.mapMarksGraphic.clear();
@@ -4710,6 +4765,26 @@ export class GameScene {
                 this.fpsElapsedSec = 0;
             }
         }
+        if (this.phoneFrameWatchdog?.enabled && renderDtSec > 0) {
+            this.watchdogFrames += 1;
+            this.watchdogElapsedSec += renderDtSec;
+            if (this.watchdogElapsedSec >= 1) {
+                const sampleFps = this.watchdogFrames / this.watchdogElapsedSec;
+                const durationMs = this.watchdogElapsedSec * 1000;
+                this.watchdogFrames = 0;
+                this.watchdogElapsedSec = 0;
+                const decision = this.phoneFrameWatchdog.recordSample({
+                    fps: sampleFps,
+                    durationMs,
+                    paused: Boolean(this.match?.paused),
+                    hidden: typeof document !== "undefined" && Boolean(document.hidden),
+                    contextLost: this.contextLost
+                });
+                if (decision.stepDown) {
+                    this.stepDownGraphicsQuality({ notify: decision.notify });
+                }
+            }
+        }
         if (this.terrainRenderer) {
             if (this.windSystem) this.terrainRenderer.setWind(this.getWind());
             const waterAlpha = stepInterpolation(this.match, interpolation);
@@ -5048,27 +5123,31 @@ export class GameScene {
         }
     }
 
-    handleContextLost() {
-        if (!this.world || this.contextLost) return;
-        this.contextLost = true;
-        if (this.isSinglePlayerMatch() && this.match && !this.match.paused) {
-            setMatchPaused(this.match, true);
-            this.autoPausedForContextLoss = true;
-            this.updatePauseUi();
-        }
-        this.sounds?.update(true);
+    /** Return structured GPU picture memory stats across atlases, terrain chunks, and backbuffer (P11). */
+    getPictureMemoryStats() {
+        return measureMatchPictureMemory({
+            textureAtlasManager: this.services?.textureAtlasManager,
+            terrainRenderer: this.terrainRenderer,
+            renderer: this.services?.application?.renderer
+        });
     }
 
-    async handleContextRestored() {
-        if (!this.world) return;
-        const { application, camera, textureAtlasManager } = this.services;
-        if (!application?.contextManager) {
-            await textureAtlasManager?.reloadActivePages?.();
+    /** Hot-swap the active P06 picture set in place without recreating match entities (P11). */
+    async applyPictureSet(nextSetId) {
+        if (this._pictureSetSwapInFlight || !this.world) return { changed: false };
+        const { application, camera, textureAtlasManager } = this.services || {};
+        if (!textureAtlasManager || typeof textureAtlasManager.setPictureSet !== "function") {
+            return { changed: false };
+        }
+        this._pictureSetSwapInFlight = true;
+        try {
+            const result = await textureAtlasManager.setPictureSet(nextSetId, { reloadActive: true });
+            if (!result?.changed || !this.world) return result;
             if (application?.stage) {
                 const visit = (node) => {
                     if (!node) return;
-                    node.refreshTextures?.();
-                    node.texture?.source?.update?.();
+                    if (typeof node.rebindAtlas === "function") node.rebindAtlas(textureAtlasManager);
+                    else node.refreshTextures?.();
                     if (node.renderGroup) node.renderGroup.structureDidChange = true;
                     node.onViewUpdate?.();
                     if (Array.isArray(node.children)) {
@@ -5077,31 +5156,206 @@ export class GameScene {
                 };
                 visit(application.stage);
             }
+            if (this.terrainRenderer) {
+                this.terrainRenderer.tileAtlas = new TerrainTileAtlas(textureAtlasManager);
+                this.terrainRenderer.restoreAfterContextLoss();
+                if (camera) {
+                    this.terrainRenderer.updateViewport({
+                        x: camera.x,
+                        y: camera.y,
+                        width: camera.screenWidth / camera.scale,
+                        height: camera.screenHeight / camera.scale
+                    });
+                }
+            }
+            log.info(formatPictureMemorySummary(this.getPictureMemoryStats()));
+            return result;
+        } finally {
+            this._pictureSetSwapInFlight = false;
         }
-        if (!this.world) return;
+    }
+
+    /** Step down one quality level when a phone stays below threshold FPS for 10 s (P11). */
+    async stepDownGraphicsQuality({ notify = true } = {}) {
+        const { application, textureAtlasManager } = this.services || {};
+        const weakLimits = resolveMatchPoolLimits({ layout: "phone", deviceMemory: 4 });
+        this.poolLimits = weakLimits;
         if (this.terrainRenderer) {
-            this.terrainRenderer.restoreAfterContextLoss();
-            this.fog?.restoreAfterContextLoss();
-            if (camera) {
-                this.terrainRenderer.updateViewport({
-                    x: camera.x,
-                    y: camera.y,
-                    width: camera.screenWidth / camera.scale,
-                    height: camera.screenHeight / camera.scale
-                });
+            this.terrainRenderer.maxCachedChunks = Math.min(this.terrainRenderer.maxCachedChunks, weakLimits.maxCachedChunks);
+        }
+        this.battleEffects?.setLimits?.(weakLimits);
+        this.wreckLooks?.setMaxScorches?.(weakLimits.maxScorches);
+
+        let targetSet = null;
+        if (textureAtlasManager?.pictureSet) {
+            targetSet = nextSmallerPictureSet(textureAtlasManager.pictureSet);
+            if (targetSet) {
+                await this.applyPictureSet(targetSet);
             }
         }
-        if (this.minimap) {
-            this.minimap.restoreContext();
+        if (application?.renderer && Number(application.renderer.resolution) > 1.5) {
+            application.renderer.resolution = 1.5;
+            if (typeof application.resize === "function" && typeof window !== "undefined") {
+                application.resize(window.innerWidth, window.innerHeight);
+            }
         }
-        this.contextLost = false;
-        if (this.autoPausedForContextLoss) {
+        if (notify) {
+            const label = targetSet ? (pictureSet(targetSet)?.name || targetSet) : "a lighter setting";
+            this.showNotice(`Graphics lowered to ${label} to keep the match smooth.`);
+        }
+    }
+
+    clearContextLossFallbackTimer() {
+        if (this._contextLossFallbackTimer) {
+            clearTimeout(this._contextLossFallbackTimer);
+            this._contextLossFallbackTimer = null;
+        }
+    }
+
+    handleContextLost() {
+        if (!this.world || this.contextLost) return;
+        this.contextLost = true;
+        try {
+            this._contextLossCheckpoint = this.captureMatch();
+        } catch {
+            this._contextLossCheckpoint = null;
+        }
+        if (typeof indexedDB !== "undefined" && this.isSinglePlayerMatch()) {
+            this.triggerAutosave("context-loss").catch(() => {});
+        }
+        if (this.isSinglePlayerMatch() && this.match && !this.match.paused) {
+            setMatchPaused(this.match, true);
+            this.autoPausedForContextLoss = true;
+            this.updatePauseUi();
+        }
+        this.sounds?.update(true);
+
+        this.clearContextLossFallbackTimer();
+        const fallbackMs = Number(this.services?.contextRestoreFallbackMs);
+        const timeoutMs = Number.isFinite(fallbackMs) && fallbackMs >= 0 ? fallbackMs : 8000;
+        if (timeoutMs > 0) {
+            this._contextLossFallbackTimer = setTimeout(() => {
+                if (this.world && this.contextLost) {
+                    this.recoverFromContextLossViaSave().catch(() => {});
+                }
+            }, timeoutMs);
+            this._contextLossFallbackTimer?.unref?.();
+        }
+    }
+
+    async handleContextRestored() {
+        this.clearContextLossFallbackTimer();
+        if (!this.world) return;
+        try {
+            const { application, camera, textureAtlasManager } = this.services;
+            if (!application?.contextManager) {
+                await textureAtlasManager?.reloadActivePages?.();
+                if (application?.stage) {
+                    const visit = (node) => {
+                        if (!node) return;
+                        node.refreshTextures?.();
+                        node.texture?.source?.update?.();
+                        if (node.renderGroup) node.renderGroup.structureDidChange = true;
+                        node.onViewUpdate?.();
+                        if (Array.isArray(node.children)) {
+                            for (const child of node.children) visit(child);
+                        }
+                    };
+                    visit(application.stage);
+                }
+            }
+            if (!this.world) return;
+            if (this.terrainRenderer) {
+                this.terrainRenderer.restoreAfterContextLoss();
+                this.fog?.restoreAfterContextLoss();
+                if (camera) {
+                    this.terrainRenderer.updateViewport({
+                        x: camera.x,
+                        y: camera.y,
+                        width: camera.screenWidth / camera.scale,
+                        height: camera.screenHeight / camera.scale
+                    });
+                }
+            }
+            if (this.minimap) {
+                this.minimap.restoreContext();
+            }
+            this.contextLost = false;
+            this._contextLossCheckpoint = null;
+            if (this.autoPausedForContextLoss) {
+                this.autoPausedForContextLoss = false;
+                if (this.match) setMatchPaused(this.match, false);
+            }
+            this.updateResourceHud();
+            this.updatePauseUi();
+            this.sounds?.update(Boolean(this.match?.paused));
+        } catch {
+            await this.recoverFromContextLossViaSave();
+        }
+    }
+
+    /** Fall back to resuming from the last save when WebGL context cannot be restored (P11). */
+    async recoverFromContextLossViaSave() {
+        this.clearContextLossFallbackTimer();
+        if (!this.world || this._contextLossRecovering) return false;
+        this._contextLossRecovering = true;
+        try {
+            let payload = null;
+            if (this._contextLossCheckpoint) {
+                try {
+                    payload = materializeCheckpoint(this._contextLossCheckpoint);
+                } catch {
+                    payload = null;
+                }
+            }
+            if (!payload && typeof this.services?.loadLatestSavePayload === "function") {
+                try {
+                    payload = await this.services.loadLatestSavePayload();
+                } catch {
+                    payload = null;
+                }
+            }
+            if (!payload && typeof indexedDB !== "undefined") {
+                try {
+                    const metas = await listSaveMetas();
+                    const newest = metas?.[0];
+                    if (newest?.id) {
+                        const record = await loadMatchSlot({ slotId: newest.id });
+                        payload = record?.payload || null;
+                    }
+                } catch {
+                    payload = null;
+                }
+            }
+            const notice = "Graphics memory was lost; resumed from the last save.";
+            if (!payload) {
+                this.showNotice("Graphics memory was lost. No saved game was found to resume.");
+                return false;
+            }
+            const { textureAtlasManager } = this.services || {};
+            const win = typeof window !== "undefined" ? window : null;
+            if (getDeviceLayout(win) === "phone" && textureAtlasManager?.pictureSet) {
+                const smaller = nextSmallerPictureSet(textureAtlasManager.pictureSet);
+                if (smaller) {
+                    await textureAtlasManager.setPictureSet(smaller, { reloadActive: false }).catch(() => {});
+                }
+            }
+            this.contextLost = false;
             this.autoPausedForContextLoss = false;
-            if (this.match) setMatchPaused(this.match, false);
+            if (typeof this.manager?.change === "function") {
+                await this.manager.change(SCENES.LOADING, {
+                    ...this.params,
+                    savedMatch: payload,
+                    _isCrashRecovery: true,
+                    _recoveryNotice: notice
+                });
+            } else {
+                this.showNotice(notice);
+            }
+            return true;
+        } finally {
+            this._contextLossRecovering = false;
         }
-        this.updateResourceHud();
-        this.updatePauseUi();
-        this.sounds?.update(Boolean(this.match?.paused));
     }
 
     updatePauseUi() {
@@ -5283,6 +5537,10 @@ export class GameScene {
         this.selectionSystem = null;
         this.suppressionSystem = null;
 
+        this.clearContextLossFallbackTimer();
+        this._contextLossCheckpoint = null;
+        this.wreckLooks = null;
+        this.battleEffects = null;
         this.removeResourceHud();
         this.unsubscribeSettings?.();
         this.unsubscribeSettings = null;

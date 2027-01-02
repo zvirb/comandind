@@ -236,6 +236,91 @@ export class TextureAtlasManager {
         return index === undefined ? null : this.sprites.get(id).get(index);
     }
 
+    /** Estimate RGBA byte usage of currently loaded atlas pages (P11). */
+    getLoadedMemoryStats() {
+        const pages = this.manifest?.pages || [];
+        let rgbaBytes = 0;
+        for (const index of this.pages.keys()) {
+            const page = pages[index];
+            if (page && Number.isFinite(page.width) && Number.isFinite(page.height)) {
+                rgbaBytes += page.width * page.height * 4;
+            }
+        }
+        return {
+            pictureSet: this.pictureSet,
+            loadedPages: this.pages.size,
+            totalPages: pages.length,
+            rgbaBytes
+        };
+    }
+
+    /**
+     * Switch to a different P06 picture set, unloading the previous set's pages
+     * and optionally reloading the currently active sprite ids in place (P11).
+     */
+    setPictureSet(nextSetId, { reloadActive = false } = {}) {
+        const wanted = resolvePictureSet(nextSetId);
+        if (this.manifest && wanted === this.pictureSet) {
+            return Promise.resolve({ changed: false, pictureSet: this.pictureSet });
+        }
+        const swap = this.lastSwap.then(async () => {
+            if (this.manifest && wanted === this.pictureSet) {
+                return { changed: false, pictureSet: this.pictureSet };
+            }
+            let nextManifest = null;
+            let resolvedId = wanted;
+            let nextBasePath = atlasPath(wanted);
+            for (const id of pictureSetFallbacks(wanted)) {
+                try {
+                    const candidatePath = atlasPath(id);
+                    nextManifest = await this.readManifest(candidatePath);
+                    resolvedId = id;
+                    nextBasePath = candidatePath;
+                    break;
+                } catch {
+                    // Try the next nearest picture set.
+                }
+            }
+            if (!nextManifest) {
+                return { changed: false, pictureSet: this.pictureSet };
+            }
+            if (this.manifest && resolvedId === this.pictureSet) {
+                return { changed: false, pictureSet: this.pictureSet };
+            }
+
+            const activeSpriteIds = [...this.sprites.keys()];
+            const oldPages = [...this.pages.keys()];
+            const oldManifest = this.manifest;
+            const oldBasePath = this.basePath;
+
+            for (const textures of this.sprites.values()) {
+                textures.forEach((texture) => texture.destroy?.());
+            }
+            this.sprites.clear();
+            this.pages.clear();
+            await Promise.all(oldPages.map(async (index) => {
+                const img = oldManifest?.pages?.[index]?.image;
+                if (!img) return;
+                try {
+                    await this.unloadTexture(`${oldBasePath}/${img}`);
+                } catch {
+                    // Ignore eviction errors from already-dropped textures.
+                }
+            }));
+
+            this.manifest = nextManifest;
+            this.pictureSet = resolvedId;
+            this.basePath = nextBasePath;
+
+            if (reloadActive && activeSpriteIds.length > 0) {
+                await this.loadSprites(activeSpriteIds);
+            }
+            return { changed: true, pictureSet: this.pictureSet };
+        });
+        this.lastSwap = swap.catch(() => {});
+        return swap;
+    }
+
     /**
      * @param {string} id sprite id
      * @param {string} animation falls back to idle if the sprite lacks it
@@ -244,7 +329,7 @@ export class TextureAtlasManager {
      */
     createAnimatedSprite(id, animation = "idle", { teamColor } = {}) {
         const config = this.getSpriteConfig(id);
-        return config ? new AtlasSprite(config, this.sprites.get(id), { animation, teamColor }) : null;
+        return config ? new AtlasSprite(config, this.sprites.get(id), { animation, teamColor, spriteId: id }) : null;
     }
 }
 

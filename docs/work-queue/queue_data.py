@@ -13182,6 +13182,18 @@ CLOSED = {
     "CM17": "PR 1110",
     "CM18": "PR 1110",
     **dict.fromkeys([
+        "SB-V34", "SC-V32", "SN-U01",
+    ], "the PR \"Stats: 45 units and buildings for Geneva, the wild crystal creature and two power vehicles\""),
+    **dict.fromkeys([
+        "SC-W14", "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29",
+        "SC-W30", "SC-W31",
+    ], "the PR \"Stats: 45 units and buildings for Geneva, the wild crystal creature and two power vehicles\""),
+    **dict.fromkeys([
+        "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
+        "SC-V03", "SC-V04", "SC-V05", "SC-V07", "SC-V08", "SC-V09", "SC-V10", "SC-V11", "SC-V12", "SC-V14", "SC-V16",
+        "SC-V17", "SC-V18", "SC-V19", "SC-V20", "SC-V21", "SC-V22", "SC-V23", "SC-V25", "SC-V26", "SC-V27",
+    ], "the PR \"Stats: 45 units and buildings for Geneva, the wild crystal creature and two power vehicles\""),
+    **dict.fromkeys([
         "SB-W14", "SB-W15", "SB-W16", "SB-W17", "SB-W18", "SB-W23", "SB-W25", "SB-W26", "SB-W27", "SB-W28", "SB-W29",
         "SB-W30", "SB-W31", "SB-W32",
     ], "the PR \"Stats: the Front's 14 missing buildings, from barricade to gas rocket\""),
@@ -13285,6 +13297,7 @@ CLOSED = {
     "AI18": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "M28": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "U27": "the PR \"U27: Vehicles turn, speed up and brake\"",
+    "AI53": "the PR \"AI53: The Hard computer player beats Normal\"",
     "UI02": "the PR \"UI02: Click a building to build from it, and build only in your own base\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }
@@ -14042,6 +14055,20 @@ RUN_CHOICES.append({
     "chose": "2.5 tiles around it, and 1.25 more for each other blast within 7 tiles, 5.5 at most",
     "instead_of": ["Always the same size"],
     "why": "One mine may be alone; two near each other mean a field, with more mines between them.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI53", "question": "What gives Hard its lead over Normal?",
+    "chose": "A farm right after the refinery in the opening of Hard and Brutal. Normal and Easy build theirs later, as before",
+    "instead_of": ["Extra goods for Hard", "Let Normal play worse", "A third mine from the start", "No scout before five units stand"],
+    "why": "Food was gone after two minutes, so Hard could train nobody. With the farm it won 17 to 1 of 24 matches, and 12 to 4 with the change below. A third mine made it 3 to 8, and holding the scout back changed nothing that could be told from luck.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI53", "question": "What does a computer player do when its land never gives enough concrete for the vehicle factory?",
+    "chose": "It goes on training soldiers, and after ten minutes it saves up and trades for the factory. Its early farm stands further out, so the factory finds lit ground",
+    "instead_of": ["Trade at once", "Trade after four minutes", "Never trade for it"],
+    "why": "Without the trade its economy stood still for two hours on some maps. Saving up after four minutes cost Hard the match too often: 6 wins to 7 of 16.",
 })
 
 RUN_CHOICES.append({
