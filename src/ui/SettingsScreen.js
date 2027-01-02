@@ -18,9 +18,11 @@ import { applyTheme, installTheme } from "../theme/index.js";
 import { UI_SCALES } from "../theme/layout.js";
 import { button, dropdown, el, panel, slider, tabs, toggle } from "./kit/controls.js";
 import { confirmDialog } from "./kit/dialog.js";
+import { PICTURE_SETS } from "../rendering/pictureSets.js";
 import {
     COLOR_VISION_MODES,
     HEALTH_BAR_MODES,
+    PICTURE_SET_CHOICES,
     SETTINGS_TABS,
     chooseKeySet,
     loadSettings,
@@ -461,6 +463,21 @@ export class SettingsScreen {
                     onSelect: (id) => {
                         this.settings.display.uiScale = Number(id);
                         this.applyVisualSettings();
+                        this.persistAndNotify();
+                    }
+                }),
+                el("span", {}, "Picture size"),
+                dropdown({
+                    label: "Picture size",
+                    options: PICTURE_SET_CHOICES.map((id) => ({
+                        id,
+                        label: id === "auto"
+                            ? "Automatic"
+                            : (PICTURE_SETS.find((s) => s.id === id)?.name || id)
+                    })),
+                    selected: this.settings.display.pictureSet || "auto",
+                    onSelect: (id) => {
+                        this.settings.display.pictureSet = id;
                         this.persistAndNotify();
                     }
                 }),

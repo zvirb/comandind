@@ -124,3 +124,30 @@ test("non-building targets do not trigger the 20-tile final staging halt, and GA
     expect(res.launched).toBe(true);
     expect(pickPlanner.currentTargetId).toBe(90);
 });
+
+describe("after a lost fight (AI60)", () => {
+    const farm = { ...refinery, id: 92, type: "farm", x: 0, y: 200 * TILE };
+    /** A wave meets six guards, loses two of its four, turns back and comes home. Nobody is in sight there afterwards. */
+    const beaten = (tiles) => {
+        const planner = makePlanner({ regroupCooldownMs: 1000 });
+        step(planner, 0, at(0, 0, 0, 0));
+        const guards = [1, 2, 3, 4, 5, 6].map((id) => guard(id, tiles + 4));
+        expect(step(planner, 1000, at(tiles, tiles), { enemyDefenders: guards }).action).toBe("retreat");
+        expect(step(planner, 20000, at(0, 0, 0, 0))).toMatchObject({ action: "regrouped", unitIds: [1, 2] });
+        return planner;
+    };
+
+    test.each([["at the goal", 190], ["on the way", 100]])("beaten %s, it waits until it is clearly stronger", (_, tiles) => {
+        const planner = beaten(tiles);
+        expect(step(planner, 21000, at(0, 0, 0, 0)).action).toBe("hold");
+        expect(step(planner, 22000, at(0, 0, 0, 0, 0, 0, 0, 0)).launched).toBe(true);
+    });
+
+    test("it goes for something that lies elsewhere meanwhile", () => {
+        expect(step(beaten(190), 21000, at(0, 0, 0, 0), { enemyTargets: [refinery, farm] })).toMatchObject({ launched: true, target: { id: "march-92" } });
+    });
+
+    test("after some minutes it tries the same place again", () => {
+        expect(step(beaten(190), 262000, at(0, 0, 0, 0)).launched).toBe(true);
+    });
+});

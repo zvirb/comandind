@@ -1,8 +1,3 @@
-/**
- * GV73 — Soldiers & Townspeople Waving on Roofs.
- */
-import { drawFloodFrame } from "../../../scripts/art/floodArt.js";
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-export function drawFrame(ctx, info) {
-    drawFloodFrame(ctx, "n-flood-roof-wavers", info);
-}
+export const drawFrame = createRowDrawer("n-flood-roof-wavers");

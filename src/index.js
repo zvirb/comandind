@@ -3,8 +3,17 @@ import { DURATION, prefersReducedMotion } from "./theme/index.js";
 import 'pixi.js/unsafe-eval';
 import './ui/kit/kit.css';
 import { installTheme } from './theme/index.js';
-import { installDeviceProfile, setControlModePreference } from "./core/deviceProfile.js";
+import { getDeviceLayout, installDeviceProfile, setControlModePreference } from "./core/deviceProfile.js";
 import { loadSettings, subscribeSettings } from "./ui/settingsStore.js";
+import {
+    formatPictureMemorySummary,
+    measureMatchPictureMemory,
+    readDeviceMemoryGb,
+    resolveEffectivePictureSet,
+    resolveMatchPoolLimits,
+    resolvePhoneAntialias,
+    resolveRendererResolution
+} from "./rendering/phoneBudget.js";
 import { Application } from './core/Application.js';
 import { GameLoop, DEFAULT_SIM_TICK_HZ } from './core/GameLoop.js';
 import { Camera } from './core/Camera.js';
@@ -59,8 +68,16 @@ class CommandAndIndependentThought {
     async initialize() {
         try {
             installTheme();
-            installDeviceProfile({ setting: loadSettings().controls.mode });
-            subscribeSettings((settings) => setControlModePreference(settings.controls?.mode));
+            const initialSettings = loadSettings();
+            installDeviceProfile({ setting: initialSettings.controls.mode });
+            const urlPictureSet = new URLSearchParams(window.location.search).get("pictures");
+            const layout = getDeviceLayout();
+            const deviceMemory = readDeviceMemoryGb(window);
+            const poolLimits = resolveMatchPoolLimits({ layout, deviceMemory });
+            subscribeSettings((settings) => {
+                setControlModePreference(settings.controls?.mode);
+                if (!urlPictureSet) this.applyPictureSetPreference(settings);
+            });
             this.updateLoadingProgress(10, "Creating application...");
             
             warmScene("crater"); // the video behind the main menu loads while the game does
@@ -70,8 +87,12 @@ class CommandAndIndependentThought {
                 width: window.innerWidth,
                 height: window.innerHeight,
                 backgroundColor: 0x1a1a1a,
-                antialias: true,
-                resolution: window.devicePixelRatio || 1,
+                antialias: resolvePhoneAntialias({ layout }),
+                resolution: resolveRendererResolution({
+                    layout,
+                    deviceMemory,
+                    devicePixelRatio: window.devicePixelRatio || 1
+                }),
                 autoDensity: true,
                 powerPreference: "high-performance"
             });
@@ -93,6 +114,7 @@ class CommandAndIndependentThought {
                 DEFAULT_SIM_TICK_HZ, // Fixed 15 Hz sim ticks, 60 FPS interpolated render (E01)
                 { onError: (error, info) => this.handleLoopError(error, info) }
             );
+            this.gameLoop.setMaxRenderFPS(poolLimits.maxRenderFps);
             
             this.updateLoadingProgress(70, "Setting up input handlers...");
             // A canvas only receives key events if it can hold the focus
@@ -115,14 +137,22 @@ class CommandAndIndependentThought {
             this.watchGameData();
             
             // Sprite atlases packed by `npm run atlas`. Only the manifest is read here;
-            // the loading scene loads the images. Ids without art draw as placeholders.
-            // One picture set per visit (P06): `?pictures=high|medium|low|very-low`, full size without it.
-            // P04 puts the choice in Settings > Display.
+            // the loading scene loads the images. Phones default to Low (Very low at <= 4 GB).
+            const initialPictureSet = resolveEffectivePictureSet({
+                urlPictureSet,
+                settingPictureSet: initialSettings.display?.pictureSet ?? "auto",
+                layout,
+                deviceMemory
+            });
             this.textureAtlasManager = new TextureAtlasManager({
-                pictureSet: new URLSearchParams(window.location.search).get("pictures") ?? undefined
+                pictureSet: initialPictureSet
             });
             await this.textureAtlasManager.initialize();
             this.application.setTextureAtlasManager?.(this.textureAtlasManager);
+            log.info(formatPictureMemorySummary(measureMatchPictureMemory({
+                textureAtlasManager: this.textureAtlasManager,
+                renderer: this.application.renderer
+            })));
 
             this.updateLoadingProgress(90, "Preparing scenes...");
             this.audio = new GameAudio();
@@ -149,6 +179,29 @@ class CommandAndIndependentThought {
             log.error("Failed to initialize Command and Independent Thought:", error);
             showStartupError(error);
         }
+    }
+
+    /** Switch the loaded atlas picture set when the player changes Settings > Display > Picture size (P11). */
+    async applyPictureSetPreference(settings) {
+        if (!this.textureAtlasManager) return;
+        const target = resolveEffectivePictureSet({
+            settingPictureSet: settings?.display?.pictureSet ?? "auto",
+            layout: getDeviceLayout(),
+            deviceMemory: readDeviceMemoryGb(window)
+        });
+        if (target === this.textureAtlasManager.pictureSet) return;
+        const activeScene = this.sceneManager?.current;
+        const inGame = this.sceneManager?.currentName === SCENES.GAME && activeScene;
+        if (inGame && typeof activeScene.applyPictureSet === "function") {
+            await activeScene.applyPictureSet(target);
+        } else {
+            await this.textureAtlasManager.setPictureSet(target, { reloadActive: false });
+        }
+        log.info(formatPictureMemorySummary(measureMatchPictureMemory({
+            textureAtlasManager: this.textureAtlasManager,
+            terrainRenderer: inGame ? activeScene.terrainRenderer : null,
+            renderer: this.application?.renderer
+        })));
     }
 
     /**

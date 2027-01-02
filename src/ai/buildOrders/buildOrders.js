@@ -190,6 +190,19 @@ export function selectBuildOrder(factionId, {
     return rng.pick(list);
 }
 
+/**
+ * The same opening with a farm right after the refinery. Food runs out after the first two or three units otherwise, and
+ * then nobody can be trained, however much steel lies there (AI53).
+ */
+export function withEarlyFarm(opening) {
+    if (!opening || opening.steps.some(({ itemId }) => itemId === "farm")) return opening;
+    const steps = [...opening.steps];
+    steps.splice(steps.findIndex(({ itemId }) => itemId === "refinery") + 1, 0, {
+        itemId: "farm", category: "building", producer: "hq", targetCount: 1
+    });
+    return { ...opening, steps };
+}
+
 /** Check whether `completedBuildings` satisfies all buildings required for `tier` (and optional `researchedTiers`). */
 export function hasReachedTechTier(
     completedBuildings,

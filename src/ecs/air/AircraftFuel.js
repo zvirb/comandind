@@ -17,15 +17,17 @@ import {
 import {
     buildingMatchesParentRole, checkAircraftEligibilityAtAirfield, footprintOfEntity, getAirfieldPadSummary, getEffectiveRunwayLength, isCivilianAirport
 } from "../building/BuildingParts.js";
-import { findAirfieldSpot } from "../building/unitExit.js";
+import { isHelipad, isLonePad, ownerOfPad, padWork } from "../building/helipads.js";
+import { BuildingFireComponent } from "../combat/BuildingFireSystem.js";
 import { sideOf } from "../combat/targeting.js";
 import { REFUEL_COMMAND, FuelComponent } from "../supply/fuel.js";
 import { AIR_STATES, AircraftComponent, HelipadComponent, getRunwayLength } from "./AirUnits.js";
+import { PLACE_KINDS, airfieldPlaces, claimPlace, taxi } from "./airfieldPlaces.js";
 import { resolveCarrierDeckSpec } from "./CarrierSystem.js";
 import { canSideLandAtAirport } from "./civilianAirports.js";
 import { isLandedInField } from "./fieldLanding.js";
 import { FALL_CAUSES } from "./FallingAircraft.js";
-import { CIRCLE_TILES, PATTERN_TILES, RUNWAY_ANSWERS, RunwayTraffic } from "./runwayTraffic.js";
+import { CIRCLE_TILES, PATTERN_TILES, RUNWAY_ANSWERS, RunwayTraffic, runwaySecondsFor } from "./runwayTraffic.js";
 
 export const OUT_OF_FUEL_RANGE = "out-of-fuel-range";
 export const FUEL_ZONES = Object.freeze({ GREEN: "green", YELLOW: "yellow", RED: "red", BEYOND: "beyond" });
@@ -45,6 +47,18 @@ const URGENT_TILES = 4;
 const OVER_END_TILES = 1;
 /** A landing on too short a strip costs this share of its health, and up to so much more the shorter it is. Mud is soft. */
 const OVERRUN = Object.freeze({ least: 0.15, most: 0.45, mudShare: 0.5, tilesPerMissing: 1 / 3, tiles: 3 });
+/** How fast aircraft move over the ground of an airfield, in tiles a second. */
+const TAXI_TILES_S = 4;
+/** A plane lifts off after this share of the runway that it needs. */
+const ROLL_SHARE = 0.4;
+/** Coming in, it touches the ground this share of the runway that it needs behind the end. */
+const TOUCH_SHARE = 0.4;
+/** And with its last fuel this many tiles ahead of where it is, because it can't turn on the spot. */
+const AHEAD_TILES = 2;
+/** Those that wait for the runway stand this many tiles apart. */
+const HOLD_TILES = 1.3;
+/** A helicopter this near the start of its way in, in tiles, turns in to the pad. */
+const WAY_IN_TILES = 0.5;
 /** What a town that never met a side thinks of it (U29). */
 const UNKNOWN_TRUST = 40;
 /** Where planes stand on the deck of a carrier, in tiles from its middle. */
@@ -192,6 +206,10 @@ export class AircraftFuel {
         if (!place.hasComponent(BuildingComponent)) return false;
         if (isCivilianAirport(place)) return this.isWelcomeAt(place, side) && this.hasRunwayAndPlace(place, entity);
         if (sideOf(place) !== side) return false;
+        if (isLonePad(this.world, place, this.buildingDefs)) { // beside a headquarters, barracks and so on (B22)
+            return this.runways.needOf(entity) === 0 && this.hasRunwayAndPlace(place, entity)
+                && airfieldPlaces(this.world, place, this.buildingDefs, this.tileSize).some(({ way }) => way);
+        }
         if (!buildingMatchesParentRole(place, AIRFIELD_ROLES, this.buildingDefs)) return false;
         return this.hasRunwayAndPlace(place, entity);
     }
@@ -289,6 +307,14 @@ export class AircraftFuel {
     step(entity, fuel, deltaTime, now) {
         const { flight } = fuel;
         const ac = entity.getComponent(AircraftComponent);
+        const unit = entity.getComponent(UnitComponent);
+        // A hangar that was sold or is gone hides nobody
+        if (unit && (unit.shelteredInId ?? null) !== null) {
+            const hangar = this.world.getEntityById(unit.shelteredInId);
+            // It falls in this step: nobody gets out before BuildingDamageSystem has dealt with it
+            if (hangar?.active && hangar.getComponent(HealthComponent)?.isDead) return;
+            if (!isStanding(hangar)) unit.shelteredInId = null;
+        }
         if (!ac && flight.isDown) this.rideAlong(entity, flight);
         const { x, y } = entity.getComponent(TransformComponent);
         // Built a moment ago, on the ground, perhaps with an order already
@@ -310,13 +336,18 @@ export class AircraftFuel {
             return;
         }
         // Others may push it aside on the ground
-        if (moved > 0 && (ac || entity.getComponent(MovementComponent).isMoving)) flight.isDown = false;
+        if (moved > 0 && (ac || (entity.getComponent(MovementComponent).isMoving && !flight.isHeld))) flight.isDown = false;
+        if (unit && !flight.isDown) {
+            unit.shelteredInId = null;
+            unit.underNets = false;
+        }
         const isCheck = now >= fuel.nextCheck;
         if (isCheck) {
             fuel.nextCheck = now + CHECK_MS;
             this.look(entity, fuel, ac);
         }
-        if (!ac && flight.isDown && this.waitsToStart(entity, flight)) {
+        flight.isHeld = !ac && flight.isDown && this.waitsToStart(entity, flight, deltaTime);
+        if (flight.isHeld) {
             const velocity = entity.getComponent(VelocityComponent);
             if (velocity) velocity.vx = velocity.vy = 0;
             this.fillUp(entity, fuel, ac, deltaTime);
@@ -329,6 +360,7 @@ export class AircraftFuel {
         }
         if (flight.isDown) {
             this.fillUp(entity, fuel, ac, deltaTime);
+            if (!ac) this.park(entity, flight, deltaTime, isCheck);
             return;
         }
 
@@ -349,6 +381,7 @@ export class AircraftFuel {
         if (!this.isGoingHome(entity, ac)) {
             flight.goalId = null;
             if (!ac) this.runways.forget(flight);
+            if (isCheck && !ac) this.comesDownHere(entity, flight);
             if (isCheck && !ac && this.isIdleOverHome(entity, flight)) {
                 entity.getComponent(CommandComponent).issueCommand(REFUEL_COMMAND); // it comes down like all the others
             } else if (flight.siteId !== null && fuel.amount <= flight.bingo) this.turnHome(entity, fuel, ac);
@@ -473,6 +506,7 @@ export class AircraftFuel {
             flight.isDiverted = unit.parkedAirfieldId !== null && unit.parkedAirfieldId !== undefined && unit.parkedAirfieldId !== goal.id;
             unit.parkedAirfieldId = goal.id; // keeps the place for it
             [flight.spotX, flight.spotY] = [spot.x, spot.y];
+            [flight.wayX, flight.wayY] = [spot.way?.x ?? null, spot.way?.y ?? null];
             this.runways.forget(flight);
         }
         const field = this.world.getEntityById(flight.goalId);
@@ -481,6 +515,14 @@ export class AircraftFuel {
             [flight.spotX, flight.spotY] = [spot.x, spot.y];
         }
         if (!this.comesIn(entity, fuel, field, movement)) return;
+        if ((flight.wayX ?? null) !== null) { // first to the side of the helipad that is free
+            if (Math.hypot(flight.wayX - flight.x, flight.wayY - flight.y) <= WAY_IN_TILES * this.tileSize) {
+                flight.wayX = flight.wayY = null;
+            } else {
+                if (movement.targetX !== flight.wayX || movement.targetY !== flight.wayY || !movement.isMoving) movement.setTarget(flight.wayX, flight.wayY);
+                return;
+            }
+        }
         if (movement.targetX !== flight.spotX || movement.targetY !== flight.spotY || !movement.isMoving) {
             movement.setTarget(flight.spotX, flight.spotY);
         }
@@ -497,7 +539,11 @@ export class AircraftFuel {
             flight.orbit = null;
             return true; // still on its way there
         }
-        const isUrgent = fuel.amount <= (Math.hypot(flight.spotX - flight.x, flight.spotY - flight.y) / this.tileSize + URGENT_TILES) * fuel.burnScale;
+        const hasEnd = (flight.endX ?? null) !== null;
+        const way = hasEnd
+            ? Math.hypot(flight.endX - flight.x, flight.endY - flight.y) + Math.abs(flight.spotX - flight.endX)
+            : Math.hypot(flight.spotX - flight.x, flight.spotY - flight.y);
+        const isUrgent = fuel.amount <= (way / this.tileSize + URGENT_TILES) * fuel.burnScale;
         const answer = this.runways.ask(entity, field, { kind: "land", need, isUrgent, isShortOk: flight.isShort });
         if (answer === RUNWAY_ANSWERS.SHORT) {
             flight.goalId = flight.home = null;
@@ -510,16 +556,25 @@ export class AircraftFuel {
             return false;
         }
         flight.orbit = null;
-        if ((flight.endX ?? null) === null) {
+        if (!hasEnd || (isUrgent && !flight.isShort)) {
             const { westX, eastX, centerlineY } = this.runways.runwayOf(field);
-            if (isUrgent || westX === undefined) {
-                if (!flight.isShort) {
-                    flight.isRolling = true;
-                    return true;
-                }
+            if (westX === undefined && !flight.isShort) {
+                flight.isRolling = true; // the deck of a carrier
+                return true;
             }
             const isFromWest = Math.abs(westX - flight.x) <= Math.abs(eastX - flight.x);
             [flight.endX, flight.endY] = [isFromWest ? westX : eastX, centerlineY];
+            if (!flight.isShort) {
+                // Onto the runway, and from there over the ground to its place
+                const touch = flight.endX + (isFromWest ? 1 : -1) * need * TOUCH_SHARE * this.tileSize;
+                const ahead = flight.x + AHEAD_TILES * this.tileSize * Math.cos(entity.getComponent(TransformComponent).rotation);
+                flight.spotX = isUrgent ? Math.min(Math.max(ahead, westX), eastX) : touch;
+                flight.spotY = centerlineY;
+                if (isUrgent) {
+                    flight.isRolling = true; // straight down, wherever it meets the runway
+                    return true;
+                }
+            }
             if (flight.isShort) this.overrunFrom(entity, field, flight, need, isFromWest ? 1 : -1, isFromWest ? eastX : westX);
         }
         if (Math.hypot(flight.endX - flight.x, flight.endY - flight.y) <= OVER_END_TILES * this.tileSize) {
@@ -581,27 +636,147 @@ export class AircraftFuel {
         this.supply.report("runway:overrun", entity);
     }
 
-    /** Whether it stands on the ground with an order to go, and has to wait for the runway. */
-    waitsToStart(entity, flight) {
+    isOnFire(entity) {
+        return entity.getComponent(BuildingFireComponent)?.onFire === true;
+    }
+
+    /** Over the ground to a point. The place it is at counts as flown from, so that it burns nothing and stays down. */
+    roll(entity, flight, x, y, pxPerSecond, deltaTime) {
+        const isThere = taxi(entity, x, y, pxPerSecond * deltaTime);
+        ({ x: flight.x, y: flight.y } = entity.getComponent(TransformComponent));
+        return isThere;
+    }
+
+    /** On the ground without an order: to its place, or to a better one that is free by now (B21). */
+    park(entity, flight, deltaTime, isCheck) {
+        const unit = entity.getComponent(UnitComponent);
+        const field = this.padOrFieldOf(entity);
+        flight.startX = flight.rollX = flight.leaveX = flight.leaveY = null;
+        // Without its airfield it stays where it stands, also under the roof of a hangar that is left
+        if (!isStanding(field) || !field.hasComponent(BuildingComponent)) return;
+        if (this.isOnFire(entity)) return; // nobody tows it into a hangar
+        if (isCheck || !Number.isFinite(flight.placeX)) {
+            const place = claimPlace(this.world, field, entity, {
+                buildingDefs: this.buildingDefs, tileSize: this.tileSize,
+                canMove: (other) => Boolean(other.getComponent(FuelComponent)?.flight?.isDown) && !other.getComponent(MovementComponent).isMoving
+            });
+            flight.isNetted = place?.isNetted ?? false;
+            [flight.placeX, flight.placeY, flight.hangarId] = place
+                ? [place.x, place.y, place.kind === PLACE_KINDS.HANGAR ? place.partId : null] : [flight.x, flight.y, null];
+        }
+        const isThere = this.roll(entity, flight, flight.placeX, flight.placeY, TAXI_TILES_S * this.tileSize, deltaTime);
+        unit.shelteredInId = isThere ? flight.hangarId ?? null : null;
+        unit.underNets = isThere && flight.isNetted === true;
+        flight.isHeld = true;
+    }
+
+    /** To the end of the runway, or behind the others that wait for it. True once it stands at the end. */
+    taxiOut(entity, field, flight, { isNext, deltaTime }) {
+        const { westX, eastX, centerlineY: endY } = this.runways.runwayOf(field);
+        Object.assign(entity.getComponent(UnitComponent), { shelteredInId: null, underNets: false });
+        flight.placeX = null;
+        if (westX === undefined) return true;
+        if (!Number.isFinite(flight.startX)) {
+            const isFromWest = Math.abs(westX - flight.x) <= Math.abs(eastX - flight.x);
+            [flight.startX, flight.endSide] = isFromWest ? [westX, 1] : [eastX, -1];
+        }
+        const behind = isNext ? 0 : this.runways.ahead(entity, field, "start", this.world.simTimeMs) * HOLD_TILES * this.tileSize;
+        const way = Math.hypot(flight.startX - flight.x, endY - flight.y);
+        if (way <= behind) return false;
+        const share = (way - behind) / way;
+        const isThere = this.roll(entity, flight, flight.x + (flight.startX - flight.x) * share, flight.y + (endY - flight.y) * share,
+            TAXI_TILES_S * this.tileSize, deltaTime);
+        return isThere && isNext;
+    }
+
+    /** Whether it stands on the ground with an order to go, and has to wait for the runway or still rolls. */
+    waitsToStart(entity, flight, deltaTime) {
         const { isMoving } = entity.getComponent(MovementComponent);
+        if (isMoving && !this.isOnFire(entity) && this.leavesPad(entity, flight, deltaTime)) return true;
         const field = this.fieldOf(entity);
         const need = this.runways.needOf(entity);
         if (!isMoving || this.isGoingHome(entity, null) || need === 0 || !isStanding(field)) {
             if (flight.waitKind === "start") flight.waitId = null;
-            return false;
+            if (isMoving) entity.getComponent(UnitComponent).shelteredInId = null;
+            return isMoving && this.isOnFire(entity);
         }
+        if (this.isOnFire(entity)) return true;
+        if (Number.isFinite(flight.rollX)) return this.takesOff(entity, field, flight, deltaTime);
         const answer = this.runways.ask(entity, field, { kind: "start", need });
         if (answer === RUNWAY_ANSWERS.GO) flight.toldShort = false;
         if (answer === RUNWAY_ANSWERS.SHORT && !flight.toldShort) {
             flight.toldShort = true;
             this.supply.report("runway:short", entity);
         }
-        return answer !== RUNWAY_ANSWERS.GO;
+        if (isShip(field)) return answer !== RUNWAY_ANSWERS.GO;
+        if (answer === RUNWAY_ANSWERS.SHORT || flight.toldShort) { // it asks again from its place
+            this.park(entity, flight, deltaTime, false);
+            return true;
+        }
+        const isNext = answer === RUNWAY_ANSWERS.GO;
+        // It has the runway from here on until it is in the air
+        if (isNext) flight.runwayUntil = this.world.simTimeMs + runwaySecondsFor(need) * 1000;
+        if (!this.taxiOut(entity, field, flight, { isNext, deltaTime })) return true;
+        flight.rollX = flight.x + (flight.endSide ?? 1) * need * ROLL_SHARE * this.tileSize;
+        return this.takesOff(entity, field, flight, deltaTime);
+    }
+
+    /** From a helipad it goes up over the side that is free (B22). True until it is out there. */
+    leavesPad(entity, flight, deltaTime) {
+        if ((flight.leaveX ?? null) === null) {
+            const field = this.fieldOf(entity);
+            const claim = entity.getComponent(UnitComponent).airPlace;
+            if (!claim || !isStanding(field) || !field.hasComponent(BuildingComponent)) return false;
+            const place = airfieldPlaces(this.world, field, this.buildingDefs, this.tileSize)
+                .find(({ partId, index }) => partId === claim.partId && index === claim.index);
+            if (!place?.way || Math.hypot(place.x - flight.x, place.y - flight.y) > LANDED_TILES * this.tileSize) return false;
+            [flight.leaveX, flight.leaveY] = [place.way.x, place.way.y];
+        }
+        if (!this.roll(entity, flight, flight.leaveX, flight.leaveY, TAXI_TILES_S * this.tileSize, deltaTime)) return true;
+        flight.leaveX = flight.leaveY = null;
+        this.goesOn(entity, flight);
+        return false;
+    }
+
+    /** In the air, on to where it was sent, from here and not from where it stood. */
+    goesOn(entity, flight) {
+        flight.isDown = false;
+        const movement = entity.getComponent(MovementComponent);
+        const goal = movement.path.at(-1) ?? { x: movement.targetX, y: movement.targetY };
+        movement.setTarget(goal.x, goal.y);
+    }
+
+    /** Along the runway until it is fast enough. */
+    takesOff(entity, field, flight, deltaTime) {
+        const { speed } = entity.getComponent(MovementComponent);
+        if (!this.roll(entity, flight, flight.rollX, flight.y, Math.max(speed, TAXI_TILES_S * this.tileSize), deltaTime)) return true;
+        flight.startX = flight.rollX = null;
+        this.goesOn(entity, flight);
+        return false;
     }
 
     fieldOf(entity) {
         const { parkedAirfieldId = null } = entity.getComponent(UnitComponent) ?? {};
         return parkedAirfieldId === null ? null : this.world.getEntityById(parkedAirfieldId);
+    }
+
+    /** Who stands on a helipad stays there when an airfield takes the pad over, or falls and leaves it behind (B22). */
+    padOrFieldOf(entity) {
+        const field = this.fieldOf(entity);
+        const unit = entity.getComponent(UnitComponent);
+        const pad = unit.airPlace && this.world.getEntityById(unit.airPlace.partId);
+        if (!isStanding(pad) || sideOf(pad) !== sideOf(entity) || !isHelipad(pad, this.buildingDefs)) return field;
+        const home = isLonePad(this.world, pad, this.buildingDefs) ? pad : ownerOfPad(this.world, pad);
+        unit.parkedAirfieldId = home.id;
+        return home;
+    }
+
+    /** The damaged aircraft on this helipad, if the building beside it mends aircraft (B22). */
+    toMendOn(pad, damaged) {
+        if (!isHelipad(pad, this.buildingDefs) || !padWork(this.world, pad, this.buildingDefs).mends) return null;
+        return damaged.find((other) => (
+            other.getComponent(FuelComponent)?.flight?.isDown && other.getComponent(UnitComponent)?.airPlace?.partId === pad.id && isStanding(other)
+        )) ?? null;
     }
 
     /** What stands on the deck of a carrier goes where the ship goes. */
@@ -613,6 +788,16 @@ export class AircraftFuel {
         ({ x: flight.x, y: flight.y } = entity.getComponent(TransformComponent));
     }
 
+    /** Sent onto another airfield or helipad of its side that has room, it is at home there from now on (B22). */
+    comesDownHere(entity, flight) {
+        if (this.runways.needOf(entity) > 0 || entity.getComponent(MovementComponent).isMoving) return;
+        const site = this.sitesFor(entity).find(({ entity: place }) => !isShip(place) && !isCivilianAirport(place) && this.isOver(entity, place, flight.x, flight.y));
+        if (!site || site.id === flight.home) return;
+        const unit = entity.getComponent(UnitComponent);
+        unit.airPlace = null;
+        unit.parkedAirfieldId = flight.home = site.id;
+    }
+
     /** It was sent to its own airfield and has nothing more to do. */
     isIdleOverHome(entity, flight) {
         const field = this.fieldOf(entity);
@@ -622,27 +807,25 @@ export class AircraftFuel {
 
     spotOn(airfield, entity) {
         if (isShip(airfield)) return this.deckSpot(airfield, entity);
-        const building = footprintOfEntity(airfield, this.buildingDefs, this.tileSize);
-        const { padFootprints } = getAirfieldPadSummary(this.world, airfield, this.buildingDefs);
-        // What flies over it is not in the way, but the places of those that are about to land are taken
-        const inTheAir = this.aircraft().filter((other) => !other.getComponent(FuelComponent).flight.isDown);
-        const entities = [...this.world.entities].filter((other) => other !== entity && !inTheAir.includes(other));
-        const promised = inTheAir.filter((other) => other !== entity && other.active)
-            .map((other) => other.getComponent(FuelComponent).flight)
-            .filter(({ goalId }) => goalId === airfield.id)
-            .map(({ spotX, spotY }) => ({ x: spotX, y: spotY }));
-        return findAirfieldSpot({ building, tileSize: this.tileSize, entities, extraFootprints: padFootprints, promised });
+        entity.getComponent(FuelComponent).flight.placeX = null;
+        return claimPlace(this.world, airfield, entity, {
+            buildingDefs: this.buildingDefs, tileSize: this.tileSize,
+            canMove: (other) => Boolean(other.getComponent(FuelComponent)?.flight?.isDown) && !other.getComponent(MovementComponent).isMoving
+        });
     }
 
     /** Whether a unit stands on its airfield, or on a hangar or pad that belongs to it. */
     hasLanded(entity, flight) {
         const field = this.fieldOf(entity);
-        if (!isStanding(field)) return false;
         const { isMoving } = entity.getComponent(MovementComponent);
+        // An airfield that falls leaves its planes on the ground, a ship that sinks doesn't
+        if (!isStanding(field)) return flight.isDown && !isMoving && (flight.deckPlace ?? null) === null;
         // It stays down where it is, also behind a strip that it ran off or on a ship under way
         if (flight.isDown && !isMoving) return true;
         const { x, y } = flight;
         if (flight.goalId === field.id) {
+            // What needs a runway comes in over it, also when it was over its place already
+            if (!flight.isRolling && !isShip(field) && this.runways.needOf(entity) > 0) return false;
             return Math.hypot(x - flight.spotX, y - flight.spotY) <= LANDED_TILES * this.tileSize;
         }
         // What needs no runway comes down where it stands
@@ -691,8 +874,12 @@ export class AircraftFuel {
         if (building?.constructing) return;
         // Without power the pumps are worked by hand: a plane has nowhere else to go for fuel
         const seconds = building?.powered === false ? deltaTime * this.supply.rules.emergencyShare : deltaTime;
-        // A town's pumps give half as much a second as those of an airfield (U29)
-        flight.tab.fillSeconds = this.supply.rules.fillSeconds * (isCivilianAirport(place) ? 2 : 1);
+        // A town's pumps give half as much a second as those of an airfield (U29), a bomb and fuel store twice as much (B21)
+        const isField = building && !isCivilianAirport(place);
+        const isPad = isField && isHelipad(place, this.buildingDefs);
+        const padRate = isPad ? padWork(this.world, place, this.buildingDefs).fuelRate : 1;
+        const { rearmMultiplier } = isField ? getAirfieldPadSummary(this.world, place, this.buildingDefs) : { rearmMultiplier: 1 };
+        flight.tab.fillSeconds = this.supply.rules.fillSeconds * (isCivilianAirport(place) ? 2 : 1) / (rearmMultiplier * padRate);
         this.supply.fillFrom(entity, fuel, { supply: flight.tab, faction: sideOf(entity) ?? ac.faction, entity: place }, seconds);
     }
 }

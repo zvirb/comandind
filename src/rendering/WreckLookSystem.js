@@ -34,18 +34,29 @@ export class WreckLookSystem extends System {
         textures,
         camera = null,
         getWind = () => world?.getWind?.() ?? null,
-        reducedMotion = false
+        reducedMotion = false,
+        maxScorches = MAX_SCORCHES
     }) {
         super(world);
         this.priority = 9.6;
         this.requiredComponents = [TransformComponent, WreckComponent];
         Object.assign(this, { application, textures, camera, getWind, reducedMotion });
+        this.maxScorches = Math.max(0, maxScorches);
         this.wrecks = new Map(); // entity -> { sprite, fire, smoke, fireAnim, smokeAnim }
         this.revealDelays = new Map(); // entity -> simTimeMs when wreck begins fading in
         this.scorches = []; // { sprite, start }
         this.container = new PIXI.Container();
         this.container.eventMode = "none";
         application.addToLayer(this.container, "effects");
+    }
+
+    /** Adjust maximum live ground scorch sprites and trim any excess (P11). */
+    setMaxScorches(limit) {
+        if (!Number.isFinite(limit)) return;
+        this.maxScorches = Math.max(0, limit);
+        while (this.scorches.length > this.maxScorches) {
+            this.scorches.shift().sprite?.destroy?.({ children: true });
+        }
     }
 
     /** Defer revealing a burnt wreck until the dying vehicle's sheet animation finishes (U34). */
@@ -66,7 +77,7 @@ export class WreckLookSystem extends System {
     }
 
     addScorch({ x, y, heavy = false }) {
-        if (this.destroyed) return null;
+        if (this.destroyed || this.maxScorches <= 0) return null;
         const texture = this.textures?.getFrameTexture("fx-wrecks-debris", "scorch", heavy ? 1 : 0, 0);
         if (!texture) return null;
         const sprite = new PIXI.Sprite(texture);
@@ -80,7 +91,7 @@ export class WreckLookSystem extends System {
         sprite.eventMode = "none";
         this.application.addToLayer(sprite, "buildings");
         this.scorches.push({ sprite, start: this.world?.simTimeMs ?? 0 });
-        while (this.scorches.length > MAX_SCORCHES) {
+        while (this.scorches.length > this.maxScorches) {
             this.scorches.shift().sprite?.destroy?.({ children: true });
         }
         return sprite;

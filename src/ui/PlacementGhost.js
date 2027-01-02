@@ -297,6 +297,7 @@ export class PlacementGhost {
                 .fill({ color: token.color, alpha: GHOST_ALPHA * 0.45 })
                 .stroke({ width: 2, color: token.color, alpha: GHOST_ALPHA });
             drawPlacementGrid(this.graphics, worldX, worldY, evaluation.cells);
+            if (evaluation.wayIn) this.drawWay(evaluation.wayIn, PIXI_COLORS["signal-move"]); // of a helipad (B22)
             for (const way of this.ways?.open ?? []) this.drawWay(way, PIXI_COLORS["signal-move"]);
             for (const way of this.ways?.closed ?? []) this.drawWay(way, PIXI_COLORS["signal-place-bad"]);
         }

@@ -27,9 +27,10 @@ import {
 } from "../core/keyMap.js";
 import { CONTROL_MODES, sanitizeControlMode } from "../core/deviceProfile.js";
 import { CUTSCENE_MODES } from "../campaign/cutsceneTiming.js";
+import { PICTURE_SET_CHOICES } from "../rendering/phoneBudget.js";
 import { UI_SCALES } from "../theme/layout.js";
 
-export { CONTROL_MODES };
+export { CONTROL_MODES, PICTURE_SET_CHOICES };
 
 export const SETTINGS_STORAGE_KEY = "cit.settings.v1";
 
@@ -59,7 +60,7 @@ export function defaultSection(section) {
     case "sound":
         return { muted: false, volumes: { ...DEFAULT_BUS_VOLUMES }, shortageWarnings: "voice" };
     case "display":
-        return { uiScale: 1, quality: "high", showFps: false, cutscenes: "auto", cutsceneText: true };
+        return { uiScale: 1, quality: "high", pictureSet: "auto", showFps: false, cutscenes: "auto", cutsceneText: true };
     case "accessibility":
         return { colorVision: "off", healthBars: "smart", reducedMotion: false, shapeCues: true };
     case "advisor":
@@ -103,6 +104,7 @@ export function createSettings(raw = {}) {
     const display = {
         uiScale,
         quality: QUALITY_LEVELS.includes(d.quality) ? d.quality : "high",
+        pictureSet: PICTURE_SET_CHOICES.includes(d.pictureSet) ? d.pictureSet : "auto",
         showFps: Boolean(d.showFps),
         cutscenes: CUTSCENE_MODES.includes(d.cutscenes) ? d.cutscenes : "auto",
         cutsceneText: d.cutsceneText !== false
@@ -253,6 +255,7 @@ export const SETTING_READERS = Object.freeze({
     "sound.volumes.ui": "GameAudio.applySettings -> AudioEngine.setVolume('ui')",
     "sound.shortageWarnings": "GameScene.applySettings -> shortageMode (playShortageAudio)",
     "display.uiScale": "applyTheme + PanelManager.setScale + Minimap.resize + MapEditorScreen",
+    "display.pictureSet": "src/index.js + SettingsScreen + GameScene -> TextureAtlasManager.setPictureSet",
     "display.showFps": "GameScene.applySettings -> #fps-counter overlay",
     "display.cutscenes": "CutsceneScene -> chooseCutsceneForm",
     "display.cutsceneText": "CutsceneScene -> CutscenePlayer captions",

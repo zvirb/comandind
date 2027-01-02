@@ -11,7 +11,7 @@
  */
 
 import { createSeededRng, deriveSeed } from "../../core/seededRandom.js";
-import { Component, HealthComponent, TransformComponent } from "../Component.js";
+import { BuildingComponent, Component, HealthComponent, TransformComponent } from "../Component.js";
 import { TargetGrid } from "./TargetGrid.js";
 import { distanceToEdge } from "./targeting.js";
 import { splashShare } from "./splash.js";
@@ -88,7 +88,8 @@ function applyChemicalArea(world, centerX, centerY, radiusTiles, baseDamage, til
             maxHealth: health.maxHealth,
             killed: health.isDead
         });
-        if (health.isDead) {
+        // BuildingDamageSystem blows up a building in its turn, and leaves the rubble
+        if (health.isDead && !entity.hasComponent(BuildingComponent)) {
             entity.active = false;
             const otherVol = entity.getComponent(VolatileComponent);
             if (otherVol && !otherVol.detonated) chainQueue.push(entity);
@@ -157,6 +158,7 @@ export function checkVolatileCookOff(world, entity, tileSize = DEFAULT_TILE_SIZE
         maxHealth: health.maxHealth,
         killed: health.isDead
     });
+    if (entity.hasComponent(BuildingComponent)) return true; // as above
     entity.active = false;
     detonateVolatile(world, entity, tileSize);
     return true;

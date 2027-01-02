@@ -18,9 +18,9 @@ const VERSIONS = 4;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5)); // spreads the puffs evenly over a circle
 
 /** A soft, lumpy ball of smoke, lit from the top left like everything else. */
-function paintPuff(seed) {
+function paintPuff(seed, artSize = ART) {
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = ART;
+    canvas.width = canvas.height = artSize;
     const context = canvas.getContext("2d");
     if (!context) return null;
     let state = seed * 7919 + 17;
@@ -33,12 +33,12 @@ function paintPuff(seed) {
         context.fillStyle = paint;
         context.fillRect(x - r, y - r, 2 * r, 2 * r);
     };
-    const middle = ART / 2;
+    const middle = artSize / 2;
     blob(middle, middle, middle, 176, 0.75);
     for (let i = 0; i < 46; i++) {
         const angle = next() * Math.PI * 2;
-        const out = Math.sqrt(next()) * ART * 0.31;
-        const r = ART * (0.08 + next() * 0.1);
+        const out = Math.sqrt(next()) * artSize * 0.31;
+        const r = artSize * (0.08 + next() * 0.1);
         const [x, y] = [middle + Math.cos(angle) * out, middle + Math.sin(angle) * out];
         blob(x + r * 0.25, y + r * 0.3, r, 140, 0.3);
         blob(x, y, r, 205 + Math.round(next() * 50), 0.42);
@@ -47,12 +47,12 @@ function paintPuff(seed) {
 }
 
 /** Where puff `i` of a patch is, `now`: its middle, its size in px, and how solid it is. */
-export function puffAt({ x, y, radiusPx, fromMs, untilMs, thick }, i, now, isStill = false) {
+export function puffAt({ x, y, radiusPx, fromMs, untilMs, thick }, i, now, isStill = false, puffsCount = PUFFS) {
     const age = now - fromMs;
     const swell = 1 - (1 - Math.min(1, Math.max(0, age / SWELL_MS))) ** 3;
     const fade = Math.min(1, Math.max(0, (untilMs - now) / FADE_MS));
     const turn = i * GOLDEN + (isStill ? 0 : age / (9000 + i * 400));
-    const out = Math.sqrt((i + 0.5) / PUFFS) * radiusPx * 0.86 * (0.25 + 0.75 * swell);
+    const out = Math.sqrt((i + 0.5) / Math.max(1, puffsCount)) * radiusPx * 0.86 * (0.25 + 0.75 * swell);
     const roll = isStill ? 0 : Math.sin(age / 1100 + i * 2.1);
     return {
         x: x + Math.cos(turn) * out,
@@ -63,10 +63,12 @@ export function puffAt({ x, y, radiusPx, fromMs, untilMs, thick }, i, now, isSti
 }
 
 export class SmokeLookSystem extends System {
-    constructor(world, { application, reducedMotion = false }) {
+    constructor(world, { application, reducedMotion = false, puffsPerPatch = PUFFS, artSize = ART }) {
         super(world);
         this.priority = 10.35;
         Object.assign(this, { application, reducedMotion });
+        this.puffsPerPatch = Math.max(1, puffsPerPatch);
+        this.artSize = Math.max(16, artSize);
         this.art = null;
         this.pictures = new Map(); // patch -> sprites
         this.stepSeconds = 0;
@@ -82,8 +84,8 @@ export class SmokeLookSystem extends System {
 
     add(patch) {
         const puffs = [];
-        this.art ??= Array.from({ length: VERSIONS }, (_, seed) => paintPuff(seed + 1)).filter(Boolean);
-        for (let i = 0; i < PUFFS && this.art.length > 0; i++) {
+        this.art ??= Array.from({ length: VERSIONS }, (_, seed) => paintPuff(seed + 1, this.artSize)).filter(Boolean);
+        for (let i = 0; i < this.puffsPerPatch && this.art.length > 0; i++) {
             const texture = this.art[i % this.art.length];
             const puff = new PIXI.Sprite({ texture, eventMode: "none", tint: TINTS[i % TINTS.length] });
             puff.anchor.set(0.5);
@@ -109,9 +111,9 @@ export class SmokeLookSystem extends System {
         for (const patch of patches) {
             const puffs = this.pictures.get(patch) ?? this.add(patch);
             puffs.forEach((puff, i) => {
-                const { x, y, size, alpha } = puffAt(patch, i, now, this.reducedMotion);
+                const { x, y, size, alpha } = puffAt(patch, i, now, this.reducedMotion, this.puffsPerPatch);
                 puff.position.set(x, y);
-                puff.scale.set(size / ART);
+                puff.scale.set(size / this.artSize);
                 puff.alpha = alpha;
                 puff.zIndex = y + patch.radiusPx * 0.4;
             });

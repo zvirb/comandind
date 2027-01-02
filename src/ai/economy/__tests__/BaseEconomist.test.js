@@ -7,7 +7,7 @@ import { TileMap } from "../../../map/TileMap.js";
 import { GameDataLoader } from "../../../rendering/GameDataLoader.js";
 import { BuildOrderExecutor, selectBuildOrder } from "../../buildOrders/buildOrders.js";
 import { LinePostComponent } from "../../../ecs/economy/NetworkLines.js";
-import { BaseEconomist, ECONOMY_BY_DIFFICULTY, SKIP_AFTER_MS, chooseSeam, chooseSeep, takeCensus } from "../BaseEconomist.js";
+import { BaseEconomist, ECONOMY_BY_DIFFICULTY, SKIP_AFTER_MS, TRADE_AFTER_MS, chooseSeam, chooseSeep, takeCensus } from "../BaseEconomist.js";
 
 const readData = async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(`public${url}`, "utf8")) });
 const FACTION = "factionB";
@@ -215,6 +215,18 @@ test("goes on without a step it can't pay for within a minute", () => {
     expect(economist.openingStep(takeCensus(world, economist.baseSystem, FACTION), poor, SKIP_AFTER_MS)).toEqual({ wait: false });
 });
 
+test("saves up and trades for a building of the opening that it still can't pay after ten minutes", () => {
+    addBuilding("hq");
+    addMine("mining");
+    addUnit("mine-truck", new MetalTruckComponent());
+    const step = (simTimeMs) => economist.openingStep(takeCensus(world, economist.baseSystem, FACTION), { steel: 60, concrete: 0 }, simTimeMs);
+    step(0);
+    expect(step(TRADE_AFTER_MS - 1)).toEqual({ wait: false });
+    expect(step(TRADE_AFTER_MS)).toEqual({ wait: true });
+    expect(economist.lastWantedUnitCosts.concrete).toBeGreaterThan(0);
+    expect(step(TRADE_AFTER_MS + 2 * SKIP_AFTER_MS)).toEqual({ wait: false });
+});
+
 describe("trade", () => {
     const yard = { id: 7 };
     const trade = (stock) => economist.trade(yard, { food: 8, steel: 12, concrete: 10, "dirty-energy": 8, diesel: 0, ...stock });
@@ -255,6 +267,13 @@ describe("trade", () => {
         expect(trade({ "dirty-energy": 5, steel: 18 })).toBeNull();
         expect(trade({ "dirty-energy": 0, steel: 18 })?.payload.giveType).toBe("steel");
         expect(trade({ "dirty-energy": 0 })).toBeNull();
+    });
+
+    test("gives several batches at once of what lies far above the liked stock, and never more than four", () => {
+        const counts = [40, 55, 60, 64, 300].map((concrete) => trade({ food: 0, concrete }).payload);
+        expect(counts.map(({ giveType, receiveType }) => `${giveType} > ${receiveType}`)).toEqual(Array(5).fill("concrete > food"));
+        expect(counts.map(({ count = 1 }) => count)).toEqual([1, 1, 2, 3, 4]);
+        expect(trade({ "dirty-energy": 0, concrete: 300 }).payload.count).toBeUndefined();
     });
 
     test("does nothing while the base has enough of everything", () => {

@@ -2,7 +2,8 @@
  * A computer player in a real match without drawing (AI18): it builds, trains and
  * attacks by itself, beats a player who does nothing (AI42), and keeps growing
  * over 20 minutes (AI41). One map is played here; more with
- * `AI_SEEDS=1,2,3,4,5 npx jest GameSceneAIMatch`.
+ * `AI_SEEDS=1,2,3,4,5 npx jest GameSceneAIMatch`, and with `AI_LAYOUT=natural`
+ * on land without a mirror (M41).
  */
 
 import fs from "node:fs";
@@ -19,7 +20,8 @@ const readData = async (url) => ({ ok: true, json: async () => JSON.parse(fs.rea
 const STEP = 1 / 15;
 const MILESTONE_SECONDS = 600;
 const LIMIT_SECONDS = 1200;
-const BEATEN_SECONDS = 720;
+// Roads over natural land take their time; the mirrored map has one straight through the middle
+const BEATEN_SECONDS = process.env.AI_LAYOUT === "natural" ? 900 : 720;
 const MAX_STRANDED_SECONDS = 120;
 const MAX_UNUSED_INCOME_MINUTES = 5;
 const TRACKED_RESOURCES = ["food", "concrete", "steel", "diesel", "copper", "crystal"];
@@ -40,7 +42,7 @@ afterEach(() => {
 });
 
 async function startMatch(seed, faction, human) {
-    const mapData = await createCompetitiveGenerator(2, { seed }).generateMap({ seed });
+    const mapData = await createCompetitiveGenerator(2, { seed, layout: process.env.AI_LAYOUT }).generateMap({ seed });
     const stage = new PIXI.Container();
     scene = new GameScene({}, {
         application: {

@@ -122,6 +122,12 @@ export function areEnemies(a, b) {
     return areSidesEnemies(sideOf(a), sideOf(b), a?.world ?? b?.world ?? null, ownerA?.team, ownerB?.team);
 }
 
+/** Whether an aircraft stands on the ground of an airfield (B21). */
+const isParked = (entity) => entity?.components?.get?.("FuelComponent")?.flight?.isDown === true;
+
+/** Whether an aircraft stands in a hangar: nobody sees it and no shot gets there (B21). */
+export const isInHangar = (entity) => (entity?.getComponent?.(UnitComponent)?.shelteredInId ?? null) !== null;
+
 /**
  * True iff `entity` is currently airborne (air-layer target).
  * Parked aircraft sitting on a helipad count as ground targets (C09).
@@ -130,7 +136,7 @@ export function isAirTarget(entity) {
     // Avoid importing AirUnits.js here (Component -> weapons -> accuracy -> targeting cycle).
     const ac = entity?.components?.get?.("AircraftComponent");
     if (ac) return ac.state !== "parked";
-    return isAirEntity(entity) && !isLandedInField(entity);
+    return isAirEntity(entity) && !isLandedInField(entity) && !isParked(entity);
 }
 
 /** True iff `combat` can damage airborne aircraft (C09 / Q12). */
@@ -164,7 +170,7 @@ export function canReach(combat, entity) {
 export function hitOn(combat, target, share = 1, attacker = null) {
     const health = target.getComponent(HealthComponent);
     if (!health || health.isDead || !canReach(combat, target)) return 0;
-    if (target.getComponent(BuildingComponent)?.buried) return 0;
+    if (target.getComponent(BuildingComponent)?.buried || isInHangar(target)) return 0;
     const unit = target.getComponent?.(UnitComponent) ?? null;
     const isChem = isChemicalSprayerWeapon(combat.weapon);
     let damage;

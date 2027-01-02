@@ -1,8 +1,3 @@
-/**
- * GV27 (WL09) — Pigeon & Wicker Basket.
- */
-import { drawTwentyIdeasFrame } from "../../../scripts/art/twentyIdeasArt.js";
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-export function drawFrame(ctx, info) {
-    drawTwentyIdeasFrame(ctx, "n-wl-pigeon-basket", info);
-}
+export const drawFrame = createRowDrawer("n-wl-pigeon-basket");

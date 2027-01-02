@@ -259,11 +259,12 @@ describe("a runway that is too short now", () => {
         const field = airfield(10, 20, 4);
         const jet = plane("jet-fighter", 11, 21, field);
         run(1);
+        const placeX = at(jet).x / T;
         hole(field.pieces[1]);
         fly(jet, 60, 21);
         run(10);
         expect(isDown(jet)).toBe(true);
-        expect(at(jet).x / T).toBeCloseTo(11, 1);
+        expect(at(jet).x / T).toBeCloseTo(placeX, 1);
         expect(eventsOf("runway:short")).toHaveLength(1);
         mend(field.pieces[1]);
         runUntil(() => !isDown(jet), 5);

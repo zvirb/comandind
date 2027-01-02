@@ -832,6 +832,23 @@
               "type": "string",
               "minLength": 1
             },
+            "turrets": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": { "type": "string", "minLength": 1 },
+                  "traverseRate": { "type": "number", "exclusiveMinimum": 0 },
+                  "fireArcDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 },
+                  "restAngleDeg": { "type": "number" },
+                  "offsetX": { "type": "number" },
+                  "offsetY": { "type": "number" },
+                  "spriteId": { "type": "string", "minLength": 1 }
+                }
+              }
+            },
             "abilities": {
               "type": "object"
             },
@@ -1035,6 +1052,23 @@
               "type": "string",
               "minLength": 1
             },
+            "turrets": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": { "type": "string", "minLength": 1 },
+                  "traverseRate": { "type": "number", "exclusiveMinimum": 0 },
+                  "fireArcDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 },
+                  "restAngleDeg": { "type": "number" },
+                  "offsetX": { "type": "number" },
+                  "offsetY": { "type": "number" },
+                  "spriteId": { "type": "string", "minLength": 1 }
+                }
+              }
+            },
             "abilities": {
               "type": "object"
             },
@@ -1237,6 +1271,23 @@
             "voiceSet": {
               "type": "string",
               "minLength": 1
+            },
+            "turrets": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": { "type": "string", "minLength": 1 },
+                  "traverseRate": { "type": "number", "exclusiveMinimum": 0 },
+                  "fireArcDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 },
+                  "restAngleDeg": { "type": "number" },
+                  "offsetX": { "type": "number" },
+                  "offsetY": { "type": "number" },
+                  "spriteId": { "type": "string", "minLength": 1 }
+                }
+              }
             },
             "abilities": {
               "type": "object"

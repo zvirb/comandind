@@ -1,0 +1,1571 @@
+{
+  "n-flood-building": {
+    "size": [
+      80,
+      80
+    ],
+    "anchor": [
+      0.5,
+      0.62
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "standing-water": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "wet-line": {
+        "frames": 2,
+        "fps": 1,
+        "loop": false
+      },
+      "mud-after": {
+        "frames": 2,
+        "fps": 1,
+        "loop": false
+      },
+      "example-submerged": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "example-mud": {
+        "frames": 2,
+        "fps": 1,
+        "loop": false
+      }
+    }
+  },
+  "n-flood-debris": {
+    "size": [
+      64,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "driftwood": {
+        "frames": 6,
+        "fps": 6,
+        "loop": true
+      },
+      "barrel": {
+        "frames": 6,
+        "fps": 6,
+        "loop": true
+      },
+      "hay-bale": {
+        "frames": 6,
+        "fps": 5,
+        "loop": true
+      },
+      "shed-roof": {
+        "frames": 6,
+        "fps": 5,
+        "loop": true
+      },
+      "empty-boat": {
+        "frames": 6,
+        "fps": 6,
+        "loop": true
+      }
+    }
+  },
+  "n-flood-dike": {
+    "size": [
+      80,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.55
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "intact": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "seep": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "break": {
+        "frames": 6,
+        "fps": 7,
+        "loop": false
+      },
+      "pour": {
+        "frames": 6,
+        "fps": 9,
+        "loop": true
+      }
+    }
+  },
+  "n-flood-drain": {
+    "size": [
+      48,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.72
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "seep": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "spout": {
+        "frames": 6,
+        "fps": 9,
+        "loop": true
+      },
+      "culvert": {
+        "frames": 6,
+        "fps": 9,
+        "loop": true
+      }
+    }
+  },
+  "n-flood-edge": {
+    "size": [
+      48,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "m1": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "m2": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "m3": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "m4": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "m5": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "m6": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "m7": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "m8": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "m9": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "m10": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "m11": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "m12": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "m13": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "m14": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "mud-m1": {
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "mud-m2": {
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "mud-m3": {
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "mud-m4": {
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "mud-m5": {
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "mud-m6": {
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "mud-m7": {
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "mud-m8": {
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "mud-m9": {
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "mud-m10": {
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "mud-m11": {
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "mud-m12": {
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "mud-m13": {
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      },
+      "mud-m14": {
+        "frames": 1,
+        "fps": 1,
+        "loop": false
+      }
+    }
+  },
+  "n-flood-ripples": {
+    "size": [
+      64,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "wall": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "tree": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "vehicle": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      }
+    }
+  },
+  "n-flood-river": {
+    "size": [
+      64,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "step-1": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "step-2": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "step-3": {
+        "frames": 4,
+        "fps": 7,
+        "loop": true
+      },
+      "step-4": {
+        "frames": 4,
+        "fps": 9,
+        "loop": true
+      }
+    }
+  },
+  "n-flood-roof-wavers": {
+    "size": [
+      64,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.78
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "soldier-wave": {
+        "frames": 6,
+        "fps": 6,
+        "loop": true
+      },
+      "townspeople-wave": {
+        "frames": 6,
+        "fps": 6,
+        "loop": true
+      },
+      "family-lantern": {
+        "frames": 6,
+        "fps": 5,
+        "loop": true
+      }
+    }
+  },
+  "n-flood-water": {
+    "size": [
+      48,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "shallow-n": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "shallow-ne": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "shallow-e": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "shallow-se": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "shallow-s": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "shallow-sw": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "shallow-w": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "shallow-nw": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "mid-n": {
+        "frames": 4,
+        "fps": 7,
+        "loop": true
+      },
+      "mid-ne": {
+        "frames": 4,
+        "fps": 7,
+        "loop": true
+      },
+      "mid-e": {
+        "frames": 4,
+        "fps": 7,
+        "loop": true
+      },
+      "mid-se": {
+        "frames": 4,
+        "fps": 7,
+        "loop": true
+      },
+      "mid-s": {
+        "frames": 4,
+        "fps": 7,
+        "loop": true
+      },
+      "mid-sw": {
+        "frames": 4,
+        "fps": 7,
+        "loop": true
+      },
+      "mid-w": {
+        "frames": 4,
+        "fps": 7,
+        "loop": true
+      },
+      "mid-nw": {
+        "frames": 4,
+        "fps": 7,
+        "loop": true
+      },
+      "deep-n": {
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "deep-ne": {
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "deep-e": {
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "deep-se": {
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "deep-s": {
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "deep-sw": {
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "deep-w": {
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "deep-nw": {
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      }
+    }
+  },
+  "n-flood-wavefront": {
+    "size": [
+      64,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "bore-n": {
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "bore-e": {
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "bore-s": {
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      },
+      "bore-w": {
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-beach-cleanup": {
+    "size": [
+      96,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.8
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      },
+      "clean": {
+        "frames": 4,
+        "fps": 3,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-coloured-river": {
+    "size": [
+      64,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      },
+      "clean": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-coughing-adult": {
+    "size": [
+      48,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.86
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "clean": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-dead-fish": {
+    "size": [
+      64,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 4,
+        "fps": 3,
+        "loop": true
+      },
+      "clean": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-family-suitcases": {
+    "size": [
+      64,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.86
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "clean": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-filter-unit": {
+    "size": [
+      64,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.82
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      },
+      "clean": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-floating-barrier": {
+    "size": [
+      96,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.55
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      },
+      "clean": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-great-smog": {
+    "size": [
+      96,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 4,
+        "fps": 3,
+        "loop": true
+      },
+      "clean": {
+        "frames": 4,
+        "fps": 2,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-hand-on-wall": {
+    "size": [
+      48,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.86
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      },
+      "clean": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-inspector": {
+    "size": [
+      48,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.86
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      },
+      "clean": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-masked-walker": {
+    "size": [
+      48,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.86
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "clean": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-measuring-post": {
+    "size": [
+      48,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      },
+      "clean": {
+        "frames": 4,
+        "fps": 3,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-oil-slick": {
+    "size": [
+      64,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      },
+      "clean": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-parked-vehicle-rust": {
+    "size": [
+      64,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.8
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "clean": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-shutters": {
+    "size": [
+      64,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.86
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "clean": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-stone-figure": {
+    "size": [
+      48,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "clean": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-tall-chimney": {
+    "size": [
+      64,
+      96
+    ],
+    "anchor": [
+      0.5,
+      0.9
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 6,
+        "fps": 5,
+        "loop": true
+      },
+      "clean": {
+        "frames": 6,
+        "fps": 5,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-trees-decline": {
+    "size": [
+      64,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.86
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "clean": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "step1": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "step2": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "step3": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-waiting-room": {
+    "size": [
+      96,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.82
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 4,
+        "fps": 3,
+        "loop": true
+      },
+      "clean": {
+        "frames": 4,
+        "fps": 3,
+        "loop": true
+      }
+    }
+  },
+  "n-poll-washing-line": {
+    "size": [
+      64,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.86
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "polluted": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      },
+      "clean": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-breakdown": {
+    "size": [
+      64,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.76
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "steam": {
+        "frames": 6,
+        "fps": 6,
+        "loop": true
+      },
+      "flat-tyre": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "thrown-track": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-bucket-chain": {
+    "size": [
+      96,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.8
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "pass": {
+        "frames": 6,
+        "fps": 8,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-dam": {
+    "size": [
+      96,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.7
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "whole": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      },
+      "cracked": {
+        "frames": 4,
+        "fps": 6,
+        "loop": true
+      },
+      "broken": {
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-dam-debris": {
+    "size": [
+      64,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "float": {
+        "frames": 6,
+        "fps": 5,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-dam-wave": {
+    "size": [
+      96,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.65
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "surge": {
+        "frames": 6,
+        "fps": 9,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-hedge": {
+    "size": [
+      64,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.78
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "stage-1": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "stage-2": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "stage-3": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "stage-4": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-memorial": {
+    "size": [
+      48,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "cairn": {
+        "frames": 4,
+        "fps": 3,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-oasis": {
+    "size": [
+      96,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.68
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "calm": {
+        "frames": 6,
+        "fps": 3,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-oil-slick": {
+    "size": [
+      64,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "drift": {
+        "frames": 6,
+        "fps": 4,
+        "loop": true
+      },
+      "burning": {
+        "frames": 6,
+        "fps": 9,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-pigeon-basket": {
+    "size": [
+      48,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.8
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "idle": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      },
+      "launch": {
+        "frames": 6,
+        "fps": 9,
+        "loop": false
+      },
+      "return": {
+        "frames": 6,
+        "fps": 8,
+        "loop": false
+      }
+    }
+  },
+  "n-wl-pipe-fire": {
+    "size": [
+      64,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.72
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "jet-left": {
+        "frames": 6,
+        "fps": 10,
+        "loop": true
+      },
+      "jet-right": {
+        "frames": 6,
+        "fps": 10,
+        "loop": true
+      },
+      "burnout": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-pow-camp": {
+    "size": [
+      96,
+      96
+    ],
+    "anchor": [
+      0.5,
+      0.72
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "camp": {
+        "frames": 4,
+        "fps": 3,
+        "loop": true
+      },
+      "open": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-repair-crew": {
+    "size": [
+      64,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.8
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "work": {
+        "frames": 6,
+        "fps": 8,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-saplings": {
+    "size": [
+      64,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.82
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "stage-1": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "stage-2": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "stage-3": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      },
+      "stage-4": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-sign-turner": {
+    "size": [
+      48,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "turn": {
+        "frames": 6,
+        "fps": 6,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-signpost": {
+    "size": [
+      48,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "east": {
+        "frames": 1,
+        "fps": 1,
+        "loop": true
+      },
+      "west": {
+        "frames": 1,
+        "fps": 1,
+        "loop": true
+      },
+      "bent": {
+        "frames": 1,
+        "fps": 1,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-squad-dog": {
+    "size": [
+      48,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.8
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "sniff": {
+        "frames": 6,
+        "fps": 7,
+        "loop": true
+      },
+      "point": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      },
+      "bark": {
+        "frames": 4,
+        "fps": 8,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-surrender": {
+    "size": [
+      64,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "idle": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      },
+      "walk": {
+        "frames": 6,
+        "fps": 7,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-tide-flats": {
+    "size": [
+      64,
+      48
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "high-ebb": {
+        "frames": 4,
+        "fps": 3,
+        "loop": true
+      },
+      "mid-wet": {
+        "frames": 4,
+        "fps": 3,
+        "loop": true
+      },
+      "low-dry": {
+        "frames": 4,
+        "fps": 2,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-trophy": {
+    "size": [
+      48,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.88
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "pennant": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      },
+      "plaque": {
+        "frames": 2,
+        "fps": 2,
+        "loop": true
+      }
+    }
+  },
+  "n-wl-well": {
+    "size": [
+      64,
+      64
+    ],
+    "anchor": [
+      0.5,
+      0.78
+    ],
+    "facings": 1,
+    "team": false,
+    "animations": {
+      "stone-windlass": {
+        "frames": 4,
+        "fps": 4,
+        "loop": true
+      },
+      "hand-pump": {
+        "frames": 4,
+        "fps": 5,
+        "loop": true
+      }
+    }
+  }
+}

@@ -65,7 +65,7 @@ describe("GV104 1950s townspeople who gather", () => {
             ctx.drawImage(img, 0, 0);
             const [fw, fh] = raw.size;
             const col = layout.columns.findIndex((x) => x.animation === "stand" && x.frame === 0);
-            const d = ctx.getImageData(col * fw, 2 * fh, fw, fh).data;
+            const d = ctx.getImageData(col * fw, 6 * fh, fw, fh).data;
             let red = 0, pb = 0;
             for (let i = 0; i < d.length; i += 4) {
                 if (d[i + 3] < 160) continue;

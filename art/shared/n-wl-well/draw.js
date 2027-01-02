@@ -1,8 +1,3 @@
-/**
- * GV27 (WL15) — Wells (Windlass & Hand Pump).
- */
-import { drawTwentyIdeasFrame } from "../../../scripts/art/twentyIdeasArt.js";
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-export function drawFrame(ctx, info) {
-    drawTwentyIdeasFrame(ctx, "n-wl-well", info);
-}
+export const drawFrame = createRowDrawer("n-wl-well");
