@@ -1,0 +1,29 @@
+{
+  "size": [
+    48,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.88
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "east": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "west": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "bent": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    }
+  }
+}
