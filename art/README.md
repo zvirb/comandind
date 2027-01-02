@@ -32,8 +32,14 @@ Run `node scripts/art/hd/render-hd-units.mjs a-train b-train c-train` to render 
 | `anchor` | Point that sits on the entity's position | `[0.5, 0.5]` |
 | `facings` | Directions drawn. Facing 0 points up the screen, the rest go clockwise | `1` |
 | `team` | Every frame also has a team-colour mask | `false` |
+| `shadow` | Every frame also has a separate ground-shadow picture (`sheet.shadow.png` or `<stem>.shadow.png`, shared format for units GV138 and buildings B33) | `false` |
+| `shadowSize` | Cell size `[width, height]` of the shadow sheet in whole pixels (required when `shadow` is `true`) | — |
+| `shadowAnchor` | Normalized `[x, y]` (`0..1`) inside the shadow cell matching the main sprite's `anchor` | `[0.5, 0.5]` |
+| `shadowScale` | Shadow sheet pixels per main-sprite pixel (`0.5` = half size since shadows are soft) | `0.5` |
 | `placeholder` | Temporary art; the build report says so | `false` |
 | `animations` | Frame count, `fps` and `loop` per animation | required |
+
+**Separate shadow format (GV138 / B33):** `sheet.shadow.png` uses the exact same `rows × cols` layout (`facings × sorted (animation, frame)`) as `sheet.png`, with each cell sized `shadowSize` at `shadowScale` (default `0.5`) of the main sprite's `size` coordinate space. `shadowAnchor` points at the exact same world origin `(0, 0, 0)` as `anchor`. When `shadow` is `true`, `sheet.png` holds only the colour body and contour (no baked shadow). `shadowFrameGeometry` in `src/rendering/atlasManifest.js` projects each packed shadow frame back into full main-sprite pixel space so `AtlasSprite` mounts `shadowLayer` as a sibling sprite below the unit/building with the same `position`, `scale` and `shadowAlpha` (ready for M40 night fading). Sprites without a separate shadow sheet automatically fade legacy dark semi-transparent edge shadows out over the last 8 px during atlas packing.
 
 Sprites are never rotated by the game: a moving unit shows its nearest facing.
 

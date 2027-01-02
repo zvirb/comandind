@@ -1582,9 +1582,8 @@ export class SkirmishMatchAI {
         if (ctrl.waves.state === WAVE_STATES.ATTACKING) {
             for (const id of ctrl.waves.waveIds) committedIds.add(id);
         }
-        if (ctrl.finder.scoutId !== null && ctrl.finder.buildings.size === 0) {
-            committedIds.add(ctrl.finder.scoutId);
-        }
+        const { committedScoutId } = ctrl.finder;
+        if (committedScoutId !== null) committedIds.add(committedScoutId);
         const fuelRes = ctrl.fuelSupply.update({
             world: this.world,
             match: this.match,

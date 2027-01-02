@@ -1,5 +1,26 @@
 import { inputConfig } from "./InputConfig.js";
 import { log } from "../utils/logger.js";
+import { TouchGestureTracker, shouldDropSyntheticMouse } from "./touchGestures.js";
+
+function readTouchList(touchList) {
+    if (!touchList) return [];
+    const out = [];
+    for (let i = 0; i < touchList.length; i++) {
+        const t = touchList[i];
+        out.push({ id: t.identifier, x: t.clientX, y: t.clientY });
+    }
+    return out;
+}
+
+function nowMs() {
+    return typeof performance !== "undefined" ? performance.now() : Date.now();
+}
+
+function eventTimeMs(e) {
+    const now = nowMs();
+    const ts = e?.timeStamp;
+    return (Number.isFinite(ts) && ts > 0 && Math.abs(now - ts) < 10000) ? ts : now;
+}
 
 export class InputHandler {
     constructor(element) {
@@ -10,11 +31,20 @@ export class InputHandler {
         this.mousePosition = { x: 0, y: 0 };
         this.inputConfig = inputConfig;
         
-        // Touch/gesture tracking
+        // Touch/gesture tracking (UI16 / DS30 §3)
         this.touches = new Map();
         this.lastTouchDistance = 0;
         this.isPinching = false;
         this.isPanning = false;
+        this.isTouchBoxArmed = () => false;
+        this.touchTracker = new TouchGestureTracker({
+            onAction: (action) => this.emit("touchgesture", action),
+            vibrate: (ms) => {
+                if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+                    navigator.vibrate(ms);
+                }
+            }
+        });
         
         // Wheel event tracking for trackpad detection
         this.lastWheelEvent = null;
@@ -55,21 +85,29 @@ export class InputHandler {
             this.keys.delete(e.key);
             this.emit("keyup", e);
         };
+
+        const isSyntheticMouse = (e) => (
+            shouldDropSyntheticMouse(this.touchTracker?.lastTouchTimeMs, eventTimeMs(e))
+            || shouldDropSyntheticMouse(this.touchTracker?.lastTouchWallMs, nowMs())
+        );
         
         const mousedownHandler = (e) => {
             if (this.isDestroyed) return;
+            if (isSyntheticMouse(e)) return;
             this.mouseButtons.add(e.button);
             this.emit("mousedown", e);
         };
         
         const mouseupHandler = (e) => {
             if (this.isDestroyed) return;
+            if (isSyntheticMouse(e)) return;
             this.mouseButtons.delete(e.button);
             this.emit("mouseup", e);
         };
         
         const mousemoveHandler = (e) => {
             if (this.isDestroyed) return;
+            if (isSyntheticMouse(e)) return;
             this.mousePosition.x = e.clientX;
             this.mousePosition.y = e.clientY;
             this.emit("mousemove", e);
@@ -93,6 +131,11 @@ export class InputHandler {
         const touchendHandler = (e) => {
             if (this.isDestroyed) return;
             this.handleTouchEnd(e);
+        };
+
+        const touchcancelHandler = (e) => {
+            if (this.isDestroyed) return;
+            this.handleTouchCancel(e);
         };
         
         const contextmenuHandler = (e) => {
@@ -122,6 +165,7 @@ export class InputHandler {
         this.eventListeners.set("touchstart", touchstartHandler);
         this.eventListeners.set("touchmove", touchmoveHandler);
         this.eventListeners.set("touchend", touchendHandler);
+        this.eventListeners.set("touchcancel", touchcancelHandler);
         this.eventListeners.set("contextmenu", contextmenuHandler);
         
         // Add event listeners with proper options
@@ -136,19 +180,34 @@ export class InputHandler {
         };
         window.addEventListener("mouseup", this.releaseElsewhere);
 
+        this.cancelOnBlur = () => {
+            this.touchTracker?.cancel("blur");
+            this.touches.clear();
+            this.isPinching = this.isPanning = false;
+        };
+        this.cancelOnHide = () => {
+            if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+                this.touchTracker?.cancel("hidden");
+                this.touches.clear();
+                this.isPinching = this.isPanning = false;
+            }
+        };
+        window.addEventListener("blur", this.cancelOnBlur);
+        if (typeof document !== "undefined") {
+            document.addEventListener("visibilitychange", this.cancelOnHide);
+        }
+
         // Use passive for mousemove when possible (better performance)
         this.element.addEventListener("mousemove", mousemoveHandler, { passive: true });
         
         // Wheel event needs to be non-passive since we prevent default for zoom
         this.element.addEventListener("wheel", wheelHandler, { passive: false });
         
-        // Touch events - optimize passive usage
-        // touchstart: need preventDefault for pinch detection
+        // Canvas touch events are non-passive so browsers don't scroll, zoom or emit ghost clicks
         this.element.addEventListener("touchstart", touchstartHandler, { passive: false });
-        // touchmove: need preventDefault for pan/pinch control
         this.element.addEventListener("touchmove", touchmoveHandler, { passive: false });
-        // touchend: can be passive since we don't prevent default
-        this.element.addEventListener("touchend", touchendHandler, { passive: true });
+        this.element.addEventListener("touchend", touchendHandler, { passive: false });
+        this.element.addEventListener("touchcancel", touchcancelHandler, { passive: true });
         
         // Context menu prevention (for right-click commands)
         this.element.addEventListener("contextmenu", contextmenuHandler);
@@ -187,6 +246,7 @@ export class InputHandler {
         this.mouseButtons.clear();
         this.touches.clear();
         this.isPinching = this.isPanning = false;
+        this.touchTracker?.cancel("releaseAll");
     }
 
     isKeyPressed(key) {
@@ -315,10 +375,10 @@ export class InputHandler {
     }
     
     /**
-     * Handle touch start for pinch/pan gestures
+     * Handle touch start via the pure gesture recogniser (`touchGestures.js`).
      */
     handleTouchStart(e) {
-        // Store all active touches
+        if (typeof e.preventDefault === "function") e.preventDefault();
         for (let i = 0; i < e.touches.length; i++) {
             const touch = e.touches[i];
             this.touches.set(touch.identifier, {
@@ -328,30 +388,24 @@ export class InputHandler {
                 startY: touch.clientY
             });
         }
-        
-        // Detect pinch gesture start
-        if (e.touches.length === 2) {
-            const touch1 = e.touches[0];
-            const touch2 = e.touches[1];
-            this.lastTouchDistance = this.getTouchDistance(touch1, touch2);
-            this.isPinching = true;
-            this.isPanning = false;
-        } else if (e.touches.length === 1) {
-            this.isPanning = true;
-            this.isPinching = false;
-        }
-        
+        this.isPinching = e.touches.length === 2;
+        this.isPanning = e.touches.length === 1;
+        this.touchTracker?.handle({
+            type: "touchstart",
+            touches: readTouchList(e.touches),
+            changedTouches: readTouchList(e.changedTouches),
+            timeMs: eventTimeMs(e),
+            boxArmed: Boolean(this.isTouchBoxArmed?.())
+        });
         this.emit("touchstart", e);
     }
     
     /**
-     * Handle touch move for pinch/pan gestures
+     * Handle touch move via the pure gesture recogniser (`touchGestures.js`).
      */
     handleTouchMove(e) {
-        const config = this.inputConfig.config.camera;
-        let shouldPreventDefault = false;
-        
-        // Update touch positions
+        if (typeof e.preventDefault === "function") e.preventDefault();
+        if (typeof e.stopPropagation === "function") e.stopPropagation();
         for (let i = 0; i < e.touches.length; i++) {
             const touch = e.touches[i];
             if (this.touches.has(touch.identifier)) {
@@ -360,83 +414,33 @@ export class InputHandler {
                 stored.y = touch.clientY;
             }
         }
-        
-        // Handle pinch zoom
-        if (this.isPinching && e.touches.length === 2 && config.pinchToZoomEnabled) {
-            shouldPreventDefault = true;
-            
-            const touch1 = e.touches[0];
-            const touch2 = e.touches[1];
-            const distance = this.getTouchDistance(touch1, touch2);
-            
-            if (this.lastTouchDistance > 0) {
-                const scale = distance / this.lastTouchDistance;
-                const centerX = (touch1.clientX + touch2.clientX) / 2;
-                const centerY = (touch1.clientY + touch2.clientY) / 2;
-                
-                this.emit("pinchzoom", {
-                    delta: (scale - 1) * 2, // Convert scale to delta
-                    clientX: centerX,
-                    clientY: centerY
-                });
-            }
-            
-            this.lastTouchDistance = distance;
-        }
-        // Handle single touch pan
-        else if (this.isPanning && e.touches.length === 1) {
-            const touch = e.touches[0];
-            const stored = this.touches.get(touch.identifier);
-            
-            if (stored) {
-                const deltaX = touch.clientX - stored.startX;
-                const deltaY = touch.clientY - stored.startY;
-                
-                // Only prevent default and handle pan if we've moved enough (not a tap)
-                if (Math.abs(deltaX) > 5 || Math.abs(deltaY) > 5) {
-                    shouldPreventDefault = true;
-                    
-                    this.emit("touchpan", {
-                        deltaX: deltaX,
-                        deltaY: deltaY,
-                        clientX: touch.clientX,
-                        clientY: touch.clientY
-                    });
-                }
-            }
-        }
-        
-        // Only prevent default when we actually need to (better event handling)
-        if (shouldPreventDefault) {
-            e.preventDefault();
-            e.stopPropagation();
-        }
-        
+        this.isPinching = e.touches.length === 2;
+        this.isPanning = e.touches.length === 1;
+        this.touchTracker?.handle({
+            type: "touchmove",
+            touches: readTouchList(e.touches),
+            changedTouches: readTouchList(e.changedTouches),
+            timeMs: eventTimeMs(e)
+        });
         this.emit("touchmove", e);
     }
     
     /**
-     * Handle touch end
+     * Handle touch end via the pure gesture recogniser (`touchGestures.js`).
      */
     handleTouchEnd(e) {
-        // Remove ended touches
+        if (typeof e.preventDefault === "function") e.preventDefault();
         for (let i = 0; i < e.changedTouches.length; i++) {
-            const touch = e.changedTouches[i];
-            this.touches.delete(touch.identifier);
+            this.touches.delete(e.changedTouches[i].identifier);
         }
-        
-        // Reset gesture states
         if (e.touches.length === 0) {
             this.isPinching = false;
             this.isPanning = false;
             this.lastTouchDistance = 0;
             this.touches.clear();
         } else if (e.touches.length === 1) {
-            // Switch from pinch to pan
             this.isPinching = false;
             this.isPanning = true;
-            
-            // Reset the start position for the remaining touch
             const touch = e.touches[0];
             if (this.touches.has(touch.identifier)) {
                 const stored = this.touches.get(touch.identifier);
@@ -444,8 +448,28 @@ export class InputHandler {
                 stored.startY = stored.y;
             }
         }
-        
+        this.touchTracker?.handle({
+            type: "touchend",
+            touches: readTouchList(e.touches),
+            changedTouches: readTouchList(e.changedTouches),
+            timeMs: eventTimeMs(e)
+        });
         this.emit("touchend", e);
+    }
+
+    /** Handle cancelled touch (call, OS gesture, leaving page). */
+    handleTouchCancel(e) {
+        this.touches.clear();
+        this.isPinching = false;
+        this.isPanning = false;
+        this.lastTouchDistance = 0;
+        this.touchTracker?.handle({
+            type: "touchcancel",
+            touches: [],
+            changedTouches: readTouchList(e?.changedTouches),
+            timeMs: eventTimeMs(e)
+        });
+        this.emit("touchcancel", e);
     }
     
     /**
@@ -511,6 +535,11 @@ export class InputHandler {
         }
         
         window.removeEventListener("mouseup", this.releaseElsewhere);
+        window.removeEventListener("blur", this.cancelOnBlur);
+        if (typeof document !== "undefined") {
+            document.removeEventListener("visibilitychange", this.cancelOnHide);
+        }
+        this.touchTracker?.destroy();
 
         // Clear all event listener references
         this.eventListeners.clear();
@@ -549,6 +578,11 @@ export class InputHandler {
             this.element.removeEventListener(eventName, handler);
         }
         window.removeEventListener("mouseup", this.releaseElsewhere);
+        window.removeEventListener("blur", this.cancelOnBlur);
+        if (typeof document !== "undefined") {
+            document.removeEventListener("visibilitychange", this.cancelOnHide);
+        }
+        this.touchTracker?.destroy();
         this.eventListeners.clear();
         
         // Clear custom event listeners

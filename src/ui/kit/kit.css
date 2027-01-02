@@ -1549,12 +1549,15 @@ html[data-task-active="true"] #match-notice {
 }
 html[data-layout="phone"] .match-task-bar {
     left: calc(4px + var(--safe-left, 0px));
-    right: calc(4px + var(--safe-right, 0px));
+    right: auto;
     bottom: calc(58px + var(--safe-bottom, 0px));
     transform: none;
     max-width: calc(100vw - 8px - var(--safe-left, 0px) - var(--safe-right, 0px));
     padding: 0.375rem 0.5rem;
     gap: 8px;
+}
+html[data-layout="phone"] body:has(#base-panel:not([hidden])) .match-task-bar {
+    max-width: calc(100vw - 16px - min(336px, calc(100vw - 416px - var(--safe-left, 0px) - var(--safe-right, 0px))) - var(--safe-left, 0px) - var(--safe-right, 0px));
 }
 html[data-layout="phone"] .match-task-bar__actions {
     gap: 8px;
@@ -2134,6 +2137,7 @@ html[data-layout="phone"] .base-panel__lines .ui-button {
     flex: 0 0 auto;
 }
 html[data-layout="phone"] .unit-card__grid {
+    order: -2;
     display: flex;
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -2141,6 +2145,7 @@ html[data-layout="phone"] .unit-card__grid {
     touch-action: pan-x;
 }
 html[data-layout="phone"] .unit-card__orders {
+    order: -1;
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: max-content;
@@ -2195,6 +2200,11 @@ html[data-layout="phone"] .base-tile__another {
         right: calc(4px + var(--safe-right, 0px));
         width: auto;
         max-height: min(220px, 36vh);
+    }
+    html[data-layout="phone"] body:has(#base-panel:not([hidden])) .match-task-bar {
+        bottom: calc(min(220px, 36vh) + 8px + var(--safe-bottom, 0px));
+        right: calc(4px + var(--safe-right, 0px));
+        max-width: calc(100vw - 8px - var(--safe-left, 0px) - var(--safe-right, 0px));
     }
 }
 

@@ -21,7 +21,15 @@ test.each(sprites)("%s is selected by the starting loadout and packed for land m
     const loaded = matchArtIds(sprites, {factions: [faction], defs: units.values(), sea: false});
     expect(matchSpriteIds(faction, role, units.get(role)).find(key => loaded.has(key))).toBe(id);
     const dir = path.join(art, "units", id);
-    expect(read(path.join(dir, "sprite.json"))).toEqual(spriteJsonForUnit(role, {faction, applyNewSizes: true}));
+    const meta = read(path.join(dir, "sprite.json"));
+    const { shadow, shadowAnchor, shadowScale, shadowSize, ...baseMeta } = meta;
+    expect(baseMeta).toEqual(spriteJsonForUnit(role, {faction, applyNewSizes: true}));
+    if (shadow) {
+        expect(shadowScale).toBe(0.5);
+        expect(shadowSize).toHaveLength(2);
+        expect(shadowAnchor).toHaveLength(2);
+        expect(fs.statSync(path.join(dir, "sheet.shadow.png")).size).toBeGreaterThan(0);
+    }
     for (const layer of [".png", ".team.png"]) {
         expect(fs.statSync(path.join(dir, "sheet" + layer)).size).toBeGreaterThan(0);
         expect(fs.statSync(path.join(art, "cameos", "cameo-" + id, "idle", "0-0" + layer)).size).toBeGreaterThan(0);

@@ -49,13 +49,16 @@ export function createSheetDrawer(unitIdOrDir, spriteJson, group = "units") {
         : path.resolve(process.cwd(), "art", group, unitIdOrDir);
     // The sprite.json beside a sheet was written with it; the catalogue may have moved on since
     const ownJson = path.join(unitDir, "sprite.json");
-    const layout = getSheetLayout(fs.existsSync(ownJson) ? JSON.parse(fs.readFileSync(ownJson, "utf8")) : spriteJson);
+    const resolvedJson = fs.existsSync(ownJson) ? JSON.parse(fs.readFileSync(ownJson, "utf8")) : spriteJson;
+    const layout = getSheetLayout(resolvedJson);
     const basePath = path.join(unitDir, "sheet.png");
     const teamPath = path.join(unitDir, "sheet.team.png");
+    const shadowPath = path.join(unitDir, "sheet.shadow.png");
 
     return function drawFrame(ctx, info) {
         const { layer, animation, facing, frame, width, height } = info;
-        const img = loadPngSync(layer === "team" ? teamPath : basePath);
+        const imgPath = layer === "team" ? teamPath : layer === "shadow" ? shadowPath : basePath;
+        const img = loadPngSync(imgPath);
         const slot = layout.slotFor(animation, frame, facing);
         if (!slot) {
             throw new Error(`No sheet slot for ${path.basename(unitDir)} ${animation}/${facing}-${frame}`);

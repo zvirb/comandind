@@ -332,7 +332,9 @@ export class KeyMap {
 
     /** "A", "Shift+M", "1–9", or nothing for an action without a key. */
     label(id) {
-        const { keys } = BY_ID.get(id);
+        const entry = BY_ID.get(id);
+        if (!entry) return "";
+        const { keys } = entry;
         if (!keys) return chordLabel(this.hotkeys[id]);
         const first = chordLabel(keys[0]);
         return keys.length > 1 ? `${first}–${chordLabel(keys.at(-1)).split("+").at(-1)}` : first;

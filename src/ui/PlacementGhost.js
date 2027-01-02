@@ -18,6 +18,9 @@ import {
 import { isPartDefinition } from "../ecs/building/BuildingParts.js";
 import { closedWaysOut, laneBetween, sendsOutVehicles, snapToLane, wayOutOf } from "../ecs/building/streets.js";
 
+/** The colour of the ground that a searchlight will reach. */
+const LAMP_COLOR = 0xffe2a0;
+
 /** DS12 section 3: building ghost renders at 72% opacity. */
 export const GHOST_ALPHA = 0.72;
 
@@ -63,7 +66,7 @@ export class PlacementGhost {
     }
 
     /** Enter placement mode for a building type and tile footprint. */
-    begin(buildingType, { width = 1, height = 1, weaponRangeTiles = 0, weaponMinRangeTiles = 0, indirectSightCheck = null, coastalDef = null, buildRadiusTiles = null, partDef = null, evaluatePart = null, planPartDrag = null, streets = null } = {}) {
+    begin(buildingType, { width = 1, height = 1, weaponRangeTiles = 0, weaponMinRangeTiles = 0, indirectSightCheck = null, coastalDef = null, buildRadiusTiles = null, partDef = null, evaluatePart = null, planPartDrag = null, streets = null, lightAt = null } = {}) {
         this.active = true;
         this.buildingType = buildingType;
         this.width = Math.max(1, Math.trunc(Number(width) || 1));
@@ -78,6 +81,8 @@ export class PlacementGhost {
         this.streets = this.coastalDef || this.partDef ? null : streets;
         this.ways = null;
         this.evaluatePart = evaluatePart;
+        this.lightAt = lightAt; // (x, y in tiles) => a fan of lit ground, for a searchlight (M99)
+        this.light = null;
         this.planPartDrag = planPartDrag;
         this.facing = null;
         this.lastEvaluation = null;
@@ -253,6 +258,7 @@ export class PlacementGhost {
 
         if (this.rangeGraphics) {
             this.rangeGraphics.clear?.();
+            if (this.lightAt) this.drawLight(worldX + wPx / 2, worldY + hPx / 2, tileSize);
             // One outline around the whole area to build in, not a circle per building
             for (const { x, y, r, from, to } of outlineArcs(friendlyBuildings.map((building) => ({
                 x: (building.tx + building.width / 2) * tileSize,
@@ -301,6 +307,18 @@ export class PlacementGhost {
             for (const way of this.ways?.open ?? []) this.drawWay(way, PIXI_COLORS["signal-move"]);
             for (const way of this.ways?.closed ?? []) this.drawWay(way, PIXI_COLORS["signal-place-bad"]);
         }
+    }
+
+    /** The ground that a searchlight will reach from here, without what lies behind buildings and cliffs (M99). */
+    drawLight(x, y, tileSize) {
+        if (this.light?.x !== x || this.light?.y !== y) this.light = { x, y, fan: this.lightAt(x / tileSize, y / tileSize) };
+        for (const { start, end, lit } of this.light.fan) {
+            for (const [from, to] of lit) {
+                this.rangeGraphics.poly([[start, from], [start, to], [end, to], [end, from]].flatMap(([angle, far]) =>
+                    [x + Math.cos(angle) * far * tileSize, y + Math.sin(angle) * far * tileSize]));
+            }
+        }
+        this.rangeGraphics.fill({ color: LAMP_COLOR, alpha: 0.2 });
     }
 
     /** Chevrons from a factory's door outwards, as wide as its widest vehicles. */

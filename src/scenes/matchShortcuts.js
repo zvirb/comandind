@@ -86,6 +86,7 @@ export class MatchShortcuts {
             convoy: () => this.orderConvoy(),
             scout: () => this.orderScout(),
             aiCommand: () => this.scene.groupCommands?.toggle(),
+            formation: () => this.orderFormation(),
             scatter: () => this.orderScatter(),
             unpack: () => scene.orderUnpack(),
             refuel: () => scene.orderRefuel(),
@@ -414,6 +415,39 @@ export class MatchShortcuts {
             this.send(COMMAND_TYPES.SCOUT, { entityIds, x, y, ...(endX === undefined ? {} : { endX, endY }) });
             this.selection.showCommandMarker(endX === undefined ? x : (x + endX) / 2, endY === undefined ? y : (y + endY) / 2, "move");
         }, "scout", { isArea: true, task: { id: "scout", ...TASKS_COPY.tasks.scout } });
+    }
+
+    /** Line formation button for touch/card orders (UI16 / DS30 §3): drag or tap start/end. */
+    orderFormation() {
+        if (this.matchTask?.is("formation")) {
+            this.matchTask.cancel({ reason: "toggle" });
+            return;
+        }
+        const entityIds = this.ids((entity) => entity.hasComponent(MovementComponent), "Pick at least two moving units first.");
+        if (!entityIds || entityIds.length < 2) {
+            if (entityIds) this.say("Pick at least two moving units first.");
+            return;
+        }
+        this.scene.baseControls?.endTool();
+        this.selection.pickPoint(({ x, y, endX, endY }) => {
+            const hasLine = Number.isFinite(endX) && Number.isFinite(endY) && Math.hypot(endX - x, endY - y) > 4;
+            this.send(COMMAND_TYPES.MOVE, {
+                entityIds,
+                x,
+                y,
+                ...(hasLine ? { endX, endY, formation: "line" } : {})
+            });
+            this.selection.showCommandMarker(hasLine ? (x + endX) / 2 : x, hasLine ? (y + endY) / 2 : y, "move");
+        }, "formation", {
+            isArea: true,
+            task: {
+                id: "formation",
+                kind: "order",
+                name: "Line formation",
+                stepMouse: "Drag across the ground where the line should stand.",
+                stepTouch: "Drag across the ground where the line should stand."
+            }
+        });
     }
 
     orderLand() {

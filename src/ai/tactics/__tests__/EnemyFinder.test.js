@@ -21,6 +21,17 @@ test("looks at ground it has never seen after the starts, and sends another unit
     expect(finder.scout({ units: [unit(3)], isExplored: () => true, size, simTimeMs: 900 })).toBeNull();
 });
 
+test("a scout spends its tank on the way to a start, not to sweep the rest of the map", () => {
+    const finder = new EnemyFinder({ starts: [{ x: 80, y: 80 }] });
+    expect(finder.committedScoutId).toBeNull();
+    const look = { units: [unit(1)], size };
+    finder.scout({ ...look, isExplored: never, simTimeMs: 0 });
+    expect(finder.committedScoutId).toBe(1);
+    finder.scout({ ...look, isExplored: (x) => x === 80, simTimeMs: 1000 });
+    expect(finder.scoutId).toBe(1);
+    expect(finder.committedScoutId).toBeNull();
+});
+
 test("remembers a building out of sight until it sees that it is gone", () => {
     const finder = new EnemyFinder();
     finder.remember([hq], never);

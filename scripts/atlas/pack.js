@@ -21,7 +21,7 @@ const isUnit = (v) => typeof v === "number" && v >= 0 && v <= 1;
 export function normalizeSpriteConfig(raw) {
     const errors = [];
     const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
-    const { size, anchor = [0.5, 0.5], facings = 1, team = false, placeholder = false, animations } = src;
+    const { size, anchor = [0.5, 0.5], facings = 1, team = false, shadow = false, placeholder = false, animations } = src;
 
     if (!Array.isArray(size) || size.length !== 2 || !size.every(isCount)) {
         errors.push("size must be [width, height] in whole pixels");
@@ -31,6 +31,7 @@ export function normalizeSpriteConfig(raw) {
     }
     if (!isCount(facings)) errors.push("facings must be a whole number of 1 or more");
     if (typeof team !== "boolean") errors.push("team must be true or false");
+    if (typeof shadow !== "boolean") errors.push("shadow must be true or false");
 
     const normalized = {};
     const entries = Object.entries(animations && typeof animations === "object" ? animations : {});
@@ -44,6 +45,26 @@ export function normalizeSpriteConfig(raw) {
     }
 
     const config = { size, anchor, facings, team, placeholder: placeholder === true, animations: normalized };
+    if (shadow === true) {
+        config.shadow = true;
+        if (!Array.isArray(src.shadowSize) || src.shadowSize.length !== 2 || !src.shadowSize.every(isCount)) {
+            errors.push("shadowSize must be [width, height] in whole pixels when shadow is true");
+        } else {
+            config.shadowSize = [...src.shadowSize];
+        }
+        const shadowAnchor = src.shadowAnchor ?? [0.5, 0.5];
+        if (!Array.isArray(shadowAnchor) || shadowAnchor.length !== 2 || !shadowAnchor.every(isUnit)) {
+            errors.push("shadowAnchor must be [x, y], each from 0 to 1");
+        } else {
+            config.shadowAnchor = [...shadowAnchor];
+        }
+        const shadowScale = src.shadowScale ?? 0.5;
+        if (typeof shadowScale !== "number" || !Number.isFinite(shadowScale) || shadowScale <= 0 || shadowScale > 1) {
+            errors.push("shadowScale must be a number above 0 and at most 1");
+        } else {
+            config.shadowScale = shadowScale;
+        }
+    }
     for (const key of ["density", "displayScale", "sizeFactor"]) {
         if (src[key] !== undefined) {
             if (typeof src[key] === "number" && src[key] > 0) config[key] = src[key];

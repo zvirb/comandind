@@ -69,14 +69,14 @@ describe("selectionPanelModel (UI03)", () => {
         expect(info.rank).toBe(2);
     });
 
-    test("evaluateUnitOrders returns 13 slots with empty placeholders for unsupported orders", () => {
-        expect(UNIT_ORDER_SLOTS).toHaveLength(13);
+    test("evaluateUnitOrders returns 14 slots with empty placeholders for unsupported orders", () => {
+        expect(UNIT_ORDER_SLOTS).toHaveLength(14);
         const keyMap = new KeyMap();
         const builder = makeUnit(1, "builder", { fuel: 80, maxFuel: 100 });
         const supply = { airDropStatus: () => ({ base: null, waitMs: 65000 }) };
 
         const builderOrders = evaluateUnitOrders([builder], { supply, playerId: "player1", keyMap });
-        expect(builderOrders).toHaveLength(13);
+        expect(builderOrders).toHaveLength(14);
         const byId = Object.fromEntries(builderOrders.map((o) => [o.id, o]));
         expect(byId.stop.supported).toBe(true);
         expect(byId.patrol.supported).toBe(true);
@@ -88,6 +88,8 @@ describe("selectionPanelModel (UI03)", () => {
         expect(byId.guard.supported).toBe(false);
         expect(byId.hold.supported).toBe(false);
         expect(byId.hunt.supported).toBe(false);
+        expect(byId.land.supported).toBe(false);
+        expect(byId.formation.supported).toBe(false);
 
         const scout = makeUnit(2, "scout");
         const scoutNoFuel = evaluateUnitOrders([scout], { supply: null, playerId: "player1", keyMap });
