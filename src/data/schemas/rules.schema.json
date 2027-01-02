@@ -2261,6 +2261,7 @@
           "type": "number",
           "minimum": 0
         },
+        "highGroundMaxLevels": { "type": "integer", "minimum": 1, "maximum": 10, "description": "Levels of drop that each add the high-ground sight bonus, capped (B39)." },
         "maxHighGroundNightSightBonus": {
           "type": "number",
           "minimum": 0
@@ -3941,6 +3942,10 @@
         "hitSeconds": {
           "type": "number",
           "minimum": 0
+        },
+        "sameTiles": {
+          "type": "number",
+          "minimum": 0
         }
       }
     },
@@ -3997,6 +4002,118 @@
           "minimum": 0
         },
         "fightSeconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "retreat": {
+      "type": "object",
+      "description": "A team covers its own retreat (U62).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "spareTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "awayShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "lookTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hurtShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "slowShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "holdSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "puffTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "puffSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "puffAgainSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "puffAheadTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "puffReachTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "waitSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "boardTiles": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "leapfrog": {
+      "type": "object",
+      "description": "Half of a team moves while the other half covers it (U57).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "hopTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "depthTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "aheadTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spareTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rememberSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stuckSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "wayShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "standShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unseenEnemies": {
           "type": "number",
           "minimum": 0
         }

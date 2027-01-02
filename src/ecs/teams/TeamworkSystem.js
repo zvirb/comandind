@@ -23,6 +23,7 @@
 
 import { CombatComponent, CommandComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { System } from "../System.js";
+import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 import { sideOf } from "../combat/targeting.js";
 import { teamById } from "./teams.js";
 import { isStepping } from "./teamSteps.js";
@@ -244,10 +245,24 @@ export class TeamworkSystem extends System {
         state.move = null;
     }
 
+    /** The same place again while they cover their retreat (U62): then everybody runs. */
+    isSameRetreat(entities, { x, y }) {
+        const groups = this.match.teamwork?.groups ?? {};
+        const going = entities.filter((entity) => {
+            const own = groupKeyOf(entity);
+            return own && groups[`${own.key}@${sideOf(entity)}`]?.rolls.retreat && Number.isFinite(entity.getComponent(CommandComponent)?.commandTarget?.x);
+        });
+        if (going.length === 0) return false;
+        // Each was sent to a place of its own, around the one that was clicked
+        const mean = (axis) => going.reduce((sum, entity) => sum + entity.getComponent(CommandComponent).commandTarget[axis], 0) / going.length;
+        return length(mean("x") - x, mean("y") - y) <= this.rules.sameTiles * (this.world.tileMap?.tileSize ?? DEFAULT_TILE_SIZE);
+    }
+
     /** The map has grown: whoever is on a step for its team begins anew. */
-    shiftPosition() {
+    shiftPosition(shift = null) {
         const groups = this.match.teamwork?.groups ?? {};
         for (const key of Object.keys(groups).sort()) this.stopAll(groups[key], null);
+        for (const places of Object.values(this.match.teamwork?.dangers ?? {})) for (const place of Object.values(places)) if (shift) Object.assign(place, shift.point(place));
     }
 
     /** What a unit does by itself as part of a team now, for the small icon over it (UI57). */
@@ -259,19 +274,20 @@ export class TeamworkSystem extends System {
 
     // ------------------------------------------------------------ for the state hash
     hasActiveState() {
-        const { groups = {}, sides = {} } = this.match.teamwork ?? {};
-        return Object.keys(groups).length > 0 || Object.keys(sides).length > 0;
+        const { groups = {}, sides = {}, dangers = {} } = this.match.teamwork ?? {};
+        return [groups, sides, dangers].some((one) => Object.keys(one).length > 0);
     }
 
     hash() {
-        const { groups, sides } = this.match.teamwork;
+        const { groups, sides, dangers = {} } = this.match.teamwork;
         const list = (object, of) => Object.keys(object).sort().map((key) => `${key}=${of(object[key])}`).join("+");
         return [
             list(groups, ({ rolls, acting, notes, move }) => [
                 list(rolls, ({ about, enemies, isHit, fromMs, untilMs }) => [about ?? "", enemies.join("."), isHit ? 1 : 0, Math.trunc(fromMs), Math.trunc(untilMs)].join(",")),
                 list(acting, (ids) => ids.join(".")), list(notes, JSON.stringify), move ? `${move.goneMs},${move.lateMs},${move.leftMs}` : ""
             ].join("/")),
-            list(sides, ({ pace, off }) => `${pace}.${off.join(".")}`)
+            list(sides, ({ pace, off }) => `${pace}.${off.join(".")}`),
+            ...(Object.keys(dangers).length > 0 ? [list(dangers, (places) => list(places, ({ x, y, reach, ms }) => `${x},${y},${reach},${Math.trunc(ms)}`))] : [])
         ].join("|");
     }
 }

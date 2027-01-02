@@ -34,6 +34,7 @@ import {
 } from "../ecs/combat/indirectDefences.js";
 import { effectiveStratosphericMaxRangeTiles, getStratosphericGunSpec } from "../ecs/combat/stratosphericGun.js";
 import { SUPERWEAPON_META, isSuperweaponBuilding, resolveSuperweaponKind } from "../ecs/combat/SuperweaponSystem.js";
+import { smokeGeneratorOf } from "../ecs/combat/SmokeSystem.js";
 import { TRAJECTORIES, weaponTrajectory } from "../ecs/combat/weapons.js";
 import { formatRankGlyphs, veterancyTierLabel } from "../ecs/combat/veterancy.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
@@ -1402,6 +1403,25 @@ export class BaseControls {
         ];
     }
 
+    /** What the card says about Smoke Trucks (AB04): how many are ready, or how many seconds until the next one is. */
+    smokeOfUnits(units) {
+        const trucks = this.world?.smokeSystem ? units.filter((unit) => smokeGeneratorOf(unit)) : [];
+        if (trucks.length === 0) return null;
+        const waits = trucks.map((unit) => this.world.smokeSystem.waitMs(unit));
+        return { ids: trucks.map(({ id }) => id), ready: waits.filter((ms) => ms === 0).length, seconds: Math.ceil(Math.min(...waits) / 1000) };
+    }
+
+    smokeNodes({ ids, ready, seconds }) {
+        const node = button({
+            label: ready > 0 ? "Lay smoke" : `Smoke in ${seconds} s`,
+            disabled: ready === 0,
+            onClick: () => this.send(COMMAND_TYPES.LAY_SMOKE, { entityIds: ids })
+        });
+        node.id = "unit-lay-smoke";
+        node.title = "A wall of smoke towards the nearest enemy, for 10 seconds. Nobody can aim into it, out of it or through it, your own units included.";
+        return [el("div", { class: "base-panel__row" }, node)];
+    }
+
     /** What the card says about helicopters that carry (U23): who or what is on board. */
     helicoptersOfUnits(units) {
         const lifts = this.world?.airLiftSystem;
@@ -1712,7 +1732,7 @@ export class BaseControls {
                 tools.push(holdBtn, bombardBtn);
                 if (isOpenCrewDefence(bldgDef, buildingType) || bldgDef?.effects?.shellModes) {
                     const modeBtns = SHELL_MODES.map((mode) => {
-                        const unlocked = isShellModeUnlocked(mode, bldgComp, this.base?.rules);
+                        const unlocked = isShellModeUnlocked(mode, bldgComp, { ...this.base?.rules, ...(this.world?.smokeSystem ? { smokeShellsEnabled: true } : {}) });
                         const btn = button({
                             label: mode[0].toUpperCase() + mode.slice(1),
                             pressed: (bldgComp.shellMode || "explosive") === mode,
@@ -2302,6 +2322,7 @@ export class BaseControls {
         const escort = this.escortOfUnits(mode.units);
         const carriers = this.carriersOfUnits(mode.units);
         const helicopters = this.helicoptersOfUnits(mode.units);
+        const smoke = this.smokeOfUnits(mode.units);
         const team = describeTeam(mode.units, { world: this.world, match: this.world?.teamSystem?.match });
         const mineSummary = mode.units.map((u) => {
             const m = u.getComponent(MobileMineComponent);
@@ -2330,6 +2351,7 @@ export class BaseControls {
             escort,
             carriers,
             helicopters,
+            smoke,
             team,
             mineSummary,
             kitSummary,
@@ -2439,7 +2461,7 @@ export class BaseControls {
         const batteryNodes = this._buildCrystalBatteryNodes(mode.units);
         const kitNodes = this._buildVehicleKitNodes(mode.units, convSystem, kitConverterOk);
 
-        this.unitCard.replaceChildren(...rosterNodes, ...teamPart, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ...carrierNodes, ...(helicopters ? this.helicopterNodes(helicopters) : []), ordersGrid);
+        this.unitCard.replaceChildren(...rosterNodes, ...teamPart, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ...carrierNodes, ...(smoke ? this.smokeNodes(smoke) : []), ...(helicopters ? this.helicopterNodes(helicopters) : []), ordersGrid);
         this.unitCard.hidden = false;
     }
 

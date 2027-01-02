@@ -111,6 +111,7 @@ export const COMMAND_TYPES = Object.freeze({
     ATTACK: "attack",
     STOP: "stop",
     GUARD: "guard",
+    LAY_SMOKE: "lay_smoke", // a Smoke Truck lays its wall of smoke (AB04)
     CARRIER_MODE: "carrier_mode", // whether a troop carrier lets its soldiers out by itself (U48)
     ESCORT: "escort", // where guards drive, and whether the unit that they guard slows down for them (U47)
     PATROL: "patrol",
@@ -318,6 +319,8 @@ function sanitizePayload(type, rawPayload = {}) {
     }
     case COMMAND_TYPES.TEAM:
         return teamPayload({ ...p, ...(Array.isArray(p.entityIds) ? { entityIds: normalizeEntityIds(p.entityIds) } : {}) });
+    case COMMAND_TYPES.LAY_SMOKE:
+        return { entityIds: normalizeEntityIds(p.entityIds) };
     case COMMAND_TYPES.CARRIER_MODE:
         return { entityIds: normalizeEntityIds(p.entityIds), mode: p.mode };
     case COMMAND_TYPES.ESCORT:
@@ -672,6 +675,9 @@ export function validateCommand(cmd) {
         break;
     case COMMAND_TYPES.TEAM:
         errors.push(...teamPayloadErrors(p));
+        break;
+    case COMMAND_TYPES.LAY_SMOKE:
+        validateEntityIds(p, errors);
         break;
     case COMMAND_TYPES.CARRIER_MODE:
         validateEntityIds(p, errors);
@@ -1146,6 +1152,11 @@ export function executeCommand(command, context = {}) {
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) world.teamSystem.orderGiven(entity);
     }
 
+    // The same retreat ordered once more means run: everybody at once, at full speed (U62)
+    if (type === COMMAND_TYPES.MOVE && !payload.fast && world.teamworkSystem?.isSameRetreat(resolveEntities(world, payload.entityIds, playerId, enforceOwnership), payload)) {
+        payload = { ...payload, fast: true };
+    }
+
     // What a team does by itself ends first: the order wins (U51)
     if (NEW_ORDERS.has(type) && world.teamworkSystem) {
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) world.teamworkSystem.orderGiven(entity);
@@ -1569,6 +1580,12 @@ export function executeCommand(command, context = {}) {
     case COMMAND_TYPES.TEAM: {
         const entities = resolveEntities(world, payload.entityIds ?? [], playerId, enforceOwnership);
         return { ...base, ...applyTeamCommand(payload, { world, match, side: commandSide, entities }) };
+    }
+
+    case COMMAND_TYPES.LAY_SMOKE: {
+        const affectedIds = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
+            .filter((entity) => world.smokeSystem?.lay(entity)).map(({ id }) => id);
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
     }
 
     case COMMAND_TYPES.CARRIER_MODE: {
@@ -2378,7 +2395,7 @@ export function executeCommand(command, context = {}) {
                 affectedIds.push(id);
                 details.push({ id, order: "bombard", x: b.bombardSpot.x, y: b.bombardSpot.y });
             } else if (payload.order === "shell_mode") {
-                if (!isShellModeUnlocked(payload.shellMode, b, context.rules ?? world?.rules)) continue;
+                if (!isShellModeUnlocked(payload.shellMode, b, { ...(context.rules ?? world?.rules), ...(world?.smokeSystem ? { smokeShellsEnabled: true } : {}) })) continue;
                 b.shellMode = payload.shellMode;
                 affectedIds.push(id);
                 details.push({ id, order: "shell_mode", shellMode: b.shellMode });

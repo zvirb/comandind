@@ -33,6 +33,7 @@ import { hasFloodSprites, renderFloodViewer } from "./floodViewer.js";
 import { turretScreenOffset } from "../ecs/combat/turretAndFlank.js";
 import { REGIONAL_CLOTH_PALETTES, applyClothTintPixels } from "../rendering/clothTint.js";
 import { BIOME_COLORS, TEAM_COLORS } from "../theme/colors.js";
+import { hasGrassFireSprites, renderGrassFireView } from "./grassFireViewer.js";
 
 const FACTION_META = [
     { prefix: "a", id: "factionA", label: "UN Containment Command" },
@@ -169,6 +170,10 @@ export async function openRosterViewer() {
             cleanupExtraView();
             cleanupExtraView = null;
         }
+        if (typeof root._gv18Cleanup === "function") {
+            root._gv18Cleanup();
+            root._gv18Cleanup = null;
+        }
     };
 
     const root = document.createElement("div");
@@ -246,6 +251,7 @@ export async function openRosterViewer() {
             || manifest.sprites["n-mine-growth-water"]
         );
         const hasSmog = Boolean(manifest.sprites["n-smog-chimney"] && manifest.sprites["n-smog-bank-4"] && manifest.sprites["n-smog-glow"]);
+        const hasGrassFire = hasGrassFireSprites(manifest);
         const hasIdeas = GV27_GROUPS.every((g) => g.sprites.every((id) => Boolean(manifest.sprites[id])));
         const hasFlood = hasFloodSprites(manifest);
         const viewItems = [
@@ -257,6 +263,7 @@ export async function openRosterViewer() {
             ...(hasCivilians ? [["civilians", "Civilians"]] : []),
             ...(hasMines ? [["mines", "Mines (GV66)"]] : []),
             ...(hasSmog ? [["smog", "Smog (GV17)"]] : []),
+            ...(hasGrassFire ? [["grass-fire", "Grass Fire (GV18)"]] : []),
             ...(hasIdeas ? [["ideas", "20 Ideas (GV27)"]] : []),
             ...(hasFlood ? [["flood", "Floods (GV73)"]] : []),
             ...(hasShared ? [["shared", "Shared Art"]] : [])
@@ -865,6 +872,13 @@ export async function openRosterViewer() {
 
         if (state.view === "flood" && hasFlood) {
             cleanupExtraView = renderFloodViewer({ root, state, manifest, pages, mkGroup, urlParams: params, onRerender: render });
+            return;
+        }
+
+        if (state.view === "grass-fire" && hasGrassFire) {
+            root._gv18Cleanup = renderGrassFireView({
+                root, manifest, pages, params, state, mkGroup, drawCompositeFrame, tintHex, rerender: render
+            });
             return;
         }
 

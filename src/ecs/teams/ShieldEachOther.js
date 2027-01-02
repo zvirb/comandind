@@ -55,7 +55,7 @@ export const shootsInAnArc = (entity) => weaponTrajectory(entity.getComponent(Co
 
 const ARMOURED = new Set(["light", "heavy"]);
 const isArmoured = (entity) => ARMOURED.has(entity.getComponent(HealthComponent)?.armorType) && !entity.hasComponent(BuildingComponent);
-const killsTanks = (entity) => (entity.getComponent(CombatComponent)?.weapon?.versus?.heavy ?? 0) >= 1;
+export const killsTanks = (entity) => (entity.getComponent(CombatComponent)?.weapon?.versus?.heavy ?? 0) >= 1;
 /** Armed against what drives and walks, and made to stand in the line: no trucks, engineers, anti-aircraft and long-range guns. */
 const fightsOnTheGround = (entity) => {
     const combat = entity.getComponent(CombatComponent);

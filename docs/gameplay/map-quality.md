@@ -73,6 +73,10 @@ Measured on 2 January 2027 on 61 generated maps (four climates; land, coast, isl
 | Herds start inside woods, on roads and across steps | 26 maps with herds in woods, 50 across a step | M88 |
 | The validator gives these maps 86 to 100 of 100 points | It looks at none of the faults above | M73 |
 
+**Walls along the water (M92).** Markus, 2 January 2027: "Most maps have too little exposure to the water with a ridge at the waters edge". In his match on islands 826 of the 896 tile borders between a home island and the sea are cliff, 92%, as a ring one tile thick on flat land.
+
+![A base on flat land behind a wall of rock, with the sea on the other side](shore-wall-2027-01-02.jpg)
+
 Already in the queue: both halves of a map are mirrored (M41), cliff faces (M52), pits by ironstone and copper (M53), fields further out (M56).
 
 ### Towns
@@ -84,7 +88,12 @@ Already in the queue: both halves of a map are mirrored (M41), cliff faces (M52)
 | Every town has the same plan: a square with two crossing streets | One plan for all. Districts, parks, fenced plots and industrial estates exist in code, and no match uses them | TW52 |
 | Streets exist only as numbers | No street is painted, and no town joins the roads of the map | TW53 |
 | All houses look the same way | 226 of 269 town buildings have side pictures (M58), yet in a match every one gets facing 0 | TW48 |
-| People and lorries walk and drive on the sea | Seen on island, coast and wetland maps | TW54 |
+| People, cars, vans and buses walk and drive on the sea | Seen on island, coast and wetland maps, and by Markus in a match | TW54 |
+| Towns that grow build houses in the sea | 87 minutes into a match whole rows of houses stood in the water. The start of a match checks the ground, growth does not | TW58 |
 | Wetland towns have alpine houses, no town has a harbour | `RURAL_SETS` has no wetland, `coastalTownIds` is never passed | TW55 |
+
+Markus's picture of 2 January 2027, 1 hour 27 minutes into a match:
+
+![Houses, people, cars, a van and a bus on the sea beside a coast town](town-in-the-sea-2027-01-02.jpg)
 
 The rows TW57 and M89 look at every screen again when the rest is in.

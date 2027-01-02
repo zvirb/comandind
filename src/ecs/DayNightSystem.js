@@ -25,6 +25,8 @@ import {
     syncNightVisibility,
     vehicleSpeedMultiplier
 } from "../game/dayNight.js";
+import { isHiddenInSmoke } from "./combat/smoke.js";
+import { sideOf } from "./combat/targeting.js";
 import { stepBaseLights, workLightSpeedMultiplier } from "../game/baseLights.js";
 
 function sourcesSignature(sources, ambientByte, tileMap = null) {
@@ -67,7 +69,8 @@ export class DayNightSystem extends System {
         this.visibilityGrid = tileMap
             ? new VisibilityGrid(tileMap.width, tileMap.height, {
                 tileMap,
-                highGroundBonusTiles: this.rules?.highGroundBonusTiles ?? 1
+                highGroundBonusTiles: this.rules?.highGroundBonusTiles ?? 1,
+                highGroundMaxLevels: this.rules?.highGroundMaxLevels ?? undefined
             })
             : null;
         this.lightBytes = null;
@@ -222,6 +225,7 @@ export class DayNightSystem extends System {
         if (this.world?.stealthSystem && !this.world.stealthSystem.canSideSeeTarget(faction, target)) {
             return false;
         }
+        if (sideOf(target) !== faction && isHiddenInSmoke(this.world, target, this.entities, (entity) => sideOf(entity) === faction, this.tileSize)) return false;
         if (!this.visibilityGrid) return true;
         return canFactionSeeEntity({
             faction,
