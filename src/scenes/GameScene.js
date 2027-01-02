@@ -57,6 +57,7 @@ import { TeamSystem } from "../ecs/teams/TeamSystem.js";
 import { TeamworkSystem } from "../ecs/teams/TeamworkSystem.js";
 import { SmokeSystem } from "../ecs/combat/SmokeSystem.js";
 import { Leapfrog } from "../ecs/teams/Leapfrog.js";
+import { Retreat } from "../ecs/teams/Retreat.js";
 import { ShareTargets } from "../ecs/teams/ShareTargets.js";
 import { ShieldEachOther } from "../ecs/teams/ShieldEachOther.js";
 import { TakeTurns } from "../ecs/teams/TakeTurns.js";
@@ -612,12 +613,14 @@ export class GameScene {
         this.world.addSystem(new TeamSystem(this.world, { match: this.match, pathfinding: this.pathfindingSystem, tileMap: this.tileMap }));
         const { teamwork: teamworkRules, combat: combatRules } = gameData.rules;
         const shield = new ShieldEachOther(this.world, { tileMap: this.tileMap, pathfinding: this.pathfindingSystem, rules: gameData.rules.shield });
+        const leapfrog = new Leapfrog(this.world, { eyes: shield, tileMap: this.tileMap, match: this.match, rules: gameData.rules.leapfrog });
         this.world.addSystem(new TeamworkSystem(this.world, { match: this.match, rules: teamworkRules })
             .register(shield)
             .register(new Umbrella(this.world, { tileMap: this.tileMap, pathfinding: this.pathfindingSystem, rules: gameData.rules.umbrella }))
             .register(new TakeTurns(this.world, { eyes: shield, tileMap: this.tileMap, pathfinding: this.pathfindingSystem, rules: gameData.rules.takeTurns, repair: gameData.rules.repair }))
             .register(new ShareTargets(this.world, { eyes: shield, tileMap: this.tileMap, combatRules, rules: gameData.rules.shareTargets }))
-            .register(new Leapfrog(this.world, { eyes: shield, tileMap: this.tileMap, match: this.match, rules: gameData.rules.leapfrog }))
+            .register(leapfrog)
+            .register(new Retreat(this.world, { eyes: shield, leapfrog, tileMap: this.tileMap, rules: gameData.rules.retreat }))
             .register(new ThickSide(this.world, { eyes: shield, tileMap: this.tileMap, rules: gameData.rules.thickSide, combatRules, hitSeconds: teamworkRules?.hitSeconds })));
         this.world.addSystem(new ConvoySystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.convoy }));
         this.world.addSystem(new ScoutSystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.scouting }));
