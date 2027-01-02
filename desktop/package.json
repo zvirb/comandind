@@ -34,7 +34,7 @@
     "mac": {
       "target": [{ "target": "zip", "arch": ["universal"] }],
       "category": "public.app-category.strategy-games",
-      "identity": "-",
+      "identity": null,
       "hardenedRuntime": false,
       "artifactName": "Command-and-Independence-Mac.${ext}"
     },

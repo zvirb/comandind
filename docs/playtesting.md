@@ -23,7 +23,7 @@ The program is not signed, so Windows and macOS warn when it is first opened; `d
 
 The drawings that no match shows yet (`*-unused-*` pages) and the design system pages. Every address in the build is relative, so it works in any folder. New code that loads a file from `public/` must start its address with `BASE_URL` from `src/utils/buildInfo.js`.
 
-The drawings are packed as lossless WebP (`scripts/atlas/webpPages.js`), a fifth smaller than PNG with every visible pixel the same. Markus wants AAA quality, so do not pack them with loss. The Windows installer is one file of at most 2 GB; the build keeps the full-size picture set and as many smaller ones, for weaker computers, as fit in 1.8 GB, and its log names them.
+The drawings are packed as lossless WebP (`scripts/atlas/webpPages.js`), a fifth smaller than PNG with every visible pixel the same. Markus wants AAA quality, so do not pack them with loss. The Windows installer is one file of at most 2 GB; the publish run sets `SITE_LIMIT_MB`, so the build keeps the full-size picture set and as many smaller ones, for weaker computers, as fit in 1.9 GB, and its log names them.
 
 ## Reports from players
 

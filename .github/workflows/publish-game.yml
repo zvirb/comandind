@@ -37,6 +37,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:web
+        env:
+          SITE_LIMIT_MB: 2100 # the Windows installer is one file of at most 2 GB; the build leaves a tenth free
       - run: npx playwright install --with-deps chromium
       - name: Play it once in a browser
         run: node scripts/playtest/check-web-build.mjs --out playtest
@@ -104,6 +106,8 @@ jobs:
         run: |
           mkdir -p "friends/Command and Independence" ~/Applications
           ditto -x -k dist-desktop/Command-and-Independence-Mac.zip "friends/Command and Independence"
+          # Not a registered company's signature, but without any a Mac calls the app damaged
+          codesign --force --deep --sign - "friends/Command and Independence/Command & Independence.app"
           codesign --verify --deep --strict "friends/Command and Independence/Command & Independence.app"
           cp "desktop/READ ME FIRST.txt" "friends/Command and Independence/"
           ditto -c -k --keepParent "friends/Command and Independence" Command-and-Independence-Mac.zip
