@@ -197,6 +197,7 @@ import { InGameMenu } from "../ui/InGameMenu.js";
 import { SaveLoadDialog } from "../ui/SaveLoadDialog.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { confirmDialog, hasOpenDialog } from "../ui/kit/dialog.js";
+import { configureGroundLift } from "../map/groundLift.js";
 import { FACTION_IDS, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
 import {
     createMatchState,
@@ -454,6 +455,8 @@ export class GameScene {
             getPlayer: (id) => resolvePlayer(this.match, id)
         });
 
+        // How high plateaus and how deep pits are shown, and their shading (M69)
+        configureGroundLift(gameData.rules?.terrainHeight);
         // Render generated terrain in cached chunks on the terrain layer (M02)
         if ((this.mapData || saved?.tileMap || carryData?.ground?.tileMap) && !params.christmas && !isSpriteTest() && application.layers?.terrain) {
             let tileGrid;
@@ -491,6 +494,7 @@ export class GameScene {
                 biome: this.mapBiome,
                 tileAtlas: new TerrainTileAtlas(textureAtlasManager),
                 ground: this.tileMap.ground,
+                heights: this.tileMap,
                 debugGround: isGroundDebug(),
                 treesStand: true,
                 repaintShare: 0.1,

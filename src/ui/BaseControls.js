@@ -73,6 +73,7 @@ import { sightOf } from "../fog/RadarContacts.js";
 import { FLYING, STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
 import { buildRailwayCenterline, resolvePowerWireStretches, smoothLinePath } from "../ecs/economy/lineGeometry.js";
 import { drawAirLink, drawLine, drawPickedLine, drawPowerLine } from "./kit/lineArt.js";
+import { groundLiftAt } from "../map/groundLift.js";
 import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawRangeCircle, drawReach, markerProgress } from "./kit/worldOverlays.js";
 import {
     buildingMatchesParentRole,
@@ -2676,8 +2677,11 @@ export class BaseControls {
         this._rallyDrawn = true;
         const offset = reducedMotion ? 0 : ((now / 1000) * 18) % 8;
         for (const [at, rally] of pairs) {
-            drawOrderPath(this.rallyGraphics, [[at.x, at.y], [rally.x, rally.y]], { kind: "rally", offset });
-            drawRallyFlag(this.rallyGraphics, rally.x, rally.y);
+            // Both ends sit on the ground as it is shown, up on a plateau or down in a pit (M69)
+            const atY = at.y - groundLiftAt(this.tileMap, at.x, at.y);
+            const rallyY = rally.y - groundLiftAt(this.tileMap, rally.x, rally.y);
+            drawOrderPath(this.rallyGraphics, [[at.x, atY], [rally.x, rallyY]], { kind: "rally", offset });
+            drawRallyFlag(this.rallyGraphics, rally.x, rallyY);
         }
         if (this.rallyMarker && progress) {
             drawMoveMarker(this.rallyGraphics, this.rallyMarker.x, this.rallyMarker.y, progress.size, 1 - progress.t * 0.6);

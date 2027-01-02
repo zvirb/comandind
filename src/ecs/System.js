@@ -15,6 +15,8 @@ import {
     UnitComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
+import { groundLiftAt } from "../map/groundLift.js";
+import { setGroundLift } from "./air/flightHeight.js";
 import { areHatchesClosed, CLOSED_HATCHES, closeHatches } from "./combat/closedHatches.js";
 import { THREAT, areEnemies, canAffect, distanceToEdge, elevationRangeBonus, halfSize, hasDirectLineOfFire, hitOn, isInRange, sideOf, targetCost, teamKeyForSide, threatOf } from "./combat/targeting.js";
 import {
@@ -437,9 +439,14 @@ export class RenderingSystem extends System {
                 try {
                     // Use interpolation for smooth rendering
                     const interpolated = transform.getInterpolated(interpolation);
-                    
+                    // Shown at the height of the ground under it (M69): the match itself stays flat.
+                    // Aircraft keep their own height above level 0 (AircraftLookSystem)
+                    const isAir = entity.getComponent(MovementComponent)?.movementClass === "air";
+                    const groundLift = isAir ? 0 : groundLiftAt(this.world?.tileMap, interpolated.x, interpolated.y);
+                    setGroundLift(entity, groundLift);
+
                     spriteComp.sprite.x = interpolated.x;
-                    spriteComp.sprite.y = interpolated.y;
+                    spriteComp.sprite.y = interpolated.y - groundLift;
                     if (spriteComp.sprite instanceof AtlasSprite) {
                         // Atlas art is drawn per facing, never rotated. People turn at their own pace (InfantryLookSystem)
                         spriteComp.sprite.setHeading(spriteComp.heading ?? transform.rotation);
