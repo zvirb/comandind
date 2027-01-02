@@ -16,9 +16,15 @@ import {
     isCoastalBuilding
 } from "../ecs/building/placementRules.js";
 import { isPartDefinition } from "../ecs/building/BuildingParts.js";
+import { closedWaysOut, laneBetween, sendsOutVehicles, snapToLane, wayOutOf } from "../ecs/building/streets.js";
 
 /** DS12 section 3: building ghost renders at 72% opacity. */
 export const GHOST_ALPHA = 0.72;
+
+/** Ways out of factories are shown up to this many tiles from the ghost (B19). */
+const WAYS_SHOWN_TILES = 8;
+/** How far a way out is drawn from its building, in tiles. */
+const WAY_LENGTH_TILES = 3;
 
 export class PlacementGhost {
     constructor({
@@ -57,7 +63,7 @@ export class PlacementGhost {
     }
 
     /** Enter placement mode for a building type and tile footprint. */
-    begin(buildingType, { width = 1, height = 1, weaponRangeTiles = 0, weaponMinRangeTiles = 0, indirectSightCheck = null, coastalDef = null, buildRadiusTiles = null, partDef = null, evaluatePart = null, planPartDrag = null } = {}) {
+    begin(buildingType, { width = 1, height = 1, weaponRangeTiles = 0, weaponMinRangeTiles = 0, indirectSightCheck = null, coastalDef = null, buildRadiusTiles = null, partDef = null, evaluatePart = null, planPartDrag = null, streets = null } = {}) {
         this.active = true;
         this.buildingType = buildingType;
         this.width = Math.max(1, Math.trunc(Number(width) || 1));
@@ -68,6 +74,9 @@ export class PlacementGhost {
         this.coastalDef = isCoastalBuilding(coastalDef) ? coastalDef : null;
         this.activeBuildRadiusTiles = Number.isFinite(buildRadiusTiles) ? buildRadiusTiles : null;
         this.partDef = isPartDefinition(partDef) ? partDef : null;
+        // { neighbours, buildingDefs, nav }: the side's own buildings, for the lane beside them and the ways out (B19)
+        this.streets = this.coastalDef || this.partDef ? null : streets;
+        this.ways = null;
         this.evaluatePart = evaluatePart;
         this.planPartDrag = planPartDrag;
         this.facing = null;
@@ -96,6 +105,8 @@ export class PlacementGhost {
         this.buildingType = null;
         this.coastalDef = null;
         this.partDef = null;
+        this.streets = null;
+        this.ways = null;
         this.evaluatePart = null;
         this.planPartDrag = null;
         this.facing = null;
@@ -107,13 +118,46 @@ export class PlacementGhost {
         this.rangeGraphics?.clear?.();
     }
 
-    /** Move ghost to the tile under `(worldX, worldY)` and redraw overlays. */
-    updateAtWorld(worldX, worldY, friendlyBuildings = []) {
+    /**
+     * Move ghost to the tile under `(worldX, worldY)` and redraw overlays. Where the building would touch
+     * another, it goes to the nearest good place with a lane between them, unless `wallToWall` (B19).
+     */
+    updateAtWorld(worldX, worldY, friendlyBuildings = [], { wallToWall = false } = {}) {
         if (!this.active || !this.tileMap) return null;
         const tileSize = this.tileMap.tileSize || 48;
         const tx = Math.floor(worldX / tileSize - this.width / 2 + 0.5);
         const ty = Math.floor(worldY / tileSize - this.height / 2 + 0.5);
-        return this.updateAtTile(tx, ty, friendlyBuildings);
+        if (!this.streets || wallToWall) return this.updateAtTile(tx, ty, friendlyBuildings);
+        const isGood = (spot) => this.evaluateAt(spot.tx, spot.ty, friendlyBuildings).valid;
+        const here = { tx, ty, width: this.width, height: this.height };
+        const spot = isGood(here) ? snapToLane(here, this.buildingType, this.streets.neighbours, this.streets.buildingDefs, isGood) : here;
+        const evaluation = this.updateAtTile(spot.tx, spot.ty, friendlyBuildings);
+        evaluation.snapped = spot.tx !== tx || spot.ty !== ty;
+        return evaluation;
+    }
+
+    /** The ways out for vehicles beside the ghost, its own too, and the ones it would close, in words as well. */
+    lookAtWays(evaluation) {
+        const { footprint } = evaluation;
+        const { neighbours, buildingDefs, nav } = this.streets;
+        const key = `${footprint.tx},${footprint.ty},${neighbours.length}`;
+        if (this.ways?.key !== key) {
+            const closed = closedWaysOut(nav, footprint, this.buildingType, neighbours, buildingDefs);
+            const open = neighbours.filter(({ buildingType }) => sendsOutVehicles(buildingType, buildingDefs))
+                .filter((other) => laneBetween(footprint, other) <= WAYS_SHOWN_TILES && !closed.includes(other))
+                .map((other) => wayOutOf(nav, other, [footprint]));
+            if (sendsOutVehicles(this.buildingType, buildingDefs)) open.push(wayOutOf(nav, footprint, [footprint]));
+            this.ways = {
+                key,
+                open: open.filter(Boolean),
+                closed: closed.map((building) => wayOutOf(nav, building)).filter(Boolean),
+                names: closed.map(({ buildingType }) => buildingDefs.get(buildingType)?.name ?? buildingType)
+            };
+        }
+        const { names } = this.ways;
+        if (names.length > 0) {
+            evaluation.previewSummary = `Vehicles could not get out of the ${names.join(" or the ")} any more. You can still build here.`;
+        }
     }
 
     /** Begin drag-to-lay for linear parts (`runway-piece`, `platform-piece`, `slipway-piece`). */
@@ -159,9 +203,8 @@ export class PlacementGhost {
         }
     }
 
-    /** Evaluate placement at tile `(tx, ty)` and redraw DS12 ghost + circles. */
-    updateAtTile(tx, ty, friendlyBuildings = []) {
-        if (!this.active || !this.tileMap) return null;
+    /** What the rules say about tile `(tx, ty)`, without drawing. */
+    evaluateAt(tx, ty, friendlyBuildings = []) {
         const radius = this.activeBuildRadiusTiles ?? this.buildRadiusTiles;
         const ground = this.partDef && this.evaluatePart
             ? this.evaluatePart(tx, ty, this.facing)
@@ -186,7 +229,15 @@ export class PlacementGhost {
                     buildRadiusTiles: radius,
                     allowInitialBase: this.allowInitialBase
                 });
-        const evaluation = this.partDef ? ground : (this.refine ? this.refine(this.buildingType, friendlyBuildings, ground) : ground);
+        return this.partDef || !this.refine ? ground : this.refine(this.buildingType, friendlyBuildings, ground);
+    }
+
+    /** Evaluate placement at tile `(tx, ty)` and redraw DS12 ghost + circles. */
+    updateAtTile(tx, ty, friendlyBuildings = []) {
+        if (!this.active || !this.tileMap) return null;
+        const evaluation = this.evaluateAt(tx, ty, friendlyBuildings);
+        if (this.streets?.nav && evaluation.valid) this.lookAtWays(evaluation);
+        else this.ways = null;
         this.lastEvaluation = evaluation;
         this.draw(evaluation, friendlyBuildings);
         return evaluation;
@@ -246,7 +297,26 @@ export class PlacementGhost {
                 .fill({ color: token.color, alpha: GHOST_ALPHA * 0.45 })
                 .stroke({ width: 2, color: token.color, alpha: GHOST_ALPHA });
             drawPlacementGrid(this.graphics, worldX, worldY, evaluation.cells);
+            for (const way of this.ways?.open ?? []) this.drawWay(way, PIXI_COLORS["signal-move"]);
+            for (const way of this.ways?.closed ?? []) this.drawWay(way, PIXI_COLORS["signal-place-bad"]);
         }
+    }
+
+    /** Chevrons from a factory's door outwards, as wide as its widest vehicles. */
+    drawWay({ tx, ty, size, dx, dy }, { color }) {
+        const tileSize = this.tileMap.tileSize || 48;
+        const half = size * tileSize / 2;
+        const x = tx * tileSize + half;
+        const y = ty * tileSize + half;
+        for (let i = 0; i < WAY_LENGTH_TILES; i++) {
+            const tip = (i + 1) * tileSize - half;
+            const back = tip - tileSize * 0.5;
+            this.graphics
+                .moveTo(x + dx * back - dy * half * 0.6, y + dy * back + dx * half * 0.6)
+                .lineTo(x + dx * tip, y + dy * tip)
+                .lineTo(x + dx * back + dy * half * 0.6, y + dy * back - dx * half * 0.6);
+        }
+        this.graphics.stroke({ width: 4, color, alpha: 0.9 });
     }
 
     /** Confirm placement only if every tile is free and within base radius. */

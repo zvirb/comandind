@@ -8,6 +8,9 @@ import { ResultsScreen } from "../ui/ResultsScreen.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { SkirmishSetupScreen } from "../ui/SkirmishSetupScreen.js";
 import { MapEditorModel, MapEditorScreen, buildEditorLaunchParams } from "../editor/index.js";
+import { cutscenesAfter, cutscenesBefore } from "../campaign/cutscenes.js";
+import { loadSeenCutscenes } from "../campaign/seenCutscenes.js";
+import { openStoryScenes } from "../ui/StoryScenesDialog.js";
 import { getNextCampaignId } from "../campaign/campaignCatalog.js";
 import { normalizeCampaignDifficulty } from "../campaign/campaignDifficulty.js";
 import {
@@ -83,6 +86,16 @@ class ScreenScene {
         });
     }
 
+    /** Load a campaign mission, after the scenes that lead to it (CM18). */
+    startMission(launch) {
+        const { campaignId, missionNumber } = launch.campaign;
+        const seen = loadSeenCutscenes();
+        this.go(SCENES.CUTSCENE, {
+            ids: cutscenesBefore(campaignId, missionNumber, (id) => seen.has(id)),
+            next: { scene: SCENES.LOADING, params: launch }
+        });
+    }
+
     createScreen() {
         throw new Error("createScreen() not implemented");
     }
@@ -137,6 +150,7 @@ export class MainMenuScene extends ScreenScene {
         this.loadDialog = null;
         this.lobbyOverlay = null;
         this.disposed = false;
+        const seen = loadSeenCutscenes();
         const menu = new MainMenu(app, app.layers.ui, () => this.go(SCENES.SETUP), {
             campaignEnabled: true,
             onCampaign: () => this.go(SCENES.CAMPAIGN),
@@ -161,6 +175,14 @@ export class MainMenuScene extends ScreenScene {
                 });
             },
             onLoad: (trigger) => this.openLoadDialog(menu, trigger),
+            onStory: seen.size === 0 ? null : (trigger) => {
+                this.storyDialog ??= openStoryScenes({
+                    seen,
+                    trigger,
+                    onWatch: (id) => this.go(SCENES.CUTSCENE, { ids: [id] }),
+                    onClose: () => { this.storyDialog = null; }
+                });
+            },
             onMultiplayer: () => this.openLobbyOverlay(menu),
             onMapEditor: () => this.go(SCENES.EDITOR),
             onReport: this.services.reportProblem,
@@ -239,6 +261,7 @@ export class MainMenuScene extends ScreenScene {
 
     exit() {
         this.disposed = true;
+        this.storyDialog?.close();
         if (this.loadDialog) {
             this.loadDialog.destroy();
             this.loadDialog = null;
@@ -273,11 +296,14 @@ export class CampaignScene extends ScreenScene {
             },
             onContinue: async ({ campaignId, difficulty }) => {
                 const launch = await loadCampaignContinue({ campaignId, difficulty, rules });
-                if (!this.disposed) this.go(SCENES.LOADING, launch);
+                if (this.disposed) return;
+                // In the middle of a mission its story has been told
+                if (launch.campaign.mode === "continue") this.go(SCENES.LOADING, launch);
+                else this.startMission(launch);
             },
             onStartMission: async ({ campaignId, missionNumber, difficulty }) => {
                 const launch = await loadCampaignMissionStart({ campaignId, missionNumber, difficulty, rules });
-                if (!this.disposed) this.go(SCENES.LOADING, launch);
+                if (!this.disposed) this.startMission(launch);
             }
         });
     }
@@ -631,6 +657,17 @@ export class ResultsScene extends ScreenScene {
         return outcome === "lost" ? { mood: "defeat", after: "menu" } : { mood: "menu" };
     }
 
+    /** What a campaign mission led to is told before its results. */
+    enter(params = {}) {
+        const { campaign, outcome, storyTold } = params;
+        const ids = campaign && !storyTold ? cutscenesAfter(campaign.campaignId, campaign.missionNumber, outcome) : [];
+        if (ids.length === 0) {
+            super.enter(params);
+            return;
+        }
+        this.go(SCENES.CUTSCENE, { ids, next: { scene: SCENES.RESULTS, params: { ...params, storyTold: true } } });
+    }
+
     createScreen(params) {
         if (params?.campaign) {
             const { campaignId, missionNumber } = params.campaign;
@@ -660,7 +697,7 @@ export class ResultsScene extends ScreenScene {
                             missionNumber: missionNumber + 1,
                             rules
                         });
-                        this.go(SCENES.LOADING, launch);
+                        this.startMission(launch);
                         return;
                     }
                     this.go(SCENES.CAMPAIGN, { selectedCampaignId: getNextCampaignId(campaignId) || campaignId });

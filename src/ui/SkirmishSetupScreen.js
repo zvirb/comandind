@@ -38,6 +38,7 @@ import {
     DEFAULT_TIME_OF_DAY,
     FALLBACK_ACROSS_WATER_MAP_SIZES,
     RANDOM_FACTION_ID,
+    SET_END_OPTIONS,
     SKIRMISH_MODES,
     STARTING_MATERIALS_OPTIONS,
     TEAM_OPTIONS,
@@ -921,6 +922,16 @@ export class SkirmishSetupScreen {
                 selected: this.setup.winCondition,
                 onSelect: (id) => {
                     this.setup.winCondition = id;
+                    this.notifyChange();
+                }
+            }),
+            el("span", { class: "skirmish-field-label" }, "Ends"),
+            dropdown({
+                label: "End of the match",
+                options: SET_END_OPTIONS.map(({ id, label }) => ({ id, label })),
+                selected: String(this.setup.setEndMinutes ?? 0),
+                onSelect: (id) => {
+                    this.setup.setEndMinutes = Number(id);
                     this.notifyChange();
                 }
             }),
