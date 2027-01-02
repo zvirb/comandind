@@ -5142,7 +5142,7 @@ J("P08", "No stutter when the view moves over new ground", "Performance", "src/r
 J("P09", "Smaller pictures to download and to keep in memory", "Performance", "scripts/atlas, src/rendering, vite.config.prod.js", "M", ["P02"],
   read=["scripts/atlas/cli.js", "scripts/atlas/buildAtlases.js", "src/rendering/TextureAtlasManager.js"],
   goal="A match of two sides downloads 85 to 88 MB of PNG pictures and keeps 428 to 449 MB of them in the graphics card. P06 makes them smaller by size; this job saves without losing size.",
-  do=["Pack the atlas pages as WebP. A test on 27 Dec 2026 with the 33 pages of one match: 94 MB as PNG, 73 MB as lossless WebP, 39 MB at quality 90. Take lossless for team colour masks, and quality 90 only where nobody sees a difference beside the PNG at four times the size. The files in `art/` stay PNG.",
+  do=["Done on 2 Jan 2027 for what friends download: `npm run build:web` packs every page as WebP at quality 90 with exact outlines (`scripts/atlas/webpPages.js`). The local build and the files in `art/` stay PNG. Do not pack the pages a second time.",
       "WebP saves download, not memory. Keep team colour masks in one channel or a quarter of the size: they hold 243 of the 1406 MB of all pages, in full colour.",
       "Try textures that stay packed in the graphics card (KTX2, which PixiJS 8 can load) on one tank, one building and one ground page. They need a quarter of the memory or less, but fine 2D drawing can turn noisy, so put the pictures side by side and use them only for what passes, shadows and smoke first. Write the result down either way.",
       "Do not publish pages no match can load: 119 of 242 MB on 27 Dec 2026. Keep a list of what was left out and why."],

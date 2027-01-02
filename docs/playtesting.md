@@ -1,12 +1,13 @@
 # Playtesting with friends
 
-Friends open <https://zvirb.github.io/comandind/>; there is nothing to download, install or patch. The main menu shows the version, such as `2026-12-28 c02e184` (the day and the commit).
+Friends open <https://zvirb.github.io/comandind/>; there is nothing to download, install or patch. Friends who want to play without the internet can take the newest zip from the [Releases page](https://github.com/zvirb/comandind/releases/latest) (from the first version published after 2 January 2027). The main menu shows the version, such as `2026-12-28 c02e184` (the day and the commit).
 
 ## Publishing a version
 
 1. Add an entry at the top of [`RELEASES.md`](../RELEASES.md), with what a player will notice, and merge it through a pull request. Only Markus decides when to publish.
 2. The merge starts the workflow **Publish the game**. It builds that commit, plays a skirmish and starts the first campaign mission in a browser, and stops there if a file is missing or the game logs an error. Then it replaces what the link shows and checks that the link has the new version.
-3. The run's `playtest` download holds pictures of that game.
+3. The same files are packed with a small server for Windows, Mac and Linux, and put on the Releases page as `command-and-independence.zip`.
+4. The run's `playtest` download holds pictures of that game.
 
 Someone with write access can also start the workflow by hand in the Actions tab, to publish `master` as it is.
 
@@ -16,7 +17,13 @@ The same on your own computer, without publishing: `npm run build:web`, then `no
 
 The build leaves out the drawings that no match shows yet (`*-unused-*` pages) and the design system pages. Every address in it is relative, so it works in any folder of any web server. New code that loads a file from `public/` must start its address with `BASE_URL` from `src/utils/buildInfo.js`.
 
-GitHub Pages allows 1 GB for the site and about 100 GB of traffic a month. On 2 January 2027 the game was about 811 MB, and a first match loaded about 265 MB of drawings, or 345 MB with a sea.
+GitHub Pages allows 1 GB for the site and about 100 GB of traffic a month. The build packs every drawing as WebP at quality 90 (`scripts/atlas/webpPages.js`), which makes them 56% smaller; the see-through parts stay exact, and the drawings in `art/` and the local build stay PNG. On 2 January 2027 that made the full-size drawings 302 MB instead of 688, and a first match loaded 134 MB. The smaller picture sets for weaker computers fill the room that is left, up to 900 MB; the log of the build names the sets it kept and left out. That day the site was 758 MB, with every set except High. The introduction of `RELEASES.md` names the size of a first match: bring it up to date with the next version.
+
+## The download
+
+`scripts/download/pack.sh dist-web <file>.zip` packs the built game with the programs from `scripts/download/server` (Go, no other packages) and `READ ME FIRST.txt`. The program hands out the game's files at <http://localhost:4949/>, to the same computer only, and opens the browser. The port never changes, because the browser keeps saved matches per address. The zip holds the full-size drawings and the Low set, 526 MB on 2 January 2027; GitHub allows 2 GB per file.
+
+The programs are not signed, so Windows and macOS warn the first time; `READ ME FIRST.txt` says what to click. Matches online need the game server of queue row MP10, which is not in the download.
 
 ## Reports from players
 

@@ -1,4 +1,5 @@
-# Puts the newest game on the web link that friends open (GitHub Pages).
+# Puts the newest game on the web link that friends open (GitHub Pages), and the same game
+# as a download with its own small server on the Releases page.
 # Runs when a new entry in RELEASES.md reaches master, or by hand: Actions > "Publish the game" > Run workflow.
 name: Publish the game
 
@@ -60,3 +61,48 @@ jobs:
           exit 1
         env:
           PAGE: ${{ steps.deploy.outputs.page_url }}
+
+  # The same files as on the link, for friends who want to play without the internet
+  download:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write # to add the release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: site
+      - name: Pack the game with its server
+        run: |
+          mkdir dist-web
+          tar -xf site/artifact.tar -C dist-web
+          rm -r site
+          scripts/download/pack.sh dist-web command-and-independence.zip
+      - name: Put it on the Releases page
+        run: |
+          version=$(jq -r .version dist-web/version.json)
+          tag="game-${version/ /-}"
+          {
+            echo "Unzip the whole download, open the folder and read **READ ME FIRST.txt**. Works on Windows, Mac and Linux, without the internet."
+            echo
+            echo "Or play in the browser, with nothing to download: <https://zvirb.github.io/comandind/>"
+            echo
+            awk '/^## /{n++} n==1' RELEASES.md
+          } > notes.md
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" command-and-independence.zip --clobber
+          else
+            gh release create "$tag" command-and-independence.zip --target "$GITHUB_SHA" --title "Command & Independence, $version" --notes-file notes.md --latest
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

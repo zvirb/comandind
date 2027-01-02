@@ -1,0 +1,21 @@
+Command & Independence
+
+1. Unzip the whole download. Don't start the game from inside the zip.
+2. Open the unzipped folder and start the program for your computer:
+   Windows                       Play on Windows.exe
+   Mac with an Apple chip        Play on Mac (Apple chip)
+   Mac with an Intel processor   Play on Mac (Intel)
+   Linux                         Play on Linux
+3. The game opens in your browser at http://localhost:4949/. Chrome or Edge works best.
+   Keep the small window open while you play. Close it to stop the game.
+
+Your computer will warn you the first time, because the program is not signed by a registered company:
+   Windows   Click "More info", then "Run anyway".
+   Mac       Close the warning, open System Settings > Privacy & Security, and click "Open Anyway".
+
+It works without the internet. The program only shows the game to your own computer.
+Matches you save here are separate from those you save at https://zvirb.github.io/comandind/.
+
+Something wrong? Click "Report a problem" in the game and send the file it saves to the person who gave you the game.
+
+Newest version: https://github.com/zvirb/comandind/releases/latest
