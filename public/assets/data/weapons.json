@@ -1322,6 +1322,107 @@
     },
     "trajectory": "direct"
   },
+  "chalet-75mm": {
+    "name": "75 mm gun behind chalet shutters",
+    "damage": 42,
+    "range": 11.2,
+    "accurateRange": 9.6,
+    "minRange": 0,
+    "reload": 1.9,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 22
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "none": 0.55,
+      "wood": 1,
+      "light": 1.25,
+      "heavy": 1.15,
+      "concrete": 0.85,
+      "naval": 1
+    },
+    "trajectory": "direct"
+  },
+  "post-wire-missile": {
+    "name": "Fixed wire-guided anti-tank missile",
+    "damage": 104,
+    "range": 12.8,
+    "accurateRange": 12,
+    "minRange": 2.4,
+    "reload": 3.6,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "homing",
+      "speed": 5.5
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "none": 0.25,
+      "wood": 0.95,
+      "light": 1.35,
+      "heavy": 1.6,
+      "concrete": 0.9,
+      "aircraft": 0,
+      "naval": 1.15
+    },
+    "trajectory": "direct",
+    "wireGuided": true
+  },
+  "upright-missile": {
+    "name": "Upright-launched guided missile",
+    "damage": 320,
+    "range": 25.6,
+    "accurateRange": 25.6,
+    "minRange": 8,
+    "reload": 12,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 10
+    },
+    "splash": {
+      "radius": 1.6,
+      "edgeDamage": 0.3
+    },
+    "warhead": "high-explosive",
+    "trajectory": "ballistic"
+  },
+  "rising-twin-75mm": {
+    "name": "Twin 75 mm turret guns",
+    "damage": 46,
+    "range": 14.4,
+    "accurateRange": 12.8,
+    "minRange": 1.6,
+    "reload": 1.6,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 24
+    },
+    "splash": null,
+    "warhead": "armour-piercing",
+    "versus": {
+      "none": 0.55,
+      "wood": 1.05,
+      "light": 1.3,
+      "heavy": 1.25,
+      "concrete": 1,
+      "naval": 1.1
+    },
+    "trajectory": "direct"
+  },
   "alpine-battle-rifle": {
     "name": "Precision battle rifle",
     "damage": 13,
