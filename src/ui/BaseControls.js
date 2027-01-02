@@ -50,6 +50,7 @@ import { LinePostComponent, distanceToPath, isPumpingRig, linesOf } from "../ecs
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
 import { herdText } from "../game/livestock.js";
+import { plainName } from "../game/placeWords.js";
 import { DIESEL_BURN, FARM_TIERS } from "../game/resources.js";
 import { networkAt } from "../ecs/economy/PowerNetwork.js";
 import { cleanEnergySpeed, dirtyPowerTrickleTooltip, isCleanPowerGenerator, isDirtyPowerGenerator, runningPowerOf } from "../ecs/economy/PowerGrid.js";
@@ -58,6 +59,7 @@ import { PIXI_COLORS } from "../theme/pixi.js";
 import { prefersReducedMotion } from "../theme/css.js";
 import { isPointOnBuilding, isUnitProducerBuilding, selectedRallyProducers } from "../ecs/building/rallyPoints.js";
 import { RADAR_BUILDINGS } from "../ecs/building/radar.js";
+import { WallTool } from "./wallTool.js";
 import { PlacementGhost } from "./PlacementGhost.js";
 import { LineTool } from "./lineTool.js";
 import { button, el, icon, tabs } from "./kit/controls.js";
@@ -83,7 +85,7 @@ import { FLYING, STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
 import { buildRailwayCenterline, resolvePowerWireStretches, smoothLinePath } from "../ecs/economy/lineGeometry.js";
 import { drawAirLink, drawLine, drawPickedLine, drawPowerLine, wireUnit } from "./kit/lineArt.js";
 import { groundLiftAt } from "../map/groundLift.js";
-import { linedUpWays } from "../ecs/orders/commandQueue.js";
+import { canTakeBack } from "../ecs/orders/places.js";
 import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawRangeCircle, drawReach, markerProgress } from "./kit/worldOverlays.js";
 import {
     buildingMatchesParentRole,
@@ -121,6 +123,8 @@ const DOUBLE_CLICK_MS = 400;
 /** So long after the key of a card, digits pick a tile on it instead of a group of units. */
 const TILE_KEYS_MS = 3000;
 const TILE_KEYS = 9;
+/** So long the tile that the technology tree led to is marked. */
+const POINT_MS = 4000;
 /** Between the map, the strip and the card, in pixels. */
 const DOCK_GAP = 6;
 
@@ -134,7 +138,11 @@ export function compass(from, to) {
 }
 
 /** "UNCC Tank Works" -> "tank works": inside a sentence, without the side in front. */
-const plainName = (name) => name.replace(/^(UNCC|NALF|GEC)\s+/, "").toLowerCase();
+
+const isOwnUnit = (entity, type, side) => {
+    const unit = entity.active ? entity.getComponent(UnitComponent) : null;
+    return unit?.unitType === type && (unit.playerId ?? unit.faction) === side && !entity.getComponent(HealthComponent)?.isDead;
+};
 
 /** One half of the power bar, from a power grid (see computeFactionPowerGrid) or null in the dark. */
 export function powerReading(grid) {
@@ -156,8 +164,8 @@ const PAD_WORK_WORDS = Object.freeze({
 });
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, dayNight = null, commandSystem, selectionSystem, matchTask = null, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], foundThings = null, onStance = () => {}, isRadarShown = () => false, isKnown = () => true, keyMap = new KeyMap() }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, dayNight, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOpenBigMap, onOrder, onSendMine, getStripMines, getDieselSeeps, foundThings, onStance, isRadarShown, isKnown, keyMap });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, dayNight = null, commandSystem, selectionSystem, matchTask = null, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOpenTechTree = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], foundThings = null, onStance = () => {}, isRadarShown = () => false, isKnown = () => true, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, dayNight, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOpenBigMap, onOpenTechTree, onOrder, onSendMine, getStripMines, getDieselSeeps, foundThings, onStance, isRadarShown, isKnown, keyMap });
         this.matchTask = matchTask ?? selectionSystem?.matchTask ?? new MatchTaskController();
         if (selectionSystem && !selectionSystem.matchTask) selectionSystem.matchTask = this.matchTask;
         this._inDestroy = false;
@@ -173,12 +181,14 @@ export class BaseControls {
         this.cardScrolls = new Map(); // kind of card -> how far down the player had scrolled
         this.cardTop = 0;
         this.cardReturns = false;
+        this.pointedId = null; // the tile that the technology tree led to
         this.chosenId = null; // which of several selected buildings of one kind takes the orders
         this.placingFrom = null; // the headquarters that built what is being placed
         this.rangeOn = false;
         this.picked = null; // key of the line whose orders are open
         this.tool = null; // "place" or "line"
         this.lineTool = null;
+        this.wall = null; // WallTool while a wall is being put down
         this.rallyMarker = null;
         this._rallyDrawn = false;
         this._onRallySet = (point) => {
@@ -315,7 +325,8 @@ export class BaseControls {
             onOpen: (id) => this.openKind(id),
             onStart: () => this.showBuilder(),
             onArmy: () => this.selectArmyScreenFirst(),
-            onBox: () => this.toggleBoxSelect()
+            onBox: () => this.toggleBoxSelect(),
+            onTree: this.onOpenTechTree ? () => this.onOpenTechTree() : null
         });
         this.touchBoxArmed = false;
         if (this.panelManager) {
@@ -479,6 +490,44 @@ export class BaseControls {
         this.select(shown < 0 ? this.usedLast(kind, makers) : samePage ? makers[(shown + 1) % makers.length] : entity);
     }
 
+    /** Open the card that makes a building, unit or upgrade, or the card of the tier research (no id), and point at its tile. */
+    showItem(itemId = null) {
+        const { buildingDefs, unitDefs } = this.base;
+        const [building, unit] = [buildingDefs.get(itemId), unitDefs.get(itemId)];
+        const kind = this.kinds.find(({ page, capability }) => (unit
+            ? capability === producerCapabilityForUnit(unit)
+            : page === (building ? pageOf(building, buildingDefs) : "buildings")));
+        const makers = kind ? this.makersOf(kind) : [];
+        if (makers.length === 0) {
+            if (kind) this.onNotice(this.missingText(kind));
+            return;
+        }
+        if (this.panelManager?.getPanelState("build")?.closed) this.panelManager.openPanel("build");
+        this.endTool();
+        if (kind.page) this.page = kind.page;
+        this.pointedId = itemId;
+        clearTimeout(this.pointTimer);
+        this.pointTimer = setTimeout(() => {
+            this.pointedId = null;
+            this.refresh();
+        }, POINT_MS);
+        this.select(this.usedLast(kind, makers));
+        this.list.querySelector(".is-pointed")?.scrollIntoView?.({ block: "center" });
+    }
+
+    /** Select the player's nearest building or unit of a type and look at it. */
+    goToOwn(type) {
+        const own = this.world.getEntitiesWith(TransformComponent).filter((entity) => (this.isOwnBuilding(entity)
+            ? entity.getComponent(BuildingComponent).buildingType === type && !entity.getComponent(BuildingComponent).constructing
+            : isOwnUnit(entity, type, this.playerId)));
+        const nearest = own.length > 0 ? this.nearest(own) : null;
+        if (!nearest) return;
+        const { x, y } = nearest.getComponent(TransformComponent);
+        this.endTool();
+        this.select(nearest);
+        this.camera.centerOn(x, y);
+    }
+
     /** Let the digits pick a tile for a moment, and show them on the tiles. */
     useTileKeys(on) {
         clearTimeout(this.tileKeyTimer);
@@ -600,6 +649,7 @@ export class BaseControls {
         const armyActive = fighters.length > 0 && fighters.every((unit) => current.has(unit));
         this.strip.setArmyState({ count: fighters.length, active: armyActive });
         this.strip.setBoxArmed(this.touchBoxArmed);
+        this.strip.setTreeText(this.keyMap.hint("Technology tree", "techTree"));
         this.strip.show(this.kinds.map((kind) => {
             const { id, label, action, page } = kind;
             const makers = this.makersOf(kind);
@@ -682,7 +732,7 @@ export class BaseControls {
 
     updateList() {
         const { queue, readyEntries } = this.base.yardOf(this.playerId);
-        if (this.tool === "place" && !readyEntries.some(({ itemId, payer }) => itemId === this.ghost.buildingType && payer === this.placingFrom)) {
+        if (this.tool === "place" && !this.wall?.from && !readyEntries.some(({ itemId, payer }) => itemId === this.ghost.buildingType && payer === this.placingFrom)) {
             this.endTool();
             return;
         }
@@ -727,7 +777,7 @@ export class BaseControls {
             entity?.id, entity?.getComponent(BuildingComponent).constructing, entity?.getComponent(BuildingComponent).powered, group.map(({ id }) => id), kind?.id, options, upgrades, toggleUpgrades.map(({ id, enabled }) => [id, enabled]), line.map(({ id, itemId }) => [id, itemId]), queue.length, current?.pausedMessage,
             makers.map((maker, i) => [maker.id, makerLines[i].map(({ id, pausedMessage }) => [id, pausedMessage]), isYard || this.base.producerPowerStatus(maker).online]),
             basesOf(this.base.match, this.playerId).map(({ id }) => id), mine, this.ghost.buildingType, this.placingFrom,
-            researched, research?.id ?? null, research?.hqId ?? null, research?.pausedMessage ?? null, nextResearch,
+            this.pointedId, researched, research?.id ?? null, research?.hqId ?? null, research?.pausedMessage ?? null, nextResearch,
             RESOURCE_IDS.map((rid) => [Math.floor(tileStock[rid] ?? 0), otherStock[rid] ?? 0])
         ]);
         if (key === this.listKey) return;
@@ -795,9 +845,17 @@ export class BaseControls {
                 node.disabled = true;
                 node.classList.add("is-locked");
             }
-            if (!unlocked && !isReady) {
+            const leadsToTree = !unlocked && !isReady && Boolean(this.onOpenTechTree) && (missing.length > 0 || Boolean(missingTier));
+            if (leadsToTree) {
+                node.classList.add("leads-to-tree");
+                node.addEventListener("click", () => {
+                    this.buildTooltip?.hideSoon();
+                    this.onOpenTechTree(category === "upgrade" ? `ability:${id}` : id);
+                });
+            } else if (!unlocked && !isReady) {
                 node.disabled = true;
             }
+            node.classList.toggle("is-pointed", this.pointedId === id);
             node.setAttribute("aria-pressed", isReady && this.ghost.buildingType === id ? "true" : "false");
             const desc = this.itemTooltip(id);
             const header = canCancel
@@ -818,7 +876,7 @@ export class BaseControls {
                 needs: !unlocked && !isReady ? missingLabel(missing) : "",
                 statusNote: isActive && current.pausedMessage
                     ? `${current.pausedMessage}. Right-click or press × to cancel`
-                    : (canCancel ? "Right-click or press × to cancel" : elsewhere ? "At another headquarters" : "")
+                    : (canCancel ? "Right-click or press × to cancel" : elsewhere ? "At another headquarters" : leadsToTree ? "Click to see how to get it" : "")
             });
             node.removeAttribute("title");
             node.title = "";
@@ -1066,6 +1124,7 @@ export class BaseControls {
     }
 
     repaintCameos() {
+        this.onPicturesLoaded?.();
         for (const { canvas, cameoId, w, h } of [...(this.lineThumbEntries || []), ...(this.drawnCameos || [])]) {
             const ctx = canvas.getContext?.("2d");
             if (ctx) this.cameos.draw(ctx, w, h, cameoId, this.teamColor);
@@ -1250,6 +1309,9 @@ export class BaseControls {
             }
         });
         this.near = this.base.footprintsNear(this.playerId, buildingType, yardId);
+        this.wall = WallTool.fits(this.base, this.playerId, buildingType)
+            ? new WallTool({ base: this.base, playerId: this.playerId, buildingType, yardId, onPlace: (order) => this.send(COMMAND_TYPES.PLACE_WALL_SPAN, order) })
+            : null;
         this.moveGhost();
         const canRotate = Boolean(this.ghost.coastalDef || this.ghost.partDef?.partKind === "coastal");
         const placeCopy = TASKS_COPY.tasks.placing;
@@ -1261,14 +1323,78 @@ export class BaseControls {
             stepTouch: canRotate ? placeCopy.rotateTouch : placeCopy.touch,
             showDone: false,
             showUndo: false,
+            onDone: this.wall ? () => this.endTool({ completed: true }) : null,
             onCancel: () => this._clearToolState()
         });
+        if (this.wall) this.moveGhost();
         this.refresh();
+    }
+
+    tileUnder({ x, y }) {
+        const { tileSize } = this.tileMap;
+        return { tx: Math.floor(x / tileSize), ty: Math.floor(y / tileSize) };
+    }
+
+    /** The stretch of wall from the last post to the pointer, and its price (B35). */
+    previewWall() {
+        const { wall, ghost } = this;
+        if (!wall.move(this.tileUnder(this.pointer), this.standalone)) return;
+        const { plan, target } = wall;
+        const end = plan.pieces.at(-1);
+        const valid = plan.valid && !plan.missing;
+        ghost.lastEvaluation = {
+            valid,
+            reason: plan.reason,
+            footprint: { ...target, width: 1, height: 1 },
+            cells: [[end?.check?.valid ?? true]],
+            ...(plan.closes?.length > 0 && {
+                previewSummary: `Vehicles could not get out of the ${plan.closes.map(({ buildingType }) => this.base.buildingDefs.get(buildingType)?.name ?? buildingType).join(" or the ")} any more. You can still build here.`
+            })
+        };
+        // Where a wall may start shows as it does for every building. From there on the wall leads the way
+        if (wall.from) this.placeRange.clear();
+        else ghost.draw(ghost.lastEvaluation, this.near);
+        this.ghostGraphics.clear();
+        if (!wall.isAtStart) wall.draw(this.ghostGraphics, this.tileMap.tileSize);
+        this.updateWallTask();
+    }
+
+    updateWallTask() {
+        if (this._activeToolToken === null || !this.wall) return;
+        const { plan, from, isAtStart } = this.wall;
+        const copy = TASKS_COPY.tasks.wall;
+        const count = plan?.pieces.filter(({ isNew }) => isNew).length ?? 0;
+        const words = {
+            pieces: `${count} ${count === 1 ? "piece" : "pieces"}`,
+            cost: this.costText(plan?.costs) || "already paid",
+            missing: this.costText(plan?.missing && Object.fromEntries(Object.entries(plan.missing).map(([id, amount]) => [id, Math.ceil(amount)]))),
+            reason: plan?.reason
+        };
+        const step = !plan || isAtStart ? (from ? "next" : "first")
+            : !plan.valid ? (from ? "blocked" : "first")
+                : plan.missing ? "short"
+                    : from ? "span" : count > 1 ? "join" : "first";
+        const next = { stepMouse: formatTaskCopy(copy[`${step}Mouse`], words), stepTouch: formatTaskCopy(copy[`${step}Touch`], words), showDone: Boolean(from) };
+        const shown = this.matchTask.active;
+        if (shown?.token === this._activeToolToken && Object.entries(next).some(([key, value]) => shown[key] !== value)) this.matchTask.update(next, this._activeToolToken);
+    }
+
+    /** What a click or the end of a drag came to. */
+    afterWallPress(result) {
+        if (!result) return;
+        if (result.missing) this.onNotice(formatTaskCopy(TASKS_COPY.tasks.wall.shortTouch, { pieces: "These pieces", missing: this.costText(Object.fromEntries(Object.entries(result.missing).map(([id, amount]) => [id, Math.ceil(amount)]))) }));
+        else if (!result.ok && result.reason) this.onNotice(result.reason);
+        if (result.closed) this.endTool({ completed: true });
+        else if (this.pointer) this.moveGhost();
     }
 
     /** The ghost to where the pointer is. Shift puts it wall to wall instead of leaving a lane (B19). */
     moveGhost() {
         if (!this.pointer) return;
+        if (this.wall) {
+            this.previewWall();
+            return;
+        }
         const evaluation = this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near, { wallToWall: this.wallToWall });
         if (evaluation?.snapped && !this.toldOfLane) {
             this.toldOfLane = true;
@@ -1360,6 +1486,7 @@ export class BaseControls {
         if (!this.tool) return;
         this.tool = null;
         this.lineTool = null;
+        this.wall = null;
         this.placingFrom = null;
         this.ghost.cancel();
         this.selectionSystem.toolActive = false;
@@ -1900,6 +2027,7 @@ export class BaseControls {
         const farm = this.farmStatus(entity);
         const plant = this.powerPlantStatus(entity);
         const expansion = this.expansionStatus(entity);
+        const supplies = this.landings?.depotLines(entity) ?? null;
         const padStatus = this.padStatus(entity);
         const isOwnField = Boolean(expansion) && canonicalBuildingRole(entity, this.base.buildingDefs, entity.getComponent(BuildingComponent).faction) === "airfield";
         const planes = expansion ? aircraftAt(this.world, entity, { isField: isOwnField }) : [];
@@ -1930,7 +2058,7 @@ export class BaseControls {
         const swRemainSec = swSlot ? Math.max(0, Math.ceil((swSlot.requiredMs - swSlot.chargeMs) / 1000)) : 0;
         const swAiming = Boolean(isSuperweaponBldg && swWeaponId && (this.matchTask?.is(`superweapon:${swWeaponId}`) || this.selectionSystem?.pointPickMode === "target"));
         const key = JSON.stringify([
-            entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, expansion?.text ?? "", padStatus, this.matchTask?.is("padRoute") ?? false, expansion?.parts?.map((p) => p.id) ?? [], planes.map(({ id }) => id), canTrade,
+            entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, supplies, expansion?.text ?? "", padStatus, this.matchTask?.is("padRoute") ?? false, expansion?.parts?.map((p) => p.id) ?? [], planes.map(({ id }) => id), canTrade,
             canOpenBigMap, canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally,
             isIndirectDef, bldgComp?.holdFire, bldgComp?.bombardSpot, bldgComp?.shellMode, bldgComp?.crewEmpty, Math.trunc(bldgComp?.crewHealth || 0), pickingBombard,
             canControlLights, lightBase?.id ?? null, lightState?.mode ?? null, lightState?.lit ?? null, goingDarkSec,
@@ -1938,12 +2066,13 @@ export class BaseControls {
         ]);
         if (key === this.boxKey) return;
         this.boxKey = key;
-        this.buildingBox.hidden = !expansion && !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally && !isIndirectDef && !canControlLights && !isSuperweaponBldg;
+        this.buildingBox.hidden = !supplies && !expansion && !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally && !isIndirectDef && !canControlLights && !isSuperweaponBldg;
         if (this.buildingBox.hidden) return;
         const refund = this.costText(refundOf(costs, refundShareOf(entity, this.base.buildingDefs)));
         const asked = this.sellAsked === entity.id;
         const nodes = [];
         const tools = [];
+        if (supplies) nodes.push(...supplies.map((line, i) => el("p", { id: `sea-supply-${i}` }, line)));
         if (expansion) {
             if (expansion.text) nodes.push(el("p", { id: "expansion-status" }, expansion.text));
             if (expansion.parts.length > 0) {
@@ -2372,6 +2501,7 @@ export class BaseControls {
                 this.ghost.updateDragAtWorld(x, y, this.near);
             } else {
                 this.wallToWall = Boolean(event.shiftKey);
+                this.standalone = Boolean(event.altKey);
                 this.moveGhost();
             }
             const nextEval = this.ghost.lastEvaluation;
@@ -2432,7 +2562,8 @@ export class BaseControls {
             return;
         }
         if (event.button === 2) {
-            if (this.tool === "place" || !this.lineTool.undo()) this.endTool();
+            if (this.wall?.back()) this.moveGhost();
+            else if (this.tool === "place" || !this.lineTool.undo()) this.endTool();
             else {
                 this.updateLineBox();
                 this.drawLines();
@@ -2440,6 +2571,11 @@ export class BaseControls {
         } else if (event.button === 0) {
             if (this.tool === "place") {
                 this.wallToWall = Boolean(event.shiftKey);
+                this.standalone = Boolean(event.altKey);
+                if (this.wall) {
+                    this.afterWallPress(this.wall.press(this.tileUnder({ x, y }), this.standalone));
+                    return;
+                }
                 this.moveGhost();
                 if (["runway", "platform", "slipway"].includes(this.ghost.partDef?.partKind)) {
                     this.ghost.beginDrag(x, y);
@@ -2456,6 +2592,10 @@ export class BaseControls {
     }
 
     onMouseUp() {
+        if (this.wall) {
+            if (this.pointer) this.afterWallPress(this.wall.release(this.tileUnder(this.pointer)));
+            return;
+        }
         if (this.tool === "place" && this.ghost.dragStart) {
             const ok = this.ghost.tryPlace();
             if (!ok) this.ghost.endDrag();
@@ -2467,6 +2607,7 @@ export class BaseControls {
     /** The button was let go in another window: nothing is built where the pointer last was. */
     cancelDrag() {
         if (this.ghost.dragStart) this.ghost.endDrag();
+        this.wall?.cancelDrag();
         this.lineTool?.release();
     }
 
@@ -2512,7 +2653,10 @@ export class BaseControls {
         if (!hit) return false;
         const kind = this.kinds.find(({ action }) => action === hit.id);
         const act = {
-            pickTile: () => this.list.querySelectorAll(".ui-cameo")[hit.index]?.click(),
+            pickTile: () => {
+                const tile = this.list.querySelectorAll(".ui-cameo")[hit.index];
+                if (tile?.getAttribute("aria-disabled") !== "true") tile?.click(); // a locked one opens the technology tree by click only
+            },
             confirmLine: () => this.confirmLine(),
             pinCard: () => this.togglePin(),
             powerRange: () => this.toggleRange(),
@@ -2775,6 +2919,7 @@ export class BaseControls {
         const escort = this.escortOfUnits(mode.units);
         const carriers = this.carriersOfUnits(mode.units);
         const helicopters = this.helicoptersOfUnits(mode.units);
+        const landing = this.landings?.craftOf(mode.units) ?? null;
         const smoke = this.smokeOfUnits(mode.units);
         const team = describeTeam(mode.units, { world: this.world, match: this.world?.teamSystem?.match });
         const mineSummary = mode.units.map((u) => {
@@ -2798,14 +2943,17 @@ export class BaseControls {
             return Boolean(found.workshop || found.mechanic);
         }));
         const activeTaskId = this.matchTask?.active?.id ?? "";
+        const hasWaiting = mode.units.some((unit) => canTakeBack(unit, this.world));
         const key = JSON.stringify([
             activeTaskId,
-            infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.fuelNote, i.rank, i.feeling]),
+            hasWaiting,
+            infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.fuelNote, i.rank, i.feeling, i.sickNote]),
             orders.map((o) => [o.id, o.supported, o.label, o.opacity, o.disabled]),
             stance,
             escort,
             carriers,
             helicopters,
+            landing,
             smoke,
             team,
             mineSummary,
@@ -2837,6 +2985,7 @@ export class BaseControls {
                 ));
             }
             if (info.fuelNote) stats.push(el("p", { class: "unit-card__fuel-note", role: "status" }, `⚠ ${info.fuelNote}`));
+            if (info.sickNote) stats.push(el("p", { class: "unit-card__fuel-note", role: "status" }, info.sickNote));
             if (info.rank > 0) {
                 stats.push(el(
                     "div",
@@ -2866,7 +3015,7 @@ export class BaseControls {
                     {
                         type: "button",
                         class: "unit-card__cell",
-                        title: `${info.name}${rankLabel} — ${info.hpPct}% HP${info.fuelNote ? `, ${info.fuelNote.toLowerCase()}` : ""} (click to select, Shift+click to remove)`,
+                        title: `${info.name}${rankLabel} — ${info.hpPct}% HP${info.fuelNote ? `, ${info.fuelNote.toLowerCase()}` : ""}${info.sickNote ? ", crystal sickness" : ""} (click to select, Shift+click to remove)`,
                         "aria-label": `${info.name}${rankLabel}, ${info.hpPct}% health`,
                         onclick: (event) => {
                             if (event.shiftKey) {
@@ -2904,6 +3053,13 @@ export class BaseControls {
             return btn;
         });
         const ordersGrid = el("div", { class: "unit-card__orders", role: "toolbar", "aria-label": "Unit orders" }, ...orderCells);
+        if (hasWaiting) {
+            const back = button({ label: this.keyMap?.hint ? `${TASKS_COPY.buttons.takeBack} (⇧Esc)` : TASKS_COPY.buttons.takeBack, onClick: () => this.onOrder?.("takeBack") });
+            back.id = "take-back-btn";
+            back.title = "Takes back the last order in line that has not started (Shift+Esc)";
+            back.classList.add("unit-card__order-btn", "unit-card__order-btn--wide");
+            ordersGrid.append(back);
+        }
         const stanceNodes = stance ? this.unitNodes(null, stance) : [];
         const escortNodes = escort ? this.escortNodes(mode.units, escort) : [];
         const carrierNodes = carriers ? this.carrierNodes(carriers) : [];
@@ -2918,7 +3074,7 @@ export class BaseControls {
         const batteryNodes = this._buildCrystalBatteryNodes(mode.units);
         const kitNodes = this._buildVehicleKitNodes(mode.units, convSystem, kitConverterOk);
 
-        this.unitCard.replaceChildren(...rosterNodes, ...teamPart, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ...carrierNodes, ...(smoke ? this.smokeNodes(smoke) : []), ...(helicopters ? this.helicopterNodes(helicopters) : []), ordersGrid);
+        this.unitCard.replaceChildren(...rosterNodes, ...(landing ? this.landings.craftNodes(landing) : []), ...teamPart, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ...carrierNodes, ...(smoke ? this.smokeNodes(smoke) : []), ...(helicopters ? this.helicopterNodes(helicopters) : []), ordersGrid);
         this.unitCard.hidden = false;
     }
 
@@ -3250,8 +3406,7 @@ export class BaseControls {
                 progress = null;
             }
         }
-        const ways = linedUpWays([...this.selectionSystem.selectedEntities], this.world);
-        if (pairs.length === 0 && ways.length === 0 && !this.rallyMarker) {
+        if (pairs.length === 0 && !this.rallyMarker) {
             if (this._rallyDrawn) {
                 this.rallyGraphics.clear();
                 this._rallyDrawn = false;
@@ -3261,7 +3416,6 @@ export class BaseControls {
         this.rallyGraphics.clear();
         this._rallyDrawn = true;
         const offset = reducedMotion ? 0 : ((now / 1000) * 18) % 8;
-        for (const { points, kind } of ways) drawOrderPath(this.rallyGraphics, points, { kind, offset });
         for (const [at, rally] of pairs) {
             // Both ends sit on the ground as it is shown, up on a plateau or down in a pit (M69)
             const atY = at.y - groundLiftAt(this.tileMap, at.x, at.y);
@@ -3401,11 +3555,13 @@ export class BaseControls {
 
     shiftPosition(shift) {
         this.lineTool?.shiftPosition(shift);
+        this.wall?.shiftPosition(shift);
         if (this.tool === "place") this.near = this.base.footprintsNear(this.playerId, this.ghost.buildingType, this.placingFrom);
         this.refresh();
     }
 
     destroy() {
+        clearTimeout(this.pointTimer);
         this._inDestroy = true;
         this._unsubTask?.();
         this._unsubTask = null;

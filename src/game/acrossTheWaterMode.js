@@ -8,30 +8,125 @@
  */
 
 import { TERRAIN } from "../map/TileMap.js";
+import { tileKind } from "../mapgen/TileIds.js";
 
 export const ACROSS_WATER_HINTS_STORAGE_KEY = "comandind.acrossWaterHints.v1";
 
-/** Three short first-time hints for Across the water skirmish matches. */
-export const ACROSS_WATER_HINTS = Object.freeze([
-    Object.freeze({
-        id: "middle-islands",
-        title: "Middle islands",
-        show: "Show the nearest",
-        body: "Home feeds tier 1. Seize the middle islands for copper, oil and large crystal fields."
-    }),
-    Object.freeze({
-        id: "first-landing",
-        title: "First landing",
-        show: "Show landing craft",
-        body: "Load units into your landing craft and order it to a beach on the far shore to unload."
-    }),
-    Object.freeze({
-        id: "sea-supply",
-        title: "Supply across the water",
-        show: "Show my landing",
-        body: "Keep fuel, steel and reinforcements moving across the water so your beachhead does not stall."
-    })
-]);
+const LANDING = Object.freeze({
+    id: "first-landing",
+    title: "First landing",
+    show: "Show landing craft",
+    place: "craft",
+    doneBy: "unit",
+    body: () => "Select your landing craft together with the units that go, choose Land here, and click a lit beach on the far shore."
+});
+const SEA_SUPPLY = Object.freeze({
+    id: "sea-supply",
+    title: "Supply across the water",
+    show: "Show my landing",
+    place: "landing",
+    body: () => "Keep fuel, steel and reinforcements moving across the water so your beachhead does not stall."
+});
+
+/**
+ * Three short first-time hints for each kind of water map (UI100). `place` names what the hint speaks of,
+ * see acrossWaterHintFacts; a map without it doesn't get the hint. What the
+ * player lands across the water, a `building` or a `unit`, is what it is `doneBy`. `body` says only what that map holds.
+ */
+const HINTS_BY_KIND = Object.freeze({
+    islands: Object.freeze([
+        Object.freeze({
+            id: "middle-islands",
+            title: "Island in the middle",
+            show: "Show the island",
+            place: "island",
+            doneBy: "building",
+            body: ({ island }) => `Home feeds tier 1. The island in the middle holds ${island.holds.join(" and ")}: build a base there before the others do.`
+        }),
+        LANDING,
+        SEA_SUPPLY
+    ]),
+    "two-shores": Object.freeze([
+        Object.freeze({
+            id: "strait-islands",
+            title: "Islands between the shores",
+            show: "Show the nearest",
+            place: "island",
+            doneBy: "building",
+            body: ({ island }) => `They lie halfway to the enemy's shore. The nearest holds ${island.holds.join(" and ")}: take it before you land over there.`
+        }),
+        LANDING,
+        SEA_SUPPLY
+    ]),
+    "great-river": Object.freeze([
+        Object.freeze({
+            id: "river-bridges",
+            title: "Bridges over the river",
+            show: "Show the nearest",
+            place: "bridge",
+            body: ({ bridge }) => `${bridge.count > 1 ? `${bridge.count} long bridges cross the river` : "One long bridge crosses the river"}, for both sides. Guard the nearest, or the enemy's tanks come over it.`
+        }),
+        Object.freeze({
+            id: "river-narrows",
+            title: "Cross at the narrows",
+            show: "Show the nearest",
+            place: "narrows",
+            doneBy: "unit",
+            body: () => "Here the river is narrowest. Your landing craft brings units over where no bridge is watched."
+        }),
+        Object.freeze({
+            id: "river-supply",
+            title: "Supply over the river",
+            show: "Show the crossing",
+            place: "bridge",
+            body: () => "An army on the far bank needs fuel. Keep a bridge open behind it, or it stalls there."
+        })
+    ])
+});
+
+/** The great river is about 23 tiles wide, and up to 8 where it is narrow. */
+const RIVER_TILES = 25;
+const NARROW_TILES = 10;
+
+const nearestTo = (start, places = []) => places.reduce((best, at) => (
+    !best || Math.hypot(at.x - start.x, at.y - start.y) < Math.hypot(best.x - start.x, best.y - start.y) ? at : best), null);
+
+/**
+ * What the hints of a water map can speak of, in tiles: the nearest `island` off the home land with what it
+ * `holds`, the nearest `bridge` with the `count` of all, and the nearest `narrows`. What a map lacks is null.
+ */
+export function acrossWaterHintFacts(mapData, start, home) {
+    const { middleIslands = [], bridges = [], narrows = [], stripMines = [], dieselSeeps = [], resources = [] } = mapData ?? {};
+    const width = mapData?.terrain?.[0]?.length ?? 0;
+    const things = [
+        ...stripMines.map(({ centerX, centerY, resourceType }) => [centerX, centerY, resourceType]),
+        ...dieselSeeps.map(({ x, y }) => [x, y, "oil"]),
+        ...resources.flat().map(({ x, y }) => [x, y, "crystals"])
+    ].filter(([x, y]) => !home[Math.floor(y) * width + Math.floor(x)]);
+    const islands = middleIslands.map(({ x, y, radius }) => ({
+        x, y,
+        holds: [...new Set(things.filter(([tx, ty]) => Math.hypot(tx - x, ty - y) <= radius + 2).map(([, , what]) => what))].sort()
+    })).filter(({ holds }) => holds.length > 0);
+    const middleOf = ({ x0, y0, x1, y1 }) => ({ x: Math.round((x0 + x1) / 2), y: Math.round((y0 + y1) / 2) });
+    // The plan of a map also lists bridges that gave way to something else, so the ground itself has to say so
+    const standing = bridges.map(middleOf).filter(({ x, y }) => tileKind(mapData.terrain[y][x]) === "bridge");
+    const bridge = nearestTo(start, standing);
+    const isNarrow = ({ x, y }) => tileKind(mapData.terrain[y][x]) === "water"
+        && mapData.terrain[y].slice(Math.max(0, x - RIVER_TILES), x + RIVER_TILES).filter((tile) => tileKind(tile) === "water").length <= NARROW_TILES;
+    return {
+        island: nearestTo(start, islands),
+        bridge: bridge && { ...bridge, count: standing.length },
+        narrows: nearestTo(start, narrows.map(middleOf).filter(isNarrow))
+    };
+}
+
+/** The hints for this kind of map, each with its text, without those that speak of something it lacks. */
+export function acrossWaterHintsFor(kind, facts, { hasCraft = true } = {}) {
+    const needsCraft = (id) => ["first-landing", "sea-supply", "river-narrows"].includes(id);
+    return (HINTS_BY_KIND[kind] ?? [])
+        .filter(({ id, place }) => (hasCraft || !needsCraft(id)) && (place === "craft" || place === "landing" || facts[place]))
+        .map((hint) => ({ ...hint, body: hint.body(facts) }));
+}
 
 function resolveStorage(explicitStorage) {
     if (explicitStorage !== undefined) return explicitStorage;
@@ -79,8 +174,8 @@ export function saveAcrossWaterHintState(state, explicitStorage) {
     }
 }
 
-/** Create a tracker that serves the 3 Across the water hints once each unless disabled. */
-export function createAcrossWaterHintTracker({ storage } = {}) {
+/** Create a tracker that serves these hints once each unless disabled. */
+export function createAcrossWaterHintTracker({ hints = [], storage } = {}) {
     let state = loadAcrossWaterHintState(storage);
 
     const persist = () => {
@@ -91,12 +186,12 @@ export function createAcrossWaterHintTracker({ storage } = {}) {
         getRemainingHints() {
             if (state.disabled) return [];
             const seenSet = new Set(state.seen);
-            return ACROSS_WATER_HINTS.filter((hint) => !seenSet.has(hint.id));
+            return hints.filter((hint) => !seenSet.has(hint.id));
         },
         getNextHint() {
             if (state.disabled) return null;
             const seenSet = new Set(state.seen);
-            return ACROSS_WATER_HINTS.find((hint) => !seenSet.has(hint.id)) || null;
+            return hints.find((hint) => !seenSet.has(hint.id)) || null;
         },
         markSeen(hintId) {
             if (typeof hintId !== "string" || !hintId) return false;
@@ -142,50 +237,55 @@ export function homeLand(tileMap, start) {
     return land;
 }
 
-/** The tile of the nearest oil seep or crystals across the water, which is what the first hint speaks of. */
-export function nearestAcrossWater(tileMap, start, home, seeps = []) {
-    let best = null;
-    let least = Infinity;
-    const offer = (x, y) => {
-        if (home[y * tileMap.width + x]) return;
-        const away = Math.hypot(x - start.x, y - start.y);
-        if (away < least) [best, least] = [{ x, y }, away];
-    };
-    for (const { x, y } of seeps) offer(Math.floor(x), Math.floor(y));
-    if (best) return best;
-    for (let y = 0; y < tileMap.height; y++) {
-        for (let x = 0; x < tileMap.width; x++) if (tileMap.getTerrain(x, y) === TERRAIN.CRYSTAL) offer(x, y);
-    }
-    return best;
-}
-
 function isWaterTile(tileMap, tx, ty) {
     if (!tileMap || tx < 0 || ty < 0 || tx >= tileMap.width || ty >= tileMap.height) return false;
     return tileMap.getTerrain(tx, ty) === TERRAIN.WATER;
 }
 
-function hasAdjacentWater(tileMap, tx, ty) {
-    return (
-        isWaterTile(tileMap, tx + 1, ty) ||
-        isWaterTile(tileMap, tx - 1, ty) ||
-        isWaterTile(tileMap, tx, ty + 1) ||
-        isWaterTile(tileMap, tx, ty - 1)
-    );
+/** Which stretch of water each tile belongs to, and how many tiles each has. Land is -1. */
+function watersOfMap(tileMap) {
+    const { width, height } = tileMap;
+    const waters = new Int32Array(width * height).fill(-1);
+    const sizes = [];
+    for (let start = 0; start < waters.length; start++) {
+        if (waters[start] !== -1 || !isWaterTile(tileMap, start % width, Math.floor(start / width))) continue;
+        const open = [start];
+        waters[start] = sizes.length;
+        let size = 0;
+        while (open.length > 0) {
+            const tile = open.pop();
+            size++;
+            const tx = tile % width;
+            const ty = Math.floor(tile / width);
+            for (const [nx, ny] of [[tx + 1, ty], [tx - 1, ty], [tx, ty + 1], [tx, ty - 1]]) {
+                const next = ny * width + nx;
+                if (!isWaterTile(tileMap, nx, ny) || waters[next] !== -1) continue;
+                waters[next] = sizes.length;
+                open.push(next);
+            }
+        }
+        sizes.push(size);
+    }
+    return { waters, sizes };
+}
+
+/** Water all around, so that a craft three tiles wide floats there. */
+function isOpenWater(tileMap, tx, ty) {
+    for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) if (!isWaterTile(tileMap, tx + dx, ty + dy)) return false;
+    }
+    return true;
 }
 
 /**
- * Find the nearest water tile beside a player's starting position for spawning
- * their starting landing craft. Prefers open water tiles with at least one
- * adjacent water tile so the craft cannot start trapped in a single-tile puddle.
+ * The water nearest to a player's start for the landing craft it begins with: on the sea and not on a pond behind the
+ * base, and where the craft has room. Only when there is no such place, any water.
  */
-export function findStartingLandingCraftSpot(tileMap, startPosition, { maxRadius = 28 } = {}) {
+export function findStartingLandingCraftSpot(tileMap, startPosition, { maxRadius = 64 } = {}) {
     if (!tileMap || !startPosition || typeof tileMap.getTerrain !== "function") return null;
-    const width = tileMap.width;
-    const height = tileMap.height;
+    const { width, height } = tileMap;
     const tileSize = tileMap.tileSize || 32;
-    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-        return null;
-    }
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
 
     const rawX = Number(startPosition.x);
     const rawY = Number(startPosition.y);
@@ -196,52 +296,20 @@ export function findStartingLandingCraftSpot(tileMap, startPosition, { maxRadius
     const originY = rawY >= height ? Math.floor(rawY / tileSize) : Math.floor(rawY);
     const limit = Math.max(1, Math.min(Math.floor(maxRadius), Math.max(width, height)));
 
-    let fallback = null;
-    let fallbackDistSq = Infinity;
-
-    for (let r = 0; r <= limit; r++) {
-        let bestOpen = null;
-        let bestOpenDistSq = Infinity;
-
-        for (let dy = -r; dy <= r; dy++) {
-            for (let dx = -r; dx <= r; dx++) {
-                if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-                const tx = originX + dx;
-                const ty = originY + dy;
-                if (!isWaterTile(tileMap, tx, ty)) continue;
-
-                const distSq = dx * dx + dy * dy;
-                if (hasAdjacentWater(tileMap, tx, ty)) {
-                    if (distSq < bestOpenDistSq) {
-                        bestOpenDistSq = distSq;
-                        bestOpen = { tileX: tx, tileY: ty };
-                    }
-                } else if (distSq < fallbackDistSq) {
-                    fallbackDistSq = distSq;
-                    fallback = { tileX: tx, tileY: ty };
-                }
-            }
-        }
-
-        if (bestOpen) {
-            return {
-                tileX: bestOpen.tileX,
-                tileY: bestOpen.tileY,
-                x: (bestOpen.tileX + 0.5) * tileSize,
-                y: (bestOpen.tileY + 0.5) * tileSize
-            };
+    const { waters, sizes } = watersOfMap(tileMap);
+    const isSea = sizes.map((size) => size >= Math.max(...sizes) / 4);
+    let best = null;
+    for (let ty = Math.max(0, originY - limit); ty <= Math.min(height - 1, originY + limit); ty++) {
+        for (let tx = Math.max(0, originX - limit); tx <= Math.min(width - 1, originX + limit); tx++) {
+            const water = waters[ty * width + tx];
+            if (water === -1) continue;
+            const far = (tx - originX) ** 2 + (ty - originY) ** 2;
+            const fits = Number(isSea[water]) * 2 + Number(isOpenWater(tileMap, tx, ty));
+            if (!best || fits > best.fits || (fits === best.fits && far < best.far)) best = { tx, ty, far, fits };
         }
     }
-
-    if (fallback) {
-        return {
-            tileX: fallback.tileX,
-            tileY: fallback.tileY,
-            x: (fallback.tileX + 0.5) * tileSize,
-            y: (fallback.tileY + 0.5) * tileSize
-        };
-    }
-    return null;
+    if (!best) return null;
+    return { tileX: best.tx, tileY: best.ty, x: (best.tx + 0.5) * tileSize, y: (best.ty + 0.5) * tileSize };
 }
 
 /**

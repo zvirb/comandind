@@ -41,7 +41,7 @@ import { OffshoreOilSystem } from "../ecs/economy/OffshoreOilSystem.js";
 import { ContainerQuaySystem } from "../ecs/building/containerQuay.js";
 import { CrystalBatterySystem } from "../ecs/supply/crystalBattery.js";
 import { applyVarietyBlockers } from "../rendering/terrainVariety.js";
-import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
+import { ALERT_SEVERITIES, AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
 import { MissionHud } from "../ui/MissionHud.js";
 import { PointsBoard, pointsBoardModel, setEndMessage } from "../ui/PointsBoard.js";
@@ -51,6 +51,12 @@ import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { SetEndSystem } from "../ecs/SetEndSystem.js";
 import { SmallThingsSystem } from "../ecs/SmallThingsSystem.js";
+import { SeaRouteSystem } from "../ecs/economy/SeaRouteSystem.js";
+import { SupplyDumpSystem } from "../ecs/economy/SupplyDumpSystem.js";
+import { MatchLandingSystem, hasOwnOrders, seaRouteStores, startSeaRoute } from "../ecs/transport/MatchLandingSystem.js";
+import { LandingControls, landingNews } from "../ui/LandingControls.js";
+import { TownTalkView } from "../ui/TownTalkView.js";
+import { SIDE_NAMES } from "../game/townTalk.js";
 import { WinWaysSystem } from "../ecs/WinWaysSystem.js";
 import { TownRunSystem } from "../ecs/supply/TownRunSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
@@ -188,7 +194,7 @@ import { WeatherLook } from "../rendering/WeatherLook.js";
 import { TOWN_WEATHER } from "../map/weather.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
 import { BaseControls, powerReading } from "../ui/BaseControls.js";
-import { MatchTaskController, TASKS_COPY } from "../ui/matchTask.js";
+import { MatchTaskController, TASKS_COPY, endlessWords } from "../ui/matchTask.js";
 import { TaskBar } from "../ui/TaskBar.js";
 import { PanelManager } from "../ui/PanelManager.js";
 import { ResourceBar } from "../ui/ResourceBar.js";
@@ -197,8 +203,10 @@ import { ResourceIncomeTracker, countPlayerArmy, detectActiveIncomeSources } fro
 import { currentTier, ownedBuildings } from "../ecs/building/techTree.js";
 import { Minimap } from "../ui/Minimap.js";
 import { BigMapOverlay } from "../ui/BigMapOverlay.js";
+import { addArrivalTracks } from "../map/tracksAndTrails.js";
 import { generateCampaignGround, growMap, growMapAsync } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
+import { resourceDisplayName } from "../ui/kit/cameo.js";
 import { compassOf, nearestFreePit, oreHint, oreWaitedFor } from "../ui/oreHint.js";
 import { shiftBolideCrater, shiftDieselSeep, shiftMarineOilSeep } from "../map/mapFeatures.js";
 import { mapDataToTileGrid, normalizeBiome } from "../rendering/terrainChunkMath.js";
@@ -228,6 +236,7 @@ import { CursorController, edgeScrollCursor, resolveMatchCursor } from "../ui/cu
 import { MatchShortcuts } from "./matchShortcuts.js";
 import { KeyMap, readKeyboardLayout } from "../core/keyMap.js";
 import { openKeyList } from "../ui/KeyList.js";
+import { TechTreeScreen } from "../ui/TechTreeScreen.js";
 import {
     AUTOSAVE_INTERVAL_MS,
     deleteMatchSlot,
@@ -287,11 +296,13 @@ import { SpriteComponent } from "../ecs/Component.js";
 import { drawLivePlaces, keepShownPlaces } from "../ecs/shownPlaces.js";
 import { animalSpriteId } from "../game/livestock.js";
 import { HintCard } from "../ui/HintCard.js";
-import { ACROSS_WATER_HINTS, createAcrossWaterHintTracker, findStartingLandingCraftSpot, homeLand, nearestAcrossWater } from "../game/acrossTheWaterMode.js";
+import { acrossWaterHintFacts, acrossWaterHintsFor, createAcrossWaterHintTracker, findStartingLandingCraftSpot, homeLand } from "../game/acrossTheWaterMode.js";
 import { button, el } from "../ui/kit/controls.js";
 import { log } from "../utils/logger.js";
 
 /** How long a message to the player stays on the screen. */
+/** So much ground round the place of a hint shows once the player looks there. */
+const HINT_PHOTO_TILES = 14;
 const NOTICE_MS = 4000;
 /** Clicks and modes that send aircraft somewhere, so that their fuel counts. */
 const NO_LANDING_WORDS = "No clear ground there for the helicopter.";
@@ -390,6 +401,7 @@ export class GameScene {
         this.keyMap = new KeyMap();
         this.shortcuts = null; // what the keys do, and the places and alerts they go to
         this.keyList = null;
+        this.techTree = null;
         this.contextLost = false;
         this.autoPausedForContextLoss = false;
         this.cleanupContextListeners = null;
@@ -549,6 +561,7 @@ export class GameScene {
         this.commandSystem = new CommandSystem({ defaultPlayerId: this.playerId });
         this.mapData = params.mapData || null;
         this.mapSeed = params.seed ?? this.mapData?.metadata?.seed ?? null;
+        this.match.seed = this.mapSeed ?? 1; // towns, traffic, guards and ships draw their luck from it (E16)
         this.mapBiome = params.biome ?? this.mapData?.metadata?.climate ?? "temperate";
         Entity.nextId = 1; // the same match gives its things the same numbers, whatever was played before it (E15)
         this.world = new World({ seed: this.mapSeed ?? 1 });
@@ -774,7 +787,7 @@ export class GameScene {
         this.world.addSystem(this.airLiftSystem);
         this.navalCombatSystem = new NavalCombatSystem(this.world, {
             unitDefs: gameData.units,
-            seed: this.match?.seed ?? 1
+            seed: this.match.seed
         });
         this.world.addSystem(this.navalCombatSystem);
         this.shipWreckSystem = new ShipWreckSystem(this.world, {
@@ -782,7 +795,7 @@ export class GameScene {
             nav: this.pathfindingSystem?.nav ?? null,
             match: this.match,
             unitDefs: gameData.units,
-            seed: this.match?.seed ?? 1
+            seed: this.match.seed
         });
         this.world.addSystem(this.shipWreckSystem);
         this.world.shipWreckSystem = this.shipWreckSystem;
@@ -911,6 +924,7 @@ export class GameScene {
             });
             if (this.superweaponSystem) this.superweaponSystem.powerSystem = this.power;
             this.world.addSystem(new BaseStockSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs }));
+            this.addSeaLandings(gameData);
             this.world.addSystem(this.power);
             this.pollutionSystem = new PollutionSystem(this.world, {
                 match: this.match, buildingDefs, rules: rules.smog, getMap: () => this.tileMap
@@ -994,6 +1008,9 @@ export class GameScene {
                     else this.services.audio?.play("ui-blocked");
                     this.showNotice(message);
                 },
+                onHeldUp: (side, message, place) => {
+                    if (side === this.playerId) this.showNotice(message, NOTICE_MS, place);
+                },
                 onDeployed: (entityId, event) => {
                     this.sounds?.deployed(entityId);
                     this.vehicleLooks?.notifyDeployed(event);
@@ -1039,6 +1056,7 @@ export class GameScene {
             });
         }
         this.groupOrders = new GroupOrderOverlay(application, {
+            places: this.shortcuts.placeTool,
             world: this.world, match: this.match, selection: this.selectionSystem, playerId: this.playerId, unitDefs: gameData.units, buildingDefs: gameData.buildings
         });
         // Sprites go into the Application's layers for correct z-order
@@ -1108,6 +1126,7 @@ export class GameScene {
                 contacts: this.contacts,
                 fogMap: this.fogMap,
                 getSeeps: getMapDepositHighlights,
+                getSeaRoutes: () => this.landingControls?.shownRoutes() ?? [],
                 reducedMotion,
                 onOpenView: point => this.battleViews.open(point),
                 onOpenBigMap: () => this.openBigMap(),
@@ -1124,6 +1143,7 @@ export class GameScene {
                     contacts: this.contacts,
                     fogMap: this.fogMap,
                     getSeeps: getMapDepositHighlights,
+                    getSeaRoutes: () => this.landingControls?.shownRoutes() ?? [],
                     getAlertPings: () => this.minimap?.alertPings || [],
                     onOpenView: point => this.battleViews.open(point),
                     isRadarAvailable: hasRadar,
@@ -1175,7 +1195,7 @@ export class GameScene {
         if (!params.christmas && !isSpriteTest() && this.match && (!Array.isArray(this.match.neutralTowns) || this.match.neutralTowns.length === 0)) {
             const width = this.tileMap?.width || this.mapData?.width || 128;
             const height = this.tileMap?.height || this.mapData?.height || 128;
-            const seed = this.matchSeed ?? this.mapData?.seed ?? 1;
+            const { seed } = this.match;
             const climate = this.tileMap?.biome || this.mapData?.biome || "temperate";
             const missionTowns = params.mission?.towns;
             const towns = missionTowns ? missionTowns.map(({ id, name, tx, ty }, i) => createTownRecord({
@@ -1408,6 +1428,7 @@ export class GameScene {
                 onFocus: () => this.focusGame(),
                 onTrade: () => this.resourceBar?.openDrawer(),
                 onOpenBigMap: () => this.openBigMap(),
+                onOpenTechTree: (id) => this.openTechTree(id),
                 onOrder: (orderId) => {
                     if (orderId === "unpack") this.orderUnpack();
                     else if (orderId === "refuel") this.orderRefuel();
@@ -1433,6 +1454,15 @@ export class GameScene {
                 isRadarShown: () => Boolean(this.minimap?.isVisible()),
                 keyMap: this.keyMap
             });
+            if (this.landings) {
+                this.landingControls = new LandingControls({
+                    application, world: this.world, match: this.match, tileMap: this.tileMap, getNav: () => this.pathfindingSystem.nav,
+                    landings: this.landings, selectionSystem: this.selectionSystem, commandSystem: this.commandSystem, playerId: this.playerId,
+                    unitDefs: gameData.units, isExplored: (tx, ty) => this.isTileExplored(tx, ty),
+                    onNotice: (text) => this.showNotice(text), onAlert: (alert) => this.emitAlert(alert)
+                });
+                this.baseControls.landings = this.landingControls;
+            }
         }
         if (params.tutorial) {
             if (!saved) this.base.markTierResearched(this.playerId, 2);
@@ -1508,7 +1538,7 @@ export class GameScene {
             });
             if (this.missionRuntime) this.openMissionHud();
             if (params.skirmishMode === "across-the-water" && !params.christmas && !isSpriteTest()) {
-                this.startHints();
+                this.startHints(params.acrossWaterKind);
             }
         }
         this.focusGame();
@@ -1657,12 +1687,23 @@ export class GameScene {
             isTileSeen: (tx, ty) => this.isTileSeen(tx, ty)
         });
         this.world.addSystem(this.civilianLooks);
+        if (typeof document !== "undefined" && document.body) {
+            this.townTalk = new TownTalkView({
+                world: this.world, match: this.match, camera, looks: this.civilianLooks, side: this.playerId, tileSize,
+                setting: loadSettings().sound.talk,
+                sideName: SIDE_NAMES[this.playerFaction],
+                getHour: () => this.dayNight?.hour ?? 12,
+                getWeather: () => TOWN_WEATHER[this.weather?.weather.kind] ?? "sunny",
+                isBusy: () => Boolean(this.matchTask?.active) || Boolean(this.bigMap?.isOpen())
+                    || Boolean(this.alertManager?.getVisible().some(({ severity }) => severity === ALERT_SEVERITIES.CRITICAL))
+            });
+        }
         this.world.addSystem(new SmallThingsLookSystem(this.world, {
             application, things: this.smallThings, textures, camera, dayNight: this.dayNight, audio: this.services.audio, tileSize, reducedMotion,
             getClimate: () => this.mapBiome || this.tileMap?.biome || "temperate",
             isTileSeen: (tx, ty) => this.isTileSeen(tx, ty)
         }));
-        if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion }));
+        if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion, isShown: (entity) => this.isInSight(entity) }));
         const effects = new BattleEffectsSystem(this.world, {
             application,
             textures,
@@ -1671,6 +1712,8 @@ export class GameScene {
             projectiles: this.projectileSystem,
             reducedMotion,
             getWind,
+            isShown: (entity) => this.isInSight(entity),
+            isSelected: (entity) => Boolean(this.selectionSystem?.selectedEntities.has(entity)),
             maxEffects: this.poolLimits.maxEffects,
             maxPieces: this.poolLimits.maxPieces,
             maxPuffs: this.poolLimits.maxPuffs
@@ -2103,6 +2146,7 @@ export class GameScene {
                     ? this.entityFactory.createPlayerUnit(spec.unitId, spec.x, spec.y, sideId)
                     : this.entityFactory.createUnit(spec.unitId, spec.x, spec.y, sideId);
                 if (entity) spawned.push(entity);
+                if (entity && this.tileMap) addArrivalTracks(this.tileMap, entity);
             }
             if (this.params?.skirmishMode === "across-the-water" && this.tileMap) {
                 const waterSpot = findStartingLandingCraftSpot(this.tileMap, starts[startIdx]);
@@ -2306,6 +2350,7 @@ export class GameScene {
         this.skirmishAI?.shiftPosition(shift);
         this.skirmishAI?.setSites(this.terrainRenderer.grid);
         if (hasSea(this.terrainRenderer.grid)) this.loadSeaArt();
+        this.landingControls?.shiftPosition();
         if (this.baseControls) this.baseControls.shiftPosition(shift);
         this.shortcuts?.shiftPosition(shift);
         this.missionRuntime?.shiftPosition?.(shift);
@@ -2666,6 +2711,7 @@ export class GameScene {
                     this.resourceBar.closeDrawer();
                     return;
                 }
+                if (event.shiftKey && !this.matchTask?.active && !this.inGameMenu?.isOpen() && !this.settingsOverlay && !this.surrenderDialog && this.shortcuts?.takeBack()) return;
                 const busy = this.matchTask?.active || this.baseControls?.tool || this.bigMap?.isOpen();
                 if (this.hintCard?.isOpen() && !busy && !this.settingsOverlay && !this.inGameMenu?.isOpen() && !this.surrenderDialog && !hasOpenDialog()) {
                     this.hintCard.finish();
@@ -2848,8 +2894,9 @@ export class GameScene {
         this.cursorController.update();
     }
 
-    /** Whether the player sees this now. What nobody owns has no place to hide. */
+    /** Whether the player sees this now. An animal shows only on ground in sight (FW06); what else nobody owns has no place to hide. */
     isInSight(entity) {
+        if (this.contacts && entity.hasComponent(AnimalComponent)) return this.isPlaceSeen(entity);
         if (isInHangar(entity)) return false; // the card of the hangar lists it (B21)
         return !this.contacts || !(entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent)) || this.contacts.shows(entity);
     }
@@ -3086,6 +3133,31 @@ export class GameScene {
             onChangeKeys: () => this.openSettings("hotkeys"),
             onClose: () => {
                 this.keyList = null;
+                this.focusGame();
+            }
+        });
+    }
+
+    /** Show how to get everything (UI101), at one thing if it is named. The match goes on. */
+    openTechTree(startId = null) {
+        if (typeof document === "undefined" || !document.body || this.techTree || !this.base || !this.baseControls) return;
+        if (isSideOut(this.match, this.playerId)) return;
+        this.stopScrolling();
+        const { cameos, teamColor } = this.baseControls;
+        this.baseControls.onPicturesLoaded = () => this.techTree?.repaint();
+        this.techTree = new TechTreeScreen({
+            base: this.base,
+            playerId: this.playerId,
+            faction: this.playerFaction,
+            startId,
+            drawPicture: (ctx, width, height, id) => {
+                const cameoId = cameos.resolve(this.playerFaction, id, this.base.itemOf(id));
+                return cameoId ? cameos.draw(ctx, width, height, cameoId, teamColor) : null;
+            },
+            onShow: (node) => this.baseControls.showItem(node.itemId),
+            onGoTo: (id) => this.baseControls.goToOwn(id),
+            onClose: () => {
+                this.techTree = null;
                 this.focusGame();
             }
         });
@@ -3501,6 +3573,33 @@ export class GameScene {
         this.pointsBoard.render(this.pointsModel());
     }
 
+    /** Landings in waves, supply dumps and the craft that supply them (UI88). */
+    addSeaLandings(gameData) {
+        const { rules } = gameData;
+        const tileSize = this.tileMap.tileSize;
+        const getNav = () => this.pathfindingSystem?.nav ?? null;
+        this.landings = new MatchLandingSystem(this.world, {
+            match: this.match, unitDefs: gameData.units, tileSize, getNav, tileMap: this.tileMap,
+            makeBuilding: (id, x, y, side) => this.entityFactory.createBuilding(id, x, y, side),
+            onNews: (news) => this.tellLanding(news)
+        });
+        this.world.addSystem(this.landings);
+        this.world.addSystem(new SupplyDumpSystem(this.world, { match: this.match, rules, tileSize, leavesRuins: true }));
+        this.world.addSystem(new SeaRouteSystem(this.world, {
+            match: this.match, rules, tileSize, dockRadiusPx: 4 * tileSize, isReleased: hasOwnOrders, ...seaRouteStores(this.world, this.match, tileSize)
+        }));
+    }
+
+    tellLanding(news) {
+        const words = news.op.side === this.playerId && landingNews(news);
+        if (!words) return;
+        const { x, y } = news.op.currentBeach;
+        this.emitAlert({
+            kind: "custom", key: `landing:${news.op.id}:${news.kind}:${news.op.activeWaveIndex}`, title: words.title, detail: words.detail,
+            severity: words.isBad ? "warn" : "info", priority: words.isBad ? 1 : 2, soundId: words.isBad ? "ui-alarm" : "ui-ready", x, y
+        });
+    }
+
     /** News about the towns and the cure (GM47): told in words, and heard. */
     tellWinWays(news) {
         const message = winWaysMessage(this.match, news, {
@@ -3535,11 +3634,20 @@ export class GameScene {
         this.alertFeed.render(this.alertManager.getVisible());
     }
 
-    /** A short message to the player that goes away by itself. */
-    showNotice(message, durationMs = NOTICE_MS) {
+    /** A short message to the player that goes away by itself. With a `place` on the map a press on it goes there. */
+    showNotice(message, durationMs = NOTICE_MS, place = null) {
         if (typeof document === "undefined" || !document.body) return;
         this.removeNotice();
-        const notice = document.createElement("div");
+        const notice = document.createElement(place ? "button" : "div");
+        if (place) {
+            notice.type = "button";
+            notice.title = "Show the place";
+            notice.onpointerdown = notice.onmousedown = (event) => event.stopPropagation();
+            notice.onclick = () => {
+                this.shortcuts?.goTo(place);
+                this.removeNotice();
+            };
+        }
         notice.id = "match-notice";
         notice.setAttribute("role", "status");
         notice.textContent = message;
@@ -3558,26 +3666,35 @@ export class GameScene {
     }
 
     /** The hints for a match across the water (GM41) on a card that covers neither panels nor what it speaks of (UI91). */
-    startHints() {
-        const tracker = createAcrossWaterHintTracker();
-        const first = [...(this.world?.entities ?? [])].find((entity) => sideOf(entity) === this.playerId
-            && entity.getComponent(UnitComponent)?.unitType !== "landing-craft")?.getComponent(TransformComponent);
+    startHints(kind) {
+        const mine = [...(this.world?.entities ?? [])].filter((entity) => sideOf(entity) === this.playerId);
+        const isCraft = (entity) => entity.getComponent(UnitComponent)?.unitType === "landing-craft";
+        const first = mine.find((entity) => !isCraft(entity))?.getComponent(TransformComponent);
         if (!first || !this.tileMap) return;
         const start = { x: Math.floor(first.x / this.tileMap.tileSize), y: Math.floor(first.y / this.tileMap.tileSize) };
         const home = homeLand(this.tileMap, start);
-        const across = nearestAcrossWater(this.tileMap, start, home, this.terrainRenderer?.grid?.dieselSeeps ?? []);
-        this.hintFacts = { home, across };
+        this.hintFacts = { ...acrossWaterHintFacts(this.mapData, start, home), home };
+        const hints = acrossWaterHintsFor(kind, this.hintFacts, { hasCraft: mine.some(isCraft) });
+        if (hints.length === 0) return;
+        const tracker = createAcrossWaterHintTracker({ hints });
         const camera = this.services.camera;
         this.hintCard = new HintCard({
-            hints: ACROSS_WATER_HINTS,
+            hints,
             tracker,
             faction: this.playerFaction,
-            getBlocked: () => [...Object.values(this.panelManager?._visibleRects() ?? {}), ...this.alertFeed.openRects()],
+            getBlocked: () => [...(this.panelManager?.coveredRects() ?? []), ...this.alertFeed.openRects()],
             getPlace: (hint) => {
-                const place = this.hintPlace(hint.id);
+                const place = this.hintPlace(hint);
                 return place && camera ? camera.worldToScreen(place.x, place.y) : null;
             },
-            onShowPlace: (hint) => this.shortcuts?.goTo(this.hintPlace(hint.id))
+            onShowPlace: (hint) => {
+                const place = this.hintPlace(hint);
+                const { tileSize } = this.tileMap;
+                // Else the view would go to black ground; the small map before the match has shown it anyway
+                this.sightGrid()?.getPlayerLayer(this.playerId).explore(Math.floor(place.x / tileSize), Math.floor(place.y / tileSize), HINT_PHOTO_TILES);
+                this.shortcuts?.goTo(place);
+                this.minimap?.addPing(place);
+            }
         });
         this.alertFeed.setHintButton(() => this.hintCard.reopen());
         this.hintCard.showNext();
@@ -3593,13 +3710,13 @@ export class GameScene {
     }
 
     /** What a hint speaks of, as a point of the map, or null where there is none (any more). */
-    hintPlace(id) {
+    hintPlace({ place }) {
         const size = this.tileMap.tileSize;
-        const { across } = this.hintFacts;
-        if (id === "middle-islands") return across && { x: (across.x + 0.5) * size, y: (across.y + 0.5) * size };
+        const fixed = this.hintFacts[place];
+        if (fixed) return { x: (fixed.x + 0.5) * size, y: (fixed.y + 0.5) * size };
         const mine = this.hintThings ?? [];
         const isCraft = (entity) => entity.getComponent(UnitComponent)?.unitType === "landing-craft";
-        const thing = (id === "sea-supply" && mine.find((entity) => this.isAcrossWater(entity))) || mine.find(isCraft);
+        const thing = (place === "landing" && mine.find((entity) => this.isAcrossWater(entity))) || mine.find(isCraft);
         const at = thing?.getComponent(TransformComponent);
         return at ? { x: at.x, y: at.y } : null;
     }
@@ -3610,8 +3727,11 @@ export class GameScene {
         this.hintThings = [...(this.world?.entities ?? [])].filter((entity) => entity.active && sideOf(entity) === this.playerId
             && !entity.getComponent(HealthComponent)?.isDead);
         const landed = this.hintThings.filter((entity) => this.isAcrossWater(entity));
-        if (landed.some((entity) => entity.getComponent(BuildingComponent))) this.hintCard.stepDone("middle-islands");
-        if (landed.some((entity) => entity.getComponent(UnitComponent) && entity.getComponent(UnitComponent).unitClass !== "air")) this.hintCard.stepDone("first-landing");
+        const done = new Set([
+            landed.some((entity) => entity.getComponent(BuildingComponent)) && "building",
+            landed.some((entity) => entity.getComponent(UnitComponent) && entity.getComponent(UnitComponent).unitClass !== "air") && "unit"
+        ]);
+        for (const { id, doneBy } of this.hintCard.hints) if (done.has(doneBy)) this.hintCard.stepDone(id);
         this.hintCard.update();
     }
 
@@ -3973,6 +4093,7 @@ export class GameScene {
 
         this.setFpsCounterVisible(Boolean(settings.display?.showFps));
         this.shortageMode = settings.sound?.shortageWarnings || "voice";
+        this.townTalk?.setSetting(settings.sound?.talk ?? "often");
         audio?.applySettings?.(settings);
         if (settings.hotkeys) {
             this.keyMap.use(settings.hotkeys);
@@ -4143,6 +4264,10 @@ export class GameScene {
                     });
                 },
                 onSettings: () => this.openSettings(),
+                onTechTree: this.baseControls ? () => {
+                    this.closeInGameMenu();
+                    this.openTechTree();
+                } : null,
                 onRestart: () => {
                     this.closeInGameMenu(false);
                     if (this.params?.campaign) {
@@ -4651,7 +4776,9 @@ export class GameScene {
         this.refreshPointsBoard();
         this.refreshWinWaysBoard();
         this.tellWhereToDig();
+        this.landingControls?.update();
         if (this.baseControls) this.baseControls.update();
+        this.techTree?.update();
         if (stepCameraInUpdate) this.cursorController?.update();
         if (!this.match.paused) this.contacts?.update(deltaTime);
         this.sounds?.update(Boolean(this.match.paused));
@@ -4715,6 +4842,10 @@ export class GameScene {
                 match: this.match,
                 buildingDefs: this.services.gameData?.buildings,
                 unitDefs: this.services.gameData?.units,
+                waveLandingSystem: this.landings,
+                startSeaRoute: this.landings && ((order) => startSeaRoute({
+                    world: this.world, match: this.match, tileMap: this.tileMap, nav: this.pathfindingSystem.nav, ...order
+                })),
                 pathfindingSystem: this.pathfindingSystem,
                 supplySystem: this.supply,
                 tileSize: this.tileMap?.tileSize,
@@ -4729,7 +4860,7 @@ export class GameScene {
                 },
                 onStoresHandedOver: ({ fromSide, toSide, transferred, credits }) => {
                     const targetLabel = labelOfSide(this.match, toSide, this.services.gameData?.factions);
-                    const parts = Object.entries(transferred || {}).map(([k, v]) => `${v} ${k}`);
+                    const parts = Object.entries(transferred || {}).map(([k, v]) => `${v} ${resourceDisplayName(k)}`);
                     if (credits > 0) parts.push(`${credits} credits`);
                     if (fromSide === this.playerId) {
                         this.showNotice(`Handed over ${parts.join(", ")} to ${targetLabel}.`);
@@ -4744,17 +4875,19 @@ export class GameScene {
             });
             for (const res of results) {
                 if (res.playerId === this.playerId && (res.refusedIds || res.riskyFuelIds)) this.tellFlightFuel(res);
+                if (res.playerId === this.playerId && (res.endedEndless || res.endless)) this.showNotice(endlessWords(res));
                 if (!res.ok && res.playerId === this.playerId && res.reason === NO_LANDING_PLACE) {
                     this.services.audio?.play("ui-blocked");
                     this.showNotice(NO_LANDING_WORDS);
                 }
+                if (!res.ok && res.playerId === this.playerId && res.type === COMMAND_TYPES.SEA_ROUTE) this.showNotice("These craft can't get from your base to there.");
                 if (!res.ok && res.playerId === this.playerId && res.type === COMMAND_TYPES.SCOUT) {
                     if (res.reason === SCOUT_REASONS.IN_SIGHT) this.showNotice("You can see all of that already.");
                     else if (res.reason === SCOUT_REASONS.NO_WAY) this.showNotice("These units can't get there.");
                 }
                 if (!res.ok && res.playerId === this.playerId && res.reason === "insufficient_resources") {
                     if (res.type === COMMAND_TYPES.TRADE_RESOURCES) {
-                        this.showNotice(`Need ${res.details.required} ${res.details.giveType} to trade (${res.details.ratio}:1).`);
+                        this.showNotice(`Need ${res.details.required} ${resourceDisplayName(res.details.giveType)} to trade (${res.details.ratio}:1).`);
                     } else if (res.type === COMMAND_TYPES.CONVERT_ENERGY) {
                         this.showNotice(`Need ${DIESEL_BURN.dieselCost} diesel in this base to burn for dirty energy.`);
                     }
@@ -4979,6 +5112,7 @@ export class GameScene {
         if (this.bigMap?.isOpen()) this.bigMap.render();
         this.renderMapMarks();
         this.world.render(stepInterpolation(this.match, interpolation));
+        this.townTalk?.update(renderDtSec);
         this.battleViews?.render();
         this.guardOverlay?.render(stepInterpolation(this.match, interpolation));
         this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
@@ -5652,6 +5786,7 @@ export class GameScene {
         this.stopAskingBeforeLeaving = null;
         this.closeSaveLoadDialog(false);
         this.keyList?.close();
+        this.techTree?.close();
         this.keyList = null;
         this.shortcuts = null;
 
@@ -5668,6 +5803,11 @@ export class GameScene {
         if (this.skirmishAI) this.skirmishAI.destroy();
         this.skirmishAI = null;
 
+        this.landingControls?.destroy();
+        this.landingControls = null;
+        this.townTalk?.destroy();
+        this.townTalk = null;
+        this.landings = null;
         if (this.baseControls) this.baseControls.destroy();
         this.baseControls = null;
         this.sounds = null;

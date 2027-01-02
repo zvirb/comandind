@@ -39,7 +39,7 @@ At least two units that got the same order together act as a team for as long as
 
 | Order | What it does | Row |
 |---|---|---|
-| Patrol | Round and round between places | `U24` |
+| Patrol | There and back along its places, or round and round when the last one lies on the first | `U24` |
 | Escort | Guard something that moves, some of them in front | `U24`, `U47` |
 | Convoy | Trucks and guards drive in a column to a place, at the pace of the slowest | `U50` |
 | Scout | Spread out in pairs, look at unknown ground, report, avoid a fight | `U50` |
