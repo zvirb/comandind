@@ -95,6 +95,20 @@ Gates have an id of their own (`a-1950-blast-gate`, `a-1950-wire-gate`, `b-1950-
 
 Fences of towns, parks and paddocks follow the same contract (`GV163`): `n-1950-fence-<name>-joined` for `cemetery`, `brick`, `railings`, `estate`, `fair`, `post-rail`, `farm-wire`, `hedge` and `drystone`, each with a gate `n-1950-fence-<name>-gate`, 1 tile wide and 3 for the estate. `TW64` puts them in matches. Garden fences in front of homes are small things with pieces of their own ([small things](small-things.md), `GV162`).
 
+### The look to match
+
+A comment on #1149 about the joined walls asks for them to come "closer to what the images and Cutscene images look like". The painted story pictures show what that means (`art/story/storyboard-1/plates/`). Put the picture beside the sheet while drawing:
+
+| Picture | What to take from it |
+|---|---|
+| `panel-2-1.webp` | The UN wall in the sun: tall slabs of warm grey concrete with joints, a sloped foot, a thick pier at every post that leans against the wall, coiled wire on top. Gate: two leaves of riveted brown steel with crossed braces between two bigger piers |
+| `panel-2-3.webp` | The same wall broken: cracks that spread from the hole, bent steel bars, big slabs and small rubble at its foot, rain streaks, small round holes from the formwork |
+| `panel-3-1.webp` | The same wall at dusk: each slab a little lighter or darker than the next, a row of wire on brackets |
+| `panel-4-6.webp` | Geneva: square stone pillars with a cap, a gate of black iron bars, wire on posts along a low wall, snow on every ledge |
+| `panel-1-1.webp` | Dry stone: uneven blocks in warm light |
+
+At match size that means: **joints, stains and worn edges on every face**, no plain flat areas; at least three tones of the same material next to each other; piers that stand out by their width and depth and not by height alone; a light top edge towards the sun and a dark foot where the wall meets the ground. Compare at 100% zoom, because what can't be seen there doesn't help.
+
 ### Multi-direction visual review (`B36`)
 
 Every barrier family must be checked both in `?debug=roster&view=walls` and in a live match (`game-check`) across temperate grass, desert sand and winter snow at `100%`, `50%` and `4x` zoom:

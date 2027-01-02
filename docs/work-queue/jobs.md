@@ -18896,7 +18896,8 @@ _Queue position 1061 · size S · area scripts/art/hd, art/shared_
 **Do:**
 1. Nine fences drawn by the drawing contract of the walls, 47 shapes each, with no ground under them: `n-1950-fence-cemetery-joined`, `-brick-`, `-railings-`, `-estate-`, `-fair-`, `-post-rail-`, `-farm-wire-`, `-hedge-` and `-drystone-`. Sizes, rows and animations stand in `WALL_SPECS_1950` (`scripts/art/buildingCatalog.js`).
 2. A gate for each, `n-1950-fence-<name>-gate`: 1 tile wide, 3 for the estate. Row 0 in a fence that runs east to west, row 1 north to south. Both ends meet the fence.
-3. Colours and materials from the old drawings, which stay as they are. Broken ones are made of what the fence was: no red bricks from a hedge.
+3. Match the painted story pictures as `The look to match` in `docs/gameplay/walls-and-gates.md` says (`art/story/storyboard-1/plates/panel-2-1.webp`, `panel-2-3.webp`, `panel-3-1.webp`, `panel-4-6.webp`), and show the story picture beside the drawing in the PR.
+4. Colours and materials from the old drawings, which stay as they are. Broken ones are made of what the fence was: no red bricks from a hedge.
 
 **Gate:** `preview-wall.mjs` pictures of all nine, whole and destroyed, without gap, seam or doubled shadow; 0 clipped cells; the gates in both directions; the texture budget holds.
 
@@ -19106,10 +19107,11 @@ _Queue position 1408 · size M · area scripts/art/hd, src/rendering_
 **Do:**
 1. The game picks the picture by itself from what stands beside a piece (`src/data/wallShapes.js`, 47 shapes). Each wall gets a new sheet with one row for each shape: `a-1950-blast-wall-joined`, `a-1950-dragons-teeth-joined`, `b-1950-rubble-barricade-joined` and `c-1950-perimeter-fence-joined`. Size, rows and animations stand in `WALL_SPECS_1950` (`scripts/art/buildingCatalog.js`). No change to game code is needed: a sheet shows in matches as soon as it is in `art/buildings`.
 2. One model per wall, `scripts/art/hd/buildings/<id>.mjs`, built as `The drawing contract` in `docs/gameplay/walls-and-gates.md` says: one arm for each of the eight directions that runs on past the edge of the tile, and a post that hides in straight pieces. The script cuts neighbours to fit, so outlines and shadows meet without a seam. Real 3D for every direction, never a turned or mirrored picture.
-3. Straight pieces are plain wall: no gate leaf, no barrier boom, no bollards, no post. Posts are a bolted concrete pier (UNCC), a pile of stone, timber and oil drums (NALF) and a chamfered granite pylon (GEC), only a little taller than the wall.
-4. Render with `node scripts/art/hd/render-hd-buildings.mjs <id>`, then look at all 47 shapes and a sample fort with `node scripts/art/hd/preview-wall.mjs <id without -joined> <out.png> [idle|damaged|critical|destroyed]`. Put that picture into the PR for every wall.
-5. Gates of 3 tiles: `a-1950-blast-gate` (two riveted steel leaves that slide), `b-1950-barricade-gate` (scrap iron and timber that swings) and `c-1950-perimeter-gate` (red and ivory barrier boom, dragon's teeth that sink into the road). Row 0 stands in a wall that runs east to west, row 1 in one that runs north to south. `idle` is shut, `opening` runs to fully open, and then the whole middle is free for a wide lorry. Their two ends meet the wall of that side.
-6. Keep the old `a-1950-blast-wall`, `a-1950-dragons-teeth`, `b-1950-rubble-barricade` and `c-1950-perimeter-fence` files as they are.
+3. Match the painted story pictures as `The look to match` in `docs/gameplay/walls-and-gates.md` says (`art/story/storyboard-1/plates/panel-2-1.webp`, `panel-2-3.webp`, `panel-3-1.webp`, `panel-4-6.webp`), and show the story picture beside the drawing in the PR.
+4. Straight pieces are plain wall: no gate leaf, no barrier boom, no bollards, no post. Posts are a bolted concrete pier (UNCC), a pile of stone, timber and oil drums (NALF) and a chamfered granite pylon (GEC), only a little taller than the wall.
+5. Render with `node scripts/art/hd/render-hd-buildings.mjs <id>`, then look at all 47 shapes and a sample fort with `node scripts/art/hd/preview-wall.mjs <id without -joined> <out.png> [idle|damaged|critical|destroyed]`. Put that picture into the PR for every wall.
+6. Gates of 3 tiles: `a-1950-blast-gate` (two riveted steel leaves that slide), `b-1950-barricade-gate` (scrap iron and timber that swings) and `c-1950-perimeter-gate` (red and ivory barrier boom, dragon's teeth that sink into the road). Row 0 stands in a wall that runs east to west, row 1 in one that runs north to south. `idle` is shut, `opening` runs to fully open, and then the whole middle is free for a wide lorry. Their two ends meet the wall of that side.
+7. Keep the old `a-1950-blast-wall`, `a-1950-dragons-teeth`, `b-1950-rubble-barricade` and `c-1950-perimeter-fence` files as they are.
 
 **Gate:** `preview-wall.mjs` pictures of all four walls, in all four states, without a gap, seam or doubled shadow; the renderer reports 0 clipped cells; a closed fort in a match on grass, sand and snow; `npm run atlas` stays within the texture budget; screenshots in PR.
 
