@@ -121,6 +121,15 @@ export class BattleEffectsSystem extends System {
         }
     }
 
+    /** Dust over a mine that digs through the rock on top of its ore (M54). */
+    rockDug({ id, x, y: groundY }) {
+        const y = groundY - this.liftAt(null, x, groundY);
+        if (this.reducedMotion || !this.isOnScreen(x, y)) return;
+        const { burst: _none, clear: _clear, ...dust } = explosionPicture("small", { kind: "ground", pick: this.nextVersion() });
+        const side = this.count % 2 === 0 ? 1 : -1;
+        this.add({ picture: { ...dust, scale: dust.scale * 0.8 }, x: x + side * (8 + id % 7), y: y - 18, ms: 900, minor: true });
+    }
+
     /** Visual burst or dust puff when a unit dies (C06, DS16). */
     unitDied({ entity, x, y: groundY, isInfantry = false, explosionSize = "medium" }) {
         const y = groundY - this.liftAt(entity, x, groundY);

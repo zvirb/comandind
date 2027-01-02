@@ -11225,7 +11225,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["M54"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["EC46", "U54", "U55"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11244,6 +11244,7 @@ CLOSED = {
     "U51": "the PR \"U51: Teamwork, who may act as a team and how well\"",
     "U53": "the PR \"U53: Teammates shield each other\"",
     "U68": "the PR \"U68: Orders given with Shift are carried out one after the other\"",
+    "M54": "the PR \"M54: Ore lies deep, shown by signs on the ground\"",
     "U23": "the PR \"U23: Helicopters carry squads and lift vehicles\"",
     "C27": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
     "FU03": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
@@ -11749,4 +11750,25 @@ RUN_CHOICES.append({
     "chose": "No: their picture keeps its height above level 0, only their shadow lies on the ground under them",
     "instead_of": ["Add the ground's lift to the flight height"],
     "why": "The picture would jump at each cliff; climbing over high ground smoothly is U67.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M54", "question": "When do thin bands of ore show in a pit's wall?",
+    "chose": "Once the pit has been dug to level 2 (EC46)",
+    "instead_of": ["In every pit from the start"],
+    "why": "The ore lies deep, so a fresh pit shows plain rock; the bands are a reward for going deeper.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M54", "question": "Are ore patches marked where the player has never been?",
+    "chose": "No: outlines and icons show only on explored ground; the mine's buttons still lead to the nearest patch",
+    "instead_of": ["Mark every patch on the map as before"],
+    "why": "Signs on the ground are something to scout for, and nobody gets stuck because the buttons still work.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M54", "question": "Where does a computer player put a building that needs power?",
+    "chose": "Where its power reaches; in the dark only if there is no other place",
+    "instead_of": ["At the place nearest to the middle of the base, as before"],
+    "why": "In a two-hour trial one put its barracks beyond its last power plant and trained no soldier for the whole match.",
 })

@@ -15,7 +15,7 @@ const STYLE_ID = "loading-screen-styles";
 
 /** Concise 1950s First War tips (Cherenkovite / Blueglass lore only). */
 export const LOADING_TIPS = Object.freeze([
-    "Unpack your Mobile Mine on a strip-mine seam before your first steel runs low.",
+    "Ore lies deep below the pits. Select your Mobile Mine to see every patch you have found.",
     "Cherenkovite fields glow blue — rich Blueglass deposits never regrow once cleared.",
     "A working Radar Station lights up the minimap and sounds an alert when enemies enter sight.",
     "Low power slows production and shuts down base defences; protect your substations and pylons.",
