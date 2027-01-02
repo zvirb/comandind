@@ -56,3 +56,26 @@ Every warhead in `warheads.json` defines a baseline multiplier against `"naval"`
 | `fire` | `0.60` | Deck fires hurt crews/fittings without melting steel hulls outright |
 | `laser` | `1.10` | Precision thermal/beam strikes (2050) |
 | `chem` | `0.35` | Sealed steel compartments limit chemical spray damage |
+
+## 5. Faults seen on 2 January 2027
+
+Markus, while playing: "Boats don't face the direction they travel and they are not sized appropriately compared to their units".
+
+![Ships that point the wrong way, and the drawn length of each ship beside the length in the rules](ship-faults-2027-01-02.jpg)
+
+**Direction (GV128).** The match is right, the pictures are mirrored. Rows of a sheet go clockwise from up; 27 drawing scripts turned the model anticlockwise. North and south look right, every other direction is mirrored, so a ship that sails east shows its bow to the west. It concerns frigate, cruiser, aircraft carrier, container ship and tanker barge of all sides, and also salvage ships, civilian boats, town cars, buses, ambulances and airliners. Gunboats, landing craft and army vehicles are right.
+
+**Size (GV129, GV130).** Longest row of each sheet, in tiles:
+
+| Ship | In the rules | Drawn | Share |
+|---|---|---|---|
+| Gunboat | 3 | 1.1 to 1.2 | 37 to 39% |
+| Landing craft | 5 | 1.2 | 24% |
+| Frigate | 5 | 1.2 | 24% |
+| Cruiser | 8 | 1.8 to 1.9 | 23% |
+| Aircraft carrier | 10 | 2.2 to 2.3 | 22% |
+| Container ship | 12 | 2.3 | 19% |
+| Tanker barge | 2.4 | 1.1 | 46% |
+| For comparison: metal truck | 2.7 | 2.7 | 100% |
+
+**Room for the hull (NV21).** Routes know only the width of a ship, so long hulls need a rule of their own once they are drawn at their real length.
