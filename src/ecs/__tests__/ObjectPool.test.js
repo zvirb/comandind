@@ -128,6 +128,20 @@ describe("World entity lifecycle and pooling (E05 gate)", () => {
         expect(world.getPoolStats().entityPool.available).toBe(0);
     });
 
+    test("a recycled entity keeps no mark of the one before it", () => {
+        const world = new World();
+        const raider = world.createEntity();
+        raider.missionTag = "pursuit"; // a mission once counted the player's own new men as raiders still to beat
+        raider.ledBy = "landing";
+        world.removeEntity(raider);
+        world.update(0);
+
+        const recruit = world.createEntity();
+        expect(recruit).toBe(raider);
+        expect(Object.keys(recruit).sort()).toEqual(Object.keys(new Entity()).sort());
+        world.destroy();
+    });
+
     test("10-minute AI vs AI sim (9,000 ticks) keeps entity counts and pool flat", () => {
         Entity.nextId = 1;
         const world = new World();
