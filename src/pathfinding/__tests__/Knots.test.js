@@ -169,8 +169,15 @@ describe("whose order counts", () => {
         return [...a, ...b].filter(isMakingWay);
     }
 
-    test("a unit that makes way keeps its target and arrives", () => {
+    /** Groups of 8 tanks that jam, because nobody looks ahead (U66). */
+    const jam = () => {
         const match = swap(2, tanks(8), tanks(8));
+        match.pathfinding.narrows.update = () => {};
+        return match;
+    };
+
+    test("a unit that makes way keeps its target and arrives", () => {
+        const match = jam();
         const targets = new Map(match.units.map((unit) => [unit.id, { x: movementOf(unit).targetX, y: movementOf(unit).targetY }]));
         for (const unit of untilSomeoneMakesWay(match)) {
             const { targetX: x, targetY: y } = movementOf(unit);
@@ -183,7 +190,7 @@ describe("whose order counts", () => {
     });
 
     test("a new order is followed at once", () => {
-        const match = swap(2, tanks(8), tanks(8));
+        const match = jam();
         const [unit] = untilSomeoneMakesWay(match);
         const side = match.a.includes(unit) ? 5 : 40;
         movementOf(unit).setTarget(side * TILE, 26 * TILE);
@@ -209,7 +216,7 @@ describe("whose order counts", () => {
     });
 
     test("a unit that is removed while others wait for it holds nobody up", () => {
-        const match = swap(2, tanks(8), tanks(8));
+        const match = jam();
         untilSomeoneMakesWay(match);
         const { members } = match.pathfinding.knots;
         const gone = new Set(match.units.filter((unit) => members.get(unit.id)?.first));
@@ -236,6 +243,7 @@ describe("the same on every computer, and after a save", () => {
 
     test("a match saved in the middle of a jam goes on and everybody gets through", () => {
         const match = swap(2, tanks(8), tanks(8));
+        match.pathfinding.narrows.update = () => {}; // nobody looks ahead (U66), so that they do jam
         expect(match.run(60, () => match.pathfinding.knots.knots.length > 0)).not.toBeNull();
         const saved = JSON.parse(JSON.stringify(match.pathfinding.toJSON()));
         const making = match.units.filter((unit) => movementOf(unit).makingWay).map((unit) => unit.id);

@@ -20,6 +20,20 @@ import {
 
 const PAY_FROM_TOTAL = (match, entry, pay) => pay(match);
 
+/**
+ * A saved match has its queues as plain data. Every queue of every side becomes
+ * a ProductionQueue again here, when the match is loaded, before anything reads one.
+ */
+export function restoreProductionQueues(match) {
+    const revive = (saved) => (!saved || saved instanceof ProductionQueue ? saved : Object.assign(new ProductionQueue(), saved));
+    for (const yard of Object.values(match?.construction ?? {})) {
+        if (!yard) continue;
+        if (yard.queue) yard.queue = revive(yard.queue);
+        for (const [capability, queue] of Object.entries(yard.unitQueues ?? {})) yard.unitQueues[capability] = revive(queue);
+    }
+    return match;
+}
+
 /** Ids of the finished, active buildings of `producerType` owned by `faction`, oldest first. */
 export function activeProducers(entities, faction, producerType) {
     const ids = [];

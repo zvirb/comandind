@@ -67,8 +67,8 @@ describe("UI39 TownPanel view-model and DOM", () => {
         expect(vmOk.metrics.food.statusSymbol).toBe("✓");
         expect(vmOk.metrics.light.statusSymbol).toBe("✓");
         expect(vmOk.buildPlan).toEqual({
-            current: "water-tower",
-            next: "clinic",
+            current: "Water tower",
+            next: "Clinic",
             reason: "No clinic within reach"
         });
         expect(vmOk.openRequest.kind).toBe("concrete_homes");

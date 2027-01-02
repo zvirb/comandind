@@ -16,6 +16,7 @@
  * Pure logic, no PIXI or DOM.
  */
 
+import { recordGoodsIn } from "./setEnd.js";
 import { FACTION_IDS, RESOURCE_IDS } from "../data/gameData.js";
 import { addFactionResource, canFactionAfford, getFactionResources, spendFactionResources } from "./matchState.js";
 import { attachUniqueFactionAliases, resolveSideId, sidesOfMatch } from "./players.js";
@@ -131,6 +132,7 @@ export function deliverToBase(match, faction, base, goodsMap, { dumpCapacity = S
 
 /** Something was brought to the depot nearest to a point. */
 export function deliverAt(match, faction, x, y, type, amount) {
+    recordGoodsIn(match, faction, amount);
     return atBase(match, faction, baseAt(match, faction, x, y), (stock) => addFactionResource(stock, faction, type, amount));
 }
 

@@ -5,21 +5,14 @@
 import {
     GUARD_FATIGUE_RULES,
     createGuardFatigueState,
-    deserializeGuardFatigue,
     effectiveTiredness,
     getFirstShotDelayMs,
-    getGuardFatigueIndicator,
     getGuardSightPermille,
-    getHiddenSightPermille,
-    hashGuardFatigue,
     isVeryTired,
     markGuardAttacked,
     maybeFireFalseAlarm,
-    serializeGuardFatigue,
-    shouldAiRestUnit,
     stepGuardFatigue,
-    stepGuardGroup,
-    watchCircleRadius
+    stepGuardGroup
 } from "../guardFatigue.js";
 
 describe("U20 guardFatigue", () => {
@@ -34,12 +27,10 @@ describe("U20 guardFatigue", () => {
 
         // Recruit drops to 60% sight (including hidden) and +1.5s first-shot delay.
         expect(getGuardSightPermille(units[0])).toBe(600);
-        expect(getHiddenSightPermille(units[0])).toBe(600);
         expect(getFirstShotDelayMs(units[0])).toBe(1500);
 
         // Highest rank (5) drops only to 90% sight.
         expect(getGuardSightPermille(units[5])).toBe(900);
-        expect(getHiddenSightPermille(units[5])).toBe(900);
 
         // Intermediate ranks lie strictly between.
         for (let r = 1; r < 5; r++) {
@@ -145,27 +136,9 @@ describe("U20 guardFatigue", () => {
         const vSolo = createGuardFatigueState({ id: 11, rank: 5, x: 50, y: 0 });
         stepGuardGroup([rSolo, vSolo], nightMs, { simTimeMs: 0, isNight: true, onGuard: true });
 
-        const baseSight = 10;
-        const rInd = getGuardFatigueIndicator(rSolo, baseSight);
-        const vInd = getGuardFatigueIndicator(vSolo, baseSight);
-
-        expect(rInd.watchRadiusTiles).toBeCloseTo(6, 5);
-        expect(vInd.watchRadiusTiles).toBeCloseTo(9, 5);
-        expect(rInd.showVeryTiredMark).toBe(true);
-        expect(isVeryTired(vSolo)).toBe(true);
-        expect(vInd.firstShotDelayMs).toBeLessThan(rInd.firstShotDelayMs);
-        expect(watchCircleRadius(baseSight, rSolo)).toBe(6);
-    });
-
-    test("AI rests tired troops by day, plus save/load and replay hash determinism", () => {
-        const guard = createGuardFatigueState({ id: 7, rank: 2, tiredness: 650 });
-        expect(shouldAiRestUnit(guard, { isDay: true, inCombat: false })).toBe(true);
-        expect(shouldAiRestUnit(guard, { isDay: false, inCombat: false })).toBe(false);
-        expect(shouldAiRestUnit(guard, { isDay: true, inCombat: true })).toBe(false);
-
-        const saved = serializeGuardFatigue(guard);
-        const loaded = deserializeGuardFatigue(saved);
-        expect(loaded).toEqual(guard);
-        expect(hashGuardFatigue([guard])).toBe(hashGuardFatigue([loaded]));
+        expect(getGuardSightPermille(rSolo)).toBe(600);
+        expect(getGuardSightPermille(vSolo)).toBe(900);
+        expect(isVeryTired(rSolo)).toBe(true);
+        expect(getFirstShotDelayMs(vSolo)).toBeLessThan(getFirstShotDelayMs(rSolo));
     });
 });

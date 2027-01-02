@@ -15,8 +15,10 @@ import { stepTownTraffic } from "./townTraffic.js";
 import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { stepDoctorTownTrust } from "../ecs/economy/CrystalSicknessSystem.js";
 import { lookupBuildingDef } from "../ecs/economy/PowerGrid.js";
+import { stepGenevaPowerContracts, switchedOffBy } from "../ecs/economy/powerContracts.js";
 import { applyTownSupplyToLayout } from "../mapgen/townLayout.js";
-import { TOWN_DRY_TERRAINS } from "./townPlotRules.js";
+import { findTownSites } from "./townSites.js";
+import { getWinTargetsForMatch } from "./winScaling.js";
 
 const DEFAULT_TOWN_NAMES = Object.freeze([
     "Millbridge",
@@ -80,14 +82,10 @@ function isClearOfStarts(x, y, starts, minDist) {
  * Always returns 5..11 inclusive.
  */
 export function townCountForPlayers(playerCount = 2) {
-    const n = Math.trunc(Number(playerCount) || 2);
-    if (n <= 2) return 5;
-    if (n === 3) return 7;
-    if (n <= 6) return 9;
-    return 11;
+    return getWinTargetsForMatch({ sideCount: Math.max(2, Math.trunc(Number(playerCount) || 2)) }).townsOnMap;
 }
 
-function createTownRecord({ id, name, x, y, climate, mapW, mapH }) {
+export function createTownRecord({ id, name, x, y, climate, mapW, mapH }) {
     const stationPad = clampPadToMap(x + 4, y - 1, 4, 3, mapW, mapH);
     const substationPad = clampPadToMap(x - 7, y - 1, 3, 3, mapW, mapH);
     return {
@@ -113,96 +111,18 @@ function createTownRecord({ id, name, x, y, climate, mapW, mapH }) {
     };
 }
 
-function isDryLevelCenter(tileMap, cx, cy) {
-    const ix = Math.round(cx);
-    const iy = Math.round(cy);
-    let h = null;
-    for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-            const tx = ix + dx;
-            const ty = iy + dy;
-            if (!tileMap.inBounds(tx, ty)) return false;
-            if (!TOWN_DRY_TERRAINS.has(tileMap.getTerrain(tx, ty))) return false;
-            const elev = tileMap.getHeight(tx, ty);
-            if (elev < 0) return false;
-            if (h === null) h = elev;
-            else if (elev !== h) return false;
-        }
-    }
-    return true;
-}
-
-function countDryLevelArea(tileMap, cx, cy, radius = 8) {
-    const ix = Math.round(cx);
-    const iy = Math.round(cy);
-    if (!tileMap.inBounds(ix, iy)) return 0;
-    const baseH = tileMap.getHeight(ix, iy);
-    if (baseH < 0) return 0;
-    let count = 0;
-    for (let dy = -radius; dy <= radius; dy++) {
-        for (let dx = -radius; dx <= radius; dx++) {
-            const tx = ix + dx;
-            const ty = iy + dy;
-            if (!tileMap.inBounds(tx, ty)) continue;
-            if (!TOWN_DRY_TERRAINS.has(tileMap.getTerrain(tx, ty))) continue;
-            if (tileMap.getHeight(tx, ty) === baseH) count++;
-        }
-    }
-    return count;
-}
-
-function isClearOfTowns(x, y, placed, minDist = 14) {
-    for (const t of placed) {
-        if (Math.hypot(x - t.x, y - t.y) < minDist) return false;
-    }
-    return true;
-}
-
-function snapTownCenterToDryLand(tileMap, idealX, idealY, { starts, minStartClear, placed, margin }) {
-    const ix = clamp(Math.round(idealX), margin, Math.max(margin, tileMap.width - margin));
-    const iy = clamp(Math.round(idealY), margin, Math.max(margin, tileMap.height - margin));
-    if (isDryLevelCenter(tileMap, ix, iy)
-        && countDryLevelArea(tileMap, ix, iy, 8) >= 16
-        && isClearOfStarts(ix, iy, starts, minStartClear)
-        && isClearOfTowns(ix, iy, placed, 14)) {
-        return { x: ix, y: iy };
-    }
-    const maxR = Math.max(tileMap.width, tileMap.height);
-    let best = null;
-    let bestScore = -1;
-    for (let r = 1; r <= maxR; r++) {
-        let foundIdealAtRing = false;
-        for (let dy = -r; dy <= r; dy++) {
-            for (let dx = -r; dx <= r; dx++) {
-                if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
-                const cx = ix + dx;
-                const cy = iy + dy;
-                if (cx < margin || cx > tileMap.width - margin || cy < margin || cy > tileMap.height - margin) continue;
-                if (!isDryLevelCenter(tileMap, cx, cy)) continue;
-                if (!isClearOfStarts(cx, cy, starts, minStartClear)) continue;
-                if (!isClearOfTowns(cx, cy, placed, 14)) continue;
-                const area = countDryLevelArea(tileMap, cx, cy, 8);
-                if (area >= 16) {
-                    if (area > bestScore) {
-                        bestScore = area;
-                        best = { x: cx, y: cy };
-                    }
-                    foundIdealAtRing = true;
-                } else if (bestScore < 16 && area > bestScore) {
-                    bestScore = area;
-                    best = { x: cx, y: cy };
-                }
-            }
-        }
-        if (foundIdealAtRing) return best;
-    }
-    return best || { x: ix, y: iy };
-}
-
 /**
- * Place 5..11 neutral towns rotationally symmetrically so every player is
- * equidistant from the town set (within <=5% variance), with reserved
- * `stationPad` (4x3) and `substationPad` (3x3) beside each town.
+ * Place neutral towns, each with a reserved `stationPad` (4x3) and
+ * `substationPad` (3x3) beside it.
+ *
+ * With the finished `tileMap` (TW50) the towns go where the map is good for
+ * them (see `townSites.js`): level dry land clear of crystal, pits and water,
+ * reachable by vehicle, at equal distance from all players or in equal groups.
+ * The count comes from the size of the land, at most 5..11 by player count;
+ * where no good place is left there is one town less.
+ *
+ * Without a tile map (tests, previews) 5..11 towns stand rotationally
+ * symmetrically around the map centre.
  */
 export function placeNeutralTowns({
     width = 128,
@@ -228,19 +148,33 @@ export function placeNeutralTowns({
     const avgStartDist = starts.reduce((sum, s) => sum + Math.hypot(s.x - cx, s.y - cy), 0) / starts.length;
     const minStartClear = Math.max(10, Math.min(18, avgStartDist * 0.35));
 
+    if (tileMap) {
+        const sites = findTownSites({ tileMap, starts, maxCount: count, seed, minStartClear });
+        return sites.map((site, i) => {
+            const town = createTownRecord({
+                id: `town-${i + 1}`,
+                name: DEFAULT_TOWN_NAMES[i % DEFAULT_TOWN_NAMES.length],
+                x: site.x,
+                y: site.y,
+                climate,
+                mapW,
+                mapH
+            });
+            if (site.harbour) town.harbour = true;
+            return town;
+        });
+    }
+
     // Deterministic rotation angle offset per seed
     const baseAngle = rng() * Math.PI * 2;
     const towns = [];
 
-    // Town 0 at exact center (equidistant from all symmetric starts), snapped onto dry level land if tileMap is provided
-    const centerPos = tileMap
-        ? snapTownCenterToDryLand(tileMap, cx, cy, { starts, minStartClear, placed: towns, margin })
-        : { x: cx, y: cy };
+    // Town 0 at exact center (equidistant from all symmetric starts)
     towns.push(createTownRecord({
         id: "town-1",
         name: DEFAULT_TOWN_NAMES[0],
-        x: centerPos.x,
-        y: centerPos.y,
+        x: cx,
+        y: cy,
         climate,
         mapW,
         mapH
@@ -274,11 +208,6 @@ export function placeNeutralTowns({
             tx = clamp(cx + Math.cos(angle) * r, margin, mapW - margin);
             ty = clamp(cy + Math.sin(angle) * r, margin, mapH - margin);
         }
-        if (tileMap) {
-            const snapped = snapTownCenterToDryLand(tileMap, tx, ty, { starts, minStartClear, placed: towns, margin });
-            tx = snapped.x;
-            ty = snapped.y;
-        }
         towns.push(createTownRecord({
             id: `town-${i + 2}`,
             name: DEFAULT_TOWN_NAMES[(i + 1) % DEFAULT_TOWN_NAMES.length],
@@ -306,6 +235,9 @@ function adjustTrust(town, sideId, delta) {
     town.trust[sideId] = Math.round(next * 100) / 100;
     return town.trust[sideId];
 }
+
+/** A side broke something that belongs to this town (M102). */
+export const loseTownTrust = (match, townId, sideId, points) => adjustTrust(getTown(match, townId), sideId, -points);
 
 /**
  * Deliver food from `sideId` (truck, train, or scripted convoy) to a town.
@@ -358,12 +290,14 @@ export function recordTownAttack(match, townId, attackerSide, damage = 0) {
     const globalPenalty = Math.max(4, dmg * 0.12);
     for (const town of match.neutralTowns) {
         if (!town) continue;
+        if (town.id === townId && match.winWays?.cure) town.lastHitBy = attackerSide; // a trial there starts again (GM47)
         const pen = town.id === townId ? directPenalty : globalPenalty;
         adjustTrust(town, attackerSide, -pen);
     }
     return true;
 }
 
+/** The line that feeds a town: whose it is, and whether its power is clean. A side that switched the town off is passed over. */
 function findPowerSupplier(town, world, powerSystem, tileSize) {
     if (!world || !powerSystem) return null;
     const tx = (town.x + 0.5) * tileSize;
@@ -377,14 +311,20 @@ function findPowerSupplier(town, world, powerSystem, tileSize) {
         const tr = entity.getComponent?.(TransformComponent);
         if (!b || !tr || b.constructing) continue;
         const side = b.playerId ?? b.faction;
-        if (!side || side === NEUTRAL_FACTION) continue;
+        if (!side || side === NEUTRAL_FACTION || side === switchedOffBy(town)) continue;
         if (!b.powered) continue;
         const def = powerSystem.buildingDefs ? lookupBuildingDef(powerSystem.buildingDefs, b.buildingType, b.faction) : null;
         const rangeTiles = Number(def?.powerRange || 0);
         if (rangeTiles <= 0) continue;
         const reachPx = rangeTiles * tileSize;
         if (Math.hypot(tr.x - tx, tr.y - ty) <= reachPx || Math.hypot(tr.x - sx, tr.y - sy) <= reachPx) {
-            return side;
+            const grid = powerSystem.byFaction?.get(side)?.networkOf.get(entity.id)?.grid;
+            return {
+                providerSide: side,
+                isGeneva: b.faction === "factionC",
+                cleanPowerDelivered: (grid?.cleanSurplus ?? 0) > 0,
+                lineIntact: true
+            };
         }
     }
     return null;
@@ -426,10 +366,11 @@ function checkNearbyFoodDelivery(town, match, world, tileSize, dtSec) {
  * checks nearby power lines/sources and food haulers/trains, decays trust on
  * hunger or darkness, and updates `lit` state on town buildings.
  */
-export function stepNeutralTowns(match, dtSec, { world = null, powerSystem = null, tileSize = 48, tileMap = null } = {}) {
+export function stepNeutralTowns(match, dtSec, { world = null, powerSystem = null, tileSize = 48, tileMap = null, rules = null } = {}) {
     if (!match || !Array.isArray(match.neutralTowns) || match.neutralTowns.length === 0) return;
     const dt = Math.max(0, Number(dtSec) || 0);
     if (dt === 0) return;
+    const powerFeeds = {};
 
     for (const town of match.neutralTowns) {
         if (!town) continue;
@@ -441,7 +382,8 @@ export function stepNeutralTowns(match, dtSec, { world = null, powerSystem = nul
         // Automatic power-line / substation supply
         const supplier = findPowerSupplier(town, world, powerSystem, tileSize);
         if (supplier) {
-            deliverTownPower(match, town.id, supplier, (town.powerUsePerSec + 0.6) * dt);
+            powerFeeds[town.id] = supplier;
+            deliverTownPower(match, town.id, supplier.providerSide, (town.powerUsePerSec + 0.6) * dt);
         } else {
             town.powered = false;
             if (town.power <= 0) town.poweredBy = null;
@@ -476,6 +418,7 @@ export function stepNeutralTowns(match, dtSec, { world = null, powerSystem = nul
         }
     }
 
+    stepGenevaPowerContracts(match, dt, { powerFeeds, config: rules?.genevaPowerContract });
     if (world) {
         stepDoctorTownTrust(match, world, dt, { tileSize });
     }
@@ -542,7 +485,8 @@ export function serializeNeutralTowns(match) {
         ...(t.mineState ? { mineState: JSON.parse(JSON.stringify(t.mineState)) } : {}),
         ...(t.residents ? { residents: JSON.parse(JSON.stringify(t.residents)) } : {}),
         ...(t.requestState ? { requestState: JSON.parse(JSON.stringify(t.requestState)) } : {}),
-        ...(t.reactionState ? { reactionState: JSON.parse(JSON.stringify(t.reactionState)) } : {})
+        ...(t.reactionState ? { reactionState: JSON.parse(JSON.stringify(t.reactionState)) } : {}),
+        ...(t.powerContract ? { powerContract: { ...t.powerContract } } : {})
     }));
 }
 
@@ -571,7 +515,8 @@ export function restoreNeutralTowns(match, saved) {
             ...(t.mineState ? { mineState: JSON.parse(JSON.stringify(t.mineState)) } : {}),
             ...(t.residents ? { residents: JSON.parse(JSON.stringify(t.residents)) } : {}),
             ...(t.requestState ? { requestState: JSON.parse(JSON.stringify(t.requestState)) } : {}),
-            ...(t.reactionState ? { reactionState: JSON.parse(JSON.stringify(t.reactionState)) } : {})
+            ...(t.reactionState ? { reactionState: JSON.parse(JSON.stringify(t.reactionState)) } : {}),
+            ...(t.powerContract ? { powerContract: { ...t.powerContract } } : {})
         }))
         : [];
     match.neutralTowns = list;

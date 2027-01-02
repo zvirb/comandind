@@ -4,6 +4,7 @@
  * Pure deterministic module: no DOM, PIXI, wall-clock timers, or Math.random().
  */
 
+import { alliedSidesOf } from "./campaignDifficulty.js";
 import { validateMissionFile } from "./missionFile.js";
 
 export const MISSION_RULE_IDS = Object.freeze([
@@ -37,9 +38,10 @@ function isNonEmptyText(value, minLength = 1) {
     return typeof value === "string" && value.trim().length >= minLength;
 }
 
-function isEnemyOwner(owner, playerSide, missionFaction) {
+function isEnemyOwner(owner, playerSide, missionFaction, allies) {
     return Boolean(
         owner
+        && !allies.has(owner)
         && owner !== playerSide
         && owner !== missionFaction
         && owner !== "neutral"
@@ -47,16 +49,16 @@ function isEnemyOwner(owner, playerSide, missionFaction) {
     );
 }
 
-function isEnemyAttackEvent(ev, playerSide, missionFaction) {
+function isEnemyAttackEvent(ev, playerSide, missionFaction, allies) {
     const actions = Array.isArray(ev?.actions) ? ev.actions : [];
     return actions.some((action) => {
         if (!action || typeof action !== "object") return false;
-        if (action.type === "attack-move" && isEnemyOwner(action.side, playerSide, missionFaction)) {
+        if (action.type === "attack-move" && isEnemyOwner(action.side, playerSide, missionFaction, allies)) {
             return true;
         }
         if (action.type === "spawn" && Array.isArray(action.spawns)) {
             return action.spawns.some((sp) => (
-                sp?.kind === "unit" && isEnemyOwner(sp.owner ?? action.side, playerSide, missionFaction)
+                sp?.kind === "unit" && isEnemyOwner(sp.owner ?? action.side, playerSide, missionFaction, allies)
             ));
         }
         return false;
@@ -112,6 +114,7 @@ export function checkMissionRules(missionInput, options = {}) {
     }
 
     const playerSide = options.playerSide ?? mission.faction;
+    const allies = alliedSidesOf(mission, playerSide);
     const knownTags = collectKnownTags(mission);
     const events = Array.isArray(mission.events) ? mission.events : [];
     const goals = Array.isArray(mission.goals) ? mission.goals : [];
@@ -120,7 +123,7 @@ export function checkMissionRules(missionInput, options = {}) {
     for (let i = 0; i < events.length; i++) {
         const ev = events[i];
         if (!ev || typeof ev !== "object") continue;
-        if (!isEnemyAttackEvent(ev, playerSide, mission.faction)) continue;
+        if (!isEnemyAttackEvent(ev, playerSide, mission.faction, allies)) continue;
         const basePath = `events[${i}]`;
         if (!(Number(ev.warningSeconds) >= MIN_ATTACK_WARNING_SECONDS)) {
             violations.push({
@@ -177,7 +180,8 @@ export function checkMissionRules(missionInput, options = {}) {
             || isNonEmptyText(goal.targetSide)
             || (goal.type === "gather" && isNonEmptyText(goal.resource))
             || isNonEmptyText(goal.targetTag)
-            || ((goal.type === "convoy-escort" || goal.type === "convoy-ambush") && isNonEmptyText(goal.convoyId))
+            || ((goal.type === "convoy-escort" || goal.type === "convoy-ambush") && (isNonEmptyText(goal.convoyId) || goal.convoyIds?.length > 0))
+            || (goal.type === "evacuate" && mission.evacuees?.length > 0)
             || (goal.type === "power-ring-finale" && Boolean(mission.powerRingFinale || goal.perspective))
         );
         if (!hasPlace) {
@@ -284,7 +288,7 @@ export function checkMissionRules(missionInput, options = {}) {
         const ev = events[i];
         if (!ev || ev.trigger?.type !== "timer" || !Number.isFinite(Number(ev.trigger.atSeconds))) continue;
         const at = Number(ev.trigger.atSeconds);
-        if (isEnemyAttackEvent(ev, playerSide, mission.faction)) {
+        if (isEnemyAttackEvent(ev, playerSide, mission.faction, allies)) {
             timedAttacks.push({ ev, i, at });
             if (at < minFirstAttackAt) {
                 violations.push({

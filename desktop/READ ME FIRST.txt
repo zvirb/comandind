@@ -1,0 +1,21 @@
+Command & Independence
+
+WINDOWS
+1. Unzip the download.
+2. Double-click "Install-Command-and-Independence".
+3. Windows will say it protected your PC, because the game is not signed by a registered company.
+   Click "More info", then "Run anyway".
+4. The game installs and starts. Next time, use its icon on the desktop.
+
+MAC
+1. Unzip the download and drag "Command & Independence" to your Applications folder.
+2. Open it. Your Mac will say it can't check it. Close that message.
+3. Open System Settings > Privacy & Security, scroll down and click "Open Anyway".
+   You only do this once for each version.
+
+NEW VERSIONS
+Download and install the newer one over the old one. Your saved matches stay.
+
+F11 switches between full screen and a window. The game works without the internet.
+
+Something wrong? Click "Report a problem" in the game and send the file it saves to the person who gave you the game.

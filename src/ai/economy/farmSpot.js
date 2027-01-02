@@ -12,10 +12,13 @@ const MAX_TILES = 24;
 const STEP_TILES = 2;
 /** One tile further out has to be worth this many more tiles of wheat. */
 const TILES_PER_FIELD = 0.5;
+/** Before the base has its first buildings they need the room around the headquarters, where the power reaches. */
+const ROOM_TILES = 14;
+const ROOM_COST = 4;
 const FIELD_TERRAIN = new Set([TERRAIN.GROUND, TERRAIN.EARTH]);
 
-/** The base's own point to start from is in pixels, `yardId` the headquarters that built the farm; returns `{ tx, ty, x, y }`, or null when no good ground is near. */
-export function findFarmSpot(baseSystem, side, buildingType, from, yardId = null) {
+/** The base's own point to start from is in pixels, `yardId` the headquarters that built the farm; returns `{ tx, ty, x, y }`, or null when no good ground is near. With `isEarly` it leaves room for the base. */
+export function findFarmSpot(baseSystem, side, buildingType, from, yardId = null, { isEarly = false } = {}) {
     const { tileMap, buildingDefs } = baseSystem;
     const { width, height } = buildingDefs.get(buildingType);
     const { tileSize } = tileMap;
@@ -36,7 +39,7 @@ export function findFarmSpot(baseSystem, side, buildingType, from, yardId = null
             const fields = generateFarmFieldRing(tx, ty, 1, width, height).filter(({ x, y }) => tileMap.inBounds(x, y)
                 && FIELD_TERRAIN.has(tileMap.getTerrain(x, y)) && tileMap.getElevation(x, y) === level && !tileMap.getBuildingAt(x, y)).length;
             const forward = (dx * (tileMap.width / 2 - cx) + dy * (tileMap.height / 2 - cy)) / middle;
-            spots.push({ tx, ty, score: fields - TILES_PER_FIELD * (away + Math.max(0, forward)) });
+            spots.push({ tx, ty, score: fields - TILES_PER_FIELD * (away + Math.max(0, forward)) - (isEarly ? ROOM_COST * Math.max(0, ROOM_TILES - away) : 0) });
         }
     }
     spots.sort((a, b) => b.score - a.score || a.ty - b.ty || a.tx - b.tx);

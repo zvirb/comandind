@@ -74,6 +74,12 @@ const DS18_FILTERS = Object.freeze({
         "highpass=f=80," +
         "loudnorm=I=-16:TP=-1.5:LRA=7," +
         "alimiter=limit=0.80:level=disabled"
+    ),
+    digital_telemetry_2050: (
+        "highpass=f=180,lowpass=f=5200," +
+        "acompressor=threshold=-19dB:ratio=3.5:attack=3:release=45," +
+        "loudnorm=I=-16:TP=-1.5:LRA=6," +
+        "alimiter=limit=0.80:level=disabled"
     )
 });
 
@@ -193,7 +199,7 @@ function lineHash(line, role, engine) {
     const voiceConfig = engine === "gemini"
         ? (Array.isArray(line.turns) ? line.turns.map((t) => [t.speaker, t.voice, t.style || ""]) : role.geminiVoice)
         : { voice: role.kokoroVoice, lang: role.kokoroLang, speed: role.kokoroSpeed };
-    const payload = JSON.stringify({
+    const payload = {
         id: line.id,
         role: role.id,
         engine,
@@ -202,8 +208,25 @@ function lineHash(line, role, engine) {
         style: line.style || "",
         text: line.text || "",
         turns: line.turns || null
-    });
-    return crypto.createHash("sha256").update(payload).digest("hex").slice(0, 16);
+    };
+    const hasLineOverrides = Boolean(
+        line.filter
+        || line.kokoroVoice
+        || line.kokoroLang
+        || line.kokoroSpeed !== undefined
+        || line.geminiVoice
+        || (Array.isArray(line.turns) && line.turns.some((t) => t.kokoroVoice || t.kokoroLang || t.kokoroSpeed !== undefined))
+    );
+    if (hasLineOverrides) {
+        payload.lineOverrides = {
+            filter: line.filter || null,
+            kokoroVoice: line.kokoroVoice || null,
+            kokoroLang: line.kokoroLang || null,
+            kokoroSpeed: line.kokoroSpeed ?? null,
+            geminiVoice: line.geminiVoice || null
+        };
+    }
+    return crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex").slice(0, 16);
 }
 
 function readJson(filePath) {
@@ -440,6 +463,26 @@ function encodeWithFilter(ffmpeg, rawWav, filterKey, outOgg, outM4a, useTrim) {
                 outFile
             ], { encoding: "utf8" });
             if (res.status !== 0) throw new Error(`ffmpeg am_radio failed: ${res.stderr}`);
+        } else if (filterKey === "magnetic_tape_1956") {
+            const fc = (
+                `[0:a]${trimPrefix}highpass=f=240,lowpass=f=3100,` +
+                "vibrato=f=3.2:d=0.04," +
+                "acompressor=threshold=-18dB:ratio=4," +
+                "loudnorm=I=-16:TP=-1.5:LRA=7[voice];" +
+                "anoisesrc=color=pink:amplitude=0.004:sample_rate=24000," +
+                "highpass=f=400,lowpass=f=2900[hiss];" +
+                "[voice][hiss]amix=inputs=2:duration=first:normalize=0:dropout_transition=0," +
+                "alimiter=limit=0.80:level=disabled[out]"
+            );
+            const res = spawnSync(ffmpeg, [
+                "-y", "-hide_banner", "-loglevel", "error",
+                "-i", rawWav,
+                "-filter_complex", fc,
+                "-map", "[out]",
+                ...codecArgs,
+                outFile
+            ], { encoding: "utf8" });
+            if (res.status !== 0) throw new Error(`ffmpeg magnetic_tape_1956 failed: ${res.stderr}`);
         } else {
             const chain = `${trimPrefix}${DS18_FILTERS[filterKey] ?? DS18_FILTERS.clean_voice}`;
             const res = spawnSync(ffmpeg, [
@@ -571,6 +614,14 @@ async function main() {
     fs.mkdirSync(outDir, { recursive: true });
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cit-voices-"));
 
+    const effectiveVoice = (item, actualEngine) => {
+        if (actualEngine === "gemini") return item.line.geminiVoice || item.role.geminiVoice;
+        if (Array.isArray(item.line.turns) && item.line.turns.length > 0) {
+            const turnVoices = [...new Set(item.line.turns.map((t) => t.kokoroVoice || item.line.kokoroVoice || item.role.kokoroVoice))];
+            return turnVoices.join(",");
+        }
+        return item.line.kokoroVoice || item.role.kokoroVoice;
+    };
     const buildEntry = (item, actualEngine, modelName, processed) => ({
         id: item.line.id,
         role: item.role.id,
@@ -579,11 +630,11 @@ async function main() {
         topic: item.line.topic || "general",
         mood: item.line.mood || "neutral",
         text: item.line.text,
-        filter: item.role.filter,
+        filter: item.line.filter || item.role.filter,
         engine: actualEngine,
         engineRequested: item.targetEngine,
         model: modelName,
-        voice: actualEngine === "gemini" ? item.role.geminiVoice : item.role.kokoroVoice,
+        voice: effectiveVoice(item, actualEngine),
         hash: item.hash,
         ...processed
     });
@@ -613,7 +664,8 @@ async function main() {
                 const { wavBuffer, model } = await synthesizeGeminiWithRetry(item.line, item.role, apiKey, quotaState);
                 const rawWav = path.join(tmpDir, `${item.line.id}.wav`);
                 fs.writeFileSync(rawWav, wavBuffer);
-                const processed = postProcessLine(ffmpeg, ffprobe, rawWav, item.role.filter, outDir, item.line.id);
+                const filterKey = item.line.filter || item.role.filter;
+                const processed = postProcessLine(ffmpeg, ffprobe, rawWav, filterKey, outDir, item.line.id);
                 manifest.entries.set(item.line.id, buildEntry(item, "gemini", model, processed));
                 saveManifest(manifestPath, cast, manifest.entries);
                 geminiDone++;
@@ -632,22 +684,37 @@ async function main() {
         const allKokoro = [...pendingKokoro, ...fallbackKokoroItems];
         if (allKokoro.length > 0) {
             console.log(`\n[kokoro] Synthesizing ${allKokoro.length} line(s) locally...`);
-            const batchJobs = allKokoro.map((item) => ({
-                id: item.line.id,
-                wav: path.join(tmpDir, `${item.line.id}.wav`),
-                text: spokenTextOf(item.line),
-                voice: item.role.kokoroVoice,
-                lang: item.role.kokoroLang,
-                speed: item.role.kokoroSpeed ?? 1.0
-            }));
+            const batchJobs = allKokoro.map((item) => {
+                const baseVoice = item.line.kokoroVoice || item.role.kokoroVoice;
+                const baseLang = item.line.kokoroLang || item.role.kokoroLang;
+                const baseSpeed = item.line.kokoroSpeed ?? item.role.kokoroSpeed ?? 1.0;
+                const hasTurns = Array.isArray(item.line.turns) && item.line.turns.length > 0;
+                return {
+                    id: item.line.id,
+                    wav: path.join(tmpDir, `${item.line.id}.wav`),
+                    text: spokenTextOf(item.line),
+                    voice: baseVoice,
+                    lang: baseLang,
+                    speed: baseSpeed,
+                    turns: hasTurns ? item.line.turns.map((t) => ({
+                        text: t.text,
+                        voice: t.kokoroVoice || baseVoice,
+                        lang: t.kokoroLang || baseLang,
+                        speed: t.kokoroSpeed ?? baseSpeed,
+                        pauseSec: t.pauseSec ?? 0.26
+                    })) : undefined
+                };
+            });
             runKokoroBatch(pythonBin, synthScript, batchJobs);
             for (const item of allKokoro) {
                 const rawWav = path.join(tmpDir, `${item.line.id}.wav`);
-                const processed = postProcessLine(ffmpeg, ffprobe, rawWav, item.role.filter, outDir, item.line.id);
-                manifest.entries.set(item.line.id, buildEntry(item, "kokoro", "kokoro-v1.0-onnx", processed));
+                const filterKey = item.line.filter || item.role.filter;
+                const processed = postProcessLine(ffmpeg, ffprobe, rawWav, filterKey, outDir, item.line.id);
+                const entry = buildEntry(item, "kokoro", "kokoro-v1.0-onnx", processed);
+                manifest.entries.set(item.line.id, entry);
                 saveManifest(manifestPath, cast, manifest.entries);
                 kokoroDone++;
-                console.log(`  ok ${item.line.id}: kokoro(${item.role.kokoroVoice}), ${processed.duration}s, mean=${processed.meanDb}dB, peak=${processed.peakDb}dB`);
+                console.log(`  ok ${item.line.id}: kokoro(${entry.voice}, ${filterKey}), ${processed.duration}s, mean=${processed.meanDb}dB, peak=${processed.peakDb}dB`);
             }
         }
     } finally {

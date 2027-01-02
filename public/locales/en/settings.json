@@ -1,0 +1,21 @@
+{
+  "controls": {
+    "modeLabel": "Controls",
+    "modes": {
+      "auto": "Automatic",
+      "touch": "Touch",
+      "mouse": "Mouse"
+    }
+  },
+  "cutscenes": {
+    "label": "Cutscenes",
+    "modes": {
+      "auto": "Automatic",
+      "videos": "Videos",
+      "pictures": "Pictures"
+    },
+    "hint": "Automatic shows videos on computers with a big window and enough memory. Phones and tablets always show pictures.",
+    "textLabel": "Cutscene text",
+    "textToggle": "Show what is said"
+  }
+}

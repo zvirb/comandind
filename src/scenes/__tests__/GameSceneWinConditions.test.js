@@ -202,3 +202,44 @@ describe("GameScene win/lose conditions and surrender (GM02)", () => {
         );
     });
 });
+
+test("a match with a set end shows the points and ends by them, also after loading a save of the last minute (GM35)", () => {
+    const params = {
+        playerFaction: "factionA",
+        setEndMinutes: 30,
+        players: [{ faction: "factionA", isHuman: true }, { faction: "factionB", isHuman: false }]
+    };
+    const first = createScene();
+    scene = first.scene;
+    scene.enter(params);
+    clearAndSeed(scene, [
+        { kind: "building", type: "hq", x: 400, y: 400, faction: "factionA" },
+        { kind: "building", type: "power", x: 1400, y: 400, faction: "factionA" },
+        { kind: "building", type: "hq", x: 2400, y: 2400, faction: "factionB" }
+    ]);
+    for (const entity of scene.world.entities) {
+        const building = entity.getComponent(BuildingComponent);
+        if (building) building.constructing = false;
+    }
+    const second = 15;
+    for (let minute = 20; minute < 30; minute++) {
+        scene.world.simTimeMs = minute * 60_000;
+        for (let i = 0; i < second; i++) scene.update(STEP);
+    }
+    expect(document.getElementById("points-board").textContent).toMatch(/^00:59You/);
+    expect(scene.match.setEnd.counts).toHaveLength(9);
+    const saved = scene.saveMatch();
+    scene.exit();
+
+    const again = createScene();
+    scene = again.scene;
+    scene.enter({ ...params, savedMatch: saved });
+    expect(scene.match.setEnd.counts).toHaveLength(9);
+    scene.world.simTimeMs = 30 * 60_000;
+    for (let i = 0; i < second; i++) scene.update(STEP);
+    expect(again.manager.change).toHaveBeenCalledWith(SCENES.RESULTS, expect.objectContaining({
+        outcome: "won", reason: "set-end", place: 1, points: expect.objectContaining({ isCounted: true })
+    }));
+    scene.exit();
+    expect(document.getElementById("points-board")).toBeNull();
+});

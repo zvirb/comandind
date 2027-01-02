@@ -1,4 +1,5 @@
 import { log } from "../utils/logger.js";
+import { getActiveControls, getDeviceLayout } from "./deviceProfile.js";
 
 /**
  * Input Configuration System
@@ -257,30 +258,10 @@ export class InputConfig {
             log.warn("InputConfig: Media query error:", e);
         }
         
-        // Method 6: Enhanced user agent analysis
-        const userAgent = (navigator.userAgent || "").toLowerCase();
-        const platform = (navigator.platform || "").toLowerCase();
-        
-        const mobileIndicators = [
-            "mobile", "tablet", "ipad", "iphone", "ipod", 
-            "android", "blackberry", "windows phone", "webos",
-            "kindle", "silk", "mobile safari"
-        ];
-        
-        const platformIndicators = [
-            "iphone", "ipad", "ipod", "android"
-        ];
-        
-        const isMobileUA = mobileIndicators.some(indicator => userAgent.includes(indicator));
-        const isMobilePlatform = platformIndicators.some(indicator => platform.includes(indicator));
-        
-        if (isMobileUA) {
-            touchScore += 15;
-            detectionMethods.push("mobileUA");
-        }
-        if (isMobilePlatform) {
-            touchScore += 20;
-            detectionMethods.push("mobilePlatform");
+        // Method 6: Shared pointer/viewport profile (never user agent)
+        if (getDeviceLayout(window) !== "computer" || getActiveControls(window) === "touch") {
+            touchScore += 30;
+            detectionMethods.push("deviceProfile");
         }
         
         // Method 7: Screen size heuristics (mobile-like screen sizes)

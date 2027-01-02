@@ -90,14 +90,40 @@ export function panelConstraints(id, vw = 1280, vh = 720) {
     }
 }
 
-/** Clamp a rect strictly inside the viewport with margin. */
-export function clampRectToViewport(rect, vw = 1280, vh = 720, margin = VIEWPORT_MARGIN_PX) {
+/** Read resolved CSS `--safe-*` inset pixel values without failing in Node tests. */
+export function readSafeAreaInsets(doc = null, win = null) {
+    const root = doc?.documentElement;
+    const getComputed = win?.getComputedStyle;
+    if (!root || typeof getComputed !== "function") {
+        return { top: 0, right: 0, bottom: 0, left: 0 };
+    }
+    const style = getComputed.call(win, root);
+    const num = (name) => {
+        const val = parseFloat(style?.getPropertyValue?.(name) || "0");
+        return Number.isFinite(val) && val > 0 ? Math.round(val) : 0;
+    };
+    return {
+        top: num("--safe-top"),
+        right: num("--safe-right"),
+        bottom: num("--safe-bottom"),
+        left: num("--safe-left")
+    };
+}
+
+/** Clamp a rect strictly inside the viewport with margin and optional safe-area insets. */
+export function clampRectToViewport(rect, vw = 1280, vh = 720, margin = VIEWPORT_MARGIN_PX, insets = null) {
     const safeW = Math.max(100, Math.round(vw));
     const safeH = Math.max(100, Math.round(vh));
-    const width = Math.min(Math.max(1, Math.round(rect.width)), safeW - margin * 2);
-    const height = Math.min(Math.max(1, Math.round(rect.height)), safeH - margin * 2);
-    const x = Math.min(Math.max(margin, Math.round(rect.x)), safeW - margin - width);
-    const y = Math.min(Math.max(margin, Math.round(rect.y)), safeH - margin - height);
+    const left = margin + Math.max(0, Math.round(insets?.left || 0));
+    const right = margin + Math.max(0, Math.round(insets?.right || 0));
+    const top = margin + Math.max(0, Math.round(insets?.top || 0));
+    const bottom = margin + Math.max(0, Math.round(insets?.bottom || 0));
+    const availW = Math.max(1, safeW - left - right);
+    const availH = Math.max(1, safeH - top - bottom);
+    const width = Math.min(Math.max(1, Math.round(rect.width)), availW);
+    const height = Math.min(Math.max(1, Math.round(rect.height)), availH);
+    const x = Math.min(Math.max(left, Math.round(rect.x)), safeW - right - width);
+    const y = Math.min(Math.max(top, Math.round(rect.y)), safeH - bottom - height);
     return { x, y, width, height };
 }
 

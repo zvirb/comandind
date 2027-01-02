@@ -1,0 +1,772 @@
+{
+  "locale": "en",
+  "pack": "chronicle-voiceovers",
+  "description": "AU09 War Chronicle voiceover lines: 27 Storyboard I spoken panels, 21 Storyboard II panels/archival tape/endings, and 19 recurring 1950s/2050 C&C briefing and radio transmissions. Generated offline via Kokoro-82M per Q38/AU27; Gemini TTS can replace clips in place under the same IDs.",
+  "lines": [
+    {
+      "id": "sb1-1-1",
+      "role": "town-youth",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "awestruck",
+      "filter": "clean_voice",
+      "text": "It's morning. — No. Look at the compass.",
+      "turns": [
+        { "speaker": "Child", "kokoroVoice": "af_sky", "kokoroLang": "en-us", "kokoroSpeed": 1.04, "pauseSec": 0.35, "text": "It's morning." },
+        { "speaker": "Fisherman", "kokoroVoice": "am_santa", "kokoroLang": "en-us", "kokoroSpeed": 0.92, "text": "No. Look at the compass." }
+      ]
+    },
+    {
+      "id": "sb1-1-2",
+      "role": "gec-chemist",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "earnest",
+      "filter": "gec_intercom",
+      "kokoroVoice": "bf_isabella",
+      "text": "Whole, it carries current for ever. Heat it or break it, and it turns to dust. And the dust grows, sir."
+    },
+    {
+      "id": "sb1-1-3",
+      "role": "uncc-medic",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "urgent",
+      "filter": "uncc_radio",
+      "kokoroVoice": "af_sarah",
+      "text": "It changes whatever touches it: wheat, wool, bone, lungs. Get everyone out."
+    },
+    {
+      "id": "sb1-1-4",
+      "role": "radio-nalf",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "resolute",
+      "filter": "am_radio",
+      "kokoroVoice": "bm_george",
+      "kokoroLang": "en-gb",
+      "kokoroSpeed": 0.98,
+      "text": "We pray in different houses, but we bury our dead in the same ground. Today the belt is free."
+    },
+    {
+      "id": "sb1-1-5",
+      "role": "gec-tank-cmdr",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "calm",
+      "filter": "gec_intercom",
+      "kokoroVoice": "am_onyx",
+      "text": "Then somebody will have to invite us to a crater."
+    },
+    {
+      "id": "sb1-2-1",
+      "role": "town-elder",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "quiet",
+      "filter": "clean_voice",
+      "kokoroVoice": "am_santa",
+      "text": "Keep the glass. Bring it back when you bring us back."
+    },
+    {
+      "id": "sb1-2-2",
+      "role": "nalf-raider",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "urgent",
+      "filter": "nalf_headset",
+      "kokoroVoice": "bm_fable",
+      "text": "Three minutes on target — clear the wadi before their attack planes turn."
+    },
+    {
+      "id": "sb1-2-3",
+      "role": "gec-tank-cmdr",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "calm",
+      "filter": "gec_intercom",
+      "kokoroVoice": "am_onyx",
+      "text": "We have been studying it for three years, Commander. We can clean this up."
+    },
+    {
+      "id": "sb1-2-4",
+      "role": "uncc-rifleman",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "wary",
+      "filter": "uncc_radio",
+      "kokoroVoice": "bm_george",
+      "text": "Has anyone told the people in the camp?"
+    },
+    {
+      "id": "sb1-3-1",
+      "role": "town-youth",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "quiet",
+      "filter": "clean_voice",
+      "text": "Who decides when it is safe? — Not us. Not yet.",
+      "turns": [
+        { "speaker": "Child", "kokoroVoice": "af_sky", "kokoroLang": "en-us", "kokoroSpeed": 1.03, "pauseSec": 0.35, "text": "Who decides when it is safe?" },
+        { "speaker": "Fisherman", "kokoroVoice": "am_santa", "kokoroLang": "en-us", "kokoroSpeed": 0.92, "text": "Not us. Not yet." }
+      ]
+    },
+    {
+      "id": "sb1-3-2",
+      "role": "nalf-raider",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "urgent",
+      "filter": "nalf_headset",
+      "kokoroVoice": "bm_fable",
+      "text": "Those are not UN tanks. Same flag, different guns. Break off!"
+    },
+    {
+      "id": "sb1-3-3",
+      "role": "nalf-saboteur",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "hushed",
+      "filter": "clean_voice",
+      "kokoroVoice": "am_echo",
+      "text": "Eleven tonnes. Ash weighs nothing. They told the world they were burning it."
+    },
+    {
+      "id": "sb1-3-4",
+      "role": "uncc-tank-cmdr",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "stern",
+      "filter": "uncc_radio",
+      "kokoroVoice": "am_michael",
+      "text": "Get them out of our crater. Today."
+    },
+    {
+      "id": "sb1-4-1",
+      "role": "gec-tank-cmdr",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "cold",
+      "filter": "gec_intercom",
+      "kokoroVoice": "am_onyx",
+      "text": "Take the bands off. Commissioner says the crater is ours now."
+    },
+    {
+      "id": "sb1-4-2",
+      "role": "uncc-medic",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "quiet",
+      "filter": "clean_voice",
+      "text": "It has doubled, and nobody has told anybody. — When it stops, go home.",
+      "turns": [
+        { "speaker": "Dr. Ruth Lindqvist", "kokoroVoice": "af_sarah", "kokoroLang": "en-us", "kokoroSpeed": 0.98, "pauseSec": 0.35, "text": "It has doubled, and nobody has told anybody." },
+        { "speaker": "Fisherman", "kokoroVoice": "am_santa", "kokoroLang": "en-us", "kokoroSpeed": 0.92, "text": "When it stops, go home." }
+      ]
+    },
+    {
+      "id": "sb1-4-3",
+      "role": "gec-engineer",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "amused",
+      "filter": "gec_intercom",
+      "kokoroVoice": "bm_fable",
+      "kokoroLang": "en-gb",
+      "kokoroSpeed": 1.0,
+      "text": "This quarter, war pays better. Your old teacher set the prices himself."
+    },
+    {
+      "id": "sb1-4-4",
+      "role": "uncc-engineer",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "wary",
+      "filter": "uncc_radio",
+      "kokoroVoice": "am_adam",
+      "text": "Four hundred tons to Geneva alone. What are they building?"
+    },
+    {
+      "id": "sb1-4-5",
+      "role": "town-worker",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "weary",
+      "filter": "clean_voice",
+      "kokoroVoice": "af_bella",
+      "text": "You hit nothing else? Then what is growing in my street?"
+    },
+    {
+      "id": "sb1-4-5b",
+      "role": "town-worker",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "grieved",
+      "filter": "clean_voice",
+      "text": "And whose wind? — Who was that for?",
+      "turns": [
+        { "speaker": "Father Boutros", "kokoroVoice": "bm_george", "kokoroLang": "en-gb", "kokoroSpeed": 0.94, "pauseSec": 0.35, "text": "And whose wind?" },
+        { "speaker": "Village Woman", "kokoroVoice": "af_bella", "kokoroLang": "en-us", "kokoroSpeed": 0.98, "text": "Who was that for?" }
+      ]
+    },
+    {
+      "id": "sb1-4-5c",
+      "role": "town-elder",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "weary",
+      "filter": "clean_voice",
+      "kokoroVoice": "bm_lewis",
+      "kokoroLang": "en-gb",
+      "kokoroSpeed": 0.94,
+      "text": "It says that we have to go. It does not say where."
+    },
+    {
+      "id": "sb1-4-6",
+      "role": "gec-tank-cmdr",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "calm",
+      "filter": "gec_intercom",
+      "kokoroVoice": "am_onyx",
+      "text": "Free light for the first year. The second year, whoever lights Europe need never ask."
+    },
+    {
+      "id": "sb1-4-7",
+      "role": "gec-driver",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "neutral",
+      "filter": "gec_intercom",
+      "kokoroVoice": "bm_daniel",
+      "kokoroLang": "en-gb",
+      "kokoroSpeed": 0.96,
+      "text": "Nobody has been switched off, Minister. You have simply not been switched on."
+    },
+    {
+      "id": "sb1-4-8",
+      "role": "gec-tank-cmdr",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "cold",
+      "filter": "gec_intercom",
+      "kokoroVoice": "am_onyx",
+      "text": "The machine advises waiting. The machine has no customers. Full power at four."
+    },
+    {
+      "id": "sb1-5-1",
+      "role": "gec-chemist",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "urgent",
+      "filter": "gec_intercom",
+      "kokoroVoice": "bf_isabella",
+      "text": "All twelve on line. Sir, the machine still says to stop."
+    },
+    {
+      "id": "sb1-5-2",
+      "role": "nalf-rifleman",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "haunted",
+      "filter": "nalf_headset",
+      "text": "Look. It's morning. — No.",
+      "turns": [
+        { "speaker": "Saboteur", "kokoroVoice": "am_liam", "kokoroLang": "en-us", "kokoroSpeed": 0.96, "pauseSec": 0.45, "text": "Look. It's morning." },
+        { "speaker": "Child from the Roof", "kokoroVoice": "af_sky", "kokoroLang": "en-us", "kokoroSpeed": 0.98, "text": "No." }
+      ]
+    },
+    {
+      "id": "sb1-5-4",
+      "role": "gec-chemist",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "quiet",
+      "filter": "clean_voice",
+      "kokoroVoice": "bf_isabella",
+      "text": "Somebody will ask."
+    },
+    {
+      "id": "sb1-5-5",
+      "role": "announcer-hq",
+      "category": "chronicle",
+      "topic": "storyboard-1",
+      "mood": "calm",
+      "filter": "announcer_booth",
+      "kokoroVoice": "bf_lily",
+      "text": "Ninety-four years later there is a table again. Look who is sitting at it."
+    },
+    {
+      "id": "sb2-1-1",
+      "role": "uncc-medic",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "urgent",
+      "filter": "digital_telemetry_2050",
+      "text": "It's inside. It's in my father's wheat. — Confirming biological drift across Sector Twelve.",
+      "turns": [
+        { "speaker": "Captain Aigerim Sadyk", "kokoroVoice": "bf_emma", "kokoroLang": "en-gb", "kokoroSpeed": 0.96, "pauseSec": 0.3, "text": "It's inside. It's in my father's wheat." },
+        { "speaker": "NCZM Telemetry Officer", "kokoroVoice": "am_eric", "kokoroLang": "en-us", "kokoroSpeed": 1.04, "text": "Confirming biological drift across Sector Twelve — nine kilometres north of the buffer trench. Ambient temperature minus eleven Celsius. The old frost barrier no longer holds." }
+      ]
+    },
+    {
+      "id": "sb2-1-2",
+      "role": "nalf-saboteur",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "hopeful",
+      "filter": "digital_telemetry_2050",
+      "kokoroVoice": "am_michael",
+      "kokoroLang": "en-us",
+      "kokoroSpeed": 0.96,
+      "text": "No fire. No orbital slag. Tuned acoustic catalysis snaps the mineral bond and neutralises the spore sheath. The soil underneath tests clean in seventy-two hours. We can reclaim home."
+    },
+    {
+      "id": "sb2-1-3",
+      "role": "nalf-scout",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "shaken",
+      "filter": "digital_telemetry_2050",
+      "text": "Load above limit. That's Geneva. Station One hit. That's the UN guns. Cooling stations lost. That's us.",
+      "turns": [
+        { "speaker": "Nour", "kokoroVoice": "bf_isabella", "kokoroLang": "en-gb", "kokoroSpeed": 0.96, "pauseSec": 0.3, "text": "Load above limit. That's Geneva. Station One hit. That's the UN guns. Cooling stations lost. That's us." },
+        { "speaker": "ERF Commander", "kokoroVoice": "bm_daniel", "kokoroLang": "en-gb", "kokoroSpeed": 0.98, "pauseSec": 0.3, "text": "To kill a continental Hyper-Core without repeating nineteen fifty-six, we need the original Geneva baseline." },
+        { "speaker": "Nour", "kokoroVoice": "bf_isabella", "kokoroLang": "en-gb", "kokoroSpeed": 0.95, "text": "My grandparent was in the Alps that day. They always told us: we only turned off a light." }
+      ]
+    },
+    {
+      "id": "sb2-1-4",
+      "role": "gec-engineer",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "cold",
+      "filter": "digital_telemetry_2050",
+      "text": "Courts first. Then the switch. The jets if we must.",
+      "turns": [
+        { "speaker": "Claire Vaucher", "kokoroVoice": "bf_alice", "kokoroLang": "en-gb", "kokoroSpeed": 0.98, "pauseSec": 0.25, "text": "Two billion people pay us because the basins cannot farm or burn fossil fuels. Shut down the proving ground before the data spreads." },
+        { "speaker": "Youngest Director", "kokoroVoice": "am_puck", "kokoroLang": "en-us", "kokoroSpeed": 1.04, "pauseSec": 0.25, "text": "Why not drop a mining rock on the coast today?" },
+        { "speaker": "Claire Vaucher", "kokoroVoice": "bf_alice", "kokoroLang": "en-gb", "kokoroSpeed": 0.97, "text": "Courts first. Then the switch. The jets if we must." }
+      ]
+    },
+    {
+      "id": "sb2-2-1",
+      "role": "gec-marksman",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "tense",
+      "filter": "digital_telemetry_2050",
+      "text": "Region forty-one, off. It says maintenance.",
+      "turns": [
+        { "speaker": "Jonas Weller", "kokoroVoice": "am_echo", "kokoroLang": "en-us", "kokoroSpeed": 0.97, "pauseSec": 0.25, "text": "Region forty-one, off. It says maintenance. How long is the maintenance?" },
+        { "speaker": "Supervisor", "kokoroVoice": "am_onyx", "kokoroLang": "en-us", "kokoroSpeed": 0.96, "pauseSec": 0.3, "text": "Until they stop." },
+        { "speaker": "Nour", "kokoroVoice": "bf_isabella", "kokoroLang": "en-gb", "kokoroSpeed": 1.02, "pauseSec": 0.25, "text": "They can't shut us down with paper." },
+        { "speaker": "Dr. Mateo Alvarez", "kokoroVoice": "am_michael", "kokoroLang": "en-us", "kokoroSpeed": 0.95, "text": "They can. That is how it is always done. Light the lamp." }
+      ]
+    },
+    {
+      "id": "sb2-2-2",
+      "role": "uncc-gunner",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "grim",
+      "filter": "digital_telemetry_2050",
+      "text": "Sterilise fifty kilometres — no exceptions.",
+      "turns": [
+        { "speaker": "Marshal Ilya Voronov", "kokoroVoice": "bm_lewis", "kokoroLang": "en-gb", "kokoroSpeed": 0.96, "pauseSec": 0.28, "text": "Sterilise fifty kilometres, and every place where it has already come through. Clear the firebreak — no exceptions." },
+        { "speaker": "Captain Aigerim Sadyk", "kokoroVoice": "bf_emma", "kokoroLang": "en-gb", "kokoroSpeed": 0.96, "pauseSec": 0.32, "text": "Marshal, one of those places is mine." },
+        { "speaker": "Marshal Ilya Voronov", "kokoroVoice": "bm_lewis", "kokoroLang": "en-gb", "kokoroSpeed": 0.95, "text": "Then you will know the roads. Get them out by noon." }
+      ]
+    },
+    {
+      "id": "sb2-2-3",
+      "role": "gec-tank-cmdr",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "urgent",
+      "filter": "digital_telemetry_2050",
+      "text": "All loads down. Three unmanned rail tanks online.",
+      "turns": [
+        { "speaker": "Drop-Group Lead", "kokoroVoice": "am_onyx", "kokoroLang": "en-us", "kokoroSpeed": 1.02, "pauseSec": 0.25, "text": "All loads down. Three unmanned rail tanks online. Priority target is the acoustic array." },
+        { "speaker": "Jonas Weller", "kokoroVoice": "am_echo", "kokoroLang": "en-us", "kokoroSpeed": 0.99, "pauseSec": 0.25, "text": "The dish crew have no armour. They're standing right next to it." },
+        { "speaker": "Drop-Group Lead", "kokoroVoice": "am_onyx", "kokoroLang": "en-us", "kokoroSpeed": 1.04, "text": "Is the link up or not, Weller?" }
+      ]
+    },
+    {
+      "id": "sb2-2-4",
+      "role": "nalf-scout",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "urgent",
+      "filter": "digital_telemetry_2050",
+      "kokoroVoice": "af_jessica",
+      "text": "Radio-jamming umbrella ahead — switching Group Two to fiber-optic spools! Heavy quads, lay mines on the drop apron and keep the server barge afloat!"
+    },
+    {
+      "id": "sb2-2-5",
+      "role": "town-baker",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "confrontational",
+      "filter": "clean_voice",
+      "text": "You clean my fields on Monday. What do they eat on Tuesday?",
+      "turns": [
+        { "speaker": "Mayor", "kokoroVoice": "am_adam", "kokoroLang": "en-us", "kokoroSpeed": 1.0, "pauseSec": 0.28, "text": "Nine hundred families here load that crystal. You clean my fields on Monday. What do they eat on Tuesday?" },
+        { "speaker": "Dr. Mateo Alvarez", "kokoroVoice": "am_michael", "kokoroLang": "en-us", "kokoroSpeed": 0.94, "pauseSec": 0.28, "text": "I don't know yet." },
+        { "speaker": "Dockworker", "kokoroVoice": "bm_lewis", "kokoroLang": "en-gb", "kokoroSpeed": 0.98, "text": "Then come back when you do." }
+      ]
+    },
+    {
+      "id": "sb2-2-6",
+      "role": "announcer-hq",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "calm",
+      "filter": "digital_telemetry_2050",
+      "kokoroVoice": "bf_lily",
+      "text": "In three months, Operation Scorched Border has cut the overland corridors across Europe. Now the autumn storms are building over the Red Zones."
+    },
+    {
+      "id": "sb2-3-1",
+      "role": "uncc-pilot",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "urgent",
+      "filter": "digital_telemetry_2050",
+      "kokoroVoice": "am_eric",
+      "text": "All fixed-wing and vertical-lift sorties grounded until atmospheric charge drops below threshold. You are on surface and naval assets only."
+    },
+    {
+      "id": "sb2-3-2",
+      "role": "town-worker",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "quiet",
+      "filter": "clean_voice",
+      "text": "If they stop trusting us, they stop trusting the cure. — Somebody finds their tin.",
+      "turns": [
+        { "speaker": "Dr. Mateo Alvarez", "kokoroVoice": "am_michael", "kokoroLang": "en-us", "kokoroSpeed": 0.94, "pauseSec": 0.3, "text": "If they stop trusting us, they stop trusting the cure. Not now, Nour." },
+        { "speaker": "Nour", "kokoroVoice": "bf_isabella", "kokoroLang": "en-gb", "kokoroSpeed": 0.96, "pauseSec": 0.3, "text": "That's what the man who locked the vault said. Somebody finds their tin." },
+        { "speaker": "Dr. Mateo Alvarez", "kokoroVoice": "am_michael", "kokoroLang": "en-us", "kokoroSpeed": 0.94, "text": "You'll come back, then." }
+      ]
+    },
+    {
+      "id": "sb2-3-3",
+      "role": "uncc-gunner",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "tense",
+      "filter": "digital_telemetry_2050",
+      "text": "Captain, contact below us. Small. No flag. — I see nothing, and neither do you.",
+      "turns": [
+        { "speaker": "ERF Fleet Captain", "kokoroVoice": "bm_daniel", "kokoroLang": "en-gb", "kokoroSpeed": 1.02, "pauseSec": 0.28, "text": "If we lose this strait, our ports run out of fuel and clean water in ten days." },
+        { "speaker": "Mandate Gunner", "kokoroVoice": "am_adam", "kokoroLang": "en-us", "kokoroSpeed": 1.0, "pauseSec": 0.28, "text": "Captain, contact below us. Small. No flag." },
+        { "speaker": "Captain Aigerim Sadyk", "kokoroVoice": "bf_emma", "kokoroLang": "en-gb", "kokoroSpeed": 0.94, "text": "I see nothing, and neither do you." }
+      ]
+    },
+    {
+      "id": "sb2-3-4",
+      "role": "nalf-rifleman",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "urgent",
+      "filter": "digital_telemetry_2050",
+      "kokoroVoice": "am_liam",
+      "text": "Ramp down — deck secured! Hold the sea-wall for ninety seconds while we pull the nineteen fifty-six resonance archives before they scuttle the rig!"
+    },
+    {
+      "id": "sb2-3-5",
+      "role": "nalf-rifleman",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "urgent",
+      "filter": "digital_telemetry_2050",
+      "text": "Archive verified. Move Rock Seven into a de-orbit pass.",
+      "turns": [
+        { "speaker": "ERF Engineer", "kokoroVoice": "am_liam", "kokoroLang": "en-us", "kokoroSpeed": 1.02, "pauseSec": 0.26, "text": "Archive verified — full nineteen fifty-six deep-core harmonics downloaded." },
+        { "speaker": "Nour", "kokoroVoice": "bf_isabella", "kokoroLang": "en-gb", "kokoroSpeed": 0.98, "pauseSec": 0.26, "text": "It matches, to the second. All three of us did it. We have to tell them." },
+        { "speaker": "Dr. Mateo Alvarez", "kokoroVoice": "am_michael", "kokoroLang": "en-us", "kokoroSpeed": 0.96, "pauseSec": 0.28, "text": "After the crater, Nour. Please. Let me heal it first." },
+        { "speaker": "GOS Orbital Command", "kokoroVoice": "bf_alice", "kokoroLang": "en-gb", "kokoroSpeed": 0.98, "text": "We lost Helios-Four. Move Rock Seven into a de-orbit pass over the Mediterranean crater." }
+      ]
+    },
+    {
+      "id": "sb2-3-5-tape-1956",
+      "role": "gec-tank-cmdr",
+      "category": "chronicle",
+      "topic": "archival-tape",
+      "mood": "cold",
+      "filter": "magnetic_tape_1956",
+      "kokoroVoice": "am_onyx",
+      "kokoroSpeed": 0.94,
+      "text": "Station One gallery log, zero-three-fifty-nine. Ring load above limit. The machine advises waiting. The machine has no customers. Full power at four."
+    },
+    {
+      "id": "sb2-4-1",
+      "role": "nalf-scout",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "solemn",
+      "filter": "digital_telemetry_2050",
+      "text": "This was Marsa Zarqa. Charge time to planetary cascade: eight minutes.",
+      "turns": [
+        { "speaker": "Nour", "kokoroVoice": "bf_isabella", "kokoroLang": "en-gb", "kokoroSpeed": 0.95, "pauseSec": 0.3, "text": "This was Marsa Zarqa. My grandparent stood on a roof, about here." },
+        { "speaker": "Dr. Mateo Alvarez", "kokoroVoice": "am_michael", "kokoroLang": "en-us", "kokoroSpeed": 0.98, "text": "Calibration from the nineteen fifty-six Geneva archives checks clean. Charge time to planetary cascade: eight minutes. Hold this headland." }
+      ]
+    },
+    {
+      "id": "sb2-4-2",
+      "role": "uncc-gunner",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "climax",
+      "filter": "digital_telemetry_2050",
+      "text": "Beacon is up. Asteroid impact in two minutes.",
+      "turns": [
+        { "speaker": "Marshal Ilya Voronov", "kokoroVoice": "bm_lewis", "kokoroLang": "en-gb", "kokoroSpeed": 1.02, "pauseSec": 0.24, "text": "Battery One, drop thermobarics on the headland ridge — stop the broadcast!" },
+        { "speaker": "GOS Orbital Link", "kokoroVoice": "bf_alice", "kokoroLang": "en-gb", "kokoroSpeed": 1.0, "pauseSec": 0.24, "text": "Beacon is up. Asteroid impact in two minutes." },
+        { "speaker": "Jonas Weller", "kokoroVoice": "am_echo", "kokoroLang": "en-us", "kokoroSpeed": 0.98, "pauseSec": 0.24, "text": "You're drawing it from the valley lines. The valley has a school." },
+        { "speaker": "ERF Commander", "kokoroVoice": "bm_daniel", "kokoroLang": "en-gb", "kokoroSpeed": 1.03, "text": "Screen the array, rally every veteran hull on the seawall — two minutes left!" }
+      ]
+    },
+    {
+      "id": "sb2-4-4",
+      "role": "announcer-hq",
+      "category": "chronicle",
+      "topic": "storyboard-2",
+      "mood": "resolved",
+      "filter": "clean_voice",
+      "text": "Look. It's morning. — For real this time.",
+      "turns": [
+        { "speaker": "Soldier on the Harbour Wall", "kokoroVoice": "bm_daniel", "kokoroLang": "en-gb", "kokoroSpeed": 0.96, "pauseSec": 0.35, "text": "Look. It's morning." },
+        { "speaker": "Nour", "kokoroVoice": "bf_isabella", "kokoroLang": "en-gb", "kokoroSpeed": 0.94, "pauseSec": 0.45, "text": "For real this time." },
+        { "speaker": "Epilogue Narrator", "kokoroVoice": "bf_lily", "kokoroLang": "en-gb", "kokoroSpeed": 0.97, "text": "At the Primary Crater, the broadcast worked. For the first time in ninety-four years, the Blueglass died faster than it grew. Choose your command." }
+      ]
+    },
+    {
+      "id": "sb2-ending-2050a",
+      "role": "town-worker",
+      "category": "chronicle",
+      "topic": "ending-2050a",
+      "mood": "quiet",
+      "filter": "clean_voice",
+      "text": "Is it true? — All of it. Ours too.",
+      "turns": [
+        { "speaker": "Captain Aigerim Sadyk", "kokoroVoice": "bf_emma", "kokoroLang": "en-gb", "kokoroSpeed": 0.94, "pauseSec": 0.35, "text": "Is it true?" },
+        { "speaker": "Nour", "kokoroVoice": "bf_isabella", "kokoroLang": "en-gb", "kokoroSpeed": 0.94, "text": "All of it. Ours too." }
+      ]
+    },
+    {
+      "id": "sb2-ending-2050b",
+      "role": "town-worker",
+      "category": "chronicle",
+      "topic": "ending-2050b",
+      "mood": "sombre",
+      "filter": "clean_voice",
+      "text": "People should know. — They won. There is nothing to add.",
+      "turns": [
+        { "speaker": "Nour", "kokoroVoice": "bf_isabella", "kokoroLang": "en-gb", "kokoroSpeed": 0.95, "pauseSec": 0.35, "text": "People should know." },
+        { "speaker": "ERF Commander", "kokoroVoice": "bm_daniel", "kokoroLang": "en-gb", "kokoroSpeed": 0.94, "text": "They won. There is nothing to add." }
+      ]
+    },
+    {
+      "id": "tx-1950-ashworth-cordon",
+      "role": "radio-uncc",
+      "category": "chronicle",
+      "topic": "transmission-1950",
+      "mood": "calm",
+      "filter": "am_radio",
+      "kokoroVoice": "bm_george",
+      "text": "This is London, calling the Mediterranean on fifteen point zero seven megacycles. Blue-helmeted engineers completed the Cyrenaica cordon before dusk, while relief teams issued ration cards at Sector Four."
+    },
+    {
+      "id": "tx-1950-ashworth-saboteurs",
+      "role": "radio-uncc",
+      "category": "chronicle",
+      "topic": "transmission-1950",
+      "mood": "urgent",
+      "filter": "am_radio",
+      "kokoroVoice": "bm_george",
+      "text": "Urgent bulletin from London. Saboteurs in the Valais passes have shattered Europe's Alpine power grid before dawn. Emergency coal rationing resumes at noon."
+    },
+    {
+      "id": "tx-1950-fouad-gate",
+      "role": "radio-nalf",
+      "category": "chronicle",
+      "topic": "transmission-1950",
+      "mood": "urgent",
+      "filter": "am_radio",
+      "kokoroVoice": "af_bella",
+      "kokoroLang": "en-us",
+      "kokoroSpeed": 1.04,
+      "text": "This is the Voice of the Free Basin on nine point four five megacycles! Nobody asked the fishermen of Marsa Zarqa before they locked the harbour gate and called it mercy."
+    },
+    {
+      "id": "tx-1950-fouad-lantern",
+      "role": "radio-nalf",
+      "category": "chronicle",
+      "topic": "transmission-1950",
+      "mood": "urgent",
+      "filter": "am_radio",
+      "kokoroVoice": "af_bella",
+      "kokoroLang": "en-us",
+      "kokoroSpeed": 1.05,
+      "text": "Read the Cairo Lantern front page tonight! Three hundred covered trucks marked ash, weighing eleven tonnes apiece, bound straight for Geneva!"
+    },
+    {
+      "id": "tx-1950-delacroix-caution",
+      "role": "radio-gec",
+      "category": "chronicle",
+      "topic": "transmission-1950",
+      "mood": "calm",
+      "filter": "am_radio",
+      "kokoroVoice": "bm_fable",
+      "kokoroLang": "en-gb",
+      "kokoroSpeed": 1.0,
+      "text": "Radio-Genève International. The Energetics Commission urges calm scientific stewardship. Sealed Geneva furnaces reduce hazardous crystal to sterile ash without a single puff of smoke."
+    },
+    {
+      "id": "tx-1950-delacroix-lamps",
+      "role": "radio-gec",
+      "category": "chronicle",
+      "topic": "transmission-1950",
+      "mood": "warm",
+      "filter": "am_radio",
+      "kokoroVoice": "bm_fable",
+      "kokoroLang": "en-gb",
+      "kokoroSpeed": 1.0,
+      "text": "Free clean light for every municipality in our first Charter Year — brought to your kitchen and hospital by the twelve Alpine towers of Station One."
+    },
+    {
+      "id": "tx-1950-hollis-briefing",
+      "role": "uncc-gunner",
+      "category": "chronicle",
+      "topic": "transmission-1950",
+      "mood": "calm",
+      "filter": "uncc_radio",
+      "kokoroVoice": "bm_daniel",
+      "text": "Good morning, Commander. Set your helmet down. Behind that limestone ridge is Marsa Zarqa — seal the gap, walk every family out to the hospital tent, and hold your fire near the cottages."
+    },
+    {
+      "id": "tx-1950-lindqvist-triage",
+      "role": "uncc-medic",
+      "category": "chronicle",
+      "topic": "transmission-1950",
+      "mood": "steady",
+      "filter": "uncc_radio",
+      "kokoroVoice": "af_sarah",
+      "text": "First evacuee cart is inside the relief awning. Pale-blue armbands on every nurse, clean cots ready — keep the haul road clear for the children."
+    },
+    {
+      "id": "tx-1950-khalid-briefing",
+      "role": "nalf-raider",
+      "category": "chronicle",
+      "topic": "transmission-1950",
+      "mood": "brisk",
+      "filter": "nalf_headset",
+      "kokoroVoice": "bm_fable",
+      "text": "Morning, brother. Compass is spinning again, which means a heavy convoy is rolling down Marker Six. Drop the sand nets, pop oil smoke, and grab those haulage crates."
+    },
+    {
+      "id": "tx-1950-boutros-camp",
+      "role": "nalf-tank-crew",
+      "category": "chronicle",
+      "topic": "transmission-1950",
+      "mood": "calm",
+      "filter": "nalf_headset",
+      "kokoroVoice": "bm_george",
+      "text": "One lamp is enough for both tents tonight. Protect the water carts, and remember that our neighbours live downwind of whatever we fire."
+    },
+    {
+      "id": "tx-1950-senn-briefing",
+      "role": "gec-tank-cmdr",
+      "category": "chronicle",
+      "topic": "transmission-1950",
+      "mood": "calm",
+      "filter": "gec_intercom",
+      "kokoroVoice": "am_onyx",
+      "text": "Welcome to the bench, Field Director. Keep the optical rangefinders calibrated, seal every furnace manifest, and let the clean fuel pay for the next valley."
+    },
+    {
+      "id": "tx-1950-rochat-zurich",
+      "role": "gec-engineer",
+      "category": "chronicle",
+      "topic": "transmission-1950",
+      "mood": "amused",
+      "filter": "gec_intercom",
+      "kokoroVoice": "bm_fable",
+      "text": "Suite twelve signs in sterling, suite fourteen signs in francs, and both armies buy the exact same clean-fuel canisters before breakfast."
+    },
+    {
+      "id": "tx-2050-sadyk",
+      "role": "uncc-medic",
+      "category": "chronicle",
+      "topic": "transmission-2050",
+      "mood": "steady",
+      "filter": "digital_telemetry_2050",
+      "kokoroVoice": "bf_emma",
+      "text": "Buses are rolling toward School Lane, Commander. Hold fire until the white lanterns wave clear."
+    },
+    {
+      "id": "tx-2050-voronov",
+      "role": "uncc-gunner",
+      "category": "chronicle",
+      "topic": "transmission-2050",
+      "mood": "stern",
+      "filter": "digital_telemetry_2050",
+      "kokoroVoice": "bm_lewis",
+      "text": "Maintain radar mast power and seal the frost breach before nightfall. No panic on the civic channels."
+    },
+    {
+      "id": "tx-2050-vaucher",
+      "role": "gec-engineer",
+      "category": "chronicle",
+      "topic": "transmission-2050",
+      "mood": "calm",
+      "filter": "digital_telemetry_2050",
+      "kokoroVoice": "bf_alice",
+      "text": "Enforce the maintenance suspension quietly. The white jets fly only if the coast fails to comply."
+    },
+    {
+      "id": "tx-2050-weller",
+      "role": "gec-marksman",
+      "category": "chronicle",
+      "topic": "transmission-2050",
+      "mood": "quiet",
+      "filter": "digital_telemetry_2050",
+      "kokoroVoice": "am_echo",
+      "text": "Holding target uplink six seconds — crew is clearing the pad. Logging link nominal."
+    },
+    {
+      "id": "tx-2050-alvarez",
+      "role": "nalf-saboteur",
+      "category": "chronicle",
+      "topic": "transmission-2050",
+      "mood": "focused",
+      "filter": "digital_telemetry_2050",
+      "kokoroVoice": "am_michael",
+      "text": "Hold the headland dish steady. Once the acoustic cascade finishes, the soil tests clean in seventy-two hours."
+    },
+    {
+      "id": "tx-2050-nour",
+      "role": "nalf-scout",
+      "category": "chronicle",
+      "topic": "transmission-2050",
+      "mood": "determined",
+      "filter": "digital_telemetry_2050",
+      "kokoroVoice": "bf_isabella",
+      "text": "Twelve gauges match the strip from the Basel tin, down to the second. My coat stays on the chair."
+    },
+    {
+      "id": "tx-2050-kofi",
+      "role": "radio-nalf",
+      "category": "chronicle",
+      "topic": "transmission-2050",
+      "mood": "warm",
+      "filter": "am_radio",
+      "kokoroVoice": "am_adam",
+      "kokoroLang": "en-us",
+      "kokoroSpeed": 1.02,
+      "text": "Free Basin Amateur HF on seven point one eight megahertz! Doctor Alvarez's cure frequency is live and free — download it tonight."
+    }
+  ]
+}

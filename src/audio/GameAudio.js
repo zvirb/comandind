@@ -15,6 +15,7 @@ import { AnimalSoundBank } from "./AnimalSoundBank.js";
 import { ANIMAL_SPECIES_META, hearAnimal, pitchForAnimal, resolveAnimalSound } from "./animalSoundCatalog.js";
 import { AnnouncerVoice } from "./AnnouncerVoice.js";
 import { ANNOUNCER_LINES, resolveAnnouncerId } from "./announcerCatalog.js";
+import { ChronicleAudio } from "./ChronicleAudio.js";
 import { hearFrom, priorityOf } from "./soundRules.js";
 import { SOUND_EFFECTS } from "./synth/effects.js";
 import { SoundMaker } from "./synth/SoundMaker.js";
@@ -57,6 +58,7 @@ export class GameAudio {
         this.music = null;
         this.animals = null;
         this.announcer = null;
+        this.chronicle = null;
         this.view = null; // () => the part of the map on the screen
         this.faction = null;
         this.freeAt = new Map(); // id -> when it may start again
@@ -81,21 +83,33 @@ export class GameAudio {
         const fade = (level) => bus.gain.setTargetAtTime(level, this.context.currentTime, MUSIC_FADE_SECONDS);
         this.engine.register("music", { bus: "music", loop: true, howl: { volume: fade } });
         this.animals = new AnimalSoundBank({ context: this.context, destination: this.output, engine: this.engine });
+        const syncDuck = () => {
+            const announcerActive = Boolean(this.announcer?.current);
+            const chronicleActive = Boolean(this.chronicle?.activeVoice);
+            const p0Active = this.announcer?.current?.priority === 0;
+            const alarmActive = this.now() < this.alarmUntil;
+            this.engine.setDucking({
+                voiceActive: announcerActive || chronicleActive,
+                alertActive: Boolean(p0Active || alarmActive)
+            });
+        };
+        const fetchIfDecodable = typeof this.context.decodeAudioData === "function" && typeof fetch === "function"
+            ? fetch.bind(globalThis)
+            : null;
         this.announcer = new AnnouncerVoice({
             context: this.context,
             destination: this.output,
             engine: this.engine,
             now: this.now,
-            fetchImpl: typeof this.context.decodeAudioData === "function" && typeof fetch === "function"
-                ? fetch.bind(globalThis)
-                : null,
-            onDuckChange: ({ voiceActive, alertActive }) => {
-                const alarmActive = this.now() < this.alarmUntil;
-                this.engine.setDucking({
-                    voiceActive,
-                    alertActive: Boolean(alertActive || alarmActive)
-                });
-            }
+            fetchImpl: fetchIfDecodable,
+            onDuckChange: syncDuck
+        });
+        this.chronicle = new ChronicleAudio({
+            context: this.context,
+            destination: this.output,
+            engine: this.engine,
+            fetchImpl: fetchIfDecodable,
+            onDuckChange: syncDuck
         });
         this.engine.syncAllGains();
         this.music = new MusicPlayer({ context: this.context, destination: bus, make, seed: this.seed });
@@ -324,6 +338,7 @@ export class GameAudio {
         this.engine.stopBus("effects");
         this.animals?.stopAll();
         this.announcer?.stopAll();
+        this.chronicle?.stop();
         Object.assign(this, { faction: null, view: null, muteKeyTaken: () => false });
     }
 
@@ -339,6 +354,7 @@ export class GameAudio {
         this.listeners = [];
         this.animals?.destroy();
         this.announcer?.destroy();
+        this.chronicle?.destroy();
         this.music?.destroy();
         this.maker?.destroy();
         this.engine.destroy();

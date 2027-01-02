@@ -333,6 +333,17 @@ export class Knots {
         for (const place of best.places) this.makeWay(knot, place);
     }
 
+    /** One group lets another one pass before they meet (U66). False if somebody finds no place to wait. */
+    letPass(stream, others) {
+        const places = this.findPlaces(others, this.laneOf(stream), stream);
+        if (!places) return false;
+        const knot = { start: this.clock, moved: this.clock };
+        this.knots.push(knot);
+        for (const body of stream) this.goFirst(knot, body);
+        for (const place of places) this.makeWay(knot, place);
+        return true;
+    }
+
     goFirst(knot, body) {
         this.members.set(body.id, { knot, id: body.id, first: true, path: null, waiting: false, gate: null });
         this.clearTries(body);

@@ -1,0 +1,135 @@
+# Builds the newest game as an installed program for Windows and macOS, and plays it on both.
+# Runs when a new entry in RELEASES.md reaches master, by hand (Actions > "Publish the game" > Run workflow),
+# and for pull requests that change how the program is made. The zips are kept with the run; docs/playtesting.md
+# says how they get to friends.
+name: Publish the game
+
+on:
+  push:
+    branches: [master]
+    paths: [RELEASES.md]
+  pull_request:
+    paths:
+      - desktop/**
+      - scripts/atlas/webpPages.js
+      - scripts/playtest/check-desktop.mjs
+      - scripts/playtest/check-web-build.mjs
+      - vite.config.web.js
+      - .github/workflows/publish-game.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-game-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  game:
+    runs-on: ubuntu-24.04 # the Playwright in package.json has no browser for 26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build:web
+        env:
+          SITE_LIMIT_MB: 2100 # the Windows installer is one file of at most 2 GB; the build leaves a tenth free
+      - run: npx playwright install --with-deps chromium
+      - name: Play it once in a browser
+        run: node scripts/playtest/check-web-build.mjs --out playtest
+      - name: Keep the pictures of that game
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playtest
+          path: playtest
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-files
+          path: dist-web
+          compression-level: 0
+          retention-days: 1
+
+  program:
+    needs: game
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+          - name: Mac
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: game-files
+          path: dist-web
+      - name: Make the program
+        working-directory: desktop
+        run: |
+          npm ci
+          npx electron-builder --publish never -c.extraMetadata.version=1.0.${{ github.run_number }}
+      - name: The test needs only Playwright
+        run: |
+          version=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")
+          mkdir ../player && cd ../player && npm init -y > /dev/null && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install "playwright@$version"
+          cp "$GITHUB_WORKSPACE/scripts/playtest/check-desktop.mjs" .
+      - name: Install it and zip it (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          mkdir "friends"
+          cp dist-desktop/Install-Command-and-Independence.exe "desktop/READ ME FIRST.txt" friends/
+          powershell -Command "Start-Process -Wait dist-desktop/Install-Command-and-Independence.exe -ArgumentList '/S'"
+          program=$(find "$(cygpath "$LOCALAPPDATA")/Programs" -name "Command & Independence.exe" | head -1)
+          test -n "$program"
+          echo "PROGRAM=$(cygpath -m "$program")" >> "$GITHUB_ENV"
+          cd friends && 7z a -tzip -mx=0 ../Command-and-Independence-Windows.zip . > /dev/null
+      - name: Install it and zip it (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p "friends/Command and Independence" ~/Applications
+          ditto -x -k dist-desktop/Command-and-Independence-Mac.zip "friends/Command and Independence"
+          # Not a registered company's signature, but without any a Mac calls the app damaged
+          codesign --force --deep --sign - "friends/Command and Independence/Command & Independence.app"
+          codesign --verify --deep --strict "friends/Command and Independence/Command & Independence.app"
+          cp "desktop/READ ME FIRST.txt" "friends/Command and Independence/"
+          ditto -c -k --keepParent "friends/Command and Independence" Command-and-Independence-Mac.zip
+          ditto "friends/Command and Independence/Command & Independence.app" ~/Applications/"Command & Independence.app"
+          echo "PROGRAM=$HOME/Applications/Command & Independence.app/Contents/MacOS/Command & Independence" >> "$GITHUB_ENV"
+      - name: Play the installed game
+        run: |
+          cd ../player
+          node check-desktop.mjs "$PROGRAM" --out "$GITHUB_WORKSPACE/playtest"
+          ls -l "$GITHUB_WORKSPACE"/Command-and-Independence-*.zip
+      - name: Keep the pictures of that game
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playtest-${{ matrix.name }}
+          path: playtest
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Command-and-Independence-${{ matrix.name }}
+          path: Command-and-Independence-${{ matrix.name }}.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14

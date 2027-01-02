@@ -10,10 +10,13 @@ import fs from "fs";
 import path from "path";
 import {
     canTickWinOnMap,
+    DEFAULT_WIN_SCALING,
     countEffectiveSides,
     createOwnWinTracker,
     getWinTargetsForMatch,
-    sumAllianceHoldings
+    cureTownsNeededOf,
+    sumAllianceHoldings,
+    townsNeededOf
 } from "../winScaling.js";
 
 const RULES = JSON.parse(
@@ -27,8 +30,22 @@ describe("GM27 Win scaling for 2 to 8 sides", () => {
         expect(getWinTargetsForMatch({ sideCount: 4, rules: RULES }).farShoresNeeded).toBe(2);
         expect(getWinTargetsForMatch({ sideCount: 6, rules: RULES }).farShoresNeeded).toBe(3);
         expect(getWinTargetsForMatch({ sideCount: 8, rules: RULES }).farShoresNeeded).toBe(3);
-        expect(getWinTargetsForMatch({ sideCount: 8, rules: RULES }).townsNeeded).toBe(4);
-        expect(getWinTargetsForMatch({ sideCount: 8, rules: RULES }).prizesNeeded).toBe(4);
+        expect([2, 4, 6, 8].map((sideCount) => getWinTargetsForMatch({ sideCount, rules: RULES }).townsNeeded)).toEqual([3, 4, 4, 5]);
+        expect(getWinTargetsForMatch({ sideCount: 8, rules: RULES }).prizesNeeded).toBe(2);
+        expect(RULES.winScaling).toEqual(DEFAULT_WIN_SCALING);
+    });
+
+    test("takes fewer towns when the land had room for fewer, and two thirds of them for the cure", () => {
+        const four = getWinTargetsForMatch({ sideCount: 4, rules: RULES });
+        expect([7, 9, 5, 4].map((towns) => townsNeededOf(four, towns))).toEqual([4, 4, 3, 3]);
+        expect([3, 5, 7, 9].map(cureTownsNeededOf)).toEqual([2, 4, 5, 6]);
+    });
+
+    test("says why a map can't be won by towns or the cure", () => {
+        const on = (townCount) => canTickWinOnMap({ conditionId: "towns", mapMeta: { kind: "handmade", townCount } });
+        expect(on(9).allowed).toBe(true);
+        expect(on(0).reason).toBe("This map has no towns.");
+        expect(on(1).reason).toBe("This map has only 1 town. It takes 3.");
     });
 
     test("counts each alliance as one effective side and sums alliance holdings", () => {
@@ -58,7 +75,7 @@ describe("GM27 Win scaling for 2 to 8 sides", () => {
 
         const okTowns = canTickWinOnMap({
             conditionId: "control-points",
-            mapMeta: { kind: "handmade", townCount: 3, prizeCount: 5 },
+            mapMeta: { kind: "handmade", townCount: 4, prizeCount: 5 },
             targets
         });
         expect(okTowns.allowed).toBe(true);

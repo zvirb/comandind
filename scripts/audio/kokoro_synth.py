@@ -54,6 +54,7 @@ def main() -> None:
         )
         sys.exit(2)
 
+    import numpy as np
     import soundfile as sf
     from kokoro_onnx import Kokoro
 
@@ -66,19 +67,44 @@ def main() -> None:
         job_id = job["id"]
         wav_path = Path(job["wav"])
         wav_path.parent.mkdir(parents=True, exist_ok=True)
-        voice = job["voice"]
-        if voice not in available:
-            raise ValueError(f"Voice '{voice}' for '{job_id}' not found in {voices_path}")
-        lang = job.get("lang") or ("en-gb" if voice.startswith("b") else "en-us")
-        speed = float(job.get("speed", 1.0))
-        text = clean_text_for_kokoro(job["text"])
-        if not text:
-            raise ValueError(f"Empty text after stripping tags for '{job_id}'")
-
+        turns = job.get("turns")
         t1 = time.perf_counter()
-        samples, sample_rate = kokoro.create(text, voice=voice, speed=speed, lang=lang)
-        sf.write(str(wav_path), samples, sample_rate)
-        print(f"[kokoro] done {job_id} ({voice}, {lang}, {time.perf_counter() - t1:.2f}s)")
+
+        if isinstance(turns, list) and len(turns) > 0:
+            segments = []
+            sample_rate = None
+            for idx, turn in enumerate(turns):
+                voice = turn["voice"]
+                if voice not in available:
+                    raise ValueError(f"Voice '{voice}' for '{job_id}' turn {idx} not found in {voices_path}")
+                lang = turn.get("lang") or ("en-gb" if voice.startswith("b") else "en-us")
+                speed = float(turn.get("speed", 1.0))
+                text = clean_text_for_kokoro(turn["text"])
+                if not text:
+                    raise ValueError(f"Empty text after stripping tags for '{job_id}' turn {idx}")
+                seg, sr = kokoro.create(text, voice=voice, speed=speed, lang=lang)
+                sample_rate = sr
+                segments.append(np.asarray(seg, dtype=np.float32))
+                if idx < len(turns) - 1:
+                    pause_sec = float(turn.get("pauseSec", 0.26))
+                    segments.append(np.zeros(max(1, int(sr * pause_sec)), dtype=np.float32))
+            samples = np.concatenate(segments)
+            sf.write(str(wav_path), samples, sample_rate)
+            voices_used = ",".join(dict.fromkeys(t["voice"] for t in turns))
+            print(f"[kokoro] done {job_id} (multi:{voices_used}, {time.perf_counter() - t1:.2f}s)")
+        else:
+            voice = job["voice"]
+            if voice not in available:
+                raise ValueError(f"Voice '{voice}' for '{job_id}' not found in {voices_path}")
+            lang = job.get("lang") or ("en-gb" if voice.startswith("b") else "en-us")
+            speed = float(job.get("speed", 1.0))
+            text = clean_text_for_kokoro(job["text"])
+            if not text:
+                raise ValueError(f"Empty text after stripping tags for '{job_id}'")
+
+            samples, sample_rate = kokoro.create(text, voice=voice, speed=speed, lang=lang)
+            sf.write(str(wav_path), samples, sample_rate)
+            print(f"[kokoro] done {job_id} ({voice}, {lang}, {time.perf_counter() - t1:.2f}s)")
 
 
 if __name__ == "__main__":

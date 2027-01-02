@@ -34,6 +34,10 @@ export function themeCss({ assetBase = `${BASE_URL}assets` } = {}) {
         `@font-face {\n  font-family: "${family}";\n  font-weight: ${weight};\n  font-display: swap;\n  src: url("${assetBase}/fonts/${file}") format("woff2");\n}`);
     const shared = {
         ...SHARED_COLORS, ...STATUS_COLORS, ...SIGNAL_COLORS, ...WORLD_COLORS,
+        "safe-top": "env(safe-area-inset-top, 0px)",
+        "safe-right": "env(safe-area-inset-right, 0px)",
+        "safe-bottom": "env(safe-area-inset-bottom, 0px)",
+        "safe-left": "env(safe-area-inset-left, 0px)",
         ...prefixed("resource", RESOURCE_COLORS),
         ...prefixed("font", FONT_FAMILIES),
         ...prefixed("space", SPACE, rem),

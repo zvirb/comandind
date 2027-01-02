@@ -3203,6 +3203,689 @@
     ],
     "flammability": "none"
   },
+  "tactical-airfield": {
+    "name": "GEC Alpine Airfield & Mooring Mast",
+    "description": "Short strip of alloy mats with an arched hangar and a folding mast for airships. Builds, fuels and arms Geneva's aircraft.",
+    "flat": true,
+    "width": 3,
+    "height": 2,
+    "tier": 3,
+    "prerequisites": [
+      "radar"
+    ],
+    "covers": "airfield",
+    "role": "airfield",
+    "capabilities": [
+      "build-air",
+      "air-drop"
+    ],
+    "cost": 2200,
+    "costs": {
+      "food": 6,
+      "concrete": 18,
+      "steel": 22,
+      "diesel": 12,
+      "copper": 18,
+      "crystal": 10,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 28,
+    "health": 760,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 45,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "c-1950-tactical-airfield",
+    "baseRunwayTiles": 6,
+    "baseAirPads": 2,
+    "runwaySurface": "alloy-mat",
+    "tooltip": {
+      "role": "Small airfield for turboprops, helicopters and airships (3x2)",
+      "weakAgainst": "Bombers, artillery and commandos"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "fuel"
+  },
+  "reagent-silo": {
+    "name": "GEC Pressurized Reagent Silo",
+    "description": "Four steel spheres of refined Cherenkovite under pressure. Holds more than any other store, and blows up everything beside it when it cracks.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "role": "silo",
+    "capabilities": [],
+    "cost": 640,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 8,
+      "crystal": 2,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 8,
+    "health": 420,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "c-1950-reagent-silo",
+    "stores": {
+      "crystal": 400
+    },
+    "volatility": {
+      "deathDamage": 240,
+      "deathRadius": 3
+    },
+    "tooltip": {
+      "role": "Large pressurized crystal store; bursts if cracked (2x2)",
+      "weakAgainst": "Artillery, bombers and saboteurs"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "high"
+  },
+  "hypergolic-casemate": {
+    "name": "GEC Heavy Hypergolic Casemate",
+    "description": "Armoured cupola with rangefinder ears and a 105 mm liquid-propellant gun. Stops heavy tanks far out, as long as it has power.",
+    "width": 2,
+    "height": 2,
+    "tier": 3,
+    "prerequisites": [
+      "tech"
+    ],
+    "cost": 1840,
+    "costs": {
+      "food": 0,
+      "concrete": 28,
+      "steel": 26,
+      "diesel": 0,
+      "copper": 14,
+      "crystal": 11,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 23,
+    "health": 980,
+    "armour": "concrete",
+    "weapon": "hypergolic-casemate-gun",
+    "power": 0,
+    "powerRequired": 35,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 14,
+    "spriteId": "c-1950-hypergolic-casemate",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ]
+    },
+    "volatility": {
+      "deathDamage": 120,
+      "deathRadius": 2
+    },
+    "tooltip": {
+      "role": "Long-range 105 mm fortress gun & wall anchor (2x2)",
+      "strongAgainst": "Heavy tanks and armoured columns",
+      "weakAgainst": "Artillery, aircraft and power cuts"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
+  "splinter-missile-site": {
+    "name": "GEC Splinter Missile Site",
+    "description": "A missile in a round shaft, and a computer that gives every steel dart its own target. Crystal grows where they land.",
+    "width": 3,
+    "height": 3,
+    "tier": 4,
+    "prerequisites": [
+      "tech"
+    ],
+    "role": "superweapon",
+    "capabilities": [],
+    "cost": 5500,
+    "costs": {
+      "food": 12,
+      "concrete": 34,
+      "steel": 40,
+      "diesel": 18,
+      "copper": 40,
+      "crystal": 36,
+      "dirty-energy": 0,
+      "clean-energy": 8
+    },
+    "buildTime": 35,
+    "health": 1150,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 220,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 8,
+    "spriteId": "c-1950-splinter-missile-site",
+    "effects": {
+      "superweapon": {
+        "kind": "splinter-missile",
+        "chargeSeconds": 300,
+        "interceptableByAa": false
+      }
+    },
+    "tooltip": {
+      "role": "Superweapon: readies a splinter missile (3x3)",
+      "strongAgainst": "Many buildings, tanks and soldiers at once",
+      "weakAgainst": "Bombers, commandos and power cuts"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "power-tower": {
+    "name": "GEC Crystal Power Tower",
+    "description": "Makes more clean power than any other building, enough for a whole region. All of it turns to heat at once when the tower falls.",
+    "width": 3,
+    "height": 3,
+    "tier": 4,
+    "prerequisites": [
+      "tech"
+    ],
+    "cost": 2600,
+    "costs": {
+      "food": 6,
+      "concrete": 34,
+      "steel": 30,
+      "diesel": 0,
+      "copper": 30,
+      "crystal": 24,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 32,
+    "health": 1100,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 500,
+    "powerRange": 14,
+    "powerRequired": 0,
+    "energyType": "clean",
+    "pollutionRate": -2,
+    "sight": 8,
+    "spriteId": "c-1950-power-tower",
+    "effects": {
+      "storedRingBurst": {
+        "deathDamage": 420,
+        "deathRadiusTiles": 5
+      }
+    },
+    "volatility": {
+      "deathDamage": 420,
+      "deathRadius": 5
+    },
+    "tooltip": {
+      "role": "The strongest clean power there is (+500, 3x3); bursts if destroyed",
+      "weakAgainst": "Bombers, siege guns and sabotage"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "mountain-station": {
+    "name": "GEC Mountain Water Power Station",
+    "description": "Water falls through two steel pipes onto its turbines. Strong, steady and clean, at the foot of a high slope.",
+    "width": 3,
+    "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "cost": 960,
+    "costs": {
+      "food": 4,
+      "concrete": 18,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 12,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 12,
+    "health": 620,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 230,
+    "powerRange": 10,
+    "powerRequired": 0,
+    "energyType": "clean",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "c-1950-mountain-station",
+    "effects": {
+      "hydroPower": {
+        "requiresHighSlope": true
+      }
+    },
+    "tooltip": {
+      "role": "Steady clean power from falling water (+230, 3x3)",
+      "weakAgainst": "Artillery, bombers and commandos"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
+  "steam-well-station": {
+    "name": "GEC Steam Well Station",
+    "description": "Turbines on hot steam from deep in the ground. Clean power day and night, on a hot spring.",
+    "width": 3,
+    "height": 3,
+    "tier": 3,
+    "prerequisites": [
+      "refinery"
+    ],
+    "cost": 1300,
+    "costs": {
+      "food": 4,
+      "concrete": 14,
+      "steel": 24,
+      "diesel": 0,
+      "copper": 14,
+      "crystal": 2,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 16,
+    "health": 640,
+    "armour": "wood",
+    "weapon": null,
+    "power": 300,
+    "powerRange": 11,
+    "powerRequired": 0,
+    "energyType": "clean",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "c-1950-steam-well-station",
+    "effects": {
+      "steamPower": {
+        "requiresHotSpring": true
+      }
+    },
+    "tooltip": {
+      "role": "Clean power day and night from hot steam (+300, 3x3)",
+      "weakAgainst": "Artillery, bombers and commandos"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "observation-post": {
+    "name": "GEC Telephone Observation Post",
+    "description": "Two men with field glasses and a telephone wire. No gun, but every Geneva gun in reach may fire at what they see. Build several, far forward.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 180,
+    "costs": {
+      "food": 0,
+      "concrete": 5,
+      "steel": 3,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 220,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 12,
+    "spriteId": "c-1950-observation-post",
+    "buildDistance": 25,
+    "effects": {
+      "opticalSpotter": {
+        "radiusTiles": 12
+      },
+      "revealsHidden": {
+        "radiusTiles": 5
+      }
+    },
+    "tooltip": {
+      "role": "Cheap forward spotter for Geneva's guns; no gun (1x1)",
+      "weakAgainst": "Any weapon up close"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
+  "disguised-gun-house": {
+    "name": "GEC Gun Chalet",
+    "description": "A mountain house with painted-on flower boxes, thick concrete and a 75 mm gun behind the shutters. The enemy sees a house until it fires.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 860,
+    "costs": {
+      "food": 0,
+      "concrete": 16,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 11,
+    "health": 620,
+    "armour": "concrete",
+    "weapon": "chalet-75mm",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 12,
+    "spriteId": "c-1950-disguised-gun-house",
+    "effects": {
+      "disguisedAsNeutral": true,
+      "stealthUntilFiring": true,
+      "townTrustPenalty": {
+        "onFire": true,
+        "withinTiles": 12
+      }
+    },
+    "tooltip": {
+      "role": "Hidden 75 mm gun in a mountain house (2x2)",
+      "strongAgainst": "Light and medium tanks that come too close",
+      "weakAgainst": "Artillery, aircraft and detectors"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "wire-guided-post": {
+    "name": "GEC Wire-Guided Missile Post",
+    "description": "Steers one missile at a time along a wire, right into a tank that is still driving. Does nothing else while one is in the air.",
+    "width": 1,
+    "height": 1,
+    "tier": 3,
+    "prerequisites": [
+      "tech"
+    ],
+    "cost": 980,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 14,
+      "crystal": 5,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 12,
+    "health": 380,
+    "armour": "concrete",
+    "weapon": "post-wire-missile",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 13,
+    "spriteId": "c-1950-wire-guided-post",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ]
+    },
+    "tooltip": {
+      "role": "Exact long-range anti-tank missiles & wall anchor (1x1)",
+      "strongAgainst": "Heavy tanks, one at a time",
+      "weakAgainst": "Infantry, crowds of raiders and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
+  "upright-missile-battery": {
+    "name": "GEC Upright Missile Battery",
+    "description": "Four missiles stand upright in their tubes. One lifts off, leans over and comes down on a target that a Geneva spotter sees. No spotter, no shot.",
+    "width": 2,
+    "height": 2,
+    "tier": 3,
+    "prerequisites": [
+      "tech"
+    ],
+    "cost": 2100,
+    "costs": {
+      "food": 0,
+      "concrete": 24,
+      "steel": 26,
+      "diesel": 6,
+      "copper": 24,
+      "crystal": 12,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 26,
+    "health": 640,
+    "armour": "concrete",
+    "weapon": "upright-missile",
+    "power": 0,
+    "powerRequired": 55,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "c-1950-upright-missile-battery",
+    "effects": {
+      "uprightMissiles": {
+        "tubes": 4,
+        "needsSpotter": true,
+        "costPerMissile": {
+          "steel": 2,
+          "copper": 2,
+          "diesel": 1
+        }
+      }
+    },
+    "volatility": {
+      "deathDamage": 220,
+      "deathRadius": 3
+    },
+    "tooltip": {
+      "role": "Very long-range missiles over every wall; needs a spotter (2x2)",
+      "strongAgainst": "Artillery, parked armour and buildings",
+      "weakAgainst": "Anything close by, and power cuts"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "fuel"
+  },
+  "harbour-mine-station": {
+    "name": "GEC Harbour Mine Station",
+    "description": "One man watches the strait and fires mines on the sea bed. A cable loop tells your ships from the enemy's. Does nothing without power.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 880,
+    "costs": {
+      "food": 2,
+      "concrete": 14,
+      "steel": 14,
+      "diesel": 4,
+      "copper": 12,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 11,
+    "health": 480,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 20,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 12,
+    "spriteId": "c-1950-harbour-mine-station",
+    "effects": {
+      "landRows": 2,
+      "controlledSeaMines": {
+        "mines": 6,
+        "withinTiles": 12,
+        "damage": 700,
+        "sparesOwnAndCivilian": true,
+        "rearmSeconds": 60
+      }
+    },
+    "tooltip": {
+      "role": "Six sea mines fired from the shore (2x2, coast)",
+      "strongAgainst": "Warships and landing craft in a strait",
+      "weakAgainst": "Land raids, artillery and power cuts"
+    },
+    "terrain": [
+      "coast"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "rising-turret": {
+    "name": "GEC Rising Turret",
+    "description": "A steel dome flat in the ground. It rises, fires two exact shots and sinks again. While it is down, shells and bombs hardly hurt it.",
+    "width": 2,
+    "height": 2,
+    "tier": 3,
+    "prerequisites": [
+      "tech"
+    ],
+    "cost": 1480,
+    "costs": {
+      "food": 0,
+      "concrete": 24,
+      "steel": 26,
+      "diesel": 0,
+      "copper": 10,
+      "crystal": 5,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 18,
+    "health": 700,
+    "armour": "heavy",
+    "weapon": "rising-twin-75mm",
+    "power": 0,
+    "powerRequired": 40,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 15,
+    "spriteId": "c-1950-rising-turret",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "risingTurret": {
+        "shotsUp": 2,
+        "downSeconds": 6,
+        "damageShareWhileDown": 0.1,
+        "staysDownWithoutPower": true
+      }
+    },
+    "tooltip": {
+      "role": "Twin 75 mm dome that sinks after two shots; wall anchor (2x2)",
+      "strongAgainst": "Light and medium armour",
+      "weakAgainst": "Power cuts, and tanks that wait for it"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
   "perimeter-fence": {
     "name": "GEC Reinforced Perimeter Wall & Gate",
     "description": "Precast alpine barrier blocking infantry and light vehicles without power. Joins automatically up to 8 tiles between segments and gates.",
@@ -3780,6 +4463,853 @@
       "role": "Hidden buried minefield; deters vehicle rushes (1x1)",
       "strongAgainst": "Tanks and trucks",
       "weakAgainst": "Mine detectors and artillery splash"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "none"
+  },
+  "rubble-barricade": {
+    "name": "NALF Rubble Barricade",
+    "description": "Stones, tyres, thorn bush and a cart wheel piled to chest height. Goes up in moments, joins its neighbours and falls just as quickly.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "covers": "wall",
+    "role": "wall",
+    "capabilities": [
+      "wall"
+    ],
+    "cost": 45,
+    "costs": {
+      "food": 0,
+      "concrete": 5,
+      "steel": 2,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 170,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 3,
+    "spriteId": "b-1950-rubble-barricade",
+    "effects": {
+      "wallFamily": "rubble-barricade",
+      "maxWallSpanTiles": 8,
+      "cornerPostCosts": {
+        "concrete": 5,
+        "steel": 2
+      },
+      "sectionCosts": {
+        "concrete": 3,
+        "steel": 1
+      },
+      "gateId": "barricade-gate"
+    },
+    "tooltip": {
+      "role": "Cheap quick barricade; auto-joins up to 8 tiles (1x1)",
+      "weakAgainst": "Tanks, artillery and engineers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "barricade-gate": {
+    "name": "NALF Barricade Gate",
+    "description": "Scrap bars and a cart that roll aside over a full 3-tile road pass. Opens for friendly traffic and shuts out the enemy, for a while.",
+    "width": 3,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "capabilities": [
+      "wall"
+    ],
+    "cost": 140,
+    "costs": {
+      "food": 0,
+      "concrete": 9,
+      "steel": 6,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 250,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
+    "spriteId": "b-1950-rubble-barricade",
+    "effects": {
+      "isGate": true,
+      "wallFamily": "rubble-barricade",
+      "alternateFootprint": [
+        1,
+        3
+      ],
+      "autoOpenAllies": true,
+      "lockable": true
+    },
+    "tooltip": {
+      "role": "3-tile barricade road gate (3x1 / 1x3)",
+      "weakAgainst": "Tanks, artillery and engineers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "decoy-site": {
+    "name": "NALF Decoy Site",
+    "description": "Painted canvas on a pole frame that looks like a Desert Workshop from above. Draws bombs and shells meant for the real one.",
+    "width": 3,
+    "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 260,
+    "costs": {
+      "food": 0,
+      "concrete": 2,
+      "steel": 6,
+      "diesel": 0,
+      "copper": 2,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 220,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 3,
+    "spriteId": "b-1950-decoy-site",
+    "effects": {
+      "decoyBuilding": {
+        "looksLike": "desert-workshop",
+        "drawsFire": true,
+        "foundOutWithinTiles": 3
+      }
+    },
+    "tooltip": {
+      "role": "Canvas factory that draws enemy fire (3x3)",
+      "weakAgainst": "Scouts that come close and fire"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "high"
+  },
+  "smugglers-airstrip": {
+    "name": "NALF Smugglers' Airstrip",
+    "description": "Rolled dirt runway lit by oil-drum lamps. Aircraft land and arm here, and cargo planes bring in the tanks and jets bought abroad.",
+    "flat": true,
+    "width": 6,
+    "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "radar"
+    ],
+    "role": "airfield",
+    "capabilities": [
+      "build-air",
+      "air-drop"
+    ],
+    "cost": 1700,
+    "costs": {
+      "food": 6,
+      "concrete": 12,
+      "steel": 16,
+      "diesel": 14,
+      "copper": 8,
+      "crystal": 4,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 21,
+    "health": 640,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "b-1950-smugglers-airstrip",
+    "effects": {
+      "foreignDeliveries": {
+        "byCargoPlane": true
+      }
+    },
+    "baseRunwayTiles": 6,
+    "baseAirPads": 2,
+    "runwaySurface": "earth",
+    "tooltip": {
+      "role": "Early dirt airstrip; builds, fuels & arms aircraft (6x3)",
+      "weakAgainst": "Bombers, artillery and commandos"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "fuel"
+  },
+  "buried-cache": {
+    "name": "NALF Buried Cache",
+    "description": "Rows of sealed drums in a covered trench. Hides Cherenkovite from raiders and bombers, and cheap enough to dig several.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "role": "silo",
+    "capabilities": [],
+    "cost": 380,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 10,
+      "diesel": 0,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 420,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
+    "spriteId": "b-1950-buried-cache",
+    "stores": {
+      "crystal": 200
+    },
+    "effects": {
+      "stealthUntilFiring": true
+    },
+    "tooltip": {
+      "role": "Hidden crystal store (2x2)",
+      "weakAgainst": "Detectors, artillery and flamethrowers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "gas-rocket-site": {
+    "name": "NALF Crystal Gas Rocket Site",
+    "description": "A tall finned rocket on a trailer that lifts it upright in plain sight. Spreads crystal gas over the target, deadly to soldiers without masks.",
+    "width": 5,
+    "height": 3,
+    "tier": 4,
+    "prerequisites": [
+      "tech"
+    ],
+    "role": "superweapon",
+    "capabilities": [],
+    "cost": 4500,
+    "costs": {
+      "food": 12,
+      "concrete": 28,
+      "steel": 38,
+      "diesel": 26,
+      "copper": 26,
+      "crystal": 30,
+      "dirty-energy": 6,
+      "clean-energy": 0
+    },
+    "buildTime": 35,
+    "health": 1000,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 120,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "b-1950-gas-rocket-site",
+    "effects": {
+      "superweapon": {
+        "kind": "crystal-gas-rocket",
+        "chargeSeconds": 300,
+        "interceptableByAa": false
+      }
+    },
+    "tooltip": {
+      "role": "Superweapon: readies a crystal gas rocket (5x3)",
+      "strongAgainst": "Infantry and crowded bases",
+      "weakAgainst": "Bombers, commandos and raiders"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "fuel"
+  },
+  "council-tent": {
+    "name": "NALF Council Tent",
+    "description": "An open tent where the many faiths of the Front meet as equals. Fighters near it find their courage again sooner.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "barracks"
+    ],
+    "capabilities": [],
+    "cost": 420,
+    "costs": {
+      "food": 8,
+      "concrete": 4,
+      "steel": 6,
+      "diesel": 0,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 300,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "b-1950-council-tent",
+    "effects": {
+      "restoresCourage": {
+        "radiusTiles": 8
+      }
+    },
+    "tooltip": {
+      "role": "Restores courage of fighters within 8 tiles (2x2)",
+      "weakAgainst": "Artillery, fire and raids"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "high"
+  },
+  "wind-charger": {
+    "name": "NALF Wind Charger",
+    "description": "A wooden propeller on a guyed mast, a lorry dynamo and a crate of batteries. A little clean power, cheap and quick. Build many, far apart.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "cost": 140,
+    "costs": {
+      "food": 0,
+      "concrete": 2,
+      "steel": 7,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 150,
+    "armour": "wood",
+    "weapon": null,
+    "power": 35,
+    "powerRange": 6,
+    "powerRequired": 0,
+    "energyType": "clean",
+    "pollutionRate": 0,
+    "sight": 4,
+    "spriteId": "b-1950-wind-charger",
+    "effects": {
+      "windPower": {
+        "elevationBonus": true,
+        "shutsDownInStorm": true,
+        "sharesWindWithinTiles": 4
+      }
+    },
+    "tooltip": {
+      "role": "Small cheap clean power (+35)",
+      "weakAgainst": "Any weapon, storms"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "stream-turbine": {
+    "name": "NALF Stream Turbine",
+    "description": "An old stone mill with a patched iron turbine. Steady clean power from any stream, low under the trees and hard to spot from the air.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "power"
+    ],
+    "cost": 480,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 10,
+      "diesel": 0,
+      "copper": 8,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 6,
+    "health": 420,
+    "armour": "wood",
+    "weapon": null,
+    "power": 130,
+    "powerRange": 8,
+    "powerRequired": 0,
+    "energyType": "clean",
+    "pollutionRate": 0,
+    "sight": 4,
+    "spriteId": "b-1950-stream-turbine",
+    "effects": {
+      "hydroPower": {
+        "requiresRiverOrBank": true,
+        "runsOnSmallStreams": true
+      },
+      "stealthUntilFiring": true
+    },
+    "tooltip": {
+      "role": "Steady hidden clean stream power (+130, 2x2)",
+      "weakAgainst": "Detectors, commandos and artillery"
+    },
+    "terrain": [
+      "coast"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "mortar-nest": {
+    "name": "NALF Mortar Nest",
+    "description": "Stone-lined pit that lobs 82 mm shells over walls and hills at anything the Front sees. Its crew has no roof and can't hit anything close by.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 320,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 260,
+    "armour": "concrete",
+    "weapon": "mortar-nest-shell",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 8,
+    "spriteId": "b-1950-mortar-nest",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "openCrewPit": true,
+      "openCrewHealth": 90,
+      "shellModes": [
+        "explosive",
+        "smoke",
+        "light"
+      ]
+    },
+    "tooltip": {
+      "role": "Cheap unpowered mortar pit; fires over walls (1x1)",
+      "strongAgainst": "Infantry and buildings behind cover",
+      "weakAgainst": "Raiders up close, aircraft and flamethrowers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "log-bunker": {
+    "name": "NALF Log and Earth Bunker",
+    "description": "Three fighters under logs and earth, unseen until they fire through one wide slit. Cheap, but it burns and shells break it.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 300,
+    "costs": {
+      "food": 0,
+      "concrete": 5,
+      "steel": 6,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 460,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "b-1950-log-bunker",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "stealthUntilFiring": true,
+      "infantryGarrison": {
+        "maxSlots": 3,
+        "occupantsFireFromSlits": true,
+        "slitArcDeg": 120,
+        "rangeMultiplier": 1.25,
+        "escapesByTunnel": true
+      }
+    },
+    "tooltip": {
+      "role": "Hidden 3-soldier garrison bunker (1x1)",
+      "weakAgainst": "Flamethrowers, artillery and breaching tanks"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "high"
+  },
+  "crate-rockets": {
+    "name": "NALF Crate Rockets",
+    "description": "Four heavy rockets that fly straight out of their packing crates. One salvo can level a factory. Then only splinters are left, and a hit while full sets off everything beside it.",
+    "buildMenu": false,
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 150,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 3,
+      "diesel": 1,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 120,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "b-1950-crate-rockets",
+    "effects": {
+      "singleUse": {
+        "weapon": "crate-rocket",
+        "shots": 4,
+        "resetCost": 150,
+        "resetCosts": {
+          "steel": 3,
+          "diesel": 1
+        },
+        "resetSeconds": 20,
+        "autoFire": {
+          "minVehicles": 3,
+          "withinTiles": 11.2
+        }
+      }
+    },
+    "volatility": {
+      "deathDamage": 400,
+      "deathRadius": 3
+    },
+    "tooltip": {
+      "role": "One salvo of four heavy rockets (1x1)",
+      "strongAgainst": "Buildings and parked armour",
+      "weakAgainst": "Any hit while loaded; scouts"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "fuel"
+  },
+  "fuel-drum-trap": {
+    "name": "NALF Fuel Drum Trap",
+    "description": "Oil drums dug into a bank beside the road. When the enemy passes they throw a sheet of burning oil that destroys a tank. Works once.",
+    "flat": true,
+    "blocksGround": false,
+    "buildMenu": false,
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 50,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 1,
+      "diesel": 1,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 80,
+    "armour": "none",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 3,
+    "spriteId": "b-1950-fuel-drum-trap",
+    "effects": {
+      "stealthUntilFiring": true,
+      "singleUse": {
+        "weapon": "fuel-drum-burst",
+        "shots": 1,
+        "resetCost": 50,
+        "resetCosts": {
+          "steel": 1,
+          "diesel": 1
+        },
+        "resetSeconds": 8,
+        "autoFire": {
+          "ignores": [
+            "scout"
+          ],
+          "minInfantry": 3,
+          "withinTiles": 4
+        }
+      }
+    },
+    "volatility": {
+      "deathDamage": 250,
+      "deathRadius": 3
+    },
+    "tooltip": {
+      "role": "Hidden one-shot fire trap (1x1)",
+      "strongAgainst": "Tanks and trucks that drive into it",
+      "weakAgainst": "Mine detectors, scouts and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "fuel"
+  },
+  "torpedo-boathouse": {
+    "name": "NALF Torpedo Boathouse",
+    "description": "Looks like a fisherman's boathouse. Two torpedoes slide into the water: one sinks a frigate, both a cruiser. They only run straight ahead.",
+    "buildMenu": false,
+    "width": 2,
+    "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 200,
+    "costs": {
+      "food": 0,
+      "concrete": 2,
+      "steel": 4,
+      "diesel": 1,
+      "copper": 1,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 300,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "b-1950-torpedo-boathouse",
+    "effects": {
+      "landRows": 2,
+      "disguisedAsNeutral": true,
+      "stealthUntilFiring": true,
+      "singleUse": {
+        "weapon": "shore-torpedo",
+        "shots": 2,
+        "resetCost": 100,
+        "resetCosts": {
+          "steel": 2,
+          "diesel": 1,
+          "copper": 1
+        },
+        "resetSeconds": 60,
+        "straightAheadOnly": true,
+        "laneWidthTiles": 2,
+        "staysStanding": true
+      }
+    },
+    "volatility": {
+      "deathDamage": 300,
+      "deathRadius": 3
+    },
+    "tooltip": {
+      "role": "Disguised boathouse with two torpedoes (2x3, coast)",
+      "strongAgainst": "Frigates and cruisers",
+      "weakAgainst": "Scouts ashore and ships that turn away"
+    },
+    "terrain": [
+      "coast"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "fuel"
+  },
+  "buried-tank": {
+    "name": "NALF Buried Tank",
+    "description": "A tank that will never drive again, dug in up to its turret. It keeps its gun, is hard to hit from the front, and can't get away.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 640,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 16,
+      "diesel": 2,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 8,
+    "health": 720,
+    "armour": "heavy",
+    "weapon": "salvaged-85mm",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 9,
+    "spriteId": "b-1950-buried-tank",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "stealthUntilFiring": true,
+      "buriedHull": {
+        "frontDamageMultiplier": 0.5,
+        "fromWreckCost": 320,
+        "wreckWithinTiles": 6
+      }
+    },
+    "tooltip": {
+      "role": "Hidden dug-in tank gun & wall anchor (2x2)",
+      "strongAgainst": "Light and heavy armour",
+      "weakAgainst": "Aircraft, artillery and attacks from behind"
     },
     "terrain": [
       "clear"
@@ -5044,7 +6574,10 @@
     ],
     "partKind": "adjacent",
     "partEffects": {
-      "openPads": 1
+      "openPads": 1,
+      "netsOf": [
+        "factionB"
+      ]
     },
     "cost": 260,
     "costs": {
@@ -5113,8 +6646,8 @@
     "volatility": {
       "deathDamage": 180,
       "deathRadius": 3.0,
-      "cookOffThreshold": 0.25,
-      "cookOffChance": 0
+      "cookOffThreshold": 0.5,
+      "cookOffChance": 0.25
     },
     "cost": 480,
     "costs": {
@@ -5233,7 +6766,7 @@
   },
   "helipad": {
     "name": "Helipad",
-    "description": "2x2 helicopter landing pad with fuel hose and windsock. Attaches to airfields, HQs, barracks, repair bays, piers, radar and supply depots.",
+    "description": "2x2 helicopter landing pad with fuel hose and windsock. Attaches to airfields, HQs, barracks, field hospitals, repair bays, piers, radar and supply depots. Needs one side free of tall buildings.",
     "width": 2,
     "height": 2,
     "flat": true,
@@ -5245,6 +6778,7 @@
       "airfield",
       "hq",
       "barracks",
+      "field-hospital",
       "repair",
       "pier",
       "radar",
@@ -5252,7 +6786,18 @@
     ],
     "partKind": "adjacent",
     "partEffects": {
-      "heliPads": 1
+      "heliPads": 1,
+      "beside": {
+        "airfield": {
+          "fuelRate": 1
+        },
+        "supply-depot": {
+          "fuelRate": 1
+        },
+        "repair": {
+          "mends": true
+        }
+      }
     },
     "cost": 380,
     "costs": {

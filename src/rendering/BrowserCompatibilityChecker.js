@@ -5,6 +5,8 @@
  * Handles WebGL support, canvas size limits, memory constraints, and performance optimization
  */
 
+import { getDeviceLayout } from "../core/deviceProfile.js";
+
 export class BrowserCompatibilityChecker {
     constructor() {
         this.capabilities = {
@@ -107,7 +109,7 @@ export class BrowserCompatibilityChecker {
      * Check for mobile device
      */
     isMobile() {
-        return /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        return getDeviceLayout(typeof window !== "undefined" ? window : null) !== "computer";
     }
     
     /**

@@ -17,6 +17,7 @@ import { getStationExpansionSummary } from "../building/BuildingParts.js";
 
 import { FACTION_IDS } from "../../data/gameData.js";
 import { BASE_REACH_TILES, atBase, baseAt, baseOfDepot } from "../../game/baseStocks.js";
+import { recordGoodsIn } from "../../game/setEnd.js";
 import { workLightSpeedMultiplier } from "../../game/baseLights.js";
 import { lineKey, lineOrder, planFlowWithTargets } from "../../game/lineOrders.js";
 import { canWagonCarryMaterial, onHitBehaviorFor, wagonKindForMaterial } from "../../game/materialTransport.js";
@@ -398,6 +399,7 @@ export class TransportSystem extends System {
         const size = Math.min(line.rule.rigPerSecond * line.effects.speed * seconds, mine.storedAmount);
         mine.storedAmount -= size;
         atBase(this.match, faction, base, (stock) => addFactionResource(stock, faction, mine.resourceType, size));
+        recordGoodsIn(this.match, faction, size);
         this.flows.set(lineKey(line), direction * size);
     }
 

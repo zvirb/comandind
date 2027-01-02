@@ -6,6 +6,8 @@ import {
     ANNOUNCER_MAX_P2_QUEUE,
     ANNOUNCER_TIER_RULES
 } from "../../audio/announcerCatalog.js";
+import { CHRONICLE_ENTRIES, CHRONICLE_VOICE_IDS } from "../../audio/chronicleCatalog.js";
+import { CHRONICLE_FOLEY_LIST } from "../../audio/chronicleFoley.js";
 import { SONGS } from "../../audio/music/songs.js";
 import { SOUND_EFFECTS } from "../../audio/synth/effects.js";
 import { button, el, slider } from "../../ui/kit/controls.js";
@@ -284,7 +286,7 @@ function sounds(body) {
                 if (disposed) return;
                 const byRole = new Map();
                 for (const line of manifest.lines ?? []) {
-                    if (ANNOUNCER_LINES[line.id]) continue;
+                    if (ANNOUNCER_LINES[line.id] || CHRONICLE_VOICE_IDS.has(line.id)) continue;
                     if (!byRole.has(line.role)) byRole.set(line.role, []);
                     byRole.get(line.role).push(line);
                 }
@@ -369,12 +371,112 @@ function sounds(body) {
                 if (!disposed) animalsHost.replaceChildren(el("p", {}, "Animal audio manifest unavailable."));
             });
     }
-    body.append(
-        status,
+    // --- AU09: War Chronicle voiceovers & archival foley ---
+    let includeChronicleFoley = true;
+    const chronicleSpeakerEl = el("span", { style: "font-weight:600" }, "Idle");
+    const chronicleBusEl = el("span", {}, "Voices & Announcer [voice] · UI SFX [ui]");
+    const chronicleTextEl = el("div", { style: "width:100%;opacity:0.9" }, "Select any Storyboard I/II panel, archival tape, ending branch, radio transmission, or procedural foley cue.");
+    const chronicleLiveSubtitle = el(
+        "div",
+        {
+            id: "chronicle-live-subtitle",
+            role: "status",
+            style: "display:flex;flex-wrap:wrap;gap:0.4rem 1.25rem;padding:0.6rem 0.85rem;margin:0.5rem 0;border:1px solid rgba(255,255,255,0.16);border-radius:4px;background:rgba(0,0,0,0.22);font-size:0.9em"
+        },
+        el("span", {}, "Cue: ", chronicleSpeakerEl),
+        el("span", {}, "Routing: ", chronicleBusEl),
+        chronicleTextEl
+    );
+    const paintSubtitle = (cue, entry) => {
+        if (disposed) return;
+        if (!cue) {
+            chronicleSpeakerEl.textContent = "Idle";
+            chronicleTextEl.textContent = "Stopped.";
+            return;
+        }
+        chronicleSpeakerEl.textContent = `${entry?.title ?? ""} — ${cue.speaker} (${cue.startSec.toFixed(1)}–${cue.endSec.toFixed(1)} s)`;
+        chronicleTextEl.textContent = `"${cue.text}"`;
+    };
+    const playChronicle = async (entry) => {
+        stopClip();
+        await wake();
+        if (!audio?.chronicle || disposed) return;
+        audio.chronicle.onSubtitle = paintSubtitle;
+        await audio.chronicle.playEntry(entry, { includeFoley: includeChronicleFoley });
+        status.textContent = `Chronicle [${entry.filter}]: ${entry.title} (voice bus${includeChronicleFoley && entry.foleyIds.length ? " + ui foley bus" : ""})`;
+    };
+    const playChronicleFoley = async (cue) => {
+        stopClip();
+        await wake();
+        if (!audio?.chronicle || disposed) return;
+        audio.chronicle.stop();
+        audio.chronicle.playFoley(cue.id, { volume: 0.85 });
+        chronicleSpeakerEl.textContent = `Foley: ${cue.title} (${cue.durationSec} s)`;
+        chronicleTextEl.textContent = `Procedural Web Audio cue "${cue.id}" routed to UI SFX [ui bus], peak capped below -1.0 dBFS.`;
+        status.textContent = `Foley [${cue.era}]: ${cue.title}`;
+    };
+    const foleyToggle = el("input", {
+        type: "checkbox",
+        id: "chronicle-include-foley",
+        checked: true,
+        onchange: (ev) => { includeChronicleFoley = Boolean(ev.target?.checked); }
+    });
+    const chronicleControls = el(
+        "div",
+        { class: "gallery__row", style: "margin:0.5rem 0;align-items:center" },
+        button({
+            label: "Stop chronicle",
+            onClick: () => audio?.chronicle?.stop()
+        }),
+        el("span", { class: "ui-badge" }, "VO05 Kokoro/Gemini ready · -1.0 dBFS ceiling"),
+        el("span", { class: "ui-badge" }, "28 SB1 + 19 SB2 + Tape + 2 Endings + 19 Radio + 34 Foley"),
+        el("label", { style: "display:inline-flex;align-items:center;gap:0.35rem;font-size:0.85em;cursor:pointer" }, foleyToggle, "Include paired foley")
+    );
+    const sb1Entries = CHRONICLE_ENTRIES.filter((e) => e.group === "storyboard-1");
+    const sb2Entries = CHRONICLE_ENTRIES.filter((e) => e.group === "storyboard-2");
+    const txEntries = CHRONICLE_ENTRIES.filter((e) => e.group === "transmissions");
+    const chronicleTable = el(
+        "table",
+        {},
+        el("tr", {},
+            el("th", {}, "Storyboard I (1947–1956)", el("div", { style: "font-weight:400;font-size:0.8em;opacity:0.8" }, `${sb1Entries.length} panels · clean / radio / intercom / silent 5.3`)),
+            el("td", {}, el("div", { class: "gallery__row" }, sb1Entries.map((entry) => button({
+                label: entry.panelId || entry.title,
+                onClick: () => playChronicle(entry)
+            }))))),
+        el("tr", {},
+            el("th", {}, "Storyboard II (2050) & Endings", el("div", { style: "font-weight:400;font-size:0.8em;opacity:0.8" }, `${sb2Entries.length} entries · digital headset, 1956-B tape & A/B endings`)),
+            el("td", {}, el("div", { class: "gallery__row" }, sb2Entries.map((entry) => button({
+                label: entry.panelId || entry.title,
+                onClick: () => playChronicle(entry)
+            }))))),
+        el("tr", {},
+            el("th", {}, "C&C Briefings & Radio (CM11)", el("div", { style: "font-weight:400;font-size:0.8em;opacity:0.8" }, `${txEntries.length} recurring 1950s & 2050 callsigns`)),
+            el("td", {}, el("div", { class: "gallery__row" }, txEntries.map((entry) => button({
+                label: entry.title.replace(/^.+? — /, ""),
+                onClick: () => playChronicle(entry)
+            }))))),
+        el("tr", {},
+            el("th", {}, "Archival & Broadcast Foley", el("div", { style: "font-weight:400;font-size:0.8em;opacity:0.8" }, `${CHRONICLE_FOLEY_LIST.length} procedural Web Audio cues · UI SFX [ui bus]`)),
+            el("td", {}, el("div", { class: "gallery__row" }, CHRONICLE_FOLEY_LIST.map((cue) => button({
+                label: cue.title,
+                onClick: () => playChronicleFoley(cue)
+            })))))
+    );
+
+    const announcerSection = el("section", { "data-sound-tab": "announcer" },
         el("h3", { class: "font-heading" }, "Announcer alerts (AU05)"),
         announcerLiveState,
         announcerControls,
-        announcerTable,
+        announcerTable
+    );
+    const chronicleSection = el("section", { "data-sound-tab": "chronicle" },
+        el("h3", { class: "font-heading" }, "War Chronicle voiceovers & archival foley (AU09)"),
+        chronicleLiveSubtitle,
+        chronicleControls,
+        chronicleTable
+    );
+    const musicSection = el("section", { "data-sound-tab": "music" },
         el("h3", { class: "font-heading" }, "Music"),
         el("table", {}, Object.entries(MOODS).map(([mood, label]) => el("tr", {},
             el("th", {}, label),
@@ -388,11 +490,53 @@ function sounds(body) {
         ...Object.entries(GROUPS).flatMap(([title, pattern]) => [
             el("h3", { class: "font-heading" }, title),
             el("div", { class: "gallery__row" }, Object.keys(SOUND_EFFECTS).filter((id) => pattern.test(id)).map(effect))
-        ]),
+        ])
+    );
+    const castSection = el("section", { "data-sound-tab": "cast" },
         el("h3", { class: "font-heading" }, "Voice cast (VO05)"),
         voicesHost,
         el("h3", { class: "font-heading" }, "Animals & nature"),
         animalsHost
+    );
+
+    const initialTab = typeof window !== "undefined"
+        ? (new URLSearchParams(window.location.search).get("tab") || "all")
+        : "all";
+    const tabDefs = [
+        ["all", "All"],
+        ["announcer", "Announcer (AU05)"],
+        ["chronicle", "Chronicle & Foley (AU09)"],
+        ["music", "Music & Effects"],
+        ["cast", "Voice Cast & Animals"]
+    ];
+    let activeTab = tabDefs.some(([id]) => id === initialTab) ? initialTab : "all";
+    const tabMap = { announcer: announcerSection, chronicle: chronicleSection, music: musicSection, cast: castSection };
+    const tabButtons = [];
+    const applyTab = (tabId) => {
+        activeTab = tabId;
+        for (const [id, node] of Object.entries(tabMap)) {
+            node.hidden = activeTab !== "all" && activeTab !== id;
+        }
+        for (const { id, node } of tabButtons) {
+            node.setAttribute("aria-pressed", String(id === activeTab));
+        }
+    };
+    const tabBar = el("div", { class: "gallery__row", role: "group", "aria-label": "Sound section filter", style: "margin:0.5rem 0 0.75rem" },
+        tabDefs.map(([id, label]) => {
+            const node = button({ label, pressed: id === activeTab, onClick: () => applyTab(id) });
+            tabButtons.push({ id, node });
+            return node;
+        })
+    );
+    applyTab(activeTab);
+
+    body.append(
+        status,
+        tabBar,
+        announcerSection,
+        chronicleSection,
+        musicSection,
+        castSection
     );
     return () => {
         disposed = true;

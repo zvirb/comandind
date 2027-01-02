@@ -349,10 +349,11 @@ Free building has no end. For the rest (`GM40`): three medals for people, for ho
 | Part | Rows |
 |---|---|
 | People, work, gathering, money, water and light, plans, streets, mood, livings | `TW33` to `TW41` |
-| The mode, goals and stories; the seat in a war | `GM39`, `GM40`, `GM18` |
-| Building card and streets, figures and maps, technology tree | `UI64`, `UI65`, `UI66` |
+| The mode, goals and stories; the seat in a war; live menu & match wiring | `GM39`, `GM40`, `GM18`, `GM45`, `GM46` |
+| Building card and streets, figures and maps, technology tree, live HUD in `GameScene` | `UI64`, `UI65`, `UI66`, `UI87` |
+| Full 269-building gameplay catalog, live airports/transit/boats and town services | `TW59`, `TW60`, `TW61` |
 | Computer mayors that play by the same rules | `AI55` |
-| Roads across the map; railways and stations; own mines | `TW42`, `TW43`, `TW44` |
+| Roads across the map; railways and stations; own mines; live tools & orientation | `TW42`, `TW43`, `TW44`, `TW48`, `TW49` |
 | Missing buildings, people who gather | `CV38`, `CV39`, `CV40`, `GV104` |
 | Sounds, balance | `AU40`, `QA29` |
 

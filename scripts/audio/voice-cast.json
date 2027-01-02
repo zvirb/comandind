@@ -7,7 +7,9 @@
     "gec_intercom": "GEC lab desk intercom (350 Hz–3.8 kHz, subtle room resonance)",
     "am_radio": "1950s town AM vacuum-tube radio (280 Hz–3.2 kHz, soft static bed)",
     "announcer_booth": "Mid-century control-room announcer booth (120 Hz–6.5 kHz, clean compression)",
-    "clean_voice": "Clean town street speech (80 Hz high-pass, even loudness)"
+    "clean_voice": "Clean town street speech (80 Hz high-pass, even loudness)",
+    "magnetic_tape_1956": "1956 archival magnetic reel-to-reel tape (240 Hz–3.1 kHz, subtle tape flutter & hiss)",
+    "digital_telemetry_2050": "2050 digital NBC/arcology telemetry headset (180 Hz–5.2 kHz, crisp presence, clean limiter)"
   },
   "roles": [
     {

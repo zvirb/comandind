@@ -91,7 +91,7 @@ window.renderTurret = async (cfg) => {
     const cCtx = colorSheet.getContext("2d"), sCtx = shadowSheet.getContext("2d"), tCtx = teamSheet.getContext("2d");
 
     for (let r = 0; r < rows; r++) {
-        pivot.rotation.y = (r / rows) * Math.PI * 2;
+        pivot.rotation.y = -(r / rows) * Math.PI * 2;
         for (let c = 0; c < cols; c++) {
             const slot = cfg.columns[c];
             built.applyPose(slot.animation, slot.frame, slot.totalFrames);
@@ -143,7 +143,7 @@ window.renderWarship = async (cfg) => {
     const cCtx = colorSheet.getContext("2d"), sCtx = shadowSheet.getContext("2d"), tCtx = teamSheet.getContext("2d");
 
     for (let r = 0; r < rows; r++) {
-        pivot.rotation.y = (r / rows) * Math.PI * 2;
+        pivot.rotation.y = -(r / rows) * Math.PI * 2;
         for (let c = 0; c < cols; c++) {
             const slot = cfg.columns[c];
             built.applyPose(slot.animation, slot.frame, slot.totalFrames);

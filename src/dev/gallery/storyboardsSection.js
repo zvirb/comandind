@@ -1,9 +1,12 @@
 /**
- * Storyboard I (The First Cherenkovite War, 1947-1956) gallery viewer (GV10).
+ * Storyboard I (The First Cherenkovite War, 1947-1956) gallery viewer (GV10 / GV127).
  * Open with: ?debug=ui&section=storyboards
  * Single panel inspector: ?debug=ui&section=storyboards&panel=4.2
+ * Compare painted plates vs GV10 vectors: &mode=painted|vector
  */
 import "./storyboards.css";
+import { GameAudio } from "../../audio/GameAudio.js";
+import { getStoryboardPanelAudio } from "../../audio/chronicleCatalog.js";
 import { BASE_URL } from "../../utils/buildInfo.js";
 import { button, el, toggle } from "../../ui/kit/controls.js";
 
@@ -27,7 +30,8 @@ function readStoryQuery() {
         act: query.get("act") || "ALL",
         motif: query.get("motif") || "ALL",
         showOverlay: query.get("overlay") !== "0",
-        showCaptions: query.get("captions") !== "0"
+        showCaptions: query.get("captions") !== "0",
+        mode: query.get("mode") === "vector" ? "vector" : "painted"
     };
 }
 
@@ -50,15 +54,21 @@ function makeChips(panel) {
     return el("div", { class: "sb-chips" }, ...chips);
 }
 
-function makeFrame(panel, { showOverlay, reducedMotion }) {
-    const frame = el("div", { class: "sb-frame" },
-        el("img", {
-            class: "sb-layer sb-layer--plate",
-            src: `${STORY_BASE}${panel.file}`,
-            alt: `Panel ${panel.id}: ${panel.title}`,
-            loading: "eager",
-            decoding: "sync"
-        }));
+function makeFrame(panel, { showOverlay, reducedMotion, mode = "painted" }) {
+    const usePainted = mode === "painted" && Boolean(panel.plate);
+    const src = `${STORY_BASE}${usePainted ? panel.plate : panel.file}`;
+    const frame = el("div", {
+        class: "sb-frame",
+        "data-panel-mode": usePainted ? "painted" : "vector",
+        "data-panel-src": usePainted ? panel.plate : panel.file
+    },
+    el("img", {
+        class: "sb-layer sb-layer--plate",
+        src,
+        alt: `Panel ${panel.id}: ${panel.title}`,
+        loading: "eager",
+        decoding: "sync"
+    }));
     if (showOverlay && panel.overlay && !reducedMotion) {
         frame.append(el("img", {
             class: "sb-layer sb-layer--overlay",
@@ -80,23 +90,86 @@ function storyboards(body, view = {}) {
     body.append(root);
 
     let manifest = null;
+    let audio = null;
     let disposed = false;
+
+    const wakeAudio = async (onSubtitle) => {
+        if (!audio) {
+            audio = new GameAudio();
+            audio.engine.unlock();
+            audio.ready = audio.start(body);
+        }
+        if (audio.chronicle) audio.chronicle.onSubtitle = onSubtitle;
+        await audio.context?.resume();
+        return audio.chronicle;
+    };
 
     const renderView = () => {
         if (disposed || !manifest) return;
         const reducedMotion = Boolean(view.reducedMotion);
+
+        const modeButtons = [
+            ["painted", "Painted (GV127)"],
+            ["vector", "Vector (GV10)"]
+        ].map(([id, label]) => button({
+            label,
+            pressed: state.mode === id,
+            onClick: () => { state.mode = id; renderView(); }
+        }));
 
         if (state.panelId) {
             const idx = manifest.panels.findIndex((p) => p.id === state.panelId);
             const panel = idx >= 0 ? manifest.panels[idx] : manifest.panels[0];
             const prev = manifest.panels[(idx > 0 ? idx : manifest.panels.length) - 1];
             const next = manifest.panels[(idx + 1) % manifest.panels.length];
+            const panelAudio = getStoryboardPanelAudio("storyboard-1", panel.id);
+            const subtitleBar = el(
+                "div",
+                {
+                    id: "storyboard-live-subtitle",
+                    role: "status",
+                    style: "padding:0.45rem 0.75rem;border:1px solid rgba(255,255,255,0.16);border-radius:4px;background:rgba(0,0,0,0.28);font-size:0.88em;min-height:1.9rem"
+                },
+                panelAudio
+                    ? `Audio ready (${panelAudio.voiceId ? `voice [${panelAudio.filter}]` : "silent beat"}${panelAudio.foleyIds.length ? ` + ${panelAudio.foleyIds.length} foley` : ""}).`
+                    : "No audio entry mapped."
+            );
+            const onSubtitle = (cue) => {
+                if (disposed) return;
+                subtitleBar.textContent = cue
+                    ? `${cue.speaker} (${cue.startSec.toFixed(1)}–${cue.endSec.toFixed(1)} s): "${cue.text}"`
+                    : "Stopped.";
+            };
 
             const toolbar = el("div", { class: "sb-toolbar" },
                 el("div", { class: "sb-toolbar__group" },
-                    button({ label: "All 28 panels", onClick: () => { state.panelId = null; renderView(); } }),
-                    button({ label: `← ${prev.id}`, onClick: () => { state.panelId = prev.id; renderView(); } }),
-                    button({ label: `${next.id} →`, onClick: () => { state.panelId = next.id; renderView(); } })),
+                    button({ label: "All 28 panels", onClick: () => { audio?.chronicle?.stop(); state.panelId = null; renderView(); } }),
+                    button({ label: `← ${prev.id}`, onClick: () => { audio?.chronicle?.stop(); state.panelId = prev.id; renderView(); } }),
+                    button({ label: `${next.id} →`, onClick: () => { audio?.chronicle?.stop(); state.panelId = next.id; renderView(); } })),
+                el("div", { class: "sb-toolbar__group", role: "group", "aria-label": "Artwork style" }, ...modeButtons),
+                panelAudio ? el("div", { class: "sb-toolbar__group" },
+                    button({
+                        label: "Play panel VO + foley",
+                        onClick: async () => {
+                            const chronicle = await wakeAudio(onSubtitle);
+                            if (!chronicle || disposed) return;
+                            await chronicle.playEntry(panelAudio, { includeFoley: true });
+                        }
+                    }),
+                    panelAudio.foleyIds.length ? button({
+                        label: "Foley only",
+                        onClick: async () => {
+                            const chronicle = await wakeAudio(onSubtitle);
+                            if (!chronicle || disposed) return;
+                            chronicle.stop();
+                            chronicle.playFoley(panelAudio.foleyIds[0], { volume: 0.85 });
+                            subtitleBar.textContent = `Playing foley: ${panelAudio.foleyIds[0]} [ui bus]`;
+                        }
+                    }) : null,
+                    button({
+                        label: "Stop",
+                        onClick: () => audio?.chronicle?.stop()
+                    })) : null,
                 el("div", { class: "sb-toolbar__group" },
                     toggle({
                         label: "Animated overlay",
@@ -109,7 +182,7 @@ function storyboards(body, view = {}) {
                         onChange: (on) => { state.showCaptions = on; renderView(); }
                     })));
 
-            const stage = makeFrame(panel, { showOverlay: state.showOverlay, reducedMotion });
+            const stage = makeFrame(panel, { showOverlay: state.showOverlay, reducedMotion, mode: state.mode });
             stage.className = "sb-inspector__stage";
 
             const caption = state.showCaptions ? el("div", { class: "sb-inspector__caption" },
@@ -122,7 +195,8 @@ function storyboards(body, view = {}) {
                 el("blockquote", { class: "sb-inspector__dialogue" }, panel.dialogue),
                 makeChips(panel)) : null;
 
-            root.replaceChildren(el("div", { class: "sb-inspector" }, toolbar, stage, caption));
+            root.replaceChildren(el("div", { class: "sb-inspector" }, toolbar, subtitleBar, stage, caption));
+            root.dataset.plateMode = state.mode;
             root.dataset.storyboardsReady = "true";
             return;
         }
@@ -158,6 +232,7 @@ function storyboards(body, view = {}) {
         const toolbar = el("div", { class: "sb-toolbar" },
             el("div", { class: "sb-toolbar__group", role: "group", "aria-label": "Act filter" }, ...actButtons),
             el("div", { class: "sb-toolbar__group", role: "group", "aria-label": "Motif filter" }, ...motifButtons),
+            el("div", { class: "sb-toolbar__group", role: "group", "aria-label": "Artwork style" }, ...modeButtons),
             el("div", { class: "sb-toolbar__group" },
                 toggle({
                     label: "Overlays",
@@ -177,7 +252,7 @@ function storyboards(body, view = {}) {
                         "data-panel-card": panel.id,
                         onClick: () => { state.panelId = panel.id; renderView(); }
                     },
-                    makeFrame(panel, { showOverlay: state.showOverlay, reducedMotion }),
+                    makeFrame(panel, { showOverlay: state.showOverlay, reducedMotion, mode: state.mode }),
                     el("div", { class: "sb-card__meta" },
                         el("div", { class: "sb-card__top" },
                             el("span", { class: "sb-card__id" }, panel.id),
@@ -199,6 +274,7 @@ function storyboards(body, view = {}) {
             toolbar,
             ...(actSections.length ? actSections : [el("p", { class: "sb-empty" }, "No panels match the selected filters.")])
         );
+        root.dataset.plateMode = state.mode;
         root.dataset.storyboardsReady = "true";
     };
 
@@ -216,7 +292,10 @@ function storyboards(body, view = {}) {
             status.textContent = `Could not load Storyboard I manifest (${err.message}).`;
         });
 
-    return () => { disposed = true; };
+    return () => {
+        disposed = true;
+        audio?.destroy();
+    };
 }
 
-export const sections = { storyboards: { title: "Storyboards", row: "GV10", render: storyboards } };
+export const sections = { storyboards: { title: "Storyboards", row: "GV10 / GV127", render: storyboards } };

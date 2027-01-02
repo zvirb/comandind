@@ -33,6 +33,8 @@ import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { HarvesterComponent } from "../ecs/ResourceComponents.js";
+import { SET_END_REASON, finalOrderOf } from "./setEnd.js";
+import { winWaysOrder } from "./winWays.js";
 import { hasFactionSurrendered, markFactionSurrendered } from "./matchState.js";
 import { resolvePlayer } from "./players.js";
 
@@ -587,7 +589,7 @@ function findLastAttacker(side, { match, world, surviving }) {
     return null;
 }
 
-function buildStandings(entered, eliminations, winningSides) {
+function buildStandings(entered, eliminations, winningSides, places = null) {
     const totalSides = entered.length;
     const winnerSet = new Set(winningSides || []);
     return entered.map((p) => {
@@ -606,13 +608,22 @@ function buildStandings(entered, eliminations, winningSides) {
         return {
             side: p.side,
             faction: p.faction,
-            place: winnerSet.has(p.side) ? 1 : null,
+            place: places?.get(p.side) ?? (winnerSet.has(p.side) ? 1 : null),
             totalSides,
             reason: winnerSet.has(p.side) ? "winner" : null,
             defeatedBy: null,
             eliminated: false
         };
     }).sort((a, b) => ((a.place ?? 99) - (b.place ?? 99)) || a.side.localeCompare(b.side));
+}
+
+/** A win without a last battle: most points when the clock stops (GM35), the towns or the cure (GM47). */
+function decidedWin(match) {
+    if (match?.setEnd?.winners) return { winners: match.setEnd.winners, reason: SET_END_REASON, order: finalOrderOf(match.setEnd) };
+    if (match?.winWays?.winners) {
+        return { winners: match.winWays.winners, reason: match.winWays.reason, order: winWaysOrder(match).map((sides) => ({ sides })) };
+    }
+    return null;
 }
 
 /**
@@ -736,6 +747,31 @@ export function evaluateMatchOutcome({
     }
 
     const survivingTeams = new Set(surviving.map((p) => p.teamKey));
+    const decided = decidedWin(match);
+    if (survivingTeams.size > 1 && decided) {
+        const places = new Map();
+        for (const { sides } of decided.order) {
+            const place = places.size + 1;
+            for (const side of sides) places.set(side, place);
+        }
+        const winningSides = [...decided.winners];
+        const teams = new Set(surviving.filter((p) => winningSides.includes(p.side)).map((p) => p.teamKey));
+        const isWinner = winningSides.includes(localSide)
+            || teams.has(participants.find((p) => p.side === localSide)?.teamKey); // a beaten partner wins with its team
+        return {
+            over: true,
+            outcome: !localSide ? "victory" : isWinner && !hasFactionSurrendered(match, localSide) ? "won" : "lost",
+            winner: winningSides[0],
+            winningSides,
+            winningTeam: [...teams][0] ?? null,
+            defeatedSides,
+            newEliminations,
+            eliminations,
+            standings: buildStandings(entered, eliminations, winningSides, places),
+            reason: decided.reason,
+            winCondition: mode
+        };
+    }
     if (survivingTeams.size > 1) {
         return {
             over: false,

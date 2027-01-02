@@ -82,7 +82,7 @@ A helipad placed beside a building joins it, like any part. Helicopters without 
 | Pier, ships with a deck | Bring crates and squads ashore without a landing craft. |
 | Radar building | Relieve lonely posts on hills that no road reaches. |
 
-They fly low and slow, are heard from afar, and any flak can shoot them down with all aboard. Beside power stations, refineries and farms a pad makes no sense, so it does not join them.
+They fly low and slow, are heard from afar, and any flak can shoot them down with all aboard. Beside power stations, refineries and farms a pad makes no sense, so it does not join them: it is just a place to land there. Where a pad may stand and how helicopters come in: [runways.md](runways.md#helipads).
 
 ## The other buildings
 

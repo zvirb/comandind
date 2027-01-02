@@ -17,13 +17,16 @@ import {
     SKIRMISH_BIOMES,
     WATER_MODES,
     getMapSizeForPlayers,
+    normalizeMapLayout,
     normalizeSeed,
     normalizeWaterMode,
     randomSeed
 } from "../mapgen/index.js";
 import { RANDOM_MAP_ID, getMapPoolEntry } from "../map/mapPool.js";
 import { buildAlliancesFromPlayers } from "../game/acrossTheWaterMode.js";
-import { EXTRA_WIN_CONDITIONS, normalizeExtraWinConditions } from "../game/winClocks.js";
+import { SET_END_MINUTES, normalizeSetEndMinutes } from "../game/setEnd.js";
+import { EXTRA_WIN_CONDITIONS, PLAYABLE_WIN_WAYS, normalizeExtraWinConditions } from "../game/winClocks.js";
+import { canTickWinOnMap } from "../game/winScaling.js";
 
 export { EXTRA_WIN_CONDITIONS };
 
@@ -103,6 +106,12 @@ export const WIN_CONDITIONS = Object.freeze([
     Object.freeze({ id: "destroy-all", label: "Destroy all units & buildings" }),
     Object.freeze({ id: "destroy-hq", label: "HQ elimination" })
 ]);
+
+/** When the match ends by the clock, and the most points win (GM35). */
+export const SET_END_OPTIONS = Object.freeze(SET_END_MINUTES.map((minutes) => Object.freeze({
+    id: String(minutes),
+    label: minutes === 0 ? "No end" : `${minutes} min, by points`
+})));
 
 export const STARTING_MATERIALS_OPTIONS = Object.freeze([
     Object.freeze({ id: "few", label: "Few", multiplier: 0.6 }),
@@ -274,11 +283,13 @@ export function createDefaultSkirmishSetup({
     seed,
     biome,
     waterMode = DEFAULT_WATER_MODE,
+    mapLayout,
     speedId,
     startingMaterials,
     predators = "normal",
     winCondition,
     extraWinConditions = [],
+    setEndMinutes = 0,
     timeOfDay,
     superweapons = true,
     weather = true,
@@ -327,16 +338,32 @@ export function createDefaultSkirmishSetup({
         seed: seed === undefined || seed === null ? randomSeed() : normalizeSeed(seed),
         biome: validBiome,
         waterMode: validWaterMode,
+        mapLayout: normalizeMapLayout(mapLayout),
         speedId: validSpeedId,
         startingMaterials: validMaterials,
         predators: ["few", "off"].includes(predators) ? predators : "normal",
         winCondition: validWin,
         extraWinConditions: normalizeExtraWinConditions(extraWinConditions),
+        setEndMinutes: normalizeSetEndMinutes(setEndMinutes),
         timeOfDay: validTimeOfDay,
         superweapons: Boolean(superweapons),
         weather: Boolean(weather),
         christmas: Boolean(christmas)
     };
+}
+
+/**
+ * The ways to win that can be ticked (GM47), with the reason why not on a map without enough towns.
+ * @returns {{id: string, label: string, hint: string, on: boolean, reason: string}[]}
+ */
+export function getWinWayOptions(setup) {
+    const mapMeta = setup.skirmishMode === "across-the-water" ? null : getMapPoolEntry(setup.mapId);
+    const ticked = normalizeExtraWinConditions(setup.extraWinConditions);
+    return PLAYABLE_WIN_WAYS.map((id) => {
+        const { label, stopHint } = EXTRA_WIN_CONDITIONS.find((way) => way.id === id);
+        const { allowed, reason } = canTickWinOnMap({ conditionId: id, mapMeta });
+        return { id, label, hint: `To stop somebody: ${stopHint}`, on: allowed && ticked.includes(id), reason };
+    });
 }
 
 /** Clone a setup state safely for immutable updates or tests. */
@@ -638,7 +665,6 @@ export function buildMatchLaunchParams(setup, {
         };
     });
 
-    const mapPlayerCount = mapPlayerCountForGenerator(players.length);
     const effectiveMapSizes = getEffectiveMapSizes(setup, mapSizes, acrossTheWaterMapSizes);
     const mapSize = isHandmade
         ? { width: mapEntry.width, height: mapEntry.height }
@@ -653,6 +679,11 @@ export function buildMatchLaunchParams(setup, {
         : (isHandmade
             ? DEFAULT_WATER_MODE
             : (WATER_MODES.includes(setup.waterMode) ? setup.waterMode : DEFAULT_WATER_MODE));
+    const mapLayout = normalizeMapLayout(setup.mapLayout);
+    // Land without a mirror has as many starts as players; a mirrored map only 2, 4, 6 or 8
+    const mapPlayerCount = mapLayout === "natural" && waterMode === "land" && !isAcrossWater && !isHandmade
+        ? Math.max(2, players.length)
+        : mapPlayerCountForGenerator(players.length);
     const humanPlayer = players.find((p) => p.isHuman) || players[0] || null;
     const playerId = humanPlayer ? humanPlayer.id : playerIdForSlot(0);
     const playerFaction = humanPlayer ? humanPlayer.faction : FACTION_IDS[0];
@@ -667,6 +698,7 @@ export function buildMatchLaunchParams(setup, {
         seed,
         biome,
         waterMode,
+        mapLayout,
         playerCount: players.length,
         mapPlayerCount,
         mapSize,
@@ -682,7 +714,8 @@ export function buildMatchLaunchParams(setup, {
         winCondition: WIN_CONDITIONS.some((w) => w.id === setup.winCondition)
             ? setup.winCondition
             : WIN_CONDITIONS[0].id,
-        extraWinConditions: normalizeExtraWinConditions(setup.extraWinConditions),
+        extraWinConditions: getWinWayOptions(setup).filter(({ on }) => on).map(({ id }) => id),
+        setEndMinutes: normalizeSetEndMinutes(setup.setEndMinutes),
         timeOfDay: TIME_OF_DAY_OPTIONS.some((t) => t.id === setup.timeOfDay)
             ? setup.timeOfDay
             : DEFAULT_TIME_OF_DAY,

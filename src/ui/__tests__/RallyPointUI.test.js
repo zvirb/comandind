@@ -155,7 +155,8 @@ describe("B05: Rally point UI, right-click orders, and overlays", () => {
             const enqueue = jest.spyOn(h.commands, "enqueue");
             h.controls.select(barracks);
             document.querySelector("#rally-btn").click();
-            expect(h.controls.rallyPickTargets).toEqual([barracks]);
+            expect(h.controls.matchTask.is("rally")).toBe(true);
+            expect(h.controls.matchTask.active.meta.targets).toEqual([barracks]);
 
             h.controls.onMouseDown({ button: 0, clientX: 16 * T, clientY: 12 * T });
             expect(enqueue).toHaveBeenCalledWith(

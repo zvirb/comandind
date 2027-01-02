@@ -111,7 +111,7 @@ export class TeamworkSystem extends System {
         });
         const settings = group.settings = settingsOf(match, group.side, group.team);
         const state = match.teamwork?.groups[group.key] ?? { slot: group.slot % THINK_STEPS, rolls: {}, acting: {}, notes: {}, move: null };
-        const spare = this.spareTime(group, state);
+        const spare = group.spareMs = this.spareTime(group, state);
         const next = new Map();
         let main = null;
         let slows = 0;
@@ -264,6 +264,7 @@ export class TeamworkSystem extends System {
         const groups = this.match.teamwork?.groups ?? {};
         for (const key of Object.keys(groups).sort()) this.stopAll(groups[key], null);
         for (const places of Object.values(this.match.teamwork?.dangers ?? {})) for (const place of Object.values(places)) if (shift) Object.assign(place, shift.point(place));
+        if (shift && this.match.teamwork?.beenTo) delete this.match.teamwork.beenTo; // its squares lie elsewhere now
     }
 
     /** What a unit does by itself as part of a team now, for the small icon over it (UI57). */
@@ -275,12 +276,12 @@ export class TeamworkSystem extends System {
 
     // ------------------------------------------------------------ for the state hash
     hasActiveState() {
-        const { groups = {}, sides = {}, dangers = {} } = this.match.teamwork ?? {};
-        return [groups, sides, dangers].some((one) => Object.keys(one).length > 0);
+        const { groups = {}, sides = {}, dangers = {}, beenTo = {} } = this.match.teamwork ?? {};
+        return [groups, sides, dangers, beenTo].some((one) => Object.keys(one).length > 0);
     }
 
     hash() {
-        const { groups, sides, dangers = {} } = this.match.teamwork;
+        const { groups, sides, dangers = {}, beenTo = {} } = this.match.teamwork;
         const list = (object, of) => Object.keys(object).sort().map((key) => `${key}=${of(object[key])}`).join("+");
         return [
             list(groups, ({ rolls, acting, notes, move }) => [
@@ -288,7 +289,8 @@ export class TeamworkSystem extends System {
                 list(acting, (ids) => ids.join(".")), list(notes, JSON.stringify), move ? `${move.goneMs},${move.lateMs},${move.leftMs}` : ""
             ].join("/")),
             list(sides, ({ pace, off }) => `${pace}.${off.join(".")}`),
-            ...(Object.keys(dangers).length > 0 ? [list(dangers, (places) => list(places, ({ x, y, reach, ms }) => `${x},${y},${reach},${Math.trunc(ms)}`))] : [])
+            ...(Object.keys(dangers).length > 0 ? [list(dangers, (places) => list(places, ({ x, y, reach, ms }) => `${x},${y},${reach},${Math.trunc(ms)}`))] : []),
+            ...(Object.keys(beenTo).length > 0 ? [list(beenTo, (places) => list(places, Math.trunc))] : [])
         ].join("|");
     }
 }

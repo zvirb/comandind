@@ -1,5 +1,6 @@
 import * as PIXI from "pixi.js";
 import {
+    Entity,
     World,
     EntityFactory,
     MovementSystem,
@@ -26,11 +27,12 @@ import {
     MovementComponent,
     EmotionComponent,
     EmotionSystem,
+    GuardFatigueSystem,
     VeterancySystem,
     formatUnitPanicStatus,
     HealthComponent
 } from "../ecs/index.js";
-import { sideOf } from "../ecs/combat/targeting.js";
+import { isInHangar, sideOf } from "../ecs/combat/targeting.js";
 import { AnimalComponent, HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
@@ -41,9 +43,16 @@ import { CrystalBatterySystem } from "../ecs/supply/crystalBattery.js";
 import { applyVarietyBlockers } from "../rendering/terrainVariety.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
+import { MissionHud } from "../ui/MissionHud.js";
+import { PointsBoard, pointsBoardModel, setEndMessage } from "../ui/PointsBoard.js";
+import { WinWaysBoard, winWaysBoardModel, winWaysMessage } from "../ui/WinWaysBoard.js";
 import { ShortageTracker, playShortageAudio } from "../game/shortageWarnings.js";
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
+import { SetEndSystem } from "../ecs/SetEndSystem.js";
+import { SmallThingsSystem } from "../ecs/SmallThingsSystem.js";
+import { WinWaysSystem } from "../ecs/WinWaysSystem.js";
+import { TownRunSystem } from "../ecs/supply/TownRunSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
 import { PollutionSystem } from "../ecs/economy/PollutionSystem.js";
 import { TransportSystem } from "../ecs/economy/TransportSystem.js";
@@ -56,6 +65,7 @@ import { SCOUT_REASONS, ScoutSystem } from "../ecs/orders/ScoutSystem.js";
 import { TeamSystem } from "../ecs/teams/TeamSystem.js";
 import { TeamworkSystem } from "../ecs/teams/TeamworkSystem.js";
 import { SmokeSystem } from "../ecs/combat/SmokeSystem.js";
+import { CheckFirst } from "../ecs/teams/CheckFirst.js";
 import { Leapfrog } from "../ecs/teams/Leapfrog.js";
 import { Mines } from "../ecs/teams/Mines.js";
 import { Retreat } from "../ecs/teams/Retreat.js";
@@ -81,7 +91,9 @@ import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { packInBackground } from "../core/packInBackground.js";
 import { captureFastCheckpoint, deserializeMatch, materializeCheckpoint } from "../core/SaveLoad.js";
-import { placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
+import { createSmallThings } from "../map/smallThings.js";
+import { placeSmallThings } from "../mapgen/smallThingPlaces.js";
+import { createTownRecord, placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
 import { initTownResidents, stepTownspeople } from "../game/townspeople.js";
 import { initTownReaction, stepTownReactions } from "../game/townReactions.js";
 import { createCivilianSide, stepCivilianSide } from "../game/civilianSide.js";
@@ -124,9 +136,11 @@ import {
     SAMPLE_TEST_MISSION,
     applyMissionBaseDamage,
     buildMissionBriefing,
-    loadMissionFile
+    loadMissionFile,
+    withBuilderIfNoBase
 } from "../campaign/missionFile.js";
 import { MissionRuntime, spawnMissionEntities } from "../campaign/missionRuntime.js";
+import { buildMissionMap } from "../campaign/missions/index.js";
 import {
     getCampaignDefeatAid,
     loadCampaignMissionStart,
@@ -155,6 +169,7 @@ import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
 import { SuperweaponLookSystem } from "../rendering/SuperweaponLookSystem.js";
 import { SuperweaponSystem } from "../ecs/combat/SuperweaponSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
+import { SmallThingsLookSystem } from "../rendering/SmallThingsLookSystem.js";
 import { CivilianLookSystem } from "../rendering/CivilianLookSystem.js";
 import { WreckLookSystem } from "../rendering/WreckLookSystem.js";
 import { ShipWreckLookSystem } from "../rendering/ShipWreckLookSystem.js";
@@ -171,6 +186,8 @@ import { WeatherLook } from "../rendering/WeatherLook.js";
 import { TOWN_WEATHER } from "../map/weather.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
 import { BaseControls, powerReading } from "../ui/BaseControls.js";
+import { MatchTaskController, TASKS_COPY } from "../ui/matchTask.js";
+import { TaskBar } from "../ui/TaskBar.js";
 import { PanelManager } from "../ui/PanelManager.js";
 import { ResourceBar } from "../ui/ResourceBar.js";
 import { ResourceIncomeTracker, countPlayerArmy, detectActiveIncomeSources } from "../ui/resourceVisibility.js";
@@ -191,6 +208,16 @@ import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { GroundDebugController, isGroundDebug, seedGroundDebugSample } from "../dev/groundDebug.js";
 import { cameraScroll } from "./cameraScroll.js";
+import { getActiveControls, getDeviceLayout, getDeviceProfile, setControlModePreference } from "../core/deviceProfile.js";
+import { pictureSet } from "../rendering/pictureSets.js";
+import {
+    PhoneFrameWatchdog,
+    formatPictureMemorySummary,
+    measureMatchPictureMemory,
+    nextSmallerPictureSet,
+    readDeviceMemoryGb,
+    resolveMatchPoolLimits
+} from "../rendering/phoneBudget.js";
 import { MatchAttention } from "./matchAttention.js";
 import { SCROLL_AXES, edgeScrollVelocity, resolveEscapeAction } from "./gameInput.js";
 import { CursorController, edgeScrollCursor, resolveMatchCursor } from "../ui/cursorResolver.js";
@@ -208,6 +235,9 @@ import {
     saveNamedMatch,
     stashUnloadAutosave
 } from "../core/saveStore.js";
+import { storeReplay } from "../core/replayStore.js";
+import { MatchPlayback, MatchRecording, replayLaunch } from "../game/matchReplay.js";
+import { ReplayBar } from "../ui/ReplayBar.js";
 import { InGameMenu } from "../ui/InGameMenu.js";
 import { SaveLoadDialog } from "../ui/SaveLoadDialog.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
@@ -215,10 +245,12 @@ import { confirmDialog, hasOpenDialog } from "../ui/kit/dialog.js";
 import { configureGroundLift } from "../map/groundLift.js";
 import { FACTION_IDS, NEUTRAL_FACTION, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
 import {
+    addFactionResource,
     createMatchState,
     getStartingUnitSpecs,
     getFactionResources,
     setMatchPaused,
+    setMatchSpeed,
     toggleMatchPause,
     takeWorldSteps,
     stepInterpolation
@@ -242,6 +274,8 @@ import { patchHint } from "../ui/orePatches.js";
 import { SeepOverlay, seamsForSelection, seepsForSelection } from "../ui/SeepOverlay.js";
 import { FuelRangeOverlay } from "../ui/FuelRangeOverlay.js";
 import { GroupOrderOverlay } from "../ui/GroupOrderOverlay.js";
+import { TownPanel } from "../ui/TownPanel.js";
+import { GuardOverlay } from "../ui/GuardOverlay.js";
 import { SupplyOverlay } from "../ui/SupplyOverlay.js";
 import { ChristmasMode } from "../christmas/ChristmasMode.js";
 import { SkirmishMatchAI } from "../ai/SkirmishMatchAI.js";
@@ -259,6 +293,16 @@ const NO_LANDING_WORDS = "No clear ground there for the helicopter.";
 const FLIGHT_ORDERS = new Set(["move", "attack", "waypoint"]);
 const FLIGHT_MODES = new Set(["attack-move", "guard", "deploy"]);
 const ORE_HINT_MS = 10000;
+
+const GOAL_MARKS_MS = 200; // families walk, so their marks move
+
+/** An arrow that hangs over the place of a goal. */
+function drawGoalMark(g, { x, y, optional }, seconds) {
+    const tip = y - 14 + Math.sin(seconds * 3) * 5;
+    g.poly([x, tip, x - 15, tip - 20, x - 6, tip - 20, x - 6, tip - 38, x + 6, tip - 38, x + 6, tip - 20, x + 15, tip - 20])
+        .fill({ color: optional ? 0xfef3c7 : 0xfbbf24, alpha: 0.95 })
+        .stroke({ width: 2, color: 0x0b0d10, alpha: 0.9 });
+}
 
 /**
  * The match itself. enter() builds the ECS world, its systems and the game
@@ -302,6 +346,8 @@ export class GameScene {
         this.supply = null; // fuel, supply trucks and air drops, in matches with a map
         this.fuelRanges = null; // how far the selected aircraft can fly
         this.groupOrders = null; // the way of a convoy, the area of scouts and what they found
+        this.guardOverlay = null;
+        this.townPanel = null;
         this.supplyOverlay = null;
         this.airDropButton = null;
         this.tradeButton = null;
@@ -342,6 +388,16 @@ export class GameScene {
         this.contextLost = false;
         this.autoPausedForContextLoss = false;
         this.cleanupContextListeners = null;
+        this._contextLossCheckpoint = null;
+        this._contextLossFallbackTimer = null;
+        this._contextLossRecovering = false;
+        this.poolLimits = resolveMatchPoolLimits({ layout: "computer" });
+        this.phoneFrameWatchdog = null;
+        this.watchdogFrames = 0;
+        this.watchdogElapsedSec = 0;
+        this.wreckLooks = null;
+        this.battleEffects = null;
+        this._pictureSetSwapInFlight = false;
         this.startedAt = 0;
         this.ending = false;
         this.participatingSides = new Set();
@@ -350,7 +406,8 @@ export class GameScene {
         this.postDefeatOverlay = null;
         this.mapMarksGraphic = null;
         this._sightRoleKey = null;
-        this._markArmed = false;
+        this.matchTask = null;
+        this.taskBar = null;
         this.invertZoom = false;
         this.fpsCounterEl = null;
         this.fpsFrames = 0;
@@ -367,11 +424,27 @@ export class GameScene {
         this.alertFeed = null;
         this._wasLowPower = false;
         this.bigMap = null;
+        this.recording = null; // of this match, for the replay (E15)
+        this.playback = null; // of an earlier one that is being watched
+        this.replayBar = null;
     }
 
     /** `params.savedMatch` is what saveMatch() returned; the match then goes on from there. */
     enter(params = {}) {
         const { application, camera, inputHandler, gameData, textureAtlasManager } = this.services;
+        const win = typeof window !== "undefined" ? window : null;
+        const deviceLayout = getDeviceLayout(win);
+        const deviceMemory = readDeviceMemoryGb(win);
+        this.poolLimits = resolveMatchPoolLimits({ layout: deviceLayout, deviceMemory });
+        this.phoneFrameWatchdog = new PhoneFrameWatchdog({ enabled: deviceLayout === "phone" });
+        this.watchdogFrames = 0;
+        this.watchdogElapsedSec = 0;
+        this._contextLossCheckpoint = null;
+        if (this._contextLossFallbackTimer) {
+            clearTimeout(this._contextLossFallbackTimer);
+            this._contextLossFallbackTimer = null;
+        }
+        this._contextLossRecovering = false;
         const saved = params.savedMatch ? JSON.parse(params.savedMatch) : null;
         if (saved) params = { ...params, ...saved.meta.params, seed: saved.seed };
         const carryData = !saved && params.carryOver
@@ -392,7 +465,9 @@ export class GameScene {
         this.eliminatedSides = new Set();
         this.result = null;
         this._sightRoleKey = null;
-        this._markArmed = false;
+        this.taskBar?.destroy?.();
+        this.matchTask = new MatchTaskController();
+        this.taskBar = new TaskBar({ matchTask: this.matchTask });
         this.contextLost = Boolean(application?.isContextLost?.());
         this.autoPausedForContextLoss = false;
         if (textureAtlasManager && typeof application?.setTextureAtlasManager === "function") {
@@ -417,7 +492,7 @@ export class GameScene {
         const rawPlayers = migratedSave ? migratedSave.players : norm.players;
         this.matchPlayers = campaignDifficulty
             ? rawPlayers.map((p) => (
-                p && p.isHuman === false
+                p && p.isHuman === false && p.type !== "script"
                     ? { ...p, type: campaignDifficulty, aiDifficulty: campaignDifficulty }
                     : p
             ))
@@ -440,11 +515,16 @@ export class GameScene {
             timeOfDay: params.timeOfDay || "cycle",
             superweapons: params.superweapons !== false,
             weather: params.weather === true,
+            setEndMinutes: params.setEndMinutes ?? 0,
+            setEndRules: gameData.rules.setEnd,
+            winWays: params.campaign ? [] : params.extraWinConditions, // in the story nobody finds the cure
+            rules: gameData.rules,
             online: Boolean(params.online)
         });
         if (campaignDifficulty && !saved && !carryData && this.match.resources?.[this.playerId]) {
-            const scaledPlayerStart = resolveStartingResourcesForDifficulty({
-                baseStartingResources: params.startingResources ?? gameData.rules.startingResources,
+            const missionStart = params.mission?.map?.startingResources;
+            const scaledPlayerStart = missionStart && params.mission.resolvedDifficulty ? missionStart : resolveStartingResourcesForDifficulty({
+                baseStartingResources: missionStart ?? params.startingResources ?? gameData.rules.startingResources,
                 mission: params.mission || null,
                 difficulty: campaignDifficulty,
                 rules: gameData.rules
@@ -465,6 +545,7 @@ export class GameScene {
         this.mapData = params.mapData || null;
         this.mapSeed = params.seed ?? this.mapData?.metadata?.seed ?? null;
         this.mapBiome = params.biome ?? this.mapData?.metadata?.climate ?? "temperate";
+        Entity.nextId = 1; // the same match gives its things the same numbers, whatever was played before it (E15)
         this.world = new World({ seed: this.mapSeed ?? 1 });
         this.world.match = this.match;
         this.world.players = this.matchPlayers;
@@ -509,7 +590,7 @@ export class GameScene {
                 applyVarietyBlockers(this.tileMap, {
                     biome: this.mapBiome,
                     seed: tileGrid.seed ?? 0,
-                    keepClear: this.mapData?.startingPositions || [],
+                    keepClear: [...(this.mapData?.startingPositions || []), ...(this.mapData?.keepClear || [])],
                     towns: this.mapData?.towns || [],
                     stripMines: tileGrid.stripMines || [],
                     dieselSeeps: tileGrid.dieselSeeps || [],
@@ -528,10 +609,10 @@ export class GameScene {
                 treesStand: true,
                 repaintShare: 0.1,
                 paintBudgetMs: 3,
-                maxCachedChunks: 80,
+                maxCachedChunks: this.poolLimits.maxCachedChunks,
                 maxDirtyRebuildsPerFrame: 2,
                 maxFullBuildsPerFrame: 1,
-                prefetchMargin: 2,
+                prefetchMargin: this.poolLimits.prefetchMargin,
                 asyncStaticOverlays: true,
                 quality: uiSettings.display?.quality,
                 reducedMotion: uiSettings.accessibility?.reducedMotion || prefersReducedMotion()
@@ -628,10 +709,12 @@ export class GameScene {
                     if (side === this.playerId) this.showNotice("A minefield blocks the only way. Send the team there again to drive through, or clear it with engineers.");
                 }
             }))
+            .register(new CheckFirst(this.world, { eyes: shield, pathfinding: this.pathfindingSystem, match: this.match, tileMap: this.tileMap, rules: gameData.rules.check }))
             .register(new Retreat(this.world, { eyes: shield, leapfrog, tileMap: this.tileMap, rules: gameData.rules.retreat }))
             .register(new ThickSide(this.world, { eyes: shield, tileMap: this.tileMap, rules: gameData.rules.thickSide, combatRules, hitSeconds: teamworkRules?.hitSeconds })));
         this.world.addSystem(new ConvoySystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.convoy }));
         this.world.addSystem(new ScoutSystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.scouting }));
+        this.world.addSystem(new TownRunSystem(this.world, { match: this.match, tileSize: gameData.getTileSize(), rules: gameData.rules.winWays?.goodsTruck }));
         this.world.addSystem(new OrderQueueSystem(this.world, { tileSize: gameData.getTileSize() }));
         this.world.addSystem(this.pathfindingSystem);
         this.world.addSystem(new UnitMovementSystem(this.world));
@@ -642,7 +725,7 @@ export class GameScene {
             application.stage,
             application.view,
             this.commandSystem,
-            { playerFaction: this.playerId, unitsLayer: application.layers?.units, tileSize: gameData.getTileSize(), onNotice: (message) => this.showNotice(message), isShown: (entity) => this.isInSight(entity) }
+            { playerFaction: this.playerId, match: this.match, unitsLayer: application.layers?.units, tileSize: gameData.getTileSize(), matchTask: this.matchTask, onNotice: (message) => this.showNotice(message), isShown: (entity) => this.isInSight(entity) }
         );
         this.selectionSystem.deferEscape = true;
         this.world.addSystem(this.selectionSystem);
@@ -698,7 +781,7 @@ export class GameScene {
         });
         this.world.addSystem(this.shipWreckSystem);
         this.world.shipWreckSystem = this.shipWreckSystem;
-        this.airUnitSystem = new AirUnitSystem(this.world, { unitDefs: gameData.units });
+        this.airUnitSystem = new AirUnitSystem(this.world, { unitDefs: gameData.units, buildingDefs: gameData.buildings });
         this.world.addSystem(this.airUnitSystem);
         this.superweaponSystem = new SuperweaponSystem(this.world, {
             match: this.match,
@@ -746,6 +829,29 @@ export class GameScene {
         this.world.addSystem(this.fallingAircraft);
         this.unitDeathSystem = new UnitDeathSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.unitDeathSystem);
+        this.world.addSystem(new SetEndSystem(this.world, {
+            match: this.match,
+            tileSize: gameData.getTileSize(),
+            buildingDefs: gameData.buildings,
+            unitDefs: gameData.units,
+            rules: gameData.rules.setEnd,
+            onNews: (news) => {
+                const message = setEndMessage(this.match.setEnd, news);
+                if (message) this.showNotice(message, 6000);
+            }
+        }));
+        this.world.addSystem(new WinWaysSystem(this.world, {
+            match: this.match,
+            tileSize: gameData.getTileSize(),
+            buildingDefs: gameData.buildings,
+            unitDefs: gameData.units,
+            rules: gameData.rules.winWays,
+            onNews: (news) => this.tellWinWays(news)
+        }));
+        this.smallThings = new SmallThingsSystem(this.world, {
+            match: this.match, tileMap: this.tileMap, projectiles: this.projectileSystem, unitDefs: gameData.units, tileSize: gameData.getTileSize()
+        });
+        this.world.addSystem(this.smallThings);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
         this.world.addSystem(this.buildingDamageSystem);
         this.buildingFireSystem = new BuildingFireSystem(this.world, {
@@ -769,7 +875,7 @@ export class GameScene {
             tileSize: gameData.getTileSize()
         });
         this.world.addSystem(this.containerQuaySystem);
-        this.world.addSystem(new AISystem(this.world));
+        this.world.addSystem(new AISystem(this.world, { enableLearning: this.poolLimits.enableLearning }));
         this.veterancySystem = new VeterancySystem(this.world, { rules: gameData.rules.veterancy });
         this.world.addSystem(this.veterancySystem);
         this.emotionSystem = new EmotionSystem(this.world, {
@@ -779,6 +885,13 @@ export class GameScene {
             matchState: this.match
         });
         this.world.addSystem(this.emotionSystem);
+        this.guardFatigue = new GuardFatigueSystem(this.world, {
+            match: this.match,
+            getClock: () => this.dayNight?.getClock() ?? null,
+            getProjectiles: () => this.projectileSystem,
+            tileSize: gameData.getTileSize()
+        });
+        this.world.addSystem(this.guardFatigue);
         if (this.terrainRenderer) {
             const toPlayer = (message) => (faction, detail) => {
                 if (faction === this.playerId) this.showNotice(message(detail));
@@ -908,6 +1021,7 @@ export class GameScene {
                 rules: gameData.rules
             });
             this.world.addSystem(this.offshoreOilSystem);
+            this.guardOverlay = new GuardOverlay(application, { guards: this.guardFatigue, playerId: this.playerId, tileSize: this.tileMap.tileSize });
             this.supplyOverlay = new SupplyOverlay(application, {
                 supply: this.supply, selection: this.selectionSystem, playerFaction: this.playerFaction, playerId: this.playerId
             });
@@ -1051,7 +1165,16 @@ export class GameScene {
             const height = this.tileMap?.height || this.mapData?.height || 128;
             const seed = this.matchSeed ?? this.mapData?.seed ?? 1;
             const climate = this.tileMap?.biome || this.mapData?.biome || "temperate";
-            const towns = placeNeutralTowns({
+            const missionTowns = params.mission?.towns;
+            const towns = missionTowns ? missionTowns.map(({ id, name, tx, ty }, i) => createTownRecord({
+                id: id || `town-${i + 1}`,
+                name,
+                x: tx,
+                y: ty,
+                climate,
+                mapW: width,
+                mapH: height
+            })) : placeNeutralTowns({
                 width,
                 height,
                 startPositions: this.mapData?.startingPositions || [],
@@ -1059,7 +1182,8 @@ export class GameScene {
                 climate,
                 tileMap: this.tileMap
             });
-            const layouts = layoutMatchTowns({ towns, climate, seed, width, height });
+            const coastalTownIds = towns.filter((_, i) => missionTowns?.[i]?.coastal).map(({ id }) => id);
+            const layouts = layoutMatchTowns({ towns, climate, seed, width, height, coastalTownIds });
             towns.forEach((t, i) => {
                 t.layout = layouts[i];
                 t.seed = seed;
@@ -1078,7 +1202,7 @@ export class GameScene {
                 initTownReaction(t);
             });
             this.match.neutralTowns = towns;
-            const ruralAssets = placeRuralCivilianAssets({
+            const ruralAssets = missionTowns ? [] : placeRuralCivilianAssets({
                 tileMap: this.tileMap,
                 towns,
                 startPositions: this.mapData?.startingPositions || [],
@@ -1101,6 +1225,7 @@ export class GameScene {
                 }
                 initTownResidents(t, { seed, tileMap: this.tileMap, allTowns: towns });
             });
+            this.match.smallThings = createSmallThings(placeSmallThings({ towns, seed, isFree: (tx, ty) => this.isFreeForSmallThings(tx, ty) }));
             this.match.civilianSide = createCivilianSide({
                 mode: this.match.civilianMode,
                 towns,
@@ -1108,12 +1233,13 @@ export class GameScene {
             });
         }
         if (params.mission) {
-            const loadedMission = loadMissionFile(params.mission, {
+            const missionOptions = {
                 carryOver: saved ? null : carryData,
                 buildingDefs: gameData?.buildings,
                 unitDefs: gameData?.units,
                 playerSide: this.playerId
-            });
+            };
+            const loadedMission = loadMissionFile(withBuilderIfNoBase(params.mission, missionOptions), missionOptions);
             this.mission = !saved && campaignDifficulty && loadedMission.resolvedDifficulty !== campaignDifficulty
                 ? resolveMissionForDifficulty(loadedMission, campaignDifficulty, {
                     rules: gameData?.rules,
@@ -1121,6 +1247,11 @@ export class GameScene {
                 })
                 : loadedMission;
             if (!saved) {
+                this.openMissionTier(this.mission.map?.startingTier);
+                if (carryData) {
+                    // On top of what the last mission left: the lorries that came in the meantime
+                    for (const [resource, amount] of Object.entries(this.mission.map?.startingResources || {})) addFactionResource(this.match, this.playerId, resource, amount);
+                }
                 this.missionLosses = applyMissionBaseDamage({
                     world: this.world,
                     tileMap: this.tileMap,
@@ -1135,6 +1266,7 @@ export class GameScene {
                 if (this.mission.grow && this.tileMap) {
                     const nextGround = this.mission.grow.ground
                         ?? this.mission.grow.mapFile
+                        ?? buildMissionMap(this.mission)
                         ?? generateCampaignGround({
                             width: this.tileMap.width * 2,
                             height: this.tileMap.height * 2,
@@ -1150,6 +1282,7 @@ export class GameScene {
                         tileMap: this.tileMap,
                         entityFactory: this.entityFactory,
                         defaultOwner: this.playerId,
+                        playerSide: this.playerId,
                         rules: gameData?.rules
                     });
                 }
@@ -1168,7 +1301,7 @@ export class GameScene {
                 rules: gameData?.rules,
                 difficulty: campaignDifficulty,
                 requireFinishChoice: Boolean(this.mission.confirmBeforeFinish),
-                onMessage: (msg) => this.showNotice?.(`${msg.speaker ? `${msg.speaker}: ` : ""}${msg.text}`, 8000),
+                onMessage: (msg) => this.missionHud?.say(msg),
                 onIntercept: (msg) => {
                     const kind = msg.channel === "printer"
                         ? "ring-load-warning"
@@ -1184,6 +1317,7 @@ export class GameScene {
                 onAutosave: (info) => { this.triggerAutosave?.(`goal:${info.goalId}`); },
                 onFinishPrompt: () => this.renderMissionFinishPrompt?.()
             });
+            this.world.missionRuntime = this.missionRuntime; // part of the state hash
             if (this.match?.diplomacy && this.world) {
                 this.world.diplomacy = this.match.diplomacy;
             }
@@ -1199,7 +1333,7 @@ export class GameScene {
                 this.showNotice?.(this.missionBriefing.lossSummary, 10000);
             }
         }
-        if (this.params?.campaign && !saved) {
+        if (this.params?.campaign && !saved && !this.params.replay) {
             try {
                 const mapSize = this.tileMap?.width || this.params.campaign.mapSize || 128;
                 this.packMatch().then((savedMatch) => saveCampaignMissionStart({
@@ -1251,6 +1385,7 @@ export class GameScene {
                 dayNight: this.dayNight,
                 commandSystem: this.commandSystem,
                 selectionSystem: this.selectionSystem,
+                matchTask: this.matchTask,
                 faction: this.playerFaction,
                 playerId: this.playerId,
                 textures: this.services.textureAtlasManager,
@@ -1305,6 +1440,7 @@ export class GameScene {
             });
             if (skirmishAI.activeCount > 0) this.skirmishAI = skirmishAI;
         }
+        this.startReplay();
         this.bindInput();
         if (isGroundDebug() && this.tileMap && this.terrainRenderer) {
             if (!saved) {
@@ -1350,6 +1486,7 @@ export class GameScene {
                     this.refreshAlertFeed();
                 }
             });
+            if (this.missionRuntime) this.openMissionHud();
             if (params.skirmishMode === "across-the-water" && !params.christmas && !isSpriteTest()) {
                 this.acrossWaterHints = createAcrossWaterHintTracker();
                 this.showNextAcrossWaterHint();
@@ -1393,8 +1530,14 @@ export class GameScene {
             application, textures, isOnFoot: (unitType) => gameData.getUnitInfo(unitType)?.class === "infantry"
         }));
         const wreckLooks = new WreckLookSystem(this.world, {
-            application, textures, camera, getWind, reducedMotion
+            application,
+            textures,
+            camera,
+            getWind,
+            reducedMotion,
+            maxScorches: this.poolLimits.maxScorches
         });
+        this.wreckLooks = wreckLooks;
         this.world.addSystem(wreckLooks);
         this.world.addSystem(new ShipWreckLookSystem(this.world, {
             application, textures, unitDefs: gameData.units
@@ -1477,9 +1620,23 @@ export class GameScene {
             isTileSeen: (tx, ty) => this.isTileSeen(tx, ty)
         });
         this.world.addSystem(this.civilianLooks);
+        this.world.addSystem(new SmallThingsLookSystem(this.world, {
+            application, things: this.smallThings, textures, camera, dayNight: this.dayNight, audio: this.services.audio, tileSize, reducedMotion,
+            getClimate: () => this.mapBiome || this.tileMap?.biome || "temperate",
+            isTileSeen: (tx, ty) => this.isTileSeen(tx, ty)
+        }));
         if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion }));
         const effects = new BattleEffectsSystem(this.world, {
-            application, textures, camera, tileSize, projectiles: this.projectileSystem, reducedMotion, getWind
+            application,
+            textures,
+            camera,
+            tileSize,
+            projectiles: this.projectileSystem,
+            reducedMotion,
+            getWind,
+            maxEffects: this.poolLimits.maxEffects,
+            maxPieces: this.poolLimits.maxPieces,
+            maxPuffs: this.poolLimits.maxPuffs
         });
         this.world.addSystem(effects);
         this.battleEffects = effects;
@@ -1487,14 +1644,22 @@ export class GameScene {
         if (this.superweaponSystem) {
             this.superweaponSystem.visibilityGrid = this.dayNight?.visibilityGrid || this.contacts?.grid || null;
         }
-        this.world.addSystem(new SmokeLookSystem(this.world, { application, reducedMotion }));
+        this.world.addSystem(new SmokeLookSystem(this.world, {
+            application,
+            reducedMotion,
+            puffsPerPatch: this.poolLimits.smokePuffsPerPatch,
+            artSize: this.poolLimits.smokeArtPx
+        }));
+        log.info(formatPictureMemorySummary(this.getPictureMemoryStats()));
         this.world.addSystem(new MineSignLookSystem(this.world, { application, getSide: () => this.playerId }));
         this.superweaponLook = new SuperweaponLookSystem(this.world, {
             application,
             camera,
             superweaponSystem: this.superweaponSystem,
             selectionSystem: this.selectionSystem,
-            getAimWeaponId: () => this.baseControls?.aimingSuperweaponId ?? this.superweaponSystem?.getSlot(this.playerId)?.weaponId ?? null,
+            getAimWeaponId: () => (this.matchTask?.active?.kind === "superweapon"
+                ? this.matchTask.active.id.slice("superweapon:".length)
+                : this.superweaponSystem?.getSlot(this.playerId)?.weaponId ?? null),
             getPointerWorld: () => {
                 const st = this.cursorController?.state;
                 return st?.hasPointer && camera?.screenToWorld
@@ -1629,6 +1794,70 @@ export class GameScene {
         this.commandSystem.onOrder = (order) => this.sounds?.ordered(order);
     }
 
+    /** Record this match, or play the recording it was started with (E15). */
+    startReplay() {
+        const { params, commandSystem } = this;
+        if (params.replay) {
+            this.playback = new MatchPlayback(params.replay);
+            // A saved match brings its waiting orders along; the player's are in the recording too
+            const { queue } = commandSystem;
+            queue.pending = queue.pending.filter((command) => command.playerId !== this.playerId);
+            commandSystem.onRefused = () => this.showNotice("You are watching a replay, so you can't give orders.");
+            if (typeof document === "undefined") return;
+            this.replayBar = new ReplayBar({
+                seconds: this.playback.seconds,
+                onSpeed: (speed) => setMatchSpeed(this.match, speed),
+                onPause: () => this.togglePause(),
+                onAgain: () => this.manager.change(SCENES.LOADING, replayLaunch(params.replay)),
+                onLeave: () => this.manager.change(SCENES.MENU)
+            });
+            return;
+        }
+        if (params.tutorial || params.christmas || params.online || isSpriteTest() || !this.isSinglePlayerMatch()) return;
+        this.recording = new MatchRecording({
+            params,
+            world: this.world,
+            playerId: this.playerId,
+            seed: this.mapSeed,
+            info: { mapName: this.getSaveMetadata().mapName, biome: this.mapBiome, faction: this.playerFaction }
+        });
+        commandSystem.onDue = (tick, orders) => this.recording.record(tick, orders);
+    }
+
+    /** Store the recording once, when the match ends or the player leaves it. Gives its id, or null. */
+    async storeRecording(outcome = null) {
+        const { recording } = this;
+        this.recording = null;
+        if (!recording?.isWorthKeeping) return null;
+        try {
+            this.finishStepAhead();
+            const { mapName, biome, faction } = this.getSaveMetadata();
+            const playTimeMs = (this.world.tick - recording.startTick) * 1000 / 15;
+            return await storeReplay(recording.finish(outcome), { mapName, biome, faction, playTimeMs, outcome });
+        } catch (error) {
+            log.warn("The replay could not be kept:", error);
+            return null;
+        }
+    }
+
+    /** The recording is over, or the match in it: hold everything still. */
+    endPlayback() {
+        this.playback.isOver = true;
+        setMatchPaused(this.match, true);
+        this.updatePauseUi();
+    }
+
+    updateReplayBar() {
+        const { playback, match } = this;
+        this.replayBar?.update({
+            played: playback.secondsPlayed(this.world.tick),
+            speed: match.speed,
+            isPaused: match.paused,
+            isOver: playback.isOver,
+            differsFrom: playback.differsFrom === null ? null : playback.secondsPlayed(playback.differsFrom)
+        });
+    }
+
     saveMatch() {
         return materializeCheckpoint(this.captureMatch());
     }
@@ -1670,6 +1899,8 @@ export class GameScene {
                     skirmishMode: this.params?.skirmishMode || "normal",
                     acrossWaterKind: this.params?.acrossWaterKind || null,
                     winCondition,
+                    setEndMinutes: this.match?.setEnd?.minutes ?? 0,
+                    extraWinConditions: this.params?.extraWinConditions ?? [],
                     superweapons: superweaponsEnabled,
                     players: matchPlayers,
                     timeOfDay: this.match?.timeOfDay || "cycle",
@@ -1787,8 +2018,23 @@ export class GameScene {
                 { id: "player2", faction: FACTION_IDS.find((f) => f !== this.playerFaction) || FACTION_IDS[1] }
             ];
         const spawned = [];
+        const missionMap = this.params?.mission?.map;
+        for (const [kind, specs] of [["building", missionMap?.startingBuildings], ["unit", missionMap?.startingUnits]]) {
+            const start = starts[this.localPlayer?.startIndex ?? 0] ?? starts[0];
+            spawned.push(...spawnMissionEntities((specs || []).map((spec) => ({ ...spec, kind })), {
+                world: this.world,
+                tileMap: this.tileMap,
+                entityFactory: this.entityFactory,
+                defaultOwner: this.playerId,
+                playerSide: this.playerId,
+                fallbackTile: { tx: start.x, ty: start.y },
+                rules: this.services.gameData?.rules
+            }));
+        }
         for (let i = 0; i < Math.min(starts.length, playerEntries.length); i++) {
             const player = playerEntries[i];
+            if (player?.type === "script") continue; // the mission brings its own troops
+            if (missionMap?.startingUnits && player?.id === this.playerId) continue;
             const faction = player?.faction || FACTION_IDS[i % FACTION_IDS.length];
             const sideId = player?.id || faction;
             const startIdx = Number.isInteger(player?.startIndex) && player.startIndex >= 0 && player.startIndex < starts.length
@@ -1947,6 +2193,14 @@ export class GameScene {
             if (!town.buildingIds.includes(entity.id)) town.buildingIds.push(entity.id);
         }
         return entity;
+    }
+
+    /** The story hands out what belongs to this tier: nobody has to research it. */
+    openMissionTier(tier = 1) {
+        if (!(tier > 1)) return;
+        const tiers = this.match.researchedTiers ??= {};
+        const known = tiers[this.playerId] ?? [1];
+        tiers[this.playerId] = [...new Set([...known, ...Array.from({ length: tier }, (_, i) => i + 1)])].sort((a, b) => a - b);
     }
 
     /**
@@ -2358,6 +2612,7 @@ export class GameScene {
             () => Boolean(this.settingsOverlay || this.bigMap?.isOpen()) || hasOpenDialog());
         this.setupCursorController(bind, camera);
         bind("mousemove", (event) => {
+            if (getActiveControls() === "touch" || getDeviceProfile()?.isSyntheticTouchMouse(event)) return;
             this.baseControls?.onMouseMove(event);
             this.cursorController?.setPointer({
                 clientX: event.clientX,
@@ -2378,16 +2633,12 @@ export class GameScene {
                     this.resourceBar.closeDrawer();
                     return;
                 }
-                if (this.bigMap?.isOpen()) {
-                    this.closeBigMap();
-                    return;
-                }
                 const action = resolveEscapeAction({
                     settingsOpen: Boolean(this.settingsOverlay),
                     confirmOpen: Boolean(this.surrenderDialog) || (this.inGameMenu?.isOpen() && hasOpenDialog() && document.querySelectorAll(".ui-dialog-backdrop").length > 1),
                     menuOpen: Boolean(this.inGameMenu?.isOpen()),
-                    placing: this.baseControls?.tool === "place",
-                    activeTool: Boolean(this.baseControls?.tool || this.baseControls?.picked || this.selectionSystem?.isFormationDragging || this.selectionSystem?.onPointPicked),
+                    placing: Boolean(this.matchTask?.hasKind("building") || this.baseControls?.tool === "place"),
+                    activeTool: Boolean(this.matchTask?.active || this.baseControls?.tool || this.baseControls?.picked || this.selectionSystem?.isFormationDragging || this.selectionSystem?.onPointPicked),
                     bigMapOpen: Boolean(this.bigMap?.isOpen?.()),
                     hasSelection: Boolean(this.selectionSystem?.selectedEntities?.size > 0)
                 });
@@ -2398,11 +2649,13 @@ export class GameScene {
                 } else if (action === "close-menu") {
                     this.closeInGameMenu();
                 } else if (action === "cancel-placing" || action === "cancel-tool") {
-                    if (this.baseControls?.tool) this.baseControls.endTool();
+                    if (this.selectionSystem?.isFormationDragging) this.selectionSystem.cancelFormationDrag();
+                    else if (this.matchTask?.active) this.matchTask.stepBack();
+                    else if (this.baseControls?.tool) this.baseControls.endTool();
                     else if (this.baseControls?.picked) this.baseControls.pickLine(null);
                     else this.selectionSystem?.cancelActiveOperation();
                 } else if (action === "close-big-map") {
-                    this.bigMap?.close?.();
+                    this.closeBigMap();
                 } else if (action === "clear-selection") {
                     this.selectionSystem?.clearSelection();
                 } else if (action === "open-menu") {
@@ -2412,6 +2665,14 @@ export class GameScene {
             }
             if (this.inGameMenu?.isOpen() || this.settingsOverlay || hasOpenDialog()) {
                 return;
+            }
+            if (event.key === "Enter" && this.matchTask?.active?.showDone && !this.matchTask.active.doneDisabled) {
+                const tag = event.target?.tagName;
+                if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && tag !== "BUTTON") {
+                    this.matchTask.done();
+                    event.preventDefault?.();
+                    return;
+                }
             }
             if (this.services.debug && event.key?.toLowerCase() === "p" && !event.ctrlKey && !event.metaKey) {
                 // Toggle pathfinding debug visualisation (?debug=1 only)
@@ -2447,6 +2708,7 @@ export class GameScene {
                 && this.match
                 && !this.ending
                 && !this.christmas
+                && !this.playback
                 && this.isSinglePlayerMatch()
                 && !isSideOut(this.match, this.playerId)
             );
@@ -2460,7 +2722,7 @@ export class GameScene {
                 }
             };
             const askBeforeLeaving = (event) => {
-                if (this.ending || isSideOut(this.match, this.playerId)) return;
+                if (this.ending || this.playback || isSideOut(this.match, this.playerId)) return;
                 saveBeforeClosing();
                 event.preventDefault();
                 event.returnValue = "";
@@ -2532,6 +2794,7 @@ export class GameScene {
             };
             const onKey = (event) => {
                 if (typeof event.shiftKey === "boolean") {
+                    this.baseControls?.setWallToWall(event.shiftKey);
                     this.cursorController?.setShift(event.shiftKey);
                     this.cursorController?.update();
                 }
@@ -2564,6 +2827,7 @@ export class GameScene {
 
     /** Whether the player sees this now. What nobody owns has no place to hide. */
     isInSight(entity) {
+        if (isInHangar(entity)) return false; // the card of the hangar lists it (B21)
         return !this.contacts || !(entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent)) || this.contacts.shows(entity);
     }
 
@@ -2597,6 +2861,13 @@ export class GameScene {
             reducedMotion: loadSettings().accessibility.reducedMotion || prefersReducedMotion()
         });
         stage.addChildAt(this.fog.container, stage.getChildIndex(layers.ui));
+    }
+
+    /** Dry, open ground where a fence or a bench can stand. */
+    isFreeForSmallThings(tx, ty) {
+        const { tileMap } = this;
+        return [TERRAIN.GROUND, TERRAIN.EARTH, TERRAIN.ROAD].includes(tileMap?.getTerrain(tx, ty)) && !tileMap.getBuildingAt(tx, ty)
+            && tileMap.isPassable(tx, ty, "wheeled", { ignoreOccupancy: true });
     }
 
     isTileSeen(tx, ty) {
@@ -2672,7 +2943,7 @@ export class GameScene {
         if (isPanning) return resolveMatchCursor({ isPanning: true });
 
         let edgeScroll = null;
-        if (state.hasPointer && camera?.edgeScrollEnabled !== false && rect.width > 0 && rect.height > 0) {
+        if (state.hasPointer && getActiveControls() !== "touch" && camera?.edgeScrollEnabled !== false && rect.width > 0 && rect.height > 0) {
             const vel = edgeScrollVelocity(localX, localY, rect.width, rect.height, 1, camera?.edgeScrollMarginPx);
             edgeScroll = edgeScrollCursor(vel.x, vel.y);
         }
@@ -2807,6 +3078,7 @@ export class GameScene {
             this.showNotice("Select a builder, a mobile mine or an oil rig to unpack.");
             return;
         }
+        this.matchTask?.cancel({ reason: "order" });
         this.selectionSystem.issueCommandToSelected("deploy");
     }
 
@@ -2913,6 +3185,7 @@ export class GameScene {
             this.showNotice("Select a vehicle to refuel.");
             return;
         }
+        this.matchTask?.cancel({ reason: "order" });
         this.selectionSystem.issueCommandToSelected("refuel");
     }
 
@@ -2926,23 +3199,28 @@ export class GameScene {
         }
         const { x, y } = hunter.getComponent(TransformComponent);
         const quarry = this.economy.herds.nearestQuarry(this.playerId, x, y, Infinity, ({ farmId }) => farmId === null);
-        if (quarry) this.selectionSystem.orderHunt(quarry, true);
-        else this.showNotice("There are no wild animals left on this map.");
+        if (quarry) {
+            this.matchTask?.cancel({ reason: "order" });
+            this.selectionSystem.orderHunt(quarry, true);
+        } else this.showNotice("There are no wild animals left on this map.");
     }
 
     /** Let the player click where a plane drops fuel. */
     orderAirDrop() {
         if (!this.supply) return;
+        if (this.matchTask?.is("airDrop")) {
+            this.matchTask.cancel({ reason: "toggle" });
+            return;
+        }
         const { base, waitMs } = this.supply.airDropStatus(this.playerId);
         if (!base || waitMs > 0) {
             this.showNotice(this.airDropRefusal(base ? AIR_DROP_REASONS.NOT_READY : AIR_DROP_REASONS.NO_BASE));
             return;
         }
         this.baseControls?.endTool(); // the next click is for the plane
-        this.showNotice("Click where the plane should drop fuel. Right-click to cancel.");
         this.selectionSystem.pickPoint(({ x, y }) => {
             this.commandSystem.enqueue(COMMAND_TYPES.AIR_DROP, { x, y }, { tick: this.world.tick + 1 });
-        }, "target");
+        }, "target", { task: { id: "airDrop", ...TASKS_COPY.tasks.airDrop } });
     }
 
     airDropRefusal(reason) {
@@ -2998,6 +3276,15 @@ export class GameScene {
             }
             return;
         }
+        if (type === "runway:short" || type === "runway:overrun") {
+            if (faction === this.playerId) {
+                const name = this.services.gameData?.units?.get(event.unitType)?.name ?? "An aircraft";
+                this.showNotice(type === "runway:short"
+                    ? `${name} can't take off: the runway is too short, has a hole or is mud.`
+                    : `${name} ran off the end of a short runway.`);
+            }
+            return;
+        }
         if (type === "fuel:low" || type === "fuel:empty" || type === "fuel:no_supply") {
             this.shortageTracker?.notifySupplyEvent(event, this.match, this.world?.simTimeMs ?? 0);
             return;
@@ -3023,6 +3310,31 @@ export class GameScene {
             this.baseControls?.refresh?.();
         }
         return live;
+    }
+
+    openMissionHud() {
+        this.missionHud = new MissionHud({
+            title: this.mission?.title || "Mission goals",
+            faction: this.playerFaction,
+            onShowGoal: (goalId) => this.jumpToAlert(this.missionMarks().find((mark) => mark.goalId === goalId))
+        });
+        this.refreshMissionHud(0);
+    }
+
+    refreshMissionHud(seconds) {
+        this.missionHud.setGoals(this.missionRuntime.getGoals(), new Set(this.missionMarks().map(({ goalId }) => goalId)));
+        this.missionHud.update(seconds);
+    }
+
+    /** Where the open goals of the mission are, in the form of map marks. */
+    missionMarks() {
+        if (!this.missionRuntime || this.missionRuntime.awaitingFinishChoice) return [];
+        const look = Math.floor((this.world?.simTimeMs ?? 0) / GOAL_MARKS_MS);
+        if (this.goalMarks?.look !== look || this.goalMarks.of !== this.missionRuntime) {
+            const marks = this.missionRuntime.getGoalMarks().map((mark) => ({ ...mark, createdAtSimMs: 0, isGoal: true }));
+            this.goalMarks = { look, of: this.missionRuntime, marks };
+        }
+        return this.goalMarks.marks;
     }
 
     jumpToAlert(pt, alert = null) {
@@ -3144,6 +3456,52 @@ export class GameScene {
             playAlertAudio(this.services?.audio, result);
         }
         return result;
+    }
+
+    /** The clock and the points of a match with a set end (GM35), as the board and the results show them. */
+    pointsModel() {
+        return pointsBoardModel(this.match?.setEnd, {
+            nowMs: this.world?.simTimeMs ?? 0,
+            playerId: this.playerId,
+            describe: (side) => ({
+                name: side === this.playerId ? "You" : labelOfSide(this.match, side),
+                colorIndex: this.matchPlayers.find(({ id }) => id === side)?.colorIndex ?? 0
+            })
+        });
+    }
+
+    refreshPointsBoard() {
+        if (!this.match?.setEnd || typeof document === "undefined" || !document.body) return;
+        this.pointsBoard ??= new PointsBoard();
+        this.pointsBoard.render(this.pointsModel());
+    }
+
+    /** News about the towns and the cure (GM47): told in words, and heard. */
+    tellWinWays(news) {
+        const message = winWaysMessage(this.match, news, {
+            playerId: this.playerId, nameOfSide: (side) => labelOfSide(this.match, side), rules: this.services.gameData.rules.winWays
+        });
+        if (!message) return;
+        const town = this.match.neutralTowns.find(({ id }) => id === message.townId);
+        const tileSize = this.tileMap?.tileSize ?? 48;
+        this.emitAlert({
+            kind: "custom", key: `win-ways:${news.kind}:${news.side}:${news.townId ?? news.step ?? ""}`, title: message.text, durationMs: 9000,
+            severity: message.isAlarm ? "critical" : "info", priority: message.isAlarm ? 0 : 1, soundId: message.isAlarm ? "ui-alarm" : "ui-ready",
+            ...(town ? { x: (town.x + 0.5) * tileSize, y: (town.y + 0.5) * tileSize, ping: true } : {})
+        });
+    }
+
+    refreshWinWaysBoard() {
+        if (!this.match?.winWays || typeof document === "undefined" || !document.body) return;
+        const model = winWaysBoardModel(this.match, {
+            playerId: this.playerId,
+            rules: this.services.gameData.rules.winWays,
+            describe: (side) => ({
+                name: side === this.playerId ? "You" : labelOfSide(this.match, side),
+                colorIndex: this.matchPlayers.find(({ id }) => id === side)?.colorIndex ?? 0
+            })
+        });
+        if (model) (this.winWaysBoard ??= new WinWaysBoard()).render(model);
     }
 
     refreshAlertFeed() {
@@ -3477,7 +3835,7 @@ export class GameScene {
 
     /** Write a rotating autosave without altering simulation state (UI20). */
     async triggerAutosave(reason = "periodic") {
-        if (this.autosaveInFlight || !this.world || !this.match || this.ending || this.christmas) return null;
+        if (this.autosaveInFlight || !this.world || !this.match || this.ending || this.christmas || this.playback) return null;
         if (!this.isSinglePlayerMatch() || isSideOut(this.match, this.playerId)) return null;
         this.autosaveInFlight = true;
         try {
@@ -3540,6 +3898,7 @@ export class GameScene {
             camera.setEdgeScrollEnabled?.(settings.controls?.edgeScroll !== false);
             camera.setReducedMotion?.(reducedMotion);
         }
+        setControlModePreference(settings.controls?.mode);
         this.invertZoom = Boolean(settings.controls?.invertZoom);
         this.pauseWhenHidden = settings.controls?.pauseWhenHidden !== false;
 
@@ -3897,17 +4256,25 @@ export class GameScene {
     armHelperMark() {
         if (!this.selectionSystem || !this.commandSystem || !this.world) return;
         if (this.match?.postDefeatRoles?.[this.playerId] !== "helping") return;
-        this._markArmed = true;
-        this.refreshPostDefeatUi();
+        if (this.matchTask?.is("mapMark")) {
+            this.matchTask.cancel({ reason: "toggle" });
+            return;
+        }
         this.selectionSystem.pickPoint((worldPos) => {
-            this._markArmed = false;
             this.commandSystem?.enqueue(
                 COMMAND_TYPES.SET_MAP_MARK,
                 { x: worldPos.x, y: worldPos.y, label: "Mark" },
                 { tick: this.world.tick + 1, playerId: this.playerId }
             );
             this.refreshPostDefeatUi();
+        }, null, {
+            task: {
+                id: "mapMark",
+                ...TASKS_COPY.tasks.mapMark,
+                onCancel: () => this.refreshPostDefeatUi()
+            }
         });
+        this.refreshPostDefeatUi();
     }
 
     refreshPostDefeatUi() {
@@ -3957,7 +4324,7 @@ export class GameScene {
             livingAllies,
             allyLabels,
             storesRemaining: remainingStoresTotal(this.match, this.playerId),
-            markArmed: this._markArmed
+            markArmed: Boolean(this.matchTask?.is("mapMark"))
         });
     }
 
@@ -3976,7 +4343,9 @@ export class GameScene {
     }
 
     renderMapMarks() {
-        const visible = this.getVisibleMapMarks();
+        const allVisible = this.getVisibleMapMarks();
+        const cap = this.poolLimits?.maxMapMarks ?? allVisible.length;
+        const visible = [...(allVisible.length > cap ? allVisible.slice(-cap) : allVisible), ...this.missionMarks()];
         if (this.minimap?.setMarks) this.minimap.setMarks(visible);
         if (visible.length === 0) {
             if (this.mapMarksGraphic) this.mapMarksGraphic.clear();
@@ -3992,6 +4361,10 @@ export class GameScene {
         g.clear();
         const nowMs = this.world?.simTimeMs ?? 0;
         for (const mark of visible) {
+            if (mark.isGoal) {
+                drawGoalMark(g, mark, nowMs / 1000);
+                continue;
+            }
             const age = Math.max(0, (nowMs - mark.createdAtSimMs) / 1000);
             const radius = 16 + Math.sin(age * 6) * 4;
             g.circle(mark.x, mark.y, radius).stroke({ width: 2.5, color: 0xfbbf24, alpha: 0.95 });
@@ -4089,7 +4462,8 @@ export class GameScene {
             this.postDefeatOverlay = null;
             const localRecord = this.match?.eliminations?.[this.playerId] || null;
             const totalSides = Math.max(2, this.participatingSides.size || verdict.standings?.length || 2);
-            const place = verdict.outcome === "won" ? 1 : (localRecord?.place ?? null);
+            const place = verdict.outcome === "won" ? 1
+                : (localRecord?.place ?? verdict.standings?.find(({ side }) => side === this.playerId)?.place ?? null);
             this.endMatch(verdict.outcome, {
                 winner: verdict.winner,
                 winningSides: verdict.winningSides,
@@ -4106,7 +4480,12 @@ export class GameScene {
 
     endMatch(outcome, details = {}) {
         if (this.ending) return;
+        if (this.playback) {
+            this.endPlayback();
+            return;
+        }
         this.ending = true;
+        const replay = this.recording?.isWorthKeeping ? this.storeRecording(outcome) : null;
         this.closeSurrenderDialog();
         const durationMs = Date.now() - this.startedAt;
         const summary = this.christmas ? this.christmas.results() : {};
@@ -4147,10 +4526,12 @@ export class GameScene {
             playerFaction: this.playerFaction,
             stats,
             battlefieldSnapshot,
+            ...(this.match?.setEnd ? { points: this.pointsModel() } : {}),
             ...summary,
             ...details,
             ...(this.params?.campaign ? { campaign: this.params.campaign } : {}),
-            ...(carryOver ? { carryOver } : {})
+            ...(carryOver ? { carryOver } : {}),
+            ...(replay ? { replay } : {}) // the promise of its id
         };
         if (this.params?.campaign) {
             this.removeMissionFinishPrompt();
@@ -4193,7 +4574,7 @@ export class GameScene {
     }
 
     captureMemoryCheckpoint() {
-        if (!this.world || !this.match || !this.services.crashRecovery) return null;
+        if (!this.world || !this.match || !this.services.crashRecovery || this.playback) return null;
         return this.services.crashRecovery.recordMemoryCheckpoint({
             checkpoint: this.captureMatch(),
             ...this.getSaveMetadata()
@@ -4224,7 +4605,7 @@ export class GameScene {
             this.checkMatchOutcome();
         }
         // A step can end the match, which tears the world down
-        for (let i = isAhead ? 1 : 0; i < steps && this.world && !this.ending; i++) {
+        for (let i = isAhead ? 1 : 0; i < steps && this.world && !this.ending && !this.playback?.isOver; i++) {
             const stepFrom = performance.now();
             this.beforeWorldStep();
             this.world.update(deltaTime);
@@ -4233,9 +4614,12 @@ export class GameScene {
             this.checkMatchOutcome();
         }
         if (!this.world) return;
-        this.stepShortageWarnings();
         this.updateResourceHud();
+        if (this.playback) this.updateReplayBar();
         this.refreshAlertFeed();
+        if (this.missionHud) this.refreshMissionHud(this.match.paused ? 0 : deltaTime);
+        this.refreshPointsBoard();
+        this.refreshWinWaysBoard();
         this.tellWhereToDig();
         if (this.baseControls) this.baseControls.update();
         if (stepCameraInUpdate) this.cursorController?.update();
@@ -4294,6 +4678,7 @@ export class GameScene {
         if (this.skirmishAI) {
             this.skirmishAI.update(1 / 15, { tick: this.world.tick });
         }
+        for (const order of this.playback?.ordersFor(this.world.tick + 1) ?? []) this.commandSystem.schedule(order);
         if (this.commandSystem) {
             const results = this.commandSystem.processTick(this.world.tick + 1, {
                 world: this.world,
@@ -4354,7 +4739,8 @@ export class GameScene {
             world: this.world,
             powerSystem: this.power,
             tileSize: this.tileSize || this.tileMap?.tileSize || 48,
-            tileMap: this.tileMap
+            tileMap: this.tileMap,
+            rules: this.services.gameData?.rules
         });
         const ts = this.tileSize || this.tileMap?.tileSize || 48;
         const cam = this.services?.camera;
@@ -4435,6 +4821,9 @@ export class GameScene {
         stepAllTownTech(this.match, deltaTime);
         stepTradeDeliveries(this.match, deltaTime, { tileMap: this.tileMap });
         stepEnergyConversions(this.match, deltaTime);
+        this.stepShortageWarnings(); // computer players act on them, so once a step at every speed
+        this.recording?.stepped();
+        if (this.playback && !this.playback.isOver && this.playback.stepped(this.world)) this.endPlayback();
         if (this.christmas) this.christmas.update(deltaTime);
         if (this.terrainRenderer?.setMistOpacity) {
             const mistOp = this.mistOverride ?? getMorningMistOpacity(
@@ -4513,6 +4902,26 @@ export class GameScene {
                 this.fpsElapsedSec = 0;
             }
         }
+        if (this.phoneFrameWatchdog?.enabled && renderDtSec > 0) {
+            this.watchdogFrames += 1;
+            this.watchdogElapsedSec += renderDtSec;
+            if (this.watchdogElapsedSec >= 1) {
+                const sampleFps = this.watchdogFrames / this.watchdogElapsedSec;
+                const durationMs = this.watchdogElapsedSec * 1000;
+                this.watchdogFrames = 0;
+                this.watchdogElapsedSec = 0;
+                const decision = this.phoneFrameWatchdog.recordSample({
+                    fps: sampleFps,
+                    durationMs,
+                    paused: Boolean(this.match?.paused),
+                    hidden: typeof document !== "undefined" && Boolean(document.hidden),
+                    contextLost: this.contextLost
+                });
+                if (decision.stepDown) {
+                    this.stepDownGraphicsQuality({ notify: decision.notify });
+                }
+            }
+        }
         if (this.terrainRenderer) {
             if (this.windSystem) this.terrainRenderer.setWind(this.getWind());
             const waterAlpha = stepInterpolation(this.match, interpolation);
@@ -4541,6 +4950,7 @@ export class GameScene {
         this.renderMapMarks();
         this.world.render(stepInterpolation(this.match, interpolation));
         this.battleViews?.render();
+        this.guardOverlay?.render(stepInterpolation(this.match, interpolation));
         this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
         this.fuelRanges?.render(stepInterpolation(this.match, interpolation), this.services.camera?.scale || 1);
         this.groupOrders?.render(stepInterpolation(this.match, interpolation), this.services.camera?.scale || 1);
@@ -4667,8 +5077,44 @@ export class GameScene {
         this.updatePauseUi();
     }
 
+    /** A click on a building of a town opens the panel of that town (UI39); a click elsewhere closes it, unless it is pinned. */
+    updateTownPanel() {
+        const towns = this.match?.neutralTowns ?? [];
+        const [selected, ...others] = this.selectionSystem?.selectedEntities ?? [];
+        const townId = others.length === 0 ? selected?.getComponent?.(BuildingComponent)?.townId : null;
+        const town = townId ? towns.find((t) => t?.id === townId) : null;
+        if (town && selected !== this._townPanelFor) {
+            this.townPanel ??= this.createTownPanel();
+            this.townPanel.open(town, towns);
+        } else if (!town && this._townPanelFor && this.townPanel.visible && !this.townPanel.pinned) {
+            this.townPanel.close();
+        } else if (this.townPanel?.visible) {
+            this.townPanel.update(null, towns);
+        }
+        this._townPanelFor = town ? selected : null;
+    }
+
+    createTownPanel() {
+        const order = (town, payload) => this.commandSystem?.enqueue(
+            COMMAND_TYPES.TOWN_REQUEST_ACTION, { townId: town.id, ...payload }, { tick: this.world.tick + 1, playerId: this.playerId }
+        );
+        return new TownPanel({
+            faction: this.playerFaction,
+            viewerSide: this.playerId,
+            panelManager: this.panelManager,
+            onAccept: (town, request) => order(town, { action: "respond", requestId: request.id, response: "accept" }),
+            onRefuse: (town, request) => order(town, { action: "respond", requestId: request.id, response: "refuse" }),
+            onPlayerRequest: (town, kind) => order(town, { action: "player_request", kind }),
+            onSetPower: (town, enabled) => order(town, { action: "set_power", enabled }),
+            onSetLights: (town, mode) => this.commandSystem?.enqueue(
+                COMMAND_TYPES.SET_BASE_LIGHTS, { townId: town.id, mode }, { tick: this.world.tick + 1, playerId: this.playerId }
+            )
+        });
+    }
+
     updateResourceHud() {
         if (!this.resourceBar || !this.match) return;
+        this.updateTownPanel();
         const pool = getFactionResources(this.match, this.playerId);
         const nowMs = this.world?.simTimeMs ?? 0;
         this.incomeTracker.sample(pool, nowMs);
@@ -4737,6 +5183,7 @@ export class GameScene {
     /** Toggle match pause/resume and update the pause UI indicators. */
     togglePause() {
         if (!this.match) return false;
+        if (this.playback?.isOver) return true;
         this.autoPausedForContextLoss = false;
         this.attention?.forgetPause();
         const paused = toggleMatchPause(this.match);
@@ -4813,27 +5260,31 @@ export class GameScene {
         }
     }
 
-    handleContextLost() {
-        if (!this.world || this.contextLost) return;
-        this.contextLost = true;
-        if (this.isSinglePlayerMatch() && this.match && !this.match.paused) {
-            setMatchPaused(this.match, true);
-            this.autoPausedForContextLoss = true;
-            this.updatePauseUi();
-        }
-        this.sounds?.update(true);
+    /** Return structured GPU picture memory stats across atlases, terrain chunks, and backbuffer (P11). */
+    getPictureMemoryStats() {
+        return measureMatchPictureMemory({
+            textureAtlasManager: this.services?.textureAtlasManager,
+            terrainRenderer: this.terrainRenderer,
+            renderer: this.services?.application?.renderer
+        });
     }
 
-    async handleContextRestored() {
-        if (!this.world) return;
-        const { application, camera, textureAtlasManager } = this.services;
-        if (!application?.contextManager) {
-            await textureAtlasManager?.reloadActivePages?.();
+    /** Hot-swap the active P06 picture set in place without recreating match entities (P11). */
+    async applyPictureSet(nextSetId) {
+        if (this._pictureSetSwapInFlight || !this.world) return { changed: false };
+        const { application, camera, textureAtlasManager } = this.services || {};
+        if (!textureAtlasManager || typeof textureAtlasManager.setPictureSet !== "function") {
+            return { changed: false };
+        }
+        this._pictureSetSwapInFlight = true;
+        try {
+            const result = await textureAtlasManager.setPictureSet(nextSetId, { reloadActive: true });
+            if (!result?.changed || !this.world) return result;
             if (application?.stage) {
                 const visit = (node) => {
                     if (!node) return;
-                    node.refreshTextures?.();
-                    node.texture?.source?.update?.();
+                    if (typeof node.rebindAtlas === "function") node.rebindAtlas(textureAtlasManager);
+                    else node.refreshTextures?.();
                     if (node.renderGroup) node.renderGroup.structureDidChange = true;
                     node.onViewUpdate?.();
                     if (Array.isArray(node.children)) {
@@ -4842,31 +5293,206 @@ export class GameScene {
                 };
                 visit(application.stage);
             }
+            if (this.terrainRenderer) {
+                this.terrainRenderer.tileAtlas = new TerrainTileAtlas(textureAtlasManager);
+                this.terrainRenderer.restoreAfterContextLoss();
+                if (camera) {
+                    this.terrainRenderer.updateViewport({
+                        x: camera.x,
+                        y: camera.y,
+                        width: camera.screenWidth / camera.scale,
+                        height: camera.screenHeight / camera.scale
+                    });
+                }
+            }
+            log.info(formatPictureMemorySummary(this.getPictureMemoryStats()));
+            return result;
+        } finally {
+            this._pictureSetSwapInFlight = false;
         }
-        if (!this.world) return;
+    }
+
+    /** Step down one quality level when a phone stays below threshold FPS for 10 s (P11). */
+    async stepDownGraphicsQuality({ notify = true } = {}) {
+        const { application, textureAtlasManager } = this.services || {};
+        const weakLimits = resolveMatchPoolLimits({ layout: "phone", deviceMemory: 4 });
+        this.poolLimits = weakLimits;
         if (this.terrainRenderer) {
-            this.terrainRenderer.restoreAfterContextLoss();
-            this.fog?.restoreAfterContextLoss();
-            if (camera) {
-                this.terrainRenderer.updateViewport({
-                    x: camera.x,
-                    y: camera.y,
-                    width: camera.screenWidth / camera.scale,
-                    height: camera.screenHeight / camera.scale
-                });
+            this.terrainRenderer.maxCachedChunks = Math.min(this.terrainRenderer.maxCachedChunks, weakLimits.maxCachedChunks);
+        }
+        this.battleEffects?.setLimits?.(weakLimits);
+        this.wreckLooks?.setMaxScorches?.(weakLimits.maxScorches);
+
+        let targetSet = null;
+        if (textureAtlasManager?.pictureSet) {
+            targetSet = nextSmallerPictureSet(textureAtlasManager.pictureSet);
+            if (targetSet) {
+                await this.applyPictureSet(targetSet);
             }
         }
-        if (this.minimap) {
-            this.minimap.restoreContext();
+        if (application?.renderer && Number(application.renderer.resolution) > 1.5) {
+            application.renderer.resolution = 1.5;
+            if (typeof application.resize === "function" && typeof window !== "undefined") {
+                application.resize(window.innerWidth, window.innerHeight);
+            }
         }
-        this.contextLost = false;
-        if (this.autoPausedForContextLoss) {
+        if (notify) {
+            const label = targetSet ? (pictureSet(targetSet)?.name || targetSet) : "a lighter setting";
+            this.showNotice(`Graphics lowered to ${label} to keep the match smooth.`);
+        }
+    }
+
+    clearContextLossFallbackTimer() {
+        if (this._contextLossFallbackTimer) {
+            clearTimeout(this._contextLossFallbackTimer);
+            this._contextLossFallbackTimer = null;
+        }
+    }
+
+    handleContextLost() {
+        if (!this.world || this.contextLost) return;
+        this.contextLost = true;
+        try {
+            this._contextLossCheckpoint = this.captureMatch();
+        } catch {
+            this._contextLossCheckpoint = null;
+        }
+        if (typeof indexedDB !== "undefined" && this.isSinglePlayerMatch()) {
+            this.triggerAutosave("context-loss").catch(() => {});
+        }
+        if (this.isSinglePlayerMatch() && this.match && !this.match.paused) {
+            setMatchPaused(this.match, true);
+            this.autoPausedForContextLoss = true;
+            this.updatePauseUi();
+        }
+        this.sounds?.update(true);
+
+        this.clearContextLossFallbackTimer();
+        const fallbackMs = Number(this.services?.contextRestoreFallbackMs);
+        const timeoutMs = Number.isFinite(fallbackMs) && fallbackMs >= 0 ? fallbackMs : 8000;
+        if (timeoutMs > 0) {
+            this._contextLossFallbackTimer = setTimeout(() => {
+                if (this.world && this.contextLost) {
+                    this.recoverFromContextLossViaSave().catch(() => {});
+                }
+            }, timeoutMs);
+            this._contextLossFallbackTimer?.unref?.();
+        }
+    }
+
+    async handleContextRestored() {
+        this.clearContextLossFallbackTimer();
+        if (!this.world) return;
+        try {
+            const { application, camera, textureAtlasManager } = this.services;
+            if (!application?.contextManager) {
+                await textureAtlasManager?.reloadActivePages?.();
+                if (application?.stage) {
+                    const visit = (node) => {
+                        if (!node) return;
+                        node.refreshTextures?.();
+                        node.texture?.source?.update?.();
+                        if (node.renderGroup) node.renderGroup.structureDidChange = true;
+                        node.onViewUpdate?.();
+                        if (Array.isArray(node.children)) {
+                            for (const child of node.children) visit(child);
+                        }
+                    };
+                    visit(application.stage);
+                }
+            }
+            if (!this.world) return;
+            if (this.terrainRenderer) {
+                this.terrainRenderer.restoreAfterContextLoss();
+                this.fog?.restoreAfterContextLoss();
+                if (camera) {
+                    this.terrainRenderer.updateViewport({
+                        x: camera.x,
+                        y: camera.y,
+                        width: camera.screenWidth / camera.scale,
+                        height: camera.screenHeight / camera.scale
+                    });
+                }
+            }
+            if (this.minimap) {
+                this.minimap.restoreContext();
+            }
+            this.contextLost = false;
+            this._contextLossCheckpoint = null;
+            if (this.autoPausedForContextLoss) {
+                this.autoPausedForContextLoss = false;
+                if (this.match) setMatchPaused(this.match, false);
+            }
+            this.updateResourceHud();
+            this.updatePauseUi();
+            this.sounds?.update(Boolean(this.match?.paused));
+        } catch {
+            await this.recoverFromContextLossViaSave();
+        }
+    }
+
+    /** Fall back to resuming from the last save when WebGL context cannot be restored (P11). */
+    async recoverFromContextLossViaSave() {
+        this.clearContextLossFallbackTimer();
+        if (!this.world || this._contextLossRecovering) return false;
+        this._contextLossRecovering = true;
+        try {
+            let payload = null;
+            if (this._contextLossCheckpoint) {
+                try {
+                    payload = materializeCheckpoint(this._contextLossCheckpoint);
+                } catch {
+                    payload = null;
+                }
+            }
+            if (!payload && typeof this.services?.loadLatestSavePayload === "function") {
+                try {
+                    payload = await this.services.loadLatestSavePayload();
+                } catch {
+                    payload = null;
+                }
+            }
+            if (!payload && typeof indexedDB !== "undefined") {
+                try {
+                    const metas = await listSaveMetas();
+                    const newest = metas?.[0];
+                    if (newest?.id) {
+                        const record = await loadMatchSlot({ slotId: newest.id });
+                        payload = record?.payload || null;
+                    }
+                } catch {
+                    payload = null;
+                }
+            }
+            const notice = "Graphics memory was lost; resumed from the last save.";
+            if (!payload) {
+                this.showNotice("Graphics memory was lost. No saved game was found to resume.");
+                return false;
+            }
+            const { textureAtlasManager } = this.services || {};
+            const win = typeof window !== "undefined" ? window : null;
+            if (getDeviceLayout(win) === "phone" && textureAtlasManager?.pictureSet) {
+                const smaller = nextSmallerPictureSet(textureAtlasManager.pictureSet);
+                if (smaller) {
+                    await textureAtlasManager.setPictureSet(smaller, { reloadActive: false }).catch(() => {});
+                }
+            }
+            this.contextLost = false;
             this.autoPausedForContextLoss = false;
-            if (this.match) setMatchPaused(this.match, false);
+            if (typeof this.manager?.change === "function") {
+                await this.manager.change(SCENES.LOADING, {
+                    ...this.params,
+                    savedMatch: payload,
+                    _isCrashRecovery: true,
+                    _recoveryNotice: notice
+                });
+            } else {
+                this.showNotice(notice);
+            }
+            return true;
+        } finally {
+            this._contextLossRecovering = false;
         }
-        this.updateResourceHud();
-        this.updatePauseUi();
-        this.sounds?.update(Boolean(this.match?.paused));
     }
 
     updatePauseUi() {
@@ -4877,7 +5503,7 @@ export class GameScene {
                 const bottom = Math.ceil(this.resourceHud.getBoundingClientRect().bottom);
                 if (bottom > 0) this.pauseBanner.style.top = `${bottom + 12}px`;
             }
-            this.pauseBanner.style.display = paused ? "block" : "none";
+            this.pauseBanner.style.display = paused && !this.playback?.isOver ? "block" : "none";
         }
     }
 
@@ -4891,6 +5517,9 @@ export class GameScene {
             this.inGameMenu.destroy();
             this.inGameMenu = null;
         }
+        this.townPanel?.destroy();
+        this.townPanel = null;
+        this._townPanelFor = null;
         if (this.resourceBar) {
             this.resourceBar.destroy();
             this.resourceBar = null;
@@ -4912,6 +5541,10 @@ export class GameScene {
     }
 
     exit() {
+        this.storeRecording();
+        this.replayBar?.destroy();
+        this.replayBar = null;
+        this.playback = null;
         this.tutorial?.destroy();
         this.tutorial = null;
         const { inputHandler, camera } = this.services;
@@ -4971,11 +5604,13 @@ export class GameScene {
         if (this.world) this.world.destroy();
         this.economy = null;
         this.supply = null;
+        this.guardOverlay?.destroy();
         this.supplyOverlay?.destroy();
         this.fuelRanges?.destroy();
         this.fuelRanges = null;
         this.groupOrders?.destroy();
         this.groupOrders = null;
+        this.guardOverlay = null;
         this.supplyOverlay = null;
         this.fog?.destroy();
         this.fog = null;
@@ -5039,6 +5674,10 @@ export class GameScene {
         this.selectionSystem = null;
         this.suppressionSystem = null;
 
+        this.clearContextLossFallbackTimer();
+        this._contextLossCheckpoint = null;
+        this.wreckLooks = null;
+        this.battleEffects = null;
         this.removeResourceHud();
         this.unsubscribeSettings?.();
         this.unsubscribeSettings = null;
@@ -5048,9 +5687,19 @@ export class GameScene {
             this.panelManager = null;
         }
         this.removeNotice();
+        this.taskBar?.destroy?.();
+        this.taskBar = null;
+        this.matchTask?.clearListeners?.();
+        this.matchTask = null;
         this.removeAcrossWaterHint();
         this.removeMissionFinishPrompt();
+        this.missionHud?.destroy();
+        this.missionHud = null;
         this.acrossWaterHints = null;
+        this.pointsBoard?.destroy();
+        this.pointsBoard = null;
+        this.winWaysBoard?.destroy();
+        this.winWaysBoard = null;
         this.alertFeed?.destroy();
         this.alertFeed = null;
         this.alertManager?.clear();

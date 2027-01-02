@@ -43,6 +43,8 @@ import {
 } from "./formationMath.js";
 import { log } from "../utils/logger.js";
 import { isInGroupOrder } from "./orders/groupOrders.js";
+import { MatchTaskController, defaultTaskCopyForMode } from "../ui/matchTask.js";
+import { canRunForTown, townAt } from "./supply/TownRunSystem.js";
 
 /** The line between an aircraft and the ground: its dashes, and how high it must be to have one. */
 const LINK_DASH_PX = 6;
@@ -72,6 +74,7 @@ export class SelectionSystem extends System {
         this.commandSystem = commandSystem;
         this.playerFaction = options.playerFaction ?? null;
         this.tileSize = options.tileSize || 48;
+        this.match = options.match ?? null;
         this.doubleClickMs = options.doubleClickMs ?? DEFAULT_DOUBLE_CLICK_MS;
         this.doubleClickRadiusPx = options.doubleClickRadiusPx ?? DEFAULT_DOUBLE_CLICK_RADIUS_PX;
         this.onNotice = options.onNotice ?? null;
@@ -98,6 +101,7 @@ export class SelectionSystem extends System {
         this.isPickingArea = false; // the box that is drawn is an area for an order, not a selection (U50)
         this.onPointPicked = null; // set while the player chooses a place on the map
         this.pointPickMode = null; // DS07 cursor mode ("attack-move", "guard", "target") while picking a point
+        this.matchTask = options.matchTask ?? new MatchTaskController();
         this.commandsDisabled = false; // set when local player is beaten (watching / helping allies)
         this.deferEscape = false; // GameScene owns ordered Escape handling when true
         this.healthBarMode = options.healthBarMode || "smart";
@@ -391,8 +395,6 @@ export class SelectionSystem extends System {
         const mousedownHandler = (event) => {
             if (this.isDestroyed) return;
             if (this.toolActive) {
-                this.onPointPicked = null; // the player went on to build something
-                this.pointPickMode = null;
                 return;
             }
             if (event.button === 0) { // Left click
@@ -496,10 +498,47 @@ export class SelectionSystem extends System {
      * The next left click calls `callback({ x, y }, { shiftKey })` instead of selecting. Right click or Escape cancels.
      * With `isArea` the player can also drag a rectangle, which adds `endX` and `endY` (U50).
      */
-    pickPoint(callback, mode = null, { isArea = false } = {}) {
-        this.onPointPicked = callback;
+    pickPoint(callback, mode = null, { isArea = false, task = null } = {}) {
+        const defaults = defaultTaskCopyForMode(mode);
+        const taskSpec = task || {};
+        const token = this.matchTask.start({
+            id: taskSpec.id ?? defaults.id,
+            kind: taskSpec.kind ?? "pick",
+            name: taskSpec.name ?? defaults.name,
+            stepMouse: taskSpec.stepMouse ?? taskSpec.mouse ?? defaults.mouse,
+            stepTouch: taskSpec.stepTouch ?? taskSpec.touch ?? defaults.touch,
+            placesCount: taskSpec.placesCount ?? 0,
+            cursorMode: mode,
+            showDone: Boolean(taskSpec.showDone),
+            doneDisabled: Boolean(taskSpec.doneDisabled),
+            onDone: taskSpec.onDone ?? null,
+            showUndo: Boolean(taskSpec.showUndo),
+            onUndo: taskSpec.onUndo ?? null,
+            meta: taskSpec.meta ?? null,
+            onCancel: (reason) => {
+                if (this._activePickToken === token) {
+                    this._activePickToken = null;
+                    this.onPointPicked = null;
+                    this.pointPickMode = null;
+                    this.pointPickIsArea = false;
+                    if (this.isPickingArea) this.cancelDrags();
+                }
+                taskSpec.onCancel?.(reason);
+            }
+        });
+        this._activePickToken = token;
         this.pointPickMode = mode;
-        this.pointPickIsArea = isArea;
+        this.pointPickIsArea = Boolean(isArea);
+        this.onPointPicked = (place, meta = {}) => {
+            if (this._activePickToken === token) {
+                this._activePickToken = null;
+                this.onPointPicked = null;
+                this.pointPickMode = null;
+                this.pointPickIsArea = false;
+                this.matchTask.complete(token);
+            }
+            callback(place, meta);
+        };
     }
 
     /** The place was chosen: hand it over. Whoever asked can ask for another one. */
@@ -507,7 +546,8 @@ export class SelectionSystem extends System {
         const picked = this.onPointPicked;
         this.onPointPicked = null;
         this.pointPickMode = null;
-        picked(place, { shiftKey: Boolean(shiftKey) });
+        this.pointPickIsArea = false;
+        picked?.(place, { shiftKey: Boolean(shiftKey) });
     }
 
     /** The mouse was let go after choosing an area: a place, or a rectangle when it was dragged. */
@@ -636,6 +676,17 @@ export class SelectionSystem extends System {
         if (this.commandSystem && target && canHunt(this.world, this.playerFaction, target) && this.selectedHunters().length > 0) {
             return { kind: "attack", target, hunt: true };
         }
+        // Goods trucks keep the town fed that they are sent to (GM47)
+        const town = this.match && [...this.selectedEntities].some(canRunForTown)
+            ? this.match.neutralTowns?.find(({ id }) => id === target?.getComponent?.(BuildingComponent)?.townId)
+                ?? townAt(this.match, worldPos.x / this.tileSize, worldPos.y / this.tileSize)
+            : null;
+        if (town) return { kind: "supply_town", target: null, townId: town.id };
+        const residue = this.world?.chemicalResidueSystem;
+        if (!target && residue?.hasCrystalAt(worldPos.x, worldPos.y)) {
+            const burnerIds = [...this.selectedEntities].filter((entity) => residue.burnsCrystal(entity)).map((entity) => entity.id);
+            if (burnerIds.length > 0) return { kind: "burn", target: null, burnerIds };
+        }
         if (typeof canHarvestAt === "function" && canHarvestAt(worldPos, target)) {
             return { kind: "harvest", target };
         }
@@ -653,10 +704,15 @@ export class SelectionSystem extends System {
      * click-move / right-drag oriented formation preview over ground (U04 / Q43).
      */
     handleRightMouseDown(event, camera = this.camera, canvas = this.canvasElement, visibility = {}) {
-        if (this.onPointPicked) {
-            this.onPointPicked = null; // changed their mind
-            this.pointPickMode = null;
-            if (this.isPickingArea) this.cancelDrags();
+        if (this.onPointPicked || this.matchTask?.active) {
+            if (this.matchTask?.active) {
+                this.matchTask.stepBack();
+            } else {
+                this.onPointPicked = null; // changed their mind
+                this.pointPickMode = null;
+                this.pointPickIsArea = false;
+                if (this.isPickingArea) this.cancelDrags();
+            }
             return;
         }
         if (this.commandsDisabled) return;
@@ -698,9 +754,22 @@ export class SelectionSystem extends System {
             this.showCommandMarker(worldPos.x, worldPos.y, "move");
             return;
         }
+        if (order.kind === "supply_town") {
+            this.orderTownRun(order.townId, worldPos, event.shiftKey);
+            return;
+        }
         if (order.kind === "load_transport") {
             this.issueCommandToSelected("load_transport", { entityIds: order.passengerIds, targetId: order.target.id }, event.shiftKey);
             this.showCommandMarker(worldPos.x, worldPos.y, "move");
+            return;
+        }
+        if (order.kind === "burn" && this.commandSystem) {
+            this.commandSystem.enqueue(
+                COMMAND_TYPES.HARVEST,
+                { entityIds: order.burnerIds, x: worldPos.x, y: worldPos.y, queued: Boolean(event.shiftKey) },
+                { tick: (this.world?.tick ?? 0) + 1 }
+            );
+            this.showCommandMarker(worldPos.x, worldPos.y, "attack");
             return;
         }
         if (order?.kind === "attack") {
@@ -908,9 +977,14 @@ export class SelectionSystem extends System {
             this.cancelFormationDrag();
             return true;
         }
+        if (this.matchTask?.active) {
+            this.matchTask.stepBack();
+            return true;
+        }
         if (this.onPointPicked) {
             this.onPointPicked = null;
             this.pointPickMode = null;
+            this.pointPickIsArea = false;
             if (this.isPickingArea) this.cancelDrags();
             return true;
         }
@@ -1218,6 +1292,18 @@ export class SelectionSystem extends System {
         this.onNotice(armed.some((entity) => canAffect(entity.getComponent(CombatComponent), target, entity))
             ? "Bullets can't get through a tank's armour. They only make the crew close the hatches. Use launchers, grenades or mines."
             : "These units can't hurt that target.");
+    }
+
+    /** The goods trucks of the selection keep this town fed, and everybody else drives there. */
+    orderTownRun(townId, { x, y }, queued = false) {
+        if (this.commandsDisabled || !this.commandSystem) return;
+        const entities = [...this.selectedEntities].filter((entity) => entity?.active && entity.hasComponent(UnitComponent));
+        const idsOf = (list) => list.map(({ id }) => id);
+        const others = idsOf(entities.filter((entity) => !canRunForTown(entity)));
+        const tick = (this.world?.tick ?? 0) + 1;
+        this.commandSystem.enqueue(COMMAND_TYPES.SUPPLY_TOWN, { entityIds: idsOf(entities.filter(canRunForTown)), townId }, { tick });
+        if (others.length > 0) this.commandSystem.enqueue(COMMAND_TYPES.MOVE, { entityIds: others, x, y, queued }, { tick });
+        this.showCommandMarker(x, y, "move");
     }
 
     /**

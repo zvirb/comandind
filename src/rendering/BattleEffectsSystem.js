@@ -52,10 +52,24 @@ export function shotLift({ attacker, target, trajectory, traveled = 0, totalDist
 }
 
 export class BattleEffectsSystem extends System {
-    constructor(world, { application, textures, camera = null, projectiles, tileSize = 48, reducedMotion = false, getWind = () => world?.getWind?.() ?? null }) {
+    constructor(world, {
+        application,
+        textures,
+        camera = null,
+        projectiles,
+        tileSize = 48,
+        reducedMotion = false,
+        getWind = () => world?.getWind?.() ?? null,
+        maxEffects = MAX_EFFECTS,
+        maxPieces = MAX_PIECES,
+        maxPuffs = MAX_PUFFS
+    }) {
         super(world);
         this.priority = 11;
         Object.assign(this, { textures, camera, projectiles, tileSize, reducedMotion, getWind });
+        this.maxEffects = Math.max(1, maxEffects);
+        this.maxPieces = Math.max(0, maxPieces);
+        this.maxPuffs = Math.max(0, maxPuffs);
         this.effects = []; // { picture, x, y, start, ms, ... } in match time
         this.puffs = [];
         this.sprites = []; // reused from frame to frame
@@ -67,6 +81,13 @@ export class BattleEffectsSystem extends System {
         this.warningGraphics = new PIXI.Graphics();
         this.container.addChild(this.warningGraphics);
         application.addToLayer(this.container, "effects");
+    }
+
+    /** Tighten or loosen visual effect caps without resetting live shots (P11). */
+    setLimits({ maxEffects, maxPieces, maxPuffs } = {}) {
+        if (Number.isFinite(maxEffects)) this.maxEffects = Math.max(1, maxEffects);
+        if (Number.isFinite(maxPieces)) this.maxPieces = Math.max(0, maxPieces);
+        if (Number.isFinite(maxPuffs)) this.maxPuffs = Math.max(0, maxPuffs);
     }
 
     matchesEntity() {
@@ -163,7 +184,7 @@ export class BattleEffectsSystem extends System {
 
     /** When there are too many, sparks and streaks go first, then the oldest. */
     add({ delay = 0, ...effect }) {
-        if (this.effects.length >= MAX_EFFECTS) {
+        if (this.effects.length >= this.maxEffects) {
             const spare = this.effects.findIndex(({ minor }) => minor);
             if (spare < 0 && effect.minor) return;
             this.effects.splice(Math.max(0, spare), 1);
@@ -230,7 +251,7 @@ export class BattleEffectsSystem extends System {
     /** Pieces that fly out, land and hop. They are only for show and never touch the match. */
     drawPieces({ burst, ms, seed, x, y }, age) {
         if (this.reducedMotion || !this.isOnScreen(x, y)) return;
-        for (let i = 0; i < burst.pieces && this.pieces < MAX_PIECES; i++) {
+        for (let i = 0; i < burst.pieces && this.pieces < this.maxPieces; i++) {
             const piece = pieceAt(seed, i, age, { radius: burst.radius, clear: ms });
             if (!piece) continue;
             this.pieces++;
@@ -426,7 +447,7 @@ export class BattleEffectsSystem extends System {
             if (!shotPicture(weapon).smokes || !this.isOnScreen(x, y)) continue;
             const before = Math.max(0, traveled - speedPx * deltaTime);
             for (let at = Math.ceil((before + 1) / PUFF_PX) * PUFF_PX; at <= traveled; at += PUFF_PX) {
-                if (this.puffs.length >= MAX_PUFFS) this.puffs.shift();
+                if (this.puffs.length >= this.maxPuffs) this.puffs.shift();
                 const back = traveled - at + PUFF_PX; // behind the flame
                 const pick = this.nextVersion();
                 this.puffs.push({

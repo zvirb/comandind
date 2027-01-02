@@ -295,6 +295,11 @@ UNITS_1950 = {
           "Light civilian stake-bed pickup carrying 6 fighters fast and cheaply, built or commandeered in towns; modifies into a 360-degree Heavy MG Technical, a Recoilless AT Gun Truck or a Shoot-and-Scoot Mortar Truck.",
           "Sun-faded 1950s rounded-wing civilian pickup with wooden stake rails and running-board spare wheel; attack kits add boiler-plate windscreen shutters and a welded bed pedestal or mortar plate.",
           "Unnumbered haul-road trucks of story panels 3.2 and 3.3; Dodge Power Wagon, Chevrolet 3100 and Land-Rover Series I pickups modified in desert workshops"),
+        # Seen on story panel 4.5b and on no list (docs/gameplay/story-panels.md, 2 Jan 2027)
+        U("generator-trailer", "Generator Trailer", "vehicle", 1, "apc", None,
+          "Parks beside a building that has no power and feeds it while its diesel lasts. Cheap, loud, and it burns when hit.",
+          "A small faded lorry pulling a two-wheeled trailer: a dented diesel generator under a canvas roof, a wooden drum of black cable at the back, oil stains and a fuel drum tied to the side.",
+          "The generator and cable drum of story panel 4.5b; surplus army lighting sets and towed diesel generators of the 1940s"),
     ],
     "C": [
         U("builder", "Expedition Builder Tractor", "vehicle", 1, "builder", "builder",
@@ -422,6 +427,11 @@ UNITS_1950 = {
           "Close-in security trooper for towers, vaults and computing trucks; fires a Swiss submachine gun and throws magnesium flash-smoke canisters that blind and flush saboteurs.",
           "Crisp slate-ivory security coat, visored M18/40 helmet, respirator canister at the collar, wooden-stocked submachine gun and brass flash-smoke cylinders at the belt.",
           "Swiss Suomi and MP 43/44 fortress and industrial-facility security detachments"),
+        # Seen on story panel 1.5 and on no list (docs/gameplay/story-panels.md, 2 Jan 2027)
+        U("crystal-battery-van", "Crystal Battery Van", "vehicle", 2, "apc", None,
+          "Brings power to a building that is cut off: parks beside it, runs it from crystal batteries, and drives home to charge. Silent. Its batteries burst when hit.",
+          "An ivory 1950s delivery van with slate trim; the rear doors show steel racks of glass battery jars with a faint blue glow, a coiled cable on a side hook and small cooling slats in the roof.",
+          "The battery van of story panel 1.5; electric delivery vans and telephone battery lorries of the early 1950s"),
     ],
 }
 

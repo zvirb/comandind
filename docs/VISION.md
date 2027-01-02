@@ -17,6 +17,10 @@ Command & Independent Thought is a classic base-building RTS in the browser, whe
 | V7 | **Cohesive classic RTS world.** Distinct factions, readable high-detail 3D-to-sprite art, and consistent audio. | All three factions read cleanly at gameplay zoom with cohesive military-industrial art and sound. |
 | V8 | **A campaign on one growing map** (Markus, 26 Dec 2026). | Each mission doubles the map in the direction the story needs, and the base built before is still there. |
 
+## When
+
+Version 1.0 is the 1950s game: V1, V2, V6, V7, V8 and the skirmish part of V5. V3, V4, online play and the war of 2050 come after it. Markus put unit learning, multiplayer and the Ollama adviser last on 23 December 2026, and on 2 January 2027 parked 2050 "until 1.0 is out". The same day: "i want this to end up being a AAA quality game".
+
 ## What it must never become
 
 - A game where units need constant hand-holding, or where the AI plays the match for the player.

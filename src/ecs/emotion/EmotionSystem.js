@@ -56,6 +56,7 @@ export class EmotionSystem extends System {
     /** Queue a hit, kill, friendly-fire, or friend-death event to be resolved at the end of this step. */
     recordDamage({ attackerId = null, attackerSide = null, target, damage = 0, maxHealth = 0, killed = false } = {}) {
         if (!target || damage <= 0) return;
+        if (!killed) this.world.guardFatigue?.recordHit(target);
 
         if (!killed && target.hasComponent?.(EmotionComponent)) {
             const targetEmotion = target.getComponent(EmotionComponent);
