@@ -68,6 +68,9 @@ export function isOwnSelectable(entity, playerFaction = null) {
     return true;
 }
 
+const MAX_SICK_PART = 0.6; // like maxSicknessFraction of AB20
+const SQUAD_PX = 120;
+
 /** Thin and see-through: the ring marks the unit, the unit stays the thing you look at. */
 const RING_LINE = Object.freeze({ strokeWidth: 1.25, alpha: RING_ALPHA, haloAlpha: RING_HALO_ALPHA });
 
@@ -185,6 +188,23 @@ export function shouldShowHealthBar(mode, { selected = false, hovered = false, p
     if (mode === "always") return true;
     if (mode === "damaged") return damaged;
     return Boolean(selected || hovered || damaged);
+}
+
+/** How sick a soldier is from crystals: 0 well, 1 as sick as it gets (AB20). */
+export function sicknessOf(health) {
+    const sick = Number(health?.crystalSickHp) || 0;
+    if (sick <= 0 || health.isDead) return 0;
+    return Math.min(1, sick / Math.max(1, health.maxHealth * MAX_SICK_PART));
+}
+
+/** One of every squad, the sickest: `sick` holds `{ transform, part }`, a squad stands within SQUAD_PX of it. */
+export function sickestOfEachSquad(sick) {
+    const signs = [];
+    for (const soldier of [...sick].sort((a, b) => b.part - a.part || a.entity.id - b.entity.id)) {
+        const { x, y } = soldier.transform;
+        if (signs.every(({ transform }) => Math.hypot(transform.x - x, transform.y - y) > SQUAD_PX)) signs.push(soldier);
+    }
+    return signs;
 }
 
 /** Return true iff world point `(x, y)` hits `entity`. */

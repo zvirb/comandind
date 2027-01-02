@@ -25,6 +25,9 @@ jest.mock("pixi.js", () => {
         fill() { return this; }
         stroke() { return this; }
         moveTo() { return this; }
+        bezierCurveTo() { return this; }
+        closePath() { return this; }
+        roundRect() { return this; }
         lineTo() { return this; }
     }
     class MockAnimatedSprite extends MockContainer {}
@@ -300,5 +303,53 @@ describe("rings and bars stay out of the way", () => {
         hidden.add(enemy);
         sys.update(16);
         expect(enemy.getComponent(SelectableComponent).healthBar).toBeFalsy();
+    });
+
+    test("FW06: the dead have no bar, and hidden enemies no Hold sign", () => {
+        const { world, sys } = setup();
+        const own = spawnUnit(world, 10, 10);
+        own.getComponent(HealthComponent).currentHealth = 50;
+        own.getComponent(UnitComponent).holdSignUntilMs = 1e9;
+        sys.update(16);
+        expect([own.getComponent(SelectableComponent).healthBar !== null, sys.holdSigns.size]).toEqual([true, 1]);
+        sys.isShown = () => false;
+        sys.update(16);
+        expect(sys.holdSigns.size).toBe(0);
+        sys.isShown = () => true;
+        Object.assign(own.getComponent(HealthComponent), { currentHealth: 0, isDead: true });
+        sys.update(16);
+        expect(own.getComponent(SelectableComponent).healthBar).toBeFalsy();
+    });
+
+    test("FW06: a wild animal carries no side's mark", () => {
+        const { world, sys } = setup();
+        const marks = jest.spyOn(sys, "_drawShapeBadge");
+        const deer = spawnUnit(world, 10, 10);
+        deer.removeComponent(UnitComponent);
+        deer.getComponent(HealthComponent).currentHealth = 50;
+        sys.update(16);
+        expect(deer.getComponent(SelectableComponent).healthBar).toBeTruthy();
+        expect(marks).not.toHaveBeenCalled();
+    });
+
+    test("UI97: a sick soldier in sight has a sign, and from far away a squad shares the sign of its sickest", () => {
+        const { world, sys } = setup();
+        const soldiers = [0, 20, 40, 400].map((x) => spawnUnit(world, x, 0, { unitType: "infantry" }));
+        soldiers.forEach((soldier, i) => { soldier.getComponent(HealthComponent).crystalSickHp = 10 + i; });
+        sys.camera = { scale: 1 };
+        sys.update(16);
+        expect(sys.sickSigns.size).toBe(4);
+        sys.camera.scale = 0.5;
+        sys.update(16);
+        expect([...sys.sickSigns.keys()]).toEqual([soldiers[2], soldiers[3]]);
+        sys.isShown = (entity) => entity !== soldiers[3];
+        sys.update(16);
+        expect([...sys.sickSigns.keys()]).toEqual([soldiers[2]]);
+        soldiers[2].getComponent(HealthComponent).isDead = true;
+        sys.update(16);
+        expect([...sys.sickSigns.keys()]).toEqual([soldiers[1]]);
+        soldiers.forEach((soldier) => { soldier.getComponent(HealthComponent).crystalSickHp = 0; });
+        sys.update(16);
+        expect(sys.sickSigns.size).toBe(0);
     });
 });

@@ -55,6 +55,8 @@ All rings sit beneath every unit sprite and above the ground and the buildings, 
   - `> 60%` HP → `status-hp-high` (`#2ECC71`)
   - `26%–60%` HP → `status-hp-mid` (`#F1C40F`)
   - `≤ 25%` HP → `status-hp-low` (`#E74C3C`; gentle pulse below `15%`, disabled under Reduced Motion `DS22`).
+- **Crystal sickness (`UI97`):** a small teal drop (`#2DD4BF` on a dark ground, `9 px` high) stands right of the bar and fills in four steps as the sickness grows; the soldier gets a faint green tint. At `50%` zoom and less, the sickest of each squad carries the sign for all. No ring: rings mean picked.
+- **Only what the player may see:** the dead have no bar, what the fog hides has neither bar nor sign, and wild animals carry no side's mark (`FW06`).
 - **Visibility rule:** Default = show when **selected**, **hovered**, or **damaged (`< 100%` HP)**. Settings (`UI09`) offers *Always show* / *Selected & damaged* / *Selected only*.
 
 ---

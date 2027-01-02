@@ -8,7 +8,7 @@
 
 import * as PIXI from "pixi.js";
 import { System } from "../ecs/System.js";
-import { BuildingComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { BuildingComponent, MovementComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { isFieldHospitalEntity, isUnDoctorEntity } from "../ecs/economy/CrystalSicknessSystem.js";
 import { liftOf } from "../ecs/air/flightHeight.js";
 import { groundLiftAt } from "../map/groundLift.js";
@@ -60,13 +60,15 @@ export class BattleEffectsSystem extends System {
         tileSize = 48,
         reducedMotion = false,
         getWind = () => world?.getWind?.() ?? null,
+        isShown = () => true, // false for what the fog hides from the player (FW06)
+        isSelected = () => false,
         maxEffects = MAX_EFFECTS,
         maxPieces = MAX_PIECES,
         maxPuffs = MAX_PUFFS
     }) {
         super(world);
         this.priority = 11;
-        Object.assign(this, { textures, camera, projectiles, tileSize, reducedMotion, getWind });
+        Object.assign(this, { textures, camera, projectiles, tileSize, reducedMotion, getWind, isShown, isSelected });
         this.maxEffects = Math.max(1, maxEffects);
         this.maxPieces = Math.max(0, maxPieces);
         this.maxPuffs = Math.max(0, maxPuffs);
@@ -323,11 +325,11 @@ export class BattleEffectsSystem extends System {
         for (let i = this.used; i < this.sprites.length; i++) this.sprites[i].visible = false;
         this.drawShellWarnings(now);
         this.drawGenevaFieldOverlays(now);
-        this.drawMedicalAndSicknessOverlays(now);
+        this.drawMedicalOverlays(now);
     }
 
-    /** Teal sickness rings, pale-blue UN Doctor care links, and Field Hospital ward auras (AB20; no protected emblems). */
-    drawMedicalAndSicknessOverlays(now) {
+    /** Pale-blue UN Doctor care links, and the reach of a picked Field Hospital (AB20; no protected emblems). */
+    drawMedicalOverlays(now) {
         const entities = this.world?.entities;
         if (!entities) return;
         const g = this.warningGraphics;
@@ -336,23 +338,21 @@ export class BattleEffectsSystem extends System {
             if (!entity?.active || entity.destroyed) continue;
             const pos = entity.getComponent?.(TransformComponent);
             if (!pos || !this.isOnScreen(pos.x, pos.y)) continue;
-            const hp = entity.getComponent?.(HealthComponent);
             const unit = entity.getComponent?.(UnitComponent);
-            if (unit && hp && !hp.isDead && (Number(hp.crystalSickHp) || 0) > 0) {
-                g.circle(pos.x, pos.y, this.tileSize * 0.34).stroke({ color: 0x2dd4bf, width: 2.2, alpha: 0.9 * pulse });
-            }
-            if (isUnDoctorEntity(entity)) {
-                g.circle(pos.x, pos.y, this.tileSize * 0.42).stroke({ color: 0x7dd3fc, width: 1.8, alpha: 0.85 * pulse });
+            if (isUnDoctorEntity(entity) && this.isShown(entity)) {
+                if (this.isSelected(entity)) {
+                    g.circle(pos.x, pos.y, this.tileSize * 0.42).stroke({ color: 0x7dd3fc, width: 1.8, alpha: 0.85 * pulse });
+                }
                 if (unit?.treatingTargetId != null) {
                     const patient = this.world?.getEntityById?.(unit.treatingTargetId);
                     const pPos = patient?.getComponent?.(TransformComponent);
-                    if (pPos) {
+                    if (pPos && this.isShown(patient)) {
                         g.moveTo(pos.x, pos.y).lineTo(pPos.x, pPos.y).stroke({ color: 0x7dd3fc, width: 2, alpha: 0.85 * pulse });
                         g.circle(pPos.x, pPos.y, this.tileSize * 0.38).stroke({ color: 0xf8fafc, width: 1.5, alpha: 0.8 * pulse });
                     }
                 }
             }
-            if (isFieldHospitalEntity(entity)) {
+            if (this.isSelected(entity) && isFieldHospitalEntity(entity) && this.isShown(entity)) {
                 const b = entity.getComponent(BuildingComponent);
                 const radius = Math.max((b?.footprintWidth || 3 * this.tileSize) * 0.5, (b?.footprintHeight || 2 * this.tileSize) * 0.5) + this.tileSize * 2.2;
                 g.circle(pos.x, pos.y, radius).stroke({ color: 0x7dd3fc, width: 1.6, alpha: 0.34 * pulse });
@@ -372,10 +372,10 @@ export class BattleEffectsSystem extends System {
             if (!entity?.active || entity.destroyed) continue;
             const pos = entity.getComponent?.(TransformComponent);
             if (!pos || !this.isOnScreen(pos.x, pos.y)) continue;
-            if (isRunningSilentBattery(entity)) {
+            if (this.isSelected(entity) && isRunningSilentBattery(entity) && this.isShown(entity)) {
                 g.circle(pos.x, pos.y, this.tileSize * 0.72).stroke({ color: 0x38bdf8, width: 2.2, alpha: 0.85 * pulse });
             }
-            if (isComputingTruckEntity(entity)) {
+            if (isComputingTruckEntity(entity) && this.isShown(entity)) {
                 g.circle(pos.x, pos.y, ctRadiusPx).stroke({ color: 0x67e8f9, width: 1.5, alpha: 0.32 * pulse });
                 g.circle(pos.x, pos.y, this.tileSize * 0.85).stroke({ color: 0x67e8f9, width: 2, alpha: 0.7 * pulse });
             }

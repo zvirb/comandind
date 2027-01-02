@@ -35,7 +35,9 @@ import {
     isBuildingEntity,
     isOwnSelectable,
     selectSameTypeInViewport,
-    shouldShowHealthBar
+    shouldShowHealthBar,
+    sicknessOf,
+    sickestOfEachSquad
 } from "./selectionMath.js";
 import {
     FORMATION_DRAG_THRESHOLD_PX,
@@ -49,6 +51,17 @@ import { canRunForTown, townAt } from "./supply/TownRunSystem.js";
 /** The line between an aircraft and the ground: its dashes, and how high it must be to have one. */
 const LINK_DASH_PX = 6;
 const LINK_FROM_PX = 24;
+/** The sign of crystal sickness (UI97), and the zoom from which a squad shares one. */
+const SICK_COLOR = 0x2dd4bf;
+const SQUAD_SIGN_SCALE = 0.5;
+
+/** A drop round (0, 0), 9 px high at size 1. */
+function drawDrop(g, size) {
+    const at = (x, y) => [x * size, y * size];
+    return g.moveTo(...at(0, -5.5)).bezierCurveTo(...at(1, -3), ...at(3.5, -1), ...at(3.5, 1))
+        .bezierCurveTo(...at(3.5, 3), ...at(2, 4), ...at(0, 4)).bezierCurveTo(...at(-2, 4), ...at(-3.5, 3), ...at(-3.5, 1))
+        .bezierCurveTo(...at(-3.5, -1), ...at(-1, -3), ...at(0, -5.5)).closePath();
+}
 
 /**
  * Unified Selection System (U01 / DS11).
@@ -108,6 +121,7 @@ export class SelectionSystem extends System {
         this.shapeCues = options.shapeCues !== false;
         this.trackedHealthBars = new Set();
         this.holdSigns = new Map();
+        this.sickSigns = new Map(); // crystal sickness (UI97)
         this.rankBadges = new Map();
 
         // Performance tracking (replaces OptimizedSelectionSystem stats API)
@@ -217,10 +231,9 @@ export class SelectionSystem extends System {
             fillBar.rect(-bw / 2, by, bw * pct, bh).fill(fillColor);
         }
         if (shapeBadge) {
-            if (this.shapeCues) {
-                const owner = entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent);
-                const side = owner ? (owner.playerId ?? owner.faction) : this.playerFaction;
-                const entry = teamColorEntryOfSide(this.world, side, owner?.colorIndex ?? null);
+            const owner = entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent);
+            if (this.shapeCues && owner) { // what nobody owns, such as a wild animal, carries no side's mark
+                const entry = teamColorEntryOfSide(this.world, owner.playerId ?? owner.faction, owner.colorIndex ?? null);
                 this._drawShapeBadge(shapeBadge, entry.shape, entry.minimap, -bw / 2 - 5, by + bh / 2, 2.8);
                 shapeBadge.visible = true;
             } else {
@@ -242,6 +255,39 @@ export class SelectionSystem extends System {
             selectable.healthBar = null;
         }
         this.trackedHealthBars.delete(entity);
+    }
+
+    /** A drop beside the health bar that fills as the crystal sickness grows. From far away a squad shares the sign of its sickest (UI97). */
+    _updateSickSigns(sick) {
+        const scale = this.camera?.scale || 1;
+        const shown = scale <= SQUAD_SIGN_SCALE ? sickestOfEachSquad(sick) : sick;
+        const kept = new Set();
+        for (const { entity, transform, spec, part } of shown) {
+            kept.add(entity);
+            let sign = this.sickSigns.get(entity);
+            if (!sign) {
+                sign = new PIXI.Graphics();
+                this.selectionGraphics.addChild(sign);
+                this.sickSigns.set(entity, sign);
+            }
+            const level = Math.max(1, Math.ceil(part * 4));
+            if (sign.level !== level) {
+                sign.level = level;
+                sign.clear();
+                drawDrop(sign, 1).fill({ color: 0x0b0d10, alpha: 0.9 }).stroke({ width: 1, color: SICK_COLOR });
+                drawDrop(sign, 0.35 + level * 0.12).fill({ color: SICK_COLOR });
+            }
+            sign.scale.set(scale < 1 ? Math.min(2, 1 / scale) : 1); // it stays as large on the screen
+            sign.shownAside = spec.hp.width / 2 + 6;
+            sign.shownBelow = spec.hp.offsetY + spec.hp.height / 2 - liftOf(entity);
+            sign.position.set(transform.x + sign.shownAside, transform.y + sign.shownBelow);
+        }
+        for (const [entity, sign] of [...this.sickSigns]) {
+            if (kept.has(entity)) continue;
+            sign.parent?.removeChild(sign);
+            sign.destroy();
+            this.sickSigns.delete(entity);
+        }
     }
 
     /** A round hatch lid with only the vision slit open, over a tank under rifle fire (C26). */
@@ -1502,6 +1548,7 @@ export class SelectionSystem extends System {
         const seen = new Set();
         const seenHold = new Set();
         const seenRanks = new Set();
+        const sick = [];
         for (const entity of entities) {
             if (!entity || entity.destroyed || entity.active === false) continue;
             const health = entity.getComponent(HealthComponent);
@@ -1510,7 +1557,8 @@ export class SelectionSystem extends System {
             if (!health || !transform || !selectable) continue;
             const spec = getSelectionShapeSpec(entity);
             const pct = Math.max(0, Math.min(1, health.getHealthPercentage()));
-            const show = this.isShown(entity) && shouldShowHealthBar(this.healthBarMode, {
+            const isShown = this.isShown(entity);
+            const show = isShown && !health.isDead && shouldShowHealthBar(this.healthBarMode, {
                 selected: this.selectedEntities.has(entity),
                 hovered: this.hoveredEntity === entity,
                 pct
@@ -1521,7 +1569,9 @@ export class SelectionSystem extends System {
             } else if (selectable.healthBar) {
                 this._removeHealthBar(entity);
             }
-            if (hasHoldSign(entity, simTimeMs)) {
+            const part = isShown ? sicknessOf(health) : 0;
+            if (part > 0 && entity.getComponent(UnitComponent)?.embarkedInId == null) sick.push({ entity, transform, spec, part });
+            if (isShown && hasHoldSign(entity, simTimeMs)) {
                 seenHold.add(entity);
                 this._ensureHoldSign(entity, transform, spec);
             } else if (!health.isDead && areHatchesClosed(entity, simTimeMs) && this._isSeen(entity)) {
@@ -1539,6 +1589,7 @@ export class SelectionSystem extends System {
                 }
             }
         }
+        this._updateSickSigns(sick);
         for (const entity of [...this.trackedHealthBars]) {
             if (!seen.has(entity)) this._removeHealthBar(entity);
         }
@@ -1561,11 +1612,12 @@ export class SelectionSystem extends System {
             const transform = entity.getComponent(TransformComponent);
             if (!graphic || !transform) return;
             const { x, y } = transform.getInterpolated(interpolation);
-            graphic.position.set(x, y + (graphic.shownBelow ?? 0));
+            graphic.position.set(x + (graphic.shownAside ?? 0), y + (graphic.shownBelow ?? 0));
         };
         for (const entity of this.selectedEntities) move(entity.getComponent(SelectableComponent)?.selectionBox, entity);
         for (const entity of this.trackedHealthBars) move(entity.getComponent(SelectableComponent)?.healthBar, entity);
         for (const [entity, sign] of this.holdSigns) move(sign, entity);
+        for (const [entity, sign] of this.sickSigns) move(sign, entity);
         for (const [entity, badge] of this.rankBadges) move(badge, entity);
     }
 
@@ -1601,6 +1653,7 @@ export class SelectionSystem extends System {
         for (const entity of [...this.holdSigns.keys()]) {
             this._removeHoldSign(entity);
         }
+        this._updateSickSigns([]);
         for (const entity of [...this.rankBadges.keys()]) {
             this._removeRankBadge(entity);
         }

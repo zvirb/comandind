@@ -1592,7 +1592,7 @@ export class GameScene {
             getClimate: () => this.mapBiome || this.tileMap?.biome || "temperate",
             isTileSeen: (tx, ty) => this.isTileSeen(tx, ty)
         }));
-        if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion }));
+        if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion, isShown: (entity) => this.isInSight(entity) }));
         const effects = new BattleEffectsSystem(this.world, {
             application,
             textures,
@@ -1601,6 +1601,8 @@ export class GameScene {
             projectiles: this.projectileSystem,
             reducedMotion,
             getWind,
+            isShown: (entity) => this.isInSight(entity),
+            isSelected: (entity) => Boolean(this.selectionSystem?.selectedEntities.has(entity)),
             maxEffects: this.poolLimits.maxEffects,
             maxPieces: this.poolLimits.maxPieces,
             maxPuffs: this.poolLimits.maxPuffs
@@ -2769,8 +2771,9 @@ export class GameScene {
         this.cursorController.update();
     }
 
-    /** Whether the player sees this now. What nobody owns has no place to hide. */
+    /** Whether the player sees this now. An animal shows only on ground in sight (FW06); what else nobody owns has no place to hide. */
     isInSight(entity) {
+        if (this.contacts && entity.hasComponent(AnimalComponent)) return this.isPlaceSeen(entity);
         return !this.contacts || !(entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent)) || this.contacts.shows(entity);
     }
 
