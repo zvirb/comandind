@@ -38,6 +38,7 @@ import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { OffshoreOilSystem } from "../ecs/economy/OffshoreOilSystem.js";
 import { ContainerQuaySystem } from "../ecs/building/containerQuay.js";
 import { CrystalBatterySystem } from "../ecs/supply/crystalBattery.js";
+import { applyVarietyBlockers } from "../rendering/terrainVariety.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
 import { ShortageTracker, playShortageAudio } from "../game/shortageWarnings.js";
@@ -498,6 +499,17 @@ export class GameScene {
                 // Digging changes the seams, and the map data is used again for the next match
                 tileGrid.stripMines = JSON.parse(JSON.stringify(tileGrid.stripMines || []));
                 this.tileMap = TileMap.fromTileGrid(tileGrid);
+                applyVarietyBlockers(this.tileMap, {
+                    biome: this.mapBiome,
+                    seed: tileGrid.seed ?? 0,
+                    keepClear: this.mapData?.startingPositions || [],
+                    towns: this.mapData?.towns || [],
+                    stripMines: tileGrid.stripMines || [],
+                    dieselSeeps: tileGrid.dieselSeeps || [],
+                    marineOilSeeps: tileGrid.marineOilSeeps || [],
+                    bolideCraters: tileGrid.bolideCraters || [],
+                    blossomTrees: tileGrid.blossomTrees || []
+                });
             }
             const uiSettings = loadSettings();
             this.terrainRenderer = new ChunkedTerrainRenderer(application.renderer, tileGrid, {
