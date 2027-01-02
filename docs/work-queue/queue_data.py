@@ -11730,3 +11730,17 @@ RUN_CHOICES.append({
     "instead_of": ["All wait for the last one"],
     "why": "Nobody stands still on the way, and Shift + L (convoy) is there for a group that should stay together.",
 })
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M69", "question": "How many screen px is one height level shown higher?",
+    "chose": "16 px (a third of a tile, like one cliff piece), set in rules.json terrainHeight.liftPxPerLevel",
+    "instead_of": ["48 px, a whole tile per level", "8 px"],
+    "why": "The ground tiles themselves are not lifted, so a whole tile would show units a tile away from their ground; at 16 px a +6 mountain (96 px) still stays under flying aircraft (110 px).",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M69", "question": "Are aircraft lifted with the ground under them?",
+    "chose": "No: their picture keeps its height above level 0, only their shadow lies on the ground under them",
+    "instead_of": ["Add the ground's lift to the flight height"],
+    "why": "The picture would jump at each cliff; climbing over high ground smoothly is U67.",
+})

@@ -11,6 +11,7 @@ import { System } from "../ecs/System.js";
 import { BuildingComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { isFieldHospitalEntity, isUnDoctorEntity } from "../ecs/economy/CrystalSicknessSystem.js";
 import { liftOf } from "../ecs/air/flightHeight.js";
+import { groundLiftAt } from "../map/groundLift.js";
 import { isComputingTruckEntity, resolveComputingTruckRules } from "../ecs/combat/rangefinderFireControl.js";
 import { halfSize } from "../ecs/combat/targeting.js";
 import { PROJECTILES, TRAJECTORIES } from "../ecs/combat/weapons.js";
@@ -83,9 +84,14 @@ export class BattleEffectsSystem extends System {
         return (attacker.getComponent(MovementComponent)?.navWidth ?? 1) * this.tileSize * 0.4;
     }
 
+    /** Px higher on the screen a thing, or else the ground at (x, y), is shown: flight and plateau height (M69). */
+    liftAt(entity, x, y) {
+        return entity ? liftOf(entity) : groundLiftAt(this.world?.tileMap, x, y);
+    }
+
     shotFired({ type, weapon, attacker, target = null, x, y: groundY, targetX, targetY: targetGroundY }) {
-        const y = groundY - liftOf(attacker);
-        const targetY = targetGroundY - liftOf(target);
+        const y = groundY - this.liftAt(attacker, x, groundY);
+        const targetY = targetGroundY - this.liftAt(target, targetX, targetGroundY);
         const angle = Math.atan2(targetY - y, targetX - x);
         const reach = this.muzzleReach(attacker);
         const from = { x: x + Math.cos(angle) * reach, y: y + Math.sin(angle) * reach };
@@ -102,12 +108,13 @@ export class BattleEffectsSystem extends System {
 
     /** An instant shot lands within the same call that fired it, so its hit waits for the streak that was just added. */
     shotLanded({ type, weapon, target = null, x, y: groundY }) {
-        const y = groundY - liftOf(target);
+        const y = groundY - this.liftAt(target, x, groundY);
         const { minor, clear, burst, ...picture } = impactPicture(weapon, this.nextVersion());
         this.add({ picture, burst, x, y, delay: type === PROJECTILES.INSTANT ? this.tracerMs : 0, ms: clear, minor });
     }
 
-    buildingFell({ entity, x, y, explosionSize, footprintWidth, footprintHeight }) {
+    buildingFell({ entity, x, y: groundY, explosionSize, footprintWidth, footprintHeight }) {
+        const y = groundY - this.liftAt(entity, x, groundY);
         for (const blast of collapseBlasts(entity.id, explosionSize, footprintWidth, footprintHeight, this.tileSize)) {
             const { clear, burst, ...picture } = explosionPicture(blast.size, { kind: "fire", pick: this.nextVersion() });
             this.add({ picture, burst, x: x + blast.x, y: y + blast.y, delay: blast.delay, ms: clear });
@@ -116,7 +123,7 @@ export class BattleEffectsSystem extends System {
 
     /** Visual burst or dust puff when a unit dies (C06, DS16). */
     unitDied({ entity, x, y: groundY, isInfantry = false, explosionSize = "medium" }) {
-        const y = groundY - liftOf(entity);
+        const y = groundY - this.liftAt(entity, x, groundY);
         if (isInfantry) {
             const { burst: _none, ...dust } = explosionPicture("small", { kind: "ground", pick: this.nextVersion() });
             this.add({ picture: { ...dust, scale: dust.scale * 0.55 }, x, y, ms: 320, minor: true });
