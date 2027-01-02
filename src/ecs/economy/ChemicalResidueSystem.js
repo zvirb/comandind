@@ -22,7 +22,9 @@
  * Pure deterministic ECS logic: no PIXI, DOM, wall-clock timers, or Math.random.
  */
 
-import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../Component.js";
+import {
+    BuildingComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent
+} from "../Component.js";
 import { AnimalComponent, FarmComponent, ResourceNodeComponent } from "../ResourceComponents.js";
 import { TransportComponent } from "../transport/UnitTransportSystem.js";
 import { CRYSTAL_VARIANTS } from "./ResourceFieldSystem.js";
@@ -54,7 +56,8 @@ export const DEFAULT_CHEMICAL_RESIDUE_RULES = Object.freeze({
     tankFlameBurnAmount: 180,
     defaultGroundSeedMs: 36000,
     defaultOrganicBloomMs: 3000,
-    scorchDurationMs: 90000
+    scorchDurationMs: 90000,
+    burnOrderRadiusTiles: 5
 });
 
 export const DEFAULT_CHERENKOVITE_SPRAYER_RULES = Object.freeze({
@@ -507,6 +510,7 @@ export class ChemicalResidueSystem extends System {
         for (const [key, until] of this.scorchedUntilMs) {
             if (now >= until) this.scorchedUntilMs.delete(key);
         }
+        this._burnAsOrdered();
 
         if (this.pendingOrganicBlooms.length > 0) {
             const pending = [];
@@ -547,6 +551,62 @@ export class ChemicalResidueSystem extends System {
                     });
                 }
             }
+        }
+    }
+
+    /** Whether a soldier or tank can be sent to burn crystals: a flamethrower that it aims itself. */
+    burnsCrystal(entity) {
+        const def = entity?.active ? lookupUnitDef(this.unitDefs, entity.getComponent(UnitComponent)?.unitType) : null;
+        return Boolean(def?.abilities?.burnsCrystal === true && def.class !== "aircraft" && entity.getComponent(CombatComponent)?.weapon);
+    }
+
+    hasCrystalAt(x, y) {
+        const node = this._findCrystalNodeAt(Math.floor(x / this.tileSize), Math.floor(y / this.tileSize))?.node;
+        return Boolean(node && !node.depleted && node.currentAmount > 0);
+    }
+
+    /** The live crystal nearest to `from` within `tiles` of `spot`. */
+    _nearestCrystal(spot, from, tiles) {
+        const size = this.tileSize;
+        const tx0 = Math.floor(spot.x / size);
+        const ty0 = Math.floor(spot.y / size);
+        let best = null;
+        for (let ty = ty0 - tiles; ty <= ty0 + tiles; ty++) {
+            for (let tx = tx0 - tiles; tx <= tx0 + tiles; tx++) {
+                const at = { x: (tx + 0.5) * size, y: (ty + 0.5) * size };
+                if (Math.hypot(tx - tx0, ty - ty0) > tiles || !this.hasCrystalAt(at.x, at.y)) continue;
+                const away = Math.hypot(at.x - from.x, at.y - from.y);
+                if (!best || away < best.away) best = { ...at, away };
+            }
+        }
+        return best;
+    }
+
+    /** Whoever was sent to burn crystals walks up to them, burns one after the other, and is done when none is left near. */
+    _burnAsOrdered() {
+        for (const entity of this.world?.getEntitiesWith?.(CommandComponent, CombatComponent) ?? []) {
+            const orders = entity.active ? entity.getComponent(CommandComponent) : null;
+            if (orders?.currentCommand !== "harvest" || !this.burnsCrystal(entity)) continue;
+            const combat = entity.getComponent(CombatComponent);
+            const move = entity.getComponent(MovementComponent);
+            if (combat.target?.active) continue; // somebody shoots at them: that comes first
+            const here = entity.getComponent(TransformComponent);
+            const crystal = this._nearestCrystal(orders.commandTarget, here, this.rules.burnOrderRadiusTiles);
+            if (!crystal) {
+                move?.stop();
+                orders.finishCommand(this.world);
+                continue;
+            }
+            if (crystal.away > combat.range * 0.85) {
+                if (move && !move.isMoving) move.setTarget(crystal.x, crystal.y);
+                continue;
+            }
+            if (move?.isMoving) move.stop();
+            const now = combat.simNow();
+            if (!combat.canAttack(now)) continue;
+            here.rotation = Math.atan2(crystal.y - here.y, crystal.x - here.x);
+            combat.attack(now);
+            this._projectileSystem?.fireAtPoint(entity, crystal.x, crystal.y, combat);
         }
     }
 

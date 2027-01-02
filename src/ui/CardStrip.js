@@ -9,8 +9,8 @@ import { TAB_ICONS } from "../theme/tabIcons.js";
 import { button, el, icon } from "./kit/controls.js";
 
 export class CardStrip {
-    /** @param {{ kinds: object[], onOpen: (id: string) => void, onStart?: () => void }} options */
-    constructor({ kinds, onOpen, onStart = () => {} }) {
+    /** @param {{ kinds: object[], onOpen: (id: string) => void, onStart?: () => void, onArmy?: () => void, onBox?: () => void }} options */
+    constructor({ kinds, onOpen, onStart = () => {}, onArmy = null, onBox = null }) {
         this.shown = "";
         this.buttons = Object.fromEntries(kinds.map(({ id }) => {
             const picture = el("span", { class: "card-strip__icon", "aria-hidden": "true" });
@@ -28,9 +28,56 @@ export class CardStrip {
         this.startButton.append(this.startText);
         this.startNote = el("p", { class: "card-strip__note", role: "status", hidden: true });
         this.startButton.hidden = true;
+        const touchButtons = [];
+        this.armyBtn = null;
+        this.armyBadge = null;
+        if (typeof onArmy === "function") {
+            const picture = el("span", { class: "card-strip__icon", "aria-hidden": "true" });
+            picture.innerHTML = TAB_ICONS.army;
+            this.armyBadge = el("span", { class: "card-strip__badge", "aria-hidden": "true" });
+            this.armyBtn = el("button", {
+                type: "button",
+                id: "strip-army-btn",
+                class: "card-strip__btn card-strip__btn--touch",
+                "data-kind": "army",
+                "aria-label": "Army: pick fighters on screen; tap again for all",
+                "data-hint": "Army: pick fighters on screen; tap again for the whole map",
+                onclick: () => onArmy()
+            }, picture, this.armyBadge);
+            touchButtons.push(this.armyBtn);
+        }
+        this.boxBtn = null;
+        if (typeof onBox === "function") {
+            const picture = el("span", { class: "card-strip__icon", "aria-hidden": "true" });
+            picture.innerHTML = TAB_ICONS.box;
+            this.boxBtn = el("button", {
+                type: "button",
+                id: "strip-box-btn",
+                class: "card-strip__btn card-strip__btn--touch",
+                "data-kind": "box",
+                "aria-pressed": "false",
+                "aria-label": "Box select: drag to pick units",
+                "data-hint": "Box: drag across the battlefield to pick several units",
+                onclick: () => onBox()
+            }, picture);
+            touchButtons.push(this.boxBtn);
+        }
         this.node = el("div", { class: "ui card-strip", id: "card-strip", role: "toolbar", "aria-label": "Open a building" },
             this.startButton, this.startNote,
+            ...touchButtons,
             ...Object.values(this.buttons).map(({ node }) => node));
+    }
+
+    setArmyState({ count = 0, active = false } = {}) {
+        if (!this.armyBtn) return;
+        this.armyBtn.setAttribute("aria-pressed", String(Boolean(active)));
+        this.armyBtn.setAttribute("aria-disabled", String(count === 0));
+        if (this.armyBadge) this.armyBadge.textContent = count > 0 ? String(count) : "";
+    }
+
+    setBoxArmed(armed) {
+        if (!this.boxBtn) return;
+        this.boxBtn.setAttribute("aria-pressed", String(Boolean(armed)));
     }
 
     /**

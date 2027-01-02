@@ -137,7 +137,10 @@ export class Minimap {
                 closable: true,
                 resizable: true,
                 onRectChange: (rect) => {
-                    const inner = Math.max(132, Math.round(rect.width - 8));
+                    const phone = typeof document !== "undefined" && document.documentElement?.dataset?.layout === "phone";
+                    const inner = phone
+                        ? Math.max(84, Math.round(rect.width - 4))
+                        : Math.max(132, Math.round(rect.width - 8));
                     if (inner !== this.boxSize) this.setBoxSize(inner);
                 }
             });
@@ -209,7 +212,8 @@ export class Minimap {
 
     setBoxSize(size) {
         if (this.destroyed || typeof window === "undefined") return;
-        this.boxSize = Math.max(120, Math.round(size));
+        const phone = typeof document !== "undefined" && document.documentElement?.dataset?.layout === "phone";
+        this.boxSize = Math.max(phone ? 84 : 120, Math.round(size));
         this.pixelRatio = window.devicePixelRatio || 1;
         this.canvas.width = Math.round(this.boxSize * this.pixelRatio);
         this.canvas.height = Math.round(this.boxSize * this.pixelRatio);
@@ -221,7 +225,10 @@ export class Minimap {
         if (this.destroyed || typeof window === "undefined") return;
         if (this.panelManager) {
             const state = this.panelManager.getPanelState("map");
-            const inner = state?.rect ? Math.max(132, Math.round(state.rect.width - 8)) : this.boxSize;
+            const phone = typeof document !== "undefined" && document.documentElement?.dataset?.layout === "phone";
+            const inner = state?.rect
+                ? (phone ? Math.max(84, Math.round(state.rect.width - 4)) : Math.max(132, Math.round(state.rect.width - 8)))
+                : this.boxSize;
             this.boxSize = inner;
             this.pixelRatio = window.devicePixelRatio || 1;
             this.canvas.width = Math.round(inner * this.pixelRatio);

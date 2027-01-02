@@ -130,6 +130,10 @@ describe("ResourceBar DOM (UI01)", () => {
         bar.powerBar.click();
         expect(onShortage).toHaveBeenLastCalledWith("power");
         expect([bar.marksShortage("steel"), bar.marksShortage("ammo")]).toEqual([true, false]);
+        expect(bar.marksShortage("power")).toBe(true);
+        document.documentElement.dataset.layout = "phone";
+        expect(bar.marksShortage("power")).toBe(false);
+        delete document.documentElement.dataset.layout;
     });
 
     test("renders one-row bar with no select boxes, canonical order, enter highlight, multi-base local/global, and power LOW badge", () => {

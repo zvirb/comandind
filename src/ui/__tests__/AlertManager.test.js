@@ -242,9 +242,9 @@ describe("AlertFeed DOM (UI05)", () => {
     test("the alerts start below a top bar that reaches over them", () => {
         const feed = new AlertFeed({});
         feed.keepBelow({ x: 52, y: 4, width: 760, height: 46 });
-        expect(feed.root.style.top).toBe("54px");
+        expect(feed.root.style.getPropertyValue("--alert-feed-bar")).toBe("54px");
         feed.keepBelow({ x: 400, y: 4, width: 760, height: 46 });
-        expect(feed.root.style.top).toBe("44px");
+        expect(feed.root.style.getPropertyValue("--alert-feed-bar")).toBe("44px");
     });
 
     test("renders clickable alert toasts with count badge, jump callback, and dismiss button", () => {

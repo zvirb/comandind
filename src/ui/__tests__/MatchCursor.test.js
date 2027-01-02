@@ -62,6 +62,7 @@ describe("DS07 match cursor system (UI13)", () => {
         for (const order of ["capture", "attack", "harvest", "enter", "deploy", "waypoint", "blocked", "move", "rally"]) {
             expect(resolveMatchCursor({ hasSelectedUnits: true, rightClickOrder: order })).toBe(order);
         }
+        expect(resolveMatchCursor({ hasSelectedUnits: true, rightClickOrder: "burn" })).toBe("attack");
         expect(resolveMatchCursor({ hasSelectedUnits: true, shiftKey: true })).toBe("waypoint");
         expect(resolveMatchCursor({ hasSelectedUnits: true })).toBe("move");
 

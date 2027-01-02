@@ -141,7 +141,7 @@ export class AlertFeed {
         const top = reaches ? Math.max(44, Math.round(bar.y + bar.height) + 4) : 44;
         if (top === this.top || !this.root) return;
         this.top = top;
-        this.root.style.top = `${top}px`;
+        this.root.style.setProperty("--alert-feed-bar", `${top}px`);
     }
 
     /** The rects of the alerts on the screen, for what must not lie on them. */
