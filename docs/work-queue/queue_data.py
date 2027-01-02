@@ -14853,3 +14853,11 @@ RUN_CHOICES.append({
     "instead_of": ["Keep three to one, whatever the number of matches", "Make Hard faster"],
     "why": "Since each seed has crystal of its own, matches differ more. Over 60 other matches Hard wins 39 to 16, without the change 40 to 12, so three to one is decided by luck; the same 24 matches went 17 to 5 and, after other work was merged, 15 to 7. Hard 8% faster won 42 to 15. Hard also brings in less than Normal in the same matches, which a later AI row could look at.",
 })
+RUN_CHOICES.append({
+    "date": "2027-01-02",
+    "job": "M93",
+    "question": "On one test map a computer player ended with 15 diesel, just over five minutes of its income. What now?",
+    "chose": "Computer players sell or use diesel from 12 on instead of 14 in the second tier",
+    "instead_of": ["Allow more idle stock in the test"],
+    "why": "The limit of five minutes stays. They keep enough for several vehicles and win as fast as before on both test maps.",
+})

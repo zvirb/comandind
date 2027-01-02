@@ -759,7 +759,7 @@ export class BaseEconomist {
             const atCap = this.isAtArmyCap(simTimeMs);
             const floor = this.tier2DieselFloor(simTimeMs);
             const canSpendDieselOnVehicle = !atCap && (stock.steel || 0) >= 16 && (stock.copper || 0) >= 6;
-            proactiveDieselCeil = atCap ? floor + 3 : (canSpendDieselOnVehicle ? 14 : Math.max(9, floor + 3));
+            proactiveDieselCeil = atCap ? floor + 3 : (canSpendDieselOnVehicle ? 12 : Math.max(9, floor + 3));
             urgentTier2Diesel = (stock.diesel || 0) >= proactiveDieselCeil;
         }
         if (!compactMap && (!this.proactiveStep || urgentTier2Diesel)) {
