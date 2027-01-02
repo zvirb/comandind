@@ -13147,6 +13147,9 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    **dict.fromkeys([
+        "UI92", "UI95", "UI96", "UI93", "UI91", "UI94", "UI90", "B49", "QA45", "C34",
+    ], "the PR \"UI92, UI95, UI96, UI93, UI91, UI94, UI90, B49, QA45, C34: Top bar, alerts and panels that say what they mean\""),
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
     "M102": "the PR \"M102: Tanks flatten fences, stalls and lamp posts in a match\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
@@ -14253,4 +14256,74 @@ RUN_CHOICES.append({
     "chose": "No row for what only the staging caused (the beige square, planes on top of each other, stand-in units), and sizes stay",
     "instead_of": ["A row for every point of the review", "Draw soldiers larger beside tanks"],
     "why": "No player meets those things in a match; QA45 stops them in later pictures. The sizes were chosen with care in the SZ rows.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI93", "question": "The ground on the radar: how can marks reach a contrast of 3:1 on every kind of it?",
+    "chose": "The ground is drawn dark and muted, whatever the climate",
+    "instead_of": ["Keep the colours of the map and put a dark edge round each mark"],
+    "why": "On pale sand and snow no side colour reaches 3:1, and dark ground also calms the picture.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI92", "question": "How large are the figures in the top bar on a small window?",
+    "chose": "18 px, stepping down to 15 and 13 until the bar fits on one line; only then two rows",
+    "instead_of": ["18 px always, on two rows when needed", "13 px always"],
+    "why": "Two rows cover the battlefield, and most windows have room for the large figures.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI94", "question": "How does a kind of building or unit show that can't be built yet?",
+    "chose": "A quiet tile with a lock and the building it needs",
+    "instead_of": ["A dashed empty frame", "Leave it out"],
+    "why": "The player sees what is to come and what to build for it.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI95", "question": "What does closing an alert do when the same thing goes on?",
+    "chose": "Its kind stays away until that fight or shortage is over",
+    "instead_of": ["It comes back with the next hit", "It stays away for the whole match"],
+    "why": "Markus wants warnings not to repeat, and a new fight is still news.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI95", "question": "When does the box of a shortage come back by itself?",
+    "chose": "Only if the good was not short for three minutes; until then the mark in the top bar shows it",
+    "instead_of": ["Each time it is short again", "Never again in the match"],
+    "why": "Stocks swing round zero in every long match, which is what filled the screen.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI90", "question": "Is the contrast of 3:1 measured against the ground or against the dark edge?",
+    "chose": "Against the edge, which goes round every bar, ring and side mark",
+    "instead_of": ["Brighter colours for each kind of ground"],
+    "why": "One set of colours then works on grass, sand, snow, smoke and at night.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI91", "question": "Where does a hint go to be found again?",
+    "chose": "A button \"Hints\" below the alerts, and the switch to turn hints off on the card itself",
+    "instead_of": ["A page in the match menu"],
+    "why": "It is next to where the hint was, one press away.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "C34", "question": "Does every shot get a trail?",
+    "chose": "Every shot of a vehicle and every third of a soldier; none for lobbed shells, bombs, torpedoes and flames",
+    "instead_of": ["Every shot"],
+    "why": "A squad would fill the picture with lines, and lobbed shells show their path by flying high.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B49", "question": "Do power lines follow the gantry of a substation when it turns?",
+    "chose": "No, the gantry never turns; the wires end at its outer insulators, on the side where they don't cross",
+    "instead_of": ["Turn the drawing to the line"],
+    "why": "Drawings are left to the other agents, and the ends now fit for all three sides.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "QA45", "question": "May test commands still break the rules for building?",
+    "chose": "Yes, with the word force; raw gives a general building or unit. Without them they do what a player could",
+    "instead_of": ["Rules always count", "Rules never count"],
+    "why": "Pictures for a review are right by default, and whoever draws or tests can still do anything.",
 })

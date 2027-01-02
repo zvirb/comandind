@@ -187,7 +187,7 @@ html:not([data-motion="reduced"]) .ui-cameo.is-ready { animation: ui-ready var(-
 /* Not to be used yet: a lock and the building it needs, in a quiet tile of its own (UI94) */
 .card-strip__lock, .card-strip__needs:empty { display: none; }
 .card-strip__btn[aria-disabled="true"] { background: var(--hud-surface-sunken); border-color: var(--hud-border); }
-.card-strip__btn[aria-disabled="true"]:has(.card-strip__needs:not(:empty)) { order: 1; flex: 1 1 100px; width: auto; justify-content: flex-start; gap: 4px; padding: 0 5px; }
+.card-strip__btn[aria-disabled="true"]:has(.card-strip__needs:not(:empty)) { order: 1; flex: 1 1 100px; max-width: none; height: auto; min-height: 28px; justify-content: flex-start; gap: 4px; padding: 2px 5px; }
 .card-strip__btn[aria-disabled="true"] .card-strip__icon { filter: grayscale(1); opacity: 0.55; }
 .card-strip__btn[aria-disabled="true"] .card-strip__lock { display: inline-flex; flex: none; color: var(--hud-ink-secondary); }
 .card-strip__btn[aria-disabled="true"]:has(.card-strip__needs:empty) .card-strip__lock { position: absolute; right: 1px; bottom: 1px; }

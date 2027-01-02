@@ -4,6 +4,13 @@
 
 **Changed on 27 December 2026.** Markus: "need to make selected units circle and health bar be less obstructive". Rings now lie under the units instead of across them, lines are thinner and partly see-through, and bars are about a quarter to a half narrower. The numbers below are the new ones.
 
+**Changed on 2 January 2027 (`UI90`).** No bar or ring got bigger. Bars, rings and side marks have a dark edge of `1 px` at about `75%` on both sides and a brighter filling, the ring of a selected unit shows at `90%`, and full bars at `85%`. The measure of 3:1 is between the filling and that edge, so it holds on grass, sand, snow, smoke and at night.
+
+- Below 100% zoom a bar is never lower than `3 px` or shorter than `16 px` on the screen.
+- Of soldiers of one side that stand within `40 px` of each other only the weakest shows its bar. Whom the pointer is on shows its own, and with *Always show* all do.
+- Bars that would lie on each other move apart.
+- The bar of a long vehicle or a ship lies just above its picture as it is drawn now, and follows as it turns.
+
 **Decisions this page follows**
 
 | Question / Row | Decision | What it means for world overlays |
@@ -18,7 +25,7 @@
 
 ## 1. Selection rings & brackets by size class
 
-All rings sit beneath every unit sprite and above the ground and the buildings, so a ring never crosses out a unit. They use `signal-select` (`#F8FAFC`) at `75%` with a dark edge of `0.75 px` on each side (`rgba(11, 13, 16, 0.5)`), which keeps them readable on snow. They reach a little past the unit, so enough of the ring shows. Building brackets stay on top of the building.
+All rings sit beneath every unit sprite and above the ground and the buildings, so a ring never crosses out a unit. They use `signal-select` (`#F8FAFC`) at `90%` with a dark edge of `1 px` on each side (`rgba(11, 13, 16, 0.75)`), which keeps them readable on snow. They reach a little past the unit, so enough of the ring shows. Building brackets stay on top of the building.
 
 | Size class | Shape | Footprint / radii (`rx × ry` px at `1.0×`) | Stroke |
 |---|---|---|---|
@@ -33,7 +40,7 @@ All rings sit beneath every unit sprite and above the ground and the buildings, 
 - **Hovered friendly:** `55%` alpha ring (slightly thinner) + subtle tooltip trigger (`UI04`).
 - **Hovered enemy:** Red/vermilion dashed ring (`#F87171`) signalling attackable target.
 - **Hovered ally:** Teal dashed ring (`#2AD1C9`).
-- **Selected:** `75%` `#F8FAFC` solid ring + visible health bar + group/rank badges.
+- **Selected:** `90%` `#F8FAFC` solid ring + visible health bar + group/rank badges.
 
 ---
 
@@ -49,7 +56,7 @@ All rings sit beneath every unit sprite and above the ground and the buildings, 
 | **Buildings** | `tileWidth × 0.5` | `4 px` | Top-centre of building footprint |
 
 - **Frame:** `1px` dark border (`#121519`) and dark trough (`status-hp-track`) with zero padding gap.
-- **Full bars step back:** a bar at `95%` or more shows at `60%` strength, anything less at full strength. This goes for fuel and supply bars too.
+- **Full bars step back:** a bar at `95%` or more shows at `85%` strength, anything less at full strength. This goes for fuel and supply bars too.
 - **Fuel and supply bars** (selected vehicles) are `2 px` high and share the edge of the bar above them, so the group reads as one.
 - **Colour stops (`DS03`):**
   - `> 60%` HP → `status-hp-high` (`#2ECC71`)

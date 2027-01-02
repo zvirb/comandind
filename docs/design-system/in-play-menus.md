@@ -39,6 +39,15 @@ Since 28 December 2026 the build panel and the selection panel are one, the card
 - Only the resource bar can't be closed.
 - A resource stands in the bar only when the player's tier can use it and it comes in or is in stock. The power bars always show (`UI01`).
 
+Since 2 January 2027 (`UI92`, `UI94`, `UI95`, `UI96`, `UI91`):
+
+- **Top bar.** Figures are 18 px. The bar takes the first of four fits that stays on one row: 18 px, then 15, then 13 with less space, and only then two rows, as on a phone held upright. Words come before abbreviations: `No power plant yet` instead of two empty meters marked `none`, with a press that opens the right page. The bar stays in the middle when it grows.
+- **Kinds that can't be built yet** are quiet tiles with a lock and `Needs tank works`, in the words of the player's own side. Before the headquarters stands there is one button, `Unpack your builder to start`.
+- **Title bars** have drawn icons for pin, close and large map, never a lone letter, each with a name for screen readers.
+- **Alerts** are as wide as their text, at most 320 px. One fight is one alert; the number counts units hit, not hits. After 4 seconds an alert is down to its icon (losses and the base take longer), and it goes when the fight is over. A press goes to the place, the next one to the next place. Close works for the whole kind until that fight is over.
+- **Shortages** come up in a box once. Then the mark on the good in the top bar is enough; a press on it brings the box back. What is short again within three minutes only gets the mark.
+- **The hint card** (`HintCard.js`) is a card like the alerts. It looks for a place where it covers no panel, no alert and not the thing it speaks of, goes after 20 seconds, with Esc or when the step is done, and the `Hints` button below the alerts opens it again. Hints can be switched off on the card.
+
 ## 4. Layouts and auto-hide
 
 | Layout | Map | Build | Selection |

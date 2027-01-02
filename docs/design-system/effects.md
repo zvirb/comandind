@@ -29,6 +29,8 @@ Shells, bombs and rockets are small 3D models. They are drawn at twice their siz
 
 Projectiles never take the team colour: what a weapon does matters more than who owns it, and the units already show that.
 
+**Trails (`C34`).** A short streak follows each shot, so that a still picture shows who shoots at whom. It is thin and pale for bullets, warm for shells, long for rockets, and stays for a moment along a beam. Every vehicle's shot has one, and every third shot of a soldier. Lobbed shells, bombs, torpedoes and flames have none. On the ground below a cannon a little dust blows away, and when zoomed out the flash grows a little. The numbers are in `TRAILS` in `src/rendering/effectLooks.js`.
+
 ## 2. Muzzle flash
 
 - The flame shows for about 80 ms and is 6 px (rifle) to 28 px (heavy cannon) long, torn into tongues with a pale core.

@@ -1,6 +1,8 @@
 # DS09 HUD layout
 
 > Changed on 27 December 2026 at Markus's request: a smaller top bar, and panels that move, close and hide. [Menus during a match](in-play-menus.md) wins where the two differ.
+>
+> Since 2 January 2027 (`UI93`) the ground on the radar is dark and muted, so that units, towns and mines stand out. Seas stay blue, own things and enemies differ by shape as well as colour, and the map has no words over it.
 
 **Status: approved by Markus.** Signed off on 26 December 2026. Build tiles (`DS10`), screens (`DS21`) and the HUD rows (`UI*`) use these sizes.
 
