@@ -3892,6 +3892,64 @@
         }
       }
     },
+    "shield": {
+      "type": "object",
+      "description": "Teams that shield each other (U53).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "mostStepTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "changeSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "noticeTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "frontShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "behindShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "gapTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spreadTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slowShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "coverShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "coverTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fightSeconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
     "scouting": {
       "type": "object",
       "description": "Units that look at all the ground of an area in pairs (U50).",

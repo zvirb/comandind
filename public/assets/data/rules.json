@@ -1286,6 +1286,20 @@
     "orderPoints": 1,
     "hitSeconds": 5
   },
+  "shield": {
+    "_note": "Teams that shield each other (U53, src/ecs/teams/ShieldEachOther.js). Distances in tiles. Nobody steps further than mostStepTiles from where they stood, and places change once in changeSeconds at most. Whoever loses at most frontShare of what the worst off member loses to a shot can stand in front, from behindShare on they belong behind. coverShare of a flat shot arrives behind a vehicle that is at most coverTiles away. slowShare is the pace of those who let the others go ahead. Against shells in an arc they keep spreadTiles apart.",
+    "mostStepTiles": 3,
+    "changeSeconds": 10,
+    "noticeTiles": 3,
+    "frontShare": 0.5,
+    "behindShare": 0.55,
+    "gapTiles": 0.5,
+    "spreadTiles": 2,
+    "slowShare": 0.5,
+    "coverShare": 0.5,
+    "coverTiles": 3.5,
+    "fightSeconds": 3
+  },
   "convoyRaiding": {
     "defaultCrateDropShare": 0.7,
     "harvesterDropShareByFaction": {

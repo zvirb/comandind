@@ -68,7 +68,7 @@ Where it comes from: ten minutes of parade take a team from Fresh to As one, the
 
 These are first guesses in `rules.json`, to be tuned in `QA21`.
 
-In the game since `U51` (`src/ecs/teams/teamwork.js`, `TeamworkSystem.js`): who acts as a team, how well, and the common rules of section 4. Between two levels the chance and the time change in a straight line. About every 10 seconds a fight together adds 3 and an order together adds 1, so ten minutes of driving add 60. Whoever is in panic, in a carrier or in a building doesn't count while that lasts. A team comes before an order: its members act with their team, also when others drive in the same convoy. None of the ten behaviours is there yet, so nobody moves differently; each registers itself with `world.teamworkSystem.register()` and gets its turn from there.
+In the game since `U51` (`src/ecs/teams/teamwork.js`, `TeamworkSystem.js`): who acts as a team, how well, and the common rules of section 4. Between two levels the chance and the time change in a straight line. About every 10 seconds a fight together adds 3 and an order together adds 1, so ten minutes of driving add 60. Whoever is in panic, in a carrier or in a building doesn't count while that lasts. A team comes before an order: its members act with their team, also when others drive in the same convoy. Each of the ten behaviours registers itself with `world.teamworkSystem.register()` and gets its turn from there.
 
 ## 4. The ten behaviours
 
@@ -84,6 +84,8 @@ In the game since `U51` (`src/ecs/teams/teamwork.js`, `TeamworkSystem.js`): who 
 | `U60` | Share targets | More guns than targets need | Each shoots what it is best against, without wasting shots |
 | `U61` | Move after firing | Artillery has fired | It shifts before the answer comes |
 | `U62` | Cover a retreat | Ordered back while in a fight | Slow and wounded first, the rest hold and lay smoke |
+
+In the game since `U53` (`src/ecs/teams/ShieldEachOther.js`, numbers under `shield` in `rules.json`): members look at the enemy in sight that costs them most. Against soldiers' weapons whoever loses least goes in front; against tanks everybody fights who can, and only engineers, trucks, anti-aircraft and long-range guns go behind. Against mortars and other shells in an arc they stand two tiles apart instead. Nobody goes further than three tiles from where they stood, places change once in ten seconds at most, and on the way somewhere those behind only slow down. While a team does this, a flat shot does half its damage to whoever has a vehicle of the team in front of them. An order to attack somebody, a convoy and scouting come first.
 
 Rules for all ten:
 
