@@ -9,6 +9,7 @@ import { keepPlace, placeOf, restorePlace, savePlace } from "./kit/keepPlace.js"
  * scale and reduced-motion application, and Escape to close.
  */
 
+import { CUTSCENE_MODES } from "../campaign/cutsceneTiming.js";
 import settingsLocale from "../../public/locales/en/settings.json";
 import { AUDIO_BUSES } from "../audio/audioSettings.js";
 import { CONTROL_MODES, setControlModePreference } from "../core/deviceProfile.js";
@@ -465,6 +466,27 @@ export class SettingsScreen {
                 }),
                 el("span", {}, "Window"),
                 this.fullscreenToggle,
+                el("span", {}, settingsLocale.cutscenes.label),
+                el("div", {},
+                    dropdown({
+                        label: settingsLocale.cutscenes.label,
+                        options: CUTSCENE_MODES.map((m) => ({ id: m, label: settingsLocale.cutscenes.modes[m] })),
+                        selected: this.settings.display.cutscenes,
+                        onSelect: (id) => {
+                            this.settings.display.cutscenes = id;
+                            this.persistAndNotify();
+                        }
+                    }),
+                    el("small", {}, settingsLocale.cutscenes.hint)),
+                el("span", {}, settingsLocale.cutscenes.textLabel),
+                toggle({
+                    label: settingsLocale.cutscenes.textToggle,
+                    on: this.settings.display.cutsceneText,
+                    onChange: (on) => {
+                        this.settings.display.cutsceneText = on;
+                        this.persistAndNotify();
+                    }
+                }),
                 el("span", {}, "Frame rate counter"),
                 toggle({
                     label: "Show FPS",
