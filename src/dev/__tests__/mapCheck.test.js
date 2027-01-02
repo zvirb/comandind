@@ -1,7 +1,8 @@
 /**
  * @jest-environment node
  */
-import { checkMap, edgeColourJump, findColourJumps, middleShare, samePictureNearby, shapeKey, strongestRepeat } from "../mapCheck.js";
+import { checkMap, edgeColourJump, findColourJumps, middleShare, samePictureNearby, strongestRepeat } from "../mapCheck.js";
+import { shapeKey } from "../../mapgen/crystalSeam.js";
 
 const KINDS = { ".": "sand-1", ",": "dirt-1", "~": "water-1", s: "shore-1", "=": "road-1", "#": "rock-1", T: "tree-1", B: "bridge-1" };
 

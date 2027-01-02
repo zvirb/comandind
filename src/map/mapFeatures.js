@@ -251,7 +251,7 @@ export function createWildHerd({
 }
 
 /** Create a Blossom Tree record matching EC01's `BlossomTreeComponent` options. */
-export function createBlossomTree({ id, x, y, fieldIndex, tileSize = DEFAULT_TILE_SIZE }) {
+export function createBlossomTree({ id, x, y, fieldIndex, tileSize = DEFAULT_TILE_SIZE, spreadTiles = 0, seed = 0 }) {
     return {
         id: id || `blossom-${fieldIndex}-${Math.trunc(x)}-${Math.trunc(y)}`,
         x: Math.trunc(x),
@@ -262,6 +262,7 @@ export function createBlossomTree({ id, x, y, fieldIndex, tileSize = DEFAULT_TIL
         seedAmount: BLOSSOM_TREE_DEFAULTS.seedAmount,
         regrowBoostPerSecond: BLOSSOM_TREE_DEFAULTS.regrowBoostPerSecond,
         radiusTiles: BLOSSOM_TREE_DEFAULTS.radiusTiles,
+        ...(spreadTiles > 0 ? { spreadTiles, seed } : {}), // the crystal grows along its seam (EC83)
         tileSize
     };
 }
@@ -911,12 +912,36 @@ export function placeBolideCraters(terrain, resources = [], startingPositions = 
     return craters;
 }
 
+/** New tiles that a seam gets in a match, as many as the square ring round a tree used to (EC83). */
+const SEAM_SPREAD_TILES = Object.freeze({ home: 16, outer: 4 });
+/** A field whose tree is this near to a start belongs to that start. */
+const HOME_FIELD_TILES = 22;
+
+/** Whether a field is a seam (M93), whose crystals differ in size. Maps made by hand have even fields. */
+const isSeam = (field) => field.some((tile) => tile.amount !== undefined && tile.amount !== field[0].amount);
+
 /**
  * Pick the anchor tile for a green crystal field's Blossom Tree (M55):
  * on a starter field (centroid <= 20 tiles from a start), place it on the far
  * side away from the base so regrowth leans away from the HQ; otherwise center it.
+ * In a seam, whose tiles differ in size, it stands in the thickest knot (M93).
  */
 function pickBlossomTreeAnchor(field, startingPositions) {
+    const amountOf = (tile) => tile.amount ?? 0;
+    if (isSeam(field)) {
+        // A seam (M93): the tree stands in its thickest knot, where the oldest crystal is
+        let knot = field[0];
+        let most = -1;
+        for (const tile of field) {
+            let around = 0;
+            for (const other of field) if (Math.abs(other.x - tile.x) + Math.abs(other.y - tile.y) <= 2) around += amountOf(other);
+            if (around > most) {
+                most = around;
+                knot = tile;
+            }
+        }
+        return knot;
+    }
     let fcx = 0;
     let fcy = 0;
     for (const tile of field) {
@@ -1201,7 +1226,10 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
         const isBlue = field.some((t) => t && t.type === "blue");
         if (!isGreen || isBlue) continue;
         const anchor = pickBlossomTreeAnchor(field, startingPositions);
+        const isHome = startingPositions.some((pos) => Math.hypot(anchor.x - pos.x, anchor.y - pos.y) <= HOME_FIELD_TILES);
         blossomTrees.push(createBlossomTree({
+            spreadTiles: isSeam(field) ? (isHome ? SEAM_SPREAD_TILES.home : SEAM_SPREAD_TILES.outer) : 0,
+            seed: options.seed ?? 1,
             id: `blossom-f${i}`,
             x: anchor.x,
             y: anchor.y,

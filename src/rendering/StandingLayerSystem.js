@@ -200,14 +200,20 @@ export class StandingLayerSystem extends System {
         const view = `${x0},${y0},${x1},${y1},${content}`;
         if (view !== this.crystalView) {
             const isSame = this.crystalContent === content;
+            const isSameLight = this.crystalTint === terrain.tint;
             this.crystalView = view;
             this.crystalContent = content;
+            this.crystalTint = terrain.tint;
             for (const [tile, rec] of this.crystals) {
                 const tx = tile % width;
                 const ty = Math.floor(tile / width);
-                if (isSame && tx >= x0 && tx <= x1 && ty >= y0 && ty <= y1) continue;
-                rec.sprite.visible = false;
-                this.spareCrystals.push(rec.sprite);
+                // Only the tiles that grew or were harvested are set up again
+                if (tx >= x0 && tx <= x1 && ty >= y0 && ty <= y1
+                    && (isSame || (isSameLight && terrain.crystalStageOn(tx, ty) === rec.stage))) continue;
+                for (const sprite of rec.sprites) {
+                    sprite.visible = false;
+                    this.spareCrystals.push(sprite);
+                }
                 if (rec.glow) {
                     rec.glow.visible = false;
                     this.spareGlows.push(rec.glow);
@@ -219,7 +225,7 @@ export class StandingLayerSystem extends System {
                     const key = ty * width + tx;
                     if (this.crystals.has(key)) continue;
                     const desc = terrain.crystalOnTile(tx, ty);
-                    if (desc) this.crystals.set(key, this.placeCrystal(desc));
+                    if (desc) this.crystals.set(key, { ...this.placeCrystal(desc), stage: desc.stage });
                 }
             }
         }
@@ -231,20 +237,24 @@ export class StandingLayerSystem extends System {
         }
     }
 
-    placeCrystal({ texture, anchor, x, y, scale, rotation = 0, tint, glowTexture = null, glowColor = 0x22d3ee, glowSize = 48, glowBaseAlpha = 0.16 }) {
-        let sprite = this.spareCrystals.pop();
-        if (!sprite) {
-            sprite = new PIXI.Sprite({ eventMode: "none" });
-            this.application.addToLayer(sprite, STANDING_LAYER);
-        }
-        sprite.texture = texture;
-        sprite.anchor.set(...anchor);
-        sprite.scale.set(scale);
-        sprite.rotation = rotation;
-        sprite.position.set(x, y);
-        sprite.tint = tint;
-        sprite.zIndex = Math.round(y);
-        sprite.visible = true;
+    /** All crystals of a tile (M94) and the glow under them. They share one picture sheet, so they go out in one draw call. */
+    placeCrystal({ pieces, anchor, x, y, glowTexture = null, glowColor = 0x22d3ee, glowSize = 48, glowBaseAlpha = 0.16 }) {
+        const sprites = pieces.map((piece) => {
+            let sprite = this.spareCrystals.pop();
+            if (!sprite) {
+                sprite = new PIXI.Sprite({ eventMode: "none" });
+                this.application.addToLayer(sprite, STANDING_LAYER);
+            }
+            sprite.texture = piece.texture;
+            sprite.anchor.set(...anchor);
+            sprite.scale.set(piece.mirror ? -piece.scale : piece.scale, piece.scale);
+            sprite.rotation = piece.rotation;
+            sprite.position.set(piece.x, piece.y);
+            sprite.tint = piece.tint;
+            sprite.zIndex = Math.round(piece.y);
+            sprite.visible = true;
+            return sprite;
+        });
 
         let glow = null;
         if (glowTexture) {
@@ -263,7 +273,7 @@ export class StandingLayerSystem extends System {
             glow.alpha = glowBaseAlpha;
             glow.visible = true;
         }
-        return { sprite, glow, glowBaseAlpha };
+        return { sprites, glow, glowBaseAlpha };
     }
 
     /** Slowly animate bubbling land & offshore marine diesel seeps without redrawing terrain chunks (RA03). */
@@ -445,7 +455,7 @@ export class StandingLayerSystem extends System {
         this.sporeSprites.clear();
         this.spareTrees.length = 0;
         for (const rec of this.crystals.values()) {
-            rec.sprite.destroy();
+            for (const sprite of rec.sprites) sprite.destroy();
             rec.glow?.destroy();
         }
         for (const sprite of [...this.spareCrystals, ...this.spareGlows]) sprite.destroy();

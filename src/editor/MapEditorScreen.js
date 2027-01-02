@@ -440,6 +440,7 @@ export class MapEditorScreen {
                 el("div", { class: "maped-group-label" }, "Resources & Seeps"),
                 el("div", { class: "maped-tool-grid" },
                     mkToolBtn("crystal-green"), mkToolBtn("crystal-blue"),
+                    mkToolBtn("seam-green"), mkToolBtn("seam-blue"),
                     mkToolBtn("diesel-seep"), mkToolBtn("marine-seep")
                 )
             ),
@@ -516,7 +517,8 @@ export class MapEditorScreen {
             this.coordEl.textContent = this.hoverTile
                 ? `Tile (${tx}, ${ty}) • ${this.model.width}×${this.model.height} ${this.model.biome}`
                 : `${this.model.width}×${this.model.height} ${this.model.biome}`;
-            if (this.painting) this.paint(tx, ty);
+            // One seam for each click
+            if (this.painting && (this.erasing || !this.activeTool.startsWith("seam-"))) this.paint(tx, ty);
             else this.draw();
         });
         const stop = () => {

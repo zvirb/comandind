@@ -118,7 +118,7 @@ export function collectWorldCrystalSources(tileMap, world) {
             out.push({
                 tx: mFloor(pos.x * invTs),
                 ty: mFloor(pos.y * invTs),
-                density: clamp(node.currentAmount / node.maxAmount, 0, 1),
+                density: clamp(node.currentAmount / node.maxAmount * (node.size ?? 1), 0, 1),
                 rich: Boolean(node.rich)
             });
         }
@@ -134,7 +134,7 @@ export function collectWorldCrystalSources(tileMap, world) {
             out.push({
                 tx: mFloor(pos.x * invTs),
                 ty: mFloor(pos.y * invTs),
-                density: clamp(node.currentAmount / node.maxAmount, 0, 1),
+                density: clamp(node.currentAmount / node.maxAmount * (node.size ?? 1), 0, 1),
                 rich: Boolean(node.rich)
             });
         }

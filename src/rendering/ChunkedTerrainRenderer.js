@@ -28,6 +28,7 @@ import {
 } from "./terrainChunkMath.js";
 import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, rocksOn, ruinsOn, tileRandom, treesOn } from "./terrainVariety.js";
 import { multiplyTint } from "../game/dayNight.js";
+import { crystalCluster, cracksFrom, seamAxis } from "./crystalClusters.js";
 import { TerrainSurfacePool } from "./TerrainSurfacePool.js";
 import { drawGroundDebugChunk } from "../dev/groundDebug.js";
 import { changedGroundFrame } from "./changedGroundCatalog.js";
@@ -95,15 +96,6 @@ const PATCH_LAYERS = [{ scale: 18.7, alpha: 1 }, { scale: 3.3, alpha: 0.5 }];
  */
 export function resolveCliff8Animation(isSolidAt, isRampAt, x, y, width, height, explicitVariant = null, explicitDir = null) {
     return resolveCliffTileAt(isSolidAt, isRampAt, x, y, width, height, explicitVariant, explicitDir)?.animation ?? null;
-}
-
-/** Pure deterministic jitter (shift, slight turn, scale) for a crystal plant at `(tx, ty)`. */
-export function crystalTransformForTile(tx, ty, seed = 0, tileSize = 48) {
-    const dx = (tileRandom(tx, ty, 211, seed) - 0.5) * 0.24 * tileSize;
-    const dy = (tileRandom(tx, ty, 223, seed) - 0.5) * 0.16 * tileSize;
-    const rotation = (tileRandom(tx, ty, 227, seed) - 0.5) * 0.30;
-    const scale = 0.86 + tileRandom(tx, ty, 229, seed) * 0.26;
-    return { dx, dy, rotation, scale };
 }
 
 export class ChunkedTerrainRenderer {
@@ -537,9 +529,11 @@ export class ChunkedTerrainRenderer {
         // A tile's blended edges reach a few tiles around it, so into the next chunk
         const reach = this.tileAtlas ? BLEND_REACH : 0;
         this.treeVersion++;
+        const isNew = this._tilesSeen[ty * this.grid.width + tx] !== TERRAIN.CRYSTAL;
         if (this._onlyCrystalsChanged(tx, ty)) {
             this.crystalVersion++;
-            if (this.crystalsStand && this.tileAtlas?.hasSharedSprite?.("tiberium-field")) {
+            // Only a crystal on a new tile changes the ground: the crack of its seam gets longer (M94)
+            if (!(isNew && this.isCrystal(tx, ty)) && this.crystalsStand && this.tileAtlas?.hasSharedSprite?.("tiberium-field")) {
                 // Crystals stand as their own sprites in the M28 layer: growth/mining/depletion never redraws a 16x16 chunk (RA03).
                 return;
             }
@@ -955,41 +949,60 @@ export class ChunkedTerrainRenderer {
         return out;
     }
 
+    /** The growth step, 0 to 11, of the crystal that stands on a tile, or `null` where none does. */
+    crystalStageOn(tx, ty) {
+        if (!this.grid || !this.tileAtlas?.hasSharedSprite?.("tiberium-field")) return null;
+        const { tiles, width, height } = this.grid;
+        if (tx < 0 || ty < 0 || tx >= width || ty >= height) return null;
+        const idx = ty * width + tx;
+        if (tiles[idx] !== TERRAIN.CRYSTAL || this.grid.depletedCrystals?.has(idx)) return null;
+        const count = this.tileAtlas.sharedFrameCount?.("tiberium-field", this.grid.richMask?.[idx] === 1 ? "blue" : "green") || 12;
+        const rawStage = this.getCrystalStage ? this.getCrystalStage(tx, ty) : null;
+        if (rawStage === -1) return null;
+        return Number.isFinite(rawStage)
+            ? Math.max(0, Math.min(count - 1, rawStage | 0))
+            : Math.min(count - 1, Math.floor(Math.max(0, count - 5) + tileRandom(tx, ty, 311, this.grid.seed ?? 0) * Math.min(5, count)));
+    }
+
     /**
      * Standing Cherenkovite crystal descriptor for tile `(tx, ty)` in the M28 layer (RA03),
      * or `null` when empty, depleted, or when the `tiberium-field` atlas sprite is missing.
      */
     crystalOnTile(tx, ty) {
-        if (!this.grid || !this.tileAtlas?.hasSharedSprite?.("tiberium-field")) return null;
-        const { tiles, width, height, tileSize } = this.grid;
-        if (tx < 0 || ty < 0 || tx >= width || ty >= height) return null;
-        const idx = ty * width + tx;
-        if (tiles[idx] !== TERRAIN.CRYSTAL || this.grid.depletedCrystals?.has(idx)) return null;
-        const isRich = this.grid.richMask?.[idx] === 1;
+        const stage = this.crystalStageOn(tx, ty);
+        if (stage === null) return null;
+        const { width, tileSize } = this.grid;
+        const isRich = this.grid.richMask?.[ty * width + tx] === 1;
         const anim = isRich ? "blue" : "green";
         const count = this.tileAtlas.sharedFrameCount?.("tiberium-field", anim) || 12;
         const seed = this.grid.seed ?? 0;
-        const rawStage = this.getCrystalStage ? this.getCrystalStage(tx, ty) : null;
-        if (rawStage === -1) return null;
-        const stage = Number.isFinite(rawStage)
-            ? Math.max(0, Math.min(count - 1, rawStage | 0))
-            : Math.min(count - 1, Math.floor(Math.max(0, count - 5) + tileRandom(tx, ty, 311, seed) * Math.min(5, count)));
-        const texture = this.tileAtlas.getSharedSpriteTexture("tiberium-field", anim, stage);
-        if (!texture) return null;
+        const isCrystal = (x, y) => this.isCrystal(x, y);
         const meta = this.tileAtlas.getSharedSpriteMeta?.("tiberium-field") ?? { anchor: [0.5, 0.68] };
-        const { dx, dy, rotation, scale } = crystalTransformForTile(tx, ty, seed, tileSize);
+        const pieces = [];
+        // The rich spires have a shadow in their picture, so those are not mirrored
+        for (const look of crystalCluster({ tx, ty, seed, stage, frames: count, axis: seamAxis(tx, ty, isCrystal), canMirror: !isRich })) {
+            const texture = this.tileAtlas.getSharedSpriteTexture("tiberium-field", anim, look.frame);
+            if (!texture) continue;
+            const grey = Math.round(look.shade * 255);
+            pieces.push({
+                texture,
+                x: (tx + look.x) * tileSize,
+                y: (ty + look.y) * tileSize,
+                scale: (tileSize / 48) * look.scale,
+                mirror: look.mirror,
+                rotation: look.rotation,
+                tint: multiplyTint((grey << 16) | (grey << 8) | 0xff, this.tint)
+            });
+        }
+        if (pieces.length === 0) return null;
         const stageFrac = (stage + 1) / Math.max(1, count);
         const glowTexture = this.tileAtlas.getSharedSpriteTexture("tiberium-field", isRich ? "glow-blue" : "glow-green", 0);
         // Keep ground glow radius <= 30 px per DS15 §5 (diameter <= 58 px)
         const glowSize = Math.min(58, tileSize * (0.62 + 0.56 * stageFrac));
         return {
-            texture,
+            ...pieces[0],
+            pieces,
             anchor: meta.anchor,
-            x: (tx + 0.5) * tileSize + dx,
-            y: (ty + 0.5) * tileSize + dy,
-            scale: (tileSize / 48) * scale,
-            rotation,
-            tint: this.tint,
             isRich,
             stage,
             glowTexture,
@@ -997,6 +1010,55 @@ export class ChunkedTerrainRenderer {
             glowSize,
             glowBaseAlpha: 0.14 + 0.12 * stageFrac
         };
+    }
+
+    /** Whether crystal grows or grew on a tile. */
+    isCrystal(tx, ty) {
+        const { tiles, width, height } = this.grid;
+        return tx >= 0 && ty >= 0 && tx < width && ty < height && tiles[ty * width + tx] === TERRAIN.CRYSTAL;
+    }
+
+    /** Glowing cracks in broken earth, through all tiles of a seam without a break (M94). */
+    _createSeamCracks(rect, tileSize) {
+        const seed = this.grid.seed ?? 0;
+        const isCrystal = (x, y) => this.isCrystal(x, y);
+        const lines = [[], []];
+        for (let ty = rect.y0 - 2; ty < rect.y0 + rect.height + 2; ty++) {
+            for (let tx = rect.x0 - 2; tx < rect.x0 + rect.width + 2; tx++) {
+                if (!isCrystal(tx, ty)) continue;
+                const isRich = this.grid.richMask?.[ty * this.grid.width + tx] === 1;
+                lines[isRich ? 1 : 0].push(...cracksFrom(tx, ty, isCrystal, seed));
+            }
+        }
+        if (lines[0].length + lines[1].length === 0) return null;
+        const g = new PIXI.Graphics();
+        // One closed shape for each crack, so that its parts don't show where they meet
+        const draw = (list, px, least, color, alpha) => {
+            for (const points of list) {
+                const left = [];
+                const right = [];
+                points.forEach((p, i) => {
+                    const before = points[Math.max(0, i - 1)];
+                    const after = points[Math.min(points.length - 1, i + 1)];
+                    const dx = after.x - before.x;
+                    const dy = after.y - before.y;
+                    const length = Math.sqrt(dx * dx + dy * dy) || 1;
+                    const half = (least + px * p.width) * tileSize / 2;
+                    const x = (p.x - rect.x0) * tileSize;
+                    const y = (p.y - rect.y0) * tileSize;
+                    left.push(x - dy / length * half, y + dx / length * half);
+                    right.unshift(x + dy / length * half, y - dx / length * half);
+                });
+                g.poly([...left, ...right]).fill({ color, alpha });
+            }
+        };
+        [[0x1f7f93, 0x7fe6f2], [0x4a2f9a, 0xb79cff]].forEach(([deep, bright], kind) => {
+            draw(lines[kind], 0.5, 0.1, 0x2a241f, 0.16);
+            draw(lines[kind], 0.3, 0.05, 0x14110f, 0.5);
+            draw(lines[kind], 0.15, 0.005, deep, 0.75);
+            draw(lines[kind], 0.06, 0, bright, 0.7);
+        });
+        return g;
     }
 
     /** Draw these on top of a chunk's picture, and throw them away. */
@@ -1778,6 +1840,12 @@ export class ChunkedTerrainRenderer {
         }
         if (staticCache.roadGroundTex) {
             this._stamp(target, [new PIXI.Sprite({ texture: staticCache.roadGroundTex })]);
+            yield;
+        }
+        const cracks = this._createSeamCracks(rect, tileSize);
+        if (cracks) {
+            this.renderer.render({ container: cracks, target, clear: false });
+            cracks.destroy();
             yield;
         }
         const battleOverlay = this._createBattleGroundOverlay(rect, tileSize);

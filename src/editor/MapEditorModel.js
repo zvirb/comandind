@@ -13,6 +13,7 @@ import { createDieselSeep, createMarineOilSeep, createWildHerd } from "../map/ma
 import { createStripMineSite } from "../map/stripMines.js";
 import { loadMapFile, saveMapFile } from "../map/mapFormat.js";
 import { START_CRYSTAL_CLEAR_RADIUS } from "../mapgen/ResourcePlacer.js";
+import { growSeam, seamAmounts } from "../mapgen/crystalSeam.js";
 import { resolveAutotileGrid } from "../mapgen/AutoTiler.js";
 
 export const EDITOR_BIOMES = Object.freeze(["temperate", "desert", "winter", "wetland"]);
@@ -40,6 +41,8 @@ export const EDITOR_TOOLS = Object.freeze({
     bridge: Object.freeze({ id: "bridge", label: "Bridge", category: "terrain", terrain: TERRAIN.BRIDGE, swatch: "#7F7058" }),
     "crystal-green": Object.freeze({ id: "crystal-green", label: "Crystal", category: "resource", resourceType: "green", swatch: "#4CB8FF" }),
     "crystal-blue": Object.freeze({ id: "crystal-blue", label: "Rich Crystal", category: "resource", resourceType: "blue", swatch: "#7B61FF" }),
+    "seam-green": Object.freeze({ id: "seam-green", label: "Crystal Seam", category: "resource", resourceType: "green", swatch: "#2F8FD0" }),
+    "seam-blue": Object.freeze({ id: "seam-blue", label: "Rich Seam", category: "resource", resourceType: "blue", swatch: "#5A45C9" }),
     "steel-mine": Object.freeze({ id: "steel-mine", label: "Steel Pit", category: "resource", resourceType: "steel", swatch: "#6E9BB8" }),
     "concrete-mine": Object.freeze({ id: "concrete-mine", label: "Concrete Pit", category: "resource", resourceType: "concrete", swatch: "#94A3B8" }),
     "copper-mine": Object.freeze({ id: "copper-mine", label: "Copper Pit", category: "resource", resourceType: "copper", swatch: "#D97B4F" }),
@@ -53,6 +56,11 @@ export const EDITOR_TOOLS = Object.freeze({
     "prop-crate": Object.freeze({ id: "prop-crate", label: "Crate Prop", category: "object", propKind: "crate", swatch: "#C59B38" }),
     erase: Object.freeze({ id: "erase", label: "Eraser", category: "utility", swatch: "#E74C3C" })
 });
+
+/** What a tile full of crystal holds. */
+const CRYSTAL_AMOUNTS = Object.freeze({ green: 120, blue: 200 });
+/** How many full tiles a seam is worth, by brush size. */
+const SEAM_TILES = Object.freeze({ 1: 9, 2: 13, 3: 25, 5: 41 });
 
 function keyOf(x, y) {
     return `${x},${y}`;
@@ -240,6 +248,22 @@ export class MapEditorModel {
         this.revision++;
     }
 
+    /** A seam of crystal as random maps have them (M93): a new shape at each place, and the same again there. */
+    paintSeam(cx, cy, type, total) {
+        const open = new Set([TERRAIN.GROUND, TERRAIN.EARTH]);
+        const seam = growSeam({
+            seed: 1, x: cx, y: cy, total, reach: Math.ceil(Math.sqrt(total)) + 3, rich: type === "blue",
+            canGrow: (x, y) => this.inBounds(x, y) && open.has(this.tileMap.getTerrain(x, y)) && !this.resources.has(keyOf(x, y))
+        });
+        if (!seam) return false;
+        const amounts = seamAmounts(seam, total, CRYSTAL_AMOUNTS[type]);
+        seam.forEach(({ x, y }, i) => {
+            this.tileMap.setTerrain(x, y, TERRAIN.CRYSTAL);
+            this.resources.set(keyOf(x, y), { x, y, type, rich: type === "blue", amount: amounts[i] });
+        });
+        return true;
+    }
+
     /**
      * Apply the active editor tool at tile `(tx, ty)`.
      * Returns `true` if the map state changed.
@@ -286,10 +310,12 @@ export class MapEditorModel {
                     y,
                     type: rich ? "blue" : "green",
                     rich,
-                    amount: rich ? 200 : 120
+                    amount: CRYSTAL_AMOUNTS[rich ? "blue" : "green"]
                 });
                 changed = true;
             }
+        } else if (tool === "seam-green" || tool === "seam-blue") {
+            changed = this.paintSeam(cx, cy, spec.resourceType, SEAM_TILES[brushSize] ?? SEAM_TILES[1]);
         } else if (tool === "steel-mine" || tool === "concrete-mine" || tool === "copper-mine") {
             const resourceType = spec.resourceType;
             const pitW = Math.min(12, this.width);

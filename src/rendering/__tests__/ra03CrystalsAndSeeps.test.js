@@ -3,7 +3,7 @@ import path from "node:path";
 import { createCanvas, Image } from "canvas";
 import * as PIXI from "pixi.js";
 import { TERRAIN } from "../../map/TileMap.js";
-import { ChunkedTerrainRenderer, crystalTransformForTile } from "../ChunkedTerrainRenderer.js";
+import { ChunkedTerrainRenderer } from "../ChunkedTerrainRenderer.js";
 import { StandingLayerSystem, STANDING_LAYER } from "../StandingLayerSystem.js";
 import { ResourceFieldSystem, CRYSTAL_VARIANTS } from "../../ecs/economy/ResourceFieldSystem.js";
 import { ResourceNodeComponent } from "../../ecs/ResourceComponents.js";
@@ -156,17 +156,6 @@ describe("RA03 M28 standing crystals, zero chunk redraw, GV09 glow, and animated
         };
     }
 
-    test("crystalTransformForTile is deterministic and varies shift, turn, and scale across tiles", () => {
-        const a = crystalTransformForTile(5, 7, 1, T);
-        const aRepeat = crystalTransformForTile(5, 7, 1, T);
-        const b = crystalTransformForTile(6, 7, 1, T);
-        expect(a).toEqual(aRepeat);
-        expect(b.dx).not.toBe(a.dx);
-        expect(Math.abs(a.rotation)).toBeLessThanOrEqual(0.15);
-        expect(a.scale).toBeGreaterThanOrEqual(0.86);
-        expect(a.scale).toBeLessThanOrEqual(1.12);
-    });
-
     test("crystal tile changes bump crystalVersion without dirtying any 16x16 terrain chunk", () => {
         const tiles = new Uint8Array(16 * 16).fill(TERRAIN.GROUND);
         tiles[5 * 16 + 5] = TERRAIN.CRYSTAL;
@@ -175,7 +164,7 @@ describe("RA03 M28 standing crystals, zero chunk redraw, GV09 glow, and animated
             tileAtlas: makeMockTileAtlas(),
             treesStand: true
         });
-        renderer.chunks.set("0,0", { key: "0,0", cx: 0, cy: 0, sprite: { tint: 0xffffff, destroy() {} }, texture: { destroy() {} } });
+        renderer.chunks.set(renderer._chunkKey(0, 0), { key: renderer._chunkKey(0, 0), cx: 0, cy: 0, sprite: { tint: 0xffffff, destroy() {} }, texture: { destroy() {} } });
         const beforeVer = renderer.crystalVersion;
         renderer.dirtyChunks.clear();
 
@@ -184,6 +173,14 @@ describe("RA03 M28 standing crystals, zero chunk redraw, GV09 glow, and animated
         renderer.invalidateTile(5, 5);
 
         expect(renderer.crystalVersion).toBeGreaterThan(beforeVer);
+        expect(renderer.dirtyChunks.size).toBe(0);
+
+        // A crystal on a new tile makes the crack of its seam longer, one that only grows doesn't (M94)
+        grid.tiles[6 * 16 + 5] = TERRAIN.CRYSTAL;
+        renderer.invalidateTile(5, 6);
+        expect(renderer.dirtyChunks.size).toBe(1);
+        renderer.dirtyChunks.clear();
+        renderer.invalidateTile(5, 6);
         expect(renderer.dirtyChunks.size).toBe(0);
         renderer.destroy();
     });
@@ -231,7 +228,7 @@ describe("RA03 M28 standing crystals, zero chunk redraw, GV09 glow, and animated
         world.render(1);
         expect(standing.crystals.size).toBe(2);
         expect(standing.usedSeeps).toBe(2);
-        expect(layers[STANDING_LAYER].children.length).toBe(2);
+        expect(layers[STANDING_LAYER].children.length).toBe(commonDesc.pieces.length + richDesc.pieces.length);
 
         const dayGlowAlpha = [...standing.crystals.values()][0].glow.alpha;
         terrain.setNightDarkness(1);

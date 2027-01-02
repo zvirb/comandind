@@ -46,6 +46,8 @@ const POOR_FIELD = 4;
 /** With less than a quarter of its hold free it goes home first when the next crystal is farther than this, in tiles. */
 const LONG_WAY = 10;
 const NEARLY_FULL = 0.75;
+/** A crystal that holds next to nothing counts like a full one this many tiles farther on, as each costs one go. */
+const POOR_CRYSTAL = 3;
 /** Fields are compared in squares of this many tiles. */
 const FIELD_SQUARE = 12;
 /** So many fields, the nearest as the crow flies, are compared by road first; the rest only when there is no way to any of them. */
@@ -335,9 +337,14 @@ export class HarvesterAISystem extends System {
         const { x, y } = entity.getComponent(TransformComponent);
         const near = this.resourceSpatialGrid.queryRadius(x, y, SAME_FIELD * this.tileSize)
             .filter((node) => this._isFree(entity, harvester, node))
-            .map((node) => ({ node, way: Math.hypot(node.x - x, node.y - y) }))
+            .map((node) => {
+                const wanted = Math.min(node.resource.harvestRate || 1, harvester.maxCapacity - harvester.currentLoad);
+                const poor = POOR_CRYSTAL * this.tileSize * Math.max(0, 1 - node.resource.currentAmount / wanted);
+                const way = Math.hypot(node.x - x, node.y - y);
+                return { node, way, cost: way + poor };
+            })
             .filter(({ way }) => way <= SAME_FIELD * this.tileSize)
-            .sort((a, b) => a.way - b.way || a.node.entity.id - b.node.entity.id);
+            .sort((a, b) => a.cost - b.cost || a.node.entity.id - b.node.entity.id);
         const best = near.find(({ node }) => !isTooDangerous(entity, node, now)
             && !isAvoided(harvester, node, now)
             && canReach(entity, node.x, node.y, this.pathfinding?.nav));

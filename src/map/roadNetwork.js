@@ -9,7 +9,8 @@
  * Pure deterministic logic: zero DOM, PIXI, Math.random, or wall-clock calls.
  */
 
-import { isResource } from "../mapgen/TileIds.js";
+import { isResource, tileKind } from "../mapgen/TileIds.js";
+import { pieces } from "../mapgen/tilePieces.js";
 
 const DEFAULT_MAX_SPUR_DIST = 56;
 const HQ_PAD_RADIUS = 3.2;
@@ -485,6 +486,25 @@ function ensureDryClimateBridge(terrain, width, height, roadTiles, startingPosit
     }
 
     return hasBridgeBesideWater(terrain, width, height);
+}
+
+/** A piece of road with fewer tiles than this leads nowhere, on a map of 256 tiles a side or more; on a smaller one less is enough. */
+const SHORT_ROAD = 30;
+
+/** Take away roads that lie about as scraps, because a pit, a field or the sea lies over the rest of them. */
+export function dropRoadScraps(terrain, earth = "dirt-1") {
+    const height = terrain.length;
+    const width = terrain[0]?.length ?? 0;
+    const kindAt = (i) => tileKind(terrain[Math.floor(i / width)][i % width]);
+    for (const { tiles } of pieces(width, height, (i) => kindAt(i) === "road" || kindAt(i) === "bridge")) {
+        if (tiles.length >= SHORT_ROAD * Math.min(1, width / 256)) continue;
+        for (const i of tiles) {
+            const x = i % width;
+            const y = Math.floor(i / width);
+            const isWet = kindAt(i) === "bridge" && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => tileKind(terrain[y + dy]?.[x + dx]) === "water");
+            terrain[y][x] = isWet ? "water-1" : earth;
+        }
+    }
 }
 
 /**

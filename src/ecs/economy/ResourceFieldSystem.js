@@ -2,7 +2,8 @@ import { Component } from "../Component.js";
 import { System } from "../System.js";
 import { BuildingComponent, TransformComponent } from "../Component.js";
 import { ResourceNodeComponent } from "../ResourceComponents.js";
-import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
+import { DEFAULT_TILE_SIZE, TERRAIN } from "../../map/TileMap.js";
+import { nextSeamTile, seamRound } from "./seamGrowth.js";
 import { applyCrystalSpreadWarning } from "../../map/crystalGround.js";
 import { builtTiles, tileUnder } from "./builtTiles.js";
 import { getWorldEntityPools } from "../worldPools.js";
@@ -54,6 +55,10 @@ export class BlossomTreeComponent extends Component {
         seedAmount = 25,
         regrowBoostPerSecond = 3,
         radiusTiles = 2,
+        spreadTiles = 0,
+        planted = 0,
+        spreadMs = 0,
+        seed = 1,
         tileSize = DEFAULT_TILE_SIZE
     } = {}) {
         super();
@@ -64,8 +69,23 @@ export class BlossomTreeComponent extends Component {
         this.tileSize = tileSize;
         this.elapsedMs = 0;
         this.pulses = 0;
+        // A tree in a seam (EC83): how many new tiles its crystal gets in all, how many it has, and the time towards the next
+        this.spreadTiles = spreadTiles;
+        this.planted = planted;
+        this.spreadMs = spreadMs;
+        this.seed = seed;
+        this.next = null; // { tx, ty, steps } once the ground there turns grey
     }
 }
+
+/** The new tiles of a seam come up over this long. */
+const SEAM_SPREAD_MS = 15 * 60 * 1000;
+/** So long before a crystal comes up, the ground turns grey and brittle there. */
+const SEAM_WARNING_MS = 20 * 1000;
+/** A tree makes this many crystals of its seam grow faster at once. Measured: a field gives as much a minute as the diamond with its ring did. */
+const SEAM_BOOST_TILES = 3;
+/** The share of a tree's pulse that a harvested tile of its seam gets, as the pulse reaches every tile of it. */
+const SEAM_REVIVE = 0.25;
 
 /** Deterministic ring-1 then ring-2 candidate offsets around a Blossom Tree. */
 function buildSpreadOffsets(radiusTiles) {
@@ -120,6 +140,8 @@ export class ResourceFieldSystem extends System {
         this._pulseVersion = 0;
         this._spreadCandidateCache = new Map();
         this._spreadCacheSig = null;
+        this._seams = new Map(); // tree entity id -> the crystals of its seam
+        this._seamVersion = null;
         this.priority = 35;
         if (world) {
             world.resourceFieldSystem = this;
@@ -158,6 +180,8 @@ export class ResourceFieldSystem extends System {
 
     /** The map grew and is drawn again, so every used-up node has to be reported again. */
     shiftPosition(shift) {
+        this._seamVersion = null;
+        for (const { tree } of this.treeEntries.values()) tree.next = null;
         this.knownDepleted.clear();
         this.knownStages.clear();
         this._spreadCandidateCache.clear();
@@ -181,6 +205,7 @@ export class ResourceFieldSystem extends System {
             this.nodeEntries.delete(entity.id);
             this.regrowingCrystalEntries.delete(entity.id);
             this._pulseVersion++;
+            this._seamVersion = null;
             entity.active = false;
             this.onClearCrystal?.(pos);
         }
@@ -260,6 +285,10 @@ export class ResourceFieldSystem extends System {
         for (const { entity: treeEntity, tree, pos: treePos } of this.treeEntries.values()) {
             if (!treeEntity.active || !tree || !treePos) continue;
 
+            if (tree.spreadTiles > 0) {
+                this.growSeam(treeEntity, tree, treePos, deltaTime, multiplier, getSpreadCtx);
+                continue;
+            }
             const effectiveTileSize = tree.tileSize || this.tileSize;
             const maxDist = tree.radiusTiles * effectiveTileSize;
 
@@ -317,6 +346,109 @@ export class ResourceFieldSystem extends System {
                 }
             }
         }
+    }
+
+    /** A tree in a seam: its crystals grow back from their neighbours, and the seam gets longer at the ends of its cracks. */
+    growSeam(treeEntity, tree, treePos, deltaTime, multiplier, getSpreadCtx) {
+        const seam = this.seamOf(treeEntity, treePos);
+        if (multiplier <= 0) return;
+        let boosted = 0;
+        for (const { node } of seam) {
+            if (boosted === SEAM_BOOST_TILES) break;
+            if (node.currentAmount <= 0 || node.currentAmount >= node.maxAmount) continue;
+            node.addAmount(tree.regrowBoostPerSecond * multiplier * deltaTime);
+            boosted++;
+        }
+        tree.elapsedMs += deltaTime * 1000;
+        while (tree.elapsedMs >= tree.seedIntervalMs) {
+            tree.elapsedMs -= tree.seedIntervalMs;
+            tree.pulses += 1;
+            this.reviveSeam(seam, tree.seedAmount * SEAM_REVIVE * multiplier);
+        }
+        if (!this.onSeedCrystal || tree.planted >= tree.spreadTiles) return;
+        const everyMs = SEAM_SPREAD_MS / tree.spreadTiles;
+        tree.spreadMs += deltaTime * 1000;
+        const warned = Math.min(SEAM_WARNING_MS, everyMs / 2);
+        if (tree.spreadMs < everyMs - warned) return;
+        if (!tree.next || !this.canSpreadTo(tree.next.tx, tree.next.ty, getSpreadCtx())) {
+            tree.next = nextSeamTile(seam, {
+                seed: tree.seed,
+                count: tree.planted,
+                isFree: (tx, ty) => this.canSpreadTo(tx, ty, getSpreadCtx())
+            });
+        }
+        if (tree.next && tree.spreadMs < everyMs) {
+            if (!this.tileMap?.ground) return;
+            const progress = Math.max(0, Math.min(1, 1 - (everyMs - tree.spreadMs) / warned));
+            applyCrystalSpreadWarning(this.tileMap, tree.next.tx, tree.next.ty, { progress });
+            const index = tree.next.ty * this.tileMap.width + tree.next.tx;
+            this.warnedSpreadTiles.set(index, Math.max(this.warnedSpreadTiles.get(index) || 0, Math.round(Math.max(12, progress * 76))));
+            return;
+        }
+        if (tree.spreadMs < everyMs) return;
+        tree.spreadMs -= everyMs;
+        tree.planted += 1;
+        if (!tree.next) return;
+        const { tx, ty, steps } = tree.next;
+        tree.next = null;
+        this.onSeedCrystal({
+            tx,
+            ty,
+            x: (tx + 0.5) * this.tileSize,
+            y: (ty + 0.5) * this.tileSize,
+            amount: Math.round(tree.seedAmount * multiplier),
+            steps
+        });
+        this._pulseVersion++;
+    }
+
+    /** The crystals round a tree that hang together, kept until one comes or goes. */
+    seamOf(treeEntity, treePos) {
+        const version = `${this.nodeEntries.size}|${this._pulseVersion}`;
+        if (this._seamVersion !== version) {
+            this._seamVersion = version;
+            this._seams.clear();
+        }
+        let seam = this._seams.get(treeEntity.id);
+        if (!seam) {
+            const nodes = [];
+            for (const { entity, node, pos } of this.nodeEntries.values()) {
+                if (!entity.active || node.resourceType !== "crystal" || node.rich || !node.regrows) continue;
+                const tx = Math.floor(pos.x / this.tileSize);
+                const ty = Math.floor(pos.y / this.tileSize);
+                nodes.push({ tx, ty, node, steps: node.seamSteps || 0 });
+            }
+            seam = seamRound(nodes, Math.floor(treePos.x / this.tileSize), Math.floor(treePos.y / this.tileSize));
+            this._seams.set(treeEntity.id, seam);
+        }
+        return seam;
+    }
+
+    /** The harvested tile with the most living crystal round it comes back first. */
+    reviveSeam(seam, amount) {
+        let first = null;
+        let most = -1;
+        for (const at of seam) {
+            if (at.node.currentAmount >= at.node.maxAmount) continue;
+            let alive = at.node.depleted ? 1 : 0;
+            for (const other of seam) {
+                if (other !== at && !other.node.depleted && Math.abs(other.tx - at.tx) <= 1 && Math.abs(other.ty - at.ty) <= 1) alive++;
+            }
+            if (alive > most) {
+                most = alive;
+                first = at;
+            }
+        }
+        first?.node.addAmount(amount);
+    }
+
+    /** Whether a seam may send a crystal to a tile: open ground, not on a road, under a building or beside a start. */
+    canSpreadTo(tx, ty, { entries, taken, occupiedByTileSize }) {
+        if (this._getOccupiedCrystalTiles(entries, this.tileSize, { occupiedByTileSize }).has(`${tx},${ty}`)) return false;
+        if (this.startingPositions.some((pos) => Math.hypot(tx - pos.x, ty - pos.y) < this.startClearRadiusTiles)) return false;
+        if (!this.tileMap) return true;
+        return this.tileMap.inBounds(tx, ty) && this.tileMap.isBuildable(tx, ty, 1, 1)
+            && this.tileMap.getTerrain(tx, ty) !== TERRAIN.ROAD && !taken.has(this.tileMap.index(tx, ty));
     }
 
     destroy() {

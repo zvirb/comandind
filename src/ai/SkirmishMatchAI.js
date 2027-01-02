@@ -1323,7 +1323,8 @@ export class SkirmishMatchAI {
                     }
                 }
                 if (nearestCrystal) {
-                    const clusterRadius = 6 * this.tileMap.tileSize;
+                    // A seam is up to 13 tiles long, and most of it lies in its knots (M93)
+                    const clusterRadius = 12 * this.tileMap.tileSize;
                     let sx = 0;
                     let sy = 0;
                     let count = 0;
@@ -1333,9 +1334,9 @@ export class SkirmishMatchAI {
                         if (!node || node.resourceType !== "crystal" || node.depleted) continue;
                         const pos = candidate.getComponent(TransformComponent);
                         if (!pos || dist(pos.x, pos.y, nearestCrystal.x, nearestCrystal.y) > clusterRadius) continue;
-                        sx += pos.x;
-                        sy += pos.y;
-                        count++;
+                        sx += pos.x * node.currentAmount;
+                        sy += pos.y * node.currentAmount;
+                        count += node.currentAmount;
                     }
                     refineryOpts = { towardPoint: { x: sx / count, y: sy / count }, directFacing: true };
                 }

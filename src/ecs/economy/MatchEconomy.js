@@ -140,8 +140,9 @@ export class MatchEconomy {
             startingPositions: terrain.grid.startingPositions || [],
             startClearRadiusTiles,
             getRegrowthMultiplier: () => getSmogTier(match.pollution || 0).regrowthMultiplier * (world.getWeather?.().effects.crystalGrowth ?? 1),
-            onSeedCrystal: ({ tx, ty, amount }) => {
-                this.addCrystal(tx, ty, { amount });
+            onSeedCrystal: ({ tx, ty, amount, steps = 0 }) => {
+                const node = this.addCrystal(tx, ty, { amount }).getComponent(ResourceNodeComponent);
+                if (steps > 0) node.seamSteps = steps;
                 this.drawCrystal(tx, ty, false);
             },
             onClearCrystal: ({ x, y }) => this.clearCrystal(x, y),
@@ -287,7 +288,8 @@ export class MatchEconomy {
         const node = this.crystalNodesByTile.get(ty * this.tileMap.width + tx);
         if (!node) return null;
         if (node.depleted || node.stage <= 0) return -1;
-        return Math.max(0, Math.min(11, node.stage - 1));
+        // A crystal that can't grow as large as others is drawn smaller when it is full (M93)
+        return Math.max(0, Math.min(11, Math.ceil(node.stage * node.size) - 1));
     }
 
     /** Show every crystal in the world, including those that Blossom Trees seeded after the map was made. */

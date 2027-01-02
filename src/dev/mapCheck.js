@@ -9,6 +9,8 @@
  * Pure: no DOM, PIXI, timers or Math.random.
  */
 
+import { shapeKey } from "../mapgen/crystalSeam.js";
+import { pieces } from "../mapgen/tilePieces.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
 import { mapTileStringToTerrain, normalizeBiome } from "../rendering/terrainChunkMath.js";
 import { detailsOn, treesOn } from "../rendering/terrainVariety.js";
@@ -111,59 +113,6 @@ export function readMap(source, extras = {}) {
         towns: from.towns || []
     };
 }
-
-/** Connected pieces of the tiles where `is(i)` holds: `[{ tiles: [i], x0, y0, x1, y1 }]`. */
-export function pieces(width, height, is, { diagonal = true } = {}) {
-    const seen = new Uint8Array(width * height);
-    const found = [];
-    for (let start = 0; start < seen.length; start++) {
-        if (seen[start] || !is(start)) continue;
-        seen[start] = 1;
-        const tiles = [start];
-        let [x0, y0, x1, y1] = [width, height, 0, 0];
-        for (let k = 0; k < tiles.length; k++) {
-            const x = tiles[k] % width;
-            const y = (tiles[k] - x) / width;
-            x0 = Math.min(x0, x);
-            x1 = Math.max(x1, x);
-            y0 = Math.min(y0, y);
-            y1 = Math.max(y1, y);
-            for (let dy = -1; dy <= 1; dy++) {
-                for (let dx = -1; dx <= 1; dx++) {
-                    if ((dx === 0 && dy === 0) || (!diagonal && dx !== 0 && dy !== 0)) continue;
-                    const nx = x + dx;
-                    const ny = y + dy;
-                    if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-                    const n = ny * width + nx;
-                    if (!seen[n] && is(n)) {
-                        seen[n] = 1;
-                        tiles.push(n);
-                    }
-                }
-            }
-        }
-        found.push({ tiles, x0, y0, x1, y1 });
-    }
-    return found;
-}
-
-/** One text for a shape, the same when it is moved, turned or mirrored. */
-export function shapeKey(tiles) {
-    let best = null;
-    for (let turn = 0; turn < 8; turn++) {
-        const turned = tiles.map(({ x, y }) => {
-            let [u, v] = turn & 1 ? [-x, y] : [x, y];
-            if (turn & 2) v = -v;
-            return turn & 4 ? [v, u] : [u, v];
-        });
-        const minU = Math.min(...turned.map(([u]) => u));
-        const minV = Math.min(...turned.map(([, v]) => v));
-        const key = turned.map(([u, v]) => (v - minV) * 4096 + (u - minU)).sort((a, b) => a - b).join();
-        if (best === null || key < best) best = key;
-    }
-    return best;
-}
-
 
 const isWet = (t) => t === WATER;
 
@@ -438,10 +387,11 @@ function checkHeights(map, add) {
 }
 
 function checkConfetti(map, add) {
-    const { width, height, terrain } = map;
+    const { width, height, terrain, crystal } = map;
     for (const kind of CONFETTI_KINDS) {
         for (const piece of pieces(width, height, (i) => terrain[i] === kind)) {
-            if (piece.tiles.length <= 2) add("confetti", { x: piece.x0, y: piece.y0 }, piece.tiles.length, `kind ${kind}`);
+            // A patch that touches crystal goes on under it
+            if (piece.tiles.length <= 2 && !piece.tiles.some((i) => [1, -1, width, -width].some((d) => crystal[i + d]))) add("confetti", { x: piece.x0, y: piece.y0 }, piece.tiles.length, `kind ${kind}`);
         }
     }
 }

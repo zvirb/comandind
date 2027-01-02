@@ -13124,6 +13124,41 @@ RUN_CHOICES.append({
 
 
 RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M93", "question": "Keep the number of crystals in a field, or how much crystal it holds?",
+    "chose": "How much it holds; a seam of small and large crystals has more tiles than the even field had",
+    "instead_of": ["The same number of tiles, all of them full"],
+    "why": "Income counts, and sprouts at the ends of a crack only look right when they are small.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M93", "question": "Should seams run along the foot of slopes?",
+    "chose": "Not yet: they follow one direction that changes slowly across the map, and keep off roads, water and rock",
+    "instead_of": ["Make the heights before the fields"],
+    "why": "The heights are made after the fields and depend on them.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M93", "question": "What to do with crystals that hold less than a harvester takes at once?",
+    "chose": "Whole goes of 25 at the start, and a harvester passes by a nearly empty crystal when a fuller one stands within 3 tiles",
+    "instead_of": ["Leave it to take the nearest"],
+    "why": "Computer players earned 8% less from seams than from the even fields; now it is 2% more.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC83", "question": "How fast does a field spread and grow back?",
+    "chose": "As many new tiles as before, over 15 minutes, and the tree helps three crystals at a time",
+    "instead_of": ["All new tiles in the first 90 seconds, as before"],
+    "why": "Crystal per minute stays within 5% of before, for one harvester and for three, over 30 minutes.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M94", "question": "Draw new crystal pictures, or use those of today?",
+    "chose": "Those of today in many sizes, mirrored and leaning along the crack; the new pictures are row GV132",
+    "instead_of": ["Wait for GV132"],
+    "why": "The rows and columns were the fault, more than the pictures.",
+})
+
+RUN_CHOICES.append({
     "date": "2027-01-02", "job": "M73", "question": "Use `MapPatternAnalyzer` or take it away?",
     "chose": "Take it away; the unused check of cliff pieces is used",
     "instead_of": ["Build the map check on top of it"],
@@ -13183,7 +13218,10 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
-    "M73": "the PR \"M73: Map check that finds the faults of the map guide by itself\"",
+    "M73": "the PR \"M73, M93, M94, EC83: Map check, and crystal that grows in seams\"",
+    "M93": "the PR \"M73, M93, M94, EC83: Map check, and crystal that grows in seams\"",
+    "M94": "the PR \"M73, M93, M94, EC83: Map check, and crystal that grows in seams\"",
+    "EC83": "the PR \"M73, M93, M94, EC83: Map check, and crystal that grows in seams\"",
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "NV22": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",

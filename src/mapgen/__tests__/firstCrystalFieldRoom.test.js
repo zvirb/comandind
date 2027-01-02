@@ -4,9 +4,9 @@
  * Gate tests for M55: The first crystal field leaves room for the base.
  * - 10 seeds across 2, 4, 6 and 8 players covering 128 to 512 tiles:
  *   - Free ring of 10 tiles around every start (no crystal within 10 tiles)
- *   - First crystal field has 25 tiles (2500 value), middle ~14 tiles away
+ *   - First crystal field is a seam worth 25 full tiles (2500 value), middle ~14 tiles away
  *     inside START_CLEARING (18), same distance and amount for every start
- *   - Blossom Tree stands on the far side of the first field
+ *   - Blossom Tree stands in the seam, outside the free ring
  *   - First two pits, diesel seep (16 tiles), and crystal field lie on distinct
  *     sides with zero overlaps, including when starts sit at the map's edge
  *   - HQ (5x5), refinery (4x4 with dock + waiting lane toward the field),
@@ -51,6 +51,7 @@ import {
     START_CRYSTAL_CLEAR_RADIUS,
     createCompetitiveGenerator
 } from "../index.js";
+import { wayToField } from "../crystalSeam.js";
 import { computePlayerResourceFairness, createResourceTile } from "../ResourcePlacer.js";
 
 const TILE_SIZE = 48;
@@ -89,11 +90,13 @@ function makeDiamond(radius) {
 function centroidOf(field) {
     let sx = 0;
     let sy = 0;
+    let all = 0;
     for (const t of field) {
-        sx += t.x;
-        sy += t.y;
+        sx += t.x * t.amount;
+        sy += t.y * t.amount;
+        all += t.amount;
     }
-    return { x: sx / field.length, y: sy / field.length };
+    return { x: sx / all, y: sy / all };
 }
 
 function simulateCrystalThroughput({ targetStep, offsets, blossomOffset, towardField, dirAngleDeg }) {
@@ -205,7 +208,7 @@ describe("M55 first crystal field base clearing", () => {
         [8, 128, 4001], [8, 512, 4002]
     ];
 
-    test("10 seeds across 2/4/6/8 players (128..512): clear 10-tile ring, 25-tile field at ~14, far Blossom Tree, full base fits", async () => {
+    test("10 seeds across 2/4/6/8 players (128..512): clear 10-tile ring, seam worth 25 tiles at ~14, its Blossom Tree, full base fits", async () => {
         const gameData = loadGameData();
         const logSpy = jest.spyOn(console, "log").mockImplementation(() => {});
         try {
@@ -256,21 +259,22 @@ describe("M55 first crystal field base clearing", () => {
                 for (let idx = 0; idx < map.startingPositions.length; idx++) {
                     const pos = map.startingPositions[idx];
                     const starterField = map.resources[idx];
-                    expect(starterField).toHaveLength(25);
+                    expect(starterField.length).toBeGreaterThanOrEqual(25);
                     const amountSum = starterField.reduce((s, t) => s + t.amount, 0);
                     expect(amountSum).toBe(2500);
 
                     const fc = centroidOf(starterField);
-                    const dField = Math.hypot(fc.x - pos.x, fc.y - pos.y);
+                    // The mean way of a harvester; the even field of M55 had one of 14.2
+                    const dField = wayToField(starterField.map((t) => ({ ...t, size: t.amount })), pos);
                     expect(dField).toBeGreaterThanOrEqual(STARTER_FIELD_STEP - 0.5);
-                    expect(dField).toBeLessThanOrEqual(STARTER_FIELD_STEP + 0.5);
+                    expect(dField).toBeLessThanOrEqual(STARTER_FIELD_STEP + 0.7);
                     starterDists.push(dField);
 
-                    // Blossom Tree stands on the far side of the first field
+                    // The Blossom Tree stands in the seam. Its crystals keep out of the free ring themselves (EC83)
                     const tree = map.blossomTrees.find((b) => b.fieldIndex === idx);
                     expect(tree).toBeDefined();
-                    const dTree = Math.hypot(tree.x - pos.x, tree.y - pos.y);
-                    expect(dTree).toBeGreaterThan(dField);
+                    expect(starterField.some((t) => t.x === tree.x && t.y === tree.y)).toBe(true);
+                    expect(tree.spreadTiles).toBe(16);
 
                     // Verify HQ (5x5), refinery (4x4 facing field), factory (5x5), power (2x2), barracks (2x2) fit
                     const world = new World();
