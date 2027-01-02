@@ -339,6 +339,50 @@ describe("GV68 + GV115: multi-tile cliff pieces and two-depth excavated pit wall
                 }
                 expect(hi - lo).toBeGreaterThan(55);
             });
+
+            test(`${item.id} straight spans have exact tile widths and join end-to-end with zero gap (M52)`, async () => {
+                const meta = JSON.parse(fs.readFileSync(path.join(dir, "sprite.json"), "utf8"));
+                const tileTable = JSON.parse(fs.readFileSync(path.join(dir, "tiles.json"), "utf8"));
+                expect(tileTable.pieces["south-2"].bounds).toMatchObject({ width: 2, height: 2 });
+                expect(tileTable.pieces["south-3"].bounds).toMatchObject({ width: 3, height: 2 });
+                expect(tileTable.pieces["south-4"].bounds).toMatchObject({ width: 4, height: 2 });
+
+                const names = Object.keys(meta.animations);
+                const [fw, fh] = meta.size;
+                const img = await loadImage(path.join(dir, "sheet.png"));
+
+                const canvas = createCanvas(9 * 48, 3 * 48);
+                const ctx = canvas.getContext("2d");
+                // Place south-4 at anchor vx=3 (covers x=1..5) and south-3 at vx=6 (covers x=5..8).
+                const r4 = names.indexOf("south-4");
+                const r3 = names.indexOf("south-3");
+                ctx.drawImage(img, 0 * fw, r4 * fh, fw, fh, 3 * 48 - 108, 1 * 48 - 108, fw, fh);
+                ctx.drawImage(img, 1 * fw, r3 * fh, fw, fh, 6 * 48 - 108, 1 * 48 - 108, fw, fh);
+
+                // Seam sits at x = 5 * 48 = 240. Compare columns 239 and 240 across the solid rock face!
+                const leftCol = ctx.getImageData(239, 0, 1, canvas.height).data;
+                const rightCol = ctx.getImageData(240, 0, 1, canvas.height).data;
+                let leftOpaque = 0;
+                let rightOpaque = 0;
+                let lumDiffSum = 0;
+                let sharedRows = 0;
+                for (let y = 0; y < canvas.height; y++) {
+                    const la = leftCol[y * 4 + 3];
+                    const ra = rightCol[y * 4 + 3];
+                    if (la >= 160) leftOpaque++;
+                    if (ra >= 160) rightOpaque++;
+                    if (la >= 160 && ra >= 160) {
+                        const ll = luminance(leftCol[y * 4], leftCol[y * 4 + 1], leftCol[y * 4 + 2]);
+                        const rl = luminance(rightCol[y * 4], rightCol[y * 4 + 1], rightCol[y * 4 + 2]);
+                        lumDiffSum += Math.abs(ll - rl);
+                        sharedRows++;
+                    }
+                }
+                expect(leftOpaque).toBeGreaterThanOrEqual(24);
+                expect(rightOpaque).toBeGreaterThanOrEqual(24);
+                expect(sharedRows).toBeGreaterThanOrEqual(24);
+                expect(lumDiffSum / sharedRows).toBeLessThan(28);
+            });
         }
     }
 });
