@@ -601,7 +601,7 @@ describe("U45 Do #4: unmovable blockers, rerouting, 15s notice, supply call, and
         expect(STUCK_MS).toBe(30000);
     });
 
-    test("walled-in vehicle emits exactly one 15s notice naming blocker and tile", () => {
+    test("walled-in vehicle emits exactly one 15s notice naming blocker and place", () => {
         const sim = createSim(32, 32);
         // Box the vehicle into a sealed dead end behind a wreck.
         for (let x = 8; x <= 14; x++) {
@@ -622,7 +622,8 @@ describe("U45 Do #4: unmovable blockers, rerouting, 15s notice, supply call, and
         sim.tick(35);
         expect(sim.notices).toHaveLength(1);
         expect(sim.notices[0].message).toMatch(/wreck/i);
-        expect(sim.notices[0].message).toMatch(/\(\d+,\s*\d+\)/);
+        expect(sim.notices[0].message).not.toMatch(/\d/); // words, no tile numbers (UI98); a press goes to the place
+        expect(sim.notices[0].detail).toMatchObject({ x: 12.5 * T, y: 12.5 * T, tx: 12, ty: 12 });
     });
 
     test("stranded out-of-fuel vehicle calls a supply truck beyond 40 tiles, refuels, and resumes", () => {
