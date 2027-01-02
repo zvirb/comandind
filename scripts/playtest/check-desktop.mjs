@@ -1,0 +1,66 @@
+#!/usr/bin/env node
+/**
+ * Plays the installed game (desktop/) the way a friend does.
+ *   node scripts/playtest/check-desktop.mjs <the program> [--out <folder for pictures>]
+ * Starts the program, starts a match, and starts the program again to see that settings are kept.
+ * Exit code 1 when a file is missing, the game logs an error or a step fails.
+ */
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { parseArgs } from "util";
+import { _electron } from "playwright";
+
+const { values, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: "string" } } });
+const out = values.out || fs.mkdtempSync(path.join(os.tmpdir(), "desktop-"));
+fs.mkdirSync(out, { recursive: true });
+const problems = [];
+
+/** Starts the program, runs the steps in its window and closes it. */
+async function play(name, steps) {
+    // Test computers have no graphics card
+    const args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
+    if (process.platform === "linux") args.push("--no-sandbox");
+    const program = await _electron.launch({ executablePath: path.resolve(positionals[0]), args, timeout: 120000 });
+    const page = await program.firstWindow({ timeout: 120000 });
+    page.on("pageerror", (error) => problems.push(`${name}: ${error}`));
+    page.on("console", (message) => { if (message.type() === "error" && !message.location().url.endsWith("/no-such-file.json")) problems.push(`${name}: ${message.text()}`); });
+    try {
+        await steps(page);
+    } catch (error) {
+        problems.push(`${name}: ${error.message.split("\n")[0]}`);
+    }
+    await page.screenshot({ path: path.join(out, `${name}.png`), timeout: 60000 }).catch((error) => problems.push(`${name}: no picture, ${error.message.split("\n")[0]}`));
+    // Closes the window as a player does, and answers "Leave" when the game asks about the match
+    page.on("dialog", () => {});
+    const gone = new Promise((resolve) => program.once("close", resolve));
+    const closed = await program.evaluate(({ BrowserWindow, dialog }) => {
+        dialog.showMessageBoxSync = () => 0;
+        setTimeout(() => BrowserWindow.getAllWindows()[0].close(), 100);
+        return true;
+    }).then(() => Promise.race([gone.then(() => true), new Promise((resolve) => setTimeout(resolve, 30000, false))]));
+    if (!closed) {
+        problems.push(`${name}: the window does not close`);
+        program.process().kill();
+    }
+}
+
+await play("match", async (page) => {
+    const click = (button) => page.getByRole("button", { name: button, exact: true }).click({ timeout: 120000 });
+    await click("Skirmish");
+    await click("Start match");
+    await page.locator("#report-problem-btn").waitFor({ timeout: 240000 });
+    await page.waitForTimeout(3000);
+    const missing = await page.evaluate(async () => (await fetch("no-such-file.json")).status);
+    if (missing !== 404) problems.push(`a missing file answers ${missing}`);
+    const [version] = await page.evaluate(async () => [(await (await fetch("version.json")).json()).version, localStorage.setItem("desktop-check", "kept")]);
+    console.log(`version ${version}`);
+});
+await play("menu", async (page) => {
+    await page.getByRole("button", { name: "Skirmish", exact: true }).waitFor({ timeout: 120000 });
+    if (await page.evaluate(() => localStorage.getItem("desktop-check")) !== "kept") problems.push("settings are lost when the program closes");
+    await page.evaluate(() => localStorage.removeItem("desktop-check"));
+});
+problems.forEach((problem) => console.error(problem));
+console.log(problems.length === 0 ? "PASS" : "FAIL", out);
+process.exit(problems.length === 0 ? 0 : 1);

@@ -12,7 +12,7 @@ describe("WebP pages for the web build", () => {
 
     const manifest = () => JSON.parse(fs.readFileSync(path.join(folder, "manifest.json"), "utf8"));
 
-    test("replaces each page, keeps its outline exact and its colours close", async () => {
+    test("replaces each page without changing a visible pixel", async () => {
         const width = 64, height = 64;
         const pixels = Buffer.alloc(width * height * 4);
         for (let y = 0; y < height; y++) {
@@ -37,11 +37,9 @@ describe("WebP pages for the web build", () => {
 
         const { data, info } = await sharp(path.join(folder, pages[0].image)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
         expect([info.width, info.height]).toEqual([width, height]);
-        let worst = 0;
         for (let i = 0; i < data.length; i += 4) {
-            expect(data[i + 3]).toBe(pixels[i + 3]);
-            if (data[i + 3] === 255) for (let c = 0; c < 3; c++) worst = Math.max(worst, Math.abs(data[i + c] - pixels[i + c]));
+            const seen = (from) => from[i + 3] === 0 ? [0] : [...from.subarray(i, i + 4)];
+            expect(seen(data)).toEqual(seen(pixels));
         }
-        expect(worst).toBeLessThan(24);
     });
 });

@@ -5142,7 +5142,7 @@ J("P08", "No stutter when the view moves over new ground", "Performance", "src/r
 J("P09", "Smaller pictures to download and to keep in memory", "Performance", "scripts/atlas, src/rendering, vite.config.prod.js", "M", ["P02"],
   read=["scripts/atlas/cli.js", "scripts/atlas/buildAtlases.js", "src/rendering/TextureAtlasManager.js"],
   goal="A match of two sides downloads 85 to 88 MB of PNG pictures and keeps 428 to 449 MB of them in the graphics card. P06 makes them smaller by size; this job saves without losing size.",
-  do=["Done on 2 Jan 2027 for what friends download: `npm run build:web` packs every page as WebP at quality 90 with exact outlines (`scripts/atlas/webpPages.js`). The local build and the files in `art/` stay PNG. Do not pack the pages a second time.",
+  do=["Done on 2 Jan 2027 for what friends download: `npm run build:web` packs every page as lossless WebP (`scripts/atlas/webpPages.js`), and no visible pixel may change: Markus turned down quality 90 because he wants AAA quality. The local build and the files in `art/` stay PNG. Do not pack the pages a second time.",
       "WebP saves download, not memory. Keep team colour masks in one channel or a quarter of the size: they hold 243 of the 1406 MB of all pages, in full colour.",
       "Try textures that stay packed in the graphics card (KTX2, which PixiJS 8 can load) on one tank, one building and one ground page. They need a quarter of the memory or less, but fine 2D drawing can turn noisy, so put the pictures side by side and use them only for what passes, shadows and smoke first. Write the result down either way.",
       "Do not publish pages no match can load: 119 of 242 MB on 27 Dec 2026. Keep a list of what was left out and why."],
@@ -5279,7 +5279,7 @@ J("R06", "SDLC release pipeline: staging/canary preview deploys, build-stamp pro
   goal="Separate staging verification from live player traffic with immutable build artifacts, visible build-version provenance and instant tag rollback on GitHub Pages.",
   read=[".github/workflows/ci.yml", "vite.config.prod.js"],
   do=["The main menu already shows the day and commit (src/utils/buildInfo.js). Stamp the same with `semver` into the `?debug=1` overlay, `R05` local diagnostics bundle and `E10` save/replay headers.",
-      "Configure GitHub Actions release promotion (`Q40`, `Q85`): PRs build isolated preview artifacts verified by Playwright smoke check (`QA01`), merges to `master` publish nothing: only an entry in RELEASES.md does, when Markus says \"publish\" (`.github/workflows/publish-web.yml`). Keep that. Semver git tags (`v1.0.0`, `v2.0.0`) archive immutable Gold Master release artifacts, and a documented `rollback` workflow Dispatch redeploys any prior semver tag to GitHub Pages in under 2 minutes."],
+      "Configure GitHub Actions release promotion (`Q40`, `Q85`): PRs build isolated preview artifacts verified by Playwright smoke check (`QA01`), merges to `master` publish nothing: only an entry in RELEASES.md does, when Markus says \"publish\" (`.github/workflows/publish-game.yml`). Keep that. Semver git tags (`v1.0.0`, `v2.0.0`) archive immutable Gold Master release artifacts, and a documented `rollback` workflow Dispatch redeploys any prior semver tag to GitHub Pages in under 2 minutes."],
   gate="Workflow dry-run produces stamped build artifact, runs post-build smoke check and verifies rollback script.")
 J("R07", "SDLC delivery: immutable asset caching, Service Worker offline play and safe mid-match update prompt", "Release",
   "public, src, vite.config.prod.js", "M", ["R01", "P05", "UI20"], decisions=["Q36", "Q40"],
@@ -8664,9 +8664,9 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-27", "job": "P09", "question": "Which picture format do matches load?",
-        "chose": "WebP, without loss where a difference shows; packed graphics card formats only for what passes a test",
+        "chose": "WebP without loss; packed graphics card formats only for what passes a test. Markus turned down quality 90 on 2 Jan 2027",
         "instead_of": ["Stay with PNG", "Packed formats for everything"],
-        "why": "WebP cuts the download by more than half at quality 90, but packed formats can make fine 2D drawing noisy.",
+        "why": "Lossless WebP cuts the download by a fifth and changes nothing you can see; packed formats can make fine 2D drawing noisy.",
     },
     {
         "date": "2026-12-27", "job": "FW04", "question": "Which enemies does the radar map show?",

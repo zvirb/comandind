@@ -5,11 +5,11 @@ import path from "path";
 import sharp from "sharp";
 
 /**
- * How a page is packed for players. Side by side at 400%, quality 90 showed nothing but a few
- * faint dots on dark outlines; `smartSubsample` keeps thin coloured lines from bleeding.
- * The see-through part (alpha) stays exact, so outlines and team colour masks keep their shape.
+ * How a page is packed for players: without loss, about a fifth smaller than PNG. Markus wants AAA
+ * quality (2 January 2027), so no visible pixel may change; quality 90 would be 56% smaller and was
+ * turned down. Effort 6 saves another tenth but takes ten times as long.
  */
-export const WEBP_OPTIONS = Object.freeze({ quality: 90, alphaQuality: 100, smartSubsample: true, effort: 4 });
+export const WEBP_OPTIONS = Object.freeze({ lossless: true, effort: 2 });
 
 /**
  * Replaces the PNG pages of one picture set by WebP ones and names them in its manifest.

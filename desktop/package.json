@@ -1,0 +1,43 @@
+{
+  "name": "command-and-independence",
+  "productName": "Command & Independence",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The game as an installed program for Windows and macOS",
+  "author": "zvirb",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.zvirb.command-and-independence",
+    "files": ["main.cjs", "gameFiles.cjs"],
+    "extraResources": [{ "from": "../dist-web", "to": "game" }],
+    "electronLanguages": ["en", "en-US", "en-GB"],
+    "directories": { "output": "../dist-desktop", "buildResources": "." },
+    "icon": "icon.png",
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "shortcutName": "Command and Independence",
+      "differentialPackage": false,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Install-Command-and-Independence.${ext}"
+    },
+    "mac": {
+      "target": [{ "target": "zip", "arch": ["universal"] }],
+      "category": "public.app-category.strategy-games",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "Command-and-Independence-Mac.${ext}"
+    },
+    "linux": { "target": ["dir"] }
+  }
+}

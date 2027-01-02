@@ -1,4 +1,4 @@
-// The build that friends open from a web link: `npm run build:web` writes it to dist-web/.
+// The build that friends play: `npm run build:web` writes it to dist-web/, and desktop/ makes it an installed program.
 // Every address in it is relative, so it works in any folder of any web server.
 import fs from 'fs';
 import path from 'path';
@@ -8,8 +8,8 @@ import production from './vite.config.prod.js';
 import { convertPagesToWebp } from './scripts/atlas/webpPages.js';
 import { FULL_PICTURE_SET, PICTURE_SETS, pictureSetFolder, pictureSetsThatFit } from './src/rendering/pictureSets.js';
 
-/** GitHub Pages: "Published GitHub Pages sites may be no larger than 1 GB". */
-const SITE_LIMIT = 1e9;
+/** The Windows installer is one file, and its format (NSIS) holds 2 GB. The program around the game takes about 0.1 GB. */
+const SITE_LIMIT = 1.9e9;
 
 const outDir = 'dist-web';
 const git = (...args) => execFileSync('git', args, { cwd: import.meta.dirname, encoding: 'utf8' }).trim();
@@ -32,7 +32,7 @@ const finishSite = {
   }
 };
 
-/** Packs the drawings of every set as WebP, less than half the size of PNG (P09). */
+/** Packs the drawings of every set as WebP, without changing a visible pixel (P09). */
 async function packPictures(atlases) {
   for (const { id } of PICTURE_SETS) {
     const folder = path.join(atlases, pictureSetFolder(id));
@@ -49,8 +49,7 @@ const folderBytes = (folder, shallow = false) => fs.readdirSync(folder, { withFi
   .reduce((sum, entry) => sum + fs.statSync(path.join(entry.parentPath, entry.name)).size, 0);
 
 /**
- * GitHub Pages holds sites of up to 1 GB, and all five picture sets together are larger. Keeps the full-size set
- * and as many smaller ones as fit with a tenth to spare; the game falls back to the nearest set that is there.
+ * Keeps the full-size set and as many smaller ones as fit in the installer with a twentieth to spare; the game falls back to the nearest set that is there.
  */
 function keepSetsThatFit(root, atlases) {
   const sizes = Object.fromEntries(PICTURE_SETS.map(({ id }) => {
@@ -58,7 +57,7 @@ function keepSetsThatFit(root, atlases) {
     return [id, fs.existsSync(folder) ? folderBytes(folder, id === FULL_PICTURE_SET) : 0];
   }).filter(([, bytes]) => bytes > 0));
   const rest = folderBytes(root) - Object.values(sizes).reduce((sum, bytes) => sum + bytes, 0);
-  const kept = pictureSetsThatFit(sizes, SITE_LIMIT * 0.9 - rest);
+  const kept = pictureSetsThatFit(sizes, SITE_LIMIT * 0.95 - rest);
   for (const id of Object.keys(sizes)) {
     if (!kept.includes(id)) fs.rmSync(path.join(atlases, pictureSetFolder(id)), { recursive: true });
   }
