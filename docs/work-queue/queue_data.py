@@ -1860,7 +1860,8 @@ J('M65', 'Animals of the arctic', 'Map', 'src/game, src/mapgen, public/assets/da
   do=["Build them on the creatures of `livestock.js`, with the table of the page as data. Seals and whales need water or a hole in the ice (M63); before that is built they keep to the water's edge.",
       'Musk oxen form a ring with the calves inside when soldiers, wolves or engines come near, and break it only for tanks and shots. The ring blocks the way like a herd does.',
       'Seals slip into the water at 4 tiles, foxes follow bears and camps, hares run in zigzags, seabirds leave the cliffs in clouds that both sides see.',
-      'Polar bears wait at seal holes and eat before they look for soldiers (M35). Reindeer use what the winter region has. No penguins.'],
+      'Polar bears wait at seal holes and eat before they look for soldiers (M35). Reindeer use what the winter region has. No penguins.',
+      'Gulls over the sea were taken for white specks of dirt (docs/gameplay/snow-and-ocean-pictures.md). A flock flies in a loose, moving group, each bird with beating wings and a small shadow on the water, and never stands still in the air.'],
   gate='Tests: each kind, ring and its end, holes, birds by the rule of M34, predators, equal for all starts, same seed same animals, saves and replays; 60 FPS with 150 animals. GIF of a musk ox ring.')
 J("M61", "Abandoned pits: broken mining gear left behind by the unrest", "Map", "src/mapgen, src/map, src/rendering, public/assets/data", "M", ["RA04", "M51"],
   read=[CLIFFS, DISTRICTS, "docs/gameplay/war-and-life.md", "src/map/stripMines.js", "docs/expansion-2050/storyboard-1950-first-war.md"],
@@ -11435,7 +11436,8 @@ J('M82', 'Islands and coasts that look like islands and coasts', 'Map', 'src/map
   do=['Islands by seed: a large one for each player or pair, middle ones to fight over and small ones. Bays, capes, spits, cliffs and beaches where landing craft can land. Different shapes, equal room and worth.',
       'They get what land maps have: woods, hills, a brook, roads on the island, a town where there is room.',
       'On coast maps the sea lies on one or two sides or reaches in as a bay. Harbour places for shipyards stay free and deep (NV rows), without a channel cut as if by a ruler.',
-      'Ships can go round every island, and the widths of LM01 and NV04 stay.'],
+      'Ships can go round every island, and the widths of LM01 and NV04 stay.',
+      'Coasts are never straight or square: today two-shores fills rectangles for both coasts, and islands are a circle or a square with cut corners whose shore runs in even stairs. Most of it comes from `fillRect` in `AcrossTheWaterBuilder.js`. No straight piece of shore is longer than 6 tiles, except at a harbour place, and there it looks built or like a low rock shelf. The radar draws the map, so its blocks go with it (docs/gameplay/snow-and-ocean-pictures.md, with the open shores of M92 already in).'],
   gate='Share of wood and road is at least half of that on a land map; ships and landing craft reach each player; computer players play to the end on 5 seeds. The check of M73 finds none of it on 5 seeds in each climate, on land, coast and island maps. Pictures before and after in the PR.')
 J('M83', 'Hills with slopes instead of thin right-angled lines', 'Map', 'src/mapgen, src/map, src/rendering', 'M', ['M52', 'M69', 'M70'],
   read=['docs/gameplay/map-quality.md', 'docs/gameplay/cliffs-and-slopes.md', 'src/mapgen', 'src/rendering'],
@@ -11838,7 +11840,8 @@ J("M96", "Water and fog without lines, bands and smears", "Map", "src/rendering/
       "Add fine noise of half a brightness step to the last colour of the water and of the fog cover, fixed on the screen, so that no band is left in dark gradients. The edge of the fog stays as soft as now. Judge it in the running game or in PNG: a GIF has only 256 colours and makes rings of its own.",
       "A straight coast needs the uneven slope most: in docs/gameplay/harbour-on-flat-water-2027-01-02.jpg the change from light to deep water is one upright stripe from top to bottom.",
       "The sea must read as water at a glance: waves with a light and a dark side that move with the wind, near the shore the ground showing through, and nowhere a smear without any shape. Calm on a river, as M29 has it.",
-      "Black stays black: ground nobody has seen is solid (Q41)."],
+      "Black stays black: ground nobody has seen is solid (Q41).",
+      "In four pictures of the winter sea (docs/gameplay/snow-and-ocean-pictures.md) it still reads as dark cloth: long soft smears and no crest. Waves get sharp, short crests that catch the sun and break up in small glints; a line of foam follows the shore and runs up and back. In winter the water is colder and greener, and ice comes with M63."],
   gate="Tests: brightness along a line from shore to open sea never jumps by more than 2 of 255 between neighbours, apart from wave crests and foam; ship routes as before. Pictures of the same coast before and after, by day, at dusk and at night, at 50%, 83% and 100% zoom, and a GIF. Time for a picture no more than 0.3 ms above today.")
 J("M97", "Cliffs that stand in the sea: wet foot, fallen rocks and surf", "Map", "src/rendering, src/map", "M", ["M52", "M96", "GV134"],
   read=[COAST, COAST_PICTURE, "src/rendering/ChunkedTerrainRenderer.js", "src/rendering/WaterSurface.js", ".agents/skills/terrain-tile-fitting/SKILL.md"],
@@ -11870,15 +11873,40 @@ J("M99", "Searchlights that fall on the land: a shadow behind buildings, a drop 
       "Headlamps of vehicles and trains use the same rays and the same patch on the ground. Today they end after 1.5 to 2 tiles in a small pale triangle: let them reach 3 to 4 tiles, as two spots that run into one, with a soft end, and a shadow behind what they hit. Trucks in a convoy may share rays. They stay a picture only and show nobody to the enemy that isn't seen today.",
       "Only looks and the preview. Night sight and detection stay with M16, M72 and U14. If what is drawn and what is seen differ by more than a tile, write it down in the PR."],
   gate="Tests: rays against a tall and a low building, a cliff up and a cliff down, a tower on a plateau, the preview equals the beam later. 20 towers in sight cost under 1 ms a picture. GIF of the three towers of the picture, before and after, and of placing one.")
-J("M100", "Fault: stray dark lines on the grass where the ground has a step without a cliff", "Map", "src/map/groundLift.js, src/rendering/ChunkedTerrainRenderer.js", "S",
-  read=[COAST, COAST_PICTURE, "src/map/groundLift.js", "src/rendering/ChunkedTerrainRenderer.js", "docs/gameplay/map-quality.md"],
-  goal="Beside the lower tower lies a thin dark L on the grass. Everything fits the shadow that M69 draws at a step in height: 10 px wide, to the right of and below higher ground. But no cliff is drawn there, so the shadow lies there alone.",
-  do=["Make the case again on a generated map and list how often a step has a shadow and no rock, for each kind of map. Find out why the rock is missing there.",
-      "Until M83 makes true slopes and cliffs, each step shows one or the other: rock of today's cliff tiles where vehicles can't pass, a soft shade 2 to 3 tiles wide where they can. Never the shadow alone.",
+J("M100", "Fault: grey lines on snow and grass, where the ground has a step and no cliff is drawn", "Map", "src/map/groundLift.js, src/rendering/ChunkedTerrainRenderer.js", "M",
+  read=["docs/gameplay/snow-and-ocean-pictures.md", "docs/gameplay/snow-grey-lines-2027-01-02.jpg", COAST, COAST_PICTURE, "src/map/groundLift.js", "src/rendering/ChunkedTerrainRenderer.js", "src/mapgen/SkirmishTerrain.js", "docs/gameplay/map-quality.md"],
+  goal="Markus, 2 Jan 2027, on four pictures of snow: \"the grey lines are not great\". Straight grey bars and stairs run over snow and grass. They are the cliff shadows of M69, 10 px wide, and no cliff stands beside them. The cause is known: since M70 the steps of the plateaus exist only as heights (`skirmishHeights`), while rock is drawn only on tiles of the kind `CLIFF`. Counted on 12 maps of 256 tiles: 0 to 2,014 tiles with such a shadow on each, and not one has rock beside it. Vehicles can't cross these steps, so each line is also a wall that can't be seen.",
+  do=["Every step that vehicles can't pass shows rock, made of today's cliff tiles along the step: also at corners, at ends and beside ramps, in every climate, with snow on top in winter. The renderer takes it from the heights and the ramps, as `isCliffEdge` does, not from the kind of tile.",
+      "A step that vehicles can pass shows a soft shade 2 to 3 tiles wide. Never the shadow alone, on any kind of map.",
       "The shadow starts and ends thin in place of a cut end, and has a soft far edge. At night it fades like the sun shadows of M40.",
-      "Two more pictures of 2 Jan 2027 show it clearly, as grey stairs over the grass: docs/gameplay/harbour-on-flat-water-2027-01-02.jpg (top left), and the clip of the mine clearing. Use the harbour map as one of the cases.",
-      "Where vehicles can drive does not change."],
-  gate="Test: no cliff shadow without rock beside it on 5 seeds of each kind of map. It fails today. Pictures of the same spots before and after.")
+      "Short pieces of step that lead nowhere (a few tiles, open at both ends) are levelled when the map is made, if that changes no route. Otherwise they get rock too.",
+      "Cases to check: the winter islands map of seed 1 round tile 60,150 (docs/gameplay/snow-grey-lines-2027-01-02.jpg), docs/gameplay/harbour-on-flat-water-2027-01-02.jpg (top left), the land and two-shores maps.",
+      "Apart from levelled scraps, where vehicles can drive does not change. M83 later makes true slopes, and M52 larger cliff pieces: build it so that they only swap the pictures."],
+  gate="Test: no cliff shadow without rock beside it, and no step that blocks vehicles without rock, on 5 seeds of each kind of map. It fails today. Pictures of the same spots before and after in winter, temperate and desert. Time to paint a piece of ground no more than 10% above today.")
+J("M108", "Fault: grey squares round mining pits, and floors too dark to see", "Map", "src/rendering/ChunkedTerrainRenderer.js, src/map/groundLift.js", "S", [],
+  read=["docs/gameplay/snow-and-ocean-pictures.md", "docs/gameplay/snow-grey-lines-2027-01-02.jpg", "src/map/groundLift.js", "src/rendering/ChunkedTerrainRenderer.js", "docs/gameplay/cliffs-and-slopes.md"],
+  goal="Two or three layers of half clear grey squares stick out round the curved rim of every pit. The darkness of a pit is laid as a black square over each whole tile, and the rim on top is round. On snow it shows at once. The floor is so dark that trucks and ore are lost in it.",
+  do=["The darkness follows the drawn rim: cut to its curve, or with a soft edge that ends inside the wall. Nothing of it lies on the ground outside.",
+      "It grows from the wall to the middle as a soft slope, without a line where one level ends, and along the ramp as one even run from top to floor.",
+      "The floor stays readable: ore, trucks and wrecks on it have at least 2:1 contrast to the ground, by day and at dusk. Deep still looks deeper than shallow, by the shadow of the wall on the sun side.",
+      "In winter some snow lies on the floor, along the foot of the walls and on the ramp beside the wheel tracks."],
+  gate="Test: no darkened pixel outside the rim, on pits of 1, 2 and 3 levels. Pictures of the same pits before and after in four climates, by day and at night. Same frame time.")
+J("M109", "Fault: flat grey areas in place of ground just after the start or a jump", "Map", "src/rendering/ChunkedTerrainRenderer.js, src/scenes/GameScene.js", "S", [],
+  read=["docs/gameplay/snow-and-ocean-pictures.md", "src/rendering/ChunkedTerrainRenderer.js", "src/scenes/GameScene.js"],
+  goal="Two pictures taken in the first seconds of a match show large, hard-edged, light grey areas with no snow, stones or shade. Most likely that ground was not painted yet: it is painted in steps of 3 ms a picture, and until then each tile shows one plain colour. Four new pictures at 2 and 22 seconds didn't show it.",
+  do=["Make it happen first: a slow computer (CPU slowed 4 and 6 times), the start of a match, a click on the radar far away, and zooming out. Note how long ground stays plain. If that is not the cause, find the real one and write it into the page.",
+      "The match shows only when the ground on the screen and one piece round it is painted, still under the loading picture.",
+      "After a jump the middle of the screen is painted first, with more time for a few pictures while the ground is plain.",
+      "Plain ground looks like its climate: a small ground texture with the right tint and soft borders between kinds, never one flat colour."],
+  gate="On a computer slowed 4 times: no plain ground in the first picture of a match, and none on the screen 0.3 s after a jump on the radar. No picture takes longer than 33 ms because of it. Pictures of both.")
+J("M110", "Oil seeps that lie in the water, not on it", "Map", "src/rendering/StandingLayerSystem.js, src/rendering/WaterSurface.js, art/shared", "S", ["M96"],
+  read=["docs/gameplay/snow-and-ocean-pictures.md", "src/rendering/StandingLayerSystem.js", "src/rendering/WaterSurface.js", "docs/gameplay/base-at-the-coast.md"],
+  goal="An oil seep in the sea is a flat picture of 4 by 4 tiles, laid on top of the waves. It glows and has an edge of its own, so it looks like a sticker and not like oil that rises from the ground below.",
+  do=["The dark patch is drawn into the water: waves and light run over it, and it fades out unevenly, drawn out a little by wind and current.",
+      "Oil film in thin bands of colour, weak and only where light falls on it. Bubbles rise and burst now and then. No glow of its own, by day or by night.",
+      "The place to build a rig stays easy to find: with a rig or its builder selected the seep gets the same mark as a seep on land, and it has its card (UI42).",
+      "A burning slick (EC16) uses the same shape, so nothing jumps when it catches fire."],
+  gate="GIF of a seep by day and by night, in winter and temperate, at 50 and 100% zoom. Five people or test questions: it is taken for oil in the water. Rigs build where they did before.")
 J("M101", "Ground, rock, water and buildings farther apart in light and colour", "Map", "src/rendering/terrainVariety.js, src/rendering, scripts/art/hd/nature", "M", ["M96", "M98", "RA07"],
   read=[COAST, COAST_PICTURE, "docs/design-system/colour-tokens.md", "docs/design-system/terrain-art-spec.md", "docs/design-system/accessibility.md", "src/rendering/terrainVariety.js"],
   goal="Water, rock, grass and steel all lie in the same middle grey-blue, and only the roofs in the colour of the player stand out. One can't tell at a glance what is land, what is wall and what is base.",
@@ -11918,7 +11946,8 @@ J("GV135", "Ground round buildings: trodden paths, truck ruts, cracked slabs and
   do=["Footpath and truck track as strips that fit end to end: straight, bent, forked, ending, thin and worn deep. Uneven edges that fade to nothing.",
       "Slab edges as layers over the slab's rim: cracks, a broken corner, grass in the joints, earth washed over, snow blown against it. At least six of each, and for each side in the way it builds: poured concrete for the UN, rammed earth and planks for the Front, fitted stone slabs for Geneva.",
       "Stains: oil, soot, rust water, tyre marks, scattered gravel, a few crates and drums at the edge.",
-      "Use what GT13 drew where it fits. Nothing so dark or sharp that it could be taken for a unit or a mine."],
+      "Use what GT13 drew where it fits. Nothing so dark or sharp that it could be taken for a unit or a mine.",
+      "Pads under single town buildings too: a windmill on snow stands on a tan square with a black border (docs/gameplay/snow-and-ocean-pictures.md). The ground under a building takes the climate and fades out at the edge, and white buildings on snow get a shaded side and a trodden edge."],
   gate="A base of ten buildings with and without the pieces, on three grounds and for the three sides, at 50% and 100% zoom. No seam, 0 clipped cells in `?debug=roster`, texture budget kept and the number given.")
 J("GV136", "Flat pads with a front edge, and a bomb store that isn't a yellow block", "Graphics: shared", "art/buildings, scripts/art/hd/buildings", "S", ["DS-OK", "F09"],
   read=[COAST, COAST_PICTURE, "docs/design-system/building-art-spec.md", "scripts/art/hd/render-hd-buildings.mjs"],
@@ -12028,7 +12057,8 @@ J("GV153", "Dark parts that still show their shape", "Graphics: shared", "script
       "A thin lighter edge on upper edges of tracks, wheels and hull sides where they meet.",
       "Make five units and two buildings first and look at them on grass, sand, snow and at night. Then render the rest in groups, with no change to outline, size or frame count.",
       "The limit goes into the checks: at most 20% nearly black for a unit, 15% for a building, with a list of reasoned exceptions.",
-      "Units that UR rows draw again anyway take the new lighting there: don't render twice."],
+      "Units that UR rows draw again anyway take the new lighting there: don't render twice.",
+      "The same limit for animals and people: a herd on snow is a few black dots (docs/gameplay/snow-and-ocean-pictures.md). Fur keeps lighter tips on the sun side and a readable outline."],
   gate="The measure before and after for every unit and building. Side by side at match size in four settings. Tracks and hull of the UN builder and line tank can be told apart at 50% zoom.")
 J("GV151", "Small explosions with a white core, a short ring and less flat red", "Graphics: shared", "scripts/art, src/rendering/effectLooks.js, src/rendering/BattleEffectsSystem.js", "S", ["DS-OK", "F09"],
   read=[NINE, "src/rendering/effectLooks.js"],
@@ -12060,7 +12090,8 @@ J("UI91", "The card with a hint looks like the rest and covers nothing", "Interf
   do=["Make it a card of the HUD kit: same frame, type and close button as alerts, with a place in the layout. It moves when other panels need the room.",
       "It names the thing on the map and has a button that shows it. It never lies over the place that it speaks of.",
       "It goes after the step is done, after 20 seconds, or with Esc, and can be found again in the list of messages. Hints can be switched off.",
-      "Look for other boxes with colours written into them and bring them along. A test finds new ones."],
+      "Look for other boxes with colours written into them and bring them along. A test finds new ones.",
+      "The place it covered can also be one that matters for that very hint: in a picture of the snow islands it lay over the oil seep that it told the player to take."],
   gate="Pictures on computer, tablet and phone. The test finds no panel over the map with colours of its own.")
 J("UI92", "A top bar that can be read at a glance", "Interface", "src/ui/ResourceBar.js, src/ui/topBarCopy.js", "S", ["DS-OK"],
   read=[NINE, "src/ui/ResourceBar.js", "src/ui/topBarCopy.js", "docs/design-system/hud-layout.md"],
@@ -12105,7 +12136,8 @@ J("QA45", "Test cheats that build what a player would get", "Quality", "src/dev/
       "`build` and `expand` ask the same rules as a player and say why a place is refused; `force` skips them. Without a place they look for the nearest good one.",
       "`spawn` sets aircraft on stands or in the air with room between, not on top of each other.",
       "The console says in one line what it really placed. Check that old test scripts still run, or add `raw` and `force` to them.",
-      "A short page on how to take pictures for reviews: a real match first, cheats only if needed, and then say so below the picture."],
+      "A short page on how to take pictures for reviews: a real match first, cheats only if needed, and then say so below the picture.",
+      "`reveal` shows the map without `Enemy spotted` and without red rings on the radar: today every enemy counts as newly seen in the first second (docs/gameplay/snow-and-ocean-pictures.md)."],
   gate="Test for each side: general names give its own things, no stand-in on the map. The commands for the airfield and harbour place nothing that a player couldn't.")
 
 # Markus passed on a review of one close-up at the start of a match, 2 Jan 2027. Point by point: docs/gameplay/start-of-a-match-close-up.md
@@ -12124,7 +12156,8 @@ J("M107", "Ground with a fine grain, so that grass and stones belong to it", "Ma
   do=["Ground for each climate gets fine detail of 1 to 3 px: blades, crumbs, small stones, sand ripples, snow crust. Strong enough to see at 100% zoom, weak enough that units still stand out. It must not repeat to the eye (M85).",
       "Tufts and stones get a little of the ground's colour at their foot and a softer, paler shadow of the same length as now.",
       "The detail fades below 60% zoom, so that nothing flickers while moving, and stays away on the lowest two graphics levels.",
-      "Borders between kinds of ground (M60) use the grain: grass thins out in blades and not as a mist."],
+      "Borders between kinds of ground (M60) use the grain: grass thins out in blades and not as a mist.",
+      "Snow needs it most (docs/gameplay/snow-and-ocean-pictures.md): a fine crust, ripples from the wind in one direction, small drifts behind stones and trees, blue in the shade and a little warm on the sun side. Trees and rocks stand in the snow, with some of it on them, and don't lie on a flat grey sheet."],
   gate="Side by side at 50, 100 and 150% zoom in four climates. No flicker in a slow scroll. Contrast of units against the ground no lower than before, measured. No more than 8 MB of graphics memory extra, same frame time.")
 J("GV154", "Construction crawler, second pass: one machine and not parts from two", "Graphics: shared", "art/units/a-1950-builder, scripts/art/hd", "S", ["DS-OK", "F09", "GV153"],
   read=[CLOSE_UP, "docs/design-system/unit-art-spec.md", "docs/gameplay/units-1950.md"],
@@ -12837,11 +12870,12 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "UI20", "UI03", "B05", "UI14",  # long matches are comfortable
          "P03", "P06",  # matches got slower and take more memory every day
          "UI68",
+         "M100", "M108",  # Markus, 2 Jan 2027, on pictures of snow: "the grey lines are not great"
          "TW58", "TW54", "TW50", "GV128", "GV129", "NV21", "M92",  # Markus saw these while playing, 2 Jan 2027: houses and cars on the sea, boats that face the wrong way
          "GC-W17", "SC-W17", "GB-W18", "SB-W18", "GA-W18", "SA-W18", "B47", "E14", "UI78", "U83",
          "M93", "M94", "GV132", "EC83", "GV133", "M95",  # crystals that look copied and pasted, and their cores (2 Jan 2027)
-         "M105", "M104", "M106", "UI95", "UI92", "UI96", "B51",  # faults in nine pictures of matches (2 Jan 2027)
-         "M100", "B49", "M96", "M98", "M99", "GV138", "B33",  # a base at the coast by night: stray lines, water, light and shadow (2 Jan 2027)
+         "M105", "M104", "M106", "M109", "UI95", "UI92", "UI96", "B51",  # faults in nine pictures of matches (2 Jan 2027)
+         "B49", "M96", "M98", "M99", "GV138", "B33",  # a base at the coast by night: stray lines, water, light and shadow (2 Jan 2027)
          "UI81", "UI80", "UI79", "U84",  # orders that are hard to finish or cancel (2 Jan 2027); before them: no button for patrol, helicopters that can't land; his problem reports of the same day: superweapons without their own building
          # the review of the whole game, 2 Jan 2027: "please fix all of the issues identified"
          "F25", "CM24", "E15", "GM47", "NV22", "U85", "EC84", "M102", "UI88", "VO12",  # finished work that no match used
@@ -14195,4 +14229,11 @@ RUN_CHOICES.append({
     "chose": "No row for what only the staging caused (the beige square, planes on top of each other, stand-in units), and sizes stay",
     "instead_of": ["A row for every point of the review", "Draw soldiers larger beside tanks"],
     "why": "No player meets those things in a match; QA45 stops them in later pictures. The sizes were chosen with care in the SZ rows.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M100", "question": "How do the grey lines on the ground go away: no shadow, or rock beside it?",
+    "chose": "Rock along every step that vehicles can't cross, and a soft shade on the others",
+    "instead_of": ["Only take the shadow away", "Wait for the new slopes (M83) and cliff pieces (M52)"],
+    "why": "The lines mark real walls. Without the shadow vehicles would stop at nothing, and M83 and M52 are large.",
 })
