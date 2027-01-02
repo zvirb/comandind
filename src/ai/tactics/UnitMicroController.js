@@ -327,6 +327,7 @@ export function extractMicroSnapshot(world, faction, {
  * Evaluate whether a friendly combat unit should retreat because of low health.
  * Uses hysteresis (`retreatHealthRatio` vs `reengageHealthRatio`) so wounded
  * units disengage cleanly without oscillating every tick.
+ * With `isCovered` comrades stand before the retreat point: it stays there instead of running on alone.
  */
 export function evaluateUnitRetreat(unit, enemyUnits = [], {
     retreatHealthRatio = DEFAULT_RETREAT_HEALTH_RATIO,
@@ -334,6 +335,7 @@ export function evaluateUnitRetreat(unit, enemyUnits = [], {
     threatMarginPx = DEFAULT_THREAT_MARGIN_PX,
     retreatPoint = null,
     arrivalDist = DEFAULT_RETREAT_ARRIVAL_DIST,
+    isCovered = false,
     wasRetreating = false
 } = {}) {
     if (!unit) return { shouldRetreat: false, destination: null, nearestThreatDist: Infinity };
@@ -369,14 +371,14 @@ export function evaluateUnitRetreat(unit, enemyUnits = [], {
     const stayRetreating = wasRetreating
         && hpRatio < reengageHealthRatio
         && threatened
-        && distToAnchor > arrivalDist;
+        && (isCovered || distToAnchor > arrivalDist);
 
     if (!triggerRetreat && !stayRetreating) {
         return { shouldRetreat: false, destination: null, nearestThreatDist };
     }
 
     let destination = null;
-    if (retreatPoint && distToAnchor > arrivalDist) {
+    if (retreatPoint && (isCovered || distToAnchor > arrivalDist)) {
         destination = { x: retreatPoint.x, y: retreatPoint.y };
     } else if (totalWeight > 0) {
         const cx = wx / totalWeight;
@@ -632,6 +634,7 @@ export class UnitMicroController {
     /**
      * Evaluate micro commands for one simulation decision pass. Units in `ownTargetIds` keep the
      * target they were given: they still pull back and kite, but no fire is moved to others.
+     * `coverOf(unit)` is the place behind comrades where a wounded unit goes, or null for the `retreatPoint`.
      * Returns `{ commands, retreatingIds, kitingIds, focusTargets }`.
      */
     update({
@@ -640,6 +643,7 @@ export class UnitMicroController {
         enemyUnits = [],
         enemyTargets = null,
         retreatPoint = null,
+        coverOf = null,
         tileMap = null,
         mapBounds = null,
         ownTargetIds = null
@@ -667,11 +671,14 @@ export class UnitMicroController {
             if (unit.panicking) continue;
             const wasRetreating = this.retreatingIds.has(unit.id);
             if (this.enableRetreat) {
+                const isHurt = wasRetreating || healthRatioOf(unit) <= this.retreatHealthRatio;
+                const cover = isHurt ? coverOf?.(unit) ?? null : null;
                 const retreat = evaluateUnitRetreat(unit, enemyUnits, {
                     retreatHealthRatio: this.retreatHealthRatio,
                     reengageHealthRatio: this.reengageHealthRatio,
                     threatMarginPx: this.threatMarginPx,
-                    retreatPoint,
+                    retreatPoint: cover ?? retreatPoint,
+                    isCovered: cover !== null,
                     arrivalDist: this.retreatArrivalDist,
                     wasRetreating
                 });

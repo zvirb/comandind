@@ -14,6 +14,8 @@
  *   that close to the target, forms up around it, and only then goes for the `assault` together. On the
  *   way the fast ones wait whenever the slow ones fall behind. Units that are ready at home meanwhile
  *   follow in groups, and count as part of the wave once they have caught up.
+ * - Where a wave was beaten it is remembered for some minutes how strong the enemy was (AI60): the next one goes
+ *   there only when it is clearly stronger, and until then to something less well defended.
  *
  * Pure module: no DOM, PIXI, wall-clock timers, or Math.random.
  */
@@ -69,6 +71,16 @@ const STRUNG_OUT_PX = 14 * 48;
 const LAUNCH_ODDS = 1.3;
 /** A wave of so many times the smallest size goes whatever the enemy has: waiting longer only helps the other side. */
 const LAUNCH_ANYWAY = 2;
+/** How long a lost fight is remembered. Until then the strength met there fades to nothing. */
+const DEFEAT_MEMORY_MS = 240000;
+
+/** How far a place is from the straight way between two others. */
+function distanceToWay(place, from, to) {
+    const [dx, dy] = [to.x - from.x, to.y - from.y];
+    const along = ((place.x - from.x) * dx + (place.y - from.y) * dy) / Math.max(1, dx * dx + dy * dy);
+    const share = Math.min(1, Math.max(0, along));
+    return distance(place.x, place.y, from.x + dx * share, from.y + dy * share);
+}
 
 function distance(ax, ay, bx, by) {
     return Math.hypot((Number(bx) || 0) - (Number(ax) || 0), (Number(by) || 0) - (Number(ay) || 0));
@@ -194,11 +206,17 @@ export class AttackWavePlanner {
         this.initialWaveStrength = 0;
         this.currentTargetId = null;
         this.lastRetreatMs = -Infinity;
+        this.defeats = []; // { x, y, strength, atMs }: where waves were beaten, and by how much
+        this.lastFight = null; // { x, y, strength }: the last enemies around the wave
     }
 
     /** The map grew: everything lies this many pixels further. */
     shiftPosition(dx, dy) {
         if (this.stage) this.stage = { ...this.stage, x: this.stage.x + dx, y: this.stage.y + dy };
+        for (const place of [...this.defeats, ...(this.lastFight ? [this.lastFight] : [])]) {
+            place.x += dx;
+            place.y += dy;
+        }
     }
 
     /** Enough to win against the armed enemies known around the target. */
@@ -218,6 +236,27 @@ export class AttackWavePlanner {
         const near = enemyDefenders.filter((enemy) => distance(x, y, enemy.x, enemy.y) <= this.defenseRadius);
         return near.length > 0 && core.length * 2 >= this.launchSize
             && core.reduce((sum, unit) => sum + unitPower(unit), 0) >= near.reduce((sum, unit) => sum + unitPower(unit), 0) * LAUNCH_ANYWAY;
+    }
+
+    /** A wave was beaten here, by all whom it knew of. */
+    _rememberDefeat(simTimeMs) {
+        if (this.stageDistance > 0 && this.lastFight?.strength > 0) this.defeats.push({ ...this.lastFight, atMs: simTimeMs });
+        this.lastFight = null;
+    }
+
+    /** The strength that beat a wave near this target or on the way there, less as time goes by. */
+    _defeatAt(target, from, simTimeMs) {
+        return this.defeats.filter((place) => distanceToWay(place, from, target) <= this.stageDistance)
+            .reduce((most, { strength, atMs }) => Math.max(most, strength * (1 - (simTimeMs - atMs) / DEFEAT_MEMORY_MS)), 0);
+    }
+
+    /** The best target that these units can take. Without one they wait. */
+    _pickLaunch(units, targets, { simTimeMs, enemyDefenders, rallyPoint }) {
+        this.defeats = this.defeats.filter(({ atMs }) => simTimeMs - atMs < DEFEAT_MEMORY_MS);
+        const strength = units.reduce((sum, unit) => sum + unitPower(unit), 0);
+        const within = targets.filter((target) => this._isStrongEnough(units, target, enemyDefenders)
+            && strength >= this._defeatAt(target, rallyPoint, simTimeMs) * LAUNCH_ODDS);
+        return selectWeakPointTarget(within, { enemyDefenders, rallyPoint, defenseRadius: this.defenseRadius, targetValues: this.targetValues });
     }
 
     /** The strength of all armed enemies known around the target. */
@@ -360,14 +399,11 @@ export class AttackWavePlanner {
                 simTimeMs - this.lastRetreatMs >= this.regroupCooldownMs &&
                 enemyTargets.length > 0;
             const launchBuildings = this.stageDistance > 0 ? enemyTargets.filter(({ isBuilding }) => isBuilding) : [];
-            const picked = mayLaunch ? selectWeakPointTarget(launchBuildings.length > 0 ? launchBuildings : enemyTargets, {
-                enemyDefenders,
-                rallyPoint,
-                defenseRadius: this.defenseRadius,
-                targetValues: this.targetValues
-            }) : null;
+            const picked = mayLaunch
+                ? this._pickLaunch(availableUnits, launchBuildings.length > 0 ? launchBuildings : enemyTargets, { simTimeMs, enemyDefenders, rallyPoint })
+                : null;
 
-            if (!picked || !this._isStrongEnough(availableUnits, picked.target, enemyDefenders)) {
+            if (!picked) {
                 const gatherIds = availableUnits
                     .filter((u) => distance(u.x, u.y, rallyPoint.x, rallyPoint.y) > this.retreatArrivalDist)
                     .map((u) => u.id);
@@ -388,6 +424,7 @@ export class AttackWavePlanner {
             this.currentTargetId = picked.target.id;
             this.state = WAVE_STATES.ATTACKING;
             this.stage = null;
+            this.lastFight = null;
             this.followers.clear();
             this.phase = this.stageDistance > 0 ? "advance" : "assault";
             if (this.phase === "advance") {
@@ -412,6 +449,7 @@ export class AttackWavePlanner {
 
         if (this.state === WAVE_STATES.ATTACKING) {
             if (waveUnits.length === 0) {
+                this._rememberDefeat(simTimeMs);
                 this.state = WAVE_STATES.GATHERING;
                 this.currentTargetId = null;
                 this.initialWaveStrength = 0;
@@ -437,6 +475,7 @@ export class AttackWavePlanner {
                     }
                 }
             }
+            if (localEnemyStrength > 0) this.lastFight = { x: waveCenter.x, y: waveCenter.y, strength: localEnemyStrength };
             // A few shaken crews don't turn back a wave that is far stronger than what it faces
             const isFarStronger = this.stageDistance > 0 && localEnemyStrength > 0 && waveStrength > localEnemyStrength * LAUNCH_ANYWAY;
             const ownWaveBroken = !isFarStronger && panicShareOf(core) + 1e-9 >= this.retreatPanicRatio;
@@ -461,6 +500,7 @@ export class AttackWavePlanner {
             }
 
             if (ownWaveBroken || isLosing) {
+                this._rememberDefeat(simTimeMs);
                 this.state = WAVE_STATES.RETREATING;
                 this.currentTargetId = null;
                 this.lastRetreatMs = simTimeMs;
@@ -543,7 +583,7 @@ export class AttackWavePlanner {
             this.waveIds.clear();
             this.initialWaveStrength = 0;
             this.currentTargetId = null;
-            return { state: this.state, action: "regrouped", target: null, unitIds: [], command: null };
+            return { state: this.state, action: "regrouped", target: null, unitIds: waveUnits.map(({ id }) => id), command: null };
         }
 
         return {

@@ -4,6 +4,8 @@
  * Four levels: `easy`, `normal`, `hard`, and `brutal` (cheats).
  * Differ in reaction time (`decisionIntervalMs`), macro efficiency
  * (`productionSpeedMultiplier`, `incomeMultiplier`, `attackThreshold`), and
+ * when a losing attack is broken off (`retreatOddsRatio`: with less than this share of the enemy's
+ * strength; `retreatLossRatio`: after losing this share of its own: Easy late, Brutal early, AI60), and
  * Brutal-only economy cheat bonuses (`cheats`, `bonusResourcesPerSecond`,
  * `startingBonus`).
  *
@@ -22,6 +24,8 @@ export const AI_DIFFICULTIES = Object.freeze({
         productionSpeedMultiplier: 0.72,
         incomeMultiplier: 0.80,
         attackThreshold: 2,
+        retreatOddsRatio: 0.2,
+        retreatLossRatio: 0.85,
         cheats: false,
         bonusResourcesPerSecond: 0,
         startingBonus: Object.freeze({})
@@ -33,6 +37,8 @@ export const AI_DIFFICULTIES = Object.freeze({
         productionSpeedMultiplier: 1.0,
         incomeMultiplier: 1.0,
         attackThreshold: 3,
+        retreatOddsRatio: 0.5,
+        retreatLossRatio: 0.5,
         cheats: false,
         bonusResourcesPerSecond: 0,
         startingBonus: Object.freeze({})
@@ -44,6 +50,8 @@ export const AI_DIFFICULTIES = Object.freeze({
         productionSpeedMultiplier: 1.22,
         incomeMultiplier: 1.22,
         attackThreshold: 4,
+        retreatOddsRatio: 0.65,
+        retreatLossRatio: 0.4,
         cheats: false,
         bonusResourcesPerSecond: 0,
         startingBonus: Object.freeze({})
@@ -55,6 +63,8 @@ export const AI_DIFFICULTIES = Object.freeze({
         productionSpeedMultiplier: 1.45,
         incomeMultiplier: 1.5,
         attackThreshold: 5,
+        retreatOddsRatio: 0.8,
+        retreatLossRatio: 0.35,
         cheats: true,
         bonusResourcesPerSecond: 1.5,
         startingBonus: Object.freeze({
