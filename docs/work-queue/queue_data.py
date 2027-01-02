@@ -12859,12 +12859,11 @@ HOLDS = {
     **dict.fromkeys(["GM47", "M102", "UI88", "VO12"], _HOLD_REVIEW),
     **dict.fromkeys(["CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
     **dict.fromkeys([
-        "SB-W14", "SB-W15", "SB-W16", "SB-W17", "SB-W18", "SB-W23", "SB-W25", "SB-W26", "SB-W27", "SB-W28", "SB-W29",
-        "SB-W30", "SB-W31", "SB-W32", "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34",
-        "SC-U35", "SC-V01", "SC-V02", "SC-V03", "SC-V04", "SC-V05", "SC-V07", "SC-V08", "SC-V09", "SC-V10", "SC-V11",
-        "SC-V12", "SC-V14", "SC-V16", "SC-V17", "SC-V18", "SC-V19", "SC-V20", "SC-V21", "SC-V22", "SC-V23", "SC-V25",
-        "SC-V26", "SC-V27", "SC-W14", "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27",
-        "SC-W28", "SC-W29", "SC-W30", "SC-W31", "SN-U01",
+        "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
+        "SC-V03", "SC-V04", "SC-V05", "SC-V07", "SC-V08", "SC-V09", "SC-V10", "SC-V11", "SC-V12", "SC-V14", "SC-V16",
+        "SC-V17", "SC-V18", "SC-V19", "SC-V20", "SC-V21", "SC-V22", "SC-V23", "SC-V25", "SC-V26", "SC-V27", "SC-W14",
+        "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
+        "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
     **dict.fromkeys(["U37", "M41", "AU27"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
@@ -12886,6 +12885,10 @@ CLOSED = {
     "E15": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "CM17": "PR 1110",
     "CM18": "PR 1110",
+    **dict.fromkeys([
+        "SB-W14", "SB-W15", "SB-W16", "SB-W17", "SB-W18", "SB-W23", "SB-W25", "SB-W26", "SB-W27", "SB-W28", "SB-W29",
+        "SB-W30", "SB-W31", "SB-W32",
+    ], "the PR \"Stats: the Front's 14 missing buildings, from barricade to gas rocket\""),
     "EC46": "the PR \"EC46: Dig deeper, a mine grows into a large operation\"",
     "U56": "the PR \"U56: Anti-aircraft guns spread out over the whole team\"",
     "U60": "the PR \"U60: Teams share out their targets\"",
@@ -13845,6 +13848,13 @@ RUN_CHOICES.append({
     "chose": "No. Flat pads get a visible front edge and height",
     "instead_of": ["Draw every building again with another camera"],
     "why": "All buildings share one camera (DS14): ground is square and only height goes up the screen. The pad looks different because it is flat.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "SB-W29", "question": "Crate Rockets, Fuel Drum Trap and Torpedo Boathouse have prices and damage, but nothing uses them up after one shot yet (AB25, AB29). What does a match do with them until then?",
+    "chose": "They stay out of the build menu until AB25 and AB29 build the single use",
+    "instead_of": ["Let them fire again and again for the price of one shot", "Show them, though they do nothing"],
+    "why": "150 for 1,600 damage is only fair once. AB25 and AB29 take the `buildMenu: false` away.",
 })
 
 RUN_CHOICES.append({

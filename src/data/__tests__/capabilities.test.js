@@ -148,7 +148,7 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(new Set(replacedIdsForFaction(baseBuildings, "factionA", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks", "factory", "repair", "radar", "tech", "turret", "aa-site", "wall", "airfield", "silo", "superweapon"]));
         expect(headquartersIdForFaction(baseBuildings, "factionA")).toBe("command-post");
         expect(dropoffTypesForFaction(baseBuildings, "factionA")).toEqual(["ore-works", "supply-dump", "command-post"]);
-        expect(new Set(replacedIdsForFaction(baseBuildings, "factionB", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks", "factory", "repair", "radar", "tech", "turret", "aa-site"]));
+        expect(new Set(replacedIdsForFaction(baseBuildings, "factionB", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks", "factory", "repair", "radar", "tech", "turret", "aa-site", "wall", "airfield", "silo", "superweapon"]));
         expect(headquartersIdForFaction(baseBuildings, "factionB")).toBe("command-trailer");
         expect(dropoffTypesForFaction(baseBuildings, "factionB")).toEqual(["crushing-yard", "supply-dump", "command-trailer"]);
         expect(new Set(replacedIdsForFaction(baseBuildings, "factionC", "buildings"))).toEqual(new Set(["hq", "power", "power-adv", "refinery", "barracks", "factory", "repair", "radar", "tech", "turret", "aa-site", "wall"]));
