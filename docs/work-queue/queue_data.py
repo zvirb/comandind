@@ -13125,8 +13125,8 @@ _HOLD_CLAUDE_STATS = {
 }
 HOLDS = {
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
-    **dict.fromkeys(["M102", "UI88", "VO12"], _HOLD_REVIEW),
-    **dict.fromkeys(["CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
+    **dict.fromkeys(["UI88", "VO12"], _HOLD_REVIEW),
+    **dict.fromkeys(["CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
     **dict.fromkeys([
         "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
         "SC-V03", "SC-V04", "SC-V05", "SC-V07", "SC-V08", "SC-V09", "SC-V10", "SC-V11", "SC-V12", "SC-V14", "SC-V16",
@@ -13148,6 +13148,7 @@ HOLDS = {
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
+    "M102": "the PR \"M102: Tanks flatten fences, stalls and lamp posts in a match\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "NV22": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "U85": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
@@ -13178,8 +13179,6 @@ CLOSED = {
     "AB04": "the PR \"AB04: Smoke screens that nobody can aim through\"",
     "U62": "the PR \"U62: Teams cover their own retreat\"",
     "U59": "the PR \"U59: One hits a mine: all stop, back out, and engineers clear a lane\"",
-    "CM20": "the PR \"CM20: Marsa Zarqa Perimeter, the first UN mission\"",
-    "CM21": "the PR \"CM21: The Concrete Belt, the second UN mission\"",
     "U58": "the PR \"U58: Soldiers check a town, wood or bridge before the tanks drive in\"",
     "U66": "the PR \"U66: Groups keep to their right in a narrow pass, or wait outside it\"",
     "B19": "the PR \"B19: Streets between the buildings of a base\"",
@@ -14166,6 +14165,20 @@ RUN_CHOICES.append({
 })
 
 RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M102", "question": "Which small things does a town get, as no map had any?",
+    "chose": "Fenced gardens in front of most homes, lamps and signposts along the streets, stalls, benches and bins on the square. No low walls or monuments. Chosen for Markus by Claude",
+    "instead_of": ["Only what the plots of TW27 will bring"],
+    "why": "The drawings were there, but the generator placed none of them. Low walls would stop cars, which needs other routes.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M102", "question": "How long until townspeople mend a fence or a lamp post?",
+    "chose": "Half a day to two days of 14 minutes, by thing. Chosen for Markus by Claude",
+    "instead_of": ["An hour or two of play"],
+    "why": "small-things.md says a day or two, and the first numbers were longer than most matches.",
+})
+
+RUN_CHOICES.append({
     "date": "2027-01-02", "job": "M98", "question": "Lighting first, or ground and buildings first?",
     "chose": "Stray lines, water, night light, searchlights and shadows first, after the crystal rows; the drawings follow in the usual order",
     "instead_of": ["Ground and building drawings first"],
@@ -14222,34 +14235,6 @@ RUN_CHOICES.append({
 })
 
 RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "CM20", "question": "What does the player start mission 1 with?",
-    "chose": "Extra riflemen, two mobile mines, and lorries with concrete and steel after the wall stands and after the first raid",
-    "instead_of": ["Only the 40 concrete and 35 steel of the script"],
-    "why": "With the script's stock alone no wall could be repaired, so one mistake lost the mission.",
-})
-
-RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "CM20", "question": "What if the liaison officer dies?",
-    "chose": "A soldier can talk to the fisherman instead",
-    "instead_of": ["The mission is lost"],
-    "why": "One stray shot would end a mission of fifteen minutes.",
-})
-
-RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "CM20", "question": "How many raiders may reach the boats?",
-    "chose": "Six; the seventh loses the mission",
-    "instead_of": ["None, or four"],
-    "why": "Played by a program that plays like a beginner, Easy was lost with four; with six it wins Easy and Normal and still loses Hard.",
-})
-
-RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "CM20", "question": "When is CM24 done?",
-    "chose": "When all five kinds of goal run in a mission. Leading people to safety comes with mission 1, the others with the mission that needs them",
-    "instead_of": ["All five at once"],
-    "why": "Each is then tried in the mission that uses it.",
-})
-
-RUN_CHOICES.append({
     "date": "2027-01-02", "job": "UI90", "question": "A review says that health bars and rings are too thin. Do they get bigger?",
     "chose": "No. They get a dark outline, more contrast and a smallest size when zoomed out",
     "instead_of": ["Thicker bars and rings at every zoom"],
@@ -14268,46 +14253,4 @@ RUN_CHOICES.append({
     "chose": "No row for what only the staging caused (the beige square, planes on top of each other, stand-in units), and sizes stay",
     "instead_of": ["A row for every point of the review", "Draw soldiers larger beside tanks"],
     "why": "No player meets those things in a match; QA45 stops them in later pictures. The sizes were chosen with care in the SZ rows.",
-})
-
-RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "CM21", "question": "How many of the six harvesters must get through?",
-    "chose": "Four. Losing three loses the mission; all six is an extra goal",
-    "instead_of": ["Every one of them", "One convoy only"],
-    "why": "On Easy a beginner brings in four to six. An idle player loses on Normal and Hard because of it.",
-})
-
-RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "CM21", "question": "How are crystals burnt off the wall?",
-    "chose": "A right-click on crystals with a Crystal Burner sends it there, and it goes on until none is left near",
-    "instead_of": ["A button of its own in the unit's panel"],
-    "why": "The same click already sends harvesters, and no unit could be told to burn a spot before.",
-})
-
-RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "CM21", "question": "The script asks for crystal diesel and for sick soldiers. They wait for EC30. Does the mission wait too?",
-    "chose": "No. Both are left out until EC30 is built",
-    "instead_of": ["Wait for EC30", "A stand-in for this mission only"],
-    "why": "The row says that missions wait for nothing that is missing.",
-})
-
-RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "CM21", "question": "Who drives the harvesters and Geneva's column?",
-    "chose": "Two sides of their own on the player's team, led by the mission's script",
-    "instead_of": ["Units of the player's own"],
-    "why": "The player escorts them and can't order them about, as in the story.",
-})
-
-RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "CM21", "question": "What do raiders do who can't get any nearer?",
-    "chose": "After 45 seconds without getting nearer they attack the nearest building of the other side",
-    "instead_of": ["Stand and wait"],
-    "why": "A closed wall left six of them standing at the coast for good, and the mission could not end.",
-})
-
-RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "CM21", "question": "Do the tests play mission 2 on Hard every time?",
-    "chose": "No. Easy is played to the end on every pull request, and the parts one at a time. Hard is played by hand with UN2_LEVELS and UN2_CAREFUL",
-    "instead_of": ["All levels on every pull request"],
-    "why": "Each play-through takes one to two minutes, and a small change anywhere in the match can tip a close one.",
 })

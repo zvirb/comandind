@@ -110,7 +110,7 @@ window.renderSailor = async (cfg) => {
 
     const WATER_ANIMS = new Set(["swim", "tire", "wave", "floating", "empty", "crew1", "crew2", "crew3", "crew4"]);
     for (let r = 0; r < rows; r++) {
-        pivot.rotation.y = (r / rows) * Math.PI * 2;
+        pivot.rotation.y = -(r / rows) * Math.PI * 2;
         for (let c = 0; c < cols; c++) {
             const slot = cfg.columns[c];
             built.applyPose(slot.animation, slot.frame, slot.totalFrames);
