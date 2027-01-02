@@ -13522,6 +13522,8 @@ CLOSED = {
     "AI60": "the PR \"AI60: Computer players pull back, gather and come again\"",
     "UI02": "the PR \"UI02: Click a building to build from it, and build only in your own base\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
+    "AI61": "the PR \"AI61, AI62: Computer players power their refinery and wall in rows\"",
+    "AI62": "the PR \"AI61, AI62: Computer players power their refinery and wall in rows\"",
 }
 
 J("GM44", "Choose map size for random and Across the water skirmishes", "Game modes", "src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js", "S",
@@ -14788,4 +14790,39 @@ RUN_CHOICES.append({
     "chose": "As far from its way as a guard from its post. Aggressive units follow without a limit",
     "instead_of": ["As far as the enemy drives, as before"],
     "why": "In a real match one scout led three tanks 40 tiles away from their patrol.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI61", "question": "How does a computer player's refinery get power from the start?",
+    "chose": "The first power plant is placed so that its network reaches both the planned refinery and a good place for the factory",
+    "instead_of": ["Pylons out to a refinery that stands too far away", "Refinery before factory"],
+    "why": "One plant then lights both without extra cost, and the opening keeps its order, which Hard needs in short matches.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI61", "question": "What does a computer player do while a refinery is dark?",
+    "chose": "Lighting it comes first, and no second refinery goes up until it is lit",
+    "instead_of": ["A second refinery elsewhere"],
+    "why": "A second one would also be dark or take steel from the mend.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI62", "question": "What does a wall of a computer player look like?",
+    "chose": "One row of 4 to 10 joined pieces in front of its guns on the enemy's side, ending at a building, rock or water. Where nothing fits it builds none",
+    "instead_of": ["A ring around the base", "Single pieces in front of each gun"],
+    "why": "A ring blocks trucks and costs too much; single pieces stop nobody.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI62", "question": "How much room do roads and trucks keep?",
+    "chose": "Seven tiles across each truck's way, and no wall on a road",
+    "instead_of": ["Five tiles"],
+    "why": "With five, trucks were stuck 45 s per truck hour, with seven 28 to 37 s, as with the old walls.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI62", "question": "How is it tested that Normal beats Easy?",
+    "chose": "Twelve matches, three to one at least, as for Hard against Normal",
+    "instead_of": ["One map with the sides swapped, as before"],
+    "why": "Easy wins about one match of twenty (3 of 40 before, 1 of 40 now), so two matches failed by luck.",
 })
