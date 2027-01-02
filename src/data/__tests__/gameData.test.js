@@ -24,7 +24,7 @@ const readData = (name) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, `${nam
 const UNIT_ROLES = ["builder", "harvester", "food-harvester", "mobile-mine", "mine-truck", "supply-truck", "rifle", "rocket", "engineer", "scout", "apc",
     "light-tank", "main-tank", "artillery", "aa", "special-1", "special-2", "air", "heavy-tank", "bomber",
     "train", "oil-rig", "oil-tanker", "cargo-truck", "gunboat", "landing-craft", "frigate", "cruiser", "aircraft-carrier", "container-ship"];
-const NEUTRAL_UNIT_ROLES = ["civilian"];
+const NEUTRAL_UNIT_ROLES = ["civilian", "visceroid", "visceroid-large"];
 const BUILDING_ROLES = ["hq", "power", "power-adv", "refinery", "barracks", "factory", "radar",
     "repair", "tech", "turret", "aa-site", "wall", "airfield", "superweapon", "farm", "substation", "pylon",
     "rail-station", "rail", "pipe", "sea-cable", "sea-pipe", "naval-yard", "pier", "container-quay", "supply-depot", "petrochem", "trade-depot"];
