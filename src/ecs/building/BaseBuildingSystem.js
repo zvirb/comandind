@@ -46,6 +46,8 @@ import {
     clearCoastalStructure,
     PLACEMENT_REASONS,
     evaluateBuildingPlacement,
+    evaluateHeightRules,
+    guardsRim,
     evaluateCoastalPlacement,
     extractFriendlyBuildingFootprints,
     isCoastalBuilding,
@@ -103,6 +105,8 @@ export const BUILD_MESSAGES = Object.freeze({
     [PLACEMENT_REASONS.TOO_FAR_FROM_BASE]: "Too far from your base.",
     [PLACEMENT_REASONS.OTHER_BASE]: "This was built at another base. Place it there, or order one at the headquarters of this base.",
     [PLACEMENT_REASONS.NO_WAY_FROM_BASE]: "No way for a harvester to drive from your base to here.",
+    [PLACEMENT_REASONS.PIT_FLOOR]: "Pit floors are for mobile mines; build on flat ground or a plateau.",
+    [PLACEMENT_REASONS.CLIFF_RIM]: "Too close to the cliff edge: leave a tile of flat ground before the drop. Walls and defences may stand on the rim.",
     [COAST_REASONS.SHALLOW_WATER]: "Container quays need deep water in front.",
     [COAST_REASONS.NO_SEA_ACCESS]: "This water does not connect to the open sea.",
     [COAST_REASONS.CLOSES_CHANNEL]: "Building here would close a water channel.",
@@ -790,6 +794,14 @@ export class BaseBuildingSystem extends System {
     refine(buildingType, friendlyBuildings, check) {
         if (!check.valid) return check;
         const refused = (reason) => ({ ...check, valid: false, reason, cells: check.cells.map((row) => row.map(() => false)) });
+        // Level 0 or a plateau, never a pit floor; back from a sheer drop unless it guards the rim (B39, Q90)
+        const def = this.buildingDefs.get(buildingType);
+        if (!isCoastalBuilding(def)) {
+            const height = evaluateHeightRules({ tileMap: this.tileMap, footprint: check.footprint, guardsRim: guardsRim(buildingType, def) });
+            if (height.reason !== PLACEMENT_REASONS.OK) {
+                return { ...check, valid: false, reason: height.reason, cells: check.cells.map((row, y) => row.map((free, x) => free && height.cells[y][x])) };
+            }
+        }
         if (this.isOnLine(check.footprint)) return refused(PLACEMENT_REASONS.OCCUPIED_BUILDING);
         if (this.buildingDefs.get(buildingType)?.blocksGround !== false) {
             const dock = overlappingRefineryDock(check.footprint, this.entities, this.tileMap.tileSize);
