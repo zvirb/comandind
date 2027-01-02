@@ -143,7 +143,9 @@ describe("F19 capabilities and per-faction rosters", () => {
             new Set(["rifle", "rocket", "engineer", "scout", "light-tank", "apc", "main-tank", "heavy-tank", "special-1", "artillery", "aa", "special-2", "air", "bomber"])
         );
         expect(startingLoadoutForFaction(baseUnits, "factionB")).toEqual(["builder", "mobile-mine", "mine-truck"]);
-        expect(new Set(replacedIdsForFaction(baseUnits, "factionC", "units"))).toEqual(new Set(["special-2"]));
+        expect(new Set(replacedIdsForFaction(baseUnits, "factionC", "units"))).toEqual(
+            new Set(["rifle", "rocket", "engineer", "scout", "light-tank", "apc", "main-tank", "heavy-tank", "special-1", "artillery", "aa", "special-2", "air", "bomber"])
+        );
         expect(startingLoadoutForFaction(baseUnits, "factionC")).toEqual(["builder", "mobile-mine", "mine-truck"]);
         expect(new Set(replacedIdsForFaction(baseBuildings, "factionA", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks", "factory", "repair", "radar", "tech", "turret", "aa-site", "wall", "airfield", "silo", "superweapon"]));
         expect(headquartersIdForFaction(baseBuildings, "factionA")).toBe("command-post");
@@ -151,7 +153,7 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(new Set(replacedIdsForFaction(baseBuildings, "factionB", "buildings"))).toEqual(new Set(["hq", "power", "refinery", "barracks", "factory", "repair", "radar", "tech", "turret", "aa-site", "wall", "airfield", "silo", "superweapon"]));
         expect(headquartersIdForFaction(baseBuildings, "factionB")).toBe("command-trailer");
         expect(dropoffTypesForFaction(baseBuildings, "factionB")).toEqual(["crushing-yard", "supply-dump", "command-trailer"]);
-        expect(new Set(replacedIdsForFaction(baseBuildings, "factionC", "buildings"))).toEqual(new Set(["hq", "power", "power-adv", "refinery", "barracks", "factory", "repair", "radar", "tech", "turret", "aa-site", "wall"]));
+        expect(new Set(replacedIdsForFaction(baseBuildings, "factionC", "buildings"))).toEqual(new Set(["hq", "power", "power-adv", "refinery", "barracks", "factory", "repair", "radar", "tech", "turret", "aa-site", "wall", "airfield", "silo", "superweapon"]));
         expect(headquartersIdForFaction(baseBuildings, "factionC")).toBe("assay-institute");
         expect(dropoffTypesForFaction(baseBuildings, "factionC")).toEqual(["assay-smelter", "supply-dump", "assay-institute"]);
         expect(baseUnits.get("train").buildMenu).toBe(false);
@@ -182,7 +184,8 @@ describe("F19 capabilities and per-faction rosters", () => {
         expect(bIds).toContain("salvaged-tank");
         expect(bIds).not.toContain("main-tank");
         expect(cIds).not.toContain("line-tank");
-        expect(cIds).toContain("main-tank");
+        expect(cIds).toContain("precision-tank");
+        expect(cIds).not.toContain("main-tank");
     });
 
     test("faction-specific building & unit production works only for its own faction", () => {

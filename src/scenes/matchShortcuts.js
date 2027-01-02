@@ -19,6 +19,7 @@ import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { basesOf } from "../game/baseStocks.js";
 import { nextAllBasesLightMode } from "../game/baseLights.js";
 import { STANCE_WORDS } from "../ui/cardKinds.js";
+import { TASKS_COPY } from "../ui/matchTask.js";
 import { SCROLL_AXES } from "./gameInput.js";
 
 /** Pressed twice within this time, a group key also goes to the group. */
@@ -305,17 +306,25 @@ export class MatchShortcuts {
         this.say(`Joined ${team.name}.`);
     }
 
+    get matchTask() {
+        return this.scene?.matchTask ?? this.selection?.matchTask ?? null;
+    }
+
     /** The next click picks the team to join. */
     pickTeamToJoin() {
+        const task = this.matchTask;
+        if (task?.is("joinTeam")) {
+            task.cancel({ reason: "toggle" });
+            return;
+        }
         if (!this.ids(canJoinTeam, "Work vehicles and buildings can't join a team.")) return;
         this.scene.baseControls?.endTool();
-        this.say("Click a member of the team to join. Right-click to cancel.");
         this.selection.pickPoint(({ x, y }) => {
             const hit = this.selection.getEntityAtPosition(x, y);
             const team = hit && sideOf(hit) === this.scene.playerId ? teamOfUnit(this.scene.match, hit) : null;
             if (team) this.joinTeam(team);
             else this.say("That unit has no team.");
-        });
+        }, null, { task: { id: "joinTeam", ...TASKS_COPY.tasks.joinTeam } });
     }
 
     // ---- orders --------------------------------------------------------------
@@ -339,50 +348,72 @@ export class MatchShortcuts {
     }
 
     /** The next click on the map says where. */
-    choosePlace(message, use, mode = null) {
+    choosePlace(taskId, copy, use, mode = null) {
+        const task = this.matchTask;
+        if (task?.is(taskId)) {
+            task.cancel({ reason: "toggle" });
+            return;
+        }
         this.scene.baseControls?.endTool();
-        this.say(`${message} Right-click to cancel.`);
         this.selection.pickPoint((point) => {
             use({ x: point.x, y: point.y });
             this.selection.showCommandMarker(point.x, point.y, "attack");
-        }, mode);
+        }, mode, { task: { id: taskId, ...copy } });
     }
 
     /** Trucks and guards in a column (U50). As long as Shift is held, each click adds a place. */
     orderConvoy() {
+        if (this.matchTask?.is("convoy")) {
+            this.matchTask.cancel({ reason: "toggle" });
+            return;
+        }
         const entityIds = this.ids((entity) => columnUnits([entity]).length > 0, "Pick the vehicles for the convoy first.");
         if (!entityIds) return;
         this.scene.baseControls?.endTool();
-        this.say("Click where the convoy drives. Shift-clicks add places, and one at the start makes a loop. Right-click to cancel.");
+        let placesCount = 0;
         const choose = () => this.selection.pickPoint(({ x, y }, { shiftKey = false } = {}) => {
             this.send(COMMAND_TYPES.CONVOY, { entityIds, x, y, queued: shiftKey });
             this.selection.showCommandMarker(x, y, "move");
-            if (shiftKey) choose();
-        }, "convoy");
+            if (shiftKey) {
+                placesCount += 1;
+                choose();
+            }
+        }, "convoy", { task: { id: "convoy", ...TASKS_COPY.tasks.convoy, placesCount } });
         choose();
     }
 
     /** Look at all the ground round a click, or in the rectangle that is dragged (U50). */
     orderScout() {
+        if (this.matchTask?.is("scout")) {
+            this.matchTask.cancel({ reason: "toggle" });
+            return;
+        }
         const entityIds = this.ids(canScout, "Pick units that can scout first. Aircraft, builders and trucks can't.");
         if (!entityIds) return;
         this.scene.baseControls?.endTool();
-        this.say("Click the middle of the ground to scout, or drag an area. Right-click to cancel.");
         this.selection.pickPoint(({ x, y, endX, endY }) => {
             this.send(COMMAND_TYPES.SCOUT, { entityIds, x, y, ...(endX === undefined ? {} : { endX, endY }) });
             this.selection.showCommandMarker(endX === undefined ? x : (x + endX) / 2, endY === undefined ? y : (y + endY) / 2, "move");
-        }, "scout", { isArea: true });
+        }, "scout", { isArea: true, task: { id: "scout", ...TASKS_COPY.tasks.scout } });
     }
 
     orderAttackMove() {
+        if (this.matchTask?.is("attackMove")) {
+            this.matchTask.cancel({ reason: "toggle" });
+            return;
+        }
         const entityIds = this.armed();
-        if (entityIds) this.choosePlace("Click where to go. Your units fight what they meet.", (place) => this.send(COMMAND_TYPES.ATTACK, { entityIds, ...place }), "attack-move");
+        if (entityIds) this.choosePlace("attackMove", TASKS_COPY.tasks.attackMove, (place) => this.send(COMMAND_TYPES.ATTACK, { entityIds, ...place }), "attack-move");
     }
 
     orderGuard() {
+        if (this.matchTask?.is("guard")) {
+            this.matchTask.cancel({ reason: "toggle" });
+            return;
+        }
         const entityIds = this.armed();
         if (!entityIds) return;
-        this.choosePlace("Click a place to guard or a friendly unit to escort.", (place) => {
+        this.choosePlace("guard", TASKS_COPY.tasks.guard, (place) => {
             const hit = this.selection.getEntityAtPosition?.(place.x, place.y);
             const mySide = this.scene.playerId;
             const isFriendly = hit
@@ -399,23 +430,34 @@ export class MatchShortcuts {
     }
 
     orderPatrol() {
+        if (this.matchTask?.is("patrol")) {
+            this.matchTask.cancel({ reason: "toggle" });
+            return;
+        }
         const entityIds = this.ids((entity) => entity.hasComponent(MovementComponent), "Pick the units to patrol first.");
-        if (entityIds) this.choosePlace("Click where to patrol to.", (place) => this.send(COMMAND_TYPES.PATROL, { entityIds, ...place }), "patrol");
+        if (entityIds) this.choosePlace("patrol", TASKS_COPY.tasks.patrol, (place) => this.send(COMMAND_TYPES.PATROL, { entityIds, ...place }), "patrol");
     }
 
     orderScatter() {
         const entityIds = this.ids((entity) => entity.hasComponent(MovementComponent), "Pick the units to scatter first.");
-        if (entityIds) this.send(COMMAND_TYPES.SCATTER, { entityIds });
+        if (entityIds) {
+            this.matchTask?.cancel({ reason: "order" });
+            this.send(COMMAND_TYPES.SCATTER, { entityIds });
+        }
     }
 
     orderStop() {
         const entityIds = this.ids((entity) => entity.hasComponent(MovementComponent), "Pick the units to stop first.");
-        if (entityIds) this.send(COMMAND_TYPES.STOP, { entityIds });
+        if (entityIds) {
+            this.matchTask?.cancel({ reason: "order" });
+            this.send(COMMAND_TYPES.STOP, { entityIds });
+        }
     }
 
     orderHold() {
         const entityIds = this.armed();
         if (!entityIds) return;
+        this.matchTask?.cancel({ reason: "order" });
         this.send(COMMAND_TYPES.STOP, { entityIds });
         this.send(COMMAND_TYPES.STANCE, { entityIds, stance: "hold" });
         this.say(STANCE_WORDS.hold.text);
@@ -429,6 +471,7 @@ export class MatchShortcuts {
         }
         const entityIds = this.armed();
         if (!entityIds) return;
+        this.matchTask?.cancel({ reason: "order" });
         this.send(COMMAND_TYPES.STANCE, { entityIds, stance });
         this.say(STANCE_WORDS[stance].text);
     }
