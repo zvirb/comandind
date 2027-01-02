@@ -78,7 +78,32 @@ Measured on 2 January 2027 on 61 generated maps (four climates; land, coast, isl
 | The same crystal crater five times, with blocks of cut sandstone in every climate, also in the sea | All kinds of map | M86 |
 | Wetland water looks like wet earth, and its pits are drawn with the old flat orange tiles | Wetland maps | M87 |
 | Herds start inside woods, on roads and across steps | 26 maps with herds in woods, 50 across a step | M88 |
-| The validator gives these maps 86 to 100 of 100 points | It looks at none of the faults above | M73 |
+| The validator gives these maps 86 to 100 of 100 points | It looks at none of the faults above. The map check does, see below | M73 |
+
+### The check
+
+`npm run maps:check` generates 13 maps in all climates and kinds, lists each fault of the table below with its tile, draws the worst ones, and fails when a map has more than [limits.json](../../scripts/maps/limits.json) allows. CI runs it with three maps. In a match, `?debug=mapcheck` shows the same faults, with a grid, in black and white, and in red and green for where units can go. Most on one map, for each 256 x 256 tiles, on 2 January 2027:
+
+| Fault | Land | Coast | Islands | Across the water | Mirrored | Row |
+|---|---|---|---|---|---|---|
+| Crystal fields in or cut by water (`crystal-in-water`) | 0 | 5 | 9 | 12 | 0 | M74 |
+| Crystal fields that are a copy of another (`copied-field`) | 9 | 16 | 16 | 16 | 16 | M93 |
+| Crystal fields where every tile holds the same (`even-field`) | 10 | 19 | 19 | 19 | 19 | M94 |
+| Pits in or beside water (`pit-in-water`) | 1 | 6 | 4 | 4 | 0 | M75 |
+| Borders of water and land without a bank (`no-shore`) | 10 | 1359 | 1958 | 1372 | 214 | M78 |
+| Straight shores longer than 4 tiles (`straight-shore`) | 54 | 89 | 66 | 91 | 53 | M78 |
+| Shores like a staircase (`stepped-shore`) | 26 | 22 | 8 | 12 | 0 | M78 |
+| Lakes that are a copy of another (`copied-water`) | 2 | 15 | 6 | 5 | 21 | M78 |
+| Rivers that stop in a field (`river-stops`) | 2 | 0 | 2 | 2 | 0 | M79 |
+| Scraps of road under 30 tiles (`road-scrap`) | 2 | 2 | 0 | 2 | 0 | M80 |
+| Roads that end in nothing (`road-end`) | 1 | 6 | 0 | 0 | 2 | M80 |
+| Steps in height that nothing shows (`step-without-face`) | 3771 | 4734 | 5083 | 8722 | 3908 | M83 |
+| Straight steps longer than 5 tiles (`straight-step`) | 102 | 182 | 107 | 244 | 154 | M83 |
+| Patches of 1 or 2 tiles (`confetti`) | 6 | 28 | 1 | 2 | 12 | M84 |
+| The same plant twice within 4 tiles (`same-plant`) | 4867 | 4579 | 2947 | 5529 | 3896 | M85 |
+| Herds in woods, on roads or across steps (`herd-blocked`) | 3 | 5 | 2 | 3 | 2 | M88 |
+
+None on any of these maps: colour jumps between neighbouring tiles, grids in the pictures, plants in rows, cliff pieces that don't fit, seeps or towns on blocked ground. Every row that mends a fault lowers its limit with `npm run maps:check -- --lower-limits`.
 
 **Walls along the water (M92).** Markus, 2 January 2027: "Most maps have too little exposure to the water with a ridge at the waters edge". In his match on islands 826 of the 896 tile borders between a home island and the sea are cliff, 92%, as a ring one tile thick on flat land.
 

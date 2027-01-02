@@ -22,6 +22,7 @@ export const MAPS = [
     { kind: "islands", biome: "winter", players: 2, seed: 7 },
     { kind: "land", biome: "wetland", players: 2, seed: 11 },
     { kind: "land", biome: "desert", players: 4, seed: 3 },
+    { kind: "mirrored", biome: "temperate", players: 2, seed: 23, layout: "mirrored" },
     { kind: "land", biome: "winter", players: 8, seed: 2 },
     { kind: "coast", biome: "temperate", players: 4, seed: 9 },
     { kind: "coast", biome: "wetland", players: 2, seed: 4 },
@@ -34,10 +35,10 @@ export const MAPS = [
 const rules = JSON.parse(fs.readFileSync(path.join(ROOT, "public/assets/data/rules.json"), "utf8"));
 const sideFor = (players) => rules.mapSizes.find(({ maxPlayers }) => players <= maxPlayers).tiles;
 
-export async function generate({ kind, sea, biome, players, seed }) {
+export async function generate({ kind, sea, biome, players, seed, layout = "natural" }) {
     const tiles = sideFor(players);
     const generator = createCompetitiveGenerator(players, {
-        seed, biome, width: tiles, height: tiles,
+        seed, biome, width: tiles, height: tiles, layout,
         waterMode: kind === "coast" || kind === "islands" ? kind : "land",
         ...(kind === "across" ? { acrossWaterKind: sea } : {})
     });

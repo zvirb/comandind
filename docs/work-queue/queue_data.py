@@ -13123,6 +13123,14 @@ RUN_CHOICES.append({
 })
 
 
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M73", "question": "Use `MapPatternAnalyzer` or take it away?",
+    "chose": "Take it away; the unused check of cliff pieces is used",
+    "instead_of": ["Build the map check on top of it"],
+    "why": "It counted patterns of old maps for training, knew none of the faults, and nothing used it.",
+})
+
+
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
 # twice for the same reason.
@@ -13149,7 +13157,9 @@ _HOLD_CLAUDE_STATS = {
     "reason": "Being built since 2 Jan 2027 in the Claude project thread \"Fill in missing unit and building numbers\"",
     "until": None,
 }
+_HOLD_MAP_SHAPES = {"reason": "Being built since 2 Jan 2027 in the Claude project thread \"Fix map shapes and crystal fields\"", "until": None}
 HOLDS = {
+    "M74": _HOLD_MAP_SHAPES,
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
     **dict.fromkeys(["M102", "UI88", "VO12"], _HOLD_REVIEW),
     **dict.fromkeys(["CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
@@ -13173,6 +13183,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "M73": "the PR \"M73: Map check that finds the faults of the map guide by itself\"",
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "NV22": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",

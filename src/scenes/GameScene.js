@@ -1366,6 +1366,7 @@ export class GameScene {
         this.startReplay();
         this.bindInput();
         if (isMapCheckDebug() && this.tileMap) {
+            if (this.match) this.match.revealMap = true; // the faults under the fog count too
             this.mapCheck = new MapCheckOverlay({
                 tileMap: this.tileMap,
                 mapData: this.mapData ?? {},
