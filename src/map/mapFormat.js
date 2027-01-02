@@ -283,6 +283,10 @@ export function loadMapFile(json, { verifyChecksum = true } = {}) {
             if (site) stampStripMineOnTileMap(tileMap, site);
         }
     }
+    tileMap.syncCliffPieces({
+        stripMines: Array.isArray(data.stripMines) ? data.stripMines : [],
+        bolideCraters: Array.isArray(data.bolideCraters) ? data.bolideCraters : []
+    });
 
     return {
         version: data.version,

@@ -31,6 +31,7 @@ import {
     terrainHeightBoundsForMapSize
 } from "./terrainHeight.js";
 import { planStripMineRampSteps } from "./stripMines.js";
+import { buildCliffPieceLayout } from "./cliffPieceLayout.js";
 
 export {
     MAX_TERRAIN_HEIGHT,
@@ -77,7 +78,8 @@ export const TILE_FLAGS = Object.freeze({
     RESOURCE_RICH: 8,
     DECK: 16,
     RAMP_NS: 32,
-    RAMP_EW: 64
+    RAMP_EW: 64,
+    CLIFF_BLOCK: 128
 });
 const RAMP_FLAGS = TILE_FLAGS.RAMP | TILE_FLAGS.RAMP_NS | TILE_FLAGS.RAMP_EW;
 
@@ -614,7 +616,7 @@ export class TileMap {
         assertMovementClass(movementClass);
         if (!this.inBounds(tx, ty)) return Infinity;
         const idx = this.index(tx, ty);
-        if (movementClass !== "air" && (this.flags[idx] & TILE_FLAGS.IMPASSABLE) !== 0) {
+        if (movementClass !== "air" && (this.flags[idx] & (TILE_FLAGS.IMPASSABLE | TILE_FLAGS.CLIFF_BLOCK)) !== 0) {
             return Infinity;
         }
         const terrainId = this.terrain[idx];
@@ -905,7 +907,42 @@ export class TileMap {
             }
         }
         map._heightStatsDirty = true;
+        map.syncCliffPieces({
+            stripMines: map.stripMines,
+            bolideCraters: map.bolideCraters
+        });
         return map;
+    }
+
+    /**
+     * Build multi-tile cliff/pit piece placements from `terrainHeight` steps
+     * and stamp `TILE_FLAGS.CLIFF_BLOCK` from each placed piece's canonical
+     * tile table so ground-unit blocking and drawn rock always match (M52).
+     * Rim `lip` tiles stay free of `UNBUILDABLE` so B39 rim-guard defences
+     * (`turret`, `wall`) can still guard the edge; lower `face` / `bench` /
+     * `shoulder` tiles at or below level 0 stay clear of buildings via
+     * `CLIFF_BLOCK` and `evaluateHeightRules`.
+     */
+    syncCliffPieces({ stripMines = null, bolideCraters = null, seed = null } = {}) {
+        const layout = buildCliffPieceLayout(this, {
+            stripMines: stripMines ?? this.stripMines ?? [],
+            bolideCraters: bolideCraters ?? this.bolideCraters ?? [],
+            seed: seed ?? this.seed ?? 1
+        });
+        this.cliffPieceLayout = layout;
+        let changed = false;
+        const n = this.flags.length;
+        for (let i = 0; i < n; i++) {
+            const prev = this.flags[i];
+            const cleared = prev & ~TILE_FLAGS.CLIFF_BLOCK;
+            const next = layout.blockedTiles[i] ? (cleared | TILE_FLAGS.CLIFF_BLOCK) : cleared;
+            if (next !== prev) {
+                this.flags[i] = next;
+                changed = true;
+            }
+        }
+        if (changed) this._flagVersion++;
+        return layout;
     }
 
     hash() {

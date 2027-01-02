@@ -9,7 +9,9 @@
 
 import * as PIXI from "pixi.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
-import { cliffShadowPx, heightRocksAt, pitShadeAlpha, rampSlopeAt } from "../map/groundLift.js";
+import { cliffShadowPx, currentGroundLiftSettings, heightRocksAt, pitShadeAlpha, rampSlopeAt } from "../map/groundLift.js";
+import { buildCliffPieceLayout } from "../map/cliffPieceLayout.js";
+import { PIECE_PX } from "../map/cliffPieceCatalog.js";
 import { planStripMineRampSteps } from "../map/stripMines.js";
 import { resolveAutotileTileAt } from "../mapgen/AutoTiler.js";
 import { buildSoftLandCornerGrid } from "../map/groundBorder.js";
@@ -158,6 +160,40 @@ function fadeOut(rock, [dx, dy]) {
         parts.push(part);
     }
     return parts;
+}
+
+/** Create a cliff piece sprite (optionally cropped to a 1-tile socket bridge, preserving trim/orig math). */
+function createCliffPieceSprite(tex, px, py, pSizeX, pSizeY, cropBox = null) {
+    if (!cropBox || !tex?.orig || !tex?.frame) {
+        const s = new PIXI.Sprite({ texture: tex });
+        s.anchor.set(0.5, 0.5);
+        s.position.set(px, py);
+        s.setSize(pSizeX, pSizeY);
+        return s;
+    }
+    const { source, frame, orig, trim } = tex;
+    const cut = trim ?? orig;
+    const box = {
+        x0: Math.max(cut.x, cropBox.x0),
+        y0: Math.max(cut.y, cropBox.y0),
+        x1: Math.min(cut.x + cut.width, cropBox.x1),
+        y1: Math.min(cut.y + cut.height, cropBox.y1)
+    };
+    const w = box.x1 - box.x0;
+    const h = box.y1 - box.y0;
+    if (w <= 0 || h <= 0) return null;
+    const fx = frame.width / cut.width;
+    const fy = frame.height / cut.height;
+    const subTex = new PIXI.Texture({
+        source,
+        frame: new PIXI.Rectangle(frame.x + (box.x0 - cut.x) * fx, frame.y + (box.y0 - cut.y) * fy, w * fx, h * fy)
+    });
+    const toX = pSizeX / orig.width;
+    const toY = pSizeY / orig.height;
+    const s = new PIXI.Sprite({ texture: subTex });
+    s.position.set(px - pSizeX * 0.5 + box.x0 * toX, py - pSizeY * 0.5 + box.y0 * toY);
+    s.setSize(w * toX, h * toY);
+    return s;
 }
 
 const SLOPE_STEPS = 12;
@@ -526,6 +562,9 @@ export class ChunkedTerrainRenderer {
     setMap(grid) {
         this.treeVersion++;
         this.crystalVersion++;
+        this._cliffPieceLayout = null;
+        this._cliffPieceLayoutKey = "";
+        this._terrainLayoutSeq = (this._terrainLayoutSeq || 0) + 1;
         this.clearChunks();
         this.autotileGrid = null;
         this._shoreFieldDirty = false;
@@ -553,6 +592,9 @@ export class ChunkedTerrainRenderer {
     redrawAll(nextGrid = this.grid) {
         this.treeVersion++;
         this.crystalVersion++;
+        this._cliffPieceLayout = null;
+        this._cliffPieceLayoutKey = "";
+        this._terrainLayoutSeq = (this._terrainLayoutSeq || 0) + 1;
         this.clearChunks();
         this.autotileGrid = null;
         this._shoreFieldDirty = false;
@@ -581,6 +623,8 @@ export class ChunkedTerrainRenderer {
         if (next === this.biome) return;
         this.biome = next;
         this.treeVersion++;
+        this._cliffPieceLayout = null;
+        this._cliffPieceLayoutKey = "";
         this.waterSurface?.setBiome(next);
         this._clearAllStaticCaches();
         for (const key of this.chunks.keys()) {
@@ -628,6 +672,9 @@ export class ChunkedTerrainRenderer {
             return;
         }
         this.autotileGrid = null;
+        this._cliffPieceLayout = null;
+        this._cliffPieceLayoutKey = "";
+        this._terrainLayoutSeq = (this._terrainLayoutSeq || 0) + 1;
         this._shoreFieldDirty = true;
         this._surfaceMapDirty = true;
         for (let cy = Math.floor((ty - reach) / this.chunkTiles); cy <= Math.floor((ty + reach) / this.chunkTiles); cy++) {
@@ -1585,6 +1632,10 @@ export class ChunkedTerrainRenderer {
         const drawnOver = [];
         const has3dCliffs = this.tileAtlas?.hasSprite?.("n-cliffs", this.biome);
         const cliffMeta = has3dCliffs ? this.tileAtlas.getSpriteMeta("n-cliffs", this.biome) : null;
+        const cliffPieceBiome = this._resolvePieceBiome("n-cliff-pieces");
+        const pitPieceBiome = this._resolvePieceBiome("n-pit-pieces");
+        const pieceLayout = (cliffPieceBiome || pitPieceBiome) ? this._ensureCliffPieceLayout() : null;
+        const liftPx = currentGroundLiftSettings().liftPxPerLevel * (tileSize / 48);
         const mapH = this.grid.height;
         const flags = this.grid.flags;
         const plateaus = this.grid.plateaus;
@@ -1729,7 +1780,82 @@ export class ChunkedTerrainRenderer {
 
         yield;
         const stepHeights = this._heightMap();
-        if (has3dCliffs) {
+        if (cliffPieceBiome && pieceLayout) {
+            const pScale = tileSize / 48;
+            const pSize = PIECE_PX * pScale;
+            const margin = 3;
+            const gathered = pieceLayout.placements.filter((p) => (
+                !p.isPit
+                && p.anchorVx >= rect.x0 - margin && p.anchorVx <= rect.x0 + rect.width + margin
+                && p.anchorVy >= rect.y0 - margin && p.anchorVy <= rect.y0 + rect.height + margin
+            ));
+            gathered.sort((a, b) => (a.baseLevel - b.baseLevel) || (a.anchorVy - b.anchorVy) || (a.anchorVx - b.anchorVx));
+            for (const p of gathered) {
+                const tex = this.tileAtlas.getSpriteTexture("n-cliff-pieces", cliffPieceBiome, p.animation, p.version);
+                if (!tex) continue;
+                const stampOne = (pieceTex, drawX, drawY, casts) => {
+                    const s = createCliffPieceSprite(pieceTex, drawX, drawY, pSize, pSize, p.cropBox || null);
+                    if (!s) return;
+                    cliffSprites.push(s);
+                    if (casts) {
+                        for (const [share, alpha] of STEP_SHADOW) {
+                            const off = (share * cliffShadowPx() * tileSize) / 48;
+                            const sh = createCliffPieceSprite(pieceTex, drawX + off, drawY + off, pSize, pSize, p.cropBox || null);
+                            if (!sh) continue;
+                            sh.tint = 0x000000;
+                            sh.alpha = alpha;
+                            stepShadows.push(sh);
+                        }
+                    }
+                };
+                if (!p.isPit && p.kind === "terrace" && liftPx > 0) {
+                    const side = p.baseName.replace("terrace-", "");
+                    const texLow = this.tileAtlas.getSpriteTexture("n-cliff-pieces", cliffPieceBiome, `${side}-4`, p.version);
+                    const texHigh = this.tileAtlas.getSpriteTexture("n-cliff-pieces", cliffPieceBiome, `${side}-4`, (p.version + 1) % 3) || texLow;
+                    if (texLow) {
+                        const casts = side !== "north" && side !== "west";
+                        const pairs = side === "south"
+                            ? [[p.anchorVx, p.anchorVy + 1, Math.max(0, p.level - 2)], [p.anchorVx, p.anchorVy, Math.max(0, p.level - 1)]]
+                            : side === "north"
+                                ? [[p.anchorVx, p.anchorVy, Math.max(0, p.level - 1)], [p.anchorVx, p.anchorVy + 1, Math.max(0, p.level)]]
+                                : side === "west"
+                                    ? [[p.anchorVx, p.anchorVy, Math.max(0, p.level - 1)], [p.anchorVx + 1, p.anchorVy, Math.max(0, p.level)]]
+                                    : [[p.anchorVx + 1, p.anchorVy, Math.max(0, p.level - 2)], [p.anchorVx, p.anchorVy, Math.max(0, p.level - 1)]];
+                        stampOne(texLow, (pairs[0][0] - rect.x0) * tileSize, (pairs[0][1] - rect.y0) * tileSize - pairs[0][2] * liftPx, casts);
+                        stampOne(texHigh, (pairs[1][0] - rect.x0) * tileSize, (pairs[1][1] - rect.y0) * tileSize - pairs[1][2] * liftPx, casts);
+                        continue;
+                    }
+                }
+                const px = (p.anchorVx - rect.x0) * tileSize;
+                const py = (p.anchorVy - rect.y0) * tileSize - p.liftLevels * liftPx;
+                const castsDownRight = !p.animation.startsWith("north-") && !p.animation.startsWith("west-") && p.animation !== "terrace-north";
+                stampOne(tex, px, py, castsDownRight);
+            }
+            if (has3dCliffs) {
+                for (let ly = -1; ly <= rect.height; ly++) {
+                    const ty = rect.y0 + ly;
+                    if (ty < 0 || ty >= mapH) continue;
+                    for (let lx = -1; lx <= rect.width; lx++) {
+                        const tx = rect.x0 + lx;
+                        if (tx < 0 || tx >= mapW) continue;
+                        const idx = ty * mapW + tx;
+                        const isFallback = pieceLayout.fallbackTiles.has(idx);
+                        const isLegacySingle = pieceLayout.legacySingleTiles.has(idx);
+                        if (!isFallback && !isLegacySingle) continue;
+                        if (isLegacySingle) {
+                            const animName = resolveCliff8Animation(
+                                isSolidAt, isRampAt, tx, ty, mapW, mapH,
+                                cliffVariants ? cliffVariants.get(idx) : null,
+                                rampDirections ? rampDirections.get(idx) : null
+                            );
+                            if (animName) placeCliffSprite(animName, tx, ty, lx, ly);
+                        } else if (stepHeights) {
+                            for (const { name, fade } of heightRocksAt(stepHeights, tx, ty)) placeStepRock(name, fade, tx, ty, lx, ly);
+                        }
+                    }
+                }
+            }
+        } else if (has3dCliffs) {
             for (let ly = -1; ly <= rect.height; ly++) {
                 const ty = rect.y0 + ly;
                 if (ty < 0 || ty >= mapH) continue;
@@ -1938,13 +2064,15 @@ export class ChunkedTerrainRenderer {
                     yield;
                 }
             }
-            if (stepShadows.length > 0) { this._stamp(target, stepShadows); yield; }
-            if (cliffSprites.length > 0) { this._stamp(target, cliffSprites); yield; }
-            plants = yield* this._plantSteps(rect);
         }
         if (this._drawBolideCratersOverlay(g, rect, tileSize)) {
             this.renderer.render({ container: g, target, clear: false });
             yield;
+        }
+        if (atlasSprites.length > 0 || waterCutouts.length > 0) {
+            if (stepShadows.length > 0) { this._stamp(target, stepShadows); yield; }
+            if (cliffSprites.length > 0) { this._stamp(target, cliffSprites); yield; }
+            plants = yield* this._plantSteps(rect);
         }
         if (staticCache.roadBridgeTex) {
             this._stamp(target, [new PIXI.Sprite({ texture: staticCache.roadBridgeTex })]);
@@ -2283,6 +2411,8 @@ export class ChunkedTerrainRenderer {
 
             const { rampByKey, haulQueue } = planStripMineRampSteps(site);
 
+            const pitPieceBiome = this._resolvePieceBiome("n-pit-pieces");
+            const pitLayout = pitPieceBiome ? this._ensureCliffPieceLayout() : null;
             // 1. Base terrace and deep floor corner-mask layers (zero stair-step gaps!)
             const xMin = Math.max(rect.x0, site.x);
             const xMax = Math.min(rect.x0 + rect.width, site.x + site.width);
@@ -2296,12 +2426,36 @@ export class ChunkedTerrainRenderer {
                     const v2 = v4 & 1;
                     if (deepMask === 15) {
                         pickSprite(baseSprites, quarryMaskToAnimation("deep", deepMask), v4, tx, ty);
+                    } else if (pitPieceBiome) {
+                        // With multi-tile pit wall pieces active, lay flat bench/deep floors only (no 1-tile scalloped wall sprites).
+                        if (deepMask > 0) pickSprite(baseSprites, "deep-floor", v4, tx, ty);
+                        else if (benchMask === 15) pickSprite(baseSprites, quarryMaskToAnimation("bench", 15), v4, tx, ty);
                     } else {
                         const benchAnim = quarryMaskToAnimation("bench", benchMask);
                         if (benchAnim) pickSprite(baseSprites, benchAnim, benchMask === 15 ? v4 : v2, tx, ty);
                         const deepAnim = quarryMaskToAnimation("deep", deepMask);
                         if (deepAnim) pickSprite(baseSprites, deepAnim, v2, tx, ty);
                     }
+                }
+            }
+            if (pitPieceBiome && pitLayout) {
+                const pScale = tileSize / 48;
+                const pSize = PIECE_PX * pScale;
+                const margin = 3;
+                const pitPieces = pitLayout.placements.filter((p) => (
+                    p.isPit
+                    && p.anchorVx >= rect.x0 - margin && p.anchorVx <= rect.x0 + rect.width + margin
+                    && p.anchorVy >= rect.y0 - margin && p.anchorVy <= rect.y0 + rect.height + margin
+                ));
+                pitPieces.sort((a, b) => (a.baseLevel - b.baseLevel) || (a.anchorVy - b.anchorVy) || (a.anchorVx - b.anchorVx));
+                for (const p of pitPieces) {
+                    const sheetPrefix = p.sheet === "n-pit-pieces" ? "n-pit-pieces" : "n-cliff-pieces";
+                    const pBiome = this._resolvePieceBiome(sheetPrefix);
+                    if (!pBiome) continue;
+                    const tex = this.tileAtlas.getSpriteTexture(sheetPrefix, pBiome, p.animation, p.version);
+                    if (!tex) continue;
+                    const s = createCliffPieceSprite(tex, (p.anchorVx - rect.x0) * tileSize, (p.anchorVy - rect.y0) * tileSize, pSize, pSize, p.cropBox || null);
+                    if (s) baseSprites.push(s);
                 }
             }
 
@@ -2513,8 +2667,9 @@ export class ChunkedTerrainRenderer {
                 g.moveTo(cx, cy).lineTo(mx, my).lineTo(ex, ey).stroke({ width: 1.5, color: 0x93c5fd, alpha: 0.75 });
             }
 
-            // Raised limestone / basalt crater rim plateaus with sunlit crest and inner shadow
-            if (Array.isArray(crater.rimTiles)) {
+            // Raised limestone / basalt crater rim plateaus (drawn by multi-tile cliff pieces when available, M52)
+            const hasMultiTileCliffs = Boolean(this._resolvePieceBiome("n-cliff-pieces"));
+            if (!hasMultiTileCliffs && Array.isArray(crater.rimTiles)) {
                 for (const rt of crater.rimTiles) {
                     const tx = rt.x * tileSize - originX;
                     const ty = rt.y * tileSize - originY;
@@ -2536,7 +2691,7 @@ export class ChunkedTerrainRenderer {
             }
 
             // Graded stone approach ramps connecting outer ground to rim crests
-            if (Array.isArray(crater.rampTiles)) {
+            if (!hasMultiTileCliffs && Array.isArray(crater.rampTiles)) {
                 for (const rt of crater.rampTiles) {
                     const tx = rt.x * tileSize - originX;
                     const ty = rt.y * tileSize - originY;
@@ -2557,6 +2712,133 @@ export class ChunkedTerrainRenderer {
      * Draw diesel seeps (+ 2x2 Mine pad) and green-field Blossom
      * Trees overlapping this chunk (HM05).
      */
+    /** Resolve `<prefix>-<biome>` if packed, else fallback to `<prefix>-temperate`, else null. */
+    _resolvePieceBiome(prefix) {
+        if (this.tileAtlas?.hasSprite?.(prefix, this.biome)) return this.biome;
+        if (this.biome !== "temperate" && this.tileAtlas?.hasSprite?.(prefix, "temperate")) return "temperate";
+        return null;
+    }
+
+    /** Cached multi-tile cliff & pit piece layout derived from current height source (M52). */
+    _ensureCliffPieceLayout() {
+        const heightSource = this._heightMap() || this.grid;
+        if (!heightSource) return null;
+        const key = `${heightSource._terrainVersion ?? 0}:${this._terrainLayoutSeq ?? 0}:${this.biome}:${heightSource.width}x${heightSource.height}`;
+        if (this._cliffPieceLayout && this._cliffPieceLayoutKey === key) return this._cliffPieceLayout;
+        const source = (heightSource !== this.grid && heightSource.terrainHeight)
+            ? {
+                width: heightSource.width,
+                height: heightSource.height,
+                terrain: heightSource.terrain ?? this.grid?.tiles,
+                flags: heightSource.flags ?? this.grid?.flags,
+                terrainHeight: heightSource.terrainHeight,
+                plateaus: this.grid?.plateaus,
+                stripMines: this.grid?.stripMines ?? heightSource.stripMines ?? [],
+                bolideCraters: this.grid?.bolideCraters ?? heightSource.bolideCraters ?? [],
+                seed: this.grid?.seed ?? 1
+            }
+            : this.grid;
+        this._cliffPieceLayout = buildCliffPieceLayout(source, {
+            stripMines: this.grid?.stripMines ?? [],
+            bolideCraters: this.grid?.bolideCraters ?? [],
+            seed: this.grid?.seed ?? 1
+        });
+        this._cliffPieceLayoutKey = key;
+        return this._cliffPieceLayout;
+    }
+
+    /**
+     * Away-facing tall cliff piece descriptors inside `view` for M28 depth
+     * sorting & behind-cliff unit silhouette outlines (M52).
+     */
+    cliffOccludersInView({ left, top, right, bottom }) {
+        const pieceBiome = this._resolvePieceBiome("n-cliff-pieces");
+        if (!pieceBiome || !this.grid) return [];
+        const layout = this._ensureCliffPieceLayout();
+        if (!layout) return [];
+        const tileSize = this.grid.tileSize;
+        const liftPx = currentGroundLiftSettings().liftPxPerLevel * (tileSize / 48);
+        const pad = tileSize * 3;
+        const out = [];
+        for (const p of layout.placements) {
+            if (p.isPit || !p.awayFacing) continue;
+            const x = p.anchorVx * tileSize;
+            const y = p.anchorVy * tileSize - p.liftLevels * liftPx;
+            if (x < left - pad || x > right + pad || y < top - pad || y > bottom + pad) continue;
+            const texture = this.tileAtlas.getSpriteTexture("n-cliff-pieces", pieceBiome, p.animation, p.version);
+            if (!texture) continue;
+            const scale = tileSize / 48;
+            const pSize = PIECE_PX * scale;
+            const { minTx, maxTx } = p.table.bounds;
+            const bLeft = (p.anchorVx + minTx) * tileSize;
+            const bRight = (p.anchorVx + maxTx + 1) * tileSize;
+            if (p.baseName === "terrace-north" && liftPx > 0) {
+                const texLow = this.tileAtlas.getSpriteTexture("n-cliff-pieces", pieceBiome, "north-4", p.version);
+                const texHigh = this.tileAtlas.getSpriteTexture("n-cliff-pieces", pieceBiome, "north-4", (p.version + 1) % 3) || texLow;
+                if (texLow) {
+                    const yLow = p.anchorVy * tileSize - Math.max(0, p.level - 1) * liftPx;
+                    const yHigh = (p.anchorVy + 1) * tileSize - Math.max(0, p.level) * liftPx;
+                    for (const [tag, tObj, yy, lvl] of [["low", texLow, yLow, p.level - 1], ["high", texHigh, yHigh, p.level]]) {
+                        out.push({
+                            key: `${p.animation}-${tag}:${p.anchorVx},${p.anchorVy}:${lvl}`,
+                            texture: tObj,
+                            anchor: [0.5, 0.5],
+                            x,
+                            y: yy,
+                            scale,
+                            tint: this.tint,
+                            zIndex: Math.round((p.anchorVy + (tag === "high" ? 1 : 0) + 0.42) * tileSize) + lvl,
+                            box: [bLeft, Math.max(0, lvl - 1) > 0 ? (yy - 40 * scale) : (yy - 22 * scale), bRight, yy + 22 * scale]
+                        });
+                    }
+                    continue;
+                }
+            }
+            const bTop = p.liftLevels > 0 ? (y - 40 * scale) : (y - 22 * scale);
+            const bBot = y + 22 * scale;
+            let occTex = texture;
+            let occAnchor = [0.5, 0.5];
+            let occX = x;
+            let occY = y;
+            if (p.cropBox && texture.orig && texture.frame) {
+                const { source, frame, orig, trim } = texture;
+                const cut = trim ?? orig;
+                const box = {
+                    x0: Math.max(cut.x, p.cropBox.x0),
+                    y0: Math.max(cut.y, p.cropBox.y0),
+                    x1: Math.min(cut.x + cut.width, p.cropBox.x1),
+                    y1: Math.min(cut.y + cut.height, p.cropBox.y1)
+                };
+                const w = box.x1 - box.x0;
+                const h = box.y1 - box.y0;
+                if (w <= 0 || h <= 0) continue;
+                const fx = frame.width / cut.width;
+                const fy = frame.height / cut.height;
+                occTex = new PIXI.Texture({
+                    source,
+                    frame: new PIXI.Rectangle(frame.x + (box.x0 - cut.x) * fx, frame.y + (box.y0 - cut.y) * fy, w * fx, h * fy)
+                });
+                const toX = pSize / orig.width;
+                const toY = pSize / orig.height;
+                occAnchor = [0, 0];
+                occX = x - pSize * 0.5 + box.x0 * toX;
+                occY = y - pSize * 0.5 + box.y0 * toY;
+            }
+            out.push({
+                key: `${p.animation}:${p.anchorVx},${p.anchorVy}:${p.level}`,
+                texture: occTex,
+                anchor: occAnchor,
+                x: occX,
+                y: occY,
+                scale,
+                tint: this.tint,
+                zIndex: Math.round((p.anchorVy + 0.42) * tileSize) + p.level,
+                box: [bLeft, bTop, bRight, bBot]
+            });
+        }
+        return out;
+    }
+
     /** The map whose heights the ground shows: the match's TileMap, or the grid itself when it carries heights. */
     _heightMap() {
         const map = this.heights ?? (this.grid?.terrainHeight ? this.grid : null);

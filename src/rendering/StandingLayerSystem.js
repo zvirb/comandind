@@ -83,6 +83,10 @@ export class StandingLayerSystem extends System {
         this.spareGlows = [];
         this.crystalView = "";
         this.crystalContent = "";
+        this.cliffOccluders = new Map(); // key -> sprite
+        this.spareCliffOccluders = [];
+        this.cliffView = "";
+        this.cliffContent = "";
         this.crystalGlows = new PIXI.Container({ label: "crystal-glows", eventMode: "none" });
         this.seepLayer = new PIXI.Container({ label: "oil-seeps", eventMode: "none" });
         this.seepSprites = [];
@@ -105,6 +109,7 @@ export class StandingLayerSystem extends System {
         const view = { left: camera.x, top: camera.y, right: camera.x + width, bottom: camera.y + height };
         this.showTrees(view);
         this.showCrystals(view);
+        this.showCliffOccluders(view);
         this.showSeeps(view);
         this.animateSporeTrees();
         const isDue = this.sortedTick === null || Math.abs(this.world.tick - this.sortedTick) >= SORT_STEPS;
@@ -112,8 +117,9 @@ export class StandingLayerSystem extends System {
             this.sortedTick = this.world.tick;
             this.sort();
         }
-        if (isDue || this.hiddenView !== this.treeView) {
-            this.hiddenView = this.treeView;
+        const visKey = `${this.treeView}|${this.cliffView}`;
+        if (isDue || this.hiddenView !== visKey) {
+            this.hiddenView = visKey;
             this.findHidden(view);
         }
         this.showHidden();
@@ -266,6 +272,44 @@ export class StandingLayerSystem extends System {
         return { sprite, glow, glowBaseAlpha };
     }
 
+    /** Pool standing sprites for away-facing tall cliff rims so units directly behind them tuck underneath with outlines (M52). */
+    showCliffOccluders(view) {
+        const { terrainRenderer: terrain } = this;
+        if (typeof terrain?.cliffOccludersInView !== "function") return;
+        const list = terrain.cliffOccludersInView(view);
+        const content = `${terrain._cliffPieceLayoutKey ?? ""},${terrain.tint}`;
+        const viewKey = `${list.length}:${content}:${Math.round(view.left / 48)},${Math.round(view.top / 48)}`;
+        if (viewKey === this.cliffView) return;
+        this.cliffView = viewKey;
+        const wanted = new Set(list.map((d) => d.key));
+        for (const [k, sprite] of this.cliffOccluders) {
+            if (content === this.cliffContent && wanted.has(k)) continue;
+            sprite.visible = false;
+            this.spareCliffOccluders.push(sprite);
+            this.cliffOccluders.delete(k);
+        }
+        this.cliffContent = content;
+        for (const desc of list) {
+            let sprite = this.cliffOccluders.get(desc.key);
+            if (!sprite) {
+                sprite = this.spareCliffOccluders.pop();
+                if (!sprite) {
+                    sprite = new PIXI.Sprite({ eventMode: "none" });
+                    this.application.addToLayer(sprite, STANDING_LAYER);
+                }
+                this.cliffOccluders.set(desc.key, sprite);
+            }
+            sprite.texture = desc.texture;
+            sprite.anchor.set(...desc.anchor);
+            sprite.scale.set(desc.scale);
+            sprite.position.set(desc.x, desc.y);
+            sprite.tint = desc.tint;
+            sprite.zIndex = desc.zIndex;
+            sprite.cliffBox = desc.box;
+            sprite.visible = true;
+        }
+    }
+
     /** Slowly animate bubbling land & offshore marine diesel seeps without redrawing terrain chunks (RA03). */
     showSeeps({ left, top, right, bottom }) {
         const { terrainRenderer: terrain, tileSize } = this;
@@ -366,7 +410,9 @@ export class StandingLayerSystem extends System {
             else if (entity.hasComponent(UnitComponent) && sprite.zIndex < FLYING) units.push({ entity, sprite });
         }
         this.hidden = units.filter(({ entity, sprite }) => (
-            (buildings.some(({ zIndex, picture }) => zIndex > sprite.zIndex && covers(picture, sprite.x, sprite.y)) || this.isInWood(sprite))
+            (buildings.some(({ zIndex, picture }) => zIndex > sprite.zIndex && covers(picture, sprite.x, sprite.y))
+                || this.isInWood(sprite)
+                || this.isBehindCliff(sprite))
             && this.isSeen(entity)
         ));
     }
@@ -404,6 +450,16 @@ export class StandingLayerSystem extends System {
             }
         }
         for (let i = this.usedShapes; i < this.shapes.children.length; i++) this.shapes.children[i].visible = false;
+    }
+
+    isBehindCliff(sprite) {
+        if (this.cliffOccluders.size === 0) return false;
+        for (const occ of this.cliffOccluders.values()) {
+            if (occ.visible && occ.zIndex > sprite.zIndex && occ.cliffBox && covers(occ.cliffBox, sprite.x, sprite.y)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     isInWood(sprite) {
@@ -452,6 +508,9 @@ export class StandingLayerSystem extends System {
         this.crystals.clear();
         this.spareCrystals.length = 0;
         this.spareGlows.length = 0;
+        for (const sprite of [...this.spareCliffOccluders, ...this.cliffOccluders.values()]) sprite.destroy();
+        this.cliffOccluders.clear();
+        this.spareCliffOccluders.length = 0;
         this.seepSprites.length = 0;
         this.crystalGlows.destroy({ children: true });
         this.seepLayer.destroy({ children: true });

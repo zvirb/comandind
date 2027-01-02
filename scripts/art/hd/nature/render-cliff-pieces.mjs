@@ -18,13 +18,14 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { chromium } from "playwright";
 import { createCanvas, loadImage } from "canvas";
+import { buildCanonicalPieceTileTable } from "../../../../src/map/cliffPieceCatalog.js";
 import {
-    buildPieceTileTable,
     CLIFF_ANIM_SPECS,
     PIECE_PX,
     PIECE_WORLD_SPAN,
     PIT_ANIM_SPECS,
-    TILE_PX
+    TILE_PX,
+    clipBoxForSpec
 } from "./cliffPieces.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -61,7 +62,7 @@ function findChromium() {
 
 const PAGE = `<!DOCTYPE html><canvas id="gl"></canvas><script type="module">
 import * as THREE from "/three.module.js";
-import { buildCliffPieceFrame, PIECE_WORLD_SPAN, CAM_LOOK_Y } from "/cliffPieces.mjs";
+import { buildCliffPieceFrame, clipBoxForSpec, PIECE_WORLD_SPAN, CAM_LOOK_Y } from "/scripts/art/hd/nature/cliffPieces.mjs";
 
 const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("gl"), alpha: true, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1);
@@ -125,6 +126,7 @@ window.renderSingleCell = ({ climate, spec, version, seed, cellPx, outPx }) => {
     const sCtx = shadowCanvas.getContext("2d", { willReadFrequently: true });
 
     const built = buildCliffPieceFrame(THREE, { climate, spec, version, seed });
+    const clip = clipBoxForSpec(spec);
 
     // Color pass (transparent background, pure rock + talus)
     cCtx.clearRect(0, 0, cellPx, cellPx);
@@ -172,11 +174,11 @@ window.renderSingleCell = ({ climate, spec, version, seed, cellPx, outPx }) => {
     const maxShadowAlpha = 0.40;
 
     for (let y = 0; y < outPx; y++) {
-        const zeroY = y < 2 || y >= outPx - 2;
+        const zeroY = y < clip.y0 || y >= clip.y1;
         for (let x = 0; x < outPx; x++) {
             const pIdx = y * outPx + x;
             const di = pIdx * 4;
-            if (zeroY || x < 2 || x >= outPx - 2) {
+            if (zeroY || x < clip.x0 || x >= clip.x1) {
                 out[di] = out[di + 1] = out[di + 2] = out[di + 3] = 0;
                 continue;
             }
@@ -260,7 +262,8 @@ window.ready = true;
 </script>`;
 
 const FILES = {
-    "/cliffPieces.mjs": path.join(HERE, "cliffPieces.mjs"),
+    "/scripts/art/hd/nature/cliffPieces.mjs": path.join(HERE, "cliffPieces.mjs"),
+    "/src/map/cliffPieceCatalog.js": path.join(ROOT, "src/map/cliffPieceCatalog.js"),
     "/three.module.js": path.join(ROOT, "node_modules/three/build/three.module.js"),
     "/three.core.js": path.join(ROOT, "node_modules/three/build/three.core.js")
 };
@@ -272,7 +275,14 @@ const ALL_TARGETS = [
     ...CLIMATES.map((climate) => ({ id: `n-pit-pieces-${climate}`, climate, specs: PIT_ANIM_SPECS, baseSeed: 28000 }))
 ];
 
-const requested = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const optVal = (flag) => {
+    const i = argv.indexOf(flag);
+    return i >= 0 ? argv[i + 1] : undefined;
+};
+const onlyRows = optVal("--only")?.split(",").filter(Boolean) || null;
+const outRoot = optVal("--out") ? path.resolve(optVal("--out")) : path.join(ROOT, "art/shared");
+const requested = argv.filter((a, i) => !a.startsWith("--") && !["--only", "--out"].includes(argv[i - 1]));
 const targets = requested.length
     ? ALL_TARGETS.filter((t) => requested.includes(t.id))
     : ALL_TARGETS;
@@ -299,16 +309,19 @@ try {
 
     for (const target of targets) {
         const t0 = Date.now();
-        const rows = target.specs.length;
+        const indexed = target.specs.map((spec, row) => ({ spec, row }));
+        const picked = onlyRows ? indexed.filter(({ spec }) => onlyRows.includes(spec.name)) : indexed;
+        const rows = picked.length;
         const sheet = createCanvas(VERSIONS * PIECE_PX, rows * PIECE_PX);
         const sCtx = sheet.getContext("2d");
         const animations = {};
         const pieceTables = {};
 
-        for (let row = 0; row < rows; row++) {
-            const spec = target.specs[row];
+        for (let outRow = 0; outRow < rows; outRow++) {
+            const { spec, row } = picked[outRow];
             animations[spec.name] = { frames: VERSIONS, fps: 1, loop: false };
-            const rockTileUnion = new Set();
+            const table = buildCanonicalPieceTileTable(spec);
+            const covered = new Set(table.tiles.map((t) => `${t.tx},${t.ty}`));
             let lastMetrics = null;
             for (let version = 0; version < VERSIONS; version++) {
                 // Identical geometry seeds across climates so rock shapes match 1:1
@@ -322,18 +335,22 @@ try {
                     outPx: PIECE_PX
                 });
                 const img = await loadImage(Buffer.from(result.dataUrl.split(",")[1], "base64"));
-                sCtx.drawImage(img, version * PIECE_PX, row * PIECE_PX);
-                for (const key of result.rockTiles) rockTileUnion.add(key);
+                sCtx.drawImage(img, version * PIECE_PX, outRow * PIECE_PX);
+                for (const key of result.rockTiles) {
+                    if (!covered.has(key)) {
+                        console.warn(`WARN ${target.id}/${spec.name} v${version}: rock pixel in uncovered tile ${key}`);
+                    }
+                }
                 if (version === 0) lastMetrics = result.metrics;
             }
-            pieceTables[spec.name] = buildPieceTileTable(spec, rockTileUnion);
+            pieceTables[spec.name] = table;
             if (["south-2", "south-3", "south-4", "north-3", "d1-south-3", "d2-south-3", "d1-north-3", "d2-north-3"].includes(spec.name)) {
                 console.log(`  ${target.id}/${spec.name}: rockH=${lastMetrics.rockHeight}px (center=${lastMetrics.centerHeight}px), tiles=${pieceTables[spec.name].tiles.length} (blocked=${pieceTables[spec.name].blockedCount}, free=${pieceTables[spec.name].freeCount})`);
             }
         }
 
         const png = sheet.toBuffer("image/png");
-        const dir = path.join(ROOT, "art/shared", target.id);
+        const dir = path.join(outRoot, target.id);
         fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(path.join(dir, "sheet.png"), png);
         fs.writeFileSync(path.join(dir, "draw.js"), drawFile(target.id));

@@ -134,7 +134,7 @@ class ClassGrid {
                 const isDeck = !this.air && !this.naval && (map.flags[i] & TILE_FLAGS.DECK) !== 0;
                 const wreckLevel = this.naval && map.shipWreckMask ? map.shipWreckMask[i] : 0;
                 const wreckBlocked = this.capitalNaval ? wreckLevel >= 1 : wreckLevel === 1;
-                const blocked = !this.air && ((map.flags[i] & TILE_FLAGS.IMPASSABLE) !== 0
+                const blocked = !this.air && ((map.flags[i] & (TILE_FLAGS.IMPASSABLE | TILE_FLAGS.CLIFF_BLOCK)) !== 0
                     || (map.buildingGrid[i] !== 0 && !isDeck)
                     || wreckBlocked
                     || (hasReserved && map.isReserved(tx, y)));
