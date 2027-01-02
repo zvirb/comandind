@@ -26,6 +26,7 @@ export class TownPanel {
         onPlayerRequest = null,
         onSelectTown = null,
         onSetLights = null,
+        onSetPower = null,
         onClose = null
     } = {}) {
         this.faction = faction;
@@ -38,6 +39,7 @@ export class TownPanel {
         this.onPlayerRequest = onPlayerRequest;
         this.onSelectTown = onSelectTown;
         this.onSetLights = onSetLights;
+        this.onSetPower = onSetPower;
         this.onClose = onClose;
 
         // UI39 guarantee: no town panel or question ever pauses the match.
@@ -65,7 +67,11 @@ export class TownPanel {
             "data-faction": this.faction,
             hidden: true,
             onmousedown: stopProp,
-            onpointerdown: stopProp,
+            onpointerdown: (event) => {
+                event.stopPropagation();
+                this.isPressed = true;
+                this.doc.defaultView?.addEventListener("pointerup", () => { this.isPressed = false; }, { once: true });
+            },
             onclick: stopProp
         });
         this.root.style.position = "fixed";
@@ -104,7 +110,8 @@ export class TownPanel {
     update(town, allTowns = this.allTowns) {
         this.allTowns = Array.isArray(allTowns) ? allTowns : [];
         if (town) this.currentTown = town;
-        this.render();
+        // A button that is replaced between press and release never gets its click.
+        if (!this.isPressed && JSON.stringify(this.buildModel()) !== JSON.stringify(this.viewModel)) this.render();
     }
 
     close() {
@@ -140,16 +147,29 @@ export class TownPanel {
         }
     }
 
+    /** The same letters as on the windows of the radar and the build menu. */
+    headerButton(text, label, onclick, pressed) {
+        return el("button", {
+            type: "button", class: "ui-button ui-button--icon", title: label, "aria-label": label,
+            "aria-pressed": pressed === undefined ? undefined : String(pressed), onclick
+        }, text);
+    }
+
+    buildModel() {
+        return buildTownPanelViewModel(this.currentTown, {
+            viewerSide: this.viewerSide,
+            isGeneva: this.faction === "factionC",
+            allTowns: this.allTowns
+        });
+    }
+
     render() {
         return keepPlace(this.root, () => this.draw());
     }
 
     draw() {
         if (!this.root) return;
-        const vm = buildTownPanelViewModel(this.currentTown, {
-            viewerSide: this.viewerSide,
-            allTowns: this.allTowns
-        });
+        const vm = this.buildModel();
         this.viewModel = vm;
 
         if (!vm || !this.visible || this.hidden) {
@@ -169,25 +189,8 @@ export class TownPanel {
             el(
                 "span",
                 { class: "town-panel__controls" },
-                button({
-                    label: this.pinned ? "Unpin town panel" : "Pin town panel",
-                    iconOnly: true,
-                    iconId: "guard",
-                    pressed: this.pinned,
-                    onClick: () => this.setPinned(!this.pinned)
-                }),
-                button({
-                    label: "Hide town panel",
-                    iconOnly: true,
-                    iconId: "stop",
-                    onClick: () => this.hide()
-                }),
-                button({
-                    label: "Close town panel",
-                    iconOnly: true,
-                    iconId: "attack",
-                    onClick: () => this.close()
-                })
+                this.headerButton("P", this.pinned ? "Unpin town panel" : "Pin town panel", () => this.setPinned(!this.pinned), this.pinned),
+                this.headerButton("×", "Close town panel", () => this.close())
             )
         );
         this.root.appendChild(header);
@@ -248,7 +251,7 @@ export class TownPanel {
             metricGrid.appendChild(
                 el(
                     "div",
-                    { class: `town-panel__metric ${m.statusClass}`, "data-metric": m.id },
+                    { class: `town-panel__metric ${m.statusClass}`, "data-metric": m.id, title: m.help },
                     el("span", { class: "town-panel__metric-icon" }, iconNode),
                     el("span", { class: "town-panel__metric-label" }, m.label),
                     el("span", { class: "town-panel__metric-val" }, `${m.valueText} ${m.statusSymbol}`)
@@ -266,6 +269,27 @@ export class TownPanel {
             el("div", { class: "town-panel__build-reason" }, vm.buildPlan.reason)
         );
         this.root.appendChild(buildBox);
+
+        // Geneva's power contract (EC24)
+        if (vm.powerContract) {
+            const contract = vm.powerContract;
+            const powerSwitch = contract.canSwitch
+                ? button({
+                    label: contract.isOn ? "Switch off" : "Switch on",
+                    kind: contract.isOn ? "danger" : "primary",
+                    onClick: () => this.onSetPower?.(this.currentTown, !contract.isOn)
+                })
+                : null;
+            if (powerSwitch) powerSwitch.title = contract.isOn ? "The town goes dark and trusts you much less." : "Send power again.";
+            this.root.appendChild(
+                el(
+                    "section",
+                    { class: "town-panel__contract", role: "group", "aria-label": "Power contract" },
+                    el("span", { class: "town-panel__contract-label" }, el("strong", {}, "Power contract: "), contract.label),
+                    powerSwitch
+                )
+            );
+        }
 
         // Controlled town lights switch (B12)
         if (vm.lights?.canControl) {

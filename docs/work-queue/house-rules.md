@@ -64,7 +64,7 @@ You are working on **Command & Independent Thought**, a classic base-building br
 - Don't commit generated reports, evidence logs, `*_SUCCESS.md` style summaries, screenshots, or scratch files to your job branch or `master`. Screenshots go on the `pr-screenshots` branch and are shown in the PR.
 - Don't add new dependencies without saying why in the PR. Prefer code that already exists in `src/` over rewriting it, but delete dead code you replace.
 - Wire features into the real game entry (`src/index.js` / the game scene), not into standalone demo or test HTML pages.
-- A job that adds something to the game is done only when a real match or menu loads it. Its gate goes through the real scene, and the PR names the place that calls it. A module that only its own tests load is not done (review of 2 Jan 2027: more than 45 such rows).
+- A job that adds something to the game is done only when a real match or menu loads it. Its gate goes through the real scene, and the PR names the place that calls it. A module that only its own tests load is not done (review of 2 Jan 2027: more than 45 such rows). CI checks it: `npm run audit:unreached`. A new file that the game doesn't load goes into `scripts/audit/unreached.json` with `tool` or the row that will connect it; a file that is connected comes out.
 
 **When a job needs a decision (Markus, 24 Dec 2026)**
 - Don't add question rows for Markus, and don't end a run, a PR or a notification with a question. Follow his earlier answers in `decisions.md`. If none settles it, take the option you would recommend and carry on.

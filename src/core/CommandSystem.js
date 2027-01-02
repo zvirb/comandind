@@ -54,6 +54,7 @@ import {
 import { resolveSideId } from "../game/players.js";
 import { CIVILIAN_SIDE_ID, applyCivilianOrder } from "../game/civilianSide.js";
 import { getOwnerTechState, startOrQueuePlan } from "../game/townTechTree.js";
+import { orderTownRun } from "../ecs/supply/TownRunSystem.js";
 import { applyTownRequestCommand } from "../game/townRequests.js";
 import { applyTeamCommand, shapeOfMove, teamPayload, teamPayloadErrors } from "../ecs/teams/teams.js";
 import { areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
@@ -111,6 +112,7 @@ export const COMMAND_TYPES = Object.freeze({
     ATTACK: "attack",
     STOP: "stop",
     GUARD: "guard",
+    SUPPLY_TOWN: "supply_town", // goods trucks that keep a town fed (GM47, ecs/supply/TownRunSystem.js)
     LAY_SMOKE: "lay_smoke", // a Smoke Truck lays its wall of smoke (AB04)
     CARRIER_MODE: "carrier_mode", // whether a troop carrier lets its soldiers out by itself (U48)
     ESCORT: "escort", // where guards drive, and whether the unit that they guard slows down for them (U47)
@@ -319,6 +321,8 @@ function sanitizePayload(type, rawPayload = {}) {
     }
     case COMMAND_TYPES.TEAM:
         return teamPayload({ ...p, ...(Array.isArray(p.entityIds) ? { entityIds: normalizeEntityIds(p.entityIds) } : {}) });
+    case COMMAND_TYPES.SUPPLY_TOWN:
+        return { entityIds: normalizeEntityIds(p.entityIds), townId: p.townId };
     case COMMAND_TYPES.LAY_SMOKE:
         return { entityIds: normalizeEntityIds(p.entityIds) };
     case COMMAND_TYPES.CARRIER_MODE:
@@ -675,6 +679,10 @@ export function validateCommand(cmd) {
         break;
     case COMMAND_TYPES.TEAM:
         errors.push(...teamPayloadErrors(p));
+        break;
+    case COMMAND_TYPES.SUPPLY_TOWN:
+        validateEntityIds(p, errors);
+        if (!isNonEmptyString(p.townId)) errors.push("townId must be a non-empty string");
         break;
     case COMMAND_TYPES.LAY_SMOKE:
         validateEntityIds(p, errors);
@@ -1166,6 +1174,14 @@ export function executeCommand(command, context = {}) {
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) world.carrierDismountSystem.orderGiven(entity);
     }
 
+    // A goods truck drives for a town until its next order
+    if (NEW_ORDERS.has(type)) {
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
+            const unit = entity.getComponent(UnitComponent);
+            if (unit?.townRun) unit.townRun = null;
+        }
+    }
+
     // Units that hold their position do so until the next order
     if (ENDS_HOLD.has(type)) {
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
@@ -1581,6 +1597,9 @@ export function executeCommand(command, context = {}) {
         const entities = resolveEntities(world, payload.entityIds ?? [], playerId, enforceOwnership);
         return { ...base, ...applyTeamCommand(payload, { world, match, side: commandSide, entities }) };
     }
+
+    case COMMAND_TYPES.SUPPLY_TOWN:
+        return { ...base, ...orderTownRun(resolveEntities(world, payload.entityIds, playerId, enforceOwnership), match, payload.townId) };
 
     case COMMAND_TYPES.LAY_SMOKE: {
         const affectedIds = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
@@ -2310,7 +2329,7 @@ export function executeCommand(command, context = {}) {
     }
     case COMMAND_TYPES.TOWN_REQUEST_ACTION: {
         const simSec = (world?.simTimeMs || 0) / 1000;
-        const res = applyTownRequestCommand(match, payload, { playerId, simSec });
+        const res = applyTownRequestCommand(match, payload, { playerId, simSec, rules: context.rules });
         if (!res.ok) {
             return { ...base, ok: false, affectedIds: [], reason: res.reason, details: res };
         }
@@ -2642,9 +2661,15 @@ export class CommandSystem {
         this.queue = new CommandQueue();
         this.history = [];
         this.onOrder = null; // told of every order given on this computer, for its sound
+        this.onDue = null; // told of the orders of a step before they are carried out, for the replay (E15)
+        this.onRefused = null; // while a replay plays: told of every order that the one watching tries to give
     }
 
     enqueue(type, payload, { tick = 0, playerId = this.defaultPlayerId, seq } = {}) {
+        if (this.onRefused && playerId === this.defaultPlayerId) {
+            this.onRefused();
+            return createCommand(type, payload, { tick, playerId, seq });
+        }
         const command = this.queue.enqueue(type, payload, { tick, playerId, seq });
         this.onOrder?.(command);
         return command;
@@ -2660,6 +2685,7 @@ export class CommandSystem {
 
     processTick(tick, context = {}) {
         const due = this.queue.drainForTick(tick);
+        this.onDue?.(tick, due);
         const results = [];
         const execContext = {
             enforceOwnership: this.enforceOwnership,

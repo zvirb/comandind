@@ -37,6 +37,7 @@ import { InfantrySuppressionSystem } from "../../ecs/combat/InfantrySuppressionS
 import { ProjectileSystem } from "../../ecs/combat/ProjectileSystem.js";
 import { SuperweaponSystem } from "../../ecs/combat/SuperweaponSystem.js";
 import { VeterancySystem } from "../../ecs/combat/veterancy.js";
+import { GuardFatigueSystem } from "../../ecs/GuardFatigueSystem.js";
 import { EmotionSystem } from "../../ecs/emotion/EmotionSystem.js";
 import { Entity } from "../../ecs/Entity.js";
 import { EntityFactory } from "../../ecs/EntityFactory.js";
@@ -477,6 +478,9 @@ export function runHeadlessMatch({
         tileSize,
         tileMap,
         matchState: match
+    }));
+    world.addSystem(new GuardFatigueSystem(world, {
+        match, tileSize, getClock: () => world.dayNight?.getClock() ?? null, getProjectiles: () => projectileSystem
     }));
 
     const powerSystem = new PowerSystem(world, {

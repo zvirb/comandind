@@ -43,6 +43,8 @@ import { generateInBackground } from "../mapgen/generateInBackground.js";
 import { RANDOM_MAP_ID, loadHandmadeMapData } from "../map/mapPool.js";
 import { formatUserRefusal } from "../core/formatEnvelope.js";
 import { deleteMatchSlot, listSaveMetas, loadMatchSlot } from "../core/saveStore.js";
+import { deleteReplay, keepReplay, listReplays, loadReplay } from "../core/replayStore.js";
+import { replayLaunch } from "../game/matchReplay.js";
 import { SaveLoadDialog } from "../ui/SaveLoadDialog.js";
 import { hasSea, matchClimate, matchFactions } from "../data/matchArt.js";
 import { HttpLobbyTransport, InMemoryLobbyTransport, LobbyClient } from "../net/LobbyClient.js";
@@ -175,6 +177,7 @@ export class MainMenuScene extends ScreenScene {
                 });
             },
             onLoad: (trigger) => this.openLoadDialog(menu, trigger),
+            onReplays: (trigger) => this.openReplayDialog(trigger),
             onStory: seen.size === 0 ? null : (trigger) => {
                 this.storyDialog ??= openStoryScenes({
                     seen,
@@ -226,6 +229,28 @@ export class MainMenuScene extends ScreenScene {
                 }
             }
         });
+    }
+
+    openReplayDialog(trigger = null) {
+        if (this.loadDialog?.isOpen()) return;
+        this.loadDialog = new SaveLoadDialog({
+            mode: "replay",
+            trigger,
+            listSlots: () => listReplays(),
+            onLoadSlot: async (id) => {
+                const replay = await loadReplay(id);
+                if (!replay) throw new Error("This replay is no longer on this computer.");
+                if (this.disposed) return;
+                this.loadDialog?.close();
+                this.loadDialog = null;
+                this.go(SCENES.LOADING, replayLaunch(replay));
+            },
+            onDeleteSlot: (id) => deleteReplay(id),
+            onClose: () => {
+                this.loadDialog = null;
+            }
+        });
+        this.loadDialog.open();
     }
 
     openLoadDialog(menu, trigger = null) {
@@ -555,6 +580,7 @@ export class LoadingScene extends ScreenScene {
             }
             progress.map = 1;
         } else if (!nextParams.christmas && !nextParams.mapData && !nextParams.carryOver) {
+            nextParams.mapIsMade = true; // so a replay can make it again
             if (nextParams.mapId && nextParams.mapId !== RANDOM_MAP_ID) {
                 try {
                     nextParams.mapData = loadHandmadeMapData(nextParams.mapId);
@@ -702,10 +728,12 @@ export class ResultsScene extends ScreenScene {
                     }
                     this.go(SCENES.CAMPAIGN, { selectedCampaignId: getNextCampaignId(campaignId) || campaignId });
                 },
-                onMainMenu: () => this.choose(SCENES.MENU)
+                onMainMenu: () => this.choose(SCENES.MENU),
+                onKeepReplay: keepReplay
             });
         }
         return new ResultsScreen(params, {
+            onKeepReplay: keepReplay,
             onPlayAgain: () => this.choose(SCENES.SETUP),
             onMainMenu: () => this.choose(SCENES.MENU)
         });

@@ -409,7 +409,7 @@ export function collectShortageStops({
             });
             const cmd = entity.getComponent?.(CommandComponent)?.currentCommand;
             const wantsFuel = cmd === REFUEL_COMMAND || fuel.supplied || noSupplySet.has(entity.id);
-            const stalled = Boolean(fuel.stranded)
+            const stalled = Boolean(fuel.stranded || fuel.drifting)
                 || (wantsFuel && !spec.satisfiedAtBase && fuel.amount < fuel.capacity * 0.99)
                 || (noSupplySet.has(entity.id) && fuel.amount < fuel.capacity * 0.99);
             if (stalled) {
@@ -517,7 +517,7 @@ export function collectShortageStops({
         const inspectQueue = (queue, kind, producers = []) => {
             if (!queue?.items?.length) return;
             const producerIds = producers.map((p) => p.id);
-            const lines = producerIds.length > 0 && typeof queue.linesOf === "function"
+            const lines = producerIds.length > 0
                 ? [...queue.linesOf(producerIds).entries()]
                 : [[queue.items[0]?.payer ?? null, [queue.items[0]]]];
             for (const [payerId, line] of lines) {

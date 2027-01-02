@@ -105,9 +105,10 @@ export class SupplyOverlay {
                 drawBar(g, x, barY + hp.height + 1, hp.width, 2, fuel.level(), isLow ? "status-power-low" : fuelToken(fuel.level()));
                 if (source) drawBar(g, x, barY + hp.height + 4, hp.width, 2, source.stock / source.capacity, "signal-move");
             }
-            if (fuel.stranded || isLow) {
+            const empty = fuel.stranded || fuel.drifting;
+            if (empty || isLow) {
                 drawFuelWarning(g, x, barY - 16, {
-                    electric, empty: fuel.stranded, alpha: fuel.stranded && !bright ? 0.6 : 1
+                    electric, empty, alpha: empty && !bright ? 0.6 : 1
                 });
             }
         }

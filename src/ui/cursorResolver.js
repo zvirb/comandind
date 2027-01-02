@@ -86,6 +86,7 @@ export function resolveMatchCursor({
         // Also over ground nobody has explored: distance gives nothing away
         if (outOfFuelRange) return "blocked";
         if (explored === false) return shiftKey ? "waypoint" : "move";
+        if (rightClickOrder === "supply_town") return "enter";
         if (rightClickOrder && ORDER_CURSORS.has(rightClickOrder)) {
             return rightClickOrder;
         }
