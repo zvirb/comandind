@@ -10853,6 +10853,12 @@ RUN_CHOICES = [
         "instead_of": ["The launch button doesn't work"],
         "why": "The picture shows the coil tower of 2050 with the name of a missile. The row's check plays each weapon to the hit, so a broken launch would show too.",
     },
+    {
+        "date": "2027-01-02", "job": "U83", "question": "What does a helicopter without an order do?",
+        "chose": "It lands by itself after 20 seconds on clear ground when no enemy is near, and takes off when it is shot at",
+        "instead_of": ["It hovers until its fuel runs low, as now", "It flies back to its airfield"],
+        "why": "Real helicopters don't hover while they wait, and the fuel lasts for flying.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -11481,14 +11487,24 @@ J('QA40', 'Problem reports name the build and carry only errors of this session'
       'It also names map kind, seed, side, length of the match and the place on the map in the middle of the screen, so that `read-report.mjs` prints them.',
       'Hiding the menus for the picture stays as it is, but what is selected is written down.'],
   gate='Tests for the version and for old errors. `read-report.mjs` prints the new lines and still reads the four older files.')
-J('UI78', 'Order buttons for the picked units: patrol, escort, convoy, scout, team', 'Interface', 'src/ui, src/scenes, src/core', 'S', ['U24', 'U49', 'U50'],
-  read=['src/ui/BaseControls.js', 'src/scenes/matchShortcuts.js', 'src/core/keyMap.js', 'docs/design-system/click-for-options.md'],
-  goal='Markus asked on 2 Jan 2027 when patrol and the other smart orders come, while patrol has worked since 29 December. Patrol, escort, hold fire, scatter, convoy, scout and team have only a key; the card of the picked units shows stances and no orders, so nobody finds them.',
-  do=['The card of picked units gets a row of icon buttons: attack-move, stop, guard or escort, patrol, convoy, scout, scatter, hold fire, make or split a team. Each shows its key from `keyMap.js`, also after the player changed it.',
-      'A button does the same as its key and then says what to click ("Click where to patrol to"). Right click or Escape puts it away.',
-      'Only what the picked units can do is there. While they carry out an order, its button is lit and the card names it in words.',
-      'Big enough for a finger, so that UI16 uses the same buttons on a phone. The tutorial shows patrol and a team once.'],
-  gate='With the mouse alone: pick tanks, patrol, convoy, scout, make a team and split it. Tests for each button and for a changed key. Screenshot of the card.')
+J('UI78', 'Buttons for patrol, scatter and hold fire on the unit card', 'Interface', 'src/ui, src/scenes, src/core', 'S', ['U24', 'U49', 'U50'],
+  read=['src/ui/selectionPanelModel.js', 'src/ui/BaseControls.js', 'src/scenes/matchShortcuts.js', 'src/core/keyMap.js'],
+  goal='Markus asked on 2 Jan 2027 when patrol and other smart orders come, while patrol has worked since 29 December. Attack, guard, convoy, scout and team have a button on the card of picked units (`UNIT_ORDER_SLOTS`); patrol, scatter and hold fire have only a key, so nobody finds them.',
+  do=['Patrol, scatter and hold fire get a button each, with their key from `keyMap.js`. Hold fire stands with the stances if it fits better there.',
+      'The guard button says that it also escorts: click a unit and they go along.',
+      'While units carry out an order its button is lit, and the card names the order in words.',
+      'Only what the picked units can do is there, and the grid leaves no holes. Big enough for a finger, so that UI16 uses the same buttons. The tutorial shows patrol once.'],
+  gate='With the mouse alone: patrol, scatter, hold fire, escort. Tests for each button and for a changed key. Screenshot of the card for a tank, a helicopter and a mixed group.')
+J('U83', 'Fault: helicopters land only to let soldiers in or out, never on order', 'Unit behaviour', 'src/ecs/air, src/core, src/ui', 'M', ['U23'],
+  read=['docs/gameplay/helicopters-carry.md', 'src/ecs/air/AirLiftSystem.js', 'src/ecs/air/AircraftFuel.js', 'src/ecs/air/flightHeight.js', 'src/core/CommandSystem.js'],
+  goal='Markus, 2 Jan 2027: "Helicopters can\'t land". Tried in a match: an empty helicopter has no order to land, and `Unload here` is grey. Sent to an airfield with a right click it hovers over it and burns fuel, unless that is the airfield it was built at or last refuelled on; only `Refuel (F)` brings it down. Once soldiers are aboard it rises again by itself and hovers. A full tank lasts about four minutes of that.',
+  do=['An order `Land`, with a button and a key: then click the place. It comes down on the nearest clear ground by the rule of U23 and stays down until the next order. Empty or full, one or a group, each on its own place.',
+      'A right click on an own airfield, or on a helipad once B22 is there, lands it there and refuels it, whichever airfield it was built at. Is every place taken, it lands beside it.',
+      'After loading it stays on the ground with the soldiers aboard until it gets an order. A helicopter without an order and without enemies near lands by itself after 20 seconds, if there is clear ground.',
+      'On the ground: rotors slow down and stop, no fuel is burnt, every gun can hit it, and it needs 2 seconds to take off. When it is shot at it takes off by itself, unless it is told to hold.',
+      'Saved matches keep it on the ground. The fuel rings and the card say "landed".',
+      'Look at all helicopters and at the airship, which moors at a mast or airfield only. Planes still need a runway.'],
+  gate='Tests: land empty, land full, a group of four, no clear ground, water, airfield not its own, full airfield, shot at, loaded and waiting, low fuel far from home, save and load. Played with the mouse in a real match: land on grass and on an airfield. GIF of a landing and a start.')
 J('U69', 'Animation: the builder unfolds into the headquarters, and packs up again', 'Unit behaviour', 'src/ecs/building, src/rendering', 'M', ['U34'],
   read=['docs/gameplay/things-that-appear.md', 'src/ecs/building/BaseBuildingSystem.js', 'src/rendering/VehicleLookSystem.js'],
   goal='Markus, 2 Jan 2027: "if a vehicle or unit or building just "appears" it instead needs an animation that adds continuity". `deployMcvToYard` takes the truck away and puts the finished building of 5x5 tiles there in one step. Packing up shows nothing at all.',
@@ -11878,7 +11894,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "P03", "P06",  # matches got slower and take more memory every day
          "UI68",
          "TW58", "TW54", "TW50", "GV128", "GV129", "NV21", "M92",  # Markus saw these while playing, 2 Jan 2027: houses and cars on the sea, boats that face the wrong way
-         "GC-W17", "SC-W17", "GB-W18", "SB-W18", "GA-W18", "SA-W18", "B47", "E14", "UI78",  # no buttons for patrol and team orders; his problem reports of the same day: superweapons without their own building
+         "GC-W17", "SC-W17", "GB-W18", "SB-W18", "GA-W18", "SA-W18", "B47", "E14", "UI78", "U83",  # no button for patrol, helicopters that can't land; his problem reports of the same day: superweapons without their own building
          "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "EC77", "UR103", "M59", "UI54", "UI56", "B31", "B32", "B38", "RA13", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "M72", "M69", "U67", "U44", "B39", "M70", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "P12", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
          "F24"]
