@@ -13,6 +13,7 @@ import {
 import { recordTownAttack } from "../../game/neutralTowns.js";
 import { PROJECTILES, TRAJECTORIES, canTarget, LAYERS, weaponTrajectory } from "./weapons.js";
 import { areSidesEnemies, canReach, hitOn, halfSize, distanceToEdge, isChemicalSprayerWeapon, isFlameStreamWeapon, sideOf, teamKeyForSide } from "./targeting.js";
+import { shieldedShare } from "../teams/ShieldEachOther.js";
 import {
     adjustSquashHeadSplashDamage,
     checkWireGuidanceLink,
@@ -1030,8 +1031,10 @@ export class ProjectileSystem extends System {
             recordIncomingFire(hitEntity, shot.attackerId, shot.attackerSide, this.world?.simTimeMs ?? 0);
         }
         const hits = [];
-        for (const { target, damage } of found) {
-            if (!target.active || damage <= 0) continue;
+        for (const { target, damage: full } of found) {
+            if (!target.active || full <= 0) continue;
+            const covered = shieldedShare(this.world, shot, target, this.tileSize); // behind a vehicle of its team (U53)
+            const damage = covered === 1 ? full : Math.max(1, Math.round(full * covered));
             const health = target.getComponent(HealthComponent);
             const targetBuilding = target.getComponent?.(BuildingComponent);
             const crewHit = resolveOpenCrewHit(shot, target, damage);

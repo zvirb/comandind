@@ -195,6 +195,8 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
         const un = entity.getComponent?.("UnitComponent");
         if (un && (un.teamId || un.fillsTeamId)) mixStr(`TM:${un.teamId ?? 0},${un.fillsTeamId ?? 0}|`);
         if (un?.teamwork > 0) mixStr(`TW:${un.teamwork}|`);
+        if (un?.teamStep) mixStr(`TS:${toFixed(un.teamStep.x)},${toFixed(un.teamStep.y)},${Math.trunc(un.teamStep.untilMs)}|`);
+        if (un?.shieldedBy) mixStr(`SB:${un.shieldedBy.join(",")}|`);
         const fa = entity.getComponent?.("FallingAircraftComponent");
         if (fa) {
             mixStr(`FA:${fa.unitType},${fa.cause},${toFixed(fa.x1)},${toFixed(fa.y1)},${Math.trunc(fa.startMs)},${Math.trunc(fa.fallMs)},${Math.trunc(fa.damage)}|`);

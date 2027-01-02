@@ -11209,7 +11209,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U53"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U23"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11226,6 +11226,7 @@ CLOSED = {
     "U49": "the PR \"U49: Teams that stay together, fill up and have a name\"",
     "U50": "the PR \"U50: Two more orders for groups, convoy and scout\"",
     "U51": "the PR \"U51: Teamwork, who may act as a team and how well\"",
+    "U53": "the PR \"U53: Teammates shield each other\"",
     "C27": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
     "FU03": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
     "FU02": "the PR \"FU02: Aircraft burn fuel and turn back while they can still land\"",
@@ -11639,4 +11640,32 @@ RUN_CHOICES.append({
     "chose": "No, they only don't act with the others while it lasts",
     "instead_of": ["They lose half"],
     "why": "Half is for leaving a team, and panic has costs of its own.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U53", "question": "Who gets half the damage behind a vehicle?",
+    "chose": "Members of a team that shields each other at that moment, from flat shots",
+    "instead_of": ["Everybody who happens to stand behind a vehicle"],
+    "why": "Otherwise every crowd behind a tank would be half safe, and the teamwork would be worth nothing.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U53", "question": "Who goes behind when the enemy has tanks?",
+    "chose": "Only engineers, trucks, anti-aircraft and long-range guns. Everybody else fights on",
+    "instead_of": ["Whoever loses most from one shot"],
+    "why": "In staged fights soldiers sent in front of or behind the tanks cost more than they saved.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U53", "question": "Do soldiers who reach further than the enemy hide too?",
+    "chose": "No, they stay and keep shooting",
+    "instead_of": ["They hide like the others"],
+    "why": "Against flamethrowers hiding cost more units than it saved.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U53", "question": "Do convoys and scouts take part?",
+    "chose": "No, they keep the place that their order gives them",
+    "instead_of": ["They shield each other as well"],
+    "why": "The player's order comes first, and both orders are about places.",
 })
