@@ -81,7 +81,7 @@ export function columnUnits(entities) {
  * @param {{x?: number, y?: number, queued?: boolean, groupId?: number}} payload
  * @param {{world: World, match: object, side: string, entities: Entity[], rules?: object}} context
  */
-export function orderConvoy({ x, y, queued = false, groupId = null }, { world, match, side, entities, rules = world.convoySystem?.rules ?? CONVOY_DEFAULTS }) {
+export function orderConvoy({ x, y, queued = false, groupId = null, places = null }, { world, match, side, entities, rules = world.convoySystem?.rules ?? CONVOY_DEFAULTS }) {
     const convoys = convoysOf(match);
     const tileSize = world.convoySystem?.tileSize ?? world.tileMap?.tileSize ?? DEFAULT_TILE_SIZE;
     const ids = (list) => list.map(({ id }) => id).sort((a, b) => a - b);
@@ -99,12 +99,7 @@ export function orderConvoy({ x, y, queued = false, groupId = null }, { world, m
         const theirs = new Set(units.filter((entity) => isInGroupOrder(entity, CONVOY_COMMAND)).map((entity) => entity.getComponent(CommandComponent).commandTarget.groupId));
         const extended = convoys.list.filter((convoy) => theirs.has(convoy.id) && convoy.side === side && !convoy.isLoop);
         if (extended.length > 0) {
-            for (const convoy of extended) {
-                // Back to where it began, or to its first place: from now on round and round
-                const again = convoy.places.slice(0, 2).findIndex((other) => far(other, place) <= rules.loopTiles * tileSize);
-                if (again >= 0 && convoy.places.length - again >= 2) Object.assign(convoy, { isLoop: true, places: convoy.places.slice(again), index: Math.max(0, convoy.index - again) });
-                else convoy.places.push(place);
-            }
+            for (const convoy of extended) addPlace(convoy, place, rules.loopTiles * tileSize);
             return { ok: true, affectedIds: ids(units), groupId: extended[0].id };
         }
     }
@@ -116,9 +111,19 @@ export function orderConvoy({ x, y, queued = false, groupId = null }, { world, m
         leaderId: null, trail: [], along: {}, // how far along the track each of them is, in px
         late: {}, spots: {}, behind: {}, contact: {}, health: {}, routes: {}, left: [], hitMs: null, airSeenMs: null, state: "gather"
     };
+    for (const { x: laidX, y: laidY } of places?.slice(1) ?? []) {
+        if (!convoy.isLoop) addPlace(convoy, { x: laidX, y: laidY }, rules.loopTiles * tileSize);
+    }
     convoys.list.push(convoy);
     for (const entity of line) enrol(entity, convoy);
     return { ok: true, affectedIds: ids(line), groupId: convoy.id };
+}
+
+/** One more place. Back where it began, or at its first one, it goes round and round from now on. */
+function addPlace(convoy, place, reach) {
+    const again = convoy.places.slice(0, 2).findIndex((other) => far(other, place) <= reach);
+    if (again >= 0 && convoy.places.length - again >= 2) Object.assign(convoy, { isLoop: true, places: convoy.places.slice(again), index: Math.max(0, convoy.index - again) });
+    else convoy.places.push(place);
 }
 
 function enrol(entity, convoy) {

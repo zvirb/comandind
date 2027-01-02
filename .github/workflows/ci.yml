@@ -55,11 +55,12 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The longest test file alone takes 7 to 11 minutes, depending on the machine that GitHub gives
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -67,7 +68,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: npx jest --ci --shard=${{ matrix.shard }}/3
+      - run: npx jest --ci --shard=${{ matrix.shard }}/4
 
   check:
     if: always()

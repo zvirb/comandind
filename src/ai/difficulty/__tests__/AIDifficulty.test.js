@@ -7,7 +7,7 @@
  *   Brutal-only cheat bonuses.
  * - Win-rate ladder test across deterministic side-swapped headless matches
  *   verifies Normal > Easy, Brutal > Hard, and Brutal > Easy.
- * - Hard > Normal plays twelve matches, since four of them passed or failed by luck (AI53).
+ * - Hard > Normal plays 24 matches, since fewer pass or fail by luck: crystal differs from seed to seed (AI53, M93).
  */
 
 import { createMatchState, getFactionResources } from "../../../game/matchState.js";
@@ -95,7 +95,7 @@ describe("AI difficulty profiles (AI07 / Q25)", () => {
 
     test("win-rate ladder: Normal > Easy, Brutal > Hard, Brutal > Easy", async () => {
         const specs = [
-            ["easy", "normal", [37]],
+            ["easy", "normal", [23, 37, 41]],
             ["hard", "brutal", [37]],
             ["easy", "brutal", [41]]
         ];
@@ -118,10 +118,10 @@ describe("AI difficulty profiles (AI07 / Q25)", () => {
         expect(easyVsBrutal.higherWins).toBe(easyVsBrutal.total);
     }, 360000);
 
-    // Two equal levels would share the wins: one of them takes three of every four in fewer than one run of ten
-    test("win-rate ladder: Hard > Normal, by at least three to one over twelve matches", async () => {
-        const normalVsHard = tallyPair(await runHeadlessMatchesParallel(buildPairJobs("normal", "hard", [23, 37, 41, 53, 61, 79])));
-        expect(normalVsHard.total).toBeGreaterThanOrEqual(6);
+    // Two equal levels would share the wins: one of them takes three of every four in about one run of a hundred
+    test("win-rate ladder: Hard > Normal, by at least three to one over 24 matches", async () => {
+        const normalVsHard = tallyPair(await runHeadlessMatchesParallel(buildPairJobs("normal", "hard", [23, 37, 41, 53, 61, 79, 83, 89, 97, 101, 103, 107])));
+        expect(normalVsHard.total).toBeGreaterThanOrEqual(12);
         expect(normalVsHard.higherWins).toBeGreaterThanOrEqual(normalVsHard.lowerWins * 3);
-    }, 480000);
+    }, 720000);
 });
