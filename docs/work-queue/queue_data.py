@@ -8118,6 +8118,12 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-02", "job": "U44", "question": "Bend the existing pictures on slopes, or draw extra pictures for the four slopes?",
+        "chose": "Bend the existing pictures: every point of the picture is drawn as high as the ground under it (a skew along the slope and a squeeze across it), eased in and out over a third of a second",
+        "instead_of": ["Extra rendered pictures for uphill, downhill and the two sideways leans"],
+        "why": "The job says to use bending if it looks right at game size, because it costs no memory. On the one- and two-level ramps of the generated maps, bending is already clear. Extra pictures would quadruple every vehicle sheet and need the art pipeline, which is not for Claude sessions.",
+    },
+    {
         "date": "2027-01-02", "job": "U67", "question": "How fast and how far ahead do aircraft climb over high ground?",
         "chose": "Look 4 tiles ahead; keep 64 px (planes), 80 px (bombers) or 96 px (airships) over the highest ground; climb faster the faster the aircraft flies (80 px/s plus 0.6 of its speed), sink back at the old 80 px/s",
         "instead_of": ["A fixed climb rate for all", "Raise every cruise height to clear the tallest mountain"],

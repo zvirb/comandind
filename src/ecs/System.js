@@ -16,6 +16,7 @@ import {
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { groundLiftAt } from "../map/groundLift.js";
+import { FLAT_TILT, easeTilt, infantryLean, setTilt, slopeAlong, slopeGradient, slopeSpeedMultiplier, tiltFromGradient, tiltOf } from "../map/slope.js";
 import { setGroundLift } from "./air/flightHeight.js";
 import { areHatchesClosed, CLOSED_HATCHES, closeHatches } from "./combat/closedHatches.js";
 import { THREAT, areEnemies, canAffect, distanceToEdge, elevationRangeBonus, halfSize, hasDirectLineOfFire, hitOn, isInRange, sideOf, targetCost, teamKeyForSide, threatOf } from "./combat/targeting.js";
@@ -248,6 +249,47 @@ export class System {
     }
 }
 
+/** Vehicles that roll over the ground: slower uphill, faster downhill, and tilted on slopes (U44). */
+const isGroundVehicle = (entity, movement) => (movement?.movementClass === "wheeled" || movement?.movementClass === "tracked")
+    && !entity.hasComponent("TrainCarComponent") && !entity.hasComponent("TrainComponent");
+
+const isLoaded = (entity) => (entity.getComponent("HarvesterComponent")?.currentLoad ?? 0) > 0
+    || (entity.getComponent("MetalTruckComponent")?.currentLoad ?? 0) > 0;
+
+/** Share of its speed a ground vehicle has on the slope along its way (U44); 1 for everything else. Part of the match. */
+export function groundSlopeMultiplier(entity, movement, tileMap, transform, dirX, dirY) {
+    if (!tileMap || !isGroundVehicle(entity, movement) || !Number.isFinite(dirX) || !Number.isFinite(dirY)) return 1;
+    const slope = slopeAlong(tileMap, transform.x, transform.y, dirX, dirY);
+    return slope === 0 ? 1 : slopeSpeedMultiplier(slope, { loaded: isLoaded(entity) });
+}
+
+/**
+ * Lean of a vehicle or a soldier on the ground under it, eased over match time
+ * (U44). Only for show: kept outside the components with `setTilt`.
+ */
+export function slopeTiltFor(entity, tileMap, x, y, heading, nowMs) {
+    const movement = entity.getComponent(MovementComponent);
+    const cls = movement?.movementClass;
+    const vehicle = isGroundVehicle(entity, movement);
+    if (!tileMap || (!vehicle && cls !== "infantry")) return null;
+    const before = tiltOf(entity);
+    let wanted = FLAT_TILT;
+    if (vehicle) {
+        const size = tileMap.tileSize || 48;
+        const half = Math.max(1, movement.navWidth || 1) * size * 0.4;
+        const { gx, gy } = slopeGradient(tileMap, x, y, heading, { halfLength: half, halfWidth: half * 0.6 });
+        wanted = { gx, gy, lean: 0 };
+    } else if (movement.isMoving) {
+        const slope = slopeAlong(tileMap, x, y, Math.cos(heading), Math.sin(heading));
+        wanted = { gx: 0, gy: 0, lean: infantryLean(slope, heading) };
+    }
+    const seconds = before ? Math.max(0, nowMs - before.at) / 1000 : 0;
+    const shown = before ? easeTilt(before, wanted, seconds) : { ...wanted };
+    shown.at = nowMs;
+    setTilt(entity, shown);
+    return shown;
+}
+
 /**
  * Movement System - Handles entity movement and physics
  */
@@ -459,7 +501,13 @@ export class RenderingSystem extends System {
                     }
                     // High-resolution art is packed larger than it is drawn
                     const artScale = spriteComp.sprite.displayScale ?? 1;
-                    spriteComp.sprite.scale.set(transform.scaleX * artScale, transform.scaleY * artScale);
+                    // Vehicles bend onto a slope, soldiers lean into it (U44): only drawn
+                    const tilt = isAir || !(spriteComp.sprite instanceof AtlasSprite) ? null
+                        : slopeTiltFor(entity, this.world?.tileMap, interpolated.x, interpolated.y,
+                            spriteComp.heading ?? transform.rotation, this.world?.simTimeMs ?? 0);
+                    const bend = tilt ? tiltFromGradient(tilt) : null;
+                    spriteComp.sprite.scale.set(transform.scaleX * artScale * (bend?.scaleX ?? 1), transform.scaleY * artScale * (bend?.scaleY ?? 1));
+                    if (bend || tiltOf(entity)) spriteComp.sprite.skew?.set?.(bend?.skewX ?? 0, bend?.skewY ?? 0);
                     spriteComp.sprite.alpha = spriteComp.alpha;
                     spriteComp.sprite.tint = spriteComp.tint;
                     spriteComp.sprite.visible = this.isShown(entity);
@@ -585,7 +633,8 @@ export class UnitMovementSystem extends System {
             const baseSpeed = (hasSpeedFn
                 ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
                 : movement.speed)
-                * getRaidLeaderSpeedMultiplier(entity, this.world, this.world?.tileSize ?? 48);
+                * getRaidLeaderSpeedMultiplier(entity, this.world, this.world?.tileSize ?? 48)
+                * groundSlopeMultiplier(entity, movement, this.world?.tileMap, transform, dx / distance, dy / distance);
             const speed = baseSpeed * deltaTime;
             velocity.vx = (dx / distance) * speed;
             velocity.vy = (dy / distance) * speed;
