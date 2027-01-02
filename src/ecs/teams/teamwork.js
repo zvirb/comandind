@@ -31,20 +31,23 @@ export const TEAMWORK_DEFAULTS = Object.freeze({
 /**
  * The ten behaviours. Of those with a place only one runs at a time, the lowest place first; the others go along with
  * any of them. `isCareful` ones are left out by a team that is set to `fast`, and those that don't `move` go on while
- * everybody holds position. Only a mine stops a move for as long as it takes.
+ * everybody holds position. `goesWith` names those that it can run beside, since only a few members take part. Only a mine stops a move for as long as it takes.
  */
 export const TEAM_BEHAVIOURS = Object.freeze({
     mines: { place: 1, moves: true, takesItsTime: true },
     retreat: { place: 2, moves: true },
     umbrella: { place: 3, moves: true },
     shield: { place: 4, moves: true },
-    turns: { place: 5, moves: true },
+    turns: { place: 5, moves: true, goesWith: ["shield"] },
     check: { place: 6, moves: true, isCareful: true },
     leapfrog: { place: 7, moves: true, isCareful: true },
     armour: { place: null, moves: false },
     targets: { place: null, moves: false },
     relocate: { place: null, moves: true }
 });
+
+/** What a player can switch off: each behaviour, and whether damaged ones drive off to be mended by themselves (U55). */
+export const TEAM_SWITCHES = Object.freeze([...Object.keys(TEAM_BEHAVIOURS), "repair"]);
 
 /**
  * The group that a unit would act with: its team, or everybody with the same patrol, ward, convoy or scouting order.

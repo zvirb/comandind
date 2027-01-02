@@ -151,7 +151,7 @@ export class ShieldEachOther {
 
     look(group) {
         // In a convoy, while scouting and as a guard without an enemy everybody has a place already
-        const members = group.members.filter((entity) => isOnGround(entity) && entity.hasComponent(HealthComponent) && !["convoy", "scout"].includes(entity.getComponent(CommandComponent)?.currentCommand)
+        const members = group.members.filter((entity) => isOnGround(entity) && entity.hasComponent(HealthComponent) && !entity.getComponent(UnitComponent)?.teamTurn && !["convoy", "scout"].includes(entity.getComponent(CommandComponent)?.currentCommand)
             && !(entity.getComponent(AIComponent)?.escortTargetId && !entity.getComponent(CombatComponent)?.target?.active));
         if (members.length < 2) return null;
         let worst = null;
