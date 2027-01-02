@@ -105,7 +105,15 @@ export function buildMayorPortraitSvg(seedInput = "mayor", temper = "pragmatic")
 
 function resolveBuildPlan(town) {
     const bs = town?.builderState || {};
+    if (bs.noRoomLeft || bs.pausedReason === "no-room") {
+        return {
+            current: "Stopped",
+            next: "None",
+            reason: String(bs.nextReason || "No dry buildable land left")
+        };
+    }
     const current = bs.currentBuild
+        || bs.activeSite?.role
         || (Array.isArray(bs.activeSites) && bs.activeSites[0]?.role)
         || town?.currentBuild
         || "None";

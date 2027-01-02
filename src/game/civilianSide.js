@@ -7,6 +7,8 @@
  * the mayor's chair (GM18).
  */
 
+import { isTownPlotBuildable } from "./townPlotRules.js";
+
 export const CIVILIAN_SIDE_ID = "civilians";
 
 export const CIVILIAN_COLORS = Object.freeze({
@@ -122,7 +124,7 @@ export function evaluateTownDecision(town, mayor, {
     if (hasDamagedBuildings(town)) {
         return { action: "rebuild", reason: "repair or rebuild damaged homes" };
     }
-    if (m === CIVILIAN_MODES.REBUILD_AND_GROW) {
+    if (m === CIVILIAN_MODES.REBUILD_AND_GROW && !town?.builderState?.noRoomLeft) {
         const rule = TEMPER_RULES[mayor?.temper] || TEMPER_RULES.careful;
         const purse = Number(mayor?.purse || 0);
         const sinceLast = simSec - Number(mayor?.lastBuildSec ?? -Infinity);
@@ -136,7 +138,7 @@ export function evaluateTownDecision(town, mayor, {
 /**
  * Apply a serialisable `CIVILIAN_ORDER` command deterministically to `match`.
  */
-export function applyCivilianOrder(match, order = {}, { simSec = 0 } = {}) {
+export function applyCivilianOrder(match, order = {}, { simSec = 0, tileMap = null } = {}) {
     const side = match?.civilianSide;
     if (!side || !order?.townId || !order?.action) {
         return { ok: false, reason: "invalid_civilian_order" };
@@ -149,6 +151,7 @@ export function applyCivilianOrder(match, order = {}, { simSec = 0 } = {}) {
         return { ok: false, reason: "unknown_town" };
     }
 
+    const tm = tileMap || match?.tileMap || null;
     const sec = Number.isFinite(Number(order.simSec)) ? Number(order.simSec) : simSec;
     const action = String(order.action);
     const reason = typeof order.reason === "string" && order.reason.length > 0 ? order.reason : action;
@@ -159,19 +162,48 @@ export function applyCivilianOrder(match, order = {}, { simSec = 0 } = {}) {
             ? buildings.find((b) => b && (b.health < b.maxHealth || b.damageState === "destroyed"))
             : null;
         if (target) {
-            target.health = Math.min(target.maxHealth, target.health + 80);
-            const ratio = target.maxHealth > 0 ? target.health / target.maxHealth : 1;
-            target.damageState = ratio <= 0 ? "destroyed" : ratio <= 0.25 ? "critical" : ratio <= 0.6 ? "damaged" : "intact";
-            mayor.purse = Math.max(0, mayor.purse - 20);
+            const sq = town.squarePos || town.layout?.center || { x: town.x, y: town.y };
+            const validPlot = !tm || isTownPlotBuildable(
+                tm,
+                Math.round(target.x),
+                Math.round(target.y),
+                target.w || 2,
+                target.h || 2,
+                {
+                    role: target.role || "home",
+                    squarePos: sq,
+                    ignoreEntityIds: target.entityId != null ? [target.entityId] : null
+                }
+            );
+            if (!validPlot) {
+                town.layout.buildings = buildings.filter((b) => b !== target);
+                if (town.builderState && Array.isArray(town.builderState.ruins)) {
+                    town.builderState.ruins.push({
+                        id: target.id || `ruin-${Math.round(sec)}`,
+                        role: target.role || "home",
+                        x: null,
+                        y: null
+                    });
+                }
+            } else {
+                target.health = Math.min(target.maxHealth, target.health + 80);
+                const ratio = target.maxHealth > 0 ? target.health / target.maxHealth : 1;
+                target.damageState = ratio <= 0 ? "destroyed" : ratio <= 0.25 ? "critical" : ratio <= 0.6 ? "damaged" : "intact";
+                mayor.purse = Math.max(0, mayor.purse - 20);
+            }
         }
         mayor.lastBuildSec = sec;
     } else if (action === "grow") {
         const cost = 45;
-        if (mayor.purse >= cost) {
+        if (!town?.builderState?.noRoomLeft && mayor.purse >= cost) {
             mayor.purse -= cost;
             mayor.stock.concrete = Math.max(0, mayor.stock.concrete - 5);
             mayor.lastBuildSec = sec;
             town.growthCount = (Number(town.growthCount) || 0) + 1;
+            if (town.builderState && town.economy?.stock) {
+                town.economy.stock.concrete = (Number(town.economy.stock.concrete) || 0) + 10;
+                town.economy.stock.coin = (Number(town.economy.stock.coin) || 0) + 10;
+            }
         }
     } else if (action === "ration-and-ask") {
         // Gentle conservation stretches remaining food slightly while asking players for help
@@ -204,7 +236,8 @@ export function stepCivilianSide(match, {
     simSec = 0,
     tick = 0,
     commandSystem = null,
-    dangerByTown = null
+    dangerByTown = null,
+    tileMap = null
 } = {}) {
     const side = match?.civilianSide;
     if (!side || side.humanControlled || !Array.isArray(match.neutralTowns)) return 0;
@@ -236,7 +269,7 @@ export function stepCivilianSide(match, {
                 tick
             });
         } else {
-            applyCivilianOrder(match, payload, { simSec });
+            applyCivilianOrder(match, payload, { simSec, tileMap });
         }
         issued++;
     }

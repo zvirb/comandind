@@ -92,7 +92,7 @@ import { initTownInfluence, stepAllTownInfluence } from "../game/townInfluence.j
 import { initTownRequests, stepAllTownRequests } from "../game/townRequests.js";
 import { stepTownEconomy } from "../game/townEconomy.js";
 import { initTownIndustry, stepAllTownIndustry } from "../game/townIndustry.js";
-import { initTownBuilder, stepAllTownBuilders } from "../game/townBuilder.js";
+import { initTownBuilder, isTownPlotBuildable, stepAllTownBuilders } from "../game/townBuilder.js";
 import { initTownGathering, stepAllTownGathering } from "../game/townGathering.js";
 import { initTownMines, stepAllTownMines } from "../game/townMine.js";
 import { initTownTech, stepAllTownTech } from "../game/townTechTree.js";
@@ -211,7 +211,7 @@ import { SaveLoadDialog } from "../ui/SaveLoadDialog.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { confirmDialog, hasOpenDialog } from "../ui/kit/dialog.js";
 import { configureGroundLift } from "../map/groundLift.js";
-import { FACTION_IDS, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
+import { FACTION_IDS, NEUTRAL_FACTION, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
 import {
     createMatchState,
     getStartingUnitSpecs,
@@ -1047,11 +1047,13 @@ export class GameScene {
                 height,
                 startPositions: this.mapData?.startingPositions || [],
                 seed,
-                climate
+                climate,
+                tileMap: this.tileMap
             });
             const layouts = layoutMatchTowns({ towns, climate, seed, width, height });
             towns.forEach((t, i) => {
                 t.layout = layouts[i];
+                t.seed = seed;
                 initTownPopulation(t);
                 initTownWork(t);
                 initTownBuilder(t);
@@ -1075,6 +1077,7 @@ export class GameScene {
                 seed,
                 hasSea: Boolean(this.mapData?.metadata?.acrossWaterKind || this.mapData?.metadata?.waterMode === "coast" || this.mapData?.metadata?.waterMode === "islands")
             });
+            const preCounts = towns.map((t) => t.layout?.buildings?.length || 0);
             spawnSkirmishCivilianAssets({
                 world: this.world,
                 tileMap: this.tileMap,
@@ -1082,6 +1085,12 @@ export class GameScene {
                 towns,
                 ruralAssets,
                 startPositions: this.mapData?.startingPositions || []
+            });
+            towns.forEach((t, i) => {
+                if ((t.layout?.buildings?.length || 0) !== preCounts[i]) {
+                    initTownPopulation(t);
+                    initTownResidents(t, { seed });
+                }
             });
             this.match.civilianSide = createCivilianSide({
                 mode: this.match.civilianMode,
@@ -1703,7 +1712,7 @@ export class GameScene {
 
     /** Put the units, buildings, stockpiles and waiting orders of a saved match into the new world. */
     restoreMatch(json) {
-        const { match, meta } = deserializeMatch(json, { world: this.world, commandSystem: this.commandSystem });
+        const { match, meta } = deserializeMatch(json, { world: this.world, commandSystem: this.commandSystem, tileMap: this.tileMap });
         Object.assign(this.match, match); // the systems already hold this object
         if (this.isSinglePlayerMatch()) setMatchPaused(this.match, false);
         if (this.match.players) {
@@ -1850,6 +1859,12 @@ export class GameScene {
         if (!this.world || !this.tileMap || !built) return null;
         const climate = this.tileMap?.biome || this.mapBiome || town?.climate || "temperate";
         let buildingType = built.buildingType;
+        if (built.housingTier === "flats" || built.housingTier === "high-block") {
+            const denserId = climate === "desert"
+                ? "n-1950-desert-house-2"
+                : (climate === "winter" ? "n-1950-alpine-terrace-2-snow" : "n-1950-alpine-terrace-2");
+            if (CIVILIAN_BUILDING_CATALOG[denserId]) buildingType = denserId;
+        }
         if (!CIVILIAN_BUILDING_CATALOG[buildingType]) {
             const role = built.role || "home";
             const matchEntry = Object.values(CIVILIAN_BUILDING_CATALOG).find(
@@ -1864,12 +1879,42 @@ export class GameScene {
         const h = built.h || def.sizeTiles[1];
         const x = Math.round(built.x ?? town?.x ?? 0);
         const y = Math.round(built.y ?? town?.y ?? 0);
-        for (let dy = 0; dy < h; dy++) {
-            for (let dx = 0; dx < w; dx++) {
-                if (!this.tileMap.inBounds(x + dx, y + dy)) return null;
-                if (this.tileMap.getBuildingAt(x + dx, y + dy) !== 0) return null;
+
+        const replaceEntityId = built.replacedEntityId ?? null;
+        const ignoreEntityIds = [];
+        if (replaceEntityId != null) {
+            ignoreEntityIds.push(replaceEntityId);
+        } else if (built.housingTier && town?.buildingIds) {
+            const occ = this.tileMap.getBuildingAt(x, y);
+            if (occ !== 0 && town.buildingIds.includes(occ)) ignoreEntityIds.push(occ);
+        }
+
+        const squarePos = town?.squarePos || town?.layout?.center || (town && Number.isFinite(town.x) ? { x: town.x, y: town.y } : null);
+        const grid = this.terrainRenderer?.grid;
+        const valid = isTownPlotBuildable(this.tileMap, x, y, w, h, {
+            role: built.role || def.role,
+            squarePos,
+            stripMines: grid?.stripMines || this.mapData?.stripMines || [],
+            seeps: grid?.dieselSeeps || this.mapData?.dieselSeeps || [],
+            ignoreEntityIds: ignoreEntityIds.length > 0 ? ignoreEntityIds : null
+        });
+        if (!valid) {
+            if (Array.isArray(town?.layout?.buildings)) {
+                town.layout.buildings = town.layout.buildings.filter((b) => b !== built);
+            }
+            return null;
+        }
+
+        for (const oldId of ignoreEntityIds) {
+            this.tileMap.clearBuildingOccupancy(oldId);
+            const oldEnt = this.world.getEntityById?.(oldId);
+            if (oldEnt) this.world.removeEntity(oldEnt);
+            if (Array.isArray(town?.buildingIds)) {
+                town.buildingIds = town.buildingIds.filter((id) => id !== oldId);
             }
         }
+        if (ignoreEntityIds.length > 0) this.world.cleanupEntities?.();
+
         const entity = createCivilianBuildingEntity({
             world: this.world,
             tileMap: this.tileMap,
@@ -1886,6 +1931,7 @@ export class GameScene {
             },
             townId: town?.id ?? null
         });
+        built.entityId = entity.id;
         if (town) {
             if (!Array.isArray(town.buildingIds)) town.buildingIds = [];
             if (!town.buildingIds.includes(entity.id)) town.buildingIds.push(entity.id);
@@ -4297,7 +4343,8 @@ export class GameScene {
         stepNeutralTowns(this.match, deltaTime, {
             world: this.world,
             powerSystem: this.power,
-            tileSize: this.tileSize || this.tileMap?.tileSize || 48
+            tileSize: this.tileSize || this.tileMap?.tileSize || 48,
+            tileMap: this.tileMap
         });
         const ts = this.tileSize || this.tileMap?.tileSize || 48;
         const cam = this.services?.camera;
@@ -4314,7 +4361,8 @@ export class GameScene {
             hourOfDay: this.dayNight?.hour ?? 12,
             weather: TOWN_WEATHER[this.weather?.weather.kind] ?? "sunny",
             viewBounds: townViewBounds,
-            vehiclePositions
+            vehiclePositions,
+            tileMap: this.tileMap
         });
         stepTownReactions(this.match, deltaTime, {
             hazards: this.superweaponSystem ? this.superweaponSystem.getGasZonesInTiles() : [],
@@ -4323,7 +4371,8 @@ export class GameScene {
         stepCivilianSide(this.match, {
             simSec: (this.world.simTimeMs || 0) / 1000,
             tick: this.world.tick || 0,
-            commandSystem: this.commandSystem
+            commandSystem: this.commandSystem,
+            tileMap: this.tileMap
         });
         stepAllTownPopulations(this.match, deltaTime);
         stepAllTownWork(this.match, deltaTime);
@@ -4333,7 +4382,41 @@ export class GameScene {
         stepAllTownRequests(this.match, deltaTime);
         stepTownEconomy(this.match, deltaTime);
         stepAllTownIndustry(this.match, deltaTime);
+        const grid = this.terrainRenderer?.grid;
+        const tsTiles = this.tileMap?.tileSize || ts;
+        const occVer = `${this.world?.tick || 0}:${this.tileMap?._occupancyVersion || 0}`;
+        if (!this._townBuilderCtxCache || this._townBuilderCtxCache.key !== occVer) {
+            const stripMines = grid?.stripMines || this.mapData?.stripMines || [];
+            const seeps = grid?.dieselSeeps || this.mapData?.dieselSeeps || [];
+            const seams = [];
+            for (const mine of stripMines) {
+                if (Array.isArray(mine?.seamTiles)) {
+                    for (const st of mine.seamTiles) seams.push(st);
+                }
+            }
+            const playerBases = [];
+            const playerSites = [];
+            if (this.world?.entities) {
+                for (const ent of this.world.entities) {
+                    if (!ent?.active || ent.destroyed) continue;
+                    const b = ent.getComponent?.(BuildingComponent);
+                    if (!b || b.isCivilian || b.faction === NEUTRAL_FACTION) continue;
+                    const tr = ent.getComponent?.(TransformComponent);
+                    if (!tr) continue;
+                    const pt = { x: tr.x / tsTiles, y: tr.y / tsTiles };
+                    if (b.isHeadquarters) playerBases.push(pt);
+                    if (b.constructing) playerSites.push(pt);
+                }
+            }
+            this._townBuilderCtxCache = { key: occVer, stripMines, seams, seeps, playerBases, playerSites };
+        }
         stepAllTownBuilders(this.match, deltaTime, {
+            tileMap: this.tileMap,
+            stripMines: this._townBuilderCtxCache.stripMines,
+            seams: this._townBuilderCtxCache.seams,
+            seeps: this._townBuilderCtxCache.seeps,
+            playerBases: this._townBuilderCtxCache.playerBases,
+            playerSites: this._townBuilderCtxCache.playerSites,
             onBuildingComplete: (town, built) => this._spawnCompletedTownBuilding(town, built)
         });
         stepAllTownGathering(this.match, deltaTime);

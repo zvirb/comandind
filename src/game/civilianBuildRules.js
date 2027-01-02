@@ -15,6 +15,7 @@ import {
     isNearFriendlyBuilding
 } from "../ecs/building/placementRules.js";
 import { CIVILIAN_BUILDING_CATALOG } from "../mapgen/civilianBuildingCatalog.js";
+import { evaluateTownPlot } from "./townPlotRules.js";
 
 export const CIVILIAN_PLAYER_FACTION = "civilian";
 export const CIVILIAN_BUILD_RADIUS_TILES = DEFAULT_BUILD_RADIUS_TILES;
@@ -100,6 +101,20 @@ export function evaluateCivilianBuildingPlacement({
             tileMap, tx, ty, width, height, friendlyBuildings: anchors, buildRadiusTiles: radius, site
         });
         if (!res.valid) return { ...res, ok: false, message: `Cannot build here (${res.reason}).` };
+        const sq = anchors[0]
+            ? {
+                x: anchors[0].tx + Math.floor((anchors[0].width || 1) / 2),
+                y: anchors[0].ty + Math.floor((anchors[0].height || 1) / 2)
+            }
+            : (hasSpawn ? spawnPoint : null);
+        const plot = evaluateTownPlot(tileMap, footprint.tx, footprint.ty, width, height, {
+            role,
+            squarePos: sq,
+            requireBuildableTerrain: true
+        });
+        if (!plot.valid) {
+            return refuse(plot.reason, `Cannot build here (${plot.reason}).`);
+        }
     } else {
         if (!isNearFriendlyBuilding({ ...footprint, friendlyBuildings: anchors, buildRadiusTiles: radius })) {
             return refuse(PLACEMENT_REASONS.TOO_FAR_FROM_BASE, "Too far from your own buildings.");

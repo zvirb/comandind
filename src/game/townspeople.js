@@ -8,6 +8,7 @@
  */
 
 import { recordTownAttack } from "./neutralTowns.js";
+import { TERRAIN } from "../map/TileMap.js";
 
 export const TOWNSPERSON_SCHEDULES = Object.freeze({
     morning: Object.freeze({ hours: [6, 7, 8], outsideFraction: 0.45, activities: ["bakery", "milk-cart", "commute"] }),
@@ -113,13 +114,23 @@ export function stepTownspeople(match, dtSec, {
     hourOfDay = 12,
     weather = "sunny",
     viewBounds = null,
-    vehiclePositions = []
+    vehiclePositions = [],
+    tileMap = null
 } = {}) {
     if (!match || !Array.isArray(match.neutralTowns)) return;
     const dt = Math.max(0, Number(dtSec) || 0);
     const w = CHORES_BY_WEATHER[weather] ? weather : "sunny";
     const sched = scheduleForHour(hourOfDay);
     const chores = CHORES_BY_WEATHER[w];
+
+    const isBlockedTile = (wx, wy) => {
+        if (!tileMap) return false;
+        const tx = Math.floor(wx);
+        const ty = Math.floor(wy);
+        if (!tileMap.inBounds(tx, ty)) return true;
+        const t = tileMap.getTerrain(tx, ty);
+        return t === TERRAIN.WATER || t === TERRAIN.CLIFF;
+    };
 
     for (const town of match.neutralTowns) {
         if (!town) continue;
@@ -147,6 +158,9 @@ export function stepTownspeople(match, dtSec, {
         // Off-screen towns keep counts only
         if (!townInView(town, viewBounds)) continue;
 
+        const sqX = (town.squarePos?.x ?? town.x ?? 64) + 0.5;
+        const sqY = (town.squarePos?.y ?? town.y ?? 64) + 0.5;
+
         for (let i = 0; i < rs.people.length; i++) {
             const p = rs.people[i];
             const alive = i < rs.residentCount;
@@ -168,6 +182,26 @@ export function stepTownspeople(match, dtSec, {
             let nx = p.homeX + (p.destX - p.homeX) * t;
             let ny = p.homeY + (p.destY - p.homeY) * t;
 
+            if (tileMap && isBlockedTile(nx, ny)) {
+                // Route via town square instead of walking over water or cliff
+                const mx = t < 0.5
+                    ? p.homeX + (sqX - p.homeX) * (t * 2)
+                    : sqX + (p.destX - sqX) * ((t - 0.5) * 2);
+                const my = t < 0.5
+                    ? p.homeY + (sqY - p.homeY) * (t * 2)
+                    : sqY + (p.destY - sqY) * ((t - 0.5) * 2);
+                if (!isBlockedTile(mx, my)) {
+                    nx = mx;
+                    ny = my;
+                } else if (!isBlockedTile(p.homeX, p.homeY)) {
+                    nx = p.homeX;
+                    ny = p.homeY;
+                } else if (!isBlockedTile(sqX, sqY)) {
+                    nx = sqX;
+                    ny = sqY;
+                }
+            }
+
             // Step aside politely for any nearby vehicle
             for (const v of vehiclePositions) {
                 const dx = nx - v.x;
@@ -175,8 +209,12 @@ export function stepTownspeople(match, dtSec, {
                 const dist = Math.hypot(dx, dy);
                 if (dist > 0.001 && dist < 1.8) {
                     const push = 1.8 - dist;
-                    nx += (dx / dist) * push;
-                    ny += (dy / dist) * push;
+                    const px = nx + (dx / dist) * push;
+                    const py = ny + (dy / dist) * push;
+                    if (!tileMap || !isBlockedTile(px, py)) {
+                        nx = px;
+                        ny = py;
+                    }
                 }
             }
             p.x = Math.round(nx * 100) / 100;

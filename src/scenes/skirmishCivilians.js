@@ -14,7 +14,7 @@ import {
     TransformComponent
 } from "../ecs/Component.js";
 import { CIVILIAN_BUILDING_CATALOG } from "../mapgen/civilianBuildingCatalog.js";
-import { DEFAULT_TILE_SIZE, TERRAIN } from "../map/TileMap.js";
+import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 import { STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { headingOfFacing } from "../rendering/atlasManifest.js";
@@ -25,6 +25,8 @@ import {
     evaluateCivilianBuildingPlacement,
     resolveCivilianBuildingSpec
 } from "../game/civilianBuildRules.js";
+import { isTownPlotBuildable } from "../game/townPlotRules.js";
+import { initTownResidents } from "../game/townspeople.js";
 
 const RURAL_SETS = Object.freeze({
     temperate: Object.freeze(["n-1950-windmill", "n-1950-village-barn", "n-1950-chalet", "n-1950-alpine-terrace-1"]),
@@ -33,7 +35,6 @@ const RURAL_SETS = Object.freeze({
 });
 
 const COASTAL_ASSETS = Object.freeze(["n-1950-lighthouse", "n-1950-boat-shed"]);
-const BLOCKED_TERRAIN = new Set([TERRAIN.WATER, TERRAIN.CLIFF, TERRAIN.ROAD, TERRAIN.BRIDGE, TERRAIN.CRYSTAL]);
 
 function makeRng(seed) {
     let s = (Math.trunc(Number(seed)) >>> 0) || 1;
@@ -41,25 +42,6 @@ function makeRng(seed) {
         s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
         return s / 0x100000000;
     };
-}
-
-function isFootprintClear(tileMap, x, y, w, h, { startPositions = [], minStartDist = 8 } = {}) {
-    if (!tileMap) return false;
-    for (let dy = 0; dy < h; dy++) {
-        for (let dx = 0; dx < w; dx++) {
-            const tx = x + dx;
-            const ty = y + dy;
-            if (!tileMap.inBounds(tx, ty)) return false;
-            if (BLOCKED_TERRAIN.has(tileMap.getTerrain(tx, ty))) return false;
-            if (tileMap.getBuildingAt(tx, ty) !== 0) return false;
-        }
-    }
-    const cx = x + w / 2;
-    const cy = y + h / 2;
-    for (const s of startPositions || []) {
-        if (Math.hypot(cx - s.x, cy - s.y) < minStartDist) return false;
-    }
-    return true;
 }
 
 /**
@@ -95,7 +77,7 @@ export function placeRuralCivilianAssets({
         const y = margin + Math.floor(rng() * Math.max(1, height - margin * 2 - h));
         if (towns.some((t) => Math.hypot(x + w / 2 - t.x, y + h / 2 - t.y) < 12)) continue;
         if (assets.some((a) => Math.hypot(x - a.x, y - a.y) < 8)) continue;
-        if (!isFootprintClear(tileMap, x, y, w, h, { startPositions, minStartDist: 18 })) continue;
+        if (!isTownPlotBuildable(tileMap, x, y, w, h, { role: def.role, startPositions, minStartDist: 18 })) continue;
 
         assets.push({
             id: `rural-${assets.length + 1}`,
@@ -196,14 +178,26 @@ export function spawnSkirmishCivilianAssets({
     }
 
     for (const town of towns || []) {
-        const entries = town?.layout?.buildings || [];
+        const entries = Array.isArray(town?.layout?.buildings) ? town.layout.buildings : [];
         if (!Array.isArray(town.buildingIds)) town.buildingIds = [];
+        const squarePos = town.squarePos || town.layout?.center || { x: town.x, y: town.y };
+        const kept = [];
+        let pruned = false;
         for (const entry of entries) {
             const def = CIVILIAN_BUILDING_CATALOG[entry.buildingType];
-            if (!def) continue;
+            if (!def) {
+                pruned = true;
+                continue;
+            }
             const w = entry.w || def.sizeTiles[0];
             const h = entry.h || def.sizeTiles[1];
-            if (!isFootprintClear(tileMap, entry.x, entry.y, w, h, { startPositions, minStartDist: 8 })) {
+            if (!isTownPlotBuildable(tileMap, entry.x, entry.y, w, h, {
+                role: entry.role || def.role,
+                squarePos,
+                startPositions,
+                minStartDist: 8
+            })) {
+                pruned = true;
                 continue;
             }
             const entity = createCivilianEntity({
@@ -213,13 +207,23 @@ export function spawnSkirmishCivilianAssets({
                 entry: { ...entry, w, h, health: entry.health || def.health || 250 },
                 townId: town.id
             });
+            entry.entityId = entity.id;
+            kept.push(entry);
             town.buildingIds.push(entity.id);
             townBuildingIds.push(entity.id);
+        }
+        if (town?.layout && Array.isArray(town.layout.buildings) && pruned) {
+            town.layout.buildings = kept;
+            if (town.residents) initTownResidents(town, { seed: town.seed || 1 });
         }
     }
 
     for (const entry of ruralAssets || []) {
-        if (!isFootprintClear(tileMap, entry.x, entry.y, entry.w, entry.h, { startPositions, minStartDist: 10 })) {
+        if (!isTownPlotBuildable(tileMap, entry.x, entry.y, entry.w, entry.h, {
+            role: entry.role,
+            startPositions,
+            minStartDist: 10
+        })) {
             continue;
         }
         const entity = createCivilianEntity({ world, tileMap, entityFactory, entry, townId: null });
@@ -331,8 +335,30 @@ export function spawnCivilianPlayerStart({
     }
     const hall = climate === "winter" ? "n-1950-village-hall-snow" : "n-1950-village-hall";
     const spec = resolveCivilianBuildingSpec(CIVILIAN_BUILDING_CATALOG[hall] ? hall : "town-hall");
-    const tx = Math.floor(spawnPoint.x - spec.width / 2);
-    const ty = Math.floor(spawnPoint.y - spec.height / 2);
+    let tx = Math.floor(spawnPoint.x - spec.width / 2);
+    let ty = Math.floor(spawnPoint.y - spec.height / 2);
+    if (!isTownPlotBuildable(tileMap, tx, ty, spec.width, spec.height, { role: spec.role })) {
+        let found = false;
+        for (let r = 1; r <= 8 && !found; r++) {
+            for (let dy = -r; dy <= r && !found; dy++) {
+                for (let dx = -r; dx <= r && !found; dx++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+                    const cx = tx + dx;
+                    const cy = ty + dy;
+                    if (isTownPlotBuildable(tileMap, cx, cy, spec.width, spec.height, { role: spec.role })) {
+                        tx = cx;
+                        ty = cy;
+                        spawnPoint.x = cx + spec.width / 2;
+                        spawnPoint.y = cy + spec.height / 2;
+                        if (match?.civilianPlayers?.[player.id]) {
+                            match.civilianPlayers[player.id].spawnPoint = { ...spawnPoint };
+                        }
+                        found = true;
+                    }
+                }
+            }
+        }
+    }
     const entity = createCivilianBuildingEntity({
         world,
         tileMap,
