@@ -1,10 +1,15 @@
+import { createDeviceProfile, getDeviceProfile } from "../core/deviceProfile.js";
 import { edgeScrollVelocity } from "./gameInput.js";
 
 /**
  * Track the pointer across DOM panels, independently of held movement keys.
  * While `isStill()`, such as behind an open menu, the edges don't move the map.
+ * Touch controls never edge-scroll, and synthetic post-tap mouse events are ignored.
  */
-export function cameraScroll(camera, canvas, win = window, isStill = () => false) {
+export function cameraScroll(camera, canvas, win = window, isStill = () => false, options = {}) {
+    const existing = options.deviceProfile || getDeviceProfile(win);
+    const profile = existing || createDeviceProfile({ win, doc: win?.document });
+    const ownsProfile = !existing;
     const keys = { x: 0, y: 0 };
     let edge = { x: 0, y: 0 };
     function apply() {
@@ -18,7 +23,20 @@ export function cameraScroll(camera, canvas, win = window, isStill = () => false
             camera.velocity[axis] = speed;
         }
     }
+    const unsubscribeProfile = profile.subscribe(({ controls }) => {
+        if (controls === "touch" && (edge.x || edge.y)) {
+            edge = { x: 0, y: 0 };
+            apply();
+        }
+    });
     function move(event) {
+        if (profile.getControls() === "touch" || profile.isSyntheticTouchMouse(event)) {
+            if (edge.x || edge.y) {
+                edge = { x: 0, y: 0 };
+                apply();
+            }
+            return;
+        }
         edge = isStill() ? { x: 0, y: 0 } : edgeScrollVelocity(event.clientX, event.clientY, win.innerWidth, win.innerHeight,
             camera.getEffectiveEdgeSpeed(), event.target === canvas ? camera.edgeScrollMarginPx : 2);
         apply();
@@ -44,6 +62,8 @@ export function cameraScroll(camera, canvas, win = window, isStill = () => false
             apply();
         },
         destroy() {
+            unsubscribeProfile();
+            if (ownsProfile) profile.destroy();
             for (const [name, fn] of Object.entries(listeners)) win.removeEventListener(name, fn, name !== "blur");
             canvas?.removeEventListener?.("blur", reset);
             reset();

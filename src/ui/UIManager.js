@@ -27,6 +27,7 @@ import { BuildingPlacementUI } from "./BuildingPlacementUI.js";
 import { ResourceEconomyUI } from "./ResourceEconomyUI.js";
 import { VisualFeedbackSystem } from "./VisualFeedbackSystem.js";
 import { UIUpdateManager } from "../core/UIUpdateManager.js";
+import { getDeviceLayout } from "../core/deviceProfile.js";
 
 export class UIManager {
     constructor(app, world, camera, inputHandler, options = {}) {
@@ -39,7 +40,7 @@ export class UIManager {
         this.config = {
             enablePerformanceMonitoring: options.enablePerformanceMonitoring !== false,
             enableDebugInterface: options.enableDebugInterface || false,
-            isMobile: options.isMobile || this.detectMobile(),
+            isMobile: options.isMobile ?? this.detectMobile(),
             enableAccessibilityMode: options.enableAccessibilityMode || false,
             performanceTarget: {
                 fps: options.targetFPS || 60,
@@ -730,8 +731,7 @@ export class UIManager {
      * Detect if running on mobile device
      */
     detectMobile() {
-        return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
-               (navigator.maxTouchPoints && navigator.maxTouchPoints > 1);
+        return getDeviceLayout() !== "computer";
     }
     
     /**
