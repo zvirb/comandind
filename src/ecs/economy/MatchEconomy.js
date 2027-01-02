@@ -19,6 +19,7 @@ import { OilFireSystem } from "../combat/OilFireSystem.js";
 import { DEPLOY_REASONS, McvDeploySystem, isConstructionYardEntity, isMcvEntity } from "../deploy/McvDeploySystem.js";
 import { MOBILE_MINE_REASONS, MobileMineSystem, isMobileMineEntity } from "./MobileMineSystem.js";
 import { MineDepthSystem } from "./MineDepthSystem.js";
+import { MineRecoverySystem } from "./MineRecoverySystem.js";
 import { MetalTruckComponent, MetalTruckSystem } from "./MetalTruckSystem.js";
 import { WorkDangerSystem } from "./WorkDangerSystem.js";
 import { scaleUnloadDurationMs } from "./cargoSteps.js";
@@ -100,6 +101,16 @@ export class MatchEconomy {
             rules: miningRules ?? {},
             onEvent,
             onGroundChanged: (tx, ty) => this.terrain.invalidateTile(tx, ty)
+        });
+        this.recoverySystem = new MineRecoverySystem(world, {
+            match,
+            tileMap,
+            stripMines,
+            rules: miningRules ?? {},
+            unitDefs: entityFactory?.gameData?.units ?? null,
+            seed: terrain.grid.seed ?? 1,
+            onEvent,
+            onGroundChanged: (tx, ty) => this.groundChanged(tx, ty)
         });
         this.fireSystem = new OilFireSystem(world, { tileSize, versus: entityFactory?.gameData?.warheads?.get("fire")?.versus ?? null });
         this.dangerSystem = new WorkDangerSystem(world, { match, tileMap, pathfinding, rules: entityFactory?.gameData?.rules ?? null });
@@ -219,6 +230,7 @@ export class MatchEconomy {
             this.deploySystem,
             this.mineSystem,
             this.depthSystem,
+            this.recoverySystem,
             this.fireSystem,
             this.harvesterSystem,
             this.foodHarvesterSystem,
@@ -304,6 +316,14 @@ export class MatchEconomy {
         }
     }
 
+    /** The ground of a tile is another one now. The picture has its own copy, with the crystals on it. */
+    groundChanged(tx, ty) {
+        const { grid } = this.terrain;
+        const index = ty * grid.width + tx;
+        if (grid.tiles && grid.tiles[index] !== TERRAIN.CRYSTAL) grid.tiles[index] = this.tileMap.getTerrain(tx, ty);
+        this.terrain.invalidateTile(tx, ty);
+    }
+
     drawCrystal(tx, ty, rich) {
         const { grid } = this.terrain;
         const index = ty * grid.width + tx;
@@ -343,6 +363,7 @@ export class MatchEconomy {
         const { stripMines, dieselSeeps } = this.terrain.grid;
         this.mineSystem.setSites(stripMines, dieselSeeps);
         this.depthSystem.setSites(stripMines, dieselSeeps);
+        this.recoverySystem.setSites(stripMines);
         this.haulageCrateSystem?.shiftPosition?.(shift);
         this.crystalNodesByTile.clear();
         for (const entity of this.world.getEntitiesWith(ResourceNodeComponent, TransformComponent)) {

@@ -114,8 +114,11 @@ export function planPitRing(tileMap, site, pocketId, { sites = [], isTaken = () 
 export function digPitRing(tileMap, site, { ring, lowered }) {
     if (ring.length === 0) return;
     const down = new Set(lowered.map(({ x, y }) => keyOf(x, y)));
-    for (const tile of site.pitTiles) if (down.has(keyOf(tile.x, tile.y))) tile.depth = 2;
-    site.pitTiles.push(...ring.map(({ x, y }) => ({ x, y, depth: 1 })));
+    // A pit that was given back to nature opens again as it was on the first day (pitRecovery.js)
+    const { x, y, width, height, pitBounds } = site;
+    site.firstBounds ??= { x, y, width, height, pitBounds };
+    for (const tile of site.pitTiles) if (down.has(keyOf(tile.x, tile.y))) Object.assign(tile, { depth: 2, wasBench: true });
+    site.pitTiles.push(...ring.map((tile) => ({ x: tile.x, y: tile.y, depth: 1, ring: true })));
     const all = [...site.pitTiles, ...site.rampTiles];
     const left = Math.min(site.x, ...all.map(({ x }) => x - 1));
     const top = Math.min(site.y, ...all.map(({ y }) => y - 1));

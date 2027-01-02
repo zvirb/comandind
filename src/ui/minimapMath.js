@@ -189,7 +189,7 @@ export function rasterizeTerrainToRGBA(grid, outWidth, outHeight) {
             const tint = floor.map((value, part) => value + (rgb[part] - value) * PIT_TINT);
             const column = (x) => Math.min(w - 1, Math.max(0, Math.floor((x / mapW) * w)));
             const row = (y) => Math.min(h - 1, Math.max(0, Math.floor((y / mapH) * h)));
-            const pit = site.pitTiles?.length > 0 ? site.pitTiles : [{ x: site.x, y: site.y, width: site.width, height: site.height }];
+            const pit = site.filled ? [] : site.pitTiles?.length > 0 ? site.pitTiles : [{ x: site.x, y: site.y, width: site.width, height: site.height }];
             for (const { x, y, width = 1, height = 1 } of pit) {
                 const right = Math.max(column(x) + 1, Math.min(w, Math.ceil(((x + width) / mapW) * w)));
                 const bottom = Math.max(row(y) + 1, Math.min(h, Math.ceil(((y + height) / mapH) * h)));

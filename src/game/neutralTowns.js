@@ -233,6 +233,9 @@ function adjustTrust(town, sideId, delta) {
 /** A side broke something that belongs to this town (M102). */
 export const loseTownTrust = (match, townId, sideId, points) => adjustTrust(getTown(match, townId), sideId, -points);
 
+/** A side did something good for this town. */
+export const gainTownTrust = (match, townId, sideId, points) => adjustTrust(getTown(match, townId), sideId, points);
+
 /**
  * Deliver food from `sideId` (truck, train, or scripted convoy) to a town.
  * Raises the town's trust in `sideId`.

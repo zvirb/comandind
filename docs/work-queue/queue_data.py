@@ -13369,7 +13369,7 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["AU27", "EC91", "M25", "M34"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AU27", "M24", "M25", "M26", "M34"], _HOLD_CLAUDE_THREAD),
     **dict.fromkeys(["B06", "B35"], _HOLD_WALLS),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
@@ -13386,6 +13386,7 @@ HOLDS = {
 CLOSED = {
     "TW51": "the PR \"TW51: No town loses half its houses\"",
     "E16": "the PR \"E16: Every match has its own luck\"",
+    "EC91": "the PR \"EC91: Close a mine and give the land back to nature\"",
     "U84": "the PR \"U84: Lay several places for one order\"",
     "FW06": "PR 1137",
     "UI97": "PR 1137",
@@ -14887,4 +14888,32 @@ RUN_CHOICES.append({
     "chose": "It stays where the story puts it, keeps its plan with a harbour, and only looks for other plots. It may lack a school",
     "instead_of": ["Move it like the others"],
     "why": "Goals and areas of the mission are tied to the place."
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC91", "question": "What does closing a mine cost and bring?",
+    "chose": "It costs nothing but the mine. Half of the machine's price, a quarter of its deeper levels' prices and the ore in its store come back",
+    "instead_of": ["A price in diesel for the crew", "Half of the levels' prices as well"],
+    "why": "Works on a patch that was dug before cost half, so half back would pay for them in full."
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC91", "question": "May somebody build on a pit that is green again?",
+    "chose": "No. Vehicles and soldiers cross it, but it stays free of buildings",
+    "instead_of": ["Yes, and the patch is lost below them"],
+    "why": "Any side has to be able to unpack a mine there again."
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC91", "question": "Do computer players close mines?",
+    "chose": "No",
+    "instead_of": ["They close mines that they no longer need"],
+    "why": "Ore never runs out (EC23), so an open mine is always worth more to them, and a mine closes only on an order."
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC91", "question": "What of dirty ground near by?",
+    "chose": "Only smog falls faster for now",
+    "instead_of": ["A rule of its own for dirty ground"],
+    "why": "Dirty ground comes with PL01, which isn't built."
 })

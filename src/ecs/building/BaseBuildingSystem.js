@@ -946,6 +946,7 @@ export class BaseBuildingSystem extends System {
         if (type === COMMAND_TYPES.BUILD_LINE) return this.buildLine(faction, order);
         if (type === COMMAND_TYPES.UPGRADE_BUILDING) return this.upgradeFarm(faction, order.entityId);
         if (type === COMMAND_TYPES.DIG_DEEPER) return this.digDeeper(faction, order.entityId);
+        if (type === COMMAND_TYPES.CLOSE_MINE) return this.closeMine(faction, order.entityId);
         if (type === COMMAND_TYPES.SET_LINE) return this.setLine(faction, order);
         if (type === COMMAND_TYPES.RESEARCH_TIER) return this.startTierResearch(faction, order.tier ?? null, order.buildingId ?? null);
         if (type === COMMAND_TYPES.CANCEL_RESEARCH) return this.cancelTierResearch(faction, order.buildingId ?? null);
@@ -1585,6 +1586,14 @@ export class BaseBuildingSystem extends System {
         const paid = atBase(this.match, side, baseAt(this.match, side, x, y), (stock) => spendFactionResources(stock, side, next.costs));
         if (!paid) return this.refuse(side, "There is not enough in stock to dig deeper yet.");
         return depths.start(entity);
+    }
+
+    /** Take an own mine down for good (EC91). */
+    closeMine(sideOrFaction, entityId) {
+        const side = this.resolveSide(sideOrFaction);
+        const entity = this.world.getEntityById(entityId);
+        if (!entity?.active || sideOf(entity) !== side) return false;
+        return this.world.mineRecoverySystem?.close(entity) ?? false;
     }
 
     /** Posts whose line lost an end for good come down with it. */

@@ -72,7 +72,7 @@ export class PollutionSystem extends System {
             addPollution(this.match, building.playerId ?? building.faction, rate);
         }
 
-        this.match.pollution = (this.match.pollution || 0) * (1 - this.clearShare);
+        this.match.pollution = (this.match.pollution || 0) * (1 - Math.min(1, this.clearShare * (this.world.mineRecoverySystem?.smogClearing() ?? 1)));
 
         const tier = getSmogTier(this.match.pollution || 0);
         if (tier.corrosionPerTick > 0) {

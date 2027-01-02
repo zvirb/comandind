@@ -448,6 +448,30 @@
     "crampedGain": 0.75,
     "reopenShare": 0.5,
     "beltLevel": 3,
+    "closing": {
+      "seconds": 60,
+      "refundShare": 0.5,
+      "worksShare": 0.25
+    },
+    "recovery": {
+      "seconds": {
+        "edge": 45,
+        "soil": 60,
+        "grass": 45,
+        "meadow": 45,
+        "bushes": 60,
+        "saplings": 75,
+        "wood": 90
+      },
+      "holdSeconds": 10,
+      "trustTiles": 30,
+      "trust": {
+        "meadow": 2,
+        "wood": 3
+      },
+      "smogClearing": 0.15,
+      "smogPits": 4
+    },
     "referencePatchAmount": 110,
     "referenceSeepAmount": 220,
     "crystalFieldUnits": 50,

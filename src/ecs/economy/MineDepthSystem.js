@@ -53,7 +53,7 @@ export class MineDepthSystem extends System {
     /** What the next level of a mine needs, or null if there is none or the crew is at it already. */
     nextOf(entity) {
         const mine = entity?.getComponent(MobileMineComponent);
-        return mine && !(mine.deeperMs > 0) ? nextMineLevel(mine, this.siteOf(mine), this.rules) : null;
+        return mine && !(mine.deeperMs > 0) && !(mine.closingMs > 0) ? nextMineLevel(mine, this.siteOf(mine), this.rules) : null;
     }
 
     /** The tile at the rim where a deep mine's belt ends, if nothing was put there since. */
