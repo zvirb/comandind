@@ -921,6 +921,7 @@
       "wooden-bridge": "high",
       "wreck": "low",
       "parked-vehicle": "low",
+      "parked-aircraft": "fuel",
       "fuel-depot": "fuel",
       "petrol-station": "fuel",
       "ammunition": "fuel"

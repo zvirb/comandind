@@ -11,6 +11,7 @@
  * Reusable by QA03 and QA06.
  */
 
+import { STREET_TILES } from "../building/streets.js";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -313,6 +314,7 @@ export function usedResourcesByTier(buildingDefs, unitDefs, rules = {}, faction 
     };
 }
 
+/** A place as a computer player would choose it: with a street to its neighbours, so that metal trucks still get through. */
 function findFreeBuildSpot(world, tileMap, buildingDefs, type, originTx, originTy) {
     const def = buildingDefs.get(type);
     if (!def) return null;
@@ -341,10 +343,10 @@ function findFreeBuildSpot(world, tileMap, buildingDefs, type, originTx, originT
                 const tx = originTx + dx;
                 const ty = originTy + dy;
                 if (tx < 2 || ty < 2 || tx + w >= tileMap.width - 2 || ty + h >= tileMap.height - 2) continue;
-                const x0 = tx - 1;
-                const y0 = ty - 1;
-                const x1 = tx + w + 1;
-                const y1 = ty + h + 1;
+                const x0 = tx - STREET_TILES;
+                const y0 = ty - STREET_TILES;
+                const x1 = tx + w + STREET_TILES;
+                const y1 = ty + h + STREET_TILES;
                 if (occupied.some((o) => x0 < o.x1 && x1 > o.x0 && y0 < o.y1 && y1 > o.y0)) continue;
                 // A driveable pit or haul ramp is not a legal building site.
                 // Keep the two-tile truck approach clear when forcing a tier open.
