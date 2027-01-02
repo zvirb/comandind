@@ -1327,6 +1327,18 @@
     "safeTiles": 1.5,
     "furthestTiles": 14
   },
+  "leapfrog": {
+    "_note": "Near danger a team moves by halves (U57, src/ecs/teams/Leapfrog.js). A side remembers for rememberSeconds where its teams saw an armed enemy or were hit by one that they didn't see. When the next aheadTiles of the way come within its reach and spareTiles of such a place, one half drives hopTiles, to half of that ahead of the other, and stands. Whoever drives behind stops up to depthTiles further back. A half that gets no further for stuckSeconds lets the other go. They do so for wayShare of the time that the rest of the way takes. In contact those in range stand and shoot if they are standShare times as strong as the enemies that they see and unseenEnemies more.",
+    "hopTiles": 6.5,
+    "depthTiles": 2,
+    "aheadTiles": 8,
+    "spareTiles": 4,
+    "rememberSeconds": 180,
+    "stuckSeconds": 2.5,
+    "wayShare": 0.4,
+    "standShare": 1.5,
+    "unseenEnemies": 2
+  },
   "shareTargets": {
     "_note": "A team shares its targets out (U60, src/ecs/teams/ShareTargets.js), and computer players use the same rules. A unit stays on a target for keepSeconds at least. A target has enough guns when their next shots do enoughShare of the health that it has left after the shells in the air. An enemy with more than greatShare of all the danger comes first and may be shot at by everybody. A gun that would do less than poorShare of its best somewhere waits until the others have chosen.",
     "keepSeconds": 2,

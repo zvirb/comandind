@@ -4002,6 +4002,53 @@
         }
       }
     },
+    "leapfrog": {
+      "type": "object",
+      "description": "Half of a team moves while the other half covers it (U57).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "hopTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "depthTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "aheadTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spareTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rememberSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stuckSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "wayShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "standShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unseenEnemies": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
     "shareTargets": {
       "type": "object",
       "description": "How a team shares its targets out (U60).",
