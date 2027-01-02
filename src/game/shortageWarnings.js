@@ -409,7 +409,7 @@ export function collectShortageStops({
             });
             const cmd = entity.getComponent?.(CommandComponent)?.currentCommand;
             const wantsFuel = cmd === REFUEL_COMMAND || fuel.supplied || noSupplySet.has(entity.id);
-            const stalled = Boolean(fuel.stranded)
+            const stalled = Boolean(fuel.stranded || fuel.drifting)
                 || (wantsFuel && !spec.satisfiedAtBase && fuel.amount < fuel.capacity * 0.99)
                 || (noSupplySet.has(entity.id) && fuel.amount < fuel.capacity * 0.99);
             if (stalled) {

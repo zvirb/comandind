@@ -48,6 +48,7 @@ import { AircraftComponent, HelipadComponent } from "../ecs/air/AirUnits.js";
 import { CarrierDeckComponent } from "../ecs/air/CarrierSystem.js";
 import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
+import { GuardFatigueComponent } from "../ecs/GuardFatigueSystem.js";
 import { TransportComponent } from "../ecs/transport/UnitTransportSystem.js";
 import { CarrierDismountSystem } from "../ecs/transport/CarrierDismountSystem.js";
 import { ShipTurretComponent, SinkingShipComponent } from "../ecs/combat/navalCombat.js";
@@ -205,6 +206,7 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     MinefieldComponent,
     OilFireComponent,
     EmotionComponent,
+    GuardFatigueComponent,
     TransportComponent,
     ShipTurretComponent,
     SinkingShipComponent,

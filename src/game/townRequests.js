@@ -5,6 +5,8 @@
  * HeadlessMatchRunner runs cleanly. Mirrors `public/locales/en/town-requests.json`.
  */
 
+import { orderGenevaTownPower } from "../ecs/economy/powerContracts.js";
+
 export const TOWN_REQUEST_STRINGS = {
     townRequests: {
         concrete_homes: "Concrete for six homes",
@@ -305,6 +307,9 @@ export function applyTownRequestCommand(match, payload, context = {}) {
     }
     if (action === "fund_building") {
         return fundTownBuilding(town, side, { buildingId: payload.buildingId, cost: payload.cost });
+    }
+    if (action === "set_power") {
+        return orderGenevaTownPower(town, context.playerId, payload.enabled === true, context.rules?.genevaPowerContract);
     }
     return { ok: false, reason: "unknown_action" };
 }

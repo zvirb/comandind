@@ -59,6 +59,7 @@ export class FuelComponent extends Component {
         this.dopedRangeMultiplier = 1; // EC30: range stretch factor for dopedAmount
         this.onCrystalBattery = false; // AB19: silent zero-diesel crystal battery drive
         this.stranded = false; // empty: it neither drives nor shoots
+        this.drifting = false; // an empty ship: it crawls on and can still shoot (navalFuel.js)
         this.supplied = false; // took on fuel in the last step
         this.warned = false; // its owner knows that it is low
         this.heldTarget = null; // where it was going when it ran empty

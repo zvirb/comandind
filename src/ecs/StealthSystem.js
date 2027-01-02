@@ -255,7 +255,7 @@ export class StealthSystem extends System {
                     teamKey,
                     x: pos.x,
                     y: pos.y,
-                    radiusPx: radiusTiles * this.tileSize,
+                    radiusPx: radiusTiles * this.tileSize * ((entity.getComponent?.("GuardFatigueComponent")?.sightPermille ?? 1000) / 1000),
                     minesOnly: info.id === "field-engineer" || info.id === "breaching-tank"
                 });
             }
