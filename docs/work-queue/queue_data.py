@@ -8108,6 +8108,12 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-02", "job": "U67", "question": "How fast and how far ahead do aircraft climb over high ground?",
+        "chose": "Look 4 tiles ahead; keep 64 px (planes), 80 px (bombers) or 96 px (airships) over the highest ground; climb faster the faster the aircraft flies (80 px/s plus 0.6 of its speed), sink back at the old 80 px/s",
+        "instead_of": ["A fixed climb rate for all", "Raise every cruise height to clear the tallest mountain"],
+        "why": "A fixed 80 px/s lets a 280 px/s jet reach a +10 cliff before it has climbed over it. Higher cruise heights everywhere would move every aircraft and shadow on flat maps, where most matches are played.",
+    },
+    {
         "date": "2027-01-02", "job": "UR103", "question": "What should selection show for automatic trains?",
         "chose": "Keep the station selectable and the train automatic. Show each wagon loaded while it carries goods",
         "instead_of": ["Make engines and wagons separately selectable"],
