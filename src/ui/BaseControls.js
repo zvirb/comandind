@@ -371,6 +371,24 @@ export class BaseControls {
         // Game keys are read from the canvas, so using the panel must not keep the focus
         this.dock.addEventListener("mousedown", (event) => event.preventDefault());
         this.dock.addEventListener("click", () => this.onFocus());
+        this._dockPointerDownUntil = 0;
+        const markPressed = () => {
+            this._dockPointerDownUntil = (typeof performance !== "undefined" ? performance.now() : Date.now()) + 600;
+        };
+        const clearPressed = () => {
+            this._dockPointerDownUntil = 0;
+        };
+        this.dock.addEventListener("touchstart", markPressed, { passive: true });
+        this.dock.addEventListener("pointerdown", markPressed, { passive: true });
+        this.dock.addEventListener("touchend", clearPressed, { passive: true });
+        this.dock.addEventListener("touchcancel", clearPressed, { passive: true });
+        this.dock.addEventListener("pointerup", clearPressed, { passive: true });
+        this.dock.addEventListener("pointercancel", clearPressed, { passive: true });
+    }
+
+    _isDockPressed() {
+        const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+        return this._dockPointerDownUntil > now;
     }
 
     /** Under the map, or at the top while there is no radar to draw one. */
@@ -2535,6 +2553,25 @@ export class BaseControls {
         }
     }
 
+    handleTouchTap(worldPos) {
+        if (this.tool || !worldPos) return false;
+        const { x, y } = worldPos;
+        if (this.matchTask?.is("bombard") && this.matchTask.active.meta?.targets) {
+            const targets = this.matchTask.active.meta.targets;
+            this.matchTask.complete();
+            this.send(COMMAND_TYPES.DEFENCE_ORDER, { entityIds: targets.map((t) => t.id), order: "bombard", x, y });
+            this.refresh();
+            return true;
+        }
+        if (this.matchTask?.is("rally") && this.matchTask.active.meta?.targets) {
+            const targets = this.matchTask.active.meta.targets;
+            this.matchTask.complete();
+            this.applyPickedRally(targets, { x, y });
+            return true;
+        }
+        return false;
+    }
+
     onMouseDown(event) {
         const { x, y } = this.toWorld(event);
         if (!this.tool) {
@@ -2975,6 +3012,7 @@ export class BaseControls {
             kitConverterOk
         ]);
         if (key === this.unitCardKey) return;
+        if (this._isDockPressed?.()) return;
         this.unitCardKey = key;
 
         const rosterNodes = [];

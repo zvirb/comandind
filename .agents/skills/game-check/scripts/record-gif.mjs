@@ -30,6 +30,7 @@ Options:
   --cheat <cmd>         repeatable cheat command run before setup/capture
   --seed <number>       map seed (default 1)
   --size <WxH>          viewport size (default 1280x720)
+  --touch               emulate a touch mobile browser context (hasTouch, isMobile)
   --root <folder>       game checkout (default: repo root)
   --help`;
 
@@ -133,6 +134,7 @@ async function main() {
             cheat: { type: "string", multiple: true, default: [] },
             seed: { type: "string", default: "1" },
             size: { type: "string", default: "1280x720" },
+            touch: { type: "boolean", default: false },
             root: { type: "string" },
             help: { type: "boolean", default: false }
         }
@@ -168,7 +170,12 @@ async function main() {
     const server = await serve(dist);
     const errors = [];
     try {
-        const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+        const context = await browser.newContext({
+            viewport: { width, height },
+            deviceScaleFactor: 1,
+            hasTouch: Boolean(o.touch),
+            isMobile: Boolean(o.touch)
+        });
         const page = await context.newPage();
         page.on("pageerror", (e) => errors.push(`page: ${e.message}`));
         page.on("console", (m) => {
@@ -187,12 +194,13 @@ async function main() {
         await page.evaluate(([mapSeed, mapBiome]) => {
             Object.assign(window.game.sceneManager.current.services, { mapSeed, mapBiome });
         }, [Number(o.seed), o.climate]);
+        const press = async (locator) => (o.touch ? locator.tap() : locator.click());
         if (o.tutorial) {
-            await page.getByRole("button", { name: "Tutorial", exact: true }).click();
+            await press(page.getByRole("button", { name: "Tutorial", exact: true }));
         } else {
-            await page.getByRole("button", { name: "Skirmish", exact: true }).click();
+            await press(page.getByRole("button", { name: "Skirmish", exact: true }));
             await waitForScene(page, "setup");
-            await page.getByRole("button", { name: "Start match", exact: true }).click();
+            await press(page.getByRole("button", { name: "Start match", exact: true }));
         }
         await waitForScene(page, "game");
 
@@ -203,8 +211,10 @@ async function main() {
         if (o.zoom !== undefined) {
             await page.evaluate((z) => {
                 const scene = window.game.sceneManager.current;
-                scene.services?.camera?.setScale?.(z);
-                scene.services?.camera?.updateStagePosition?.();
+                const cam = scene.services?.camera;
+                if (cam?.zoom) cam.zoom(z);
+                else cam?.setScale?.(z);
+                cam?.updateStagePosition?.();
             }, Number(o.zoom));
         }
 
