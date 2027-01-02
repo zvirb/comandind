@@ -454,6 +454,8 @@ export class BuildingComponent extends Component {
         this.cleanEnergyCarryMs = 0; // the same for a clean plant and its next clean energy
         this.dirtyTrickleSimMs = null; // last simTimeMs at which PowerSystem looked at this plant, dirty or clean (EC39)
         this.burnsDirtyCoal = false; // the player's switch on a coal power plant: more energy, more smoke
+        this.gateLock = null; // "open" or "shut" while the player keeps a gate so, null while it opens by itself
+        this.gateOpen = 0; // how far the leaves of a gate stand open, 0 to 1 (see Gates)
         this.holdFire = false; // C29: player ordered this defence to hold fire
         this.bombardSpot = null; // C29: { x, y } ground target ordered for shelling
         this.shellMode = "explosive"; // C29: mortar shell type ("explosive" | "smoke" | "light")
@@ -499,6 +501,7 @@ export class MovementComponent extends Component {
         this.askedY = 0;
         this.arrivalDistance = 5; // pixels
         this.movementClass = "tracked"; // infantry, wheeled, tracked, air or naval (TileMap)
+        this.gateClass = null; // the same with its side, where that side has gates to drive through (see Gates)
         this.navWidth = 1; // tiles of free ground the unit needs from side to side
         this.bodyRadius = 0; // pixels it keeps others away from its middle, 0 = from navWidth (see Crowd)
         this.pathPlanned = false;

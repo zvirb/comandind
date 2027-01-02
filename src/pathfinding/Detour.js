@@ -1,4 +1,4 @@
-import { BucketQueue, DIR_X, DIR_Y, OPPOSITE } from "./NavMap.js";
+import { BucketQueue, DIR_X, DIR_Y, OPPOSITE, navClassOf } from "./NavMap.js";
 
 /** How far a unit looks for a way round, in tiles to each side: at first, and when that found nothing. */
 const NEAR = 12;
@@ -27,7 +27,7 @@ export class Detour {
     find({ movement, x, y, r, obstacles, wide }) {
         const { nav, blocked, dist, dir, queue } = this;
         const { tileSize } = nav.map;
-        const layer = nav.layer(movement.movementClass, movement.navWidth);
+        const layer = nav.layer(navClassOf(movement), movement.navWidth);
         const half = layer.width / 2;
         const reach = wide ? FAR : NEAR;
         const ax = x / tileSize - half;
@@ -128,7 +128,7 @@ export class Detour {
 
     /** For a unit that was pushed onto ground too narrow for it: the nearest tile where it fits, with no wall between. */
     nearestTile(layer, ax, ay, movement) {
-        const middle = this.nav.layer(movement.movementClass, 1);
+        const middle = this.nav.layer(navClassOf(movement), 1);
         const half = layer.width / 2;
         const isOpen = (x, y) => { // from the middle of the unit to where its middle would be
             for (let i = 0; i <= 8; i++) {

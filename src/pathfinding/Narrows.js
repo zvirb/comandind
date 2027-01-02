@@ -1,3 +1,4 @@
+import { navClassOf } from "./NavMap.js";
 /**
  * Groups of one side that are going to meet in a narrow place sort it out before they get there (U66).
  *
@@ -94,7 +95,7 @@ export class Narrows {
 
     /** Add the narrow cross-sections that a unit is going to drive through: key -> section. */
     addSections(sections, body) {
-        const layer = this.nav.layer(body.movement.movementClass, 1);
+        const layer = this.nav.layer(navClassOf(body.movement), 1);
         let far = 0;
         let last = body;
         this.knots.walk(body, AHEAD, (x, y, dx, dy) => {
@@ -197,7 +198,7 @@ export class Narrows {
         const { place, keys } = plan.pass;
         plan.pass = plan.fence = null; // unless its way leads there
         const { movement } = body;
-        const layer = this.nav.layer(movement.movementClass, 1);
+        const layer = this.nav.layer(navClassOf(movement), 1);
         const wide = movement.navWidth;
         const size = this.tileSize;
         const { path, pathIndex } = movement;
@@ -311,9 +312,10 @@ export class Narrows {
         if (((alongX ? body.x : body.y) / this.tileSize - along - 0.5) * sign > OUT) plan.pass = plan.fence = null;
     }
 
-    canDrive({ movementClass, navWidth }, from, to) {
+    canDrive(movement, from, to) {
+        const { navWidth } = movement;
         const at = (pixels) => Math.round((pixels / this.tileSize - navWidth / 2) * 1000) / 1000;
-        return this.nav.layer(movementClass, navWidth).lineCost(at(from.x), at(from.y), at(to.x), at(to.y)) > 0;
+        return this.nav.layer(navClassOf(movement), navWidth).lineCost(at(from.x), at(from.y), at(to.x), at(to.y)) > 0;
     }
 
     /** The same way without the points that lie on a straight line, or null if a wall is between two of them. */

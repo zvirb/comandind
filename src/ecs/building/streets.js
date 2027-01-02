@@ -8,7 +8,7 @@
 import { hasBuildingCapability, roleOf } from "../../data/capabilities.js";
 import { extractFriendlyBuildingFootprints, guardsRim } from "./placementRules.js";
 import { isPartDefinition } from "./BuildingParts.js";
-import { DIR_X as STEP_X, DIR_Y as STEP_Y } from "../../pathfinding/NavMap.js";
+import { DIR_X as STEP_X, DIR_Y as STEP_Y, gateClassFor } from "../../pathfinding/NavMap.js";
 import { hasWayOut, placesAround } from "./unitExit.js";
 
 /** Tiles a computer player leaves between two buildings, and on the side where vehicles come out. */
@@ -100,12 +100,15 @@ function withBuilt(layer, footprints) {
     };
 }
 
+/** The ground for the widest vehicles of `side`, which drive through the gates of their own. */
+const groundFor = (nav, size, side) => nav.layer(side && nav.hasGatesFor?.(side) ? gateClassFor("tracked", side) : "tracked", size);
+
 /**
  * Where the widest vehicles leave a building, as `{ tx, ty, size, dx, dy }` (top left tile and the way from
  * there), once the footprints in `built` stand too. Null when nothing gets out. Units in the way don't count.
  */
-export function wayOutOf(nav, building, built = [], size = WIDEST_VEHICLE_TILES) {
-    const layer = withBuilt(nav.layer("tracked", size), built);
+export function wayOutOf(nav, building, built = [], size = WIDEST_VEHICLE_TILES, side = null) {
+    const layer = withBuilt(groundFor(nav, size, side), built);
     const place = placesAround(building, size).find(({ ax, ay }) => layer.fits(ax, ay) && hasWayOut(layer, ax, ay));
     return place ? { tx: place.ax, ty: place.ay, size, dx: place.dx, dy: place.dy } : null;
 }
@@ -117,21 +120,21 @@ const CLOSES_WITHIN_TILES = 12;
  * The buildings whose way out for vehicles a new one would close: neighbours that have one now and would have
  * none, and the new building itself when nothing could leave it.
  */
-export function closedWaysOut(nav, footprint, buildingType, neighbours, buildingDefs) {
+export function closedWaysOut(nav, footprint, buildingType, neighbours, buildingDefs, side = null) {
     if (!nav) return [];
     const closed = neighbours.filter((other) => sendsOutVehicles(other.buildingType, buildingDefs)
         && laneBetween(footprint, other) <= CLOSES_WITHIN_TILES
-        && !wayOutOf(nav, other, [footprint]) && wayOutOf(nav, other));
-    if (sendsOutVehicles(buildingType, buildingDefs) && !wayOutOf(nav, footprint, [footprint])) closed.push({ ...footprint, buildingType });
+        && !wayOutOf(nav, other, [footprint], undefined, side) && wayOutOf(nav, other, [], undefined, side));
+    if (sendsOutVehicles(buildingType, buildingDefs) && !wayOutOf(nav, footprint, [footprint], undefined, side)) closed.push({ ...footprint, buildingType });
     return closed;
 }
 
 /** The same for a stretch of wall, which may close a way out that none of its pieces closes alone (B06). */
-export function waysOutClosedBy(nav, pieces, neighbours, buildingDefs) {
+export function waysOutClosedBy(nav, pieces, neighbours, buildingDefs, side = null) {
     if (!nav || pieces.length === 0) return [];
     return neighbours.filter((other) => sendsOutVehicles(other.buildingType, buildingDefs)
         && pieces.some((piece) => laneBetween(piece, other) <= CLOSES_WITHIN_TILES)
-        && !wayOutOf(nav, other, pieces) && wayOutOf(nav, other));
+        && !wayOutOf(nav, other, pieces, undefined, side) && wayOutOf(nav, other, [], undefined, side));
 }
 
 /** Where the player's ghost goes: the nearest good place with a lane round it, or the place itself. */
@@ -177,7 +180,7 @@ export function streetPlan(baseSystem, side, buildingType) {
             const rounded = ({ score }) => Math.round(score * 1e6);
             places.sort((a, b) => rounded(a) - rounded(b) || a.ty - b.ty || a.tx - b.tx);
             return places.slice(0, TRIED_PLACES)
-                .find(({ tx, ty }) => closedWaysOut(pathfinding?.nav, at(tx, ty), buildingType, neighbours, buildingDefs).length === 0) ?? null;
+                .find(({ tx, ty }) => closedWaysOut(pathfinding?.nav, at(tx, ty), buildingType, neighbours, buildingDefs, side).length === 0) ?? null;
         }
     };
 }

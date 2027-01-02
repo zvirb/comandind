@@ -68,7 +68,7 @@ function putUpBase(seed) {
         world.update(1 / 15);
     }
     const footprints = extractFriendlyBuildingFootprints(world, "factionA", T, buildings);
-    return { nav: pathfinding.nav, footprints, unplaced, world };
+    return { nav: pathfinding.nav, footprints, unplaced, world, base, match };
 }
 
 test.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])("base %i has room for everything, a street round each building and a way out for each vehicle", (seed) => {
@@ -85,5 +85,11 @@ test.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])("base %i has room for everything, a s
             expect([building.buildingType, unit.id, findUnitExit({ nav, building, movement }) !== null]).toEqual([building.buildingType, unit.id, true]);
         }
     }
+    world.destroy();
+});
+
+test("the wider search around the other buildings finds a place too, and doesn't stop the match", () => {
+    const { base, match, world } = putUpBase(1);
+    expect(findExpandedBasePlacement(base, "factionA", "power", basesOf(match, "factionA")[0])).toMatchObject({ x: expect.any(Number), y: expect.any(Number) });
     world.destroy();
 });

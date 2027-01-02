@@ -136,7 +136,7 @@ export function matchSpriteIds(factionId, entityId, def = null) {
         ...(def?.standIn ? matchSpriteIds(factionId, def.standIn.unit) : [])
     ].filter(Boolean))];
     // A wall's drawing with every way to join comes before the one with a single picture (GV111)
-    const isWall = entityId === "wall" || (def?.effects?.wallFamily && !def.effects.isGate);
+    const isWall = entityId === "wall" || def?.effects?.wallFamily;
     return isWall ? ids.flatMap((id) => [joinedSpriteId(id), id]) : ids;
 }
 

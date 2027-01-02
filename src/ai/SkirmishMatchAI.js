@@ -24,7 +24,7 @@ import { canDeployMcv, isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
 import { ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
 import { blocksHaulRamp } from "../ecs/keepClearZones.js";
-import { NavMap } from "../pathfinding/NavMap.js";
+import { NavMap, navClassOf } from "../pathfinding/NavMap.js";
 import {
     MobileMineComponent,
     isMobileMineEntity,
@@ -182,7 +182,7 @@ export function findMcvUnpackSpot(entity, tileMap, {
     const startTx = Math.floor(t.x / tileSize);
     const startTy = Math.floor(t.y / tileSize);
     const move = entity.getComponent(MovementComponent);
-    const movementClass = move?.movementClass || "tracked";
+    const movementClass = move ? navClassOf(move) : "tracked";
     const navWidth = move?.navWidth || 3;
     const ownerSide = playerId ?? sideOf(entity);
 
@@ -355,7 +355,7 @@ export function findExpansionBaseSpot(entity, tileMap, {
         ? maxHqTiles
         : Math.max(56, Math.round(Math.min(width, height) * 0.42));
     const move = entity.getComponent(MovementComponent);
-    const movementClass = move?.movementClass || "tracked";
+    const movementClass = move ? navClassOf(move) : "tracked";
     const navWidth = move?.navWidth || 3;
     const ownerSide = playerId ?? sideOf(entity);
     const refs = hqs.length > 0 ? hqs : [t];
@@ -665,7 +665,7 @@ export function findExpandedBasePlacement(baseSystem, playerId, buildingType, ho
                     if (farmBuffers.some((fb) => tx < fb.x1 && tx + w > fb.x0 && ty < fb.y1 && ty + h > fb.y0)) score += 35;
                     if (towardPoint) score += (dist(px, py, towardPoint.x, towardPoint.y) / tileSize) * 0.05;
                     score += streets.costOf(tx, ty, origin);
-                    score += Math.min(MOST_ROAD_COST, roadTilesBelow(tileMap, tx, ty, w, h) * 0.5); // rather beside a road than on it (B51)
+                    score += Math.min(MOST_ROAD_COST, roadTilesBelow(baseSystem.tileMap, tx, ty, w, h) * 0.5); // rather beside a road than on it (B51)
                     places.push({ tx, ty, x: px, y: py, score });
                 }
             }

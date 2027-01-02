@@ -16,6 +16,7 @@ import {
     UnitComponent
 } from "../Component.js";
 import { findFreeGround } from "./unitExit.js";
+import { navClassOf } from "../../pathfinding/NavMap.js";
 
 export const UNIT_PRODUCER_CAPABILITIES = Object.freeze([
     "build-infantry",
@@ -126,7 +127,7 @@ export function resolveRallyDestination({ rallyPoint, unit, nav = null, entities
     }
 
     const size = Math.ceil(movement.navWidth);
-    const layer = nav.layer(movement.movementClass, size);
+    const layer = nav.layer(navClassOf(movement), size);
     const ax = Math.round(rx / ts - size / 2);
     const ay = Math.round(ry / ts - size / 2);
     const fitsExact = ax >= 0 && ay >= 0 && ax < layer.mapWidth && ay < layer.mapHeight && layer.fits(ax, ay);

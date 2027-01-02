@@ -14,6 +14,7 @@ import { isWorkVehicle } from "../economy/workVehicleRules.js";
 import { FuelComponent } from "../supply/fuel.js";
 import { TERRAIN } from "../../map/TileMap.js";
 import { drivesItself, isAlive, isAwaited, isInGroupOrder } from "./groupOrders.js";
+import { navClassOf } from "../../pathfinding/NavMap.js";
 
 export const SCOUT_COMMAND = "scout";
 
@@ -398,8 +399,9 @@ export class ScoutSystem extends System {
         const nav = this.world.pathfindingSystem?.nav;
         const { tileSize } = this.map;
         if (!nav) return this.map.inBounds(Math.floor(x / tileSize), Math.floor(y / tileSize));
-        const { movementClass, navWidth } = entity.getComponent(MovementComponent);
-        const layer = nav.layer(movementClass, navWidth);
+        const movement = entity.getComponent(MovementComponent);
+        const { navWidth } = movement;
+        const layer = nav.layer(navClassOf(movement), navWidth);
         const anchor = (pixels) => Math.round(pixels / tileSize - navWidth / 2);
         const from = layer.nearestFit(anchor(at(entity).x), anchor(at(entity).y));
         const [tx, ty] = [anchor(x), anchor(y)];

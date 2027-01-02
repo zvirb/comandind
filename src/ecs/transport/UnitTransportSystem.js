@@ -21,6 +21,7 @@ import { sideOf } from "../combat/targeting.js";
 import { findFreeGround } from "../building/unitExit.js";
 import { bodyRadius } from "../../pathfinding/Crowd.js";
 import { DEFAULT_TILE_SIZE, TERRAIN } from "../../map/TileMap.js";
+import { navClassOf } from "../../pathfinding/NavMap.js";
 
 const BEACH_LAND_TERRAINS = new Set([TERRAIN.SHORE, TERRAIN.GROUND, TERRAIN.EARTH, TERRAIN.ROAD]);
 export const DEFAULT_BEACH_LAND_RADIUS_TILES = 3;
@@ -94,7 +95,7 @@ export function findBeachLandSpot({
     if (!tileMap) return null;
     const tileSize = tileMap.tileSize || DEFAULT_TILE_SIZE;
     const size = Math.max(1, Math.ceil(movement?.navWidth || 1));
-    const layer = nav && movement ? nav.layer(movement.movementClass, size) : null;
+    const layer = nav && movement ? nav.layer(navClassOf(movement), size) : null;
     const radius = movement ? bodyRadius(movement, tileSize) : tileSize * 0.4;
     const cx = Math.round(originX / tileSize - size / 2);
     const cy = Math.round(originY / tileSize - size / 2);

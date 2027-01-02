@@ -60,10 +60,12 @@ export class PlacementGhost {
         this.lastEvaluation = null;
         this.dragStart = null;
         this.dragEvaluations = null;
+        this.gate = null;
+        this.turned = 0; // which way a gate stands right now
     }
 
     /** Enter placement mode for a building type and tile footprint. */
-    begin(buildingType, { width = 1, height = 1, weaponRangeTiles = 0, weaponMinRangeTiles = 0, indirectSightCheck = null, coastalDef = null, buildRadiusTiles = null, partDef = null, evaluatePart = null, planPartDrag = null, streets = null } = {}) {
+    begin(buildingType, { width = 1, height = 1, weaponRangeTiles = 0, weaponMinRangeTiles = 0, indirectSightCheck = null, coastalDef = null, buildRadiusTiles = null, partDef = null, evaluatePart = null, planPartDrag = null, streets = null, gate = null } = {}) {
         this.active = true;
         this.buildingType = buildingType;
         this.width = Math.max(1, Math.trunc(Number(width) || 1));
@@ -75,7 +77,9 @@ export class PlacementGhost {
         this.activeBuildRadiusTiles = Number.isFinite(buildRadiusTiles) ? buildRadiusTiles : null;
         this.partDef = isPartDefinition(partDef) ? partDef : null;
         // { neighbours, buildingDefs, nav }: the side's own buildings, for the lane beside them and the ways out (B19)
-        this.streets = this.coastalDef || this.partDef ? null : streets;
+        this.streets = this.coastalDef || this.partDef || gate ? null : streets;
+        // { facingAt(tx, ty), footprint(facing), evaluate(tx, ty, facing) } of a gate, which turns with the wall (B06)
+        this.gate = gate;
         this.ways = null;
         this.evaluatePart = evaluatePart;
         this.planPartDrag = planPartDrag;
@@ -85,8 +89,17 @@ export class PlacementGhost {
         this.dragEvaluations = null;
     }
 
-    /** Rotate a coastal building ghost manually (R key, NV03). */
+    /** Whether the player can turn it: coastal buildings and gates. */
+    get canRotate() {
+        return Boolean(this.gate || this.coastalDef || this.partDef?.partKind === "coastal");
+    }
+
+    /** Rotate a coastal building or a gate manually (R key, NV03). */
     rotate() {
+        if (this.gate) {
+            this.facing = ((this.facing ?? this.lastEvaluation?.facing ?? 0) + 1) % 2;
+            return this.facing;
+        }
         if (!this.coastalDef && this.partDef?.partKind !== "coastal") return null;
         const current = this.facing ?? this.lastEvaluation?.facing ?? 2;
         this.facing = (current + 1) % 4;
@@ -105,6 +118,7 @@ export class PlacementGhost {
         this.buildingType = null;
         this.coastalDef = null;
         this.partDef = null;
+        this.gate = null;
         this.streets = null;
         this.ways = null;
         this.evaluatePart = null;
@@ -125,6 +139,10 @@ export class PlacementGhost {
     updateAtWorld(worldX, worldY, friendlyBuildings = [], { wallToWall = false } = {}) {
         if (!this.active || !this.tileMap) return null;
         const tileSize = this.tileMap.tileSize || 48;
+        if (this.gate) {
+            this.turned = this.facing ?? this.gate.facingAt(Math.floor(worldX / tileSize), Math.floor(worldY / tileSize));
+            ({ width: this.width, height: this.height } = this.gate.footprint(this.turned));
+        }
         const tx = Math.floor(worldX / tileSize - this.width / 2 + 0.5);
         const ty = Math.floor(worldY / tileSize - this.height / 2 + 0.5);
         if (!this.streets || wallToWall) return this.updateAtTile(tx, ty, friendlyBuildings);
@@ -205,6 +223,7 @@ export class PlacementGhost {
 
     /** What the rules say about tile `(tx, ty)`, without drawing. */
     evaluateAt(tx, ty, friendlyBuildings = []) {
+        if (this.gate) return this.gate.evaluate(tx, ty, this.turned);
         const radius = this.activeBuildRadiusTiles ?? this.buildRadiusTiles;
         const ground = this.partDef && this.evaluatePart
             ? this.evaluatePart(tx, ty, this.facing)

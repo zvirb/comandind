@@ -15,6 +15,7 @@ import { ESCORT_PLACES } from "../ecs/orders/escortPlaces.js";
 import { PAD_CHOICES, setPadWork } from "../ecs/air/padWorks.js";
 import { isHelipad } from "../ecs/building/helipads.js";
 import { orderConvoy } from "../ecs/orders/ConvoySystem.js";
+import { GATE_LOCKS } from "../ecs/building/gates.js";
 import { orderScouting } from "../ecs/orders/ScoutSystem.js";
 import { LINE_MODES } from "../game/lineOrders.js";
 import { setUpgradeEnabled } from "../game/upgrades.js";
@@ -146,6 +147,7 @@ export const COMMAND_TYPES = Object.freeze({
     TRADE_RESOURCES: "trade_resources",
     CONVERT_ENERGY: "convert_energy",
     BURN_COAL: "burn_coal",
+    LOCK_GATE: "lock_gate", // "open", "shut", or null for a gate that opens by itself (B06)
     DIG_DEEPER: "dig_deeper",
     SURRENDER: "surrender",
     CAPTURE: "capture",
@@ -423,6 +425,8 @@ function sanitizePayload(type, rawPayload = {}) {
     }
     case COMMAND_TYPES.BURN_COAL:
         return { entityId: p.entityId, enabled: Boolean(p.enabled) };
+    case COMMAND_TYPES.LOCK_GATE:
+        return { entityId: p.entityId, lock: p.lock ?? null };
     case COMMAND_TYPES.REPAIR: {
         const out = { entityId: p.entityId };
         if (p.enabled !== undefined) out.enabled = Boolean(p.enabled);
@@ -805,6 +809,10 @@ export function validateCommand(cmd) {
     case COMMAND_TYPES.REPAIR:
     case COMMAND_TYPES.BURN_COAL:
         if (!isPosInt(p.entityId)) errors.push(`${cmd.type} requires positive integer entityId`);
+        break;
+    case COMMAND_TYPES.LOCK_GATE:
+        if (!isPosInt(p.entityId)) errors.push(`${cmd.type} requires positive integer entityId`);
+        if (p.lock !== undefined && p.lock !== null && !GATE_LOCKS.includes(p.lock)) errors.push("lock_gate lock must be open, shut or null");
         break;
     case COMMAND_TYPES.RESEARCH_TIER:
         if (p.tier !== undefined && (!Number.isInteger(p.tier) || p.tier < 2 || p.tier > 4)) {
@@ -1854,6 +1862,23 @@ export function executeCommand(command, context = {}) {
         building.burnsDirtyCoal = payload.enabled;
         emit({ type: COMMAND_TYPES.BURN_COAL, tick, playerId, entityId: entity.id, enabled: payload.enabled });
         return { ...base, ok: true, affectedIds: [entity.id], details: { enabled: payload.enabled } };
+    }
+
+    case COMMAND_TYPES.LOCK_GATE: {
+        const entity = world.getEntityById(payload.entityId);
+        const building = entity?.getComponent(BuildingComponent);
+        if (!building || !entity.active || entity.destroyed) {
+            return { ...base, ok: false, affectedIds: [], reason: "entity_not_found" };
+        }
+        if (!checkOwnership(entity, playerId, enforceOwnership)) {
+            return { ...base, ok: false, affectedIds: [], reason: "not_owner" };
+        }
+        if (!lookupBuildingDef(context.buildingDefs, building.buildingType)?.effects?.lockable) {
+            return { ...base, ok: false, affectedIds: [], reason: "not_lockable" };
+        }
+        building.gateLock = payload.lock ?? null;
+        emit({ type: COMMAND_TYPES.LOCK_GATE, tick, playerId, entityId: entity.id, lock: building.gateLock });
+        return { ...base, ok: true, affectedIds: [entity.id], details: { lock: building.gateLock } };
     }
 
     case COMMAND_TYPES.SET_RALLY: {

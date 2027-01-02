@@ -453,6 +453,7 @@ export function captureCampaignCarryOver({
                     blocksGround: building.blocksGround !== false,
                     buried: Boolean(building.buried),
                     burnsDirtyCoal: Boolean(building.burnsDirtyCoal),
+                    ...(building.gateLock ? { gateLock: building.gateLock } : {}),
                     sellable: building.sellable !== false,
                     cost: building.cost || 0,
                     costs: building.costs ? cloneSafeJson(building.costs) : null,
@@ -886,6 +887,7 @@ function createRestoredBuildingEntity(record, { world, tileSize, entityFactory }
     bComp.blocksGround = flags.blocksGround !== false;
     bComp.buried = Boolean(flags.buried);
     bComp.burnsDirtyCoal = Boolean(flags.burnsDirtyCoal);
+    bComp.gateLock = flags.gateLock ?? null;
     bComp.sellable = flags.sellable !== false;
     if (flags.costs) bComp.costs = cloneSafeJson(flags.costs);
     bComp.powerOutput = flags.powerOutput ?? 0;

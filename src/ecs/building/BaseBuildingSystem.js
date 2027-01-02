@@ -71,6 +71,9 @@ import { SITE_CLEAR_TIME, inTheWayMessage, reserveSites, sendOffSite, unitsOnSit
 import { freeTrappedUnits } from "./trappedUnits.js";
 import { waysOutClosedBy } from "./streets.js";
 import { wallGridOf, wallPieceOf } from "./wallLinks.js";
+import { Gates, gateFacingAt, gateFootprint, isGateDef } from "./gates.js";
+import { refundOf } from "./BuildingProgressSystem.js";
+import { gateClassFor } from "../../pathfinding/NavMap.js";
 import { MAX_WALL_SPAN_TILES, WALL_REASONS, closestPost, planWallSpan } from "./wallSpans.js";
 import { findUnitExit } from "./unitExit.js";
 import { PLACE_KINDS, freePlaceFor } from "../air/airfieldPlaces.js";
@@ -169,6 +172,7 @@ export class BaseBuildingSystem extends System {
         if (!match.researchedTiers) match.researchedTiers = {};
         if (!match.tierResearch) match.tierResearch = {};
         this.navalRepairs = new NavalRepairQueue();
+        this.gates = new Gates(world, { buildingDefs, getMatch: () => this.match, getPathfinding: () => this.pathfinding });
         if (match.players) {
             attachUniqueFactionAliases(match.construction, match.players);
             attachUniqueFactionAliases(match.researchedTiers, match.players);
@@ -740,8 +744,12 @@ export class BaseBuildingSystem extends System {
                 friendlyBuildings: def.partEffects?.heliPads ? this.footprintsNear(faction, buildingType, yardId) : []
             });
         }
-        const { width, height } = def;
-        const friendlyBuildings = [...this.footprintsNear(faction, buildingType, yardId), ...alsoNear];
+        const isGate = isGateDef(def);
+        const turned = isGate ? Number(facing ?? 0) % 2 : null;
+        const { width, height } = isGate ? gateFootprint(def, turned) : def;
+        // A gate takes the place of the wall that stands there, and goes wherever that wall leads
+        const wall = isGate ? this.wallUnder(side, buildingType, { tx, ty, width, height }) : null;
+        const friendlyBuildings = [...this.footprintsNear(faction, buildingType, yardId), ...alsoNear, ...(wall?.near ?? [])];
         const ground = isCoastalBuilding(def)
             ? evaluateCoastalPlacement({
                 tileMap: this.tileMap,
@@ -754,10 +762,48 @@ export class BaseBuildingSystem extends System {
                 site
             })
             : evaluateBuildingPlacement({
-                tileMap: this.tileMap, tx, ty, width, height, friendlyBuildings, site
+                tileMap: this.tileMap, tx, ty, width, height, friendlyBuildings, site, replaces: wall?.ids ?? null
             });
-        const check = this.refine(buildingType, friendlyBuildings, ground);
+        if (isGate) ground.facing = turned;
+        const check = this.refine(buildingType, friendlyBuildings, ground, side);
         return this.explainOtherBase(faction, buildingType, check, yardId);
+    }
+
+    /** Which way a gate fits the wall on or beside this tile (see `gateFacingAt`). */
+    gateFacing(sideOrFaction, buildingType, tx, ty) {
+        const side = this.resolveSide(sideOrFaction);
+        const { family } = wallPieceOf(buildingType, this.factionOf(side), this.buildingDefs) ?? {};
+        return gateFacingAt(this.wallGrid(side), family, tx, ty);
+    }
+
+    /** The own wall that a gate would replace: `ids` of its pieces on the footprint, and `near`, those on it and beside it. */
+    wallUnder(side, buildingType, { tx, ty, width, height }) {
+        const { family } = wallPieceOf(buildingType, this.factionOf(side), this.buildingDefs) ?? {};
+        const ids = new Set();
+        const near = [];
+        for (const piece of this.wallGrid(side).pieces()) {
+            if (piece.kind !== "wall" || piece.family !== family || piece.id === null) continue;
+            const dx = Math.max(tx - piece.tx, piece.tx - (tx + width - 1), 0);
+            const dy = Math.max(ty - piece.ty, piece.ty - (ty + height - 1), 0);
+            if (Math.max(dx, dy) > 1) continue;
+            near.push({ tx: piece.tx, ty: piece.ty, width: 1, height: 1, buildRadiusTiles: 1 });
+            if (dx + dy === 0) ids.add(piece.id);
+        }
+        return { ids, near };
+    }
+
+    /** Take away the wall where a gate goes up. What it cost goes back to its base, less for a piece that was shot at. */
+    replaceWall(side, buildingType, footprint) {
+        for (const id of this.wallUnder(side, buildingType, footprint).ids) {
+            const entity = this.world.getEntityById(id);
+            const building = entity.getComponent(BuildingComponent);
+            const { currentHealth, maxHealth } = entity.getComponent(HealthComponent) ?? { currentHealth: 1, maxHealth: 1 };
+            const { x, y } = entity.getComponent(TransformComponent);
+            atBase(this.match, side, baseAt(this.match, side, x, y), (stock) => {
+                for (const [type, amount] of Object.entries(refundOf(building.costs, currentHealth / maxHealth))) addFactionResource(stock, side, type, amount);
+            });
+            entity.active = false;
+        }
     }
 
     /** The ground units on a site. Tracks and pipes go under them, so there nobody is in the way. */
@@ -792,7 +838,7 @@ export class BaseBuildingSystem extends System {
     }
 
     /** What the ground itself doesn't tell: tracks and pipes in the way, a refinery dock, or a far farm that no harvester can reach. */
-    refine(buildingType, friendlyBuildings, check) {
+    refine(buildingType, friendlyBuildings, check, side = null) {
         if (!check.valid) return check;
         const refused = (reason) => ({ ...check, valid: false, reason, cells: check.cells.map((row) => row.map(() => false)) });
         // Level 0 or a plateau, never a pit floor; back from a sheer drop unless it guards the rim (B39, Q90)
@@ -818,7 +864,7 @@ export class BaseBuildingSystem extends System {
         }
         if (this.buildingDefs.get(buildingType).buildDistance) {
             const driveTarget = check.landTiles?.length ? this.landBoundsOf(check.landTiles) : check.footprint;
-            if (!this.canDriveTo(driveTarget, friendlyBuildings)) {
+            if (!this.canDriveTo(driveTarget, friendlyBuildings, side)) {
                 return refused(PLACEMENT_REASONS.NO_WAY_FROM_BASE);
             }
         }
@@ -840,11 +886,12 @@ export class BaseBuildingSystem extends System {
     }
 
     /** Whether a harvester gets from a depot to this spot. Right beside the base nobody asks. */
-    canDriveTo(spot, friendlyBuildings) {
+    canDriveTo(spot, friendlyBuildings, side = null) {
         const beside = friendlyBuildings.map(({ buildRadiusTiles, ...building }) => building);
         const depots = friendlyBuildings.filter(({ buildingType }) => DEPOT_TYPES.includes(buildingType) || hasBuildingCapability(buildingType, "dropoff", this.buildingDefs));
         if (!this.pathfinding?.nav || depots.length === 0 || isNearFriendlyBuilding({ ...spot, friendlyBuildings: beside })) return true;
-        const roads = this.pathfinding.nav.layer("wheeled", 1);
+        const { nav } = this.pathfinding;
+        const roads = nav.layer(side && nav.hasGatesFor(side) ? gateClassFor("wheeled", side) : "wheeled", 1);
         const areasRound = ({ tx, ty, width, height }) => {
             const areas = new Set();
             for (let y = ty - 1; y <= ty + height; y++) {
@@ -1177,7 +1224,7 @@ export class BaseBuildingSystem extends System {
         let start = from ? grid.at(from.tx, from.ty) : null;
         if (from && !start) return { valid: false, reason: WALL_REASONS.NO_START, pieces: [], costs: {}, length: 0, maxTiles, from: null, closes: [] };
         const neighbours = extractFriendlyBuildingFootprints(this.entities, side, this.tileMap.tileSize, this.buildingDefs);
-        const closedBy = (tiles) => waysOutClosedBy(this.pathfinding?.nav, tiles.map((tile) => ({ width: 1, height: 1, ...tile })), neighbours, this.buildingDefs);
+        const closedBy = (tiles) => waysOutClosedBy(this.pathfinding?.nav, tiles.map((tile) => ({ width: 1, height: 1, ...tile })), neighbours, this.buildingDefs, side);
         if (!from && !standalone) {
             start = closestPost(grid, family, target, {
                 maxTiles,
@@ -1333,6 +1380,11 @@ export class BaseBuildingSystem extends System {
     putUp(buildingType, faction, { tx, ty, width, height, facing = null, targetParentId = null }) {
         const { tileSize } = this.tileMap;
         this.tileMap?.ground?.clearRect(tx, ty, width, height);
+        const isGate = isGateDef(this.buildingDefs.get(buildingType));
+        if (isGate) {
+            this.replaceWall(this.resolveSide(faction), buildingType, { tx, ty, width, height });
+            facing = Number(height > width);
+        }
         const options = Number.isInteger(facing) ? { facing } : undefined;
         const entity = this.entityFactory.createBuilding(
             buildingType, (tx + width / 2) * tileSize, (ty + height / 2) * tileSize, faction, options
@@ -1342,7 +1394,7 @@ export class BaseBuildingSystem extends System {
         if (comp) {
             comp.footprintWidth = width * tileSize;
             comp.footprintHeight = height * tileSize;
-            if (Number.isInteger(facing)) {
+            if (Number.isInteger(facing) && !isGate) { // the footprint of a gate says which way it stands
                 comp.coastFacing = facing;
                 comp.facing = facing;
             }
@@ -1712,6 +1764,7 @@ export class BaseBuildingSystem extends System {
             this.bringUnits();
             recomputeBuildingPartGroups(this.world, this.buildingDefs, this.tileMap?.tileSize || 48);
         }
+        this.gates.update(this.entities, deltaTime);
         if (this.pathfinding?.nav && this.world.tick % TRAPPED_CHECK_TICKS === 0) freeTrappedUnits(this.tileMap, this.pathfinding);
         if (this.navalRepairs) {
             let hasNavalYard = this.navalRepairs.queues.size > 0;
