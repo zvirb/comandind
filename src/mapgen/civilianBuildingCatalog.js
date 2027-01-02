@@ -56,6 +56,19 @@ export const CIVILIAN_BUILDING_CATALOG = Object.freeze({
     "garrisonCapacity": 8,
     "roofCapable": true
   },
+  "n-1950-one-room-school": {
+    "id": "n-1950-one-room-school",
+    "role": "one-room-school",
+    "climate": "temperate",
+    "category": "publicAndFaith",
+    "sizeTiles": [
+      2,
+      1
+    ],
+    "health": 205,
+    "garrisonCapacity": 4,
+    "roofCapable": true
+  },
   "n-1950-street-tap": {
     "id": "n-1950-street-tap",
     "role": "water-supply",

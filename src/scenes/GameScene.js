@@ -93,7 +93,8 @@ import { packInBackground } from "../core/packInBackground.js";
 import { captureFastCheckpoint, deserializeMatch, materializeCheckpoint } from "../core/SaveLoad.js";
 import { createSmallThings } from "../map/smallThings.js";
 import { placeSmallThings } from "../mapgen/smallThingPlaces.js";
-import { createTownRecord, placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
+import { createTownRecord, stepNeutralTowns } from "../game/neutralTowns.js";
+import { settleTowns } from "../game/townBuildUp.js";
 import { initTownResidents, stepTownspeople } from "../game/townspeople.js";
 import { initTownReaction, stepTownReactions } from "../game/townReactions.js";
 import { createCivilianSide, stepCivilianSide } from "../game/civilianSide.js";
@@ -110,7 +111,7 @@ import { initTownGathering, stepAllTownGathering } from "../game/townGathering.j
 import { initTownMines, stepAllTownMines } from "../game/townMine.js";
 import { initTownTech, stepAllTownTech } from "../game/townTechTree.js";
 import { stepEnergyConversions, stepTradeDeliveries } from "../ecs/supply/tradeDelivery.js";
-import { layoutMatchTowns } from "../mapgen/townLayout.js";
+import { checkTown } from "../mapgen/townRules.js";
 import {
     createCivilianBuildingEntity,
     placeCivilianPlayerBuilding,
@@ -1179,7 +1180,7 @@ export class GameScene {
             const seed = this.matchSeed ?? this.mapData?.seed ?? 1;
             const climate = this.tileMap?.biome || this.mapData?.biome || "temperate";
             const missionTowns = params.mission?.towns;
-            const towns = missionTowns ? missionTowns.map(({ id, name, tx, ty }, i) => createTownRecord({
+            const named = missionTowns ? missionTowns.map(({ id, name, tx, ty }, i) => createTownRecord({
                 id: id || `town-${i + 1}`,
                 name,
                 x: tx,
@@ -1187,16 +1188,22 @@ export class GameScene {
                 climate,
                 mapW: width,
                 mapH: height
-            })) : placeNeutralTowns({
+            })) : null;
+            const startPositions = this.mapData?.startingPositions || [];
+            const coastalTownIds = (missionTowns || []).flatMap(({ coastal }, i) => coastal ? [named[i].id] : []);
+            const rules = gameData.townRules?.sizes ? gameData.townRules : null;
+            const { towns, layouts, changed } = settleTowns({
+                tileMap: this.tileMap,
+                towns: named,
+                coastalTownIds,
+                startPositions,
+                climate,
+                seed,
                 width,
                 height,
-                startPositions: this.mapData?.startingPositions || [],
-                seed,
-                climate,
-                tileMap: this.tileMap
+                ...(rules ? { check: (town) => checkTown(town, rules) } : {})
             });
-            const coastalTownIds = towns.filter((_, i) => missionTowns?.[i]?.coastal).map(({ id }) => id);
-            const layouts = layoutMatchTowns({ towns, climate, seed, width, height, coastalTownIds });
+            changed.forEach(({ x, y }) => this.terrainRenderer?.invalidateTile?.(x, y));
             towns.forEach((t, i) => {
                 t.layout = layouts[i];
                 t.seed = seed;

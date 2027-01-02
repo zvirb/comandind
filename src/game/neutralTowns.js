@@ -119,7 +119,8 @@ export function createTownRecord({ id, name, x, y, climate, mapW, mapH }) {
  * them (see `townSites.js`): level dry land clear of crystal, pits and water,
  * reachable by vehicle, at equal distance from all players or in equal groups.
  * The count comes from the size of the land, at most 5..11 by player count;
- * where no good place is left there is one town less.
+ * where no good place is left there is one town less. `carries(x, y)` may turn
+ * a place down because a whole town does not fit on it (see `townBuildUp.js`).
  *
  * Without a tile map (tests, previews) 5..11 towns stand rotationally
  * symmetrically around the map centre.
@@ -130,7 +131,8 @@ export function placeNeutralTowns({
     startPositions = [],
     seed = 1,
     climate = "temperate",
-    tileMap = null
+    tileMap = null,
+    carries = null
 } = {}) {
     const mapW = Math.max(32, Math.trunc(Number(width) || 128));
     const mapH = Math.max(32, Math.trunc(Number(height) || 128));
@@ -149,7 +151,7 @@ export function placeNeutralTowns({
     const minStartClear = Math.max(10, Math.min(18, avgStartDist * 0.35));
 
     if (tileMap) {
-        const sites = findTownSites({ tileMap, starts, maxCount: count, seed, minStartClear });
+        const sites = findTownSites({ tileMap, starts, maxCount: count, seed, minStartClear, carries });
         return sites.map((site, i) => {
             const town = createTownRecord({
                 id: `town-${i + 1}`,

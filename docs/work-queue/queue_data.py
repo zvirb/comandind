@@ -13258,7 +13258,7 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["AU27", "TW51", "EC91"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AU27", "EC91", "M25", "M34"], _HOLD_CLAUDE_THREAD),
     **dict.fromkeys(["B06", "B35"], _HOLD_WALLS),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
@@ -13272,6 +13272,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "TW51": "the PR \"TW51: No town loses half its houses\"",
     "U84": "the PR \"U84: Lay several places for one order\"",
     "CM20": "the PR \"CM20, CM21: The first two UN missions\"",
     "CM21": "the PR \"CM20, CM21: The first two UN missions\"",
@@ -14622,4 +14623,32 @@ RUN_CHOICES.append({
     "chose": "As far from its way as a guard from its post. Aggressive units follow without a limit",
     "instead_of": ["As far as the enemy drives, as before"],
     "why": "In a real match one scout led three tanks 40 tiles away from their patrol.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "TW51", "question": "What does a town of a match start with?",
+    "chose": "16 buildings: hall, tap, church or mosque, school, doctor, two shops, repair yard and eight homes",
+    "instead_of": ["14 as before, without a church, a school and a second shop, which checkTown refuses", "A village of 11 without a doctor"],
+    "why": "Smallest plan with the three helpers that passes checkTown: at least half of the buildings have to be homes."
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "TW51", "question": "What happens where no whole town fits after three tries for each town?",
+    "chose": "A village of 11 buildings, and where that has no room either a hamlet of 6 or 7 without a hall. Hamlet is a size of its own in town-rules.json",
+    "instead_of": ["Leave the town out", "Build half a town"],
+    "why": "A small place can be complete in its own way, and the distances to the players stay fair."
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "TW51", "question": "How much ground may a town level?",
+    "chose": "Bumps and hollows one step high, up to 24 tiles, without ramps. Hills and pits stay, and a whole town stands on one level",
+    "instead_of": ["Level everything within 13 tiles", "Cut single plots into a slope"],
+    "why": "A levelled bump only loses its edges, so it can never close a way for units."
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "TW51", "question": "What about the town of a mission?",
+    "chose": "It stays where the story puts it, keeps its plan with a harbour, and only looks for other plots. It may lack a school",
+    "instead_of": ["Move it like the others"],
+    "why": "Goals and areas of the mission are tied to the place."
 })

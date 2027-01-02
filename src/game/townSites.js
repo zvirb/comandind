@@ -338,8 +338,11 @@ function clearOfTowns(c, placed) {
 /**
  * Pick town sites on a finished map. Returns `[{ x, y, harbour, score }]`,
  * at most `maxCount`, possibly fewer when the land is small or poor.
+ * `carries(x, y, lesser)` is asked last, about places about to be taken: can a
+ * whole town stand there (TW51)? Where it says no the next best place is looked
+ * at. Only when no place is left is it asked again, with `lesser`, for a smaller one.
  */
-export function findTownSites({ tileMap, starts = [], maxCount = 5, seed = 1, minStartClear = 12 } = {}) {
+export function findTownSites({ tileMap, starts = [], maxCount = 5, seed = 1, minStartClear = 12, carries = null } = {}) {
     if (!tileMap) return [];
     const R = TOWN_SITE_RULES;
     const fields = buildTownSiteFields(tileMap);
@@ -403,12 +406,14 @@ export function findTownSites({ tileMap, starts = [], maxCount = 5, seed = 1, mi
     }
     candidates.sort((a, b) => b.score - a.score);
 
+    let lesser = false;
+    const carriesTown = (c) => !carries || carries(c.x, c.y, lesser);
     const placed = [];
     const P = Math.max(1, starts.length);
 
     const takeEquidistant = () => {
         for (const c of candidates) {
-            if (!isEquidistant(c) || !clearOfTowns(c, placed)) continue;
+            if (!isEquidistant(c) || !clearOfTowns(c, placed) || !carriesTown(c)) continue;
             placed.push(c);
             return true;
         }
@@ -420,7 +425,7 @@ export function findTownSites({ tileMap, starts = [], maxCount = 5, seed = 1, mi
         let tries = 0;
         for (const lead of candidates) {
             if (tries++ > 200) break;
-            if (isEquidistant(lead) || !clearOfTowns(lead, placed)) continue;
+            if (isEquidistant(lead) || !clearOfTowns(lead, placed) || !carriesTown(lead)) continue;
             const group = [lead];
             // Each start must get each distance rank once across the group,
             // so every player ends up with the same set of town distances
@@ -432,7 +437,8 @@ export function findTownSites({ tileMap, starts = [], maxCount = 5, seed = 1, mi
                     && sameDistances(c.dists, lead.dists)
                     && c.order.every((i, k) => !usedAtRank[k].has(i))
                     && clearOfTowns(c, placed)
-                    && clearOfTowns(c, group));
+                    && clearOfTowns(c, group)
+                    && carriesTown(c));
                 if (!mate) break;
                 group.push(mate);
                 mate.order.forEach((i, k) => usedAtRank[k].add(i));
@@ -448,17 +454,23 @@ export function findTownSites({ tileMap, starts = [], maxCount = 5, seed = 1, mi
     // One town in the middle, then equal groups, then middle towns for what is left
     if (P < 2) {
         while (placed.length < target) {
-            const next = candidates.find((c) => clearOfTowns(c, placed));
-            if (!next) break;
-            placed.push(next);
+            const next = candidates.find((c) => clearOfTowns(c, placed) && carriesTown(c));
+            if (next) placed.push(next);
+            else if (carries && !lesser) lesser = true;
+            else break;
         }
     } else {
-        takeEquidistant();
+        if (!takeEquidistant() && carries) {
+            lesser = true;
+            takeEquidistant();
+            lesser = false;
+        }
         while (placed.length < target) {
             const remaining = target - placed.length;
             if (remaining >= P && takeGroup()) continue;
             if (takeEquidistant()) continue;
-            break;
+            if (!carries || lesser) break;
+            lesser = true;
         }
     }
 
