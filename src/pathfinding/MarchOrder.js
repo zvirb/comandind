@@ -12,8 +12,11 @@
 
 import { CombatComponent, MovementComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { areEnemies } from "../ecs/combat/targeting.js";
+import { FuelComponent } from "../ecs/supply/fuel.js";
 import { TERRAIN } from "../map/TileMap.js";
 
+/** Planes wait for the last of their group by flying this share of its pace, for they can't stop in the air. */
+const SLOWEST_IN_THE_AIR = 0.5;
 const DEFAULT_INFANTRY_FOOTPRINT = 0.55;
 const DEFAULT_VEHICLE_FOOTPRINT = 1.05;
 const GUIDE_INTERVAL_TILES = 5;
@@ -295,7 +298,8 @@ export function updateMarchGroups(groups, plans, world, tileMap, knots = null) {
             if (!movement || !transform) continue;
             if (!movement.isMoving) continue;
             movingCount++;
-            if (movement.teamHold || movement.teamFree || plan.pass) { // nobody waits for those who stand, nor they for the others
+            const isOnAirfield = entity.getComponent(FuelComponent)?.flight?.isHeld === true; // it waits for the runway
+            if (movement.teamHold || movement.teamFree || plan.pass || isOnAirfield) { // nobody waits for those who stand, nor they for the others
                 plan.speedCap = null;
                 continue;
             }
@@ -413,7 +417,7 @@ export function updateMarchGroups(groups, plans, world, tileMap, knots = null) {
             // Once the group is as long as it may be, whoever is far ahead of the last one in a knot waits for it
             const isFarAhead = maxProj - minProj >= hardSpan
                 && inKnot.some((k) => Math.hypot(k.transform.x - m.transform.x, k.transform.y - m.transform.y) > FAR_AHEAD * ts);
-            const slowest = isFarAhead ? 0 : loosePace;
+            const slowest = m.movement.movementClass === "air" ? paceSpeed * SLOWEST_IN_THE_AIR : isFarAhead ? 0 : loosePace;
             // The one with the longest way to go never waits. Where the way bends, it can be in front of the
             // others as the crow flies, and then each of them would wait for another one for good
             const isLast = m.rem === maxRem;

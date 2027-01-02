@@ -61,7 +61,6 @@ import {
     checkShipEligibilityAtYard,
     evaluatePartPlacement,
     findMatchingParents,
-    getAirfieldPadSummary,
     getEffectiveSlipwayLength,
     isPartDefinition,
     recomputeBuildingPartGroups
@@ -70,7 +69,8 @@ import { ProductionQueue } from "./ProductionQueue.js";
 import { buildOptions, currentTier, nextTierResearch, ownedBuildings } from "./techTree.js";
 import { SITE_CLEAR_TIME, inTheWayMessage, reserveSites, sendOffSite, unitsOnSite, unitsRefusingSite } from "./siteClearing.js";
 import { freeTrappedUnits } from "./trappedUnits.js";
-import { findAirfieldSpot, findUnitExit } from "./unitExit.js";
+import { findUnitExit } from "./unitExit.js";
+import { PLACE_KINDS, freePlaceFor } from "../air/airfieldPlaces.js";
 import { overlappingRefineryDock } from "../keepClearZones.js";
 import { NavalRepairQueue, findWaterExitSpot } from "./navalYard.js";
 import { applyRallyOrderToSpawnedUnit } from "./rallyPoints.js";
@@ -731,7 +731,8 @@ export class BaseBuildingSystem extends System {
                 ty,
                 facing,
                 buildingDefs: this.buildingDefs,
-                site
+                site,
+                friendlyBuildings: def.partEffects?.heliPads ? this.footprintsNear(faction, buildingType, yardId) : []
             });
         }
         const { width, height } = def;
@@ -1297,6 +1298,7 @@ export class BaseBuildingSystem extends System {
         const def = this.unitDefs.get(itemId);
         const tileSize = this.tileMap?.tileSize || 48;
         let spot = null;
+        let place = null;
         const at = producer?.getComponent(TransformComponent);
         const building = producer?.getComponent(BuildingComponent);
         const isAir = def && movementClassOf(def) === "air";
@@ -1307,13 +1309,9 @@ export class BaseBuildingSystem extends System {
             const tx = Math.round(at.x / tileSize - width / 2);
             const ty = Math.round(at.y / tileSize - height / 2);
             if (isAir) {
-                const pads = producer ? getAirfieldPadSummary(this.world, producer, this.buildingDefs) : null;
-                spot = findAirfieldSpot({
-                    building: { tx, ty, width, height },
-                    tileSize,
-                    entities: this.world.entities,
-                    extraFootprints: pads?.padFootprints ?? []
-                });
+                place = freePlaceFor(this.world, producer, itemId, { buildingDefs: this.buildingDefs, tileSize });
+                // Out of the door of the airfield: to a hangar it taxies (B21)
+                if (place) spot = place.kind === PLACE_KINDS.HANGAR ? { x: at.x, y: at.y } : { x: place.x, y: place.y };
                 if (!spot) return null;
             } else if (isNaval && this.tileMap && def) {
                 const slip = producer ? getEffectiveSlipwayLength(this.world, producer, this.buildingDefs, tileSize) : null;
@@ -1350,6 +1348,7 @@ export class BaseBuildingSystem extends System {
             if (unitComp) unitComp.newSinceMs = this.world?.simTimeMs ?? 0;
             if (isAir && unitComp) {
                 unitComp.parkedAirfieldId = producer.id;
+                if (place) unitComp.airPlace = { partId: place.partId, index: place.index };
             } else if (!isAir && !isNaval && unitComp) {
                 unitComp.justBuiltAtMs = this.world?.simTimeMs ?? 0;
             }
@@ -1566,30 +1565,6 @@ export class BaseBuildingSystem extends System {
         }
     }
 
-    /** Repair up to one damaged parked aircraft per attached `airfield-hangar` (B20/B21). */
-    repairParkedAircraft(deltaTime) {
-        if (!deltaTime || deltaTime <= 0) return;
-        const fullSeconds = Number(this.rules?.repair?.vehicleSeconds) > 0 ? Number(this.rules.repair.vehicleSeconds) : 20;
-        for (const side of this.sidesOfMatch()) {
-            const airfields = this.producersOf(side, "build-air");
-            for (const af of airfields) {
-                const pads = getAirfieldPadSummary(this.world, af, this.buildingDefs);
-                if (pads.airRepairBays <= 0) continue;
-                let repaired = 0;
-                for (const e of this.world.entities) {
-                    if (repaired >= pads.airRepairBays) break;
-                    if (!e?.active || e.destroyed) continue;
-                    const u = e.getComponent?.("UnitComponent");
-                    const h = e.getComponent?.(HealthComponent);
-                    if (!u || (u.playerId ?? u.faction) !== side || u.parkedAirfieldId !== af.id) continue;
-                    if (!h || h.isDead || h.currentHealth >= h.maxHealth) continue;
-                    h.heal((h.maxHealth / fullSeconds) * deltaTime);
-                    repaired++;
-                }
-            }
-        }
-    }
-
     /** Work speed factor for a building under current day/night lighting (1.0 when lit or daytime). */
     workLightSpeedOf(entity) {
         return workLightSpeedMultiplier(this.world, this.match, entity, {
@@ -1604,7 +1579,6 @@ export class BaseBuildingSystem extends System {
             recomputeBuildingPartGroups(this.world, this.buildingDefs, this.tileMap?.tileSize || 48);
         }
         if (this.pathfinding?.nav && this.world.tick % TRAPPED_CHECK_TICKS === 0) freeTrappedUnits(this.tileMap, this.pathfinding);
-        this.repairParkedAircraft(deltaTime);
         if (this.navalRepairs) {
             let hasNavalYard = this.navalRepairs.queues.size > 0;
             if (!hasNavalYard) {

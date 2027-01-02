@@ -62,6 +62,7 @@ export function setGroundLift(entity, px) {
 export function isOnAirfield(entity, world, now = world?.simTimeMs ?? 0) {
     // On a stand, behind a strip that it ran off, or rolling along the runway (U37)
     const flight = entity.getComponent(FuelComponent)?.flight;
+    if (Number.isFinite(flight?.leaveX)) return false; // on its way up and out from a helipad (B22)
     if (flight?.isDown || flight?.isRolling) return true;
     const unit = entity.getComponent(UnitComponent);
     if (!unit?.parkedAirfieldId || entity.getComponent(MovementComponent)?.isMoving) return false;

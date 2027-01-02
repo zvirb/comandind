@@ -11,6 +11,8 @@
  *   - `crouch`: `wadi-runner`, `wadi-sharpshooter`, `thermal-cloak-marksman`,
  *     `abilities.crouchStealth`
  *     Hidden only while stationary and not recently firing or hit.
+ *   - `nets`: open stands with `partEffects.netsOf` their side, as those of the Front, and the
+ *     planes on them (B21). Hidden like `infiltrator`, but not while on fire.
  *   - `civilianDisguise`: unmodified `road-car`, `panel-van`, `pickup-truck`
  *     (`abilities.civilianDisguise`, no attack kit, unarmed) and closed
  *     `shutter-gun-ambush-van` (after 15 s unseen out of combat). Visible on
@@ -38,7 +40,8 @@ export const STEALTH_KINDS = Object.freeze({
     MIRAGE: "mirage",
     INFILTRATOR: "infiltrator",
     CROUCH: "crouch",
-    CIVILIAN_DISGUISE: "civilianDisguise"
+    CIVILIAN_DISGUISE: "civilianDisguise",
+    NETS: "nets"
 });
 
 export const DEFAULT_STEALTH_RULES = Object.freeze({
@@ -88,6 +91,9 @@ function entityTypeId(entity) {
     return null;
 }
 
+/** Whether a side hangs camouflage nets over this building. */
+export const hasNets = (def, faction) => Boolean(def?.partEffects?.netsOf?.includes(faction));
+
 /** Determine an entity's stealth or disguise mode, or `null` if ordinary. */
 export function getStealthKind(entity, unitDefs = null, buildingDefs = null) {
     const info = entityTypeId(entity);
@@ -95,6 +101,7 @@ export function getStealthKind(entity, unitDefs = null, buildingDefs = null) {
     const { isUnit, id, comp } = info;
     const def = isUnit ? lookupDef(unitDefs, id) : lookupDef(buildingDefs, id);
 
+    if (isUnit ? comp.underNets : hasNets(def, comp.faction)) return STEALTH_KINDS.NETS;
     if (MIRAGE_IDS.has(id) || def?.abilities?.mirageStealth === true) {
         return STEALTH_KINDS.MIRAGE;
     }
@@ -322,7 +329,7 @@ export class StealthSystem extends System {
         const now = this.nowMs;
         if (kind === STEALTH_KINDS.MIRAGE) {
             this.revealedUntilMs.set(entity.id, now + this.rules.mirageRevealMs);
-        } else if (kind === STEALTH_KINDS.INFILTRATOR) {
+        } else if (kind === STEALTH_KINDS.INFILTRATOR || kind === STEALTH_KINDS.NETS) {
             this.revealedUntilMs.set(entity.id, now + this.rules.infiltratorRevealMs);
         } else if (kind === STEALTH_KINDS.CROUCH) {
             this.revealedUntilMs.set(entity.id, now + this.rules.crouchRevealMs);
@@ -386,6 +393,7 @@ export class StealthSystem extends System {
 
         const health = target.getComponent?.(HealthComponent);
         if (health?.isDead) return true;
+        if (kind === STEALTH_KINDS.NETS && target.getComponent?.("BuildingFireComponent")?.onFire) return true;
 
         const now = this.nowMs;
         if (now < (this.revealedUntilMs.get(target.id) ?? 0)) return true;
