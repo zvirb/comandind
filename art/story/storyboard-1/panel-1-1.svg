@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Panel 1.1: Blue Streaks Over Marsa Zarqa" data-panel="1.1" data-act="I" data-motifs="compass">
+<defs>
+  <linearGradient id="sky-night" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#070B12"/><stop offset="55%" stop-color="#101A28"/><stop offset="100%" stop-color="#182C40"/>
+  </linearGradient>
+  <linearGradient id="sky-newsreel" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#121417"/><stop offset="60%" stop-color="#282C30"/><stop offset="100%" stop-color="#484E54"/>
+  </linearGradient>
+  <linearGradient id="sky-dusk" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#2B2428"/><stop offset="46%" stop-color="#7B4B3A"/><stop offset="82%" stop-color="#C9874A"/><stop offset="100%" stop-color="#E5B974"/>
+  </linearGradient>
+  <linearGradient id="sky-dawn" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#1D2A3A"/><stop offset="52%" stop-color="#4D667B"/><stop offset="84%" stop-color="#C09A72"/><stop offset="100%" stop-color="#E4C89B"/>
+  </linearGradient>
+  <linearGradient id="sky-rain" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#2A3138"/><stop offset="58%" stop-color="#4C555E"/><stop offset="100%" stop-color="#707A82"/>
+  </linearGradient>
+  <linearGradient id="sky-alpine" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#08101C"/><stop offset="58%" stop-color="#13253B"/><stop offset="100%" stop-color="#223F5C"/>
+  </linearGradient>
+  <linearGradient id="sky-salt" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#36628A"/><stop offset="62%" stop-color="#7BA4C4"/><stop offset="100%" stop-color="#CEDCE6"/>
+  </linearGradient>
+  <linearGradient id="sky-orbit" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#030508"/><stop offset="45%" stop-color="#091524"/><stop offset="100%" stop-color="#17446E"/>
+  </linearGradient>
+  <linearGradient id="sky-lab" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#232B33"/><stop offset="100%" stop-color="#14191F"/>
+  </linearGradient>
+  <linearGradient id="sand-grad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#A89069"/><stop offset="55%" stop-color="#8A7252"/><stop offset="100%" stop-color="#584632"/>
+  </linearGradient>
+  <linearGradient id="concrete-grad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#9CA4AC"/><stop offset="55%" stop-color="#707880"/><stop offset="100%" stop-color="#484F56"/>
+  </linearGradient>
+  <linearGradient id="crystal-grad" x1="0" y1="0" x2="0.4" y2="1">
+    <stop offset="0%" stop-color="#E0F7FF"/><stop offset="35%" stop-color="#67E8F9"/><stop offset="72%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0C4A6E"/>
+  </linearGradient>
+  <linearGradient id="crystal-facet-l" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#C4E8FF"/><stop offset="100%" stop-color="#38BDF8"/>
+  </linearGradient>
+  <linearGradient id="crystal-facet-r" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#4CB8FF"/><stop offset="100%" stop-color="#0C4A6E"/>
+  </linearGradient>
+  <radialGradient id="glow-cyan" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#E0F7FF" stop-opacity="0.92"/>
+    <stop offset="28%" stop-color="#67E8F9" stop-opacity="0.58"/>
+    <stop offset="62%" stop-color="#38BDF8" stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glow-amber" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFE4A3" stop-opacity="0.9"/>
+    <stop offset="40%" stop-color="#E89D24" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#E89D24" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glow-fire" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFF7DC" stop-opacity="0.98"/>
+    <stop offset="32%" stop-color="#FFB347" stop-opacity="0.72"/>
+    <stop offset="70%" stop-color="#D94B3D" stop-opacity="0.28"/>
+    <stop offset="100%" stop-color="#8F2720" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="vignette" cx="50%" cy="50%" r="72%">
+    <stop offset="60%" stop-color="#0B0D10" stop-opacity="0"/>
+    <stop offset="100%" stop-color="#0B0D10" stop-opacity="0.62"/>
+  </radialGradient>
+  <pattern id="halftone" width="8" height="8" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="0.9" fill="#0B0D10" fill-opacity="0.16"/>
+    <circle cx="6" cy="6" r="0.7" fill="#0B0D10" fill-opacity="0.1"/>
+  </pattern>
+  <pattern id="rain-lines" width="28" height="44" patternUnits="userSpaceOnUse">
+    <line x1="22" y1="0" x2="10" y2="44" stroke="#C4E8FF" stroke-opacity="0.24" stroke-width="1"/>
+    <line x1="8" y1="6" x2="0" y2="38" stroke="#DCE6EE" stroke-opacity="0.16" stroke-width="0.8"/>
+  </pattern>
+  <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+    <line x1="0" y1="0" x2="0" y2="10" stroke="#0B0D10" stroke-opacity="0.14" stroke-width="1.2"/>
+  </pattern>
+  <pattern id="map-stipple" width="12" height="12" patternUnits="userSpaceOnUse">
+    <circle cx="3" cy="3" r="1.4" fill="#4CB8FF" fill-opacity="0.55"/>
+    <circle cx="9" cy="8" r="1.1" fill="#67E8F9" fill-opacity="0.4"/>
+  </pattern>
+  <clipPath id="clip-1-1">
+    <rect x="0" y="0" width="1280" height="720"/>
+  </clipPath>
+</defs>
+<g clip-path="url(#clip-1-1)">
+
+  <rect width="1280" height="720" fill="url(#sky-newsreel)"/>
+  <!-- Horizon cyan glow from falling bolide -->
+  <ellipse cx="980" cy="390" rx="420" ry="180" fill="url(#glow-cyan)" opacity="0.7"/>
+  <!-- Stars -->
+  <g fill="#DCE6EE" opacity="0.55">
+    <circle cx="120" cy="70" r="1.4"/><circle cx="260" cy="110" r="1.4"/><circle cx="410" cy="62" r="1.4"/><circle cx="580" cy="95" r="1.4"/><circle cx="730" cy="58" r="1.4"/><circle cx="890" cy="128" r="1.4"/><circle cx="1120" cy="78" r="1.4"/><circle cx="1190" cy="165" r="1.4"/><circle cx="340" cy="185" r="1.4"/><circle cx="640" cy="160" r="1.4"/>
+  </g>
+  <!-- Dramatic cyan-white bolide streaks cutting sky -->
+  <g stroke-linecap="round">
+    <line x1="120" y1="20" x2="1010" y2="352" stroke="#4CB8FF" stroke-width="26" opacity="0.18"/>
+    <line x1="180" y1="42" x2="1015" y2="352" stroke="#67E8F9" stroke-width="11" opacity="0.55"/>
+    <line x1="250" y1="68" x2="1018" y2="352" stroke="#E0F7FF" stroke-width="4"/>
+    <line x1="60" y1="120" x2="820" y2="345" stroke="#38BDF8" stroke-width="10" opacity="0.28"/>
+    <line x1="120" y1="138" x2="825" y2="346" stroke="#E0F7FF" stroke-width="2.5"/>
+    <circle cx="1018" cy="352" r="24" fill="#E0F7FF"/>
+    <circle cx="1018" cy="352" r="78" fill="url(#glow-cyan)"/>
+  </g>
+  <!-- Distant limestone ridge -->
+  <polygon points="0,420 260,365 560,398 840,340 1070,360 1280,330 1280,520 0,520" fill="#2A3038"/>
+  <!-- Harbour sea & boats -->
+  <rect x="0" y="458" width="1280" height="84" fill="#182734"/>
+  <path d="M840,478 L930,478 L915,492 L855,492 Z" fill="#14181D"/>
+  <line x1="885" y1="478" x2="885" y2="438" stroke="#14181D" stroke-width="2.5"/>
+  <circle cx="885" cy="472" r="3" fill="#F5B447"/>
+  <path d="M1040,486 L1120,486 L1108,498 L1052,498 Z" fill="#14181D"/>
+  <!-- Marsa Zarqa flat rooftops + minaret -->
+  <g fill="#22252A" stroke="#4D5E6B" stroke-width="1.2">
+    <rect x="0" y="490" width="220" height="230"/>
+    <rect x="200" y="455" width="240" height="265"/>
+    <rect x="415" y="505" width="220" height="215"/>
+    <rect x="615" y="470" width="190" height="250"/>
+    <rect x="780" y="520" width="500" height="200"/>
+    <!-- Minaret silhouette catching cyan rim light -->
+    <rect x="520" y="295" width="32" height="215" fill="#20262E" stroke="#67E8F9" stroke-width="1.4"/>
+    <path d="M514,295 Q536,248 558,295 Z" fill="#20262E" stroke="#67E8F9" stroke-width="1.4"/>
+    <line x1="536" y1="248" x2="536" y2="230" stroke="#67E8F9" stroke-width="2"/>
+  </g>
+  <!-- Warm oil-lamp windows (small against cyan horizon) -->
+  <g fill="#E89D24">
+    <rect x="260" y="520" width="18" height="22"/><rect x="330" y="540" width="18" height="22"/>
+    <rect x="680" y="535" width="16" height="20"/><rect x="92" y="555" width="18" height="22"/>
+  </g>
+  <circle cx="269" cy="531" r="24" fill="url(#glow-amber)" opacity="0.45"/>
+  <!-- Rooftop family silhouettes pointing -->
+  <g transform="translate(295,456) scale(1.35)">
+    <path d="M-14,-44 Q0,-50 14,-44 L18,-4 L-18,-4 Z" fill="#1B2026" stroke="#141619" stroke-width="1.4"/>
+    <rect x="-12" y="-4" width="10" height="34" fill="#1E2228"/>
+    <rect x="2" y="-4" width="10" height="34" fill="#1E2228"/>
+    <circle cx="0" cy="-55" r="10" fill="#30363E" stroke="#141619" stroke-width="1.2"/>
+    <rect x="-9" y="-66" width="18" height="8" rx="3" fill="#F2EFE6" stroke="#141619" stroke-width="1"/>
+  </g>
+  <g transform="translate(365,466) scale(0.92)">
+    <path d="M-14,-44 Q0,-50 14,-44 L18,-4 L-18,-4 Z" fill="#1D2228" stroke="#141619" stroke-width="1.4"/>
+    <rect x="-12" y="-4" width="10" height="34" fill="#1E2228"/>
+    <rect x="2" y="-4" width="10" height="34" fill="#1E2228"/>
+    <circle cx="0" cy="-55" r="10" fill="#30363E" stroke="#141619" stroke-width="1.2"/>
+    
+  </g>
+  <line x1="308" y1="414" x2="386" y2="365" stroke="#1B2026" stroke-width="6" stroke-linecap="round"/>
+  <!-- Foreground spinning compass inset -->
+  <g transform="translate(1060,548)">
+    <rect x="-126" y="-82" width="252" height="164" rx="4" fill="#0B0D10" fill-opacity="0.88" stroke="#C59B38" stroke-width="2"/>
+    <g data-motif="compass" transform="translate(-46,0)">
+    <circle cx="0" cy="-60" r="7" fill="none" stroke="#C59B38" stroke-width="3"/>
+    <circle r="57" fill="#C59B38" stroke="#6E5218" stroke-width="2.5"/>
+    <circle r="50" fill="#F2EFE6" stroke="#141619" stroke-width="1.5"/>
+    <line x1="0.0" y1="-37.4" x2="0.0" y2="-45.8" stroke="#141619" stroke-width="2"/><line x1="18.7" y1="-32.4" x2="21.3" y2="-36.9" stroke="#141619" stroke-width="1"/><line x1="32.4" y1="-18.7" x2="36.9" y2="-21.3" stroke="#141619" stroke-width="1"/><line x1="37.4" y1="-0.0" x2="45.8" y2="-0.0" stroke="#141619" stroke-width="2"/><line x1="32.4" y1="18.7" x2="36.9" y2="21.3" stroke="#141619" stroke-width="1"/><line x1="18.7" y1="32.4" x2="21.3" y2="36.9" stroke="#141619" stroke-width="1"/><line x1="0.0" y1="37.4" x2="0.0" y2="45.8" stroke="#141619" stroke-width="2"/><line x1="-18.7" y1="32.4" x2="-21.3" y2="36.9" stroke="#141619" stroke-width="1"/><line x1="-32.4" y1="18.7" x2="-36.9" y2="21.3" stroke="#141619" stroke-width="1"/><line x1="-37.4" y1="0.0" x2="-45.8" y2="0.0" stroke="#141619" stroke-width="2"/><line x1="-32.4" y1="-18.7" x2="-36.9" y2="-21.3" stroke="#141619" stroke-width="1"/><line x1="-18.7" y1="-32.4" x2="-21.3" y2="-36.9" stroke="#141619" stroke-width="1"/>
+    <text x="0" y="-24.96" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-weight="600" font-size="12.48" fill="#141619">N</text>
+    <g opacity="0.34" transform="rotate(20)"><polygon points="0,-35.36 5,0 0,35.36 -5,0" fill="#4CB8FF"/></g>
+    <g opacity="0.52" transform="rotate(96)"><polygon points="0,-35.36 5,0 0,35.36 -5,0" fill="#4CB8FF"/></g>
+    <g transform="rotate(62)">
+      <polygon points="0,-37.44 6.24,0 0,6 -6.24,0" fill="#D94B3D"/>
+      <polygon points="0,37.44 6.24,0 0,-6 -6.24,0" fill="#1B5291"/>
+    </g>
+    <circle r="4.16" fill="#C59B38" stroke="#141619" stroke-width="1"/>
+  </g>
+    <text x="20" y="-22" font-family="'IBM Plex Mono', monospace" font-weight="600" font-size="13" fill="#67E8F9">03:18 UTC</text>
+    <text x="20" y="2" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#F2EFE6">MAG DRIFT</text>
+    <text x="20" y="20" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#F5B447">±180° SPIN</text>
+    <text x="20" y="42" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#A9B8C8">MARSA ZARQA</text>
+  </g>
+
+  <rect x="0" y="0" width="1280" height="720" fill="url(#halftone)" pointer-events="none"/>
+  <rect x="0" y="0" width="1280" height="720" fill="url(#vignette)" pointer-events="none"/>
+  <rect x="8" y="8" width="1264" height="704" fill="none" stroke="#141619" stroke-width="4" opacity="0.65"/>
+  <rect x="12" y="12" width="1256" height="696" fill="none" stroke="#F2EFE6" stroke-opacity="0.14" stroke-width="1"/>
+
+  <g transform="translate(22,664)" opacity="0.95">
+    <rect x="0" y="0" width="537.4" height="36" rx="2" fill="#0B0D10" fill-opacity="0.86" stroke="#C59B38" stroke-width="1.2"/>
+    <rect x="0" y="0" width="52" height="36" fill="#2C332D"/>
+    <text x="26" y="24" text-anchor="middle" font-family="'Barlow Condensed', 'Bahnschrift', sans-serif" font-weight="700" font-size="18" fill="#67E8F9">1.1</text>
+    <text x="64" y="16" font-family="'Barlow Condensed', 'Bahnschrift', sans-serif" font-weight="700" font-size="14" letter-spacing="0.9" fill="#F2EFE6">BLUE STREAKS OVER MARSA ZARQA</text>
+    <text x="64" y="30" font-family="'IBM Plex Mono', monospace" font-size="10.5" fill="#B7B8AA">14 Oct 1947, 03:18 UTC</text>
+  </g>
+</g>
+</svg>

@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Panel 4.2: One Day of Peace" data-panel="4.2" data-act="IV" data-motifs="three-chairs-occupied,theater-map,compass">
+<defs>
+  <linearGradient id="sky-night" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#070B12"/><stop offset="55%" stop-color="#101A28"/><stop offset="100%" stop-color="#182C40"/>
+  </linearGradient>
+  <linearGradient id="sky-newsreel" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#121417"/><stop offset="60%" stop-color="#282C30"/><stop offset="100%" stop-color="#484E54"/>
+  </linearGradient>
+  <linearGradient id="sky-dusk" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#2B2428"/><stop offset="46%" stop-color="#7B4B3A"/><stop offset="82%" stop-color="#C9874A"/><stop offset="100%" stop-color="#E5B974"/>
+  </linearGradient>
+  <linearGradient id="sky-dawn" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#1D2A3A"/><stop offset="52%" stop-color="#4D667B"/><stop offset="84%" stop-color="#C09A72"/><stop offset="100%" stop-color="#E4C89B"/>
+  </linearGradient>
+  <linearGradient id="sky-rain" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#2A3138"/><stop offset="58%" stop-color="#4C555E"/><stop offset="100%" stop-color="#707A82"/>
+  </linearGradient>
+  <linearGradient id="sky-alpine" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#08101C"/><stop offset="58%" stop-color="#13253B"/><stop offset="100%" stop-color="#223F5C"/>
+  </linearGradient>
+  <linearGradient id="sky-salt" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#36628A"/><stop offset="62%" stop-color="#7BA4C4"/><stop offset="100%" stop-color="#CEDCE6"/>
+  </linearGradient>
+  <linearGradient id="sky-orbit" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#030508"/><stop offset="45%" stop-color="#091524"/><stop offset="100%" stop-color="#17446E"/>
+  </linearGradient>
+  <linearGradient id="sky-lab" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#232B33"/><stop offset="100%" stop-color="#14191F"/>
+  </linearGradient>
+  <linearGradient id="sand-grad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#A89069"/><stop offset="55%" stop-color="#8A7252"/><stop offset="100%" stop-color="#584632"/>
+  </linearGradient>
+  <linearGradient id="concrete-grad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#9CA4AC"/><stop offset="55%" stop-color="#707880"/><stop offset="100%" stop-color="#484F56"/>
+  </linearGradient>
+  <linearGradient id="crystal-grad" x1="0" y1="0" x2="0.4" y2="1">
+    <stop offset="0%" stop-color="#E0F7FF"/><stop offset="35%" stop-color="#67E8F9"/><stop offset="72%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0C4A6E"/>
+  </linearGradient>
+  <linearGradient id="crystal-facet-l" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#C4E8FF"/><stop offset="100%" stop-color="#38BDF8"/>
+  </linearGradient>
+  <linearGradient id="crystal-facet-r" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#4CB8FF"/><stop offset="100%" stop-color="#0C4A6E"/>
+  </linearGradient>
+  <radialGradient id="glow-cyan" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#E0F7FF" stop-opacity="0.92"/>
+    <stop offset="28%" stop-color="#67E8F9" stop-opacity="0.58"/>
+    <stop offset="62%" stop-color="#38BDF8" stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glow-amber" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFE4A3" stop-opacity="0.9"/>
+    <stop offset="40%" stop-color="#E89D24" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#E89D24" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glow-fire" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFF7DC" stop-opacity="0.98"/>
+    <stop offset="32%" stop-color="#FFB347" stop-opacity="0.72"/>
+    <stop offset="70%" stop-color="#D94B3D" stop-opacity="0.28"/>
+    <stop offset="100%" stop-color="#8F2720" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="vignette" cx="50%" cy="50%" r="72%">
+    <stop offset="60%" stop-color="#0B0D10" stop-opacity="0"/>
+    <stop offset="100%" stop-color="#0B0D10" stop-opacity="0.62"/>
+  </radialGradient>
+  <pattern id="halftone" width="8" height="8" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="0.9" fill="#0B0D10" fill-opacity="0.16"/>
+    <circle cx="6" cy="6" r="0.7" fill="#0B0D10" fill-opacity="0.1"/>
+  </pattern>
+  <pattern id="rain-lines" width="28" height="44" patternUnits="userSpaceOnUse">
+    <line x1="22" y1="0" x2="10" y2="44" stroke="#C4E8FF" stroke-opacity="0.24" stroke-width="1"/>
+    <line x1="8" y1="6" x2="0" y2="38" stroke="#DCE6EE" stroke-opacity="0.16" stroke-width="0.8"/>
+  </pattern>
+  <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+    <line x1="0" y1="0" x2="0" y2="10" stroke="#0B0D10" stroke-opacity="0.14" stroke-width="1.2"/>
+  </pattern>
+  <pattern id="map-stipple" width="12" height="12" patternUnits="userSpaceOnUse">
+    <circle cx="3" cy="3" r="1.4" fill="#4CB8FF" fill-opacity="0.55"/>
+    <circle cx="9" cy="8" r="1.1" fill="#67E8F9" fill-opacity="0.4"/>
+  </pattern>
+  <clipPath id="clip-4-2">
+    <rect x="0" y="0" width="1280" height="720"/>
+  </clipPath>
+</defs>
+<g clip-path="url(#clip-4-2)">
+
+  <!-- Top half: Stalemate Med-Suez theater map -->
+  <g transform="translate(0,0) scale(1,0.4791666666666667)">
+    <rect width="1280" height="720" fill="#182A38"/>
+    <!-- Europe coastline -->
+    <path d="M0,0 L1280,0 L1280,260 L1140,255 L1035,280 L940,220 L845,250 L770,210 L690,265 L615,245 L535,275 L465,240 L375,275 L290,260 L220,305 L125,275 L0,300 Z" fill="#3B423A" stroke="#7E887B" stroke-width="1.6"/>
+    <!-- North Africa / Levant / Arabia -->
+    <path d="M0,380 L165,375 L290,348 L395,382 L505,405 L635,380 L765,392 L855,342 L955,365 L1045,425 L1175,405 L1280,455 L1280,720 L0,720 Z" fill="#6F6049" stroke="#A69473" stroke-width="1.6"/>
+    <!-- Cyprus & Crete accents -->
+    <ellipse cx="785" cy="312" rx="18" ry="6" fill="#5D584B"/>
+    <ellipse cx="675" cy="306" rx="26" ry="7" fill="#5D584B"/>
+    <!-- Alps ridgeline -->
+    <path d="M460,152 L530,118 L600,148 L675,112 L750,150" fill="none" stroke="#B9C3CC" stroke-width="4" opacity="0.65"/>
+    <ellipse cx="520" cy="408" rx="94" ry="58" fill="url(#map-stipple)" stroke="#67E8F9" stroke-width="1.5"/>
+    <ellipse cx="888" cy="354" rx="68" ry="44" fill="url(#map-stipple)" stroke="#67E8F9" stroke-width="1.2"/>
+  </g>
+  <line x1="0" y1="345" x2="1280" y2="345" stroke="#C59B38" stroke-width="4"/>
+  <!-- Bottom left: White truce tent between the lines — THREE OCCUPIED CHAIRS -->
+  <rect x="0" y="347" width="840" height="373" fill="#2A2E2B"/>
+  <polygon points="30,360 810,360 760,460 80,460" fill="#EAE5D8" fill-opacity="0.22" stroke="#F2EFE6" stroke-width="1.5"/>
+  <ellipse cx="420" cy="480" rx="260" ry="130" fill="url(#glow-amber)" opacity="0.3"/>
+  <!-- Round truce table with overlaid maps -->
+  <ellipse cx="420" cy="565" rx="175" ry="52" fill="#5C402C" stroke="#C59B38" stroke-width="2.5"/>
+  <rect x="348" y="544" width="144" height="36" fill="#DDD4BE" stroke="#67E8F9" stroke-width="1.8"/>
+  <text x="420" y="566" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10" font-weight="600" fill="#141619">BLUEGLASS × 2</text>
+  <!-- All three chairs OCCUPIED (doctor, priest, young chemist) -->
+  <g data-motif="three-chairs-occupied">
+    <g transform="translate(245,548)"><rect x="-20" y="-22" width="40" height="44" rx="4" fill="#543B28" stroke="#141619" stroke-width="1.6"/><g transform="translate(0,10) scale(1.25)">
+    <path d="M-14,-44 Q0,-50 14,-44 L18,-4 L-18,-4 Z" fill="#2C332D" stroke="#141619" stroke-width="1.4"/>
+    <rect x="-12" y="-4" width="10" height="18" fill="#1E2228"/>
+    <rect x="2" y="-4" width="10" height="18" fill="#1E2228"/>
+    <circle cx="0" cy="-55" r="10" fill="#C4A488" stroke="#141619" stroke-width="1.2"/>
+    
+  </g></g>
+    <g transform="translate(420,510)"><rect x="-20" y="-22" width="40" height="44" rx="4" fill="#543B28" stroke="#141619" stroke-width="1.6"/><g transform="translate(0,10) scale(1.25)">
+    <path d="M-14,-44 Q0,-50 14,-44 L18,-4 L-18,-4 Z" fill="#1D2025" stroke="#141619" stroke-width="1.4"/>
+    <rect x="-12" y="-4" width="10" height="18" fill="#1E2228"/>
+    <rect x="2" y="-4" width="10" height="18" fill="#1E2228"/>
+    <circle cx="0" cy="-55" r="10" fill="#A47E5E" stroke="#141619" stroke-width="1.2"/>
+    <rect x="-9" y="-66" width="18" height="8" rx="3" fill="#F2EFE6" stroke="#141619" stroke-width="1"/>
+  </g></g>
+    <g transform="translate(595,548)"><rect x="-20" y="-22" width="40" height="44" rx="4" fill="#543B28" stroke="#141619" stroke-width="1.6"/><g transform="translate(0,10) scale(1.25)">
+    <path d="M-14,-44 Q0,-50 14,-44 L18,-4 L-18,-4 Z" fill="#F2EFE6" stroke="#141619" stroke-width="1.4"/>
+    <rect x="-12" y="-4" width="10" height="18" fill="#1E2228"/>
+    <rect x="2" y="-4" width="10" height="18" fill="#1E2228"/>
+    <circle cx="0" cy="-55" r="10" fill="#C4A488" stroke="#141619" stroke-width="1.2"/>
+    
+  </g></g>
+  </g>
+  <rect x="24" y="366" width="290" height="24" fill="#0B0D10" fill-opacity="0.82" stroke="#67E8F9" stroke-width="1.2"/>
+  <text x="36" y="382" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#67E8F9">3 / 3 CHAIRS OCCUPIED · 02 DEC 1952</text>
+  <!-- Bottom right inset: The Compass Changes Hands (Feb 1953) -->
+  <rect x="840" y="347" width="440" height="373" fill="#181A1E"/>
+  <line x1="840" y1="347" x2="840" y2="720" stroke="#C59B38" stroke-width="4"/>
+  <text x="1060" y="384" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-weight="700" font-size="18" letter-spacing="1" fill="#F5B447">THE COMPASS CHANGES HANDS</text>
+  <text x="1060" y="404" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" fill="#F2EFE6">FEBRUARY 1953 · FRONT CAMP</text>
+  <g data-motif="compass" transform="translate(1060,520)">
+    <circle cx="0" cy="-80" r="7" fill="none" stroke="#C59B38" stroke-width="3"/>
+    <circle r="77" fill="#C59B38" stroke="#6E5218" stroke-width="2.5"/>
+    <circle r="70" fill="#F2EFE6" stroke="#141619" stroke-width="1.5"/>
+    <line x1="0.0" y1="-51.8" x2="0.0" y2="-63.4" stroke="#141619" stroke-width="2"/><line x1="25.9" y1="-44.9" x2="29.5" y2="-51.1" stroke="#141619" stroke-width="1"/><line x1="44.9" y1="-25.9" x2="51.1" y2="-29.5" stroke="#141619" stroke-width="1"/><line x1="51.8" y1="-0.0" x2="63.4" y2="-0.0" stroke="#141619" stroke-width="2"/><line x1="44.9" y1="25.9" x2="51.1" y2="29.5" stroke="#141619" stroke-width="1"/><line x1="25.9" y1="44.9" x2="29.5" y2="51.1" stroke="#141619" stroke-width="1"/><line x1="0.0" y1="51.8" x2="0.0" y2="63.4" stroke="#141619" stroke-width="2"/><line x1="-25.9" y1="44.9" x2="-29.5" y2="51.1" stroke="#141619" stroke-width="1"/><line x1="-44.9" y1="25.9" x2="-51.1" y2="29.5" stroke="#141619" stroke-width="1"/><line x1="-51.8" y1="0.0" x2="-63.4" y2="0.0" stroke="#141619" stroke-width="2"/><line x1="-44.9" y1="-25.9" x2="-51.1" y2="-29.5" stroke="#141619" stroke-width="1"/><line x1="-25.9" y1="-44.9" x2="-29.5" y2="-51.1" stroke="#141619" stroke-width="1"/>
+    <text x="0" y="-34.56" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-weight="600" font-size="17.28" fill="#141619">N</text>
+    
+    <g transform="rotate(16)">
+      <polygon points="0,-51.839999999999996 8.64,0 0,6 -8.64,0" fill="#D94B3D"/>
+      <polygon points="0,51.839999999999996 8.64,0 0,-6 -8.64,0" fill="#1B5291"/>
+    </g>
+    <circle r="5.76" fill="#C59B38" stroke="#141619" stroke-width="1"/>
+  </g>
+  <rect x="920" y="618" width="90" height="40" rx="4" fill="#9AA4AD" stroke="#141619" stroke-width="1.5"/>
+  <text x="965" y="642" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#141619">EMPTY TIN</text>
+  <text x="1115" y="642" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" fill="#A9B8C8">AGE 14</text>
+
+  <rect x="0" y="0" width="1280" height="720" fill="url(#halftone)" pointer-events="none"/>
+  <rect x="0" y="0" width="1280" height="720" fill="url(#vignette)" pointer-events="none"/>
+  <rect x="8" y="8" width="1264" height="704" fill="none" stroke="#141619" stroke-width="4" opacity="0.65"/>
+  <rect x="12" y="12" width="1256" height="696" fill="none" stroke="#F2EFE6" stroke-opacity="0.14" stroke-width="1"/>
+
+  <g transform="translate(22,664)" opacity="0.95">
+    <rect x="0" y="0" width="425.6" height="36" rx="2" fill="#0B0D10" fill-opacity="0.86" stroke="#C59B38" stroke-width="1.2"/>
+    <rect x="0" y="0" width="52" height="36" fill="#2C332D"/>
+    <text x="26" y="24" text-anchor="middle" font-family="'Barlow Condensed', 'Bahnschrift', sans-serif" font-weight="700" font-size="18" fill="#67E8F9">4.2</text>
+    <text x="64" y="16" font-family="'Barlow Condensed', 'Bahnschrift', sans-serif" font-weight="700" font-size="14" letter-spacing="0.9" fill="#F2EFE6">ONE DAY OF PEACE</text>
+    <text x="64" y="30" font-family="'IBM Plex Mono', monospace" font-size="10.5" fill="#B7B8AA">02 Dec 1952 / Feb 1953</text>
+  </g>
+</g>
+</svg>
