@@ -562,6 +562,7 @@ export class GameScene {
         this.commandSystem = new CommandSystem({ defaultPlayerId: this.playerId });
         this.mapData = params.mapData || null;
         this.mapSeed = params.seed ?? this.mapData?.metadata?.seed ?? null;
+        this.match.seed = this.mapSeed ?? 1; // towns, traffic, guards and ships draw their luck from it (E16)
         this.mapBiome = params.biome ?? this.mapData?.metadata?.climate ?? "temperate";
         Entity.nextId = 1; // the same match gives its things the same numbers, whatever was played before it (E15)
         this.world = new World({ seed: this.mapSeed ?? 1 });
@@ -787,7 +788,7 @@ export class GameScene {
         this.world.addSystem(this.airLiftSystem);
         this.navalCombatSystem = new NavalCombatSystem(this.world, {
             unitDefs: gameData.units,
-            seed: this.match?.seed ?? 1
+            seed: this.match.seed
         });
         this.world.addSystem(this.navalCombatSystem);
         this.shipWreckSystem = new ShipWreckSystem(this.world, {
@@ -795,7 +796,7 @@ export class GameScene {
             nav: this.pathfindingSystem?.nav ?? null,
             match: this.match,
             unitDefs: gameData.units,
-            seed: this.match?.seed ?? 1
+            seed: this.match.seed
         });
         this.world.addSystem(this.shipWreckSystem);
         this.world.shipWreckSystem = this.shipWreckSystem;
@@ -1195,7 +1196,7 @@ export class GameScene {
         if (!params.christmas && !isSpriteTest() && this.match && (!Array.isArray(this.match.neutralTowns) || this.match.neutralTowns.length === 0)) {
             const width = this.tileMap?.width || this.mapData?.width || 128;
             const height = this.tileMap?.height || this.mapData?.height || 128;
-            const seed = this.matchSeed ?? this.mapData?.seed ?? 1;
+            const { seed } = this.match;
             const climate = this.tileMap?.biome || this.mapData?.biome || "temperate";
             const missionTowns = params.mission?.towns;
             const towns = missionTowns ? missionTowns.map(({ id, name, tx, ty }, i) => createTownRecord({
