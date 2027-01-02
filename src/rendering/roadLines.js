@@ -19,16 +19,92 @@ const N8Y = [-1, -1, 0, 1, 1, 1, 0, -1];
 const cache = new WeakMap(); // tiles -> { sum, lines }
 
 /** The lines of all roads of a map, worked out again only when a road tile changed. */
-export function roadLinesOf(grid) {
-    const { tiles, width, height } = grid;
+export const roadLinesOf = (grid) => roadPlanOf(grid).lines;
+
+/** `lines`: all roads of a map. `yards`: the starts that a road runs into, each `{ x, y }` (M106). */
+export function roadPlanOf(grid) {
+    const { tiles, width, height, startingPositions: starts = [] } = grid;
     let sum = 2166136261;
     for (let i = 0; i < tiles.length; i++) if (isRoad(tiles[i])) sum = Math.imul(sum ^ i, 16777619);
-    const key = typeof tiles === "object" ? tiles : grid;
-    const known = cache.get(key);
-    if (known && known.sum === sum && known.width === width) return known.lines;
+    for (const start of starts) sum = Math.imul(sum ^ (Math.trunc(start.y) * width + Math.trunc(start.x)), 16777619);
+    const known = cache.get(tiles);
+    if (known && known.sum === sum && known.width === width) return known.plan;
     const lines = traceRoadLines(tiles, width, height);
-    cache.set(key, { sum, width, lines });
-    return lines;
+    const plan = { lines, yards: runIntoStarts(lines, starts) };
+    cache.set(tiles, { sum, width, plan });
+    return plan;
+}
+
+const START_REACH = 7; // tiles; the map maker clears 3.5 around each start, which cuts the roads there
+const PAST_START = 1.6;
+const PASSES = 6.5;
+
+/** Roads that end beside a start run on into it. Only the picture: on the map that ground stays free to build on. */
+function runIntoStarts(lines, starts) {
+    const yards = [];
+    for (const start of starts) {
+        const cx = Math.trunc(start.x) + 0.5, cy = Math.trunc(start.y) + 0.5;
+        let joined = false;
+        const passes = [];
+        for (const line of lines) {
+            let runsIn = false;
+            for (const atEnd of [false, true]) {
+                if (!(atEnd ? line.openEnd : line.openStart)) continue;
+                const n = line.x.length;
+                const last = atEnd ? n - 1 : 0;
+                const back = atEnd ? Math.max(0, n - 7) : Math.min(n - 1, 6);
+                const x = line.x[last], y = line.y[last];
+                const away = Math.hypot(cx - x, cy - y);
+                const len = Math.hypot(x - line.x[back], y - line.y[back]);
+                if (away > START_REACH || away < 0.5 || len < 0.1) continue;
+                const dx = (x - line.x[back]) / len, dy = (y - line.y[back]) / len;
+                if (dx * (cx - x) + dy * (cy - y) < away * 0.35) continue; // it leads past the start
+                const px = x + dx * away * 0.45, py = y + dy * away * 0.45;
+                const more = [];
+                const steps = Math.max(2, Math.round(away / STEP));
+                for (let k = 1; k <= steps; k++) {
+                    const t = k / steps, r = 1 - t;
+                    more.push([r * r * x + 2 * r * t * px + t * t * cx, r * r * y + 2 * r * t * py + t * t * cy]);
+                }
+                const ex = cx - px, ey = cy - py, el = Math.hypot(ex, ey) || 1;
+                for (let d = STEP; d <= PAST_START; d += STEP) more.push([cx + ex / el * d, cy + ey / el * d]);
+                const width = line.half[back];
+                const add = (old, values) => Float32Array.from(atEnd ? [...old, ...values] : [...values.reverse(), ...old]);
+                line.x = add(line.x, more.map((p) => p[0]));
+                line.y = add(line.y, more.map((p) => p[1]));
+                line.half = add(line.half, more.map(() => width));
+                runsIn = joined = true;
+            }
+            if (runsIn) continue;
+            // A road that passes close by gets a short way in
+            let least = PASSES;
+            let k = -1;
+            for (let i = 0; i < line.x.length; i++) {
+                const d = Math.hypot(cx - line.x[i], cy - line.y[i]);
+                if (d < least) { least = d; k = i; }
+            }
+            if (k >= 0) passes.push({ line, k, least });
+        }
+        const ways = [];
+        for (const { line, k, least } of passes.sort((a, b) => a.least - b.least)) {
+            joined = true;
+            const x = line.x[k], y = line.y[k];
+            // One way in is enough for roads that lie side by side
+            if (least < 1.5 || ways.some((way) => Math.hypot(way.x[0] - x, way.y[0] - y) < 4)) continue;
+            const dx = (cx - x) / least, dy = (cy - y) / least;
+            const steps = Math.ceil((least + PAST_START) / STEP);
+            const along = Array.from({ length: steps + 1 }, (_, i) => i / steps * (least + PAST_START));
+            ways.push({
+                x: Float32Array.from(along, (d) => x + dx * d),
+                y: Float32Array.from(along, (d) => y + dy * d),
+                half: new Float32Array(steps + 1).fill(Math.min(1.1, line.half[k])),
+                closed: false, openStart: false, openEnd: true
+            });
+        }
+        lines.push(...ways);
+        if (joined) yards.push({ x: cx, y: cy });
+    }
+    return yards;
 }
 
 /** Zhang-Suen thinning: the middle of each band, one tile wide. */

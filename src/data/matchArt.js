@@ -133,6 +133,16 @@ export function suitsShared(spriteId, { climate = null, sea = true } = {}) {
     return suitsClimate(spriteId, climate) && (sea || !needsSea(spriteId));
 }
 
+const LAND_PIECES = ["changed-ground", "n-cliff-pieces", "n-cliffs", "n-mine-growth-pit", "n-ore-signs", "n-pit-pieces", "n-quarry", "n-rocks", "n-ruins", "n-spore-tree", "n-tree-damage", "n-tree-debris"];
+
+/** Cliffs, pits, rocks and ruins that nobody has drawn for this climate yet come from temperate land (see TerrainTileAtlas). */
+export function borrowedLandIds(spriteIds, climate) {
+    const land = normalizeBiome(climate === "jungle" ? "wetland" : climate);
+    if (!climate || land === "temperate") return [];
+    const known = new Set(spriteIds);
+    return LAND_PIECES.filter((id) => !known.has(`${id}-${land}`) && known.has(`${id}-temperate`)).map((id) => `${id}-temperate`);
+}
+
 function normalizeSharedClimate(raw) {
     if (raw === "jungle" || raw === "wetland") return "jungle";
     if (raw === "australia" || raw === "western-australia") return "australia";

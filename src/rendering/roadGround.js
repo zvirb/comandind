@@ -6,7 +6,7 @@
  */
 
 import { TERRAIN } from "../map/TileMap.js";
-import { roadLinesOf } from "./roadLines.js";
+import { roadPlanOf } from "./roadLines.js";
 
 const NODES = 6; // for each tile; between them the distance to a line is close to straight
 const FAR = 99;
@@ -17,6 +17,8 @@ const REACH = 2.1 + 1.4 + PAST_END; // widest half road, its edge and ditch, and
 const WHEEL = 0.24; // half the width of a wheel track, with its soft sides
 const GAUGE = 0.33; // from the middle of a lane to its wheel tracks
 const TWO_LANES = 1.25; // half widths from here on have a lane each way
+
+const YARD = 3.5; // tiles of trodden ground round a start that a road runs into (M106)
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const ease = (v) => { const t = clamp01(v); return t * t * (3 - 2 * t); };
@@ -128,11 +130,14 @@ export function paintRoadGround(grid, rect, { palette, tileSize, skip }) {
     const cols = rect.width * NODES + 1;
     const rows = rect.height * NODES + 1;
     const fields = [];
-    for (const line of roadLinesOf(grid)) {
+    const { lines, yards: allYards } = roadPlanOf(grid);
+    const yards = allYards.filter((yard) => yard.x > rect.x0 - YARD - 1 && yard.x < rect.x0 + rect.width + YARD + 1
+        && yard.y > rect.y0 - YARD - 1 && yard.y < rect.y0 + rect.height + YARD + 1);
+    for (const line of lines) {
         const field = fieldOf(line, rect, cols, rows);
         if (field) fields.push(field);
     }
-    if (fields.length === 0) return null;
+    if (fields.length === 0 && yards.length === 0) return null;
     const { tiles, width: mapW, height: mapH } = grid;
     const roadAt = (tx, ty) => tx >= 0 && ty >= 0 && tx < mapW && ty < mapH
         && (tiles[ty * mapW + tx] === TERRAIN.ROAD || tiles[ty * mapW + tx] === TERRAIN.BRIDGE) ? 1 : 0;
@@ -172,7 +177,8 @@ export function paintRoadGround(grid, rect, { palette, tileSize, skip }) {
             }
             let tilesOfRoad = 0;
             for (let k = 0; k < 9; k++) tilesOfRoad += corner[k] = roadAt(tx - 1 + (k % 3), ty - 1 + Math.floor(k / 3));
-            if (near.length === 0 && tilesOfRoad === 0) continue;
+            const yard = yards.find(({ x, y }) => Math.hypot(tx + 0.5 - x, ty + 0.5 - y) < YARD + 1.5);
+            if (near.length === 0 && tilesOfRoad === 0 && !yard) continue;
 
             for (let ply = 0; ply < tileSize; ply++) {
                 const fy = (ply + 0.5) / tileSize;
@@ -227,12 +233,16 @@ export function paintRoadGround(grid, rect, { palette, tileSize, skip }) {
                     const bu = ease(fx < 0.5 ? fx + 0.5 : fx - 0.5);
                     const top = corner[bx] + (corner[bx + 1] - corner[bx]) * bu;
                     const low = corner[bx + 3] + (corner[bx + 4] - corner[bx + 3]) * bu;
-                    const trodden = ease((top + (low - top) * bv) * 1.3 + (clod - 0.5) * 0.8 + bend - 0.35) * 0.42;
+                    let trodden = ease((top + (low - top) * bv) * 1.3 + (clod - 0.5) * 0.8 + bend - 0.35) * 0.42;
+                    if (yard) {
+                        const room = YARD - Math.hypot(tx + fx - yard.x, ty + fy - yard.y) + bend * 3;
+                        trodden = Math.max(trodden, ease(room / 1.8 + (clod - 0.5) * 0.9) * (0.5 + 0.18 * mix(wear)));
+                    }
                     if (bed < 0.01 && trodden < 0.01 && ditchHere <= 0) continue;
 
                     const sand = (fine[spot] - 0.5) * 20 + (clod - 0.5) * 12;
                     let r = surface[0], g = surface[1], b = surface[2];
-                    let alpha = bed;
+                    let alpha = yard ? Math.max(bed, trodden) : bed;
                     if (bed < trodden) {
                         r = dirtEdge[0]; g = dirtEdge[1]; b = dirtEdge[2];
                         alpha = trodden;
@@ -272,4 +282,78 @@ export function paintRoadGround(grid, rect, { palette, tileSize, skip }) {
         }
     }
     return painted ? pixels : null;
+}
+
+export const SLAB_MARGIN = 2; // tiles of picture round a building
+
+/**
+ * Trodden ground round a building that stands on or beside a road (B51): it lies over the road, so the wheel tracks end
+ * at the slab and don't run on below it.
+ * @param {{ x: number, y: number, width: number, height: number }} place the tiles of the building
+ * @returns {{ pixels: Uint8ClampedArray, width: number, height: number } | null} null where no road comes near
+ */
+export function paintSlabEdge(grid, place, { palette, tileSize }) {
+    const { lines } = roadPlanOf(grid);
+    const x0 = place.x - SLAB_MARGIN, y0 = place.y - SLAB_MARGIN;
+    const cols = place.width + SLAB_MARGIN * 2, rows = place.height + SLAB_MARGIN * 2;
+    const near = [];
+    for (const { x, y, half } of lines) {
+        for (let i = 0; i < x.length; i++) {
+            if (x[i] > x0 - 2 && x[i] < x0 + cols + 2 && y[i] > y0 - 2 && y[i] < y0 + rows + 2) near.push([x[i], y[i], half[i]]);
+        }
+    }
+    if (near.length === 0) return null;
+    // At each corner of a tile quarter: how close the road is, 1 on it
+    const STEPS = 4;
+    const across = cols * STEPS + 1;
+    const road = new Float32Array(across * (rows * STEPS + 1));
+    for (let ny = 0; ny <= rows * STEPS; ny++) {
+        for (let nx = 0; nx < across; nx++) {
+            const px = x0 + nx / STEPS, py = y0 + ny / STEPS;
+            let room = -FAR;
+            for (const [x, y, half] of near) room = Math.max(room, half - Math.hypot(px - x, py - y));
+            road[ny * across + nx] = ease((room + 1) / 1.2);
+        }
+    }
+    const { fine, coarse } = grainOf();
+    const dots = 48 / tileSize;
+    const width = cols * tileSize, height = rows * tileSize;
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    const { dirtEdge, surface, rut } = palette;
+    const base = [0, 1, 2].map((k) => dirtEdge[k] * 0.45 + surface[k] * 0.55);
+    let painted = false;
+    for (let py = 0; py < height; py++) {
+        const y = y0 + (py + 0.5) / tileSize;
+        const ty = Math.floor(y);
+        for (let px = 0; px < width; px++) {
+            const x = x0 + (px + 0.5) / tileSize;
+            const tx = Math.floor(x);
+            if (tx < 0 || ty < 0 || tx >= grid.width || ty >= grid.height) continue;
+            const t = grid.tiles[ty * grid.width + tx];
+            if (t === TERRAIN.WATER || t === TERRAIN.CLIFF || t === TERRAIN.BRIDGE) continue;
+            const ox = Math.max(place.x - x, x - place.x - place.width, 0);
+            const oy = Math.max(place.y - y, y - place.y - place.height, 0);
+            const away = Math.hypot(ox, oy);
+            if (away > SLAB_MARGIN - 0.1) continue;
+            const gx = (x - x0) * STEPS, gy = (y - y0) * STEPS;
+            const n = Math.floor(gy) * across + Math.floor(gx);
+            const u = gx % 1, v = gy % 1;
+            const top = road[n] + (road[n + 1] - road[n]) * u;
+            const low = road[n + across] + (road[n + across + 1] - road[n + across]) * u;
+            const here = top + (low - top) * v;
+            if (here < 0.01) continue;
+            const spot = (((py + y0 * tileSize) * dots | 0) & (GRAIN - 1)) * GRAIN + (((px + x0 * tileSize) * dots | 0) & (GRAIN - 1));
+            const clod = coarse[spot];
+            const reach = 0.95 + (noise(x * 0.9, y * 0.9, 71) - 0.5) * 1.1;
+            const alpha = ease((reach - away) / 0.8 + 0.3 + (clod - 0.5) * 0.9) * ease((1.95 - away) * 2) * here;
+            if (alpha < 0.01) continue;
+            const light = (fine[spot] - 0.5) * 20 + (clod - 0.5) * 16;
+            const worn = ease((noise(x * 2.1, y * 2.1, 73) - 0.5) * 3) * 0.3; // darker where wheels turn
+            const p = (py * width + px) * 4;
+            for (let k = 0; k < 3; k++) pixels[p + k] = base[k] + (rut[k] - base[k]) * worn + light;
+            pixels[p + 3] = alpha * 245;
+            painted = true;
+        }
+    }
+    return painted ? { pixels, width, height } : null;
 }

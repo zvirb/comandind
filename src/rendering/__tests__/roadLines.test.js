@@ -1,6 +1,6 @@
 /** @jest-environment node */
 import { TERRAIN } from "../../map/TileMap.js";
-import { roadLinesOf, traceRoadLines } from "../roadLines.js";
+import { roadLinesOf, roadPlanOf, traceRoadLines } from "../roadLines.js";
 
 const W = 64;
 const H = 64;
@@ -75,5 +75,26 @@ describe("roads as lines (M104)", () => {
         expect(roadLinesOf(grid)).toBe(first);
         grid.tiles[21 * W + 41] = TERRAIN.ROAD;
         expect(roadLinesOf(grid)).not.toBe(first);
+    });
+});
+
+describe("roads and starts (M106)", () => {
+    const passes = (lines, x, y) => lines.some((line) => line.x.some((lx, i) => Math.hypot(lx - x, line.y[i] - y) < 0.6));
+
+    test("a road that was cut at a start runs on into it from both sides", () => {
+        const tiles = roads([5, 20, 26, 22], [35, 20, 55, 22]);
+        const { lines, yards } = roadPlanOf({ tiles, width: W, height: H, startingPositions: [{ x: 30, y: 21 }] });
+        expect(yards).toEqual([{ x: 30.5, y: 21.5 }]);
+        expect(lines.filter((line) => passes([line], 30.5, 21.5))).toHaveLength(2);
+    });
+
+    test("a road that passes close by gets one way in, one far off none", () => {
+        const tiles = roads([5, 20, 55, 22]);
+        const near = roadPlanOf({ tiles, width: W, height: H, startingPositions: [{ x: 30, y: 26 }] });
+        expect(near.lines).toHaveLength(2);
+        expect(passes(near.lines, 30.5, 26.5)).toBe(true);
+        const far = roadPlanOf({ tiles, width: W, height: H, startingPositions: [{ x: 30, y: 40 }] });
+        expect(far.lines).toHaveLength(1);
+        expect(far.yards).toEqual([]);
     });
 });

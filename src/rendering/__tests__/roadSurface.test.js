@@ -309,14 +309,14 @@ describe("deterministic road network and unchanged movement costs (M30)", () => 
         const grid = mapDataToTileGrid(mapData, 48);
 
         const expected = new Map([
-            ["0,1", { g: "37027a92787f0961", b: "c64e4635737c6fa1" }],
+            ["0,1", { g: "466988cd87120483", b: "c64e4635737c6fa1" }],
             ["1,1", { g: "4f76fe44c1a3bb1c", b: "none" }],
             ["2,1", { g: "57a6e2762937d25b", b: "none" }],
-            ["3,1", { g: "37dc72f7e3d1610e", b: "none" }],
-            ["0,2", { g: "ccc151fc1bd4c8d4", b: "a105e89d11709a38" }],
+            ["3,1", { g: "bf5b7570ae41b277", b: "none" }],
+            ["0,2", { g: "e144c66ad9819813", b: "a105e89d11709a38" }],
             ["1,2", { g: "53551b6ba34cc399", b: "none" }],
             ["2,2", { g: "d3c4f7ed905f644d", b: "none" }],
-            ["3,2", { g: "88606a580f3e11fa", b: "none" }]
+            ["3,2", { g: "9612da3988716e9a", b: "none" }]
         ]);
 
         const digest = (buf) => crypto.createHash("sha256").update(buf).digest("hex").slice(0, 16);

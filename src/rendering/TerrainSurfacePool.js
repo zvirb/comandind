@@ -61,6 +61,7 @@ export class TerrainSurfacePool {
             seed: grid.seed ?? 0,
             tiles: grid.tiles instanceof Uint8Array ? new Uint8Array(grid.tiles) : grid.tiles,
             stripMines: Array.isArray(grid.stripMines) ? grid.stripMines : [],
+            startingPositions: (grid.startingPositions ?? []).map(({ x, y }) => ({ x, y })),
             warming: grid.warming ? new Uint8Array(grid.warming) : null
         };
         for (const slot of this.workers) {

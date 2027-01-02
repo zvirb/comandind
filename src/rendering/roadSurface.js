@@ -488,7 +488,7 @@ export function renderRoadChunk(grid, rect, { biome = "temperate", tileSize = 48
             }
         }
     }
-    if (!anyRoad) return null;
+    if (!anyRoad && !grid.startingPositions?.some(({ x, y }) => x > rx0 - 8 && x < rx0 + rw + 8 && y > ry0 - 8 && y < ry0 + rh + 8)) return null;
 
     const palette = ROAD_CLIMATE_PALETTES[biome] || ROAD_CLIMATE_PALETTES.temperate;
     const pitSet = buildPitSet(grid.stripMines, mapW);

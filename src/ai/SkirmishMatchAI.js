@@ -90,6 +90,14 @@ function isAlive(entity) {
 }
 
 const BUILDABLE_TERRAINS = new Set([TERRAIN.GROUND, TERRAIN.EARTH, TERRAIN.ROAD]);
+/** A free place this many tiles further away is as good as one in the middle of a road. */
+const MOST_ROAD_COST = 3;
+
+function roadTilesBelow(tileMap, tx, ty, w, h) {
+    let count = 0;
+    for (let y = ty; y < ty + h; y++) for (let x = tx; x < tx + w; x++) if (tileMap.getTerrain(x, y) === TERRAIN.ROAD) count++;
+    return count;
+}
 const BLOCKING_FLAGS = TILE_FLAGS.UNBUILDABLE | TILE_FLAGS.IMPASSABLE | TILE_FLAGS.RAMP;
 const PAD_3X3_OFFSETS = Object.freeze([
     [-5, -2], [3, -2], [-2, -5], [-2, 3],
@@ -654,6 +662,7 @@ export function findExpandedBasePlacement(baseSystem, playerId, buildingType, ho
                     if (farmBuffers.some((fb) => tx < fb.x1 && tx + w > fb.x0 && ty < fb.y1 && ty + h > fb.y0)) score += 35;
                     if (towardPoint) score += (dist(px, py, towardPoint.x, towardPoint.y) / tileSize) * 0.05;
                     score += streets.costOf(tx, ty, origin);
+                    score += Math.min(MOST_ROAD_COST, roadTilesBelow(tileMap, tx, ty, w, h) * 0.5); // rather beside a road than on it (B51)
                     places.push({ tx, ty, x: px, y: py, score });
                 }
             }

@@ -1,4 +1,4 @@
-import { civilianBuildingClimates, civilianMatchArtIds, climateOf, climatesOf, hasSea, matchArtIds, matchClimate, matchFactions, needsSea, suitsClimate, suitsShared } from "../matchArt.js";
+import { borrowedLandIds, civilianBuildingClimates, civilianMatchArtIds, climateOf, climatesOf, hasSea, matchArtIds, matchClimate, matchFactions, needsSea, suitsClimate, suitsShared } from "../matchArt.js";
 import { matchSpriteIds } from "../gameData.js";
 import { TERRAIN } from "../../map/TileMap.js";
 
@@ -125,4 +125,13 @@ test("a match loads the terrain, plants, and animals of its own climate and sea 
     expect(matchClimate({ biome: "desert" })).toBe("desert");
     expect(matchClimate({ mapId: "first" })).toBeNull();
     expect(matchClimate()).toBe("temperate");
+});
+
+test("a climate without pits or cliffs of its own takes them from temperate land", () => {
+    const ids = ["n-quarry-temperate", "n-quarry-winter", "n-cliffs-temperate", "n-rocks-temperate", "n-rocks-wetland"];
+    expect(borrowedLandIds(ids, "wetland")).toEqual(["n-cliffs-temperate", "n-quarry-temperate"]);
+    expect(borrowedLandIds(ids, "jungle")).toEqual(["n-cliffs-temperate", "n-quarry-temperate"]);
+    expect(borrowedLandIds(["n-quarry-temperate", "n-quarry-winter"], "winter")).toEqual([]);
+    expect(borrowedLandIds(ids, "temperate")).toEqual([]);
+    expect(borrowedLandIds(ids, null)).toEqual([]);
 });
