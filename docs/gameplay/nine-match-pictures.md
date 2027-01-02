@@ -12,7 +12,7 @@ Causes marked "most likely" come from reading the code. Nobody has made the case
 
 | Point | What is behind it | Row |
 |---|---|---|
-| Roads like ribbed rock, crossings that don't join | Two pairs of tracks are painted, each groove with a dark line and a light lip | M104, then M80 with GV121 |
+| Roads like ribbed rock, crossings that don't join | Two pairs of tracks are painted, each groove with a dark line and a light lip. Mended with M104, see below | M104, then M80 with GV121 |
 | Dark stairs over the grass | The shadow of a step in height where no cliff is drawn (most likely) | M100, later M83 |
 | "Scrub" in rows in the desert | No plants: patches of cracked dry ground, one in the middle of a tile, on 28% of tiles | M85 |
 | Brown puddle with a hard edge | An oil seep without a soft edge (most likely) | M85 |
@@ -69,3 +69,13 @@ Causes marked "most likely" come from reading the code. Nobody has made the case
 | Large alerts, "x12" | The number counts hits on one truck | UI95 |
 
 QA45 makes the cheats place what a player would get, so that later pictures don't show faults which the game doesn't have.
+
+## What is mended
+
+### Roads (M104)
+
+![Roads before, left, and after, right: grass, snow, desert and wetland](roads-before-after-2027-01-02.jpg)
+
+A road is now drawn along smoothed lines worked out from its tiles (`roadLines.js`), no longer tile by tile. So its steps turn into curves, both roads run through at a crossing, and a side road joins the one it meets. Each lane has two soft wheel tracks (`roadGround.js`), the edge runs out into the ground, and a ditch shows only here and there. The deck of a bridge now lies a little way on the bank; before, a strip of water showed between road and bridge.
+
+What a road does for speed has not changed, as its tiles are the same. Painting a piece of 16 by 16 tiles took 21 to 31 ms in the middle, against 27 to 33 ms before (two maps, three rounds each). Bridges that run at a slant still have a stepped edge.

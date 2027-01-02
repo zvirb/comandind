@@ -7,8 +7,6 @@ import { mapDataToTileGrid } from "../terrainChunkMath.js";
 import crypto from "node:crypto";
 import {
     ROAD_CLIMATE_PALETTES,
-    ROAD_MARGIN_TILES,
-    findOpenRoadEnds,
     renderRoadChunk
 } from "../roadSurface.js";
 
@@ -58,112 +56,70 @@ describe("road palettes, wheel tracks, verges, ditches, runouts and bridges (M30
         }
     });
 
-    test("3-tile straight road shows two pairs of darker wheel tracks, verge, and ditch", () => {
-        const tileSize = 48;
-        const grid = makeGrid(24, 24);
-        // Horizontal 3-tile-wide straight road (y = 10..12)
-        setRect(grid, 0, 10, 23, 12, TERRAIN.ROAD);
+    /** Dark lines across a road, in a profile of mean brightness, `step` dots apart. */
+    const darkLines = (profile) => {
+        const smooth = profile.map((_, i) => {
+            const part = profile.slice(Math.max(0, i - 2), i + 3);
+            return part.reduce((a, b) => a + b, 0) / part.length;
+        });
+        const median = [...smooth].sort((a, b) => a - b)[smooth.length >> 1];
+        let count = 0;
+        for (let i = 6; i < smooth.length - 6; i++) {
+            const least = Math.min(...smooth.slice(i - 6, i + 7));
+            if (smooth[i] === least && smooth[i] < median - 3) count++;
+        }
+        return count;
+    };
+    const across = (out, tileSize, from, to, at, along) => {
+        const profile = [];
+        for (let y = Math.floor(from * tileSize); y < Math.floor(to * tileSize); y++) {
+            let sum = 0;
+            for (let d = 0; d < tileSize * along; d++) sum += luminance(out.groundPixels, out.width, Math.floor(at * tileSize) + d, y);
+            profile.push(sum / (tileSize * along));
+        }
+        return profile;
+    };
 
-        const out = renderRoadChunk(grid, { x0: 4, y0: 8, width: 16, height: 8 }, { biome: "temperate", tileSize });
-        expect(out).not.toBeNull();
+    test("a 3-tile road has two lanes with one pair of soft wheel tracks each, at most half as dark as their colour (M104)", () => {
+        const grid = makeGrid(40, 24);
+        setRect(grid, 0, 10, 39, 12, TERRAIN.ROAD);
+        const out = renderRoadChunk(grid, { x0: 8, y0: 8, width: 24, height: 8 }, { biome: "temperate", tileSize: 48 });
         expect(out.hasGround).toBe(true);
         expect(out.hasBridge).toBe(false);
-
-        const w = out.width;
-        const sampleX = 8 * tileSize;
-        // Collect mean luminance across a 5px strip along the roadbed (ignores single 2px pebbles)
-        const roadStartY = 2 * tileSize;
-        const roadEndY = 5 * tileSize;
-        const profile = [];
-        for (let y = roadStartY; y < roadEndY; y++) {
-            let sum = 0;
-            for (let dx = -2; dx <= 2; dx++) sum += luminance(out.groundPixels, w, sampleX + dx, y);
-            profile.push(sum / 5);
-        }
-        const median = [...profile].sort((a, b) => a - b)[Math.floor(profile.length / 2)];
-        // Count distinct dark rut troughs separated by >= 8px
-        let troughs = 0;
-        let inTrough = false;
-        let lastTrough = -999;
-        for (let y = 4; y < profile.length - 4; y++) {
-            const dark = profile[y] < median - 8;
-            if (dark && !inTrough && y - lastTrough >= 8) {
-                troughs++;
-                lastTrough = y;
-            }
-            inTrough = dark;
-        }
-        expect(troughs).toBe(4);
-
-        // Verge and ditch pixels exist outside the roadbed (alpha > 0 in y=9.2..9.8 -> local y=58..88)
-        let vergeAlpha = 0;
-        for (let y = Math.floor(1.2 * tileSize); y < Math.floor(1.9 * tileSize); y++) {
-            vergeAlpha = Math.max(vergeAlpha, out.groundPixels[(y * w + sampleX) * 4 + 3]);
-        }
-        expect(vergeAlpha).toBeGreaterThan(80);
+        expect(darkLines(across(out, 48, 2.3, 4.7, 2, 20))).toBe(4);
+        const narrow = makeGrid(40, 24);
+        setRect(narrow, 0, 10, 39, 11, TERRAIN.ROAD);
+        const one = renderRoadChunk(narrow, { x0: 8, y0: 8, width: 24, height: 8 }, { biome: "temperate", tileSize: 48 });
+        expect(darkLines(across(one, 48, 2.3, 3.7, 2, 20))).toBe(2);
     });
 
-    test("open road ends taper into a 3-tile dirt track and fade out past 3.5 tiles", () => {
-        const tileSize = 48;
+    test("the edge of a road runs out softly and is no even dark band", () => {
+        const grid = makeGrid(40, 24);
+        setRect(grid, 0, 10, 39, 12, TERRAIN.ROAD);
+        const out = renderRoadChunk(grid, { x0: 8, y0: 8, width: 24, height: 8 }, { biome: "temperate", tileSize: 48 });
+        const edge = new Set();
+        for (let x = 0; x < out.width; x += 24) {
+            let y = 0;
+            while (out.groundPixels[(y * out.width + x) * 4 + 3] < 128) y++;
+            edge.add(y);
+            expect(y / 48).toBeGreaterThan(1.4);
+            expect(y / 48).toBeLessThan(2.6);
+        }
+        expect(edge.size).toBeGreaterThan(8);
+    });
+
+    test("an open end thins out within two tiles", () => {
         const grid = makeGrid(24, 16);
-        // Horizontal 2-tile-wide road ending cleanly at x = 9
         setRect(grid, 0, 7, 9, 8, TERRAIN.ROAD);
-
-        const ends = findOpenRoadEnds(grid.tiles, grid.width, grid.height, { x0: 0, y0: 0, width: 24, height: 16 }, ROAD_MARGIN_TILES);
-        expect(ends).toHaveLength(1);
-        expect(ends[0].ox).toBe(1);
-        expect(ends[0].oy).toBe(0);
-
-        const out = renderRoadChunk(grid, { x0: 8, y0: 4, width: 8, height: 8 }, { biome: "desert", tileSize });
-        expect(out.hasGround).toBe(true);
-
-        const maxAlphaAtX = (worldTileX) => {
-            const lx = Math.floor((worldTileX - 8) * tileSize);
-            let maxA = 0;
-            for (let ly = Math.floor(2.5 * tileSize); ly < Math.floor(5.5 * tileSize); ly++) {
-                maxA = Math.max(maxA, out.groundPixels[(ly * out.width + lx) * 4 + 3]);
-            }
-            return maxA;
+        const out = renderRoadChunk(grid, { x0: 8, y0: 4, width: 8, height: 8 }, { biome: "desert", tileSize: 48 });
+        const most = (x) => {
+            let a = 0;
+            for (let y = 2 * 48; y < 6 * 48; y++) a = Math.max(a, out.groundPixels[(y * out.width + Math.floor((x - 8) * 48)) * 4 + 3]);
+            return a;
         };
-
-        expect(maxAlphaAtX(10.8)).toBeGreaterThan(40);
-        expect(maxAlphaAtX(12.2)).toBeGreaterThan(15);
-        expect(maxAlphaAtX(13.6)).toBe(0);
-    });
-
-    test("vertical road with 1-tile jog keeps 4 wheel tracks and emits zero sideways runouts", () => {
-        const tileSize = 48;
-        const grid = makeGrid(20, 28);
-        setRect(grid, 8, 0, 10, 13, TERRAIN.ROAD);
-        setRect(grid, 9, 13, 11, 27, TERRAIN.ROAD);
-
-        const ends = findOpenRoadEnds(grid.tiles, grid.width, grid.height, { x0: 0, y0: 0, width: 20, height: 28 }, ROAD_MARGIN_TILES);
-        const sideways = ends.filter((e) => e.ox !== 0);
-        expect(sideways).toHaveLength(0);
-
-        const out = renderRoadChunk(grid, { x0: 6, y0: 4, width: 8, height: 16 }, { biome: "temperate", tileSize });
-        expect(out.hasGround).toBe(true);
-        const w = out.width;
-        const sampleY = 5 * tileSize;
-        const profile = [];
-        for (let x = 2 * tileSize; x < 5 * tileSize; x++) {
-            let sum = 0;
-            for (let dy = -2; dy <= 2; dy++) sum += luminance(out.groundPixels, w, x, sampleY + dy);
-            profile.push(sum / 5);
-        }
-        const median = [...profile].sort((a, b) => a - b)[Math.floor(profile.length / 2)];
-        let troughs = 0;
-        let inTrough = false;
-        let lastTrough = -999;
-        for (let x = 4; x < profile.length - 4; x++) {
-            const dark = profile[x] < median - 8;
-            if (dark && !inTrough && x - lastTrough >= 8) {
-                troughs++;
-                lastTrough = x;
-            }
-            inTrough = dark;
-        }
-        expect(troughs).toBe(4);
+        expect(most(8.2)).toBeGreaterThan(200);
+        expect(most(12.1)).toBe(0);
+        expect(most(10.3)).toBeGreaterThan(0);
     });
 
     test("oriented bridge renders deck, bank abutment, shadow, and lateral parapet rails over water", () => {
@@ -353,14 +309,14 @@ describe("deterministic road network and unchanged movement costs (M30)", () => 
         const grid = mapDataToTileGrid(mapData, 48);
 
         const expected = new Map([
-            ["0,1", { g: "13cd20e2b8a608fe", b: "33eb54ace229b496" }],
-            ["1,1", { g: "41334fed1da385c4", b: "none" }],
-            ["2,1", { g: "ece98bf94c01e852", b: "none" }],
-            ["3,1", { g: "55625505364e504e", b: "none" }],
-            ["0,2", { g: "9951a58785c11174", b: "c2dc294c406d97ba" }],
-            ["1,2", { g: "166c52eaa0153a27", b: "none" }],
-            ["2,2", { g: "efe4fcdf4fbcce47", b: "none" }],
-            ["3,2", { g: "e9995116b82a9a1c", b: "none" }]
+            ["0,1", { g: "37027a92787f0961", b: "c64e4635737c6fa1" }],
+            ["1,1", { g: "4f76fe44c1a3bb1c", b: "none" }],
+            ["2,1", { g: "57a6e2762937d25b", b: "none" }],
+            ["3,1", { g: "37dc72f7e3d1610e", b: "none" }],
+            ["0,2", { g: "ccc151fc1bd4c8d4", b: "a105e89d11709a38" }],
+            ["1,2", { g: "53551b6ba34cc399", b: "none" }],
+            ["2,2", { g: "d3c4f7ed905f644d", b: "none" }],
+            ["3,2", { g: "88606a580f3e11fa", b: "none" }]
         ]);
 
         const digest = (buf) => crypto.createHash("sha256").update(buf).digest("hex").slice(0, 16);
