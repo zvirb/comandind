@@ -13173,6 +13173,20 @@ RUN_CHOICES.append({
     "why": "Closing a base is the player's choice, and the card of the pad says what is wrong.",
 })
 
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI42", "question": "Which vehicle counts as free?",
+    "chose": "One without an order of the player that stands still. A harvester at its usual work counts as free too",
+    "instead_of": ["Only vehicles that do nothing at all"],
+    "why": "Harvesters always work, so the button would hardly ever have one to send.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI42", "question": "What does the card of a canvas copy say?",
+    "chose": "The name of what it looks like, until somebody finds it out",
+    "instead_of": ["Its real name"],
+    "why": "The card may say no more than the player sees, and a click would give every decoy away.",
+})
+
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
@@ -13211,7 +13225,7 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["AI42", "AU27", "UI42"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AI42", "AU27", "U38"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -13265,6 +13279,7 @@ CLOSED = {
     "M41": "the PR \"M41: Fair maps without mirrors\"",
     "B21": "the PR \"B21 and B22: Hangars, and helipads on other buildings\"",
     "B22": "the PR \"B21 and B22: Hangars, and helipads on other buildings\"",
+    "UI42": "the PR \"UI42: Cards for what is not yours\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",

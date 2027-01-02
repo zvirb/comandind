@@ -1376,6 +1376,14 @@ export class GameScene {
                 onSendMine: (resourceType, viewOnly = false) => this.orderMineResource(resourceType, viewOnly),
                 getStripMines: () => this.terrainRenderer?.grid?.stripMines || [],
                 getDieselSeeps: () => this.terrainRenderer?.grid?.dieselSeeps || [],
+                foundThings: {
+                    entityAt: (x, y) => this.selectionSystem.getEntityAtPosition(x, y),
+                    isShown: (entity) => this.isInSight(entity),
+                    isTileSeen: (tx, ty) => this.isTileSeen(tx, ty),
+                    isExplored: (tx, ty) => this.isTileExplored(tx, ty),
+                    nameOfSide: (side) => labelOfSide(this.match, side, this.services.gameData?.factions),
+                    miningRules: this.services.gameData?.rules?.mining
+                },
                 onStance: (stance) => this.shortcuts.orderStance(stance),
                 isKnown: (entity) => this.isOnBattlefield(entity),
                 isRadarShown: () => Boolean(this.minimap?.isVisible()),

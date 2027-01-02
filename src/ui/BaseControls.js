@@ -73,6 +73,7 @@ import { describeTeam, teamNodes } from "./teamCard.js";
 import { describeSelectedUnit, evaluateUnitOrders, evaluateVehicleKitOptions, selectCardMode } from "./selectionPanelModel.js";
 import { MatchTaskController, TASKS_COPY, formatTaskCopy } from "./matchTask.js";
 import { compassOf, nearestFreePit } from "./oreHint.js";
+import { describeThing, thingAt } from "./foundThings.js";
 import { seepsForSelection } from "./SeepOverlay.js";
 import { getFactionResources } from "../game/matchState.js";
 import { sightOf } from "../fog/RadarContacts.js";
@@ -138,8 +139,8 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, dayNight = null, commandSystem, selectionSystem, matchTask = null, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], onStance = () => {}, isRadarShown = () => false, isKnown = () => true, keyMap = new KeyMap() }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, dayNight, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOpenBigMap, onOrder, onSendMine, getStripMines, getDieselSeeps, onStance, isRadarShown, isKnown, keyMap });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, dayNight = null, commandSystem, selectionSystem, matchTask = null, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], foundThings = null, onStance = () => {}, isRadarShown = () => false, isKnown = () => true, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, dayNight, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOpenBigMap, onOrder, onSendMine, getStripMines, getDieselSeeps, foundThings, onStance, isRadarShown, isKnown, keyMap });
         this.matchTask = matchTask ?? selectionSystem?.matchTask ?? new MatchTaskController();
         if (selectionSystem && !selectionSystem.matchTask) selectionSystem.matchTask = this.matchTask;
         this._inDestroy = false;
@@ -273,13 +274,17 @@ export class BaseControls {
         this.tierBox = el("div", { class: "base-panel__tier", id: "tier-research-box", hidden: true });
         this.unitCard = el("div", { class: "unit-card", id: "unit-card", hidden: true });
         this.unitCardKey = "";
+        this.thingBox = el("div", { class: "base-panel__building", id: "thing-box", hidden: true });
+        this.thing = null; // what was clicked that isn't the player's (UI42)
+        this.thingShown = null;
+        this.thingKey = "";
         this.selectedUnitsShown = [];
         this.list = el("div", { class: "base-panel__list", id: "build-list" });
         this.body = el("div", { class: "base-card__body" }, this.tierBox, this.list, this.rangeButton, this.lineList, this.lineBox);
         this.panel = el("section", { class: "ui base-panel", id: "base-panel", "aria-label": "Selected building", "data-faction": this.faction, hidden: true },
             el("div", { class: "ui-panel" },
                 el("div", { class: "base-card__head" }, this.title, this.pinButton, this.closeButton),
-                this.health, this.numbers, this.status, this.pages, this.body, this.buildingBox, this.unitCard));
+                this.health, this.numbers, this.status, this.pages, this.body, this.buildingBox, this.unitCard, this.thingBox));
         const roster = rosterForFaction(this.base.buildingDefs, this.faction, "buildings");
         const maker = ({ capability }) => roster.find(({ id }) => hasBuildingCapability(id, capability, this.base.buildingDefs));
         this.kinds = CARD_KINDS.filter((kind) => !kind.onlyWithYard || maker(kind))
@@ -353,6 +358,7 @@ export class BaseControls {
 
     closeCard() {
         this.pinned = false;
+        this.thing = null;
         if (this.tool === "line") this.endTool();
         this.pickLine(null);
         this.selectionSystem.clearSelection();
@@ -2027,6 +2033,60 @@ export class BaseControls {
         this.drawLines();
     }
 
+    // ---- what is not the player's (UI42) -----------------------------------
+
+    hasOwnSelected() {
+        return this.selectedBuildings().length > 0 || this.selectedUnits().length > 0;
+    }
+
+    /** All that a card of such a thing may know. */
+    thingView() {
+        return {
+            world: this.world, tileMap: this.tileMap, buildingDefs: this.base.buildingDefs, unitDefs: this.base.unitDefs,
+            playerId: this.playerId, faction: this.faction, stripMines: this.getStripMines(), dieselSeeps: this.getDieselSeeps(), ...this.foundThings
+        };
+    }
+
+    findThing(x, y) {
+        const view = this.foundThings && this.thingView();
+        const thing = view ? thingAt(view, x, y) : null;
+        return describeThing(view, thing) ? thing : null;
+    }
+
+    /** The card closes when the thing is gone or out of sight, or when the player selects something of their own. */
+    updateThingBox() {
+        if (this.thing && (this.tool || this.picked || this.hasOwnSelected())) this.thing = null;
+        const shown = this.thing ? describeThing(this.thingView(), this.thing) : null;
+        if (!shown) this.thing = null;
+        this.thingShown = shown;
+        const canSend = Boolean(shown?.send) && !this.selectionSystem.commandsDisabled;
+        const key = shown ? JSON.stringify([this.thing, shown.lines, canSend && [shown.send.label, shown.send.disabledReason]]) : "";
+        if (key === this.thingKey) return;
+        this.thingKey = key;
+        const nodes = (shown?.lines ?? []).map((line) => el("p", {}, line));
+        if (canSend) {
+            const { send } = shown;
+            const node = button({
+                label: send.label, disabledReason: send.disabledReason,
+                onClick: () => this.sendToThing()
+            });
+            node.id = "thing-send-btn";
+            nodes.push(node);
+            if (send.disabledReason) nodes.push(el("p", { class: "is-refused" }, send.disabledReason));
+        }
+        this.thingBox.replaceChildren(...nodes);
+    }
+
+    /** Send the one that is nearest and free at this moment. */
+    sendToThing() {
+        const send = this.thing && describeThing(this.thingView(), this.thing)?.send;
+        if (!send?.orders.length) return;
+        send.orders.forEach(({ type, payload }, i) => {
+            this.commandSystem.enqueue(type, payload, { tick: this.world.tick + 1 + i, playerId: this.playerId });
+        });
+        this.onNotice(`${send.name} is on its way.`);
+    }
+
     lineNear(x, y) {
         const reach = PICK_TILES * this.tileMap.tileSize;
         let best = null;
@@ -2198,7 +2258,9 @@ export class BaseControls {
             // A line ends at a building, and a click there means the building
             if (event.button === 0) {
                 const onThing = [...this.selectionSystem.selectedEntities].some((entity) => !entity.hasComponent(LinePostComponent));
-                this.pickLine(onThing ? null : this.lineNear(x, y));
+                const line = onThing ? null : this.lineNear(x, y);
+                this.thing = line || this.hasOwnSelected() ? null : this.findThing(x, y);
+                this.pickLine(line);
                 this.refresh();
             }
             return;
@@ -2266,6 +2328,11 @@ export class BaseControls {
                 this.selectionSystem.onPointPicked = null;
                 this.selectionSystem.pointPickMode = null;
             }
+            this.refresh();
+            return true;
+        }
+        if (event.key === "Escape" && this.thing) {
+            this.thing = null;
             this.refresh();
             return true;
         }
@@ -2920,28 +2987,31 @@ export class BaseControls {
         const unit = hasUnits && units.length === 1 ? units[0] : (!hasUnits ? this.unitShown : null);
         const isYard = Boolean(this.kindOf(entity)?.page);
         const onBuildings = isYard && this.page === "buildings";
+        const found = !line && !hasUnits && !unit ? this.thingShown : null;
         const nameOf = (id) => this.base.itemOf(id)?.name || id;
         const unitTypes = [...new Set(units.map((one) => one.getComponent(UnitComponent).unitType))];
         const unitTitle = unitTypes.length > 1 ? `${units.length} units` : `${nameOf(unitTypes[0])}${units.length > 1 ? ` × ${units.length}` : ""}`;
-        const title = line ?? (hasUnits ? unitTitle
+        const title = line ?? found?.title ?? (hasUnits ? unitTitle
             : unit ? nameOf(unit.getComponent(UnitComponent).unitType)
                 : entity ? nameOf(entity.getComponent(BuildingComponent).buildingType) : group.length > 0 ? `${group.length} buildings` : "");
         if (this.title.textContent !== title) this.title.textContent = title;
         this.panel.hidden = !title;
-        const building = !line && !hasUnits && !unit && entity;
+        const building = !line && !found && !hasUnits && !unit && entity;
         const isTechBuilding = Boolean(building && !isYard && !entity.getComponent(BuildingComponent).constructing && entity.getComponent(BuildingComponent).buildingType === "tech");
         this.lineBox.hidden = !line;
         if (this.panel.hidden) this.buildTooltip?.hideNow();
         this.panel.classList.toggle("is-line", Boolean(line || hasUnits || unit));
+        this.panel.classList.toggle("is-found", Boolean(found));
+        this.thingBox.hidden = !found;
         this.panel.classList.toggle("is-unit", Boolean((hasUnits || unit) && !line));
         this.tierBox.hidden = !building || (!isYard && !isTechBuilding);
-        const hidesList = Boolean(line || hasUnits || unit);
+        const hidesList = Boolean(line || found || hasUnits || unit);
         if (hidesList && !this.list.hidden) {
             this.noteScroll();
             this.leaveCard();
         }
         this.list.hidden = hidesList;
-        const allowedLines = !line && !unit ? this.lineKindsForSelection(building, units) : [];
+        const allowedLines = !line && !found && !unit ? this.lineKindsForSelection(building, units) : [];
         for (const [kind, node] of Object.entries(this.lineButtons)) {
             node.hidden = allowedLines.length > 0 && !allowedLines.includes(kind);
         }
@@ -2950,10 +3020,10 @@ export class BaseControls {
         this.unitCard.hidden = !hasUnits || Boolean(line);
         if (hasUnits && !line) this.buildingBox.hidden = true;
         this.pinButton.setAttribute("aria-pressed", String(this.pinned));
-        const health = building && entity.getComponent(HealthComponent);
-        this.health.hidden = !health;
-        if (health) {
-            const percent = Math.ceil(health.getHealthPercentage() * 100);
+        const share = found ? found.health ?? null : building ? entity.getComponent(HealthComponent)?.getHealthPercentage() ?? null : null;
+        this.health.hidden = share === null;
+        if (share !== null) {
+            const percent = Math.ceil(share * 100);
             this.health.style.setProperty("--health", `${percent}%`);
             this.health.dataset.state = percent > 60 ? "ok" : percent > 30 ? "warn" : "low";
             this.health.title = `Health ${percent}%`;
@@ -3098,6 +3168,7 @@ export class BaseControls {
         this.updateBuildingBox();
         this.updateSuperweaponStrip();
         this.updateOrders();
+        this.updateThingBox();
         this.hideLineParts();
         this.updateList();
         this.updateStrip();

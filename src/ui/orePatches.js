@@ -10,7 +10,8 @@ import { getPocketYieldPerMinute, getSeamAtTile, isFiniteStripMineSite } from ".
 
 export const ORE_COLORS = Object.freeze({ copper: 0xff8c42, steel: 0x7ec8f2, concrete: 0xcbd5e1 });
 const DARK = 0x0b0d10;
-const NAMES = Object.freeze({ copper: "Copper ore", steel: "Iron ore for steel", concrete: "Limestone for concrete" });
+/** What the ore is called on cards and hints. */
+export const ORE_NAMES = Object.freeze({ copper: "Copper ore", steel: "Iron ore for steel", concrete: "Limestone for concrete" });
 
 /** Shapes on a 24 x 24 grid: [x, y, width, height], or [x, y, radius, isHole]. */
 const SHAPES = Object.freeze({
@@ -107,5 +108,5 @@ export function patchHint({ stripMines, entities, tx, ty, isSeen = () => true, r
     const isEmpty = isFiniteStripMineSite(site, seam) && (seam.depleted || seam.amount <= 0);
     const state = isEmpty ? "dug out"
         : takenPatches(entities, isSeen).has(`${site.id}:${seam.pocketId}`) ? "taken by a mine" : "free for a mobile mine";
-    return `${NAMES[resourceType] ?? resourceType}, deep below. ${isEmpty ? "" : `${richness[0].toUpperCase()}${richness.slice(1)}: ${perMinute} a minute. `}This patch is ${state}.`;
+    return `${ORE_NAMES[resourceType] ?? resourceType}, deep below. ${isEmpty ? "" : `${richness[0].toUpperCase()}${richness.slice(1)}: ${perMinute} a minute. `}This patch is ${state}.`;
 }
