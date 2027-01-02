@@ -13147,6 +13147,18 @@ CLOSED = {
     "CM17": "PR 1110",
     "CM18": "PR 1110",
     **dict.fromkeys([
+        "SB-V34", "SC-V32", "SN-U01",
+    ], "the PR \"Stats: 45 units and buildings for Geneva, the wild crystal creature and two power vehicles\""),
+    **dict.fromkeys([
+        "SC-W14", "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29",
+        "SC-W30", "SC-W31",
+    ], "the PR \"Stats: 45 units and buildings for Geneva, the wild crystal creature and two power vehicles\""),
+    **dict.fromkeys([
+        "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
+        "SC-V03", "SC-V04", "SC-V05", "SC-V07", "SC-V08", "SC-V09", "SC-V10", "SC-V11", "SC-V12", "SC-V14", "SC-V16",
+        "SC-V17", "SC-V18", "SC-V19", "SC-V20", "SC-V21", "SC-V22", "SC-V23", "SC-V25", "SC-V26", "SC-V27",
+    ], "the PR \"Stats: 45 units and buildings for Geneva, the wild crystal creature and two power vehicles\""),
+    **dict.fromkeys([
         "SB-W14", "SB-W15", "SB-W16", "SB-W17", "SB-W18", "SB-W23", "SB-W25", "SB-W26", "SB-W27", "SB-W28", "SB-W29",
         "SB-W30", "SB-W31", "SB-W32",
     ], "the PR \"Stats: the Front's 14 missing buildings, from barricade to gas rocket\""),
