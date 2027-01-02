@@ -1327,6 +1327,13 @@
     "safeTiles": 1.5,
     "furthestTiles": 14
   },
+  "shareTargets": {
+    "_note": "A team shares its targets out (U60, src/ecs/teams/ShareTargets.js), and computer players use the same rules. A unit stays on a target for keepSeconds at least. A target has enough guns when their next shots do enoughShare of the health that it has left after the shells in the air. An enemy with more than greatShare of all the danger comes first and may be shot at by everybody. A gun that would do less than poorShare of its best somewhere waits until the others have chosen.",
+    "keepSeconds": 2,
+    "enoughShare": 1.1,
+    "greatShare": 0.6,
+    "poorShare": 0.5
+  },
   "umbrella": {
     "_note": "A team's anti-aircraft guns spread out over the whole team (U56, src/ecs/teams/Umbrella.js). They begin when an enemy aircraft is seen within seenTiles or only heard within heardTiles. A gun covers as far as its range less that of the aircraft (usualReachTiles while nobody knows it), and never less than leastCoverTiles. Guns go at most mostGunTiles from their place, the others mostCloseTiles. The most valuable valuableShare of the team count secondShare more with a second gun, and an aircraft that attacks already and that no other gun reaches counts as attackerShare of the whole team. Places change every changeSeconds at most, and quietSeconds after the last aircraft all go back. A gun is taken to shoot for passSeconds at an aircraft that flies past. On the way those who are too far ahead drive at slowShare of their speed. Under bombs they stand spreadTiles apart.",
     "seenTiles": 40,

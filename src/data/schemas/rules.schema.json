@@ -4002,6 +4002,34 @@
         }
       }
     },
+    "shareTargets": {
+      "type": "object",
+      "description": "How a team shares its targets out (U60).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "keepSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "enoughShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "greatShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "poorShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
     "umbrella": {
       "type": "object",
       "description": "Anti-aircraft guns of a team spread out over all of it (U56).",
