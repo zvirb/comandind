@@ -40,6 +40,17 @@ export function byproductOf(material) {
     return b && b.material && b.share > 0 ? { material: b.material, share: b.share } : null;
 }
 
+/**
+ * The stone every pit gives up as it is dug, hauled as concrete (crushed stone is
+ * concrete's aggregate): `{ material, share }`, or null for a limestone patch,
+ * whose stone is its own material already.
+ */
+export function stoneOf(material) {
+    const st = MINING_DISTRICT_DATA.stone;
+    if (!st || !st.material || !(st.share > 0) || material === st.material) return null;
+    return { material: st.material, share: st.share };
+}
+
 function pocketAmount(pocket) {
     if (Number.isFinite(pocket?.amount) && pocket.amount > 0) return pocket.amount;
     return (pocket?.tiles || []).reduce((sum, t) => sum + (Number(t.maxAmount ?? t.amount) || 0), 0);
@@ -48,7 +59,15 @@ function pocketAmount(pocket) {
 function setPocketMaterial(site, pocket, material) {
     pocket.resourceType = material;
     const by = byproductOf(material);
-    pocket.byproduct = by;
+    const stone = stoneOf(material);
+    // Stone of the same material as the by-product goes on the same heap
+    if (by && stone && stone.material === by.material) {
+        pocket.byproduct = { material: by.material, share: Math.round((by.share + stone.share) * 1000) / 1000 };
+        pocket.stone = null;
+    } else {
+        pocket.byproduct = by;
+        pocket.stone = stone;
+    }
     const ids = new Set((pocket.tiles || []).map((t) => `${t.x},${t.y}`));
     for (const tile of pocket.tiles || []) {
         tile.resourceType = material;

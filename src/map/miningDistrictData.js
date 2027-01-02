@@ -46,6 +46,11 @@ export const MINING_DISTRICT_JSON = {
             ]
         }
     },
+    "stone": {
+        "material": "concrete",
+        "share": 0.05,
+        "_about": "Every pit gives up some stone as it is dug: crushed, it is the aggregate of concrete, so it is hauled as concrete."
+    },
     "byproducts": {
         "steel": {
             "material": "concrete",

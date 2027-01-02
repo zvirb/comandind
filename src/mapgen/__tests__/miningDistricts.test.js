@@ -68,7 +68,10 @@ describe("Mining districts (M53)", () => {
         // Seam tiles follow their patch, and a by-product comes with iron ore
         for (const pocket of [...steel.seamPockets, ...concrete.seamPockets]) {
             for (const tile of pocket.tiles) expect(tile.resourceType).toBe(pocket.resourceType);
-            if (pocket.resourceType === "steel") expect(pocket.byproduct).toEqual({ material: "concrete", share: 0.1 });
+            // Limestone with iron ore, and the stone of the dig, share one concrete heap
+            if (pocket.resourceType === "steel") expect(pocket.byproduct).toEqual({ material: "concrete", share: 0.15 });
+            if (pocket.resourceType === "steel") expect(pocket.stone).toBeNull();
+            if (pocket.resourceType === "concrete") expect(pocket.stone).toBeNull();
         }
         expect(checkDistrictMaterials([steel, concrete])).toEqual([]);
 

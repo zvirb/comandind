@@ -252,31 +252,43 @@ export function canTruckLoadFromExtractor(truckEntity, extractorEntity) {
     return true;
 }
 
+/** The side heaps of a mine (M53): its by-product and its stone, as `{ type, storedKey }`. */
+function extractorHeaps(extractorComp) {
+    const heaps = [];
+    if (extractorComp?.byproductType) heaps.push({ type: extractorComp.byproductType, storedKey: "byproductStored" });
+    if (extractorComp?.stoneType) heaps.push({ type: extractorComp.stoneType, storedKey: "stoneStored" });
+    return heaps;
+}
+
 /**
- * What a truck takes from a mine next (M53): what it already carries, else the
- * second material when no main material waits or its heap is full, else the
- * main material.
+ * What a truck takes from a mine next (M53): what it already carries, else a
+ * side heap (by-product, then stone) when no main material waits or that heap
+ * is full, else the main material.
  */
 export function extractorLoadType(extractorComp, truckComp = null) {
     if (!extractorComp) return null;
     const main = extractorComp.resourceType || null;
-    const by = extractorComp.byproductType || null;
+    const heaps = extractorHeaps(extractorComp);
     const carried = truckComp && truckComp.currentLoad > 0 ? truckComp.carriedResourceType : null;
-    if (carried) return carried === main || (by && carried === by) ? carried : main;
-    if (!by || !(extractorComp.byproductStored > 0)) return main;
-    if (truckComp && !truckComp.acceptsResource?.(by)) return main;
-    // Never at the cost of the main material: only when none of it waits, or the heap is full
-    const full = extractorComp.byproductStored >= (extractorComp.storeCapacity || Infinity);
-    if (full || !(extractorComp.storedAmount > 0)) return by;
+    if (carried) return carried === main || heaps.some((h) => h.type === carried) ? carried : main;
+    const mainWaits = extractorComp.storedAmount > 0;
+    for (const heap of heaps) {
+        const stored = extractorComp[heap.storedKey] || 0;
+        if (!(stored > 0)) continue;
+        if (truckComp && !truckComp.acceptsResource?.(heap.type)) continue;
+        // Never at the cost of the main material: only when none of it waits, or the heap is full
+        if (!mainWaits || stored >= (extractorComp.storeCapacity || Infinity)) return heap.type;
+    }
     return main;
 }
 
-/** How much of `type` an extractor holds ready to load. */
+/** How much of `type` an extractor holds ready to load (its side heaps together when they hold the same). */
 export function extractorStoreOf(extractorComp, type) {
     if (!extractorComp || !type) return 0;
     if (type === extractorComp.resourceType) return Math.max(0, extractorComp.storedAmount || 0);
-    if (type === extractorComp.byproductType) return Math.max(0, extractorComp.byproductStored || 0);
-    return 0;
+    return extractorHeaps(extractorComp)
+        .filter((h) => h.type === type)
+        .reduce((sum, h) => sum + Math.max(0, extractorComp[h.storedKey] || 0), 0);
 }
 
 /**
@@ -303,7 +315,13 @@ export function transferFromExtractorToTruck(extractorComp, truckComp, now = 0) 
     let heliumTransferred = 0;
 
     if (transferred > 0 && fromByproduct) {
-        extractorComp.byproductStored -= transferred;
+        let left = transferred;
+        for (const heap of extractorHeaps(extractorComp)) {
+            if (heap.type !== resourceType || left <= 0) continue;
+            const take = Math.min(left, Math.max(0, extractorComp[heap.storedKey] || 0));
+            extractorComp[heap.storedKey] -= take;
+            left -= take;
+        }
         truckComp.currentLoad += transferred;
         truckComp.carriedResourceType = resourceType;
         truckComp.lastLoadTime = now;

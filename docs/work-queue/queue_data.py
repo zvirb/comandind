@@ -11409,7 +11409,7 @@ RUN_CHOICES.append({
 })
 RUN_CHOICES.append({
     "date": "2027-01-02", "job": "M53", "question": "What happens to a by-product nobody fetches, and which by-products are built now?",
-    "chose": "It lies on a heap of its own beside the mine, no bigger than the mine's store, and a truck takes it as its own load only when no main material waits or the heap is full. Limestone with iron ore and iron ore with copper are built; helium with oil was already carried by rigs (EC17); stone from widened pits waits, as pits do not widen yet and stone is no material",
+    "chose": "It lies on a heap of its own beside the mine, no bigger than the mine's store, and a truck takes it as its own load only when no main material waits or the heap is full. Limestone with iron ore and iron ore with copper are built; helium with oil was already carried by rigs (EC17). Every pit also gives up a twentieth of what it digs as stone, hauled as concrete (Markus, 2 Jan 2027: stone as part of concrete): on the limestone heap of an iron ore mine, on a heap of its own at a copper mine, and none from limestone",
     "instead_of": ["Let the by-product fill the main store and slow the digging", "Mix it into the main load"],
     "why": "The row wants loads of its own. A full heap never stops the mine, so no player loses output for not fetching it; fetching it at half a load took trucks from the main material and broke the EC59 balance gate.",
 })
