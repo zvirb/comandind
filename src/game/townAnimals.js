@@ -6,6 +6,8 @@
  * (verified equal in Jest).
  */
 
+import { findNearestDoor, isPassableGroundTile } from "./townWays.js";
+
 export const TOWN_ANIMAL_RULES_MIRROR = {
     frameBudget: {
         maxDrawnAnimalsGlobal: 40,
@@ -258,12 +260,20 @@ export function computeTownAnimalTargets(options = {}, rules = TOWN_ANIMAL_RULES
     };
 }
 
-function makeAnimal(id, speciesId, townId, anchor, rng, index) {
+function makeAnimal(id, speciesId, townId, anchor, rng, index, { tileMap = null, town = null, allTowns = null } = {}) {
     const spec = ANIMAL_SPECIES[speciesId];
     const offsetAngle = rng() * Math.PI * 2;
     const radius = 0.5 + rng() * 3.5;
-    const x = Math.round((anchor.x + Math.cos(offsetAngle) * radius) * 100) / 100;
-    const y = Math.round((anchor.y + Math.sin(offsetAngle) * radius) * 100) / 100;
+    let x = Math.round((anchor.x + Math.cos(offsetAngle) * radius) * 100) / 100;
+    let y = Math.round((anchor.y + Math.sin(offsetAngle) * radius) * 100) / 100;
+    const elevation = speciesId === "cat" && index % 2 === 0 ? "roof" : speciesId === "caged-bird" ? "window" : "ground";
+    if (tileMap && elevation === "ground" && !isPassableGroundTile(tileMap, Math.floor(x), Math.floor(y), { kind: "animal" })) {
+        const safe = findNearestDoor(tileMap, x, y, town, allTowns, { kind: "animal" });
+        if (safe) {
+            x = Math.round(safe.x * 100) / 100;
+            y = Math.round(safe.y * 100) / 100;
+        }
+    }
     return {
         id,
         species: speciesId,
@@ -274,7 +284,7 @@ function makeAnimal(id, speciesId, townId, anchor, rng, index) {
         homeY: y,
         vx: 0,
         vy: 0,
-        elevation: speciesId === "cat" && index % 2 === 0 ? "roof" : speciesId === "caged-bird" ? "window" : "ground",
+        elevation,
         behavior: speciesId === "caged-bird" ? "perched" : "idle",
         alive: true,
         townOwned: true,
@@ -310,6 +320,7 @@ export function initTownAnimals(options = {}) {
     const square = options.square || center;
     const edge = options.edge || { x: center.x + 6, y: center.y + 4 };
     const windowAnchor = options.windowAnchor || { x: center.x - 1, y: center.y - 1 };
+    const snapCtx = { tileMap: options.tileMap || null, town: options.town || null, allTowns: options.allTowns || null };
 
     const targets = computeTownAnimalTargets(options);
     const animals = [];
@@ -317,7 +328,7 @@ export function initTownAnimals(options = {}) {
 
     const add = (speciesId, anchor) => {
         seq += 1;
-        animals.push(makeAnimal(`${townId}-animal-${seq}`, speciesId, townId, anchor, rng, seq));
+        animals.push(makeAnimal(`${townId}-animal-${seq}`, speciesId, townId, anchor, rng, seq, snapCtx));
     };
 
     // Dogs (on lead + strays) and cats
@@ -512,12 +523,48 @@ export function stepTownAnimals(state, context = {}) {
     const squads = Array.isArray(context.squads) ? context.squads : [];
     const squadMap = new Map(squads.map((s) => [s.id, s]));
 
+    const tileMap = context.tileMap || null;
+    const town = context.town || null;
+    const allTowns = context.allTowns || null;
+    const tryMoveAnimal = (animal, nx, ny) => {
+        const rx = Math.round(nx * 100) / 100;
+        const ry = Math.round(ny * 100) / 100;
+        if (!tileMap || animal.elevation !== "ground" || animal.flying) {
+            animal.x = rx;
+            animal.y = ry;
+            return true;
+        }
+        const ax = Math.floor(animal.x);
+        const ay = Math.floor(animal.y);
+        const bx = Math.floor(rx);
+        const by = Math.floor(ry);
+        const sameTile = ax === bx && ay === by;
+        if (!isPassableGroundTile(tileMap, bx, by, { kind: "animal" })) return false;
+        if (!sameTile && (Math.abs(ax - bx) + Math.abs(ay - by) > 1 || tileMap.isCliffEdge?.(ax, ay, bx, by))) {
+            return false;
+        }
+        animal.x = rx;
+        animal.y = ry;
+        return true;
+    };
+
     const stepEvents = [];
     const wokenGuards = new Set(state.wokenGuardIds);
     const rng = createRng(state.rngState || state.seed);
 
     for (const animal of state.animals) {
         if (!animal.alive) continue;
+        if (tileMap && animal.elevation === "ground" && !animal.flying) {
+            if (!isPassableGroundTile(tileMap, Math.floor(animal.x), Math.floor(animal.y), { kind: "animal" })) {
+                const safe = findNearestDoor(tileMap, animal.x, animal.y, town, allTowns, { kind: "animal" });
+                if (safe) {
+                    animal.x = Math.round(safe.x * 100) / 100;
+                    animal.y = Math.round(safe.y * 100) / 100;
+                    animal.homeX = animal.x;
+                    animal.homeY = animal.y;
+                }
+            }
+        }
         const spec = ANIMAL_SPECIES[animal.species];
 
         if (animal.alertTimerSec > 0) {
@@ -543,8 +590,7 @@ export function stepTownAnimals(state, context = {}) {
                 const d = Math.hypot(dx, dy);
                 if (d > 0.3) {
                     const move = Math.min(d, spec.speedTilesPerSec * dt);
-                    animal.x = Math.round((animal.x + (dx / d) * move) * 100) / 100;
-                    animal.y = Math.round((animal.y + (dy / d) * move) * 100) / 100;
+                    tryMoveAnimal(animal, animal.x + (dx / d) * move, animal.y + (dy / d) * move);
                 }
                 animal.behavior = "follow-squad";
                 animal.hidden = false;
@@ -555,8 +601,7 @@ export function stepTownAnimals(state, context = {}) {
         // Fleeing state moves fleeing dogs toward their destination
         if (state.townFleeing) {
             if (animal.behavior === "flee-with-people") {
-                animal.x = Math.round((animal.x + animal.vx * dt) * 100) / 100;
-                animal.y = Math.round((animal.y + animal.vy * dt) * 100) / 100;
+                tryMoveAnimal(animal, animal.x + animal.vx * dt, animal.y + animal.vy * dt);
             }
             continue;
         }
@@ -580,8 +625,20 @@ export function stepTownAnimals(state, context = {}) {
                     }
                     const norm = Math.hypot(px, py) || 1;
                     const jump = Math.max(2.2, spec.speedTilesPerSec * dt * 2.5);
-                    animal.x = Math.round((animal.x + (px / norm) * jump) * 100) / 100;
-                    animal.y = Math.round((animal.y + (py / norm) * jump) * 100) / 100;
+                    if (!tileMap) {
+                        animal.x = Math.round((animal.x + (px / norm) * jump) * 100) / 100;
+                        animal.y = Math.round((animal.y + (py / norm) * jump) * 100) / 100;
+                    } else {
+                        for (const frac of [1, 0.5, 0.25]) {
+                            const tx = animal.x + (px / norm) * jump * frac;
+                            const ty = animal.y + (py / norm) * jump * frac;
+                            if (isPassableGroundTile(tileMap, Math.floor(tx), Math.floor(ty), { kind: "animal" })) {
+                                animal.x = Math.round(tx * 100) / 100;
+                                animal.y = Math.round(ty * 100) / 100;
+                                break;
+                            }
+                        }
+                    }
                     animal.vx = (px / norm) * spec.speedTilesPerSec;
                     animal.vy = (py / norm) * spec.speedTilesPerSec;
                     animal.behavior = "scatter";
@@ -678,8 +735,7 @@ export function stepTownAnimals(state, context = {}) {
                     const d = Math.hypot(dx, dy) || 1;
                     if (d > 2) {
                         const move = Math.min(d - 2, spec.speedTilesPerSec * dt);
-                        animal.x = Math.round((animal.x + (dx / d) * move) * 100) / 100;
-                        animal.y = Math.round((animal.y + (dy / d) * move) * 100) / 100;
+                        tryMoveAnimal(animal, animal.x + (dx / d) * move, animal.y + (dy / d) * move);
                     }
                     continue;
                 }
@@ -704,8 +760,7 @@ export function stepTownAnimals(state, context = {}) {
             const nx = animal.x + jx;
             const ny = animal.y + jy;
             if (dist(nx, ny, animal.homeX, animal.homeY) <= 4.5) {
-                animal.x = Math.round(nx * 100) / 100;
-                animal.y = Math.round(ny * 100) / 100;
+                tryMoveAnimal(animal, nx, ny);
             }
         }
     }

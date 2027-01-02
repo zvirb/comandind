@@ -4,6 +4,8 @@
  * Pure deterministic ESM module (zero bare `.json` imports, zero DOM/PIXI deps).
  */
 
+import { findNearestWaterTile, isPassableGroundTile } from "./townWays.js";
+
 export const PIER_ASSET = "n-1950-marine-fire-police-pier";
 export const FIREBOAT_ASSET = "n-1950-fireboat";
 export const POLICE_BOAT_ASSET = "n-1950-police-boat";
@@ -19,16 +21,25 @@ export function getHarbourBoatAllocation(size = "big-town") {
 export function initHarbourBoatsState(options = {}) {
     const size = options.size || "big-town";
     const alloc = getHarbourBoatAllocation(size);
-    const pier = options.pier || { x: 10, y: 10 };
+    const tileMap = options.tileMap || null;
+    const rawPier = options.pier || { x: 10, y: 10 };
+    const snapWater = (x, y) => {
+        if (!tileMap) return { x, y };
+        if (isPassableGroundTile(tileMap, Math.floor(x), Math.floor(y), { kind: "boat" })) return { x, y };
+        const found = findNearestWaterTile(tileMap, x, y);
+        return found ? { x: found.x, y: found.y } : { x, y };
+    };
+    const pier = snapWater(rawPier.x, rawPier.y);
     const vessels = [];
 
     for (let i = 0; i < alloc.fireboats; i += 1) {
+        const pos = snapWater(pier.x + i, pier.y);
         vessels.push({
             id: `fireboat-${i + 1}`,
             kind: "fireboat",
             asset: FIREBOAT_ASSET,
-            x: pier.x + i,
-            y: pier.y,
+            x: pos.x,
+            y: pos.y,
             status: "docked", // "docked" | "responding" | "spraying" | "holding-off" | "retreating"
             needsHydrantRefill: false,
             twinMonitorsActive: false,
@@ -41,12 +52,13 @@ export function initHarbourBoatsState(options = {}) {
         });
     }
     for (let i = 0; i < alloc.policeBoats; i += 1) {
+        const pos = snapWater(pier.x + 2 + i, pier.y);
         vessels.push({
             id: `police-boat-${i + 1}`,
             kind: "police-boat",
             asset: POLICE_BOAT_ASSET,
-            x: pier.x + 2 + i,
-            y: pier.y,
+            x: pos.x,
+            y: pos.y,
             status: "patrolling",
             escortingId: null,
             rescuedSwimmers: 0,
@@ -106,6 +118,7 @@ export function issueAttackHarbourBoatOrder(state, vesselId, sideId, { confirmed
 
 export function stepHarbourBoats(state, dtSec, context = {}) {
     const dt = Math.max(0, Number(dtSec) || 0);
+    const tileMap = context.tileMap || null;
     const gunfireSpots = Array.isArray(context.gunfireSpots) ? context.gunfireSpots : [];
     const swimmers = Array.isArray(context.swimmers) ? context.swimmers : [];
     const militaryNear = Boolean(context.militaryShipsNear);
@@ -115,6 +128,13 @@ export function stepHarbourBoats(state, dtSec, context = {}) {
     const activeFire = state.fires.find((f) => !f.extinguished);
 
     for (const v of state.vessels) {
+        if (tileMap && !isPassableGroundTile(tileMap, Math.floor(v.x), Math.floor(v.y), { kind: "boat" })) {
+            const water = findNearestWaterTile(tileMap, v.x, v.y);
+            if (water) {
+                v.x = water.x;
+                v.y = water.y;
+            }
+        }
         v.blocksMilitary = false;
 
         if (v.kind === "fireboat") {
