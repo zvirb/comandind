@@ -60,7 +60,7 @@ import {
     sporeTreeVariantAt
 } from "./sporeTreeRendering.js";
 import { WaterSurface, getWaterCutoutTextures } from "./WaterSurface.js";
-import { isWaterAnimated } from "./waterMath.js";
+import { BANK_MASKS, isWaterAnimated } from "./waterMath.js";
 import { renderRoadChunk, ROAD_CLIMATE_PALETTES } from "./roadSurface.js";
 import { paintWornPatch, planTracks, TRACK_MARGIN_PX, TRACK_REACH_PX } from "./wornTracks.js";
 import { renderStripMineChunk, stripMinePaintSize } from "./stripMineSurface.js";
@@ -716,11 +716,32 @@ export class ChunkedTerrainRenderer {
         }
     }
 
+    /** Whether water or beach touches the tile, also at a corner. */
+    _isBesideWater(tx, ty) {
+        const { tiles, width, height } = this.grid;
+        for (let y = Math.max(0, ty - 1); y <= Math.min(height - 1, ty + 1); y++) {
+            for (let x = Math.max(0, tx - 1); x <= Math.min(width - 1, tx + 1); x++) {
+                const t = tiles[y * width + x];
+                if (t === TERRAIN.WATER || t === TERRAIN.SHORE) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the tile meets water at one corner only, across two tiles of rock that hide it. */
+    _isBehindRock(tx, ty, mask) {
+        const way = { 14: [-1, -1], 13: [1, -1], 11: [1, 1], 7: [-1, 1] }[mask];
+        if (!way) return false;
+        const { tiles, width, height } = this.grid;
+        const isRock = (x, y) => x >= 0 && y >= 0 && x < width && y < height && tiles[y * width + x] === TERRAIN.CLIFF;
+        return isRock(tx + way[0], ty) && isRock(tx, ty + way[1]);
+    }
+
     /** Resolve drawn tile metadata and sprite at (tx, ty), or null where the biome has no art. */
-    _resolveTileEntry(tx, ty) {
+    _resolveTileEntry(tx, ty, { underRock = false } = {}) {
         if (!this.tileAtlas?.hasBiome?.(this.biome)) return null;
         const autotileGrid = this._ensureAutotileGrid();
-        const tile = resolveAutotileTileAt(autotileGrid, tx, ty);
+        const tile = resolveAutotileTileAt(autotileGrid, tx, ty, { underRock });
         const seed = this.grid.seed ?? 0;
         if (tile.animation === "cliff" && this.tileAtlas.hasSprite("n-cliffs", this.biome)) {
             let animName = tile.cliffAnim;
@@ -756,6 +777,11 @@ export class ChunkedTerrainRenderer {
         const versions = this.tileAtlas.frameCount(this.biome, animation);
         if (tile.kind === "transition") frame = edgeVersion(tx, ty, tile.mask, versions, seed);
         else if (tile.kind === "plain" && animation !== "water") frame = plainVersion(tx, ty, versions, seed);
+        if (animation === "water-shore") {
+            const bank = underRock && this.waterAnimated && BANK_MASKS.includes(tile.mask);
+            const shoreTex = bank || this._isBehindRock(tx, ty, tile.mask) ? this.tileAtlas.getTexture(this.biome, "shore", 0) : null;
+            if (shoreTex) return { tile, sprite: new PIXI.Sprite({ texture: shoreTex }), waterCutout: bank ? { kind: "bank", mask: tile.mask } : null };
+        }
         const waterCutout = (this.waterAnimated && animation === "water-shore")
             ? { kind: "shore", frame, versions: Math.max(1, Math.floor(versions / 16)) }
             : null;
@@ -1684,7 +1710,10 @@ export class ChunkedTerrainRenderer {
                 const isCliffRamp = Boolean(flags && (flags[idx] & TILE_FLAGS.RAMP) !== 0
                     && (hasAdjCliff(tx, ty) || (rampDirections && rampDirections.has(idx))));
 
-                if ((t === TERRAIN.CLIFF || isCliffRamp) && has3dCliffs) {
+                // Rock at the sea stands on the shore: whole tiles of plain ground there made square steps in the water (M96)
+                const isRock = (t === TERRAIN.CLIFF || isCliffRamp) && has3dCliffs;
+                const shoreBelow = isRock && this._isBesideWater(tx, ty);
+                if (isRock && !shoreBelow) {
                     const versions = this.tileAtlas.frameCount(this.biome, "ground");
                     const seed = this.grid.seed ?? 0;
                     const groundTex = this.tileAtlas.getTexture(this.biome, "ground", plainVersion(tx, ty, Math.max(1, versions), seed));
@@ -1697,7 +1726,7 @@ export class ChunkedTerrainRenderer {
                     }
                 }
 
-                const tileEntry = this._resolveTileEntry(tx, ty);
+                const tileEntry = this._resolveTileEntry(tx, ty, { underRock: shoreBelow });
                 if (tileEntry) {
                     if (tileEntry.sprite) {
                         tileEntry.sprite.position.set(px, py);
@@ -1942,6 +1971,7 @@ export class ChunkedTerrainRenderer {
                     for (const c of waterCutouts) {
                         const tex = c.kind === "solid"
                             ? cutouts.solid
+                            : c.kind === "bank" ? cutouts.banks.get(c.mask)
                             : cutouts.shoreFrames[c.frame % cutouts.shoreFrames.length];
                         if (!tex) continue;
                         const s = new PIXI.Sprite({ texture: tex });

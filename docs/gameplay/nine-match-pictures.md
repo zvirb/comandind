@@ -95,3 +95,14 @@ On wetland maps pits, cliffs, rocks and ruins had no pictures of their own and w
 ![Above: a base after 8 minutes before, left, and after, right. Below: one, five and 22 passes on mud and on sand](wheel-tracks-before-after-2027-01-02.jpg)
 
 One truck leaves its marks as before. At each place only the newest two passes are drawn, and the more often a way is used, the fainter they get and the paler and smoother the ground below becomes (`wornTracks.js`). The marks of a pass last up to 300 seconds, and the worn track fades with them. Only the picture has a limit: soldiers still notice every track. Vehicles that stand ready at the start of a match have four tiles of their own track behind them.
+
+### Sea (M96) and oil seeps (M110)
+
+![A winter and a desert coast before, left, and after, right](sea-before-after-2027-01-02.jpg)
+
+- **Depth.** The rules still know three depths. The picture smooths them to one slope of about ten tiles, and slow noise makes its edge uneven (`smoothWaterDepth` in `waterMath.js`). Before, each change was a stripe one tile wide that followed every step of the coast.
+- **Lines.** The bundles of lines came from long straight bands of light. Waves now run with the wind, have a side to the light and a side away from it, and short chop breaks them up. Rivers and shallows are calmer, and there the ground shows through.
+- **Cliffs at the sea.** Rock on the coast had a whole tile of plain ground below it, which made square steps in the water. It now stands on the shore.
+- **Oil seeps** are drawn into the water: a ragged dark patch, a thin film of colour, a bubble now and then, and no glow at night. At most eight are drawn at once. With still water (the lowest two graphics levels) the old picture stays.
+- **Bands.** Half a step of noise on the screen hides steps in dark water. The edge of the fog goes from clear to black within one tile, about five steps of brightness for each pixel, so it can't show bands in the game and has no noise; the rings in the review were the 256 colours of the GIF.
+- **Cost.** Noise comes from one small picture in place of being worked out for each pixel. Not measured on a real graphics card: the cloud container has none.
