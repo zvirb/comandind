@@ -33,3 +33,12 @@ export {
     pitchForAnimal,
     resolveAnimalSound
 } from "./animalSoundCatalog.js";
+export { AnnouncerVoice } from "./AnnouncerVoice.js";
+export {
+    ANNOUNCER_LINES,
+    ANNOUNCER_LINE_LIST,
+    ANNOUNCER_MAX_P2_QUEUE,
+    ANNOUNCER_PRIORITIES,
+    ANNOUNCER_TIER_RULES,
+    resolveAnnouncerId
+} from "./announcerCatalog.js";
