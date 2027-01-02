@@ -9,7 +9,7 @@
 
 import * as PIXI from "pixi.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
-import { cliffShadowInto, pitShadeAlpha } from "../map/groundLift.js";
+import { cliffShadowPx, heightRocksAt, pitShadeAlpha, rampSlopeAt } from "../map/groundLift.js";
 import { planStripMineRampSteps } from "../map/stripMines.js";
 import { resolveAutotileTileAt } from "../mapgen/AutoTiler.js";
 import { buildSoftLandCornerGrid } from "../map/groundBorder.js";
@@ -64,7 +64,7 @@ import {
 import { WaterSurface, getWaterCutoutTextures } from "./WaterSurface.js";
 import { isWaterAnimated } from "./waterMath.js";
 import { renderRoadChunk } from "./roadSurface.js";
-import { renderStripMineChunk } from "./stripMineSurface.js";
+import { renderStripMineChunk, stripMinePaintSize } from "./stripMineSurface.js";
 import { GROUND_BORDER_PALETTES, prepareGroundBorderStaticChunk, groundBorderChunkSteps } from "./groundBorderSurface.js";
 
 const SKIP_PIECE_KINDS = new Set(["scorch", "crater"]);
@@ -102,6 +102,79 @@ export function resolveCliff8Animation(isSolidAt, isRampAt, x, y, width, height,
     return resolveCliffTileAt(isSolidAt, isRampAt, x, y, width, height, explicitVariant, explicitDir)?.animation ?? null;
 }
 
+/** Shadow of the rock on a step in height: its own outline moved away from the sun, as shares of the way with an alpha each. */
+const STEP_SHADOW = [[0.4, 0.14], [0.7, 0.12], [1, 0.1]];
+/**
+ * Which way the shadow of a rim falls, [right, down]. Away from the sun (upper left) is both; a rim that looks to the
+ * lower left or upper right throws only the part that lands on the ground below it, one that looks to the sun none.
+ * `c239`, `c127` and `c223` are the inner bends with low ground to the upper left, lower left and upper right.
+ */
+const RIM_SHADOW = new Map([
+    ["north", null], ["west", null], ["corner-nw", null], ["c239", null],
+    ["corner-sw", [0, 1]], ["c127", [0, 1]], ["corner-ne", [1, 0]], ["c223", [1, 0]]
+]);
+
+const rimShadowWay = (name) => (RIM_SHADOW.has(name) ? RIM_SHADOW.get(name) : [1, 1]);
+
+/** Painting ground takes at most this much of one picture, also while much of the screen is missing (M109). */
+const MOST_PAINT_MS = 28;
+
+const FADE_PARTS = 16;
+/** Cut a rock sprite into strips that get fainter in one direction, where the cliff sinks into a ramp. */
+function fadeOut(rock, [dx, dy]) {
+    const { source, frame, orig, trim } = rock.texture;
+    const cut = trim ?? orig; // the part of the picture that is kept on the page
+    const size = dx !== 0 ? orig.width : orig.height;
+    const toX = rock.width / orig.width;
+    const toY = rock.height / orig.height;
+    const left = rock.x - rock.anchor.x * rock.width;
+    const top = rock.y - rock.anchor.y * rock.height;
+    const parts = [];
+    for (let n = 0; n < FADE_PARTS; n++) {
+        const at = dx + dy > 0 ? n : FADE_PARTS - 1 - n;
+        const alpha = Math.max(0, 1 - (at + 0.5) / (FADE_PARTS - 1)) ** 0.8;
+        const box = { x0: cut.x, y0: cut.y, x1: cut.x + cut.width, y1: cut.y + cut.height };
+        const [from, to] = [(size * n) / FADE_PARTS, (size * (n + 1)) / FADE_PARTS];
+        if (dx !== 0) Object.assign(box, { x0: Math.max(box.x0, from), x1: Math.min(box.x1, to) });
+        else Object.assign(box, { y0: Math.max(box.y0, from), y1: Math.min(box.y1, to) });
+        const width = box.x1 - box.x0;
+        const height = box.y1 - box.y0;
+        if (alpha <= 0 || width <= 0 || height <= 0) continue;
+        const px = frame.width / cut.width; // pages of a smaller picture set
+        const py = frame.height / cut.height;
+        const part = new PIXI.Sprite({
+            texture: new PIXI.Texture({
+                source,
+                frame: new PIXI.Rectangle(frame.x + (box.x0 - cut.x) * px, frame.y + (box.y0 - cut.y) * py, width * px, height * py)
+            })
+        });
+        part.position.set(left + box.x0 * toX, top + box.y0 * toY);
+        part.setSize(width * toX, height * toY);
+        part.alpha = alpha;
+        parts.push(part);
+    }
+    return parts;
+}
+
+const SLOPE_STEPS = 12;
+/** A slope seen from above: a soft band, dark where it falls away from the sun and light where it faces it. */
+function drawSlopeShade(g, px, py, size, slope, open, shut) {
+    const step = size / SLOPE_STEPS;
+    const edges = 3;
+    for (let n = 0; n < SLOPE_STEPS; n++) {
+        const at = slope.from + ((slope.to - slope.from) * (n + 0.5)) / SLOPE_STEPS;
+        const strength = Math.sin(Math.PI * at) ** 2 * (slope.dark ? 0.12 : 0.1);
+        for (let k = 1; k <= edges; k++) {
+            const inset = (size * 0.36 * (k - 1)) / edges;
+            const from = open ? inset : 0;
+            const length = size - from - (shut ? inset : 0);
+            if (slope.axis === "x") g.rect(px + n * step, py + from, step, length);
+            else g.rect(px + from, py + n * step, length, step);
+            g.fill({ color: slope.dark ? 0x000000 : 0xffffff, alpha: strength / edges });
+        }
+    }
+}
+
 export class ChunkedTerrainRenderer {
     constructor(renderer, grid, options = {}) {
         this.renderer = renderer;
@@ -131,8 +204,9 @@ export class ChunkedTerrainRenderer {
         this._lastPaintMs = 0;
         this._stepMs = []; // how long each step of a chunk takes, on average
         this._spareTextures = []; // pictures that nothing uses now: a new one costs the graphics card more than an old one
-        this._plainGround = new Map(); // key -> sprite in the colours of the ground, for chunks without a picture
+        this._plainGround = new Map(); // key -> picture in the colours of the ground, for chunks without a picture
         this._plainMapTexture = null;
+        this._plainTilesTexture = null;
         this._lastCenter = null;
         const rawMaxFull = Number(options.maxFullBuildsPerFrame);
         this.maxFullBuildsPerFrame = Number.isFinite(rawMaxFull) && rawMaxFull >= 1
@@ -244,7 +318,7 @@ export class ChunkedTerrainRenderer {
         for (const entry of this.chunks.values()) {
             entry.sprite.tint = tint;
         }
-        for (const sprite of this._plainGround.values()) sprite.tint = this._plainGroundTint();
+        for (const picture of this._plainGround.values()) picture.tint = this._plainGroundTint();
     }
 
     /** Morning mist opacity over wetland water tiles (M37). */
@@ -1142,7 +1216,7 @@ export class ChunkedTerrainRenderer {
     /** Build cacheable procedural strip-mine ramp, rubble, floor, and wall-light texture (M59). */
     _createStripMineSurfaceTexture(rect) {
         if (typeof document === "undefined") return null;
-        const rendered = renderStripMineChunk(this.grid, rect, { biome: this.biome, tileSize: this.grid.tileSize });
+        const rendered = renderStripMineChunk(this.grid, rect, { biome: this.biome, tileSize: stripMinePaintSize(this.grid.tileSize) });
         if (!rendered) return null;
         return this._pixelsToTexture(rendered.pixels, rendered.width, rendered.height, "linear");
     }
@@ -1151,7 +1225,9 @@ export class ChunkedTerrainRenderer {
     _createStripMineSurfaceSprite(rect) {
         const texture = this._createStripMineSurfaceTexture(rect);
         if (!texture) return null;
-        return { sprite: new PIXI.Sprite({ texture }), texture };
+        const sprite = new PIXI.Sprite({ texture });
+        sprite.setSize(rect.width * this.grid.tileSize, rect.height * this.grid.tileSize);
+        return { sprite, texture };
     }
 
     /**
@@ -1656,6 +1732,35 @@ export class ChunkedTerrainRenderer {
                 s.setSize(tileSize, tileSize);
             }
             cliffSprites.push(s);
+            return s;
+        };
+        const stepShadows = [];
+        const placeStepRock = (name, fade, tx, ty, lx, ly) => {
+            const rock = placeCliffSprite(name, tx, ty, lx, ly);
+            if (!rock) return;
+            const parts = fade ? fadeOut(cliffSprites.pop(), fade) : [rock];
+            if (fade) cliffSprites.push(...parts);
+            const way = rimShadowWay(name);
+            if (!way) return;
+            // A shadow that falls right and down leaves a gap beside a bend whose shadow falls only down (or right):
+            // there it starts where the bend ends
+            const beside = (x, y, axis) => way[0] && way[1] && heightRocksAt(stepHeights, x, y).some((r) => rimShadowWay(r.name)?.[axis] === 0);
+            const fromX = beside(tx - 1, ty, 0) ? 1 : 0;
+            const fromY = beside(tx, ty - 1, 1) ? 1 : 0;
+            for (const [share, alpha] of STEP_SHADOW) {
+                const off = (share * cliffShadowPx() * tileSize) / 48;
+                for (const part of parts) {
+                    const shadow = new PIXI.Sprite({ texture: part.texture, anchor: part.anchor });
+                    shadow.position.set(
+                        part.x + way[0] * off - fromX * off * (1 - part.anchor.x),
+                        part.y + way[1] * off - fromY * off * (1 - part.anchor.y)
+                    );
+                    shadow.setSize(part.width + fromX * off, part.height + fromY * off);
+                    shadow.tint = 0x000000;
+                    shadow.alpha = alpha * part.alpha;
+                    stepShadows.push(shadow);
+                }
+            }
         };
 
         for (let ly = 0; ly < rect.height; ly++) {
@@ -1732,6 +1837,7 @@ export class ChunkedTerrainRenderer {
         }
 
         yield;
+        const stepHeights = this._heightMap();
         if (has3dCliffs) {
             for (let ly = -1; ly <= rect.height; ly++) {
                 const ty = rect.y0 + ly;
@@ -1743,7 +1849,11 @@ export class ChunkedTerrainRenderer {
                     const isCliff = tiles[idx] === TERRAIN.CLIFF;
                     const isCliffRamp = Boolean(flags && (flags[idx] & TILE_FLAGS.RAMP) !== 0
                         && (hasAdjCliff(tx, ty) || (rampDirections && rampDirections.has(idx))));
-                    if (!isCliff && !isCliffRamp) continue;
+                    if (!isCliff && !isCliffRamp) {
+                        // The edge of a plateau, which is only a step in height (M100)
+                        if (stepHeights) for (const { name, fade } of heightRocksAt(stepHeights, tx, ty)) placeStepRock(name, fade, tx, ty, lx, ly);
+                        continue;
+                    }
                     const animName = resolveCliff8Animation(
                         isSolidAt, isRampAt, tx, ty, mapW, mapH,
                         cliffVariants ? cliffVariants.get(idx) : null,
@@ -1942,6 +2052,7 @@ export class ChunkedTerrainRenderer {
                     yield;
                 }
             }
+            if (stepShadows.length > 0) { this._stamp(target, stepShadows); yield; }
             if (cliffSprites.length > 0) { this._stamp(target, cliffSprites); yield; }
             plants = yield* this._plantSteps(rect);
         }
@@ -1981,7 +2092,9 @@ export class ChunkedTerrainRenderer {
                     }
                 }
                 if (staticCache.stripMineSurfaceTex) {
-                    this._stamp(target, [new PIXI.Sprite({ texture: staticCache.stripMineSurfaceTex })]);
+                    const surface = new PIXI.Sprite({ texture: staticCache.stripMineSurfaceTex });
+                    surface.setSize(pxW, pxH);
+                    this._stamp(target, [surface]);
                     yield;
                 }
                 if (seamSprites.length > 0) { this._stamp(target, seamSprites); yield; }
@@ -2021,7 +2134,7 @@ export class ChunkedTerrainRenderer {
                 entry.staticCache = staticCache;
                 entry.lastRebuiltFrame = this.frameSeq;
             }
-            entry.staticDeferred = deferredStatic;
+            entry.staticDeferred = entry.rough = deferredStatic;
             entry.staticPending = false;
             if (deferredStatic) this.dirtyChunks.add(key);
             job.texture = null;
@@ -2029,7 +2142,7 @@ export class ChunkedTerrainRenderer {
             this.stats.rebuilds++;
             return entry;
         }
-        entry.staticDeferred = deferredStatic;
+        entry.staticDeferred = entry.rough = deferredStatic;
         if (deferredStatic && !asyncRequest) {
             this.dirtyChunks.add(key);
         } else {
@@ -2066,7 +2179,7 @@ export class ChunkedTerrainRenderer {
         sprite.x = rect.x0 * this.grid.tileSize;
         sprite.y = rect.y0 * this.grid.tileSize;
         this.groundLayer.addChild(sprite);
-        const entry = { key, cx, cy, texture, sprite, lastUsed: this.frameSeq, lastRebuiltFrame: this.frameSeq, staticCache: staticCache || {}, staticDeferred: false };
+        const entry = { key, cx, cy, texture, sprite, lastUsed: this.frameSeq, lastRebuiltFrame: this.frameSeq, staticCache: staticCache || {}, staticDeferred: false, rough: false };
         this.chunks.set(key, entry);
         this.stats.cachedChunks = this.chunks.size;
         if (this.chunks.size > this.stats.peakCachedChunks) this.stats.peakCachedChunks = this.chunks.size;
@@ -2558,14 +2671,21 @@ export class ChunkedTerrainRenderer {
      * Draw diesel seeps (+ 2x2 Mine pad) and green-field Blossom
      * Trees overlapping this chunk (HM05).
      */
+    /** The map whose heights the ground shows: the match's TileMap, or the grid itself when it carries heights. */
+    _heightMap() {
+        const map = this.heights ?? (this.grid?.terrainHeight ? this.grid : null);
+        return map?.terrainHeight ? map : null;
+    }
+
     /**
-     * Deeper pit floors darker, and cliffs throwing their shadow to the lower right, the sun being upper left (M69).
-     * Heights are read from the whole map, so a shadow reaches over the chunk's edge.
+     * Ramps are shaded by how they lie to the sun, upper left (M100). Cliffs get rock and its shadow in `_paintChunk`.
+     * Pits have their depth in their drawings; only where there are none a deeper floor is laid darker (M108).
      */
     _drawHeightShading(g, rect, tileSize) {
-        const map = this.heights ?? (this.grid?.terrainHeight ? this.grid : null);
-        const heights = map?.terrainHeight;
-        if (!heights) return false;
+        const map = this._heightMap();
+        if (!map) return false;
+        const heights = map.terrainHeight;
+        const pitsDrawn = Boolean(this.tileAtlas?.hasSprite?.("n-quarry", this.biome));
         g.clear();
         let drew = false;
         for (let ly = 0; ly < rect.height; ly++) {
@@ -2574,20 +2694,17 @@ export class ChunkedTerrainRenderer {
                 const tx = rect.x0 + lx;
                 const px = lx * tileSize;
                 const py = ly * tileSize;
-                const level = heights[ty * map.width + tx] | 0;
-                const shade = pitShadeAlpha(level);
+                const shade = pitsDrawn ? 0 : pitShadeAlpha(heights[ty * map.width + tx] | 0);
                 if (shade > 0) {
                     g.rect(px, py, tileSize, tileSize).fill({ color: 0x000000, alpha: shade });
                     drew = true;
                 }
-                const { west, north, alpha } = cliffShadowInto(map, tx, ty);
-                const scale = tileSize / (map.tileSize || tileSize);
-                if (west > 0) {
-                    g.rect(px, py, Math.min(tileSize, west * scale), tileSize).fill({ color: 0x000000, alpha });
-                    drew = true;
-                }
-                if (north > 0) {
-                    g.rect(px, py, tileSize, Math.min(tileSize, north * scale)).fill({ color: 0x000000, alpha });
+                const slope = rampSlopeAt(map, tx, ty);
+                if (slope) {
+                    const along = slope.axis === "x" ? [0, 1] : [1, 0]; // across the slope
+                    const open = !rampSlopeAt(map, tx - along[0], ty - along[1]);
+                    const shut = !rampSlopeAt(map, tx + along[0], ty + along[1]);
+                    drawSlopeShade(g, px, py, tileSize, slope, open, shut);
                     drew = true;
                 }
             }
@@ -2744,9 +2861,9 @@ export class ChunkedTerrainRenderer {
         const chunkPx = this.chunkTiles * this.grid.tileSize;
         const centerCx = (viewport.x + viewport.width / 2) / chunkPx;
         const centerCy = (viewport.y + viewport.height / 2) / chunkPx;
-        const jumped = ![...nextVisible].some((key) => this.visibleSet.has(key));
-        if (this.paintBudgetMs > 0 && !jumped) {
-            this._paintInSteps(viewport, nextVisible, centerCx, centerCy, t0);
+        if (this.paintBudgetMs > 0 && this.visibleSet.size > 0) {
+            const jumped = ![...nextVisible].some((key) => this.visibleSet.has(key));
+            this._paintInSteps(viewport, nextVisible, centerCx, centerCy, t0, jumped);
             return this._finishViewport(nextVisible, t0);
         }
         this._showPlainGround(new Set());
@@ -3028,8 +3145,8 @@ export class ChunkedTerrainRenderer {
      * Paint for at most `paintBudgetMs`: first chunks on the screen that have no picture, then those that changed, then
      * the ring around the screen, beginning where the view is going (P08).
      */
-    _paintInSteps(viewport, nextVisible, centerCx, centerCy, t0) {
-        const moved = this._lastCenter ? { x: centerCx - this._lastCenter.x, y: centerCy - this._lastCenter.y } : { x: 0, y: 0 };
+    _paintInSteps(viewport, nextVisible, centerCx, centerCy, t0, jumped = false) {
+        const moved = this._lastCenter && !jumped ? { x: centerCx - this._lastCenter.x, y: centerCy - this._lastCenter.y } : { x: 0, y: 0 };
         this._lastCenter = { x: centerCx, y: centerCy };
         const way = Math.hypot(moved.x, moved.y);
         // Two chunks ahead of the middle of the screen: what lies there comes before what lies behind
@@ -3039,17 +3156,22 @@ export class ChunkedTerrainRenderer {
 
         this._hideChunksOutside(nextVisible);
         const plain = new Set();
+        let rough = 0;
         for (const key of nextVisible) {
             const entry = this.chunks.get(key);
             if (!entry) { plain.add(key); continue; }
+            if (entry.rough) rough++;
             entry.lastUsed = this.frameSeq;
             entry.sprite.visible = true;
         }
 
-        // All of it only while ground on the screen is missing. The rest may come a little later
+        // All of it only while ground on the screen is missing, and more where much is: after a jump or when the view
+        // zooms out a few slower pictures are better than unfinished ground (M109). The rest may come a little later
         const slower = Math.max(1, Math.min(6, (t0 - this._lastPaintMs) / (1000 / 60))); // the same share of a longer picture
         this._lastPaintMs = t0;
-        const until = t0 + this.paintBudgetMs * slower * (plain.size > 0 ? 1 : 0.7);
+        const missing = (plain.size + rough) / Math.max(1, nextVisible.size);
+        const share = missing > 0.3 ? 2.5 : plain.size + rough > 0 ? 1.3 : 0.7;
+        const until = t0 + Math.min(MOST_PAINT_MS, this.paintBudgetMs * (jumped ? Infinity : slower * share));
         let now = performance.now();
         const began = now;
         while (now < until) {
@@ -3077,6 +3199,27 @@ export class ChunkedTerrainRenderer {
             if (this.surfacePool.pendingCount >= 4) break;
             if (this.chunks.has(key) || this._isStaticCacheComplete(this._prewarmedStaticByKey.get(key))) continue;
             this._requestStatic(key, cx, cy, 0);
+        }
+    }
+
+    /**
+     * Paint everything on the screen to the end, and then the ring around it for at most `ringMs` more. For moments where
+     * a wait isn't seen: behind the loading picture (M109).
+     */
+    finishView(viewport, { ringMs = 0 } = {}) {
+        this.updateViewport(viewport);
+        this._dropPainting();
+        const paint = ({ key, cx, cy }, visible) => {
+            const entry = this.chunks.get(key);
+            if (entry && !entry.rough && !this.structuralDirtyChunks.has(key)) return;
+            this._buildChunk(cx, cy).sprite.visible = visible;
+        };
+        for (const key of this.visibleSet) paint({ key, cx: key & 0xffff, cy: key >> 16 }, true);
+        this._showPlainGround(new Set());
+        const until = performance.now() + ringMs;
+        for (const c of this._ringAround(viewport, this.visibleSet, (viewport.x + viewport.width / 2) / (this.chunkTiles * this.grid.tileSize) - 0.5, (viewport.y + viewport.height / 2) / (this.chunkTiles * this.grid.tileSize) - 0.5)) {
+            if (performance.now() >= until || this.chunks.size >= this.maxCachedChunks) break;
+            paint(c, false);
         }
     }
 
@@ -3111,8 +3254,8 @@ export class ChunkedTerrainRenderer {
             if (this.chunks.has(key) && (this.dirtyChunks.has(key) || this.structuralDirtyChunks.has(key))) changed.push(at(key));
         }
         // Other ground first, then new marks, and of those the one that has waited longest
-        const marks = (c) => (this.structuralDirtyChunks.has(c.key) || this.chunks.get(c.key).staticDeferred ? 0 : 1);
-        changed.sort((a, b) => marks(a) - marks(b) || this.chunks.get(a.key).lastRebuiltFrame - this.chunks.get(b.key).lastRebuiltFrame);
+        const marks = (c) => (this.structuralDirtyChunks.has(c.key) || this.chunks.get(c.key).staticDeferred || this.chunks.get(c.key).rough ? 0 : 1);
+        changed.sort((a, b) => marks(a) - marks(b) || (marks(a) === 0 ? near(a, b) : 0) || this.chunks.get(a.key).lastRebuiltFrame - this.chunks.get(b.key).lastRebuiltFrame);
         for (const c of changed) {
             const marksOnly = marks(c) === 1;
             if (marksOnly && nowMs < this._repaintAfterMs) break;
@@ -3189,6 +3332,47 @@ export class ChunkedTerrainRenderer {
         else if (job.staticCache) this._clearStaticCacheObject(job.staticCache);
     }
 
+    /**
+     * The tiles of plain ground below the dots of `_plainMap`, so that it has the grain of the real ground (M109).
+     * Chunks without water share one picture; where water shows from below each tile of land has its own sprite.
+     */
+    _plainTiles(rect) {
+        const { tiles, width, tileSize, seed = 0 } = this.grid;
+        const versions = Math.max(1, this.tileAtlas.frameCount(this.biome, "ground"));
+        const under = new PIXI.Container();
+        const size = this.chunkTiles;
+        let wet = false;
+        for (let y = 0; y < rect.height && !wet; y++) {
+            for (let x = 0; x < rect.width && !wet; x++) wet = tiles[(rect.y0 + y) * width + rect.x0 + x] === TERRAIN.WATER;
+        }
+        const whole = !wet && rect.width === size && rect.height === size;
+        const lay = (to, x0, y0, w, h) => {
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    if (wet && tiles[(y0 + y) * width + x0 + x] === TERRAIN.WATER) continue;
+                    const texture = this.tileAtlas.getTexture(this.biome, "ground", plainVersion(x0 + x, y0 + y, versions, seed));
+                    if (!texture) continue;
+                    const tile = new PIXI.Sprite({ texture });
+                    tile.position.set(x * tileSize, y * tileSize);
+                    tile.setSize(tileSize);
+                    to.addChild(tile);
+                }
+            }
+        };
+        if (!whole) {
+            lay(under, rect.x0, rect.y0, rect.width, rect.height);
+        } else if (!this._plainTilesTexture) {
+            const all = new PIXI.Container();
+            lay(all, 0, 0, size, size);
+            this._plainTilesTexture = PIXI.RenderTexture.create({ width: size * tileSize, height: size * tileSize, resolution: 1 });
+            this.renderer.render({ container: all, target: this._plainTilesTexture, clear: true });
+            all.destroy({ children: true });
+        }
+        if (whole) under.addChild(new PIXI.Sprite({ texture: this._plainTilesTexture }));
+        under.addChild(...this._createPatches(rect, rect.width * tileSize, rect.height * tileSize));
+        return under;
+    }
+
     /** The whole map with one dot for each tile, to stand in for chunks that aren't painted yet. Null where there is no art. */
     _plainMap() {
         if (this._plainMapTexture || !this.tileAtlas?.hasBiome?.(this.biome) || typeof document === "undefined") return this._plainMapTexture;
@@ -3199,6 +3383,7 @@ export class ChunkedTerrainRenderer {
         for (let i = 0; i < width * height; i++) {
             const t = tiles[i];
             if (t === TERRAIN.WATER && this.waterAnimated) continue; // the moving water shows from below
+            if (t === TERRAIN.GROUND || t === TERRAIN.TREES || t === TERRAIN.CRYSTAL) continue; // the ground tiles show from below
             const [r, g, b] = t === TERRAIN.WATER ? [water >> 16, (water >> 8) & 255, water & 255]
                 : t === TERRAIN.SHORE ? colors.shore
                     : t === TERRAIN.EARTH ? colors.earth
@@ -3206,7 +3391,7 @@ export class ChunkedTerrainRenderer {
             pixels[i * 4] = r;
             pixels[i * 4 + 1] = g;
             pixels[i * 4 + 2] = b;
-            pixels[i * 4 + 3] = 255;
+            pixels[i * 4 + 3] = t === TERRAIN.WATER ? 255 : 215; // a little of the grain below shows through
         }
         this._plainMapTexture = this._pixelsToTexture(pixels, width, height, "linear");
         return this._plainMapTexture;
@@ -3216,6 +3401,8 @@ export class ChunkedTerrainRenderer {
         this._showPlainGround(new Set());
         this._plainMapTexture?.destroy(true);
         this._plainMapTexture = null;
+        this._plainTilesTexture?.destroy(true);
+        this._plainTilesTexture = null;
     }
 
     _plainGroundTint() {
@@ -3227,24 +3414,29 @@ export class ChunkedTerrainRenderer {
     /** Plain ground for exactly these chunks. */
     _showPlainGround(keys) {
         const map = keys.size > 0 ? this._plainMap() : null;
-        for (const [key, sprite] of this._plainGround) {
+        for (const [key, picture] of this._plainGround) {
             if (keys.has(key)) continue;
-            if (sprite.texture !== PIXI.Texture.WHITE) sprite.texture.destroy(false);
-            sprite.destroy();
+            picture.cut?.destroy(false); // only the cutout, the map itself stays
+            picture.destroy({ children: true });
             this._plainGround.delete(key);
         }
         for (const key of keys) {
             if (this._plainGround.has(key)) continue;
             const { tileSize } = this.grid;
             const rect = getChunkTileRect(key & 0xffff, key >> 16, this.grid.width, this.grid.height, this.chunkTiles);
-            const texture = map
+            const cut = map
                 ? new PIXI.Texture({ source: map.source, frame: new PIXI.Rectangle(rect.x0, rect.y0, rect.width, rect.height) })
-                : PIXI.Texture.WHITE;
-            const sprite = new PIXI.Sprite({ texture, tint: this._plainGroundTint(), roundPixels: true });
-            sprite.position.set(rect.x0 * tileSize, rect.y0 * tileSize);
+                : null;
+            const sprite = new PIXI.Sprite({ texture: cut ?? PIXI.Texture.WHITE, roundPixels: true });
             sprite.setSize(rect.width * tileSize, rect.height * tileSize);
-            this.groundLayer.addChild(sprite);
-            this._plainGround.set(key, sprite);
+            const picture = map ? this._plainTiles(rect) : new PIXI.Container();
+            picture.cut = cut;
+            picture.addChild(sprite);
+            picture.tint = this._plainGroundTint();
+            picture.x = rect.x0 * tileSize;
+            picture.y = rect.y0 * tileSize;
+            this.groundLayer.addChild(picture);
+            this._plainGround.set(key, picture);
         }
     }
 

@@ -41,6 +41,7 @@ Options:
   --check-view-sync     run two online-mode clients with a loopback command relay
   --check-views         exercise battlefield windows and measure 500-unit frame rates
   --train <a|b|c>       inspect a selected train on a curve and loaded beside a platform, at 1x and 4x
+  --check-ground        time how long ground stays unpainted after a jump, a zoom and while scrolling (also with a slow CPU)
   --check-scroll        test menu entry and scrolling on all four window edges in game
   --touch               emulate a touch mobile context (hasTouch + isMobile) and use real taps
   --check-phone-still   wait 10s after Start match and fail if the camera drifts from the base
@@ -86,7 +87,7 @@ function options() {
             out: text, overwrite: flag, name: many, cheat: many, select: text, click: many, "clean-hud": flag, follow: flag, setup: text, faction: text, advance: { type: "string", default: "0" }, "town-minutes": text, town: text, look: text, wildlife: text, zoom: text, players: { type: "string", default: "2" }, map: text, water: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
             climate: { type: "string", default: "temperate" },
             size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
-            "native-gl": flag, "check-view-sync": flag, "check-views": flag, "check-scroll": flag, touch: flag, "check-phone-still": flag, train: text, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
+            "native-gl": flag, "check-view-sync": flag, "check-views": flag, "check-scroll": flag, "check-ground": flag, touch: flag, "check-phone-still": flag, train: text, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
         } });
     } catch (error) { throw new CannotRun(`${error.message}. See --help.`); }
     const o = parsed.values;
@@ -278,6 +279,7 @@ async function setZoom(page, zoom) {
 
 async function openPage(page, target, o) {
     let phoneStill = null;
+    let groundTimes = null;
     if (target.page === "boot") {
         await page.waitForSelector("#loading-screen:not(.hidden) #loading-progress[style]");
         await page.evaluate(() => document.fonts.ready);
@@ -427,6 +429,10 @@ async function openPage(page, target, o) {
                 await lookAt(page, "128,128");
                 const { checkScroll } = await import("./check-scroll.mjs");
                 await checkScroll(page);
+            }
+            if (o["check-ground"]) {
+                const { checkGround } = await import("./check-ground.mjs");
+                groundTimes = await checkGround(page);
             }
             if (o.zoom !== undefined) await setZoom(page, o.zoom);
             if (o.look) await lookAt(page, o.look);
@@ -595,7 +601,7 @@ async function openPage(page, target, o) {
     }
     await page.evaluate(() => document.fonts.ready.then(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))));
     await page.waitForTimeout(500);
-    return { phoneStill };
+    return { phoneStill, groundTimes };
 }
 
 /** Share of the picture taken by its commonest colour, from 0 to 1. */
@@ -643,6 +649,7 @@ async function check(browser, target, base, o) {
         });
         const urlParams = new URL(url).searchParams;
         const skin = urlParams.get("skin");
+        if (o["check-ground"]) await page.addInitScript((await import("./check-ground.mjs")).SKIP_DRAWING);
         if (skin) await page.addInitScript(side => localStorage.setItem("lastFaction", side), skin);
         if (target.page === "campaign") {
             const demo = urlParams.get("demo");
@@ -678,6 +685,7 @@ async function check(browser, target, base, o) {
         try {
             const openInfo = await openPage(page, target, o);
             if (openInfo?.phoneStill) result.phoneStill = openInfo.phoneStill;
+            if (openInfo?.groundTimes) result.groundTimes = openInfo.groundTimes;
         } catch (error) { reasons.push(error.message.split("\n")[0]); }
         if (!reasons.length && o["check-view-sync"] && target.page === "game") {
             const { checkViewSync } = await import("./check-view-sync.mjs");
