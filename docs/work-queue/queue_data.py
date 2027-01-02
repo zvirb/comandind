@@ -8074,6 +8074,12 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-02", "job": "UR103", "question": "What should selection show for automatic trains?",
+        "chose": "Keep the station selectable and the train automatic. Show each wagon loaded while it carries goods",
+        "instead_of": ["Make engines and wagons separately selectable"],
+        "why": "TransportSystem removes selection and order handling from both cars. The station already controls the line and shows capacity. The drawing can use each wagon’s existing cargo amount without changing orders or saves.",
+    },
+    {
         "date": "2027-01-01", "job": "FW04", "question": "Do the maps show ore and oil under ground that nobody has seen?",
         "chose": "Yes, as before: on the big map, and on the radar and the battlefield while a mobile mine or oil rig is picked",
         "instead_of": ["Only where the player has been"],

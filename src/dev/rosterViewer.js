@@ -907,7 +907,7 @@ export async function openRosterViewer() {
                     const lbl = document.createElement("div");
                     lbl.className = "rv-facing-label";
                     const end = Math.min(sprite.facings, start + 16);
-                    lbl.textContent = id + " (" + start + "–" + (end - 1) + ") · " + clipped + " clipped cells";
+                    lbl.textContent = id + " (" + start + "â€“" + (end - 1) + ") Â· " + clipped + " clipped cells";
                     row.appendChild(lbl);
                     for (let facing = start; facing < end; facing++) {
                         const c = document.createElement("canvas");

@@ -23,6 +23,7 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 | Edge scroll | `game --check-scroll` enters the building icons and resource bar from four sides and checks all four window edges. |
 | Wild animals | `game --climate wetland --wildlife n-jungle-parrot --zoom 3` reveals and centres a naturally spawned sprite. Kinds `bird`, `hunter`, `shy` and `swimmer` also work. |
 | A part of the map | `game` with `--look 128,90` (a tile) and optional `--zoom 0.5` (`0.25` to `4`) |
+| Articulated trains | `game --train a --climate temperate --clean-hud --out <folder> --name a-rail`. Repeat for `b` and `c`, desert and winter. Four pictures show the bend and a staged load at the selected station at 1× and 4×. Only this check raises the camera limit. Use `"roster?faction=factionA&role=train&view=facings&anim=loaded"` to inspect all directions and clipping. |
 | Chosen units or buildings in a match | `game` with `--cheat "spawn main-tank 3 a -3,0"`, `--select mobile-mine` (or `--select airfield` / `--select rail-station` / `--select naval-yard` for buildings), `--cheat "stance hold a"` or `--cheat "herd cow 3"` (optional `--advance <seconds>` to fast-forward, `--click "<selector>"` to click a HUD button, `--clean-hud` to hide `?debug=1` corner overlays) |
 | Sample units and a building | `"game?debug=sprites"` |
 | Unit art | `"roster?faction=factionC&view=facings&team=2"` |
@@ -59,6 +60,8 @@ For a before shot, run it with `--root <a checkout of master>` and a different `
 - Whether an error matters.
 - Whether a before shot is needed: the house rules ask for one when the job changes something that already existed.
 - If the change needs clicks this command can't do, add an option here when another job will need it too. Otherwise write a one-off.
+
+For a local contact sheet, run `node .agents/skills/game-check/scripts/review-shots.mjs --cols 2 --width 640 <shot.png> ...` and open the temporary PNG it prints. Publish the original shots.
 
 ## Publishing the pictures
 

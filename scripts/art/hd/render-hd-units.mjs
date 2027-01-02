@@ -152,7 +152,7 @@ function createSceneAndLights() {
     shadowPlane.visible = false;
     scene.add(shadowPlane);
 
-    return { scene, shadowPlane, shadowMat };
+    return { scene, shadowPlane, shadowMat, dirLight };
 }
 
 function makeCamera(fw, fh, ppm, anchorY, pitchDeg = 50) {
@@ -279,7 +279,7 @@ function autoTagLegacyTeamMeshes(unit, role) {
 
 window.renderHdUnit = async function(cfg) {
     const mod = await import("/hd/models/" + cfg.id + ".mjs?v=" + Date.now());
-    const { scene, shadowPlane, shadowMat } = createSceneAndLights();
+    const { scene, shadowPlane, shadowMat, dirLight } = createSceneAndLights();
 
     const paletteKey = cfg.faction === "factionA" ? "gdi" : cfg.faction === "factionB" ? "nod" : "voltaic";
     const unit = mod.buildUnit(THREE, materials, {
@@ -635,10 +635,15 @@ window.renderHdUnit = async function(cfg) {
                 charLevel = 2;
             }
         }
+        // Rail vehicles settle on their bogies instead of tipping across the track.
+        if (cfg.trainPart && anim === "death") unit.root.rotation.set(0, 0, 0);
         return charLevel;
     }
 
     function setPassMode(mode, charLevel, forCameo = false) {
+        // Keep the track shadow close to each car. Long cast shadows would cross
+        // the coupler into the next cell. The colour pass keeps the global key.
+        if (cfg.trainPart) dirLight.position.y = mode === "shadow" ? 32 : 12;
         if (mode === "color") {
             shadowPlane.visible = false;
             if (deckShadowCatcher) deckShadowCatcher.visible = false;

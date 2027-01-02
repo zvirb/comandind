@@ -341,6 +341,7 @@ export function buildUnit(THREE, materials, { trainPart } = {}) {
         }
     }
 
+    if (trainPart === "engine") exhaustGroup.position.y = -0.22;
     applyPose("idle", 0);
 
     return {
