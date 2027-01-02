@@ -255,6 +255,11 @@ export function vehicleMotionPicture(motion, countFn, fpsOf = () => 8) {
         return { desired: "harvest", animation, frame: 0 };
     }
 
+    // Loaded freight keeps the wheel phase in motion and holds still at a platform.
+    if (motion.workStep === "loaded" && safeCount("loaded") > 0) {
+        return { desired: "loaded", animation: "loaded", frame: pick(motion.phase, safeCount("loaded")) };
+    }
+
     // 4. Move (treads/wheels/wakes/rotors paced to speed)
     if (motion.moving) {
         const { animation } = resolveVehicleAnimation("move", safeCount, { isMoving: true });

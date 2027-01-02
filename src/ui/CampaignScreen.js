@@ -666,6 +666,7 @@ export class CampaignScreen {
 
     build() {
         this.contentHost = el("div", { class: "campaign-host" });
+        this.backdrop = sceneBackdrop("crater", this.doc);
         this.root = el(
             "div",
             {
@@ -676,7 +677,7 @@ export class CampaignScreen {
                 "aria-label": "Campaign",
                 hidden: true
             },
-            sceneBackdrop("crater", this.doc),
+            this.backdrop,
             this.contentHost
         );
         this.doc.body.appendChild(this.root);
@@ -973,6 +974,13 @@ export class CampaignScreen {
         const card = panel(null, header, tabStrip, body, footer);
         card.classList.add("campaign-panel");
         this.contentHost.replaceChildren(card);
+    }
+
+    /** The panel runs up on its rails, then its tabs, columns and bars lock. */
+    getArrivalParts() {
+        const [card] = this.contentHost.children;
+        const [header, tabs, body, footer] = card.children;
+        return [[card, "panel"], ...[header, ...tabs.children, ...body.children, footer].map((part) => [part, "bolt"])];
     }
 
     show() {

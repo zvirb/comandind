@@ -36,6 +36,7 @@ Options:
   --native-gl           use the browser default graphics backend for performance checks
   --check-view-sync     run two online-mode clients with a loopback command relay
   --check-views         exercise battlefield windows and measure 500-unit frame rates
+  --train <a|b|c>       inspect a selected train on a curve and loaded beside a platform, at 1x and 4x
   --check-scroll        test menu entry and scrolling on all four window edges in game
   --wildlife <id>       reveal and centre a naturally spawned animal by sprite id or kind
   --look <x,y>          centre the game page on this tile of the map, e.g. --look 128,90
@@ -62,7 +63,8 @@ Exit codes: 0 pass, 1 a page failed, 2 the check could not run.`;
 const PAGES = ["boot", "credits", "settings", "menu", "campaign", "setup", "tutorial", "game", "roster", "ui"];
 const GL_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png",
-    ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".ogg": "audio/ogg" };
+    ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".ogg": "audio/ogg",
+    ".webm": "video/webm", ".mp4": "video/mp4" };
 const SOURCES = ["src", "public", "art", "scripts/art", "scripts/atlas", "scripts/docs-site", "docs/design-system", "index.html", "package.json", "vite.config.js"];
 
 class CannotRun extends Error {}
@@ -77,7 +79,7 @@ function options() {
             out: text, overwrite: flag, name: many, cheat: many, select: text, click: many, "clean-hud": flag, advance: { type: "string", default: "0" }, look: text, wildlife: text, zoom: text, players: { type: "string", default: "2" }, map: text, water: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
             climate: { type: "string", default: "temperate" },
             size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
-            "native-gl": flag, "check-view-sync": flag, "check-views": flag, "check-scroll": flag, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
+            "native-gl": flag, "check-view-sync": flag, "check-views": flag, "check-scroll": flag, train: text, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
         } });
     } catch (error) { throw new CannotRun(`${error.message}. See --help.`); }
     const o = parsed.values;
@@ -91,17 +93,19 @@ function options() {
     if (o.map !== undefined && !/^[a-z0-9-]+$/.test(o.map)) throw new CannotRun(`--map must be a map pool id like four-corners, got "${o.map}"`);
     if (o.water !== undefined && !["two-shores", "islands", "great-river"].includes(o.water)) throw new CannotRun(`--water must be two-shores, islands or great-river, got "${o.water}"`);
     if (!["temperate", "desert", "winter", "wetland"].includes(o.climate)) throw new CannotRun(`--climate must be temperate, desert, winter or wetland, got "${o.climate}"`);
+    if (o.train !== undefined && !/^[abc]$/.test(o.train)) throw new CannotRun("--train needs a, b or c");
     const pages = (parsed.positionals.length ? parsed.positionals : ["menu", "game"]).map((raw) => {
         const [page, query = ""] = raw.split(/\?(.*)/s);
         if (!PAGES.includes(page)) throw new CannotRun(`Unknown page "${page}". Pages: ${PAGES.join(", ")}`);
         const params = new URLSearchParams(query);
         if (page === "roster" || page === "ui") params.set("debug", page);
         else if (["roster", "ui"].includes(params.get("debug"))) throw new CannotRun(`Use the page "${params.get("debug")}" instead of "${raw}"`);
-        if (page === "game" && o.cheat.length) params.set("debug", "1");
+        if (page === "game" && (o.cheat.length || o.train)) params.set("debug", "1");
         return { page, raw, query: params.toString() };
     });
     if (o.look !== undefined && !/^\d{1,4},\d{1,4}$/.test(o.look)) throw new CannotRun(`--look must be a tile like 128,90, got "${o.look}"`);
     if (o.look && !pages.some((p) => p.page === "game")) throw new CannotRun("--look needs the game page");
+    if (o.train && !pages.some((p) => p.page === "game")) throw new CannotRun("--train needs the game page");
     if (o.zoom !== undefined && !pages.some((p) => p.page === "game")) throw new CannotRun("--zoom needs the game page");
     if (o.cheat.length && !pages.some((p) => p.page === "game")) throw new CannotRun("--cheat needs the game page");
     if (o.select && !pages.some((p) => p.page === "game")) throw new CannotRun("--select needs the game page");
@@ -197,6 +201,13 @@ async function waitForScene(page, name, timeout) {
     if (value !== "ready") throw new Error(`The game failed to start: ${value}`);
 }
 
+/** Calls the menu in with a click beside it, as a player does, and waits until its parts stand still. */
+async function menuHasArrived(page, timeout) {
+    if (await page.locator('[data-arrival="waiting"]').count()) await page.mouse.click(8, 8);
+    await page.waitForFunction(() => !document.querySelector("[data-arrival]")
+        && document.getAnimations().every((a) => a.playState !== "running" || a.effect.getTiming().iterations === Infinity), null, { timeout });
+}
+
 /** A real mouse click on a menu button, found by the words on it. */
 async function clickButton(page, label) {
     await page.getByRole("button", { name: label, exact: true }).click()
@@ -268,6 +279,7 @@ async function openPage(page, target, o) {
             .catch(() => { throw new Error("Timed out waiting for the unit roster to be ready"); });
     } else {
         await waitForScene(page, "menu", o.ms);
+        await menuHasArrived(page, o.ms);
         await page.evaluate(() => Promise.all(document.body.getAnimations().map(a => a.finished)));
         if (target.page === "credits" || target.page === "settings") {
             await clickButton(page, target.page === "credits" ? "Credits and licences" : "Settings");
@@ -313,6 +325,14 @@ async function openPage(page, target, o) {
                     }
                     setupScene.screen?.render?.();
                 }, o.water);
+            }
+            if (o.train) {
+                await page.evaluate(prefix => {
+                    const { slots } = window.game.sceneManager.current.services.skirmishSetup;
+                    slots[0].faction = "faction" + prefix.toUpperCase();
+                    slots[0].colorIndex = { a: 0, b: 2, c: 4 }[prefix];
+                    if (prefix !== "a") slots[1].faction = "factionA";
+                }, o.train);
             }
             if (Number(o.players) > 2) {
                 await page.evaluate((count) => {
@@ -509,6 +529,10 @@ async function check(browser, target, base, o) {
         if (!reasons.length && o["check-views"] && target.page === "game") {
             const { checkViews } = await import("./check-views.mjs");
             result.views = await checkViews(page, o.out, note);
+        }
+        if (!reasons.length && o.train && target.page === "game") {
+            const { checkTrain } = await import("./check-train.mjs");
+            result.train = await checkTrain(page, o.train, o.out && join(resolve(o.out), target.file), runCheats, lookAt);
         }
         const png = await page.screenshot({ fullPage: o["full-page"] });
         const share = await mainColourShare(browser, png);

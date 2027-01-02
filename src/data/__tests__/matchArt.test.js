@@ -22,6 +22,15 @@ describe("the art a match loads", () => {
         expect([...matchArtIds(drawings, { factions: ["factionA", "factionB"], defs, sea: false })]).toEqual(["a-1950-patrol-car", "b-scout"]);
     });
 
+    test.each(["a", "b", "c"])("loads the articulated %s train only for its own side", (prefix) => {
+        const parts = ["engine", "wagon"].map((part) => prefix + "-train-" + part);
+        const combined = prefix + "-train";
+        const match = { factions: ["faction" + prefix.toUpperCase()], defs: [{ id: "train" }], sea: false };
+        expect(matchArtIds([...parts, combined, "n-train-engine"], match)).toEqual(new Set([combined, ...parts]));
+        expect(matchArtIds(parts, match)).toEqual(new Set(parts));
+        expect(matchArtIds([combined], match)).toEqual(new Set([combined]));
+    });
+
     test("ships and docks only with a sea", () => {
         expect([...matchArtIds(drawings, { factions: ["factionA", "factionB"], defs, sea: true })])
             // The UNCC has no gunboat drawing of its own, so it takes the Front's (B31) before its own units are listed

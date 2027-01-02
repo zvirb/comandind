@@ -2559,12 +2559,15 @@ export class BaseControls {
                 const res = mine.resourceType || (isOilRigEntity(units[0]) ? "diesel" : "ore");
                 const label = res.charAt(0).toUpperCase() + res.slice(1);
                 const verb = isOilRigEntity(units[0]) ? "Pumping" : "Digging";
+                const rockMs = mine.oreAtMs - (this.world?.simTimeMs ?? 0);
                 const haul = isOilRigEntity(units[0]) ? "oil tankers or pipes haul to base" : "mine trucks haul to base";
                 return [
                     el(
                         "p",
                         { id: "mobile-mine-status", role: "status", style: "margin:4px 0;font-size:12px;opacity:0.92;" },
-                        `${verb} ${label} · ${Math.floor(mine.storedAmount || 0)} / ${mine.storeCapacity} stored (${haul}).`
+                        rockMs > 0
+                            ? `Digging through the rock on top. ${label} in ${Math.ceil(rockMs / 1000)} s.`
+                            : `${verb} ${label} · ${Math.floor(mine.storedAmount || 0)} / ${mine.storeCapacity} stored (${haul}).`
                     )
                 ];
             }
@@ -2590,12 +2593,12 @@ export class BaseControls {
                 const btn = button({
                     label: `${cap}${distTag}`,
                     kind: res === "copper" ? "primary" : "secondary",
-                    disabledReason: pit ? undefined : `No free ${res} seam`,
+                    disabledReason: pit ? undefined : `No free ${res} patch`,
                     onClick: () => this.onSendMine(res, false)
                 });
                 btn.dataset.mineResource = res;
                 if (pit) {
-                    btn.title = `Click to send mobile mine to nearest free ${res} seam and unpack (${Math.round(pit.distance)} tiles ${compassOf(pit.dx, pit.dy)}). Right-click to view pit.`;
+                    btn.title = `Click to send mobile mine to nearest free ${res} patch and unpack (${Math.round(pit.distance)} tiles ${compassOf(pit.dx, pit.dy)}). Right-click to view pit.`;
                     btn.addEventListener("contextmenu", (event) => {
                         event.preventDefault();
                         this.onSendMine(res, true);
@@ -2610,7 +2613,7 @@ export class BaseControls {
                     el(
                         "p",
                         { style: "margin:0 0 4px;font-size:11.5px;line-height:1.35;opacity:0.9;" },
-                        "Mine ore: drive onto a glowing pit seam and press Unpack, or send straight to:"
+                        "Mine ore: drive onto an outlined patch and press Unpack, or send straight to:"
                     ),
                     el("div", { class: "base-panel__row", style: "display:flex;flex-wrap:wrap;gap:4px;" }, ...buttons)
                 )

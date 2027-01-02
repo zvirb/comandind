@@ -380,6 +380,66 @@ function radioTone(seed, notes) {
     return [filter(filter(out, "high", 380), "low", 3300)];
 }
 
+// ---- menus that lock into place ---------------------------------------------
+
+/** The tones of a steel plate: no simple chord, and the high ones die first. */
+const plateTones = (low, ring) => [[1, 1], [2.31, 0.8], [3.87, 0.6], [5.93, 0.5], [8.71, 0.32], [12.4, 0.2]]
+    .map(([times, amount], i) => [low * times, amount, ring / (1 + i * 0.45)]);
+
+/** A heavy steel plate drops onto its frame, bounces once and rings. */
+function plateSlam(seed) {
+    const out = silence(1.7);
+    const hit = mix(1.5, [
+        [struck(1.5, plateTones(128, 1.3), { seed }), 0.55],
+        [thump(0.5, 130, 42, 0.03, 0.35), 1.7],
+        [burst(0.2, seed, "band", 1900, 0.7, 0.04), 1.3]
+    ]);
+    add(out, hit);
+    add(out, hit, 0.22, 0.13);
+    saturate(out, 1.7);
+    return [room(out, { size: 2, ring: 1.1, amount: 0.22, dark: 3200 })];
+}
+
+/** A panel runs along steel rails: rollers rattle over the joints while it scrapes. */
+function railSlide(seed) {
+    const seconds = 0.42;
+    const random = createRngFn(seed);
+    const scrape = filter(noise(seconds, seed), "band", (t) => 900 + 3200 * t, 2.2);
+    shape(scrape, (t) => curve([[0, 0], [0.05, 0.7], [0.27, 1], [0.33, 0], [seconds, 0]], t) * (0.7 + 0.3 * Math.sin(t * 410)));
+    const out = mix(seconds, [[scrape, 1.6]]);
+    for (let i = 0; i < 8; i++) {
+        const note = between(random, 640, 900);
+        add(out, struck(0.06, [[note, 1, 0.04], [note * 2.6, 0.6, 0.025]], { seed: seed + i }), 0.3, 0.02 + i * 0.037);
+    }
+    return [room(out, { size: 1.2, ring: 0.4, amount: 0.18, dark: 3600 })];
+}
+
+/** The panel meets its stop and the clamps close. */
+function clamp(seed) {
+    const out = silence(0.9);
+    add(out, mix(0.8, [
+        [struck(0.8, plateTones(235, 0.55), { seed }), 0.55],
+        [thump(0.3, 170, 60, 0.02, 0.2), 1.3],
+        [burst(0.1, seed, "band", 2300, 0.8, 0.025), 1.1]
+    ]));
+    add(out, struck(0.3, plateTones(610, 0.16), { seed: seed + 1 }), 0.35, 0.075);
+    saturate(out, 1.5);
+    return [room(out, { size: 1.5, ring: 0.6, amount: 0.2, dark: 3600 })];
+}
+
+/** A steel bolt shoots home: a short clack, each take a little higher or lower. */
+function boltHome(seed) {
+    const random = createRngFn(seed);
+    const note = between(random, 430, 560);
+    const out = silence(0.28);
+    add(out, mix(0.25, [
+        [struck(0.25, plateTones(note, 0.14), { seed }), 0.5],
+        [burst(0.05, seed, "band", 2900, 1.1, 0.01), 1.1],
+        [thump(0.1, 260, 110, 0.01, 0.06), 0.8]
+    ]));
+    return [room(out, { size: 1, ring: 0.25, amount: 0.16, dark: 4200 })];
+}
+
 /** An upgrade is done: a short figure on muted brass. */
 function fanfare(notes) {
     const out = silence(1.3);
@@ -428,6 +488,10 @@ export const SOUND_EFFECTS = Object.freeze({
     "ui-click-a": ui(0.55, (seed) => switchClick(seed, { note: 1500, ring: 0.035, body: 170 })),
     "ui-click-b": ui(0.5, (seed) => switchClick(seed, { note: 2900, ring: 0.016, body: 300 })),
     "ui-click-c": ui(0.45, (seed) => switchClick(seed, { note: 4300, ring: 0.045, body: 480 })),
+    "ui-menu-slam": ui(0.6, plateSlam),
+    "ui-menu-rail": ui(0.5, railSlide),
+    "ui-menu-clamp": ui(0.45, clamp),
+    "ui-menu-bolt": ui(0.45, boltHome, { versions: 5, gapMs: 40 }),
     "ui-queued": ui(0.6, queued),
     "ui-ready": ui(0.5, () => bell([587, 880])),
     "ui-upgrade": ui(0.55, () => fanfare([[294, 0, 0.16], [440, 0.14, 0.16], [587, 0.28, 0.85]])),

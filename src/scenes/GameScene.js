@@ -226,6 +226,7 @@ import { getFactionTradeRatio } from "../ecs/economy/trade.js";
 import { DEFAULT_TRADE_RATIO, DIESEL_BURN } from "../game/resources.js";
 import { AIR_DROP_REASONS, FuelComponent, SupplySystem } from "../ecs/supply/index.js";
 import { MatchSounds } from "../audio/MatchSounds.js";
+import { patchHint } from "../ui/orePatches.js";
 import { SeepOverlay, seamsForSelection, seepsForSelection } from "../ui/SeepOverlay.js";
 import { FuelRangeOverlay } from "../ui/FuelRangeOverlay.js";
 import { GroupOrderOverlay } from "../ui/GroupOrderOverlay.js";
@@ -913,8 +914,11 @@ export class GameScene {
                 stripMines: this.terrainRenderer.grid.stripMines,
                 entities: this.world.entities,
                 world: this.world,
-                isSeen: (entity) => this.contacts?.shows(entity) ?? true
+                isMineComing: this.isMineComing(),
+                isSeen: (entity) => this.contacts?.shows(entity) ?? true,
+                isExplored: (tx, ty) => this.isTileExplored(tx, ty)
             });
+            this.selectionSystem.groundHint = (worldPos) => this.oreHintAt(worldPos);
             const getMapDepositHighlights = () => [...getSeeps(), ...getSeams()];
             const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();
             this.seepOverlay = new SeepOverlay(application, { getSeeps, getSeams, tileSize: this.tileMap.tileSize, reducedMotion });
@@ -1421,6 +1425,7 @@ export class GameScene {
         });
         this.world.addSystem(effects);
         this.battleEffects = effects;
+        if (this.vehicleLooks) this.vehicleLooks.onRockDug = (at) => effects.rockDug(at);
         if (this.superweaponSystem) {
             this.superweaponSystem.visibilityGrid = this.dayNight?.visibilityGrid || this.contacts?.grid || null;
         }
@@ -2516,6 +2521,30 @@ export class GameScene {
         if (!this.tileMap.inBounds(tile.tx, tile.ty)) return false;
         const viewers = this.contacts._activeViewerSides?.() || [this.playerId];
         return grid.isExploredByTeam(viewers, tile.tx, tile.ty);
+    }
+
+    isTileExplored(tx, ty) {
+        const { tileSize } = this.tileMap;
+        return this.isExploredAt({ x: (tx + 0.5) * tileSize, y: (ty + 0.5) * tileSize });
+    }
+
+    /** A mobile mine is being built for the player: time to see where it can go (M54). */
+    isMineComing() {
+        const yard = this.match?.construction?.[this.playerId];
+        return Object.values(yard?.unitQueues ?? {}).some(({ items }) => items?.some(({ itemId }) => itemId === "mobile-mine"));
+    }
+
+    /** What pointing at the ground says about the ore below it. */
+    oreHintAt(worldPos) {
+        if (!this.isExploredAt(worldPos)) return "";
+        const { tx, ty } = this.tileMap.worldToTile(worldPos.x, worldPos.y);
+        return patchHint({
+            stripMines: this.terrainRenderer?.grid?.stripMines,
+            entities: this.world.entities,
+            tx, ty,
+            isSeen: (entity) => this.contacts?.shows(entity) ?? true,
+            rules: this.services.gameData?.rules?.mining
+        });
     }
 
     resolveCursorForState(state, camera, canvas) {

@@ -6,7 +6,8 @@
  * seams never run out: digging takes nothing away, and output is governed by
  * the patch's richness (`yieldPerMinute`, around 90/min), the mine's store
  * capacity, and the trucks hauling it away. Scripted `finite: true` sites
- * still deplete down to bare rock.
+ * still deplete down to bare rock. The ore lies deep: a mine first digs through
+ * plain rock for `rockSeconds` (M54), the same for players and computer players.
  *
  * The oil rig (`oil-rig`, EC51) follows the same rules on an oil seep: one rig
  * per seep, for good, pumping diesel for the whole match. Mines are refused on
@@ -80,6 +81,7 @@ export class MobileMineComponent extends Component {
             ? options.yieldPerMinute
             : null;
         this.exhausted = Boolean(options.exhausted);
+        this.oreAtMs = options.oreAtMs ?? 0; // until then it digs through the plain rock on top (M54)
         this.piped = Boolean(options.piped); // a pipe takes what a rig pumps, so no tanker comes (TransportSystem)
         this.explicitCapacity = Boolean(options.explicitCapacity || options.storeCapacity !== undefined);
         this.explicitDigRate = Boolean(options.explicitDigRate || options.digRate !== undefined);
@@ -115,6 +117,12 @@ export class MobileMineComponent extends Component {
     isSpent() {
         return Boolean(this.exhausted && this.isEmpty());
     }
+
+    /** Still in the plain rock on top of the ore. */
+    isInRock(now) {
+        return this.unpacked && now < this.oreAtMs;
+    }
+
     getLoadPercentage() {
         return this.storeCapacity > 0 ? Math.min(1, this.storedAmount / this.storeCapacity) : 0;
     }
@@ -305,6 +313,7 @@ export function unpackMobileMine({
     ty = null,
     tileSize = DEFAULT_TILE_SIZE,
     now = world?.simTimeMs ?? 0,
+    rockMs = 0,
     onEvent = null
 }) {
     const check = canUnpackMobileMine({ entity, world, stripMines, dieselSeeps, tx, ty, tileSize });
@@ -351,6 +360,7 @@ export function unpackMobileMine({
     mine.exhausted = false;
     mine.powerRequired = 0;
     mine.lastDigTime = now;
+    mine.oreAtMs = isOilRig(mine) ? 0 : now + rockMs;
     mine.state = mine.isFull() ? "full" : "unpacked";
     entity.deployed = true;
 
@@ -556,7 +566,8 @@ export class MobileMineSystem extends System {
 
         const { tx, ty } = hasExplicitTile ? target : pick;
         unpackMobileMine({
-            entity, world: this.world, ...sites, tx, ty, tileSize: this.tileSize, now, onEvent: this.onEvent
+            entity, world: this.world, ...sites, tx, ty, tileSize: this.tileSize, now, onEvent: this.onEvent,
+            rockMs: (this.rules?.rockSeconds ?? 0) * 1000
         });
     }
 
@@ -609,6 +620,10 @@ export class MobileMineSystem extends System {
             return;
         }
 
+        if (now < mine.oreAtMs) {
+            mine.lastDigTime = now;
+            return;
+        }
         if (mine.exhausted && finite) return;
         if (!mine.canDig(now)) return;
 

@@ -1,5 +1,7 @@
 import { tutorialLaunch } from "../game/Tutorial.js";
 import { MainMenu } from "../ui/MainMenu.js";
+import { bringIn } from "../ui/kit/menuArrival.js";
+import { VIDEO_PATIENCE_MS, warmScene } from "../ui/kit/sceneBackdrop.js";
 import { CampaignScreen } from "../ui/CampaignScreen.js";
 import { LoadingScreen, combineLoadProgress } from "../ui/LoadingScreen.js";
 import { ResultsScreen } from "../ui/ResultsScreen.js";
@@ -64,6 +66,11 @@ class ScreenScene {
         return { mood: "menu", next: ["calm"] };
     }
 
+    /** How the screen comes in (`bringIn` in menuArrival.js), or null when it is just there. */
+    get arrival() {
+        return null;
+    }
+
     /** A choice in a menu that is drawn on the canvas, whose buttons the page doesn't hear. */
     choose(name, params) {
         this.services.audio?.click();
@@ -86,6 +93,12 @@ class ScreenScene {
         this.services.audio?.setMood(mood, how);
         this.screen = this.createScreen(params);
         this.screen.show();
+        if (!this.arrival) return;
+        this.stopArrival = bringIn(this.screen.root, () => this.screen.getArrivalParts(), {
+            sound: this.services.audio,
+            scene: this.screen.backdrop.ready,
+            ...this.arrival
+        });
     }
 
     resize() {
@@ -93,6 +106,7 @@ class ScreenScene {
     }
 
     exit() {
+        this.stopArrival?.();
         if (this.screen) {
             this.screen.destroy();
             this.screen = null;
@@ -100,7 +114,23 @@ class ScreenScene {
     }
 }
 
+/** A moment of the scene alone, and the menu doesn't wait for a slow video. */
+const SUB_MENU_ARRIVAL = Object.freeze({ patience: 500, lead: 250 });
+
 export class MainMenuScene extends ScreenScene {
+    get arrival() {
+        return { patience: VIDEO_PATIENCE_MS, lead: 900, ask: 6000 };
+    }
+
+    enter(params) {
+        super.enter(params);
+        // Skirmish setup is the likeliest next screen
+        const { screen } = this;
+        screen.backdrop.ready.then(() => {
+            if (this.screen === screen) warmScene("valley");
+        });
+    }
+
     createScreen() {
         const app = this.services.application;
         this.settingsOverlay = null;
@@ -226,6 +256,10 @@ export class MainMenuScene extends ScreenScene {
 }
 
 export class CampaignScene extends ScreenScene {
+    get arrival() {
+        return SUB_MENU_ARRIVAL;
+    }
+
     createScreen(params = {}) {
         this.disposed = false;
         const progress = loadCampaignProgress();
@@ -279,6 +313,10 @@ export class MapEditorScene extends ScreenScene {
 }
 
 export class SkirmishSetupScene extends ScreenScene {
+    get arrival() {
+        return SUB_MENU_ARRIVAL;
+    }
+
     ensureDefaults() {
         if (this.services.mapSeed === undefined || this.services.mapSeed === null) {
             this.services.mapSeed = randomSeed();
@@ -370,6 +408,11 @@ let nextLoadGeneration = 0;
  * map from the chosen seed on a worker thread (M04, LM01), then enters the game.
  */
 export class LoadingScene extends ScreenScene {
+    /** At once: loading already takes long enough. */
+    get arrival() {
+        return {};
+    }
+
     createScreen(params = {}) {
         return new LoadingScreen(params, {
             onCancel: () => this.cancelLoad()

@@ -1,3 +1,5 @@
+import { trainCar } from "../trainCar.mjs";
+
 /**
  * Faction C 1950s GEC Diesel-Hydraulic Railcar (GC-U32, sprite id `c-train`, role `train`).
  * Period look (1947-1956 streamlined Swiss diesel-hydraulic loco + pressurized tank & ordnance wagon; ~3x1 tiles):
@@ -16,7 +18,7 @@
  *   - `armoured` (2): bolted granite armour skirts over loco flanks, cab window shutters & tank shields.
  * Facing North (-Z), +Y up, +X East.
  */
-export function buildUnit(THREE, materials) {
+export function buildUnit(THREE, materials, { trainPart } = {}) {
     const { markTeam } = materials;
 
     const ivoryMain = materials.createArmorMaterial("#DED8C8", { seed: 3251, seamCount: 3, rivetDensity: 0.55, wear: 0.28 });
@@ -46,13 +48,15 @@ export function buildUnit(THREE, materials) {
     const sightBlue = materials.createEmissiveMaterial("#0E94F5", 1.65);
 
     const root = new THREE.Group();
+    const wagon = new THREE.Group();
+    if (!trainPart) root.add(wagon);
 
     // --- Track-Gauge Rail Wheels (matched to ±0.54 narrow gauge of a-train/b-train) ---
     const wheelSets = [];
     const addAxle = (z, r) => {
         const ax = new THREE.Group();
         ax.position.set(0, r, z);
-        root.add(ax);
+        (z < 0 ? root : wagon).add(ax);
         for (const side of [-1, 1]) {
             const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.14, 12), ironSteel);
             w.rotation.z = Math.PI / 2;
@@ -84,7 +88,7 @@ export function buildUnit(THREE, materials) {
         for (const [bz, bl] of [[-2.11, 0.96], [-0.69, 0.96], [1.19, 0.88], [2.52, 0.88]]) {
             const frame = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.18, bl), darkSteel);
             frame.position.set(side * 0.64, 0.28, bz);
-            root.add(frame);
+            (bz < 0 ? root : wagon).add(frame);
         }
     }
 
@@ -197,80 +201,80 @@ export function buildUnit(THREE, materials) {
     // Coupler Bar linking Diesel-Hydraulic Loco to Tank & Ordnance Wagon
     const coupler = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.62), ironSteel);
     coupler.position.set(0, 0.54, 0.30);
-    root.add(coupler);
+    if (!trainPart) root.add(coupler);
 
     // --- 2. Coupled Pressurized Tank & Ordnance Wagon (+Z South: z = +0.58 .. +3.04) ---
     const wagonDeck = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.18, 2.48), granite);
     wagonDeck.position.set(0, 0.56, 1.82);
-    root.add(wagonDeck);
+    wagon.add(wagonDeck);
     for (const side of [-1, 1]) {
         const wStripe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 2.34), teamStripeMat);
         wStripe.position.set(side * 0.74, 0.58, 1.82);
         markTeam(wStripe);
-        root.add(wStripe);
+        wagon.add(wStripe);
     }
     for (const sx of [-0.46, 0.46]) {
         const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.10, 8), taillightMat);
         tail.rotation.x = Math.PI / 2;
         tail.position.set(sx, 0.58, 3.08);
-        root.add(tail);
+        wagon.add(tail);
     }
 
     // Forward Pressurized Stainless-and-Ivory Chemical Tank (z = 1.24)
     const tankCradle = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.24, 1.18), enamelBox);
     tankCradle.position.set(0, 0.76, 1.24);
-    root.add(tankCradle);
+    wagon.add(tankCradle);
     const pTank = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 1.14, 16), stainless);
     pTank.rotation.x = Math.PI / 2;
     pTank.position.set(0, 1.32, 1.24);
-    root.add(pTank);
+    wagon.add(pTank);
     for (const cz of [0.67, 1.81]) {
         const cap = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10), ivoryHi);
         cap.scale.set(1, 1, 0.36);
         cap.position.set(0, 1.32, cz);
-        root.add(cap);
+        wagon.add(cap);
     }
     for (const rz of [0.92, 1.56]) {
         const hoop = new THREE.Mesh(new THREE.CylinderGeometry(0.59, 0.59, 0.08, 16), brass);
         hoop.rotation.x = Math.PI / 2;
         hoop.position.set(0, 1.32, rz);
-        root.add(hoop);
+        wagon.add(hoop);
     }
     const reliefDome = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.22, 10), brass);
     reliefDome.position.set(0, 1.94, 1.24);
-    root.add(reliefDome);
+    wagon.add(reliefDome);
     const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.05, 10), dialFace);
     dial.rotation.z = Math.PI / 2;
     dial.position.set(0.58, 1.54, 1.24);
-    root.add(dial);
+    wagon.add(dial);
 
     // Armored GT09 Blue Cherenkovite sight-glasses on both sides of tank
     const sightMeshes = [];
     for (const side of [-1, 1]) {
         const sg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 0.54), sightOff);
         sg.position.set(side * 0.57, 1.32, 1.24);
-        root.add(sg);
+        wagon.add(sg);
         sightMeshes.push(sg);
     }
 
     // Rear Lidded Ordnance Bay / Chest (z = 2.48)
     const ordBox = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.68, 1.00), ivoryMain);
     ordBox.position.set(0, 0.98, 2.48);
-    root.add(ordBox);
+    wagon.add(ordBox);
     const ordTrim = new THREE.Mesh(new THREE.BoxGeometry(1.40, 0.12, 1.04), enamelBox);
     ordTrim.position.set(0, 0.72, 2.48);
-    root.add(ordTrim);
+    wagon.add(ordTrim);
     // Hinged top lid (closed in idle/move, swung open in loaded!)
     const lidPivot = new THREE.Group();
     lidPivot.position.set(0, 1.34, 2.98);
-    root.add(lidPivot);
+    wagon.add(lidPivot);
     const lid = new THREE.Mesh(new THREE.BoxGeometry(1.40, 0.12, 1.04), slateRoof);
     lid.position.set(0, 0.06, -0.50);
     lidPivot.add(lid);
 
     // Loaded Ordnance Canisters & Crates (visible when `loaded`)
     const cargoGroup = new THREE.Group();
-    root.add(cargoGroup);
+    wagon.add(cargoGroup);
     for (const sx of [-0.34, 0.0, 0.34]) {
         const canister = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.48, 10), brass);
         canister.position.set(sx, 1.48, 2.38);
@@ -283,6 +287,8 @@ export function buildUnit(THREE, materials) {
     // --- 3. Bolted Granite Armour Upgrade Overlay (`armoured`) ---
     const armourGroup = new THREE.Group();
     root.add(armourGroup);
+    const wagonArmour = new THREE.Group();
+    wagon.add(wagonArmour);
     for (const side of [-1, 1]) {
         const locoSkirt = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 2.72), granite);
         locoSkirt.position.set(side * 0.78, 0.74, -1.52);
@@ -290,7 +296,7 @@ export function buildUnit(THREE, materials) {
         const tankShield = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.74, 1.24), granite);
         tankShield.position.set(side * 0.78, 1.18, 1.24);
         tankShield.rotation.z = side * 0.10;
-        armourGroup.add(tankShield);
+        wagonArmour.add(tankShield);
         const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.36, 0.52), granite);
         shutter.position.set(side * 0.76, 1.50, -2.36);
         armourGroup.add(shutter);
@@ -313,7 +319,7 @@ export function buildUnit(THREE, materials) {
         const isLoaded = anim === "loaded";
         cargoGroup.visible = isLoaded;
         lidPivot.rotation.x = isLoaded ? -1.45 : 0.0;
-        armourGroup.visible = anim === "armoured";
+        wagonArmour.visible = armourGroup.visible = anim === "armoured";
         exhaustGroup.visible = false;
 
         for (const sg of sightMeshes) {
@@ -335,10 +341,13 @@ export function buildUnit(THREE, materials) {
         }
     }
 
+    if (trainPart === "engine") exhaustGroup.position.y = -0.22;
     applyPose("idle", 0);
 
     return {
-        root,
+        root: trainPart === "engine" ? trainCar(THREE, materials, root, -1.54, 3.08, trainPart)
+            : trainPart === "wagon" ? trainCar(THREE, materials, wagon, 1.82, 2.48, trainPart)
+                : root,
         turret: null,
         muzzles: [],
         applyPose

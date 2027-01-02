@@ -709,7 +709,7 @@ export class SkirmishSetupScreen {
     }
 
     build() {
-        const backdrop = sceneBackdrop("valley", this.doc);
+        this.backdrop = sceneBackdrop("valley", this.doc);
 
         this.subtitleEl = el("span", { class: "skirmish-subtitle font-caption" });
         const header = el(
@@ -1002,8 +1002,8 @@ export class SkirmishSetupScreen {
         });
         const footer = el("footer", { class: "skirmish-footer" }, backBtn, this.errorEl, this.startBtn);
 
-        const card = panel(null, header, body, footer);
-        card.classList.add("skirmish-panel");
+        this.card = panel(null, header, body, footer);
+        this.card.classList.add("skirmish-panel");
 
         this.root = el(
             "div",
@@ -1017,8 +1017,8 @@ export class SkirmishSetupScreen {
                 onclick: this.handleDropdownFlip,
                 onkeyup: this.handleDropdownFlip
             },
-            backdrop,
-            card
+            this.backdrop,
+            this.card
         );
 
         this.renderBiomeDropdown();
@@ -1296,6 +1296,12 @@ export class SkirmishSetupScreen {
     notifyChange() {
         keepPlace(this.root, () => this.refreshDynamic());
         this.onChange(this.setup);
+    }
+
+    /** The panel runs up on its rails, then its columns and bars lock. */
+    getArrivalParts() {
+        const [header, body, footer] = this.card.children;
+        return [[this.card, "panel"], ...[header, ...body.children, footer].map((part) => [part, "bolt"])];
     }
 
     show() {

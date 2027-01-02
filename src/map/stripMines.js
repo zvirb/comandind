@@ -564,8 +564,8 @@ function computePatchEligibleTiles(tx, ty, width, height, pitTiles, ramps, rampT
 }
 
 /**
- * Partition pit bench & floor tiles (excluding ramps) into 2 to 4 distinct
- * multi-tile seam pockets so multiple mobile mines can unpack in one pit.
+ * Partition the deepest floor (without the ramps) into 2 to 4 distinct
+ * multi-tile patches of ore so multiple mobile mines can unpack in one pit.
  */
 function buildSeamPockets(
     siteId,
@@ -581,10 +581,12 @@ function buildSeamPockets(
     const rampSet = new Set(rampTiles.map((t) => keyOf(t.x, t.y)));
     const nonRamp = pitTiles.filter((t) => !rampSet.has(keyOf(t.x, t.y)));
     const eligible = eligibleSet ? nonRamp.filter((t) => eligibleSet.has(keyOf(t.x, t.y))) : nonRamp;
-    const candidates = eligible.length >= 2 ? eligible : nonRamp;
+    const targetPockets = clampInt(desiredPockets, 2, 4);
+    // Ore lies under the deepest floor (M54), not in the steps around it
+    const deep = eligible.filter((t) => t.depth >= 2);
+    const candidates = deep.length >= targetPockets * 4 ? deep : eligible.length >= 2 ? eligible : nonRamp;
     if (candidates.length === 0) return { seamPockets: [], seamTiles: [] };
 
-    const targetPockets = clampInt(desiredPockets, 2, 4);
     const sectorCount = targetPockets;
     const buckets = Array.from({ length: sectorCount }, () => []);
 
@@ -594,13 +596,12 @@ function buildSeamPockets(
         buckets[sector].push(tile);
     }
 
-    // Prefer bench tiles (depth=1) then adjacent floor tiles, keeping clusters contiguous
     const chosenGroups = [];
     for (let s = 0; s < buckets.length; s++) {
         const list = buckets[s];
         if (list.length === 0) continue;
         list.sort((a, b) => {
-            if (a.depth !== b.depth) return a.depth - b.depth;
+            if (a.depth !== b.depth) return b.depth - a.depth;
             if (a.y !== b.y) return a.y - b.y;
             return a.x - b.x;
         });
