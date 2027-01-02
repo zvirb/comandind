@@ -138,12 +138,15 @@ function nearestSourceRoot(building, sources, root, tileSize) {
     return best && root(best.id);
 }
 
-/** The network at a point on the map, or null in the dark. The nearest source in reach wins. */
-export function networkAt(power, x, y, tileSize = 48) {
+/**
+ * The network at a point on the map, or null in the dark. The nearest source in reach wins.
+ * With half a width and height it is the network that a building there would hang on.
+ */
+export function networkAt(power, x, y, tileSize = 48, { halfWidth = 0, halfHeight = 0 } = {}) {
     let best = null;
     let bestDistance = Infinity;
     for (const source of power.sources) {
-        const distance = Math.hypot(x - source.x, y - source.y);
+        const distance = distanceToBuilding(source.x, source.y, { x, y, halfWidth, halfHeight });
         if (distance <= source.range * tileSize && distance < bestDistance) {
             best = source;
             bestDistance = distance;
