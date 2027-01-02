@@ -11225,6 +11225,13 @@ J("E13", "A hidden tab or a lost window doesn't spoil the match", "Engine", "src
       "Coming back: no held key, drag, selection box or placing ghost is left over, the pointer is where it is seen, and no jump of the clock."],
   gate="Browser test with a hidden page for one minute, both ways, with a key and a drag held at the moment of hiding. Tests for the worker's clock: as many steps in a minute hidden as in sight.")
 
+J("E16", "Every match has its own luck", "Engine", "src/scenes/GameScene.js", "S", [],
+  read=["src/scenes/GameScene.js", "src/game/neutralTowns.js"],
+  goal="Fault: towns, their people, their traffic, tired guards and ships all read a seed that nothing ever set, so they drew the same numbers in every match.",
+  do=["The match keeps the seed it was started with, and all of them read it there.",
+      "A saved match goes on with its own seed."],
+  gate="Test: two matches on one map with different seeds have different towns; the same seed gives the same ones.")
+
 J("U63", "Shot at from out of reach: units act, they don't stand and die", "Unit behaviour", "src/ecs", "M", ["U07"],
   read=[REVIEWS, "docs/gameplay/teams-and-parade.md", "src/ecs/System.js", "src/ecs/combat/targeting.js"],
   goal="Fault, measured on 28 Dec 2026: three idle main tanks (reach 5) with one enemy gun (reach 8) at 7.5 tiles. In two minutes they neither moved nor fired; two were dead and the gun was untouched. Units look for targets only within their own reach. A review of Command & Conquer 4 called the reach at which units react \"surprisingly restricted\".",
@@ -13367,6 +13374,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "E16": "the PR \"E16: Every match has its own luck\"",
     "U84": "the PR \"U84: Lay several places for one order\"",
     "FW06": "PR 1137",
     "UI97": "PR 1137",
