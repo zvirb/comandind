@@ -5,12 +5,14 @@
 
 import {
     SNAP_DISTANCE_PX,
+    VIEWPORT_MARGIN_PX,
     anchorFromRect,
     clampPanelResize,
     clampRectToViewport,
     defaultPanelRect,
     loadPanelLayouts,
     panelConstraints,
+    readSafeAreaInsets,
     rectFromAnchor,
     resetPanelLayouts,
     resolveOverlaps,
@@ -79,23 +81,31 @@ export class PanelManager {
         return out;
     }
 
+    safeInsets() {
+        return readSafeAreaInsets(this.doc, this.win);
+    }
+
     _applyRect(id, rect) {
         const entry = this.panels.get(id);
         if (!entry || !rect) return;
-        this.rects[id] = rect;
+        const insets = this.safeInsets();
+        const finalRect = (insets.top || insets.right || insets.bottom || insets.left)
+            ? clampRectToViewport(rect, this.viewport().vw, this.viewport().vh, VIEWPORT_MARGIN_PX, insets)
+            : rect;
+        this.rects[id] = finalRect;
         const el = entry.element;
         if (el?.style) {
-            el.style.left = `${Math.round(rect.x)}px`;
-            el.style.top = `${Math.round(rect.y)}px`;
+            el.style.left = `${Math.round(finalRect.x)}px`;
+            el.style.top = `${Math.round(finalRect.y)}px`;
             el.style.right = "auto";
             el.style.bottom = "auto";
             el.style.transform = "none";
             if (entry.resizable) {
-                el.style.width = `${Math.round(rect.width)}px`;
-                el.style.height = `${Math.round(rect.height)}px`;
+                el.style.width = `${Math.round(finalRect.width)}px`;
+                el.style.height = `${Math.round(finalRect.height)}px`;
             }
         }
-        entry.onRectChange?.(rect);
+        entry.onRectChange?.(finalRect);
     }
 
     _showGhost(rect) {

@@ -59,6 +59,7 @@ describe("a site that can't hold all five", () => {
     const sizes = { ultra: 627, high: 529, medium: 307, low: 163, "very-low": 95 };
 
     test("keeps the full-size set and as many small ones as fit, smallest first", () => {
+        expect(pictureSetsThatFit(sizes, Infinity)).toEqual(["ultra", "high", "medium", "low", "very-low"]);
         expect(pictureSetsThatFit(sizes, 2000)).toEqual(["ultra", "high", "medium", "low", "very-low"]);
         expect(pictureSetsThatFit(sizes, 900)).toEqual(["ultra", "low", "very-low"]);
         expect(pictureSetsThatFit(sizes, 790)).toEqual(["ultra", "very-low"]);
