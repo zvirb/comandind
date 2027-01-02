@@ -53,7 +53,7 @@ export class PathfindingSystem extends System {
             speedOf: (entity, movement, transform) => ((typeof this.world?.getSpeedMultiplier === "function"
                 ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
                 : movement.speed) * getRaidLeaderSpeedMultiplier(entity, this.world, this.tileMap?.tileSize ?? 48)
-                * groundSlopeMultiplier(entity, movement, this.tileMap ?? this.world?.tileMap, transform, Math.cos(transform.rotation), Math.sin(transform.rotation))),
+),
             // A leader that waits for its group has the cap 0, but it can still be asked aside
             capOf: (entity) => Math.min(this.plans.get(entity.id)?.speedCap ?? Infinity, entity.getComponent(MovementComponent)?.escortCap ?? Infinity, entity.getComponent(MovementComponent)?.teamCap ?? Infinity)
         };
