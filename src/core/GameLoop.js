@@ -1,4 +1,5 @@
 import { log } from "../utils/logger.js";
+import { minFrameIntervalForCap } from "../rendering/phoneBudget.js";
 
 /** Default fixed simulation tick rate (Hz), decoupled from 60 FPS rendering (E01). */
 export const DEFAULT_SIM_TICK_HZ = 15;
@@ -16,6 +17,8 @@ export class GameLoop {
         this.updateCallback = updateCallback;
         this.renderCallback = renderCallback;
         this.targetFPS = targetFPS;
+        this.maxRenderFPS = 0;
+        this.lastRenderTime = -Infinity;
         this.onError = onError;
         this.maxRenderErrors = Math.max(1, Math.trunc(Number(maxRenderErrors) || MAX_CONSECUTIVE_RENDER_ERRORS));
         this.consecutiveRenderErrors = 0;
@@ -134,6 +137,17 @@ export class GameLoop {
                 this.accumulator = 0;
             }
             
+            // Throttle rendering on phones while simulation ticks keep their exact cadence (P11).
+            if (
+                this.maxRenderFPS > 0
+                && this.frameCount > 0
+                && (timestamp - this.lastRenderTime) < minFrameIntervalForCap(this.maxRenderFPS)
+            ) {
+                this.rafId = requestAnimationFrame(this.loop);
+                return;
+            }
+            this.lastRenderTime = timestamp;
+
             // Calculate clamped interpolation value for smooth rendering
             const interpolation = Math.max(0, Math.min(1, this.accumulator / this.fixedDeltaTime));
             
@@ -240,6 +254,13 @@ export class GameLoop {
         this.fixedDeltaTime = 1000 / fps;
         log.debug(`Target FPS changed to ${fps}`);
     }
+
+    /** Cap rendered frames per second (0 = uncapped) without altering fixed sim tick rate (P11). */
+    setMaxRenderFPS(fps) {
+        const next = Number(fps);
+        this.maxRenderFPS = Number.isFinite(next) && next > 0 ? next : 0;
+        this.lastRenderTime = -Infinity;
+    }
     
     // Pause/resume functionality
     pause() {
@@ -259,6 +280,7 @@ export class GameLoop {
     // Reset timing (useful after long pauses)
     resetTiming() {
         this.lastTime = performance.now();
+        this.lastRenderTime = -Infinity;
         this.accumulator = 0;
         this.lastFPSUpdate = this.lastTime;
         this.framesThisSecond = 0;

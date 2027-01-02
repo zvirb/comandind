@@ -293,8 +293,9 @@ export class PostDefeatOverlay {
         } else if (role === "helping") {
             this.barEl.appendChild(el("span", { class: "pd-bar__sight" }, "Allied sight · No command"));
             const markBtn = button({
-                label: markArmed ? "Click map…" : this.keyMap.hint("Mark map", "mapMark"),
+                label: this.keyMap.hint("Mark map", "mapMark"),
                 kind: markArmed ? "primary" : "secondary",
+                pressed: Boolean(markArmed),
                 onClick: () => this.onArmMark()
             });
             markBtn.id = "pd-mark-btn";

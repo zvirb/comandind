@@ -298,12 +298,38 @@ async function runViewport(browser, url, vp) {
         await page.screenshot({ path: join(outDir, "ui62-863x360-idle.png") });
     }
 
-    // Open HQ building card
+    // Open HQ building card (unpack starting MCV first if no yard exists yet)
     await page.evaluate(() => {
         const scene = window.game.sceneManager.current;
-        const hq = scene.base?.yardsOf(scene.playerId)?.[0];
-        if (hq) scene.selectionSystem.selectOnly([hq]);
-        scene.baseControls?.refresh?.();
+        if (!scene.base?.yardsOf(scene.playerId)?.length && scene.selectionSystem?.ownUnits) {
+            const units = scene.selectionSystem.ownUnits();
+            const mcv = units.find((u) => [...(u.components?.values?.() || [])].some((c) => /mcv|builder/i.test(c?.unitType || ""))) || units[0];
+            if (mcv) {
+                scene.selectionSystem.selectOnly([mcv]);
+                scene.orderUnpack?.();
+            }
+        }
+    });
+    await page.waitForFunction(() => {
+        const scene = window.game.sceneManager.current;
+        return Boolean(scene?.base?.yardsOf(scene.playerId)?.length);
+    }, { timeout: 5000 }).catch(() => {});
+    const openedKind = await page.evaluate(() => {
+        const scene = window.game.sceneManager.current;
+        const yard = scene.base?.yardsOf(scene.playerId)?.[0] ?? null;
+        if (yard) {
+            scene.selectionSystem.selectOnly([yard]);
+            scene.baseControls?.openKind?.("base");
+            scene.baseControls?.refresh?.();
+            return "yard";
+        }
+        const units = scene.selectionSystem?.ownUnits?.() || [];
+        if (units[0]) {
+            scene.selectionSystem.selectOnly([units[0]]);
+            scene.baseControls?.refresh?.();
+            return "unit";
+        }
+        return "none";
     });
     await page.waitForTimeout(300);
     const card = await measureHud(page, vp);
@@ -388,9 +414,12 @@ async function runViewport(browser, url, vp) {
         if (/\([A-Z]\)/.test(checks.holdHint?.text || "")) failures.push(`key hint leaked: ${checks.holdHint.text}`);
     }
 
+    if (!card.rects["base-panel"]) failures.push(`card did not open (openedKind=${openedKind})`);
+
     return {
         name: vp.name,
         layout: idle.layout,
+        openedKind,
         idleCoverage: Number((idleCoverage * 100).toFixed(1)),
         cardCoverage: Number((cardCoverage * 100).toFixed(1)),
         cardStripScrolls: card.cardStripScrolls,

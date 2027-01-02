@@ -141,30 +141,31 @@ export function clampPanelResize(id, rawWidth, rawHeight, vw = 1280, vh = 720) {
 }
 
 /** Default rect for each HUD panel using DS09 `hudLayout`. */
-export function defaultPanelRect(id, vw = 1280, vh = 720, scale = 1) {
+export function defaultPanelRect(id, vw = 1280, vh = 720, scale = 1, { tablet = false } = {}) {
     const layout = hudLayout(vw, vh, scale);
     if (id.startsWith("battlefield-")) {
         return clampRectToViewport({ x: 40, y: 80, width: 480, height: 320 }, vw, vh);
     }
     switch (id) {
     case "resource-bar": {
-        const width = Math.min(640, vw - VIEWPORT_MARGIN_PX * 2);
-        return clampRectToViewport({ x: Math.round((vw - width) / 2), y: 4, width, height: 32 }, vw, vh);
+        const width = Math.min(tablet ? 960 : 640, vw - VIEWPORT_MARGIN_PX * 2);
+        const height = tablet ? 48 : 32;
+        return clampRectToViewport({ x: Math.round((vw - width) / 2), y: 4, width, height }, vw, vh);
     }
     case "map": {
         const c = panelConstraints("map", vw, vh);
         const inner = Math.min(Math.max(c.minWidth, layout.minimap.width), c.maxWidth);
-        const height = inner + 24;
+        const height = inner + (tablet ? 46 : 24);
         return clampRectToViewport({
             x: vw - inner - 12,
-            y: 44,
+            y: tablet ? 58 : 44,
             width: inner,
             height
         }, vw, vh);
     }
     case "build": {
         const width = Math.round(240 * Math.min(scale, 1.125));
-        const mapRect = defaultPanelRect("map", vw, vh, scale);
+        const mapRect = defaultPanelRect("map", vw, vh, scale, { tablet });
         const y = mapRect.y + mapRect.height + PANEL_GAP_PX;
         const height = Math.max(220, Math.min(520, vh - y - 8));
         return clampRectToViewport({ x: vw - width - VIEWPORT_MARGIN_PX, y, width, height }, vw, vh);

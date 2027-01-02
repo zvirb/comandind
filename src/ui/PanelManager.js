@@ -63,6 +63,10 @@ export class PanelManager {
         return this.doc?.documentElement?.dataset?.layout === "phone";
     }
 
+    isTabletLayout() {
+        return this.doc?.documentElement?.dataset?.layout === "tablet";
+    }
+
     viewport() {
         return {
             vw: this.win?.innerWidth || 1280,
@@ -204,7 +208,7 @@ export class PanelManager {
 
         let rect = stored
             ? rectFromAnchor(id, stored, vw, vh, this.scale)
-            : defaultPanelRect(id, vw, vh, this.scale);
+            : defaultPanelRect(id, vw, vh, this.scale, { tablet: this.isTabletLayout() });
         if (!entry.resizable && typeof onMeasure === "function") {
             const measured = onMeasure();
             if (measured?.width > 0 && measured?.height > 0) {
@@ -239,7 +243,7 @@ export class PanelManager {
         const measured = entry.onMeasure();
         if (!measured || measured.width <= 0 || measured.height <= 0) return;
         const { vw, vh } = this.viewport();
-        const prev = this.rects[id] || defaultPanelRect(id, vw, vh, this.scale);
+        const prev = this.rects[id] || defaultPanelRect(id, vw, vh, this.scale, { tablet: this.isTabletLayout() });
         const cx = prev.x + prev.width / 2;
         const next = clampRectToViewport({
             x: Math.round(cx - measured.width / 2),
@@ -388,7 +392,7 @@ export class PanelManager {
         const entry = this.panels.get(id);
         if (!entry) return;
         const { vw, vh } = this.viewport();
-        const def = defaultPanelRect(id, vw, vh, this.scale);
+        const def = defaultPanelRect(id, vw, vh, this.scale, { tablet: this.isTabletLayout() });
         const curr = this.rects[id] || def;
         const next = clampRectToViewport({ x: curr.x, y: curr.y, width: def.width, height: def.height }, vw, vh);
         const visible = this._visibleRects();
@@ -456,9 +460,9 @@ export class PanelManager {
         }
         for (const [id] of this.panels) {
             if (!this.saved[id]) {
-                this.rects[id] = defaultPanelRect(id, vw, vh, this.scale);
+                this.rects[id] = defaultPanelRect(id, vw, vh, this.scale, { tablet: this.isTabletLayout() });
             } else if (id === "map") {
-                const def = defaultPanelRect(id, vw, vh, this.scale);
+                const def = defaultPanelRect(id, vw, vh, this.scale, { tablet: this.isTabletLayout() });
                 this.rects[id] = clampRectToViewport({
                     ...this.rects[id],
                     width: def.width,
@@ -491,7 +495,7 @@ export class PanelManager {
             const stored = this.saved[id];
             let rect = stored
                 ? rectFromAnchor(id, stored, vw, vh, this.scale)
-                : defaultPanelRect(id, vw, vh, this.scale);
+                : defaultPanelRect(id, vw, vh, this.scale, { tablet: this.isTabletLayout() });
             if (!entry.resizable && typeof entry.onMeasure === "function") {
                 const measured = entry.onMeasure();
                 if (measured?.width > 0 && measured?.height > 0) {
@@ -519,7 +523,7 @@ export class PanelManager {
             entry.closed = false;
             entry.pinned = false;
             entry.frame?.setPinned?.(false);
-            let rect = defaultPanelRect(id, vw, vh, this.scale);
+            let rect = defaultPanelRect(id, vw, vh, this.scale, { tablet: this.isTabletLayout() });
             if (!entry.resizable && typeof entry.onMeasure === "function") {
                 const measured = entry.onMeasure();
                 if (measured?.width > 0 && measured?.height > 0) {

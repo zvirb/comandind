@@ -103,7 +103,8 @@ test("Refuel and Air drop say what they need, and a click calls the plane", () =
     scene.baseControls?.refresh();
     getFactionResources(scene.match, "factionA").steel = 19;
     document.getElementById("air-drop-btn").click();
-    expect(notice()).toMatch(/Click where/);
+    expect(document.getElementById("match-task-bar")?.textContent).toMatch(/click where/i);
+    expect(document.getElementById("air-drop-btn")?.getAttribute("aria-pressed")).toBe("true");
     const { x, y } = truck.getComponent(TransformComponent);
     scene.services.camera.screenToWorld = () => ({ x, y });
     scene.selectionSystem.handleLeftMouseDown(centre());

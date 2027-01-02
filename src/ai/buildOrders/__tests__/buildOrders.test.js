@@ -14,7 +14,8 @@ import { AIOpponent, createBuildOrderNode } from "../../behaviorTree/index.js";
 import {
     BuildOrderExecutor,
     normalizeBuildOrders,
-    selectBuildOrder
+    selectBuildOrder,
+    withEarlyFarm
 } from "../buildOrders.js";
 
 const DATA_DIR = path.resolve(process.cwd(), "public/assets/data");
@@ -179,6 +180,24 @@ describe("AI02 faction build orders", () => {
         expect(result.tier2AtMs).not.toBeNull();
         expect(result.tier2AtMs).toBeLessThanOrEqual(opening.targetTier2TimeMs);
         expect(result.complete).toBe(true);
+    });
+
+    test.each(FACTION_IDS)("an early farm stands right behind the refinery in every opening of %s (AI53)", (factionId) => {
+        for (const opening of normalizeBuildOrders(BUILD_ORDERS_RAW).get(factionId)) {
+            const farming = withEarlyFarm(opening);
+            const ids = farming.steps.map(({ itemId }) => itemId);
+            expect(ids.indexOf("farm")).toBe(ids.indexOf("refinery") + 1);
+            expect(ids.filter((id) => id !== "farm")).toEqual(opening.steps.map(({ itemId }) => itemId));
+            expect(withEarlyFarm(farming)).toBe(farming);
+
+            const executor = new BuildOrderExecutor({ faction: factionId, opening: farming, buildingDefs: BUILDINGS, unitDefs: UNITS, techTiers: RULES.techTiers });
+            const own = (role) => resolveForFaction(role, "buildings", factionId, BUILDINGS);
+            const standing = [headquartersIdForFaction(BUILDINGS, factionId), own("power"), own("barracks"), own("refinery")];
+            const next = executor.getNextStep({
+                ownedCounts: Object.fromEntries(standing.map((id) => [id, 1])), completedBuildings: new Set(standing)
+            });
+            expect(next.itemId).toBe(own("farm"));
+        }
     });
 
     test("pauses on steel shortage and resumes to Tier 2 once delivered", () => {

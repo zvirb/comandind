@@ -1263,6 +1263,9 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
     color: var(--hud-ink-primary, #eef3f7);
     font-size: 12px;
 }
+.superweapon-strip[hidden] {
+    display: none !important;
+}
 .superweapon-strip__btn {
     width: 100%;
     text-align: left;
@@ -1296,6 +1299,104 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
 .superweapon-controls__status.is-ready {
     color: #fef08a;
     font-weight: 700;
+}
+
+/* ---- Persistent bottom-centre task bar (UI79 / DS30) ---- */
+.ui-cameo[aria-pressed="true"] {
+    border-color: var(--hud-accent);
+    box-shadow: 0 0 0 2px var(--hud-accent), inset 0 -3px 0 var(--hud-accent);
+}
+.match-task-bar {
+    position: fixed;
+    bottom: calc(12px + var(--safe-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 903;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: calc(100vw - 16px - var(--safe-left, 0px) - var(--safe-right, 0px));
+    padding: 0.375rem 0.625rem 0.375rem 0.875rem;
+    background: var(--hud-surface);
+    border: 1px solid var(--hud-accent);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-float);
+    color: var(--hud-ink-primary);
+    pointer-events: auto;
+}
+.match-task-bar[hidden] {
+    display: none !important;
+}
+.match-task-bar__copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    min-width: 0;
+}
+.match-task-bar__name {
+    font: 700 0.8125rem/1.2 var(--font-display, var(--font-ui));
+    color: var(--hud-accent);
+    white-space: nowrap;
+}
+.match-task-bar__step {
+    font: 500 0.8125rem/1.25 var(--font-ui);
+    color: var(--hud-ink-primary);
+}
+.match-task-bar__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    flex: none;
+}
+.match-task-bar__btn {
+    min-height: 44px !important;
+    padding: 0 0.875rem !important;
+    font-size: 0.8125rem !important;
+    white-space: nowrap;
+}
+html[data-task-active="true"] #match-notice {
+    bottom: calc(76px + var(--safe-bottom, 0px)) !important;
+}
+@media (max-height: 440px) {
+    .match-task-bar {
+        left: calc(8px + var(--safe-left, 0px));
+        transform: none;
+        max-width: calc(100vw - 252px - var(--safe-left, 0px) - var(--safe-right, 0px));
+        padding: 0.25rem 0.4rem 0.25rem 0.6rem;
+        gap: 0.4rem;
+    }
+    .match-task-bar__name,
+    .match-task-bar__step {
+        font-size: 0.75rem;
+    }
+    .match-task-bar__btn {
+        min-height: 44px !important;
+        padding: 0 0.55rem !important;
+        font-size: 0.75rem !important;
+    }
+}
+html[data-layout="phone"] .match-task-bar {
+    left: calc(4px + var(--safe-left, 0px));
+    right: calc(4px + var(--safe-right, 0px));
+    bottom: calc(58px + var(--safe-bottom, 0px));
+    transform: none;
+    max-width: calc(100vw - 8px - var(--safe-left, 0px) - var(--safe-right, 0px));
+    padding: 0.375rem 0.5rem;
+    gap: 8px;
+}
+html[data-layout="phone"] .match-task-bar__actions {
+    gap: 8px;
+}
+html[data-layout="phone"] .match-task-bar__name,
+html[data-layout="phone"] .match-task-bar__step {
+    font-size: 13px;
+}
+html[data-layout="phone"] .match-task-bar__btn {
+    min-width: 48px !important;
+    min-height: 48px !important;
+    padding: 0 0.75rem !important;
+    font-size: 13px !important;
 }
 
 /* ---- Clock and points of a match with a set end (GM35) ---- */
@@ -1404,8 +1505,11 @@ html:not([data-layout="phone"]):not([data-controls="touch"]) .card-strip__btn--t
 
 /* Tablet (coarse, short side >= 600 px): computer layout with >= 44 px targets */
 html[data-layout="tablet"] .resource-bar {
-    height: auto !important;
+    height: 48px !important;
     min-height: 48px;
+    max-width: calc(100vw - 8px);
+    flex-wrap: nowrap;
+    overflow-x: auto;
 }
 html[data-layout="tablet"] .resource-bar__chip,
 html[data-layout="tablet"] .resource-bar__btn,
@@ -1430,9 +1534,33 @@ html[data-layout="tablet"] .minimap-expand-btn {
     min-width: 44px !important;
     min-height: 44px !important;
 }
+html[data-layout="tablet"] .ui-frame__resize {
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(135deg, transparent 0 82%, var(--hud-ink-muted) 82% 87%, transparent 87% 92%, var(--hud-accent) 92% 100%);
+}
 html[data-layout="tablet"] .radar-panel.ui-frame .ui-frame__header,
 html[data-layout="tablet"] .card-dock.ui-frame .ui-frame__header {
     height: 46px;
+}
+html[data-layout="tablet"] .card-dock > .ui-frame__body,
+html[data-layout="tablet"] .base-panel > .ui-panel {
+    overflow-y: auto;
+    overflow-x: hidden;
+    touch-action: pan-y;
+}
+html[data-layout="tablet"] .base-panel .ui-panel > .base-card__body {
+    flex: 0 0 auto;
+    overflow-x: hidden;
+    overflow-y: visible;
+}
+html[data-layout="tablet"] .ui-tabs {
+    height: auto;
+    min-height: 44px;
+}
+html[data-layout="tablet"] .base-panel .ui-button {
+    min-width: 44px !important;
+    min-height: 44px !important;
 }
 html[data-layout="tablet"] .card-strip {
     flex-wrap: wrap;
@@ -1709,13 +1837,16 @@ html[data-layout="phone"] .base-panel {
     right: calc(4px + var(--safe-right, 0px));
     bottom: calc(4px + var(--safe-bottom, 0px));
     width: min(336px, calc(100vw - 416px - var(--safe-left, 0px) - var(--safe-right, 0px)));
-    max-height: min(200px, calc(100vh - 116px - var(--safe-top, 0px) - var(--safe-bottom, 0px)));
+    max-height: min(216px, calc(100vh - 110px - var(--safe-top, 0px) - var(--safe-bottom, 0px)));
     pointer-events: auto;
     z-index: 893;
 }
 html[data-layout="phone"] .base-panel > .ui-panel {
     max-height: inherit;
     padding: 6px 8px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    touch-action: pan-y;
 }
 html[data-layout="phone"] #card-pin {
     display: none !important;
@@ -1723,6 +1854,9 @@ html[data-layout="phone"] #card-pin {
 html[data-layout="phone"] .base-card__tool,
 html[data-layout="phone"] .ui-tab,
 html[data-layout="phone"] .base-producer,
+html[data-layout="phone"] .base-panel .ui-button,
+html[data-layout="phone"] .base-lights-controls .ui-button,
+html[data-layout="phone"] #power-range-btn,
 html[data-layout="phone"] .base-card__tools .ui-button,
 html[data-layout="phone"] .unit-card__order-btn,
 html[data-layout="phone"] .unit-card__cell,
@@ -1739,6 +1873,9 @@ html[data-layout="phone"] .ui-dialog .ui-button {
     min-height: 48px !important;
     font-size: 13px !important;
 }
+html[data-layout="phone"] .base-lights-controls {
+    gap: 8px;
+}
 html[data-layout="phone"] .ui-tabs {
     height: auto;
     min-height: 48px;
@@ -1748,10 +1885,20 @@ html[data-layout="phone"] .ui-dialog__actions,
 html[data-layout="phone"] .phone-actions-menu {
     gap: 8px !important;
 }
-html[data-layout="phone"] .base-card__body {
+html[data-layout="phone"] .base-panel .ui-panel > .base-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 0 0 auto;
     overflow-x: hidden;
-    overflow-y: auto;
-    touch-action: pan-y;
+    overflow-y: visible;
+}
+html[data-layout="phone"] .base-panel__tier {
+    order: 2;
+    border-bottom: 0;
+    border-top: var(--border-hairline) solid var(--hud-border);
+    padding-top: 6px;
+    padding-bottom: 0;
 }
 html[data-layout="phone"] .base-card__numbers {
     flex-wrap: nowrap;

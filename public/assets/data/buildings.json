@@ -3203,6 +3203,689 @@
     ],
     "flammability": "none"
   },
+  "tactical-airfield": {
+    "name": "GEC Alpine Airfield & Mooring Mast",
+    "description": "Short strip of alloy mats with an arched hangar and a folding mast for airships. Builds, fuels and arms Geneva's aircraft.",
+    "flat": true,
+    "width": 3,
+    "height": 2,
+    "tier": 3,
+    "prerequisites": [
+      "radar"
+    ],
+    "covers": "airfield",
+    "role": "airfield",
+    "capabilities": [
+      "build-air",
+      "air-drop"
+    ],
+    "cost": 2200,
+    "costs": {
+      "food": 6,
+      "concrete": 18,
+      "steel": 22,
+      "diesel": 12,
+      "copper": 18,
+      "crystal": 10,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 28,
+    "health": 760,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 45,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "c-1950-tactical-airfield",
+    "baseRunwayTiles": 6,
+    "baseAirPads": 2,
+    "runwaySurface": "alloy-mat",
+    "tooltip": {
+      "role": "Small airfield for turboprops, helicopters and airships (3x2)",
+      "weakAgainst": "Bombers, artillery and commandos"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "fuel"
+  },
+  "reagent-silo": {
+    "name": "GEC Pressurized Reagent Silo",
+    "description": "Four steel spheres of refined Cherenkovite under pressure. Holds more than any other store, and blows up everything beside it when it cracks.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "role": "silo",
+    "capabilities": [],
+    "cost": 640,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 8,
+      "crystal": 2,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 8,
+    "health": 420,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "c-1950-reagent-silo",
+    "stores": {
+      "crystal": 400
+    },
+    "volatility": {
+      "deathDamage": 240,
+      "deathRadius": 3
+    },
+    "tooltip": {
+      "role": "Large pressurized crystal store; bursts if cracked (2x2)",
+      "weakAgainst": "Artillery, bombers and saboteurs"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "high"
+  },
+  "hypergolic-casemate": {
+    "name": "GEC Heavy Hypergolic Casemate",
+    "description": "Armoured cupola with rangefinder ears and a 105 mm liquid-propellant gun. Stops heavy tanks far out, as long as it has power.",
+    "width": 2,
+    "height": 2,
+    "tier": 3,
+    "prerequisites": [
+      "tech"
+    ],
+    "cost": 1840,
+    "costs": {
+      "food": 0,
+      "concrete": 28,
+      "steel": 26,
+      "diesel": 0,
+      "copper": 14,
+      "crystal": 11,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 23,
+    "health": 980,
+    "armour": "concrete",
+    "weapon": "hypergolic-casemate-gun",
+    "power": 0,
+    "powerRequired": 35,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 14,
+    "spriteId": "c-1950-hypergolic-casemate",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ]
+    },
+    "volatility": {
+      "deathDamage": 120,
+      "deathRadius": 2
+    },
+    "tooltip": {
+      "role": "Long-range 105 mm fortress gun & wall anchor (2x2)",
+      "strongAgainst": "Heavy tanks and armoured columns",
+      "weakAgainst": "Artillery, aircraft and power cuts"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
+  "splinter-missile-site": {
+    "name": "GEC Splinter Missile Site",
+    "description": "A missile in a round shaft, and a computer that gives every steel dart its own target. Crystal grows where they land.",
+    "width": 3,
+    "height": 3,
+    "tier": 4,
+    "prerequisites": [
+      "tech"
+    ],
+    "role": "superweapon",
+    "capabilities": [],
+    "cost": 5500,
+    "costs": {
+      "food": 12,
+      "concrete": 34,
+      "steel": 40,
+      "diesel": 18,
+      "copper": 40,
+      "crystal": 36,
+      "dirty-energy": 0,
+      "clean-energy": 8
+    },
+    "buildTime": 35,
+    "health": 1150,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 220,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 8,
+    "spriteId": "c-1950-splinter-missile-site",
+    "effects": {
+      "superweapon": {
+        "kind": "splinter-missile",
+        "chargeSeconds": 300,
+        "interceptableByAa": false
+      }
+    },
+    "tooltip": {
+      "role": "Superweapon: readies a splinter missile (3x3)",
+      "strongAgainst": "Many buildings, tanks and soldiers at once",
+      "weakAgainst": "Bombers, commandos and power cuts"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "power-tower": {
+    "name": "GEC Crystal Power Tower",
+    "description": "Makes more clean power than any other building, enough for a whole region. All of it turns to heat at once when the tower falls.",
+    "width": 3,
+    "height": 3,
+    "tier": 4,
+    "prerequisites": [
+      "tech"
+    ],
+    "cost": 2600,
+    "costs": {
+      "food": 6,
+      "concrete": 34,
+      "steel": 30,
+      "diesel": 0,
+      "copper": 30,
+      "crystal": 24,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 32,
+    "health": 1100,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 500,
+    "powerRange": 14,
+    "powerRequired": 0,
+    "energyType": "clean",
+    "pollutionRate": -2,
+    "sight": 8,
+    "spriteId": "c-1950-power-tower",
+    "effects": {
+      "storedRingBurst": {
+        "deathDamage": 420,
+        "deathRadiusTiles": 5
+      }
+    },
+    "volatility": {
+      "deathDamage": 420,
+      "deathRadius": 5
+    },
+    "tooltip": {
+      "role": "The strongest clean power there is (+500, 3x3); bursts if destroyed",
+      "weakAgainst": "Bombers, siege guns and sabotage"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "mountain-station": {
+    "name": "GEC Mountain Water Power Station",
+    "description": "Water falls through two steel pipes onto its turbines. Strong, steady and clean, at the foot of a high slope.",
+    "width": 3,
+    "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "cost": 960,
+    "costs": {
+      "food": 4,
+      "concrete": 18,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 12,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 12,
+    "health": 620,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 230,
+    "powerRange": 10,
+    "powerRequired": 0,
+    "energyType": "clean",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "c-1950-mountain-station",
+    "effects": {
+      "hydroPower": {
+        "requiresHighSlope": true
+      }
+    },
+    "tooltip": {
+      "role": "Steady clean power from falling water (+230, 3x3)",
+      "weakAgainst": "Artillery, bombers and commandos"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
+  "steam-well-station": {
+    "name": "GEC Steam Well Station",
+    "description": "Turbines on hot steam from deep in the ground. Clean power day and night, on a hot spring.",
+    "width": 3,
+    "height": 3,
+    "tier": 3,
+    "prerequisites": [
+      "refinery"
+    ],
+    "cost": 1300,
+    "costs": {
+      "food": 4,
+      "concrete": 14,
+      "steel": 24,
+      "diesel": 0,
+      "copper": 14,
+      "crystal": 2,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 16,
+    "health": 640,
+    "armour": "wood",
+    "weapon": null,
+    "power": 300,
+    "powerRange": 11,
+    "powerRequired": 0,
+    "energyType": "clean",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "c-1950-steam-well-station",
+    "effects": {
+      "steamPower": {
+        "requiresHotSpring": true
+      }
+    },
+    "tooltip": {
+      "role": "Clean power day and night from hot steam (+300, 3x3)",
+      "weakAgainst": "Artillery, bombers and commandos"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "observation-post": {
+    "name": "GEC Telephone Observation Post",
+    "description": "Two men with field glasses and a telephone wire. No gun, but every Geneva gun in reach may fire at what they see. Build several, far forward.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 180,
+    "costs": {
+      "food": 0,
+      "concrete": 5,
+      "steel": 3,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 220,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 12,
+    "spriteId": "c-1950-observation-post",
+    "buildDistance": 25,
+    "effects": {
+      "opticalSpotter": {
+        "radiusTiles": 12
+      },
+      "revealsHidden": {
+        "radiusTiles": 5
+      }
+    },
+    "tooltip": {
+      "role": "Cheap forward spotter for Geneva's guns; no gun (1x1)",
+      "weakAgainst": "Any weapon up close"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
+  "disguised-gun-house": {
+    "name": "GEC Gun Chalet",
+    "description": "A mountain house with painted-on flower boxes, thick concrete and a 75 mm gun behind the shutters. The enemy sees a house until it fires.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 860,
+    "costs": {
+      "food": 0,
+      "concrete": 16,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 11,
+    "health": 620,
+    "armour": "concrete",
+    "weapon": "chalet-75mm",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 12,
+    "spriteId": "c-1950-disguised-gun-house",
+    "effects": {
+      "disguisedAsNeutral": true,
+      "stealthUntilFiring": true,
+      "townTrustPenalty": {
+        "onFire": true,
+        "withinTiles": 12
+      }
+    },
+    "tooltip": {
+      "role": "Hidden 75 mm gun in a mountain house (2x2)",
+      "strongAgainst": "Light and medium tanks that come too close",
+      "weakAgainst": "Artillery, aircraft and detectors"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "wire-guided-post": {
+    "name": "GEC Wire-Guided Missile Post",
+    "description": "Steers one missile at a time along a wire, right into a tank that is still driving. Does nothing else while one is in the air.",
+    "width": 1,
+    "height": 1,
+    "tier": 3,
+    "prerequisites": [
+      "tech"
+    ],
+    "cost": 980,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 14,
+      "crystal": 5,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 12,
+    "health": 380,
+    "armour": "concrete",
+    "weapon": "post-wire-missile",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 13,
+    "spriteId": "c-1950-wire-guided-post",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ]
+    },
+    "tooltip": {
+      "role": "Exact long-range anti-tank missiles & wall anchor (1x1)",
+      "strongAgainst": "Heavy tanks, one at a time",
+      "weakAgainst": "Infantry, crowds of raiders and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
+  "upright-missile-battery": {
+    "name": "GEC Upright Missile Battery",
+    "description": "Four missiles stand upright in their tubes. One lifts off, leans over and comes down on a target that a Geneva spotter sees. No spotter, no shot.",
+    "width": 2,
+    "height": 2,
+    "tier": 3,
+    "prerequisites": [
+      "tech"
+    ],
+    "cost": 2100,
+    "costs": {
+      "food": 0,
+      "concrete": 24,
+      "steel": 26,
+      "diesel": 6,
+      "copper": 24,
+      "crystal": 12,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 26,
+    "health": 640,
+    "armour": "concrete",
+    "weapon": "upright-missile",
+    "power": 0,
+    "powerRequired": 55,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "c-1950-upright-missile-battery",
+    "effects": {
+      "uprightMissiles": {
+        "tubes": 4,
+        "needsSpotter": true,
+        "costPerMissile": {
+          "steel": 2,
+          "copper": 2,
+          "diesel": 1
+        }
+      }
+    },
+    "volatility": {
+      "deathDamage": 220,
+      "deathRadius": 3
+    },
+    "tooltip": {
+      "role": "Very long-range missiles over every wall; needs a spotter (2x2)",
+      "strongAgainst": "Artillery, parked armour and buildings",
+      "weakAgainst": "Anything close by, and power cuts"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "fuel"
+  },
+  "harbour-mine-station": {
+    "name": "GEC Harbour Mine Station",
+    "description": "One man watches the strait and fires mines on the sea bed. A cable loop tells your ships from the enemy's. Does nothing without power.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 880,
+    "costs": {
+      "food": 2,
+      "concrete": 14,
+      "steel": 14,
+      "diesel": 4,
+      "copper": 12,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 11,
+    "health": 480,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 20,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 12,
+    "spriteId": "c-1950-harbour-mine-station",
+    "effects": {
+      "landRows": 2,
+      "controlledSeaMines": {
+        "mines": 6,
+        "withinTiles": 12,
+        "damage": 700,
+        "sparesOwnAndCivilian": true,
+        "rearmSeconds": 60
+      }
+    },
+    "tooltip": {
+      "role": "Six sea mines fired from the shore (2x2, coast)",
+      "strongAgainst": "Warships and landing craft in a strait",
+      "weakAgainst": "Land raids, artillery and power cuts"
+    },
+    "terrain": [
+      "coast"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "rising-turret": {
+    "name": "GEC Rising Turret",
+    "description": "A steel dome flat in the ground. It rises, fires two exact shots and sinks again. While it is down, shells and bombs hardly hurt it.",
+    "width": 2,
+    "height": 2,
+    "tier": 3,
+    "prerequisites": [
+      "tech"
+    ],
+    "cost": 1480,
+    "costs": {
+      "food": 0,
+      "concrete": 24,
+      "steel": 26,
+      "diesel": 0,
+      "copper": 10,
+      "crystal": 5,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 18,
+    "health": 700,
+    "armour": "heavy",
+    "weapon": "rising-twin-75mm",
+    "power": 0,
+    "powerRequired": 40,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 15,
+    "spriteId": "c-1950-rising-turret",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "risingTurret": {
+        "shotsUp": 2,
+        "downSeconds": 6,
+        "damageShareWhileDown": 0.1,
+        "staysDownWithoutPower": true
+      }
+    },
+    "tooltip": {
+      "role": "Twin 75 mm dome that sinks after two shots; wall anchor (2x2)",
+      "strongAgainst": "Light and medium armour",
+      "weakAgainst": "Power cuts, and tanks that wait for it"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
   "perimeter-fence": {
     "name": "GEC Reinforced Perimeter Wall & Gate",
     "description": "Precast alpine barrier blocking infantry and light vehicles without power. Joins automatically up to 8 tiles between segments and gates.",
