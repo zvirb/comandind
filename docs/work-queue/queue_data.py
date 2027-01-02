@@ -2990,7 +2990,7 @@ J("WL09", "Messenger pigeons", "Unit behaviour", "src/ecs, src/game", "S", ["TW1
 J("WL10", "Radio broadcasts that you hear when you look at a town", "Audio", "src/audio, src/game", "M", ["AU14", "TW10", "M15", "GM07", "VO01"], read=[WAR, "docs/design-system/audio-language.md"],
   goal="When the view is over a town you hear its radios: news of this very match, the weather and a bit of the time (Markus chose broadcasts in place of music).",
   do=["Sound comes from cafes, open windows and the loudspeaker on the square, thin and crackling. It fades in when a town comes into view, is loudest at close zoom, and stops when the town is dark, in a fight or abandoned. The soundtrack goes a little quieter meanwhile.",
-      "What is said follows the match and only tells what everybody may know: a lost town, a big battle, the weather to come (M15), bread prices, a missing cat, football, a radio play, a time signal. Nothing a player could use to spy.",
+      "What is said follows the match and only tells what everybody may know: a lost town, a big battle, the weather to come (the report of AU44), bread prices, a missing cat, football, a radio play, a time signal. Nothing a player could use to spy.",
       "Each side colours it: a town that trusts the UN hears its careful announcements, the Front's hidden station talks fast and moves its place on the dial, Geneva pays for programmes with advertising between (TW11). The side that holds the radio station of GM07 is heard in towns that trust nobody.",
       "Write at least 120 short items per side and 60 neutral ones, with gaps for names and places, all from the language files. VO02 and VO06 write and voice them; until then a murmuring radio voice without words and the caption do. A caption shows the text; a setting turns broadcasts off.",
       "Opinions too (Markus: \"you should be able to hear sentiment for all sorts of things from the radio\"): callers, letters read aloud, a street poll and a sour commentator say what the town thinks, by VO01. A town that is angry with a side sounds like it."],
@@ -10986,6 +10986,12 @@ RUN_CHOICES = [
         "instead_of": ["Uneven round patches", "Only new pictures on the same tiles"],
         "why": "Markus named seams as the example. New pictures alone would still stand in a diamond.",
     },
+    {
+        "date": "2027-01-02", "job": "AU44", "question": "Where does a player hear the weather report?",
+        "chose": "Everywhere on the map, over the army's own radio, and also from the radios of a town in view",
+        "instead_of": ["Only when the view is over a town", "Only with a radio building or unit"],
+        "why": "A warning that is easily missed is no warning. All sides get the same one, so nobody has an advantage.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -12152,6 +12158,27 @@ J("UI96", "Panel buttons with signs in place of letters", "Interface", "src/ui/k
       "Look for other bare letters in the HUD that stand for an action and replace them. Letters that name a key stay and look like a key."],
   gate="Pictures pinned, not pinned, pointed at and on a phone, for the skins of three sides. A test finds no frame button whose content is a single letter.")
 
+# Markus, 2 Jan 2027: "can we also add weather report radios about wether upcoming?"
+J('AU44', 'Weather reports on the radio, before the weather comes', 'Audio', 'src/audio, src/ui, src/scenes, public/locales', 'S', ['M15', 'AU05'],
+  read=['docs/gameplay/weather.md', 'src/map/weather.js', 'src/audio/AnnouncerVoice.js', 'src/audio/announcerCatalog.js', 'docs/design-system/audio-language.md'],
+  goal='Markus, 2 Jan 2027: "can we also add weather report radios about wether upcoming?" The game knows its weather in advance, but tells it only by a small yellow word in the top bar, up to three minutes ahead. Nobody hears it.',
+  do=['Three short reports for each spell of weather, spoken over a field radio: one when the forecast starts (about three minutes ahead), one half a minute before, and one when it clears. The first names what comes, when, for how long about, and the one thing that matters: `Sandstorm in three minutes. Bring your aircraft home.`',
+      'It sounds like a radio: a click and a little crackle as it tunes in, a narrow voice, a click at the end, by the radio filter of VO05. Each side has its own station: a calm UN weather officer, a fast voice from the hidden station of the Front, and a Geneva scientist who gives exact numbers.',
+      'The words come from the plan in `src/map/weather.js`, the same that the top bar reads, so that voice and bar never disagree. It tells only what everybody may know, and the same to all sides.',
+      'It never talks over the fight: lower than every alert of AU05. While one speaks the report waits, for at most 20 seconds, and then gives up, except that the sandstorm one is tried again. At most one report a minute, and no wording twice in a row.',
+      'A caption with a small radio sign shows the same text. A click on it or on the weather in the top bar says the latest report again. The settings have `Weather reports: voice and text, text only, off`.',
+      'One function takes reports from others too: disasters in their three stages (PL13, PL15, PL31), acid rain, smog and the steps of a warmer world, each in the row that builds it. Towns play the same report from their radios (WL10).',
+      'While a recording is missing (AU45) the crackle and the caption come alone. It lives outside the state of the match, so that a muted player stays in step with the others.'],
+  gate='Tests: each kind of weather gives its three reports at the right second for 20 seeds, none with weather off, after loading none twice, lower than an alert, waits and gives up, settings, two players with different settings in step. Played in a match with a sandstorm: recording with sound, and a screenshot of the caption.')
+J('AU45', 'Write and record the weather reports for the three stations', 'Audio', 'public/locales, public/assets/audio, scripts/audio', 'S', ['VO05'],
+  read=['docs/gameplay/weather.md', 'docs/gameplay/what-people-say.md', 'docs/design-system/audio-language.md', 'scripts/audio/voices.mjs', 'docs/expansion-2050/storyboard-1950-first-war.md'],
+  goal='The words and voices for AU44, as a 1950s station would have read them.',
+  do=['For each side and each of rain, snow, sandstorm and overcast: three versions of `is coming`, two of `any moment now`, two of `clearing`. That is 84 reports, each under 8 seconds and the one half a minute before under 4.',
+      'Say the advice in the words of the side: what it means for wheels, tracks, aircraft, sight and crystal, as in the table of the weather page. Dry humour now and then, never in place of the fact. No real people or stations.',
+      'Times as whole words that are recorded (`in three minutes`, `in half a minute`), no gaps that are glued together.',
+      'Add one role for each station to the cast and make the files with the tool of VO05, by its rules for key, cost and terms. This part is for Antigravity. Listen to all of them.',
+      'Text in the language files, English first. The id of a line is the name of its file.'],
+  gate='Test: every kind, stage and side has its lines, each line a file, lengths and loudness. A page to listen to all of them.')
 J('U69', 'Animation: the builder unfolds into the headquarters, and packs up again', 'Unit behaviour', 'src/ecs/building, src/rendering', 'M', ['U34'],
   read=['docs/gameplay/things-that-appear.md', 'src/ecs/building/BaseBuildingSystem.js', 'src/rendering/VehicleLookSystem.js'],
   goal='Markus, 2 Jan 2027: "if a vehicle or unit or building just "appears" it instead needs an animation that adds continuity". `deployMcvToYard` takes the truck away and puts the finished building of 5x5 tiles there in one step. Packing up shows nothing at all.',
