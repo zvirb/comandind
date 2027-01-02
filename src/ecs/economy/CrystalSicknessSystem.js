@@ -14,6 +14,7 @@
  */
 
 import { hasBuildingCapability } from "../../data/capabilities.js";
+import { cureHealTimes } from "../../game/winByTheCure.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 import {
     BuildingComponent,
@@ -325,7 +326,8 @@ export class CrystalSicknessSystem extends System {
             docUnit.treatingTargetId = target.id;
             const tUnit = target.getComponent(UnitComponent);
             const tHp = target.getComponent(HealthComponent);
-            applyCureStep(tHp, cureRate, dtMs);
+            const times = cureHealTimes(this.match, ownerSideOf(tUnit));
+            applyCureStep(tHp, cureRate * times, dtMs);
             applyHealStep(tUnit, tHp, healRate, dtMs);
         }
 
@@ -343,7 +345,7 @@ export class CrystalSicknessSystem extends System {
                 const pPos = patient.getComponent(TransformComponent);
                 if (distanceToFootprintEdge(pPos.x, pPos.y, hospital, this.tileSize) > radiusPx) continue;
                 const pUnit = patient.getComponent(UnitComponent);
-                applyCureStep(pHp, this.rules.hospitalCurePerSec, dtMs);
+                applyCureStep(pHp, this.rules.hospitalCurePerSec * cureHealTimes(this.match, ownerSideOf(pUnit)), dtMs);
                 applyHealStep(pUnit, pHp, this.rules.hospitalHealPerSec, dtMs);
             }
         }
@@ -361,7 +363,7 @@ export class CrystalSicknessSystem extends System {
                 && distanceToFootprintEdge(sPos.x, sPos.y, hq, this.tileSize) <= hqRadiusPx
             ));
             if (nearOwnHq) {
-                applyCureStep(sHp, this.rules.hqWearOffPerSec, dtMs);
+                applyCureStep(sHp, this.rules.hqWearOffPerSec * cureHealTimes(this.match, sSide), dtMs);
             }
         }
 
