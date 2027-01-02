@@ -13360,13 +13360,13 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    "CM24": _HOLD_MISSION_GOALS,
-    **dict.fromkeys(["AU27", "TW51", "EC91"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AU27", "EC91", "M25", "M34"], _HOLD_CLAUDE_THREAD),
     **dict.fromkeys(["B06", "B35"], _HOLD_WALLS),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
     "QA03": _HOLD_UNTIL_ROSTER,
+    "CM24": _HOLD_MISSION_GOALS,
     "QA19": _HOLD_UNTIL_ROSTER,
     "QA20": _HOLD_UNTIL_ROSTER,
     "QA21": _HOLD_UNTIL_ROSTER,
@@ -13375,6 +13375,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "TW51": "the PR \"TW51: No town loses half its houses\"",
     "E16": "the PR \"E16: Every match has its own luck\"",
     "U84": "the PR \"U84: Lay several places for one order\"",
     "FW06": "PR 1137",
@@ -14677,6 +14678,55 @@ RUN_CHOICES.append({
 })
 
 RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM22", "question": "What do raiders do when a wall leaves them no way at all?",
+    "chose": "They see it after eight seconds, go to the nearest piece of wall and blow it up after forty seconds beside it",
+    "instead_of": ["They shoot at it until it falls, as before", "They give up and go home"],
+    "why": "They paced up and down for minutes, and a few riflemen never got through concrete. Shooting them at the wall still saves it.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM22", "question": "What if nobody fetches the column?",
+    "chose": "Two storm groups overrun the aid post after 22 minutes, with a warning two minutes before, and the mission is lost",
+    "instead_of": ["It goes on for ever"],
+    "why": "Every mission needs an end that comes by itself.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM23", "question": "Does the railway gun fire at the dome by itself?",
+    "chose": "Yes, if it is free to fire and somebody sees the dome. The mission tells the player to hold fire until the dome opens",
+    "instead_of": ["Only on the player's order", "Never before the dome opens"],
+    "why": "It behaves like in every other match. A shell on the closed dome does nothing.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM23", "question": "Do Geneva's missiles in a mission need somebody who sees the target?",
+    "chose": "No, a missile that the story fires finds the player's side. The radio warns 75 to 90 seconds before",
+    "instead_of": ["The same rule as in a match"],
+    "why": "Nobody of Geneva is near, so the missiles hit only sand.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM23", "question": "Where do a supply train's goods go?",
+    "chose": "To the base that it came to, so a headquarters in the camp gets them",
+    "instead_of": ["Into the oldest base", "Into all bases together"],
+    "why": "Each base has a stock of its own (Markus, 27 Dec 2026).",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM23", "question": "Do the tests play mission 4 on Hard every time?",
+    "chose": "No, Easy and the parts only. UN4_LEVELS and UN4_CAREFUL run the rest",
+    "instead_of": ["All levels every time"],
+    "why": "One play-through takes three minutes, and the checks are long already.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM24", "question": "When are photographs, the film and the phase without a base connected?",
+    "chose": "With the Front's third mission, which needs them, after the UN's campaign is joined (CM05)",
+    "instead_of": ["Now, without a mission that uses them"],
+    "why": "Markus wants the first campaign playable before the second starts. Tried in no mission, they would be unused code again.",
+})
+
+RUN_CHOICES.append({
     "date": "2027-01-02", "job": "CM20", "question": "When is CM24 done?",
     "chose": "When all five kinds of goal run in a mission. Leading people to safety comes with mission 1, the others with the mission that needs them",
     "instead_of": ["All five at once"],
@@ -14796,50 +14846,29 @@ RUN_CHOICES.append({
 })
 
 RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "CM22", "question": "What do raiders do when a wall leaves them no way at all?",
-    "chose": "They see it after eight seconds, go to the nearest piece of wall and blow it up after forty seconds beside it",
-    "instead_of": ["They shoot at it until it falls, as before", "They give up and go home"],
-    "why": "They paced up and down for minutes, and a few riflemen never got through concrete. Shooting them at the wall still saves it.",
+    "date": "2027-01-02", "job": "TW51", "question": "What does a town of a match start with?",
+    "chose": "16 buildings: hall, tap, church or mosque, school, doctor, two shops, repair yard and eight homes",
+    "instead_of": ["14 as before, without a church, a school and a second shop, which checkTown refuses", "A village of 11 without a doctor"],
+    "why": "Smallest plan with the three helpers that passes checkTown: at least half of the buildings have to be homes."
 })
 
 RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "CM22", "question": "What if nobody fetches the column?",
-    "chose": "Two storm groups overrun the aid post after 22 minutes, with a warning two minutes before, and the mission is lost",
-    "instead_of": ["It goes on for ever"],
-    "why": "Every mission needs an end that comes by itself.",
+    "date": "2027-01-02", "job": "TW51", "question": "What happens where no whole town fits after three tries for each town?",
+    "chose": "A village of 11 buildings, and where that has no room either a hamlet of 6 or 7 without a hall. Hamlet is a size of its own in town-rules.json",
+    "instead_of": ["Leave the town out", "Build half a town"],
+    "why": "A small place can be complete in its own way, and the distances to the players stay fair."
 })
 
 RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "CM23", "question": "Does the railway gun fire at the dome by itself?",
-    "chose": "Yes, if it is free to fire and somebody sees the dome. The mission tells the player to hold fire until the dome opens",
-    "instead_of": ["Only on the player's order", "Never before the dome opens"],
-    "why": "It behaves like in every other match. A shell on the closed dome does nothing.",
+    "date": "2027-01-02", "job": "TW51", "question": "How much ground may a town level?",
+    "chose": "Bumps and hollows one step high, up to 24 tiles, without ramps. Hills and pits stay, and a whole town stands on one level",
+    "instead_of": ["Level everything within 13 tiles", "Cut single plots into a slope"],
+    "why": "A levelled bump only loses its edges, so it can never close a way for units."
 })
 
 RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "CM23", "question": "Do Geneva's missiles in a mission need somebody who sees the target?",
-    "chose": "No, a missile that the story fires finds the player's side. The radio warns 75 to 90 seconds before",
-    "instead_of": ["The same rule as in a match"],
-    "why": "Nobody of Geneva is near, so the missiles hit only sand.",
-})
-
-RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "CM23", "question": "Where do a supply train's goods go?",
-    "chose": "To the base that it came to, so a headquarters in the camp gets them",
-    "instead_of": ["Into the oldest base", "Into all bases together"],
-    "why": "Each base has a stock of its own (Markus, 27 Dec 2026).",
-})
-
-RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "CM23", "question": "Do the tests play mission 4 on Hard every time?",
-    "chose": "No, Easy and the parts only. UN4_LEVELS and UN4_CAREFUL run the rest",
-    "instead_of": ["All levels every time"],
-    "why": "One play-through takes three minutes, and the checks are long already.",
-})
-
-RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "CM24", "question": "When are photographs, the film and the phase without a base connected?",
-    "chose": "With the Front's third mission, which needs them, after the UN's campaign is joined (CM05)",
-    "instead_of": ["Now, without a mission that uses them"],
-    "why": "Markus wants the first campaign playable before the second starts. Tried in no mission, they would be unused code again.",
+    "date": "2027-01-02", "job": "TW51", "question": "What about the town of a mission?",
+    "chose": "It stays where the story puts it, keeps its plan with a harbour, and only looks for other plots. It may lack a school",
+    "instead_of": ["Move it like the others"],
+    "why": "Goals and areas of the mission are tied to the place."
 })
