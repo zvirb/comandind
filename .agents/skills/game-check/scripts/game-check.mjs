@@ -256,6 +256,13 @@ async function openPage(page, target, o) {
     if (target.page === "ui") {
         await page.waitForFunction(() => document.documentElement.dataset.galleryReady === "true", null, { timeout: o.ms })
             .catch(() => { throw new Error("Timed out waiting for the design gallery to be ready"); });
+        await page.waitForFunction(() => {
+            for (const [id, attr] of [["gv69-ore-signs", "gv69"], ["ra04-quarry-cliffs", "ra04"], ["gv26-wetland-jungle", "gv26"]]) {
+                const el = document.getElementById(id);
+                if (el && el.dataset[`${attr}Ready`] !== "true" && !el.dataset[`${attr}Error`]) return false;
+            }
+            return true;
+        }, null, { timeout: o.ms }).catch(() => { throw new Error("Timed out waiting for gallery atlas preview to finish loading"); });
     } else if (target.page === "roster") {
         await page.waitForSelector(".rv-root canvas", { timeout: o.ms })
             .catch(() => { throw new Error("Timed out waiting for the unit roster to be ready"); });

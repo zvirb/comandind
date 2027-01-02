@@ -1906,6 +1906,29 @@ export class ChunkedTerrainRenderer {
             target.push(sprite);
         };
 
+        const hasOreSigns = Boolean(this.tileAtlas?.hasSprite?.("n-ore-signs", this.biome));
+        const oreSignMeta = hasOreSigns ? this.tileAtlas.getSpriteMeta("n-ore-signs", this.biome) : null;
+        const oreKeyFor = (res) => (res === "steel" ? "iron" : res === "concrete" ? "limestone" : "copper");
+        const pickOreSign = (target, anim, frame, tx, ty, offX = 0, offY = 0) => {
+            if (!hasOreSigns) return;
+            const count = this.tileAtlas.frameCount(this.biome, anim, "n-ore-signs");
+            if (count <= 0) return;
+            const idx = Math.abs(frame) % count;
+            const texture = this.tileAtlas.getSpriteTexture("n-ore-signs", this.biome, anim, idx);
+            if (!texture) return;
+            const sprite = new PIXI.Sprite({ texture });
+            const scale = tileSize / 48;
+            if (oreSignMeta && oreSignMeta.anchor[0] === 0.5) {
+                sprite.anchor.set(0.5, 0.5);
+                sprite.position.set((tx - rect.x0 + 0.5) * tileSize + offX, (ty - rect.y0 + 0.5) * tileSize + offY);
+                sprite.setSize(oreSignMeta.size[0] * scale, oreSignMeta.size[1] * scale);
+            } else {
+                sprite.position.set((tx - rect.x0) * tileSize + offX, (ty - rect.y0) * tileSize + offY);
+                sprite.setSize(tileSize, tileSize);
+            }
+            target.push(sprite);
+        };
+
         for (const site of mines) {
             if (
                 site.x + site.width < rect.x0 || site.x >= rect.x0 + rect.width ||
@@ -1956,37 +1979,114 @@ export class ChunkedTerrainRenderer {
                 pickSprite(baseSprites, `ramp-${info.direction}`, info.stage * 4 + info.lane, info.tx, info.ty);
             }
 
-            // 4. Embedded mineral seams shifted toward the rock wall on outer bench rims
+            // 4. Embedded mineral seams — replaced by GV69 quiet rock floor, stains, wall bands & survey signs when available
             const cornerOffsets = [[0, 0], [1, 0], [1, 1], [0, 1]];
-            for (const seam of site.seamTiles || []) {
-                if (!inRectMargin(seam.x, seam.y)) continue;
-                const res = seam.resourceType || site.resourceType || "steel";
-                const benchMask = maskAt(seam.x, seam.y, 1);
-                const deepMask = maskAt(seam.x, seam.y, 2);
-                const onWall = (benchMask > 0 && benchMask < 15) || (deepMask > 0 && deepMask < 15);
-                let offX = 0;
-                let offY = 0;
-                if (benchMask > 0 && benchMask < 15) {
-                    let sumX = 0;
-                    let sumY = 0;
-                    let bits = 0;
-                    for (let bi = 0; bi < 4; bi++) {
-                        if (benchMask & (1 << bi)) {
-                            sumX += cornerOffsets[bi][0];
-                            sumY += cornerOffsets[bi][1];
-                            bits++;
+            if (hasOreSigns) {
+                const pocketTiles = new Map();
+                for (const seam of site.seamTiles || []) {
+                    const pid = seam.pocketId || `${site.id || "site"}:${seam.resourceType || site.resourceType || "steel"}`;
+                    if (!pocketTiles.has(pid)) pocketTiles.set(pid, []);
+                    pocketTiles.get(pid).push(seam);
+
+                    if (!inRectMargin(seam.x, seam.y)) continue;
+                    const res = seam.resourceType || site.resourceType || "steel";
+                    const oreKey = oreKeyFor(res);
+                    const benchMask = maskAt(seam.x, seam.y, 1);
+                    const deepMask = maskAt(seam.x, seam.y, 2);
+                    const onWall = (benchMask > 0 && benchMask < 15) || (deepMask > 0 && deepMask < 15);
+                    let offX = 0;
+                    let offY = 0;
+                    if (benchMask > 0 && benchMask < 15) {
+                        let sumX = 0;
+                        let sumY = 0;
+                        let bits = 0;
+                        for (let bi = 0; bi < 4; bi++) {
+                            if (benchMask & (1 << bi)) {
+                                sumX += cornerOffsets[bi][0];
+                                sumY += cornerOffsets[bi][1];
+                                bits++;
+                            }
+                        }
+                        if (bits > 0) {
+                            offX = (sumX / bits - 0.5) * 0.54 * tileSize;
+                            offY = (sumY / bits - 0.5) * 0.54 * tileSize;
                         }
                     }
-                    if (bits > 0) {
-                        offX = (sumX / bits - 0.5) * 0.54 * tileSize;
-                        offY = (sumY / bits - 0.5) * 0.54 * tileSize;
+                    const state = (seam.depleted || seam.amount <= 0 || seam.surface === "rock")
+                        ? 2
+                        : (seam.amount <= (seam.maxAmount || 1) * 0.55 ? 1 : 0);
+                    const v4 = Math.floor(tileRandom(seam.x, seam.y, 93) * 4);
+                    if (onWall) {
+                        // Subtle thin broken mineral band on pit wall (incl. occasional dark coal band in ironstone pits)
+                        const useCoal = oreKey === "iron" && tileRandom(seam.x, seam.y, 97) > 0.68;
+                        pickOreSign(seamSprites, `band-${useCoal ? "coal" : oreKey}-wall`, v4, seam.x, seam.y, offX, offY);
+                    } else {
+                        // Plain fractured rock floor over the buried patch (never a bright seam tile!)
+                        pickOreSign(seamSprites, "patch-rock-floor", v4, seam.x, seam.y);
+                        if (state === 1) {
+                            pickOreSign(seamSprites, "overburden-clearing", 1 + (v4 & 1), seam.x, seam.y);
+                        } else if (state === 0) {
+                            pickOreSign(seamSprites, `stain-${oreKey}`, v4, seam.x, seam.y);
+                        }
                     }
                 }
-                const state = (seam.depleted || seam.amount <= 0 || seam.surface === "rock")
-                    ? 2
-                    : (seam.amount <= (seam.maxAmount || 1) * 0.55 ? 1 : 0);
-                const v = Math.floor(tileRandom(seam.x, seam.y, 93) * 2);
-                pickSprite(seamSprites, `seam-${res}-${onWall ? "wall" : "floor"}`, state * 2 + v, seam.x, seam.y, offX, offY);
+
+                // Deterministically place 2-3 geological survey signs per pocket (stakes, core box, drill rig / test shaft)
+                for (const pSeams of pocketTiles.values()) {
+                    if (pSeams.length === 0) continue;
+                    const first = pSeams[0];
+                    const oreKey = oreKeyFor(first.resourceType || site.resourceType || "steel");
+                    const floorSeams = pSeams.filter((s) => {
+                        const bm = maskAt(s.x, s.y, 1);
+                        const dm = maskAt(s.x, s.y, 2);
+                        return !((bm > 0 && bm < 15) || (dm > 0 && dm < 15));
+                    });
+                    const candidates = floorSeams.length > 0 ? floorSeams : pSeams;
+                    const roll = tileRandom(first.x, first.y, 101);
+                    const heavyProp = roll > 0.45 ? "drill-rig" : "test-shaft";
+                    const signList = candidates.length >= 3
+                        ? ["survey-stakes", `core-box-${oreKey}`, heavyProp]
+                        : candidates.length === 2
+                            ? ["survey-stakes", roll > 0.5 ? `core-box-${oreKey}` : heavyProp]
+                            : ["survey-stakes"];
+                    for (let si = 0; si < signList.length; si++) {
+                        const pick = candidates[Math.floor((si * candidates.length) / signList.length)];
+                        if (!inRectMargin(pick.x, pick.y)) continue;
+                        const fv = Math.floor(tileRandom(pick.x, pick.y, 103 + si) * 4);
+                        pickOreSign(seamSprites, signList[si], fv, pick.x, pick.y);
+                    }
+                }
+            } else {
+                for (const seam of site.seamTiles || []) {
+                    if (!inRectMargin(seam.x, seam.y)) continue;
+                    const res = seam.resourceType || site.resourceType || "steel";
+                    const benchMask = maskAt(seam.x, seam.y, 1);
+                    const deepMask = maskAt(seam.x, seam.y, 2);
+                    const onWall = (benchMask > 0 && benchMask < 15) || (deepMask > 0 && deepMask < 15);
+                    let offX = 0;
+                    let offY = 0;
+                    if (benchMask > 0 && benchMask < 15) {
+                        let sumX = 0;
+                        let sumY = 0;
+                        let bits = 0;
+                        for (let bi = 0; bi < 4; bi++) {
+                            if (benchMask & (1 << bi)) {
+                                sumX += cornerOffsets[bi][0];
+                                sumY += cornerOffsets[bi][1];
+                                bits++;
+                            }
+                        }
+                        if (bits > 0) {
+                            offX = (sumX / bits - 0.5) * 0.54 * tileSize;
+                            offY = (sumY / bits - 0.5) * 0.54 * tileSize;
+                        }
+                    }
+                    const state = (seam.depleted || seam.amount <= 0 || seam.surface === "rock")
+                        ? 2
+                        : (seam.amount <= (seam.maxAmount || 1) * 0.55 ? 1 : 0);
+                    const v = Math.floor(tileRandom(seam.x, seam.y, 93) * 2);
+                    pickSprite(seamSprites, `seam-${res}-${onWall ? "wall" : "floor"}`, state * 2 + v, seam.x, seam.y, offX, offY);
+                }
             }
         }
         return splitSeams ? { baseSprites, seamSprites } : [...baseSprites, ...seamSprites];
