@@ -12367,6 +12367,41 @@ RUN_CHOICES.append({
     "why": "Leaders that waited in there stopped everybody behind them.",
 })
 
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "How firm is the street of two tiles for computer players?",
+    "chose": "Each missing tile counts as 12 tiles of distance, twice that in front of a factory",
+    "instead_of": ["Never closer, and no building where there is no room"],
+    "why": "The row also says that no base may stop growing for lack of room.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "When is a place refused altogether?",
+    "chose": "When it would close the last way out of a factory for the widest vehicles",
+    "instead_of": ["Never"],
+    "why": "The row wants the way out kept by every computer player, also the messy ones later on.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "Where are the back of a base and its exit?",
+    "chose": "The side away from the middle of the map and the side towards it",
+    "instead_of": ["The side of the last attack"],
+    "why": "The guns already use the middle of the map before anybody has attacked, and it doesn't move.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "Which key puts a building wall to wall?",
+    "chose": "Shift",
+    "instead_of": ["Ctrl", "Alt"],
+    "why": "Shift did nothing yet while placing, and Ctrl and Alt do things in the browser.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "When does the ghost move over by itself?",
+    "chose": "Only where the building could stand and would touch another one",
+    "instead_of": ["Also where the ground under the pointer is taken"],
+    "why": "A red ghost has to stay where the pointer is, or nobody sees what is in the way.",
+})
+
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
@@ -12382,7 +12417,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["GM35", "B19", "U37"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["GM35", "U37", "M41"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -12404,6 +12439,7 @@ CLOSED = {
     "U59": "the PR \"U59: One hits a mine: all stop, back out, and engineers clear a lane\"",
     "U58": "the PR \"U58: Soldiers check a town, wood or bridge before the tanks drive in\"",
     "U66": "the PR \"U66: Groups keep to their right in a narrow pass, or wait outside it\"",
+    "B19": "the PR \"B19: Streets between the buildings of a base\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
