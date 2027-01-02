@@ -11801,7 +11801,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U55", "U56", "U57", "U60", "U62"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U57", "U60", "U62"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11815,6 +11815,8 @@ HOLDS = {
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
     "EC46": "the PR \"EC46: Dig deeper, a mine grows into a large operation\"",
+    "U56": "the PR \"U56: Anti-aircraft guns spread out over the whole team\"",
+    "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
     "U49": "the PR \"U49: Teams that stay together, fill up and have a name\"",
@@ -12418,5 +12420,75 @@ RUN_CHOICES.append({
     "date": "2027-01-02", "job": "U54", "question": "When does a tank go back forwards instead?",
     "chose": "When the shots it will take cost less that way, worked out for each gun from its loading time, its aim at that distance and the cover on the way",
     "instead_of": ["Always backwards within 8 tiles"],
-    "why": "The queue row asks for the safer of the two; always backwards lost 40% more health against a heavy gun with a long reload.",
+    "why": "The queue row asks for the safer of the two; driving backwards although it was expected to cost 10% to 25% more lost 40% more health against a heavy gun with a long reload.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U55", "question": "Can turns at the front run while the team shields each other?",
+    "chose": "Yes, beside it; the few who are on a turn are left out of the shielding",
+    "instead_of": ["Only one of the two at a time"],
+    "why": "Shielding has the earlier place and runs in nearly every fight, so turns would hardly ever come up.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U55", "question": "How many of a team may leave the front at once?",
+    "chose": "At most a third, rounded down, so a pair never does it",
+    "instead_of": ["At least one in any team"],
+    "why": "The queue row says never more than a third, and half of a pair is more.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U55", "question": "When does somebody change places?",
+    "chose": "Only when fewer enemy guns reach the place behind",
+    "instead_of": ["Whenever somebody healthier stands behind"],
+    "why": "In staged fights a change to a place that is hit as often only cost shots.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U55", "question": "What does a repair vehicle do for a team?",
+    "chose": "It mends one standing vehicle beside it at a time, for the same materials as a repair bay",
+    "instead_of": ["Repair for nothing", "Repair bays only"],
+    "why": "Its description in the data already promised this, and the same price keeps the bay worth building.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U55", "question": "How long does a damaged one wait for repair?",
+    "chose": "Until 80% health, or 30 seconds without any repair",
+    "instead_of": ["Until it is mended, however long"],
+    "why": "Without materials it would stay away for good.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U56", "question": "When does an anti-aircraft gun cover somebody?",
+    "chose": "When it reaches an aircraft that attacks them: its range less the range of the aircraft, and never less than four tiles",
+    "instead_of": ["When they are within the gun's range"],
+    "why": "A gun ten tiles away reaches its comrade but not the bomber that bombs them from the other side.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U56", "question": "Which members spread out as anti-aircraft guns?",
+    "chose": "Only what is made against aircraft; soldiers with rockets count as cover where they stand",
+    "instead_of": ["Everybody who can hit aircraft"],
+    "why": "Soldiers with rockets are needed against tanks, and walk too slowly to get anywhere in time.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U56", "question": "What does a team do about an aircraft that attacks out of reach of its guns?",
+    "chose": "One gun goes where it reaches the aircraft",
+    "instead_of": ["Guns only stand over the members"],
+    "why": "Without it two attack planes stayed just out of reach of two guns and destroyed one tank after the other.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U56", "question": "How far off does a team notice aircraft?",
+    "chose": "Seen by its side within 40 tiles, or heard within 20 without being seen",
+    "instead_of": ["Only once it is seen from the team itself"],
+    "why": "Guns need about ten seconds to drive along a column, and an engine in the air is heard from far away.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U56", "question": "Does spreading the guns on the march keep other team behaviours from running?",
+    "chose": "No, it only keeps distances, so it runs beside the others until aircraft come",
+    "instead_of": ["Only one behaviour at a time, as in the plan"],
+    "why": "Otherwise no team with an anti-aircraft gun would ever shield each other on the way.",
 })

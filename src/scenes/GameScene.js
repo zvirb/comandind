@@ -38,6 +38,7 @@ import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { OffshoreOilSystem } from "../ecs/economy/OffshoreOilSystem.js";
 import { ContainerQuaySystem } from "../ecs/building/containerQuay.js";
 import { CrystalBatterySystem } from "../ecs/supply/crystalBattery.js";
+import { applyVarietyBlockers } from "../rendering/terrainVariety.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
 import { ShortageTracker, playShortageAudio } from "../game/shortageWarnings.js";
@@ -55,7 +56,9 @@ import { SCOUT_REASONS, ScoutSystem } from "../ecs/orders/ScoutSystem.js";
 import { TeamSystem } from "../ecs/teams/TeamSystem.js";
 import { TeamworkSystem } from "../ecs/teams/TeamworkSystem.js";
 import { ShieldEachOther } from "../ecs/teams/ShieldEachOther.js";
+import { TakeTurns } from "../ecs/teams/TakeTurns.js";
 import { ThickSide } from "../ecs/teams/ThickSide.js";
+import { Umbrella } from "../ecs/teams/Umbrella.js";
 import { CarrierDismountSystem } from "../ecs/transport/CarrierDismountSystem.js";
 import { GoneBuildings } from "../fog/GoneBuildings.js";
 import { VisibilityGrid } from "../fog/VisibilityGrid.js";
@@ -496,6 +499,17 @@ export class GameScene {
                 // Digging changes the seams, and the map data is used again for the next match
                 tileGrid.stripMines = JSON.parse(JSON.stringify(tileGrid.stripMines || []));
                 this.tileMap = TileMap.fromTileGrid(tileGrid);
+                applyVarietyBlockers(this.tileMap, {
+                    biome: this.mapBiome,
+                    seed: tileGrid.seed ?? 0,
+                    keepClear: this.mapData?.startingPositions || [],
+                    towns: this.mapData?.towns || [],
+                    stripMines: tileGrid.stripMines || [],
+                    dieselSeeps: tileGrid.dieselSeeps || [],
+                    marineOilSeeps: tileGrid.marineOilSeeps || [],
+                    bolideCraters: tileGrid.bolideCraters || [],
+                    blossomTrees: tileGrid.blossomTrees || []
+                });
             }
             const uiSettings = loadSettings();
             this.terrainRenderer = new ChunkedTerrainRenderer(application.renderer, tileGrid, {
@@ -596,6 +610,8 @@ export class GameScene {
         const shield = new ShieldEachOther(this.world, { tileMap: this.tileMap, pathfinding: this.pathfindingSystem, rules: gameData.rules.shield });
         this.world.addSystem(new TeamworkSystem(this.world, { match: this.match, rules: teamworkRules })
             .register(shield)
+            .register(new Umbrella(this.world, { tileMap: this.tileMap, pathfinding: this.pathfindingSystem, rules: gameData.rules.umbrella }))
+            .register(new TakeTurns(this.world, { eyes: shield, tileMap: this.tileMap, pathfinding: this.pathfindingSystem, rules: gameData.rules.takeTurns, repair: gameData.rules.repair }))
             .register(new ThickSide(this.world, { eyes: shield, tileMap: this.tileMap, rules: gameData.rules.thickSide, combatRules, hitSeconds: teamworkRules?.hitSeconds })));
         this.world.addSystem(new ConvoySystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.convoy }));
         this.world.addSystem(new ScoutSystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.scouting }));

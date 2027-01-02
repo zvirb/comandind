@@ -4002,6 +4002,132 @@
         }
       }
     },
+    "umbrella": {
+      "type": "object",
+      "description": "Anti-aircraft guns of a team spread out over all of it (U56).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "seenTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "heardTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "leastCoverTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "usualReachTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mostGunTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mostCloseTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spreadTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "changeSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "quietSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "valuableShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "secondShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "attackerShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "passSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slowShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "takeTurns": {
+      "type": "object",
+      "description": "Damaged ones of a team drop back and healthy ones step up (U55).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "changeBelow": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "betterBy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "leaveBelow": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "backAbove": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "mostShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "almostDone": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "repairTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "doctorTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "safeTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "furthestTiles": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
     "thickSide": {
       "type": "object",
       "description": "Tanks in a team turn their front to the guns and back away from them (U54).",

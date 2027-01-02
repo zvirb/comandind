@@ -1,0 +1,29 @@
+{
+  "size": [
+    64,
+    48
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "high-ebb": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "mid-wet": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "low-dry": {
+      "frames": 4,
+      "fps": 2,
+      "loop": true
+    }
+  }
+}

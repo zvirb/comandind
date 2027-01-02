@@ -1,0 +1,54 @@
+{
+  "size": [
+    160,
+    160
+  ],
+  "anchor": [
+    0.38,
+    0.58
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "burnt": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "felled": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "shot-up": {
+      "frames": 6,
+      "fps": 1,
+      "loop": false
+    },
+    "stripped": {
+      "frames": 6,
+      "fps": 1,
+      "loop": false
+    },
+    "stump": {
+      "frames": 6,
+      "fps": 1,
+      "loop": false
+    },
+    "shoots": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "sprout": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "young": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    }
+  }
+}

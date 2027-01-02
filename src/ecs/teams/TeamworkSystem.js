@@ -10,7 +10,8 @@
  *     {
  *         id,                       // one of TEAM_BEHAVIOURS, which has its place in the order
  *         look(group),              // null, or what there is to act on: { enemies: [ids] } and, where there is no
- *                                   // enemy, { about: "what and where" }; more fields are for act()
+ *                                   // enemy, { about: "what and where" }; more fields are for act(). With
+ *                                   // `alongside` it doesn't keep any other behaviour from running
  *         act(group, situation),    // each time that it is thought about; may return how much it slows a move, 0 to 1
  *         end(entities, group)      // for those who stop: put back what was changed. They may be dead or away
  *     }
@@ -107,22 +108,24 @@ export class TeamworkSystem extends System {
             team: teamId === null ? null : teamById(match, teamId), movers: group.members.filter((entity) => !holdsPosition(entity)),
             teamwork: averageTeamwork(group.members), now, world
         });
-        const settings = settingsOf(match, group.side, group.team);
+        const settings = group.settings = settingsOf(match, group.side, group.team);
         const state = match.teamwork?.groups[group.key] ?? { slot: group.slot % THINK_STEPS, rolls: {}, acting: {}, notes: {}, move: null };
         const spare = this.spareTime(group, state);
         const next = new Map();
-        let hasMain = false;
+        let main = null;
         let slows = 0;
         for (const behaviour of this.behaviours) {
             const kind = TEAM_BEHAVIOURS[behaviour.id];
             if (settings.off.includes(behaviour.id) || (kind.isCareful && settings.pace === "fast")) continue;
             if (kind.moves && group.movers.length === 0) continue;
-            if (kind.place !== null && hasMain) continue;
+            if (kind.place !== null && main !== null && !kind.goesWith?.includes(main)) continue;
+            group.notes = state.notes[behaviour.id] ?? null;
             const situation = this.known(group, behaviour.look(group));
             if (!situation || !this.works(group, state, behaviour.id, situation)) continue;
             const isOn = Boolean(state.acting[behaviour.id]);
-            if (kind.place !== null && !kind.takesItsTime && spare <= (isOn ? 0 : LEAST_SPARE_MS)) continue;
-            if (kind.place !== null) hasMain = true;
+            const takesPlace = kind.place !== null && !situation.alongside;
+            if (takesPlace && !kind.takesItsTime && spare <= (isOn ? 0 : LEAST_SPARE_MS)) continue;
+            if (takesPlace) main ??= behaviour.id;
             next.set(behaviour.id, [behaviour, situation]);
         }
         // First those who stop put everything back, then the others begin
@@ -139,10 +142,10 @@ export class TeamworkSystem extends System {
             state.acting[id] = ids;
             group.notes = state.notes[id] ??= {};
             const share = behaviour.act(group, situation);
-            if (TEAM_BEHAVIOURS[id].place !== null) slows = Math.min(1, Math.max(0, share ?? 1));
+            if (TEAM_BEHAVIOURS[id].place !== null && !situation.alongside) slows = Math.min(1, Math.max(slows, share ?? 1));
         }
-        if (state.move) state.move[hasMain ? "lateMs" : "goneMs"] += Math.round(this.thinkMs * (hasMain ? slows : 1));
-        if (state.move && hasMain) state.move.goneMs += Math.round(this.thinkMs * (1 - slows));
+        if (state.move) state.move[main !== null ? "lateMs" : "goneMs"] += Math.round(this.thinkMs * (main !== null ? slows : 1));
+        if (state.move && main !== null) state.move.goneMs += Math.round(this.thinkMs * (1 - slows));
         this.keep(group.key, state, now);
     }
 

@@ -6,7 +6,7 @@
  * redraw of a chunk see the same picture. It is only looks: no rule reads it.
  */
 
-import { TERRAIN } from "../map/TileMap.js";
+import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
 import { groundMacroFieldAt, sampleSoftBorder, seedSalt } from "../map/groundBorder.js";
 
 // Capture TERRAIN ids, Math methods, and WeakMap at module scope for fast Jest vm.Context execution.
@@ -18,6 +18,10 @@ const T_ROAD = TERRAIN.ROAD;
 const T_CLIFF = TERRAIN.CLIFF;
 const T_TREES = TERRAIN.TREES;
 const T_BRIDGE = TERRAIN.BRIDGE;
+const FLAG_IMPASSABLE = TILE_FLAGS.IMPASSABLE;
+const FLAG_UNBUILDABLE = TILE_FLAGS.UNBUILDABLE;
+const FLAG_RAMP = TILE_FLAGS.RAMP;
+const FLAG_DECK = TILE_FLAGS.DECK;
 
 const LocalMath = globalThis.Math;
 const mAbs = LocalMath.abs;
@@ -295,6 +299,259 @@ export function detailsOn(x, y, biome, terrainAt, options = {}) {
         });
     }
     return found;
+}
+
+/** Climate-scoped large rock sets (`n-rocks-<biome>`, RA02). */
+export const BLOCKING_ROCK_ANIMS = Object.freeze(["boulder", "group"]);
+export const PASSABLE_ROCK_ANIMS = Object.freeze(["outcrop"]);
+/** Climate-scoped ruin sets (`n-ruins-<biome>`, RA02). */
+export const BLOCKING_RUIN_ANIMS = Object.freeze(["wall", "car", "roof"]);
+export const PASSABLE_RUIN_ANIMS = Object.freeze(["crater"]);
+
+const ROCK_CLIMATES = new Set(["temperate", "desert", "winter"]);
+const ROCK_WEIGHTS = { boulder: 5, group: 4, outcrop: 3 };
+const RUIN_WEIGHTS = { wall: 3, car: 3, roof: 3, crater: 3 };
+
+const BLOCKING_ROCK_SET = new Set(BLOCKING_ROCK_ANIMS);
+const BLOCKING_RUIN_SET = new Set(BLOCKING_RUIN_ANIMS);
+
+/** True when a placed rock/ruin entry physically blocks ground unit movement. */
+export function isBlockingFeature(feature) {
+    return Boolean(feature?.blocking);
+}
+
+function isOpenLandTile(terrainAt, x, y) {
+    const t = terrainAt(x, y);
+    return t === T_GROUND || t === T_EARTH;
+}
+
+function hasOpenCardinals(terrainAt, x, y) {
+    return isOpenLandTile(terrainAt, x - 1, y)
+        && isOpenLandTile(terrainAt, x + 1, y)
+        && isOpenLandTile(terrainAt, x, y - 1)
+        && isOpenLandTile(terrainAt, x, y + 1);
+}
+
+function hasOpenRing(terrainAt, x, y) {
+    for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dy === 0) continue;
+            if (!isOpenLandTile(terrainAt, x + dx, y + dy)) return false;
+        }
+    }
+    return true;
+}
+
+/** Deterministic non-adjacent spacing filter: tile wins only if its priority beats all 8 neighbours. */
+function isSpacedCandidate(x, y, salt, seed) {
+    const mine = tileRandom(x, y, salt, seed);
+    for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dy === 0) continue;
+            const other = tileRandom(x + dx, y + dy, salt, seed);
+            if (other > mine || (other === mine && (dy < 0 || (dy === 0 && dx < 0)))) return false;
+        }
+    }
+    return true;
+}
+
+function resolveFeatureOptions(options) {
+    if (typeof options === "number") {
+        return { seed: options, allowBlocking: true, blockedAt: null, isExcluded: null };
+    }
+    return {
+        seed: options?.seed ?? 0,
+        allowBlocking: options?.allowBlocking ?? true,
+        blockedAt: typeof options?.blockedAt === "function" ? options.blockedAt : null,
+        isExcluded: typeof options?.isExcluded === "function" ? options.isExcluded : null
+    };
+}
+
+/**
+ * Large rocks (single boulders, rock groups, flat outcrops) on an open tile.
+ * `boulder` and `group` are marked `blocking: true`; `outcrop` is passable.
+ * When `options.blockedAt` is passed, blocking rocks are emitted only where
+ * `blockedAt(x, y)` confirms the tile is blocked on the map.
+ */
+export function rocksOn(x, y, biome, terrainAt, options = {}) {
+    if (!ROCK_CLIMATES.has(biome) || !isOpenLandTile(terrainAt, x, y)) return [];
+    const { seed, allowBlocking, blockedAt, isExcluded } = resolveFeatureOptions(options);
+    if (isExcluded && isExcluded(x, y)) return [];
+    if (!hasOpenCardinals(terrainAt, x, y)) return [];
+
+    // Sparse scenic clusters (~1.3% of eligible open ground)
+    const patch = areaNoise(x, y, 16, 120, seed);
+    if (patch < 0.56) return [];
+    const roll = tileRandom(x, y, 121, seed);
+    const chance = 0.025 + (patch - 0.56) * 0.14;
+    if (roll >= chance) return [];
+    if (!isSpacedCandidate(x, y, 122, seed)) return [];
+
+    const animation = pickWeighted(ROCK_WEIGHTS, tileRandom(x, y, 123, seed));
+    const blocking = BLOCKING_ROCK_SET.has(animation);
+    if (blocking) {
+        if (!allowBlocking || !hasOpenRing(terrainAt, x, y)) return [];
+        if (blockedAt && !blockedAt(x, y)) return [];
+    }
+    // Avoid overlapping a ruin winner on the same tile
+    const ruinRoll = tileRandom(x, y, 141, seed);
+    if (ruinRoll < 0.04) return [];
+
+    return [{
+        sprite: "n-rocks",
+        animation,
+        pick: tileRandom(x, y, 124, seed),
+        x: x + 0.5,
+        y: y + 0.52,
+        scale: blocking ? (0.88 + tileRandom(x, y, 125, seed) * 0.22) : (0.85 + tileRandom(x, y, 125, seed) * 0.28),
+        tint: 0xffffff,
+        blocking,
+        tx: x,
+        ty: y
+    }];
+}
+
+/**
+ * Ruins (broken wall, burnt-out 1950s car, collapsed roof, shell hole with rubble)
+ * on an open tile. `wall`, `car`, and `roof` are marked `blocking: true`;
+ * `crater` is passable.
+ */
+export function ruinsOn(x, y, biome, terrainAt, options = {}) {
+    if (!ROCK_CLIMATES.has(biome) || !isOpenLandTile(terrainAt, x, y)) return [];
+    const { seed, allowBlocking, blockedAt, isExcluded } = resolveFeatureOptions(options);
+    if (isExcluded && isExcluded(x, y)) return [];
+    if (!hasOpenCardinals(terrainAt, x, y)) return [];
+
+    // Sparse war-torn pockets (~0.6% of eligible open ground)
+    const patch = areaNoise(x, y, 22, 140, seed);
+    if (patch < 0.60) return [];
+    const roll = tileRandom(x, y, 141, seed);
+    const chance = 0.016 + (patch - 0.60) * 0.095;
+    if (roll >= chance) return [];
+    if (!isSpacedCandidate(x, y, 142, seed)) return [];
+
+    const animation = pickWeighted(RUIN_WEIGHTS, tileRandom(x, y, 143, seed));
+    const blocking = BLOCKING_RUIN_SET.has(animation);
+    if (blocking) {
+        if (!allowBlocking || !hasOpenRing(terrainAt, x, y)) return [];
+        if (blockedAt && !blockedAt(x, y)) return [];
+    }
+
+    return [{
+        sprite: "n-ruins",
+        animation,
+        pick: tileRandom(x, y, 144, seed),
+        x: x + 0.5,
+        y: y + 0.52,
+        scale: 0.90 + tileRandom(x, y, 145, seed) * 0.16,
+        tint: 0xffffff,
+        blocking,
+        tx: x,
+        ty: y
+    }];
+}
+
+/**
+ * Marks `TILE_FLAGS.IMPASSABLE | TILE_FLAGS.UNBUILDABLE` on every tile where
+ * `rocksOn` / `ruinsOn` places a blocking boulder, rock group, broken wall,
+ * burnt-out car, or collapsed roof, so map passability always matches visuals.
+ *
+ * Returns the number of blocking tiles applied.
+ */
+export function applyVarietyBlockers(tileMap, options = {}) {
+    if (!tileMap || !tileMap.terrain || !tileMap.flags) return 0;
+    const biome = options.biome ?? tileMap.biome;
+    if (!ROCK_CLIMATES.has(biome)) return 0;
+
+    const { width, height, terrain, flags, buildingGrid } = tileMap;
+    const seed = options.seed ?? tileMap.seed ?? 0;
+    const margin = Math.max(2, options.margin ?? 2);
+    const clearRadius = Math.max(0, options.spawnClearRadius ?? 10);
+    const keepClear = Array.isArray(options.keepClear) ? options.keepClear : [];
+    const excluded = new Set();
+
+    const addRect = (rx, ry, rw, rh, pad = 1) => {
+        const x0 = mMax(0, mFloor(rx) - pad);
+        const y0 = mMax(0, mFloor(ry) - pad);
+        const x1 = mMin(width - 1, mFloor(rx + rw) + pad);
+        const y1 = mMin(height - 1, mFloor(ry + rh) + pad);
+        for (let y = y0; y <= y1; y++) {
+            for (let x = x0; x <= x1; x++) excluded.add(y * width + x);
+        }
+    };
+
+    for (const site of options.stripMines || []) {
+        for (const pt of site.pitTiles || []) excluded.add(pt.y * width + pt.x);
+        for (const rt of site.rampTiles || []) excluded.add(rt.y * width + rt.x);
+    }
+    for (const seep of options.dieselSeeps || []) {
+        const area = seep.levelArea || { x: seep.x - 1, y: seep.y - 1, width: 3, height: 3 };
+        addRect(area.x, area.y, area.width, area.height, 1);
+    }
+    for (const seep of options.marineOilSeeps || []) {
+        addRect(seep.x, seep.y, seep.width || 4, seep.height || 4, 1);
+    }
+    for (const crater of options.bolideCraters || []) {
+        const r = (crater.radius || 3) + 1;
+        addRect(crater.x - r, crater.y - r, r * 2, r * 2, 0);
+    }
+    for (const tree of options.blossomTrees || []) {
+        addRect(tree.x, tree.y, 1, 1, 1);
+    }
+    for (const town of options.towns || []) {
+        const b = town.bounds || town;
+        const tw = b.width || (b.radius ? b.radius * 2 : 12);
+        const th = b.height || (b.radius ? b.radius * 2 : 12);
+        const tx = b.x !== undefined ? b.x - (b.bounds ? 0 : tw * 0.5) : town.x - tw * 0.5;
+        const ty = b.y !== undefined ? b.y - (b.bounds ? 0 : th * 0.5) : town.y - th * 0.5;
+        addRect(tx, ty, tw, th, 2);
+    }
+
+    const clearR2 = clearRadius * clearRadius;
+    const isExcluded = (x, y) => {
+        if (x < margin || y < margin || x >= width - margin || y >= height - margin) return true;
+        const idx = y * width + x;
+        if (excluded.has(idx)) return true;
+        if (buildingGrid && buildingGrid[idx] !== 0) return true;
+        const f = flags[idx];
+        if ((f & (FLAG_IMPASSABLE | FLAG_UNBUILDABLE | FLAG_RAMP | FLAG_DECK)) !== 0) return true;
+        for (let i = 0; i < keepClear.length; i++) {
+            const p = keepClear[i];
+            if (!p) continue;
+            const dx = x - p.x;
+            const dy = y - p.y;
+            if (dx * dx + dy * dy <= clearR2) return true;
+        }
+        return false;
+    };
+
+    const terrainAt = (x, y) => (x < 0 || y < 0 || x >= width || y >= height ? T_CLIFF : terrain[y * width + x]);
+    const featureOpts = { seed, allowBlocking: true, isExcluded };
+    const blockers = new Set();
+
+    for (let ty = margin; ty < height - margin; ty++) {
+        for (let tx = margin; tx < width - margin; tx++) {
+            if (terrain[ty * width + tx] !== T_GROUND && terrain[ty * width + tx] !== T_EARTH) continue;
+            const list = [
+                ...rocksOn(tx, ty, biome, terrainAt, featureOpts),
+                ...ruinsOn(tx, ty, biome, terrainAt, featureOpts)
+            ];
+            for (const entry of list) {
+                if (!entry.blocking) continue;
+                const idx = ty * width + tx;
+                flags[idx] |= FLAG_IMPASSABLE | FLAG_UNBUILDABLE;
+                blockers.add(idx);
+                break;
+            }
+        }
+    }
+
+    if (tileMap.varietyBlockers instanceof Set) {
+        for (const idx of blockers) tileMap.varietyBlockers.add(idx);
+    } else {
+        tileMap.varietyBlockers = blockers;
+    }
+    return blockers.size;
 }
 
 /** Light and dark patches of the ground: [red, green, blue] laid over it where it is lighter and where it is darker. */

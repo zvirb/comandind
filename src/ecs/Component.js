@@ -378,6 +378,7 @@ export class UnitComponent extends Component {
         this.teamId = null; // U49: the team it belongs to (ecs/teams/teams.js)
         this.newSinceMs = null; // U49: came out of a factory at this time and has had no order of its own yet
         this.fillsTeamId = null; // U49: the team that it is driving to, to take a free place
+        this.teamTurn = null; // U55: on a turn from the front to the back or up again, which one (ecs/teams/TakeTurns.js)
         this.teamStep = null; // U53: a few steps for its team, { x, y, untilMs } (ecs/teams/teamSteps.js)
         this.shieldedBy = null; // U53: ids of comrades whose vehicles stop flat shots for it, while its team does that
         this.teamwork = 0; // U51: how well it is used to acting with others, 0 to 1000 (ecs/teams/teamwork.js)
@@ -497,6 +498,7 @@ export class MovementComponent extends Component {
         this.planRank = 0;
         // Escorts (U47): px a second it may drive at most, and the guard that it waits for
         this.teamCap = null; // U53: a slower pace for its team, in px a second
+        this.teamBack = null; // U56: how far behind the middle of its group it drives, in px, instead of its own place
         this.escortCap = null;
         this.escortWaitsFor = null;
         this.slowsForGuards = true;

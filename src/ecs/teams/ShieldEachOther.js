@@ -16,7 +16,7 @@ import { soldierTargetDamageMultiplier } from "../combat/soldierTactics.js";
 import { areSidesEnemies, canWeaponHitGround, hitOn, sideOf } from "../combat/targeting.js";
 import { TRAJECTORIES, weaponTrajectory } from "../combat/weapons.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
-import { endStep, keepStepping, stepTo } from "./teamSteps.js";
+import { endStep, keepStepping, spreadOut, stepTo } from "./teamSteps.js";
 
 /** Distances in tiles. `rules.json` has the same numbers under `shield`. */
 export const SHIELD_DEFAULTS = Object.freeze({
@@ -151,7 +151,7 @@ export class ShieldEachOther {
 
     look(group) {
         // In a convoy, while scouting and as a guard without an enemy everybody has a place already
-        const members = group.members.filter((entity) => isOnGround(entity) && entity.hasComponent(HealthComponent) && !["convoy", "scout"].includes(entity.getComponent(CommandComponent)?.currentCommand)
+        const members = group.members.filter((entity) => isOnGround(entity) && entity.hasComponent(HealthComponent) && !entity.getComponent(UnitComponent)?.teamTurn && !["convoy", "scout"].includes(entity.getComponent(CommandComponent)?.currentCommand)
             && !(entity.getComponent(AIComponent)?.escortTargetId && !entity.getComponent(CombatComponent)?.target?.active));
         if (members.length < 2) return null;
         let worst = null;
@@ -346,21 +346,7 @@ export class ShieldEachOther {
 
     /** Apart from each other, so that one shell doesn't hit them all. */
     spread(members, homes) {
-        const least = this.rules.spreadTiles * this.tileSize;
-        const spots = members.map((entity) => ({ x: at(entity).x, y: at(entity).y }));
-        for (let round = 0; round < 6; round++) {
-            for (let i = 0; i < spots.length; i++) {
-                for (let j = i + 1; j < spots.length; j++) {
-                    let [dx, dy] = [spots[j].x - spots[i].x, spots[j].y - spots[i].y];
-                    let far = length(dx, dy);
-                    if (far >= least) continue;
-                    if (far < 1) [dx, dy, far] = [1, (i + j) % 2 ? 1 : -1, Math.SQRT2];
-                    const push = (least - Math.min(far, least)) / 2 / far;
-                    spots[i] = { x: spots[i].x - dx * push, y: spots[i].y - dy * push };
-                    spots[j] = { x: spots[j].x + dx * push, y: spots[j].y + dy * push };
-                }
-            }
-        }
+        const spots = spreadOut(members.map(at), this.rules.spreadTiles * this.tileSize);
         return new Map(members.map((entity, i) => [entity, this.within(homes[entity.id], spots[i])]));
     }
 
