@@ -36,3 +36,4 @@ See every part working with `?debug=ui` ([Component gallery](component-gallery.m
 | DS28 | [Menus during a match](in-play-menus.md) | Asked for by Markus, 27 Dec 2026 |
 | DS29 | [Click a thing to get its own options](click-for-options.md) | Asked for by Markus, 28 Dec 2026 |
 | DS30 | [Playing on a phone](phone-controls.md) | Asked for by Markus, 28 Dec 2026 |
+| DS31 | [Start, finish and cancel](start-finish-cancel.md) | Asked for by Markus, 2 Jan 2027 |
