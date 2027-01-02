@@ -11795,7 +11795,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U55", "U56", "U57", "U60", "U62"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U56", "U57", "U60", "U62"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11809,6 +11809,7 @@ HOLDS = {
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
     "EC46": "the PR \"EC46: Dig deeper, a mine grows into a large operation\"",
+    "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
     "U49": "the PR \"U49: Teams that stay together, fill up and have a name\"",
@@ -12412,5 +12413,40 @@ RUN_CHOICES.append({
     "date": "2027-01-02", "job": "U54", "question": "When does a tank go back forwards instead?",
     "chose": "When the shots it will take cost less that way, worked out for each gun from its loading time, its aim at that distance and the cover on the way",
     "instead_of": ["Always backwards within 8 tiles"],
-    "why": "The queue row asks for the safer of the two; always backwards lost 40% more health against a heavy gun with a long reload.",
+    "why": "The queue row asks for the safer of the two; driving backwards although it was expected to cost 10% to 25% more lost 40% more health against a heavy gun with a long reload.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U55", "question": "Can turns at the front run while the team shields each other?",
+    "chose": "Yes, beside it; the few who are on a turn are left out of the shielding",
+    "instead_of": ["Only one of the two at a time"],
+    "why": "Shielding has the earlier place and runs in nearly every fight, so turns would hardly ever come up.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U55", "question": "How many of a team may leave the front at once?",
+    "chose": "At most a third, rounded down, so a pair never does it",
+    "instead_of": ["At least one in any team"],
+    "why": "The queue row says never more than a third, and half of a pair is more.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U55", "question": "When does somebody change places?",
+    "chose": "Only when fewer enemy guns reach the place behind",
+    "instead_of": ["Whenever somebody healthier stands behind"],
+    "why": "In staged fights a change to a place that is hit as often only cost shots.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U55", "question": "What does a repair vehicle do for a team?",
+    "chose": "It mends one standing vehicle beside it at a time, for the same materials as a repair bay",
+    "instead_of": ["Repair for nothing", "Repair bays only"],
+    "why": "Its description in the data already promised this, and the same price keeps the bay worth building.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U55", "question": "How long does a damaged one wait for repair?",
+    "chose": "Until 80% health, or 30 seconds without any repair",
+    "instead_of": ["Until it is mended, however long"],
+    "why": "Without materials it would stay away for good.",
 })

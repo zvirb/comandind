@@ -1314,6 +1314,19 @@
     "coverTiles": 3.5,
     "fightSeconds": 3
   },
+  "takeTurns": {
+    "_note": "Damaged ones of a team drop back and healthy ones step up (U55, src/ecs/teams/TakeTurns.js). Health as a share of the whole: below changeBelow somebody changes places with one that has at least betterBy more, below leaveBelow it goes out of reach and comes back above backAbove. At most mostShare of the team leaves the front at once, and nobody once the enemy they were sent against has almostDone left. A repair place counts within repairTiles, a doctor within doctorTiles. safeTiles is how far out of reach they go, furthestTiles how far they look for such a place.",
+    "changeBelow": 0.4,
+    "betterBy": 0.25,
+    "leaveBelow": 0.2,
+    "backAbove": 0.8,
+    "mostShare": 0.3334,
+    "almostDone": 0.25,
+    "repairTiles": 15,
+    "doctorTiles": 10,
+    "safeTiles": 1.5,
+    "furthestTiles": 14
+  },
   "thickSide": {
     "_note": "Tanks in a team turn their front to the guns and back away from them (U54, src/ecs/teams/ThickSide.js). backShare is how fast they drive backwards, backTiles how far at most. A gun counts when a hit costs at least leastShare of the tank's health and it is at most noticeTiles out of reach. They turn for a place that saves at least gainShare, or to have the front less than squareDeg away from the gun.",
     "backShare": 0.7,
