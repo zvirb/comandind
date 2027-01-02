@@ -39,7 +39,7 @@ import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
 import { addFactionResource, getFactionResources } from "../game/matchState.js";
 import { hasBuildingCapability, roleOf } from "../data/capabilities.js";
 import { ScoutIntel } from "./army/ArmyComposer.js";
-import { BaseEconomist, chooseSeam, chooseSeep } from "./economy/BaseEconomist.js";
+import { BaseEconomist, chooseSeam, chooseSeep, darkFactoryOf } from "./economy/BaseEconomist.js";
 import { findFarmSpot } from "./economy/farmSpot.js";
 import { BuildOrderExecutor, selectBuildOrder, withEarlyFarm } from "./buildOrders/buildOrders.js";
 import { applyDifficultyStartingBonus, getDifficultyProfile } from "./difficulty/AIDifficulty.js";
@@ -50,6 +50,7 @@ import { AttackWavePlanner, WAVE_STATES } from "./tactics/AttackWavePlanner.js";
 import { BaseDefenceResponder } from "./tactics/BaseDefenceResponder.js";
 import { EnemyFinder, scoutAhead } from "./tactics/EnemyFinder.js";
 import { findRallyPoint } from "./tactics/rallyPoint.js";
+import { RepairQueue, coverPlace, refugePlace } from "./tactics/recovery.js";
 import { createMicroControllerForDifficulty, extractMicroSnapshot } from "./tactics/UnitMicroController.js";
 
 /** How close to a place is close enough for a crowd. */
@@ -62,6 +63,8 @@ const RALLY_CHOICE_MS = 20000;
 const FIGHT_TILES = 11;
 /** Wounded units of a wave get out of the fire, this far back, instead of driving home across the map. */
 const PULL_BACK_TILES = 9;
+/** The order to go home stands until that place has moved this far. */
+const HOME_MOVED_TILES = 3;
 /** With this share of its strength against it a wave still shoots at the building only. Else every other one does. */
 const EASY_FIGHT = 0.7;
 /** Honest non-cheating reaction cadence and wave scaling per Q25 difficulty level. */
@@ -90,6 +93,14 @@ function isAlive(entity) {
 }
 
 const BUILDABLE_TERRAINS = new Set([TERRAIN.GROUND, TERRAIN.EARTH, TERRAIN.ROAD]);
+/** A free place this many tiles further away is as good as one in the middle of a road. */
+const MOST_ROAD_COST = 3;
+
+function roadTilesBelow(tileMap, tx, ty, w, h) {
+    let count = 0;
+    for (let y = ty; y < ty + h; y++) for (let x = tx; x < tx + w; x++) if (tileMap.getTerrain(x, y) === TERRAIN.ROAD) count++;
+    return count;
+}
 const BLOCKING_FLAGS = TILE_FLAGS.UNBUILDABLE | TILE_FLAGS.IMPASSABLE | TILE_FLAGS.RAMP;
 const PAD_3X3_OFFSETS = Object.freeze([
     [-5, -2], [3, -2], [-2, -5], [-2, 3],
@@ -654,6 +665,7 @@ export function findExpandedBasePlacement(baseSystem, playerId, buildingType, ho
                     if (farmBuffers.some((fb) => tx < fb.x1 && tx + w > fb.x0 && ty < fb.y1 && ty + h > fb.y0)) score += 35;
                     if (towardPoint) score += (dist(px, py, towardPoint.x, towardPoint.y) / tileSize) * 0.05;
                     score += streets.costOf(tx, ty, origin);
+                    score += Math.min(MOST_ROAD_COST, roadTilesBelow(tileMap, tx, ty, w, h) * 0.5); // rather beside a road than on it (B51)
                     places.push({ tx, ty, x: px, y: py, score });
                 }
             }
@@ -669,7 +681,7 @@ function resolveAiSlots(players, humanPlayerId = null, humanPlayerFaction = null
     const seenIds = new Set();
     const out = [];
     for (const p of players) {
-        if (!p || !p.faction || p.type === "open") continue;
+        if (!p || !p.faction || p.type === "open" || p.type === "script") continue;
         // A civilian mayor has no army: the military AI never drives it.
         if (p.faction === "civilian") continue;
         const sideId = p.id ? String(p.id) : p.faction;
@@ -763,11 +775,15 @@ export class SkirmishMatchAI {
                 defence: new BaseDefenceResponder(),
                 waves: new AttackWavePlanner({
                     minWaveSize,
+                    retreatOddsRatio: difficulty.retreatOddsRatio,
+                    retreatLossRatio: difficulty.retreatLossRatio,
                     retreatArrivalDist: GATHERED_TILES * tileMap.tileSize,
                     defenseRadius: FIGHT_TILES * tileMap.tileSize,
                     stageDistance: STAGE_TILES * tileMap.tileSize
                 }),
                 rally: null, // { x, y, atMs }: where new units wait
+                repairs: new RepairQueue(),
+                retreatTo: null, // { x, y }: where the wave was last ordered to on its way home
                 wreckers: new Set(), // units of the wave that shoot at its building and nothing else
                 waveAim: null, // { id, direct }: what the wave was sent to, and whether it was in sight then
                 flankCleared: false,
@@ -846,6 +862,7 @@ export class SkirmishMatchAI {
             ctrl.waves.shiftPosition(shift.dx * this.tileMap.tileSize, shift.dy * this.tileMap.tileSize);
             ctrl.ownVisibilityGrid?.resize(this.tileMap.width, this.tileMap.height, shift.dx || 0, shift.dy || 0);
             ctrl.rally = null;
+            ctrl.retreatTo = null;
             ctrl.seamOf.clear();
             ctrl.mcvSites.clear();
             ctrl.readyPlacementFailures.clear();
@@ -1341,6 +1358,10 @@ export class SkirmishMatchAI {
                     refineryOpts = { towardPoint: { x: sx / count, y: sy / count }, directFacing: true };
                 }
             }
+            // A new power plant goes beside the factory that no other one reaches
+            const darkAt = this.baseSystem.buildingDefs.get(buildingType)?.powerRange > 0
+                ? darkFactoryOf(this.world, ctrl.playerId, this.powerSystem?.powerOf(ctrl.playerId), this.baseSystem.buildingDefs)?.getComponent(TransformComponent)
+                : null;
             const spot = (isFarm && findFarmSpot(this.baseSystem, ctrl.playerId, buildingType, homePos, payer, { isEarly: !ctrl.economist.openingDone }))
                 || (refineryOpts && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { ...refineryOpts, yardId: payer, seeps: this.dieselSeeps }))
                 || (isDefence && findDefencePlacement(this.baseSystem, ctrl.playerId, buildingType, homeBase, homePos, {
@@ -1348,6 +1369,7 @@ export class SkirmishMatchAI {
                     taste: ctrl.economist.growthPlan,
                     yardId: payer
                 }))
+                || (darkAt && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { anchorPoint: darkAt, yardId: payer, seeps: this.dieselSeeps }))
                 || findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { yardId: payer, seeps: this.dieselSeeps })
                 || findExpandedBasePlacement(this.baseSystem, ctrl.playerId, buildingType, homeBase, {
                     yardId: payer,
@@ -1672,8 +1694,10 @@ export class SkirmishMatchAI {
             this._enqueue(ctrl, COMMAND_TYPES.GUARD, { entityIds: [id], targetId: wardId }, tick);
         }
         if (escorts.released.length > 0) this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: escorts.released, x: rallyPoint.x, y: rallyPoint.y }, tick);
+        const inRepair = this._sendToRepair(ctrl, activeUnits.filter(({ id }) => !busyDefenderIds.has(id) && !escortIds.has(id)), friendlyBuildings, simTimeMs, tick);
         const free = activeUnits.filter(({ id }) => (
             !busyDefenderIds.has(id)
+            && !inRepair.has(id)
             && !escortIds.has(id)
             && id !== ctrl.expansionBuilderId
             && !ctrl.expansionEscortIds.has(id)
@@ -1688,6 +1712,7 @@ export class SkirmishMatchAI {
         });
         if (scout) this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [scout.id], x: scout.x, y: scout.y }, tick);
 
+        const refuge = yard ? refugePlace(yard.getComponent(TransformComponent), rallyPoint, this.tileMap) : rallyPoint;
         const runMicro = () => {
             const microUnits = activeUnits.filter(({ id }) => !escortIds.has(id)
                 && !(ctrl.waves.state === WAVE_STATES.RETREATING && ctrl.waves.waveIds.has(id)));
@@ -1697,7 +1722,8 @@ export class SkirmishMatchAI {
                 friendlyUnits: microUnits,
                 enemyUnits: snap.enemyUnits,
                 enemyTargets: snap.enemyTargets,
-                retreatPoint: this._pullBackPoint(ctrl, activeUnits, rallyPoint),
+                retreatPoint: this._pullBackPoint(ctrl, activeUnits, rallyPoint, refuge),
+                coverOf: (unit) => coverPlace(unit, { units: activeUnits, enemyUnits: snap.enemyUnits, wounded: ctrl.micro.retreatingIds, tileMap: this.tileMap }),
                 tileMap: this.tileMap,
                 ownTargetIds: ctrl.wreckers
             });
@@ -1738,7 +1764,10 @@ export class SkirmishMatchAI {
             ctrl.waveAim = null;
             ctrl.flankCleared = false;
             runMicro();
-            if (command) this._enqueue(ctrl, command.type, command.payload, tick);
+            if (action === "retreat") this._goHomeTogether(ctrl, unitIds, command.payload, tick);
+            else if (action === "retreating") this._keepGoingHome(ctrl, command, new Set(available.filter(isIdle).map(({ id }) => id)), tick);
+            else if (command) this._enqueue(ctrl, command.type, command.payload, tick);
+            if (action === "regrouped") this._enqueueTeam(ctrl, "leave", unitIds, tick);
             return;
         }
         const late = available.filter(({ id, x, y }) => !waves.waveIds.has(id) && dist(x, y, rallyPoint.x, rallyPoint.y) > waves.retreatArrivalDist);
@@ -1834,10 +1863,47 @@ export class SkirmishMatchAI {
         return { x: target.x, y: target.y };
     }
 
+    /** Hurt vehicles that aren't in an attack are mended first. Returns those on their way to the repair bay or in it. */
+    _sendToRepair(ctrl, units, friendlyBuildings, simTimeMs, tick) {
+        const { defence, finder, repairs, waves } = ctrl;
+        const bay = friendlyBuildings.find(({ id }) => {
+            const building = this.world.getEntityById(id).getComponent(BuildingComponent);
+            return building.isRepairBay && !building.constructing && building.powered !== false;
+        });
+        const mayGo = (id) => !defence.alertActive && !waves.waveIds.has(id) && id !== finder.scoutId;
+        const { sent, away } = repairs.update({ units, bay, mayGo, simTimeMs });
+        if (sent.length > 0) this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: sent, x: bay.x, y: bay.y }, tick);
+        return away;
+    }
+
+    /** As one team, whose halves cover each other on the way back (U62). */
+    _goHomeTogether(ctrl, unitIds, { x, y }, tick) {
+        if (unitIds.length > 1) this._enqueueTeam(ctrl, "make", unitIds, tick);
+        ctrl.retreatTo = { x, y };
+        this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: unitIds, x, y }, tick);
+    }
+
+    /** The same order given again would mean run, each for himself: only for who stopped, or when home is elsewhere now. */
+    _keepGoingHome(ctrl, command, idleIds, tick) {
+        if (!command) return;
+        const { entityIds, x, y } = command.payload;
+        const hasMoved = !ctrl.retreatTo || dist(x, y, ctrl.retreatTo.x, ctrl.retreatTo.y) > HOME_MOVED_TILES * this.tileMap.tileSize;
+        const ids = hasMoved ? entityIds : entityIds.filter((id) => idleIds.has(id));
+        if (ids.length === 0) return;
+        ctrl.retreatTo = { x, y };
+        this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: ids, x, y }, tick);
+    }
+
+    /** Teams are there in a real match, not in one without a screen. */
+    _enqueueTeam(ctrl, action, entityIds, tick) {
+        if (!this.world.teamSystem || entityIds.length === 0) return;
+        this._enqueue(ctrl, COMMAND_TYPES.TEAM, { action, entityIds, ...(action === "make" && { number: null }) }, tick);
+    }
+
     /** Behind the wave on its way home, or home itself once that is near. */
-    _pullBackPoint({ waves }, activeUnits, home) {
+    _pullBackPoint({ waves }, activeUnits, home, refuge) {
         const wave = activeUnits.filter(({ id }) => waves.waveIds.has(id) && !waves.followers.has(id));
-        if (wave.length === 0) return home;
+        if (wave.length === 0) return refuge;
         const x = wave.reduce((sum, unit) => sum + unit.x, 0) / wave.length;
         const y = wave.reduce((sum, unit) => sum + unit.y, 0) / wave.length;
         const way = dist(x, y, home.x, home.y);

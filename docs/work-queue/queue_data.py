@@ -2987,10 +2987,11 @@ J("WL09", "Messenger pigeons", "Unit behaviour", "src/ecs, src/game", "S", ["TW1
       "Until it arrives the player gets no report from that squad. A marksman, a hawk or a storm can stop it, so the second one follows after a minute.",
       "Its message is short: where, what and how many."],
   gate="Tests: flight, loss, second pigeon, what the player knows before and after, saves and replays. GIF.")
-J("WL10", "Radio broadcasts that you hear when you look at a town", "Audio", "src/audio, src/game", "M", ["AU14", "TW10", "M15", "GM07", "VO01"], read=[WAR, "docs/design-system/audio-language.md"],
+J("WL10", "Radio broadcasts that you hear when you look at a town", "Audio", "src/audio, src/game", "M", ["AU14", "TW10", "M15", "GM07", "VO01"], read=[WAR, "docs/gameplay/local-radio.md", "docs/design-system/audio-language.md"],
   goal="When the view is over a town you hear its radios: news of this very match, the weather and a bit of the time (Markus chose broadcasts in place of music).",
-  do=["Sound comes from cafes, open windows and the loudspeaker on the square, thin and crackling. It fades in when a town comes into view, is loudest at close zoom, and stops when the town is dark, in a fight or abandoned. The soundtrack goes a little quieter meanwhile.",
-      "What is said follows the match and only tells what everybody may know: a lost town, a big battle, the weather to come (M15), bread prices, a missing cat, football, a radio play, a time signal. Nothing a player could use to spy.",
+  do=["Local stations, not announcements (Markus, 2 Jan 2027): the sixteen stations and hosts of the page, which AU44 brings in with the weather, get the rest of their programme here. Every kind of item has at least eight versions.",
+      "Sound comes from cafes, open windows and the loudspeaker on the square, thin and crackling. It fades in when a town comes into view, is loudest at close zoom, and stops when the town is dark, in a fight or abandoned. The soundtrack goes a little quieter meanwhile.",
+      "What is said follows the match and only tells what everybody may know: a lost town, a big battle, the weather to come (the report of AU44), bread prices, a missing cat, football, a radio play, a time signal. Nothing a player could use to spy.",
       "Each side colours it: a town that trusts the UN hears its careful announcements, the Front's hidden station talks fast and moves its place on the dial, Geneva pays for programmes with advertising between (TW11). The side that holds the radio station of GM07 is heard in towns that trust nobody.",
       "Write at least 120 short items per side and 60 neutral ones, with gaps for names and places, all from the language files. VO02 and VO06 write and voice them; until then a murmuring radio voice without words and the caption do. A caption shows the text; a setting turns broadcasts off.",
       "Opinions too (Markus: \"you should be able to hear sentiment for all sorts of things from the radio\"): callers, letters read aloud, a street poll and a sour commentator say what the town thinks, by VO01. A town that is angry with a side sounds like it."],
@@ -10986,6 +10987,12 @@ RUN_CHOICES = [
         "instead_of": ["Uneven round patches", "Only new pictures on the same tiles"],
         "why": "Markus named seams as the example. New pictures alone would still stand in a diamond.",
     },
+    {
+        "date": "2027-01-02", "job": "AU44", "question": "How many local stations and versions, and which one does a player hear?",
+        "chose": "Sixteen stations, four for each climate, with 32 weather reports each (512). The town nearest to the middle of the view decides",
+        "instead_of": ["One station for each side", "A dial that the player turns", "Three versions of each report"],
+        "why": "Markus wants local stations and many versions. 128 reports for each climate are enough for a match of two hours without a repeat, and nobody has to manage a radio in a fight.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -12152,6 +12159,28 @@ J("UI96", "Panel buttons with signs in place of letters", "Interface", "src/ui/k
       "Look for other bare letters in the HUD that stand for an action and replace them. Letters that name a key stay and look like a key."],
   gate="Pictures pinned, not pinned, pointed at and on a phone, for the skins of three sides. A test finds no frame button whose content is a single letter.")
 
+# Markus, 2 Jan 2027: "can we also add weather report radios about wether upcoming?"
+J('AU44', 'Weather on local radio stations, before the weather comes', 'Audio', 'src/audio, src/ui, src/scenes, public/locales', 'M', ['M15', 'AU05'],
+  read=['docs/gameplay/local-radio.md', 'docs/gameplay/weather.md', 'src/map/weather.js', 'src/audio/AnnouncerVoice.js', 'docs/design-system/audio-language.md'],
+  goal='Markus, 2 Jan 2027: "The radio should be less of an announcement and more like local radio stations. And I want to see a whole bunch of versions, not just 3 or 4". The game knows its weather in advance, but tells it only by a small yellow word in the top bar. Now a host on a local station mentions it, in the middle of something else.',
+  do=['Sixteen stations, four for each climate, as on the page. Each town of the map gets one from the seed and keeps it. The player hears the station of the town nearest to the middle of the view; with no town near the last one goes on, fainter. A town that is dark, in a fight or destroyed is off the air, and the next nearest takes over.',
+      'A report comes about three minutes before each spell, half a minute before, and when it clears. It starts in the programme: the dial turns, the end of a song or the sound of the place, then the host, then the programme again, which fades out. Not through the announcer of AU05 and not in its voice.',
+      'The facts come from the plan in `src/map/weather.js`, the same that the top bar reads. A caption with the name of the station shows them in plain words, whatever the host makes of them. A click on it or on the weather in the top bar says the latest report again.',
+      'Lower than every alert: while one speaks the report waits, at most 20 seconds, and then gives up; the sandstorm one is tried once more. No report twice in a match, and not the same station more than three times in a row where the map has others.',
+      'The settings have `Local radio: voice and text, text only, off`, with its own loudness.',
+      'One function takes reports from others too: disasters in their three stages (PL13, PL15, PL31), acid rain, smog and the steps of a warmer world, each in the row that builds it. WL10 builds the rest of the programme on the same stations.',
+      'While a recording is missing (AU45) the sound of the station and the caption come alone. It lives outside the state of the match, so that a muted player stays in step with the others.'],
+  gate='Tests: three reports at the right second for 20 seeds in each climate, none with weather off, none twice in two hours, station follows view, power, fights and ruins, lower than an alert, settings, loading a save, two players with different settings in step, memory. Played in a match over three towns: a recording with sound, and a screenshot of the caption.')
+J('AU45', 'Write and record 512 weather reports for sixteen local stations', 'Audio', 'public/locales, public/assets/audio, scripts/audio', 'L', ['VO05'],
+  read=['docs/gameplay/local-radio.md', 'docs/gameplay/weather.md', 'docs/gameplay/what-people-say.md', 'docs/design-system/audio-language.md', 'scripts/audio/voices.mjs'],
+  goal='Markus, 2 Jan 2027: "The radio should be less of an announcement and more like local radio stations. And I want to see a whole bunch of versions, not just 3 or 4". The words and voices for AU44: sixteen hosts whom a player knows after one match.',
+  do=['For each station and each of the two kinds of weather of its climate: 8 reports for `coming` (8 to 20 seconds), 4 for `any moment now` (under 5) and 4 for `clearing` (under 10). That is 32 a station and 512 in all. The page has the stations, their hosts and examples of the tone.',
+      'Each of the 8 starts from something else: a letter, a song, a quarrel, a recipe, a football result, a lost dog, an advertisement, a story. No two with the same opening or the same joke, and no host who could be swapped for another. What comes and when is in the first half.',
+      'The advice is true to the table of the weather page: wheels, tracks, aircraft, sight, crystal. Warm and funny, never at the cost of a people or faith. No real people, stations or songs.',
+      'Times are spoken whole (`in three minutes`), nothing glued together. Under each host its place: kettle, goods yard, coffee house, fire, river. These beds are files of their own, so that they repeat without the words.',
+      'Add the sixteen hosts to the cast, each with a voice and accent of its own, and make the files with the tool of VO05, by its rules for key, cost and terms. This part is for Antigravity. Record one station first and let Markus hear it, but go on meanwhile. Listen to at least one in four, and to every odd length.',
+      'Text in the language files, English first. The id of a line is the name of its file. Files are loaded by climate, inside the 15 MB of VO06.'],
+  gate='Test: every station, kind and stage has its number of lines, each line a file, no two lines alike (shared word count), what and when in the first half, lengths, loudness, sizes. A page to listen to all of them, by station.')
 J('U69', 'Animation: the builder unfolds into the headquarters, and packs up again', 'Unit behaviour', 'src/ecs/building, src/rendering', 'M', ['U34'],
   read=['docs/gameplay/things-that-appear.md', 'src/ecs/building/BaseBuildingSystem.js', 'src/rendering/VehicleLookSystem.js'],
   goal='Markus, 2 Jan 2027: "if a vehicle or unit or building just "appears" it instead needs an animation that adds continuity". `deployMcvToYard` takes the truck away and puts the finished building of 5x5 tiles there in one step. Packing up shows nothing at all.',
@@ -13096,6 +13125,97 @@ RUN_CHOICES.append({
     "why": "These are the numbers of U29, and a jet with a hole in its runway has no time to earn trust.",
 })
 
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M41", "question": "Which land does a random match use when nobody chooses?",
+    "chose": "The natural land; the mirrored one is a choice called Mirrored (tournament)",
+    "instead_of": ["Mirrored stays the usual one"],
+    "why": "The row calls the mirrored maps the option.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M41", "question": "Which maps stay mirrored besides tournaments?",
+    "chose": "Coast and island maps, missions, the tutorial, and maps under 192 tiles",
+    "instead_of": ["All maps change at once"],
+    "why": "Sea maps lay out their own shores, missions are written for known places, and small maps have no room for equal pits.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M41", "question": "What does every start get, when the land differs?",
+    "chose": "The same kinds of pits and fields at the same distances, in directions the seed decides",
+    "instead_of": ["Seams anywhere, then moved until the sums agree"],
+    "why": "Fair at once on most seeds, so a map takes one or two tries.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M41", "question": "How many starts has a map for three, five or seven players?",
+    "chose": "As many as players",
+    "instead_of": ["The next even number, with a start left empty"],
+    "why": "An empty start gives one neighbour free ground and seams.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M41", "question": "What happens when no try is fair?",
+    "chose": "After 24 tries the fairest map is taken",
+    "instead_of": ["The match does not start"],
+    "why": "600 of 600 measured maps were fair within a few tries, so this is a last resort.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B21", "question": "When does a parked plane catch fire?",
+    "chose": "Any hit by a fire weapon, and any hit that leaves it below half its health. It burns 10 seconds and explodes",
+    "instead_of": ["Every hit sets it on fire"],
+    "why": "The same rule as other things with fuel (C20), and one stray bullet does not cost a whole row.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B21", "question": "What happens to planes when only the airfield falls, or a hangar is sold?",
+    "chose": "They stay where they stand. Only a hangar that is destroyed takes its planes with it",
+    "instead_of": ["All planes of the airfield are lost"],
+    "why": "The row says safe until the hangar falls, and nobody expects to lose planes by selling a building.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B21", "question": "Does a damaged plane wait for a free place in the hangar?",
+    "chose": "It changes places with a sound one that stands still",
+    "instead_of": ["It waits outside"],
+    "why": "The row sends damaged ones to a hangar first, and the sound one loses nothing.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B21", "question": "How do the Front's nets work?",
+    "chose": "The stand and its plane are hidden until a soldier is beside them, a lookout is near, or they are hit or on fire",
+    "instead_of": ["Nets only make shots miss"],
+    "why": "The same rule as its dug-in guns, so a player learns it once.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B22", "question": "How slowly does a helipad without a fuel store fill a helicopter?",
+    "chose": "At half speed. Beside an airfield or a fuel depot at full speed",
+    "instead_of": ["No fuel at all without a store"],
+    "why": "The row asks for slow fuel, and half speed is easy to see and to remember.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B22", "question": "What happens to a pad that is built in on all sides later?",
+    "chose": "It takes no more helicopters until a side is free. The one that stands there can still leave",
+    "instead_of": ["Forbid buildings that close a pad"],
+    "why": "Closing a base is the player's choice, and the card of the pad says what is wrong.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI42", "question": "Which vehicle counts as free?",
+    "chose": "One without an order of the player that stands still. A harvester at its usual work counts as free too",
+    "instead_of": ["Only vehicles that do nothing at all"],
+    "why": "Harvesters always work, so the button would hardly ever have one to send.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI42", "question": "What does the card of a canvas copy say?",
+    "chose": "The name of what it looks like, until somebody finds it out",
+    "instead_of": ["Its real name"],
+    "why": "The card may say no more than the player sees, and a click would give every decoy away.",
+})
+
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
@@ -13125,8 +13245,8 @@ _HOLD_CLAUDE_STATS = {
 }
 HOLDS = {
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
-    **dict.fromkeys(["M102", "UI88", "VO12"], _HOLD_REVIEW),
-    **dict.fromkeys(["CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
+    **dict.fromkeys(["UI88", "VO12"], _HOLD_REVIEW),
+    **dict.fromkeys(["CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
     **dict.fromkeys([
         "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
         "SC-V03", "SC-V04", "SC-V05", "SC-V07", "SC-V08", "SC-V09", "SC-V10", "SC-V11", "SC-V12", "SC-V14", "SC-V16",
@@ -13134,7 +13254,7 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["M41", "AU27", "B21", "B22", "UI42"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AU27", "U84"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -13147,7 +13267,12 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "CM20": "the PR \"CM20, CM21: The first two UN missions\"",
+    "CM21": "the PR \"CM20, CM21: The first two UN missions\"",
+    "U38": "the PR \"U38 and U83: Helicopters work by themselves, and land on order\"",
+    "U83": "the PR \"U38 and U83: Helicopters work by themselves, and land on order\"",
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
+    "M102": "the PR \"M102: Tanks flatten fences, stalls and lamp posts in a match\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "NV22": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "U85": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
@@ -13184,6 +13309,10 @@ CLOSED = {
     "GM35": "the PR \"GM35: A match with a set end, won by points\"",
     "U37": "the PR \"U37: The length of a runway decides which planes can use it\"",
     "E14": "the PR \"E14: No picture is lost after loading a match\"",
+    "M41": "the PR \"M41: Fair maps without mirrors\"",
+    "B21": "the PR \"B21 and B22: Hangars, and helipads on other buildings\"",
+    "B22": "the PR \"B21 and B22: Hangars, and helipads on other buildings\"",
+    "UI42": "the PR \"UI42: Cards for what is not yours\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
@@ -13264,6 +13393,9 @@ CLOSED = {
     "B03": "PR \"C17, B03, EC06: Shots, explosions, building stages, damage and selling in a match\"",
     "EC06": "PR \"C17, B03, EC06: Shots, explosions, building stages, damage and selling in a match\"",
     "C08": "PR \"C08: Repair buildings and vehicles\"",
+    **dict.fromkeys([
+        "UI92", "UI95", "UI96", "UI93", "UI91", "UI94", "UI90", "B49", "QA45", "C34",
+    ], "the PR \"UI92, UI95, UI96, UI93, UI91, UI94, UI90, B49, QA45, C34: Top bar, alerts and panels that say what they mean\""),
     "EC14": "Farms with herds that walk, breed and are hunted",
     "GV12": "PR \"GV12: Realistic explosions, fire and smoke, in many versions\"",
     "GV13": "PR \"GV13: Realistic gun flashes, shells and rockets\"",
@@ -13271,6 +13403,7 @@ CLOSED = {
     "M28": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "U27": "the PR \"U27: Vehicles turn, speed up and brake\"",
     "AI53": "the PR \"AI53: The Hard computer player beats Normal\"",
+    "AI60": "the PR \"AI60: Computer players pull back, gather and come again\"",
     "UI02": "the PR \"UI02: Click a building to build from it, and build only in your own base\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }
@@ -14164,6 +14297,20 @@ RUN_CHOICES.append({
 })
 
 RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M102", "question": "Which small things does a town get, as no map had any?",
+    "chose": "Fenced gardens in front of most homes, lamps and signposts along the streets, stalls, benches and bins on the square. No low walls or monuments. Chosen for Markus by Claude",
+    "instead_of": ["Only what the plots of TW27 will bring"],
+    "why": "The drawings were there, but the generator placed none of them. Low walls would stop cars, which needs other routes.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M102", "question": "How long until townspeople mend a fence or a lamp post?",
+    "chose": "Half a day to two days of 14 minutes, by thing. Chosen for Markus by Claude",
+    "instead_of": ["An hour or two of play"],
+    "why": "small-things.md says a day or two, and the first numbers were longer than most matches.",
+})
+
+RUN_CHOICES.append({
     "date": "2027-01-02", "job": "M98", "question": "Lighting first, or ground and buildings first?",
     "chose": "Stray lines, water, night light, searchlights and shadows first, after the crystal rows; the drawings follow in the usual order",
     "instead_of": ["Ground and building drawings first"],
@@ -14238,4 +14385,186 @@ RUN_CHOICES.append({
     "chose": "No row for what only the staging caused (the beige square, planes on top of each other, stand-in units), and sizes stay",
     "instead_of": ["A row for every point of the review", "Draw soldiers larger beside tanks"],
     "why": "No player meets those things in a match; QA45 stops them in later pictures. The sizes were chosen with care in the SZ rows.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI93", "question": "The ground on the radar: how can marks reach a contrast of 3:1 on every kind of it?",
+    "chose": "The ground is drawn dark and muted, whatever the climate",
+    "instead_of": ["Keep the colours of the map and put a dark edge round each mark"],
+    "why": "On pale sand and snow no side colour reaches 3:1, and dark ground also calms the picture.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI92", "question": "How large are the figures in the top bar on a small window?",
+    "chose": "18 px, stepping down to 15 and 13 until the bar fits on one line; only then two rows",
+    "instead_of": ["18 px always, on two rows when needed", "13 px always"],
+    "why": "Two rows cover the battlefield, and most windows have room for the large figures.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI94", "question": "How does a kind of building or unit show that can't be built yet?",
+    "chose": "A quiet tile with a lock and the building it needs",
+    "instead_of": ["A dashed empty frame", "Leave it out"],
+    "why": "The player sees what is to come and what to build for it.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI95", "question": "What does closing an alert do when the same thing goes on?",
+    "chose": "Its kind stays away until that fight or shortage is over",
+    "instead_of": ["It comes back with the next hit", "It stays away for the whole match"],
+    "why": "Markus wants warnings not to repeat, and a new fight is still news.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI95", "question": "When does the box of a shortage come back by itself?",
+    "chose": "Only if the good was not short for three minutes; until then the mark in the top bar shows it",
+    "instead_of": ["Each time it is short again", "Never again in the match"],
+    "why": "Stocks swing round zero in every long match, which is what filled the screen.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI90", "question": "Is the contrast of 3:1 measured against the ground or against the dark edge?",
+    "chose": "Against the edge, which goes round every bar, ring and side mark",
+    "instead_of": ["Brighter colours for each kind of ground"],
+    "why": "One set of colours then works on grass, sand, snow, smoke and at night.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI91", "question": "Where does a hint go to be found again?",
+    "chose": "A button \"Hints\" below the alerts, and the switch to turn hints off on the card itself",
+    "instead_of": ["A page in the match menu"],
+    "why": "It is next to where the hint was, one press away.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "C34", "question": "Does every shot get a trail?",
+    "chose": "Every shot of a vehicle and every third of a soldier; none for lobbed shells, bombs, torpedoes and flames",
+    "instead_of": ["Every shot"],
+    "why": "A squad would fill the picture with lines, and lobbed shells show their path by flying high.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B49", "question": "Do power lines follow the gantry of a substation when it turns?",
+    "chose": "No, the gantry never turns; the wires end at its outer insulators, on the side where they don't cross",
+    "instead_of": ["Turn the drawing to the line"],
+    "why": "Drawings are left to the other agents, and the ends now fit for all three sides.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "QA45", "question": "May test commands still break the rules for building?",
+    "chose": "Yes, with the word force; raw gives a general building or unit. Without them they do what a player could",
+    "instead_of": ["Rules always count", "Rules never count"],
+    "why": "Pictures for a review are right by default, and whoever draws or tests can still do anything.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI60", "question": "When does a computer player break off a losing attack?",
+    "chose": "Easy below a fifth of the enemy's strength, Normal below half, Hard below two thirds and Brutal below four fifths. Lost units count too: Easy after losing 85%, Normal 50%, Hard 40%, Brutal 35%",
+    "instead_of": ["The same for every level", "Only the number of lost units"],
+    "why": "The row asks for Easy late and Brutal early. Normal keeps what it had.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI60", "question": "How does an army remember that it was beaten?",
+    "chose": "For four minutes it knows how strong the enemy was there, a little less each second. It goes there, or past there, only with 1.3 times that strength, or else for something elsewhere",
+    "instead_of": ["Avoid the place for the whole match", "Wait for a fixed number of units"],
+    "why": "An enemy that has moved on must not keep an army at home for ever.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI60", "question": "Where does a wounded unit go?",
+    "chose": "Behind its comrades, where two or more are near, and it stays there. Alone it goes behind the headquarters. Between attacks hurt vehicles go to the repair bay, four at a time",
+    "instead_of": ["Always home across the map", "Outnumbered defenders gather first too"],
+    "why": "Most units that fell alone were wounded ones on their way home. Gathering the defenders first saved nobody in 16 matches.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM20", "question": "What does the player start mission 1 with?",
+    "chose": "Extra riflemen, two mobile mines, and lorries with concrete and steel after the wall stands and after the first raid",
+    "instead_of": ["Only the 40 concrete and 35 steel of the script"],
+    "why": "With the script's stock alone no wall could be repaired, so one mistake lost the mission.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM20", "question": "What if the liaison officer dies?",
+    "chose": "A soldier can talk to the fisherman instead",
+    "instead_of": ["The mission is lost"],
+    "why": "One stray shot would end a mission of fifteen minutes.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM20", "question": "How many raiders may reach the boats?",
+    "chose": "Six; the seventh loses the mission",
+    "instead_of": ["None, or four"],
+    "why": "Played by a program that plays like a beginner, Easy was lost with four; with six it wins Easy and Normal and still loses Hard.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM20", "question": "When is CM24 done?",
+    "chose": "When all five kinds of goal run in a mission. Leading people to safety comes with mission 1, the others with the mission that needs them",
+    "instead_of": ["All five at once"],
+    "why": "Each is then tried in the mission that uses it.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM21", "question": "How many of the six harvesters must get through?",
+    "chose": "Four. Losing three loses the mission; all six is an extra goal",
+    "instead_of": ["Every one of them", "One convoy only"],
+    "why": "On Easy a beginner brings in four to six. An idle player loses on Normal and Hard because of it.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM21", "question": "How are crystals burnt off the wall?",
+    "chose": "A right-click on crystals with a Crystal Burner sends it there, and it goes on until none is left near",
+    "instead_of": ["A button of its own in the unit's panel"],
+    "why": "The same click already sends harvesters, and no unit could be told to burn a spot before.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM21", "question": "The script asks for crystal diesel and for sick soldiers. They wait for EC30. Does the mission wait too?",
+    "chose": "No. Both are left out until EC30 is built",
+    "instead_of": ["Wait for EC30", "A stand-in for this mission only"],
+    "why": "The row says that missions wait for nothing that is missing.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM21", "question": "Who drives the harvesters and Geneva's column?",
+    "chose": "Two sides of their own on the player's team, led by the mission's script",
+    "instead_of": ["Units of the player's own"],
+    "why": "The player escorts them and can't order them about, as in the story.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM21", "question": "What do raiders do who can't get any nearer?",
+    "chose": "After 45 seconds without getting nearer they attack the nearest building of the other side",
+    "instead_of": ["Stand and wait"],
+    "why": "A closed wall left six of them standing at the coast for good, and the mission could not end.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM21", "question": "Do the tests play mission 2 on Hard every time?",
+    "chose": "No. Easy is played to the end on every pull request, and the parts one at a time. Hard is played by hand with UN2_LEVELS and UN2_CAREFUL",
+    "instead_of": ["All levels on every pull request"],
+    "why": "Each play-through takes one to two minutes, and a small change anywhere in the match can tip a close one.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U38", "question": "How much does a helicopter bring, and what does a side without a hospital do with its wounded?",
+    "chose": "Crates of 2 or 4, so a tenth to a sixth of what a train brings. Medics at the pad treat the wounded of a side without a hospital",
+    "instead_of": ["Larger crates", "Fetching wounded only for sides with a hospital"],
+    "why": "The row asks for a tenth of a train's load. Without medics at the pad one side could not use that work at all.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U38", "question": "Which works can a pad do, and which vehicles get a mechanic?",
+    "chose": "Any work at any pad; by itself what the building beside it is for. A mechanic comes to vehicles under half of their health",
+    "instead_of": ["Only the work of the building beside the pad", "Also pulling out vehicles that are stuck"],
+    "why": "The player is asked to choose, and a helicopter with a mechanic has nothing to pull a tank with.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U83", "question": "Which key lands a helicopter, and what does one do whose fuel reaches no airfield?",
+    "chose": "Shift+F, beside F for refuel. With less than 15% fuel it lands where it is, and a fuel truck can fill it there",
+    "instead_of": ["A plain letter", "Flying on until it falls"],
+    "why": "All plain letters are taken. A landed helicopter can be saved, a fallen one can't.",
 })

@@ -1,8 +1,3 @@
-/**
- * GV27 (WL16) — Repair Crew at Work.
- */
-import { drawTwentyIdeasFrame } from "../../../scripts/art/twentyIdeasArt.js";
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-export function drawFrame(ctx, info) {
-    drawTwentyIdeasFrame(ctx, "n-wl-repair-crew", info);
-}
+export const drawFrame = createRowDrawer("n-wl-repair-crew");

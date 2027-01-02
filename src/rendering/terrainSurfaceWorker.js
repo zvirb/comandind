@@ -9,7 +9,7 @@
 
 import { prepareGroundBorderStaticChunk } from "./groundBorderSurface.js";
 import { renderRoadChunk } from "./roadSurface.js";
-import { renderStripMineChunk } from "./stripMineSurface.js";
+import { renderStripMineChunk, stripMinePaintSize } from "./stripMineSurface.js";
 
 let currentEpoch = 0;
 let currentGrid = null;
@@ -66,7 +66,7 @@ self.onmessage = (event) => {
             ? renderRoadChunk(currentGrid, rect, { biome, tileSize })
             : null;
         const stripMine = needStripMine
-            ? renderStripMineChunk(currentGrid, rect, { biome, tileSize })
+            ? renderStripMineChunk(currentGrid, rect, { biome, tileSize: stripMinePaintSize(tileSize) })
             : null;
         const transfer = collectTransferables(borderStatic, road, stripMine);
         self.postMessage(

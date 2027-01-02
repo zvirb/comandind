@@ -84,7 +84,7 @@ Measured on 2 January 2027 on 61 generated maps (four climates; land, coast, isl
 
 ![A base on flat land behind a wall of rock, with the sea on the other side](shore-wall-2027-01-02.jpg)
 
-Already in the queue: both halves of a map are mirrored (M41), cliff faces (M52), pits by ironstone and copper (M53), fields further out (M56).
+Since M41 random land maps are no longer mirrored ([fair-maps.md](fair-maps.md)). Already in the queue: cliff faces (M52), pits by ironstone and copper (M53), fields further out (M56).
 
 ### Towns
 

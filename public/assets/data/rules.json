@@ -921,6 +921,7 @@
       "wooden-bridge": "high",
       "wreck": "low",
       "parked-vehicle": "low",
+      "parked-aircraft": "fuel",
       "fuel-depot": "fuel",
       "petrol-station": "fuel",
       "ammunition": "fuel"
@@ -1539,5 +1540,18 @@
     },
     "townTrustDamage": 20,
     "runAsideTiles": 2
+  },
+  "padWork": {
+    "smallCrate": 2,
+    "heavyCrate": 4,
+    "smallFuelCrate": 3,
+    "heavyFuelCrate": 6,
+    "badlyWounded": 0.35,
+    "brokenBelow": 0.5,
+    "mendUntil": 0.8,
+    "mendHealthPerSecond": 8,
+    "padHealPerSecond": 6,
+    "squadWaitSeconds": 30,
+    "unloadSeconds": 4
   }
 }

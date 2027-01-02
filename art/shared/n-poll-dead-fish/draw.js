@@ -1,8 +1,3 @@
-/**
- * GV28 (PL06) — River Fish.
- */
-import { drawPollutionFrame } from "../../../scripts/art/pollutionArt.js";
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-export function drawFrame(ctx, info) {
-    drawPollutionFrame(ctx, "n-poll-dead-fish", info);
-}
+export const drawFrame = createRowDrawer("n-poll-dead-fish");

@@ -17,6 +17,7 @@ import {
     SKIRMISH_BIOMES,
     WATER_MODES,
     getMapSizeForPlayers,
+    normalizeMapLayout,
     normalizeSeed,
     normalizeWaterMode,
     randomSeed
@@ -282,6 +283,7 @@ export function createDefaultSkirmishSetup({
     seed,
     biome,
     waterMode = DEFAULT_WATER_MODE,
+    mapLayout,
     speedId,
     startingMaterials,
     predators = "normal",
@@ -336,6 +338,7 @@ export function createDefaultSkirmishSetup({
         seed: seed === undefined || seed === null ? randomSeed() : normalizeSeed(seed),
         biome: validBiome,
         waterMode: validWaterMode,
+        mapLayout: normalizeMapLayout(mapLayout),
         speedId: validSpeedId,
         startingMaterials: validMaterials,
         predators: ["few", "off"].includes(predators) ? predators : "normal",
@@ -662,7 +665,6 @@ export function buildMatchLaunchParams(setup, {
         };
     });
 
-    const mapPlayerCount = mapPlayerCountForGenerator(players.length);
     const effectiveMapSizes = getEffectiveMapSizes(setup, mapSizes, acrossTheWaterMapSizes);
     const mapSize = isHandmade
         ? { width: mapEntry.width, height: mapEntry.height }
@@ -677,6 +679,11 @@ export function buildMatchLaunchParams(setup, {
         : (isHandmade
             ? DEFAULT_WATER_MODE
             : (WATER_MODES.includes(setup.waterMode) ? setup.waterMode : DEFAULT_WATER_MODE));
+    const mapLayout = normalizeMapLayout(setup.mapLayout);
+    // Land without a mirror has as many starts as players; a mirrored map only 2, 4, 6 or 8
+    const mapPlayerCount = mapLayout === "natural" && waterMode === "land" && !isAcrossWater && !isHandmade
+        ? Math.max(2, players.length)
+        : mapPlayerCountForGenerator(players.length);
     const humanPlayer = players.find((p) => p.isHuman) || players[0] || null;
     const playerId = humanPlayer ? humanPlayer.id : playerIdForSlot(0);
     const playerFaction = humanPlayer ? humanPlayer.faction : FACTION_IDS[0];
@@ -691,6 +698,7 @@ export function buildMatchLaunchParams(setup, {
         seed,
         biome,
         waterMode,
+        mapLayout,
         playerCount: players.length,
         mapPlayerCount,
         mapSize,

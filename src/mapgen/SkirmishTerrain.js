@@ -135,7 +135,8 @@ export function expansionFields(width, height, playerCount) {
     return out;
 }
 
-const CLIMATES = {
+/** Ground, earth, and how much water and woods each climate has (higher is less). */
+export const CLIMATES = {
     temperate: { ground: "sand-2", earth: "dirt-1", water: 0.42, trees: 0.4 },
     desert: { ground: "sand-5", earth: "dirt-5", water: 0.62, trees: 0.65 },
     arctic: { ground: "sand-7", earth: "sand-8", water: 0.42, trees: 0.45 },
@@ -305,9 +306,11 @@ const LARGEST_VEHICLE = 3;
  * `stampStripMineOnTileMap`.
  *
  * `terrain` is the rows of tile ids; `keepFlat` is `[{ x, y, radius }]`.
+ * `ridge` gives the height of the hills per tile on a map without a mirror
+ * (M41); nothing is folded or mirrored then.
  * Returns `{ terrainHeight: Int8Array, rampAxes: Uint8Array, ramps, flattened }`.
  */
-export function skirmishHeights({ width, height, playerCount, terrain, noise, startingPositions = [], keepFlat = [] }) {
+export function skirmishHeights({ width, height, playerCount, terrain, noise, startingPositions = [], keepFlat = [], ridge = null }) {
     const n = width * height;
     const { mirrors } = WEDGES[playerCount] || WEDGES[2];
     const bounds = terrainHeightBoundsForMapSize(width, height);
@@ -331,7 +334,7 @@ export function skirmishHeights({ width, height, playerCount, terrain, noise, st
     }
     // Fold the masks over both mirror axes, so small clean-ups in the terrain
     // (bridge shoulders, lone water tiles) cannot make the heights lopsided
-    for (const mask of [fixed, blocked]) {
+    for (const mask of ridge ? [] : [fixed, blocked]) {
         for (let y = 0; y < height; y++) {
             for (let x = 0; x < width; x++) {
                 const i = y * width + x;
@@ -349,7 +352,7 @@ export function skirmishHeights({ width, height, playerCount, terrain, noise, st
     const nearFixed = chebyshevDistance(fixed, width, height, FLAT_MARGIN + 1);
     // Starts and features round to whole tiles a little differently on each
     // side; their mirror images keep the flat ground and the ramps symmetric
-    const mirrored = (p) => [p, { ...p, x: 2 * cx - p.x }, { ...p, y: 2 * cy - p.y }, { ...p, x: 2 * cx - p.x, y: 2 * cy - p.y }];
+    const mirrored = (p) => ridge ? [p] : [p, { ...p, x: 2 * cx - p.x }, { ...p, y: 2 * cy - p.y }, { ...p, x: 2 * cx - p.x, y: 2 * cy - p.y }];
     const flatSpots = [
         ...startingPositions.map((p) => ({ x: p.x, y: p.y, radius: min(START_FLAT, max(10, Math.floor(size * 0.18))) })),
         ...keepFlat
@@ -371,7 +374,6 @@ export function skirmishHeights({ width, height, playerCount, terrain, noise, st
     for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
             const i = y * width + x;
-            const [u, v] = fold(x - cx, y - cy, mirrors);
             // Changes are copied to the tile's exact mirror images across both axes
             const mx = 2 * cx - x;
             const my = 2 * cy - y;
@@ -385,6 +387,11 @@ export function skirmishHeights({ width, height, playerCount, terrain, noise, st
             if (x < EDGE_FLAT || y < EDGE_FLAT || x > width - EDGE_FLAT || y > height - EDGE_FLAT) continue;
             if (flat[i]) continue;
             canRaise[i] = 1;
+            if (ridge) {
+                heights[i] = quantizeHeight(ridge[i], { maxHeight: bounds.maxHeight });
+                continue;
+            }
+            const [u, v] = fold(x - cx, y - cy, mirrors);
             heights[i] = quantizeHeight(layered(u + 2000, v - 1300), { maxHeight: bounds.maxHeight });
         }
     }
@@ -401,7 +408,7 @@ export function skirmishHeights({ width, height, playerCount, terrain, noise, st
         isBridge: (i) => bridge[i] === 1,
         anchors: startingPositions.flatMap(mirrored)
             .filter((p) => p.x >= 0 && p.y >= 0 && p.x < width && p.y < height),
-        classOf
+        classOf: ridge ? null : classOf
     };
     let ramps = 0;
     let flattened = 0;

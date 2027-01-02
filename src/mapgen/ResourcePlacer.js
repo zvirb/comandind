@@ -178,6 +178,7 @@ class ResourcePlacer {
             naturalVariation: 0.3, // How organic the resource shapes should be
             balanceRadius: 8, // Radius for resource balance calculations
             expansionFields: [], // Extra fields as { x, y, type, radius }, placed for all players alike
+            centerField: true, // Rich crystal in the exact middle; a map without a mirror (M41) picks its own places
             symmetricStartingResources: false, // Guarantee balanced symmetric patches per player
             ...options
         };
@@ -314,8 +315,8 @@ class ResourcePlacer {
 
         // 1. One identical 25-tile regrowing crystal field near each player's start (towards center)
         for (const pos of playerPositions) {
-            const dx = centerX - pos.x;
-            const dy = centerY - pos.y;
+            const dx = pos.facing ? -pos.facing.x : centerX - pos.x;
+            const dy = pos.facing ? -pos.facing.y : centerY - pos.y;
             const dist = Math.sqrt(dx * dx + dy * dy) || 1;
             const vx = (dx / dist) * targetStep;
             const vy = (dy / dist) * targetStep;
@@ -356,7 +357,7 @@ class ResourcePlacer {
         }
 
         // 2. Contested rich crystal field at map center (does not regrow, equidistant)
-        if (this.options.expansionResources) {
+        if (this.options.expansionResources && this.options.centerField) {
             const centerCluster = [];
             for (const [ox, oy] of centerOffsets) {
                 const tx = centerX + ox;

@@ -85,7 +85,7 @@ export function townCountForPlayers(playerCount = 2) {
     return getWinTargetsForMatch({ sideCount: Math.max(2, Math.trunc(Number(playerCount) || 2)) }).townsOnMap;
 }
 
-function createTownRecord({ id, name, x, y, climate, mapW, mapH }) {
+export function createTownRecord({ id, name, x, y, climate, mapW, mapH }) {
     const stationPad = clampPadToMap(x + 4, y - 1, 4, 3, mapW, mapH);
     const substationPad = clampPadToMap(x - 7, y - 1, 3, 3, mapW, mapH);
     return {
@@ -235,6 +235,9 @@ function adjustTrust(town, sideId, delta) {
     town.trust[sideId] = Math.round(next * 100) / 100;
     return town.trust[sideId];
 }
+
+/** A side broke something that belongs to this town (M102). */
+export const loseTownTrust = (match, townId, sideId, points) => adjustTrust(getTown(match, townId), sideId, -points);
 
 /**
  * Deliver food from `sideId` (truck, train, or scripted convoy) to a town.

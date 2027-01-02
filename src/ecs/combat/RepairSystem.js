@@ -87,10 +87,23 @@ export class RepairSystem extends System {
                 if (this.runEngineerCapture(entity)) continue;
             }
             if (damaged.length === 0) continue;
+            if (building?.buildingType === "airfield-hangar" && !building.constructing && building.powered !== false) {
+                // One plane at a time, the oldest that stands in it, and nothing for free (B21)
+                const plane = damaged.find((other) => other.getComponent(UnitComponent)?.shelteredInId === entity.id && this.isDamaged(other));
+                if (plane) this.mend(plane, deltaTime / this.rules.vehicleSeconds, true);
+                continue;
+            }
+            const guest = building && !building.constructing && building.powered !== false && this.world.aircraftFuel?.toMendOn(entity, damaged);
+            if (guest) {
+                this.mend(guest, deltaTime / this.rules.vehicleSeconds, true);
+                continue;
+            }
             if (building && (building.isRepairBay ?? bays.includes(building.buildingType)) && !building.constructing && building.powered !== false) {
                 this.runBay(entity, sideOf(entity) ?? building.faction, damaged, deltaTime);
             } else if (entityIsEngineer) {
                 this.runEngineer(entity, damaged, deltaTime);
+            } else if (unit && this.world.padWorkSystem?.mechanicOf(entity)) { // a mechanic by helicopter (U38)
+                this.runFieldRepair(entity, this.world.padWorkSystem.mechanicOf(entity), damaged, deltaTime);
             } else if (unit?.abilities?.fieldVehicleRepair) {
                 this.runFieldRepair(entity, unit.abilities.fieldVehicleRepair, damaged, deltaTime);
             }
@@ -183,7 +196,7 @@ export class RepairSystem extends System {
     }
 
     /** A recovery vehicle that stands still mends one vehicle beside it at a time, for the same materials as a bay. */
-    runFieldRepair(helper, { radiusTiles, healPerSecond }, damaged, deltaTime) {
+    runFieldRepair(helper, { radiusTiles, healPerSecond, paysAt = null }, damaged, deltaTime) {
         if (helper.getComponent(MovementComponent)?.isMoving) return;
         const { x, y } = helper.getComponent(TransformComponent);
         const reach = radiusTiles * this.tileSize;
@@ -193,7 +206,7 @@ export class RepairSystem extends System {
             const at = entity.getComponent(TransformComponent);
             return (at.x - x) ** 2 + (at.y - y) ** 2 <= reach * reach;
         });
-        if (vehicle) this.mend(vehicle, deltaTime * healPerSecond / vehicle.getComponent(HealthComponent).maxHealth, true);
+        if (vehicle) this.mend(vehicle, deltaTime * healPerSecond / vehicle.getComponent(HealthComponent).maxHealth, true, paysAt);
     }
 
     /** An engineer who stands still mends the nearest damaged building of their side. */
@@ -219,12 +232,12 @@ export class RepairSystem extends System {
         return { x, y };
     }
 
-    /** Give back a share of the full health, and pay for it in whole units as they come due. */
-    mend(entity, share, paid) {
+    /** Give back a share of the full health, and pay for it in whole units as they come due, from the base nearest to it or to `paysAt`. */
+    mend(entity, share, paid, paysAt = null) {
         const health = entity.getComponent(HealthComponent);
         const wasDamaged = health.currentHealth < health.maxHealth;
         const amount = Math.min(health.maxHealth - health.currentHealth, health.maxHealth * share);
-        if (paid && !this.pay(entity, amount / health.maxHealth)) {
+        if (paid && !this.pay(entity, amount / health.maxHealth, paysAt)) {
             if (!this.states.has(entity)) this.states.set(entity, REPAIR_STATES.WAITING);
             return;
         }
@@ -239,7 +252,7 @@ export class RepairSystem extends System {
     }
 
     /** What is owed below one unit stays with the building or unit until its next repair. */
-    pay(entity, part) {
+    pay(entity, part, paysAt = null) {
         const owner = entity.getComponent(BuildingComponent) ?? entity.getComponent(UnitComponent);
         const owed = { ...owner.repairOwed };
         const due = {};
@@ -250,7 +263,7 @@ export class RepairSystem extends System {
             owed[type] = Math.max(0, total - whole);
         }
         if (Object.keys(due).length > 0) {
-            const { x, y } = this.placeOf(entity);
+            const { x, y } = paysAt ?? this.placeOf(entity);
             const faction = sideOf(entity) ?? owner.faction;
             const base = baseAt(this.match, faction, x, y);
             const settled = atBase(this.match, faction, base,

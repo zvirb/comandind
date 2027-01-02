@@ -8,7 +8,7 @@
 
 import { TERRAIN } from "../map/TileMap.js";
 import { STRIP_MINE_DEFAULTS } from "../map/stripMines.js";
-import { BIOME_PALETTES, normalizeBiome } from "../rendering/terrainChunkMath.js";
+import { normalizeBiome } from "../rendering/terrainChunkMath.js";
 import { TEAM_COLORS, NEUTRAL_COLOR } from "../theme/colors.js";
 
 function hexToRgb(hex) {
@@ -27,6 +27,34 @@ const FACTION_COLOR_MAP = Object.freeze({
     factionC: TEAM_COLORS[2].minimap,
     neutral: NEUTRAL_COLOR.minimap
 });
+
+/**
+ * Ground on the radar (UI93): the climates' own hues, but dark, low in colour and close together, so that every side's
+ * mark has a contrast of at least 3:1 on all of them, in the colour-blind palettes too (tested).
+ * Crystals and ore keep their colour as small marks.
+ */
+export const RADAR_GROUND = Object.freeze({
+    temperate: Object.freeze({
+        [TERRAIN.WATER]: 0x14283a, [TERRAIN.SHORE]: 0x3d392c, [TERRAIN.GROUND]: 0x303a2a, [TERRAIN.EARTH]: 0x3b3629,
+        [TERRAIN.ROAD]: 0x3e3a32, [TERRAIN.CLIFF]: 0x17191a, [TERRAIN.TREES]: 0x1d2b1b, [TERRAIN.BRIDGE]: 0x3e3a32
+    }),
+    desert: Object.freeze({
+        [TERRAIN.WATER]: 0x14303a, [TERRAIN.SHORE]: 0x3f3829, [TERRAIN.GROUND]: 0x3e331d, [TERRAIN.EARTH]: 0x37301f,
+        [TERRAIN.ROAD]: 0x403a31, [TERRAIN.CLIFF]: 0x21160e, [TERRAIN.TREES]: 0x28301d, [TERRAIN.BRIDGE]: 0x403a31
+    }),
+    winter: Object.freeze({
+        [TERRAIN.WATER]: 0x14293a, [TERRAIN.SHORE]: 0x2b3238, [TERRAIN.GROUND]: 0x343c43, [TERRAIN.EARTH]: 0x282f34,
+        [TERRAIN.ROAD]: 0x3f3a32, [TERRAIN.CLIFF]: 0x15191d, [TERRAIN.TREES]: 0x1f302c, [TERRAIN.BRIDGE]: 0x3f3a32
+    }),
+    wetland: Object.freeze({
+        [TERRAIN.WATER]: 0x1b2624, [TERRAIN.SHORE]: 0x383527, [TERRAIN.GROUND]: 0x2e3725, [TERRAIN.EARTH]: 0x353023,
+        [TERRAIN.ROAD]: 0x3d3931, [TERRAIN.CLIFF]: 0x171812, [TERRAIN.TREES]: 0x182716, [TERRAIN.BRIDGE]: 0x3d3931
+    })
+});
+const CRYSTAL_RGB = hexToRgb(0x4cb8ff);
+const RICH_CRYSTAL_RGB = hexToRgb(0x7b61ff);
+/** How much of the ore's colour the floor of a pit has; its middle has it in full. */
+const PIT_TINT = 0.22;
 
 /** Return the minimap CSS hex colour for a faction slot id (DS03 / DS22). */
 export function getUnitMinimapColor(faction) {
@@ -108,65 +136,70 @@ export function rasterizeTerrainToRGBA(grid, outWidth, outHeight) {
         return rgba;
     }
 
-    const palette = BIOME_PALETTES[normalizeBiome(grid.biome)] || BIOME_PALETTES.temperate;
-    const rgbCache = {};
-    for (const key of Object.values(TERRAIN)) {
-        const entry = palette[key] || palette[TERRAIN.GROUND];
-        rgbCache[key] = hexToRgb(key === TERRAIN.CRYSTAL ? entry.accent : entry.base);
-    }
-    const richRgb = hexToRgb(palette[TERRAIN.CRYSTAL].richAccent || 0x7b61ff);
+    const ground = RADAR_GROUND[normalizeBiome(grid.biome)];
     const mapW = grid.width;
     const mapH = grid.height;
-    const tiles = grid.tiles;
-    const richMask = grid.richMask;
+    const { tiles, richMask } = grid;
+    const colors = Array.from({ length: 16 }, (_, terrain) => hexToRgb(ground[terrain] ?? ground[TERRAIN.GROUND]));
+    // The two tiles a pixel lies between along one side of the map, and how far it is towards the second
+    const between = (size, count) => Array.from({ length: size }, (_, pixel) => {
+        const at = ((pixel + 0.5) / size) * count - 0.5;
+        const first = Math.floor(at);
+        return [Math.max(0, first), Math.min(count - 1, first + 1), at - first, Math.min(count - 1, Math.floor((pixel / size) * count))];
+    });
+    const columns = between(w, mapW);
+    const rows = between(h, mapH);
+    const put = (px, py, rgb) => {
+        const o = (py * w + px) * 4;
+        rgba[o] = rgb[0];
+        rgba[o + 1] = rgb[1];
+        rgba[o + 2] = rgb[2];
+        rgba[o + 3] = 255;
+    };
 
     for (let py = 0; py < h; py++) {
-        const ty = Math.min(mapH - 1, Math.floor((py / h) * mapH));
-        const rowBase = ty * mapW;
-        const outRow = py * w * 4;
+        const [y0, y1, fy, ty] = rows[py];
         for (let px = 0; px < w; px++) {
-            const tx = Math.min(mapW - 1, Math.floor((px / w) * mapW));
-            const idx = rowBase + tx;
-            const t = tiles[idx];
-            const rgb = (t === TERRAIN.CRYSTAL && richMask && richMask[idx] === 1)
-                ? richRgb
-                : (rgbCache[t] || rgbCache[TERRAIN.GROUND]);
-            const o = outRow + px * 4;
-            rgba[o] = rgb[0];
-            rgba[o + 1] = rgb[1];
-            rgba[o + 2] = rgb[2];
+            const [x0, x1, fx, tx] = columns[px];
+            const own = ty * mapW + tx;
+            // Crystals as dots on their ground, sharp and in full colour
+            if (tiles[own] === TERRAIN.CRYSTAL && (px + py) % 2 === 0) {
+                put(px, py, richMask?.[own] === 1 ? RICH_CRYSTAL_RGB : CRYSTAL_RGB);
+                continue;
+            }
+            const a = colors[tiles[y0 * mapW + x0]];
+            const b = colors[tiles[y0 * mapW + x1]];
+            const c = colors[tiles[y1 * mapW + x0]];
+            const d = colors[tiles[y1 * mapW + x1]];
+            const o = (py * w + px) * 4;
+            for (let part = 0; part < 3; part++) {
+                const top = a[part] + (b[part] - a[part]) * fx;
+                const bottom = c[part] + (d[part] - c[part]) * fx;
+                rgba[o + part] = top + (bottom - top) * fy;
+            }
             rgba[o + 3] = 255;
         }
     }
 
-    // Stamp strip mines preserving organic pitTile silhouettes (HM07)
+    // Strip mines: the pit in its own outline (HM07) with a breath of the ore's colour, and a mark of it in the middle
     if (Array.isArray(grid.stripMines)) {
+        const floor = colors[TERRAIN.CLIFF];
         for (const site of grid.stripMines) {
             const rgb = hexToRgb(STRIP_MINE_DEFAULTS[site.resourceType]?.color ?? 0x94a3b8);
-            if (Array.isArray(site.pitTiles) && site.pitTiles.length > 0) {
-                for (const pt of site.pitTiles) {
-                    const px = Math.min(w - 1, Math.max(0, Math.floor((pt.x / mapW) * w)));
-                    const py = Math.min(h - 1, Math.max(0, Math.floor((pt.y / mapH) * h)));
-                    const o = (py * w + px) * 4;
-                    rgba[o] = rgb[0];
-                    rgba[o + 1] = rgb[1];
-                    rgba[o + 2] = rgb[2];
-                    rgba[o + 3] = 255;
+            const tint = floor.map((value, part) => value + (rgb[part] - value) * PIT_TINT);
+            const column = (x) => Math.min(w - 1, Math.max(0, Math.floor((x / mapW) * w)));
+            const row = (y) => Math.min(h - 1, Math.max(0, Math.floor((y / mapH) * h)));
+            const pit = site.pitTiles?.length > 0 ? site.pitTiles : [{ x: site.x, y: site.y, width: site.width, height: site.height }];
+            for (const { x, y, width = 1, height = 1 } of pit) {
+                const right = Math.max(column(x) + 1, Math.min(w, Math.ceil(((x + width) / mapW) * w)));
+                const bottom = Math.max(row(y) + 1, Math.min(h, Math.ceil(((y + height) / mapH) * h)));
+                for (let py = row(y); py < bottom; py++) {
+                    for (let px = column(x); px < right; px++) put(px, py, tint);
                 }
-            } else {
-                const sx0 = Math.max(0, Math.floor((site.x / mapW) * w));
-                const sy0 = Math.max(0, Math.floor((site.y / mapH) * h));
-                const sx1 = Math.min(w, Math.max(sx0 + 2, Math.ceil(((site.x + site.width) / mapW) * w)));
-                const sy1 = Math.min(h, Math.max(sy0 + 2, Math.ceil(((site.y + site.height) / mapH) * h)));
-                for (let py = sy0; py < sy1; py++) {
-                    for (let px = sx0; px < sx1; px++) {
-                        const o = (py * w + px) * 4;
-                        rgba[o] = rgb[0];
-                        rgba[o + 1] = rgb[1];
-                        rgba[o + 2] = rgb[2];
-                        rgba[o + 3] = 255;
-                    }
-                }
+            }
+            const [midX, midY] = [column(site.x + (site.width || 1) / 2), row(site.y + (site.height || 1) / 2)];
+            for (let py = Math.max(0, midY - 1); py <= Math.min(h - 1, midY + 1); py++) {
+                for (let px = Math.max(0, midX - 1); px <= Math.min(w - 1, midX + 1); px++) put(px, py, rgb);
             }
         }
     }
@@ -215,8 +248,8 @@ export function rasterizeTerrainToRGBA(grid, outWidth, outHeight) {
 
     // Stamp bolide impact crater rims in pale limestone or basalt slate (M17), keeping crystal cores glowing
     if (Array.isArray(grid.bolideCraters)) {
-        const limestoneRgb = parseHexStringToRgb("#B8AFA0");
-        const basaltRgb = parseHexStringToRgb("#64748B");
+        const limestoneRgb = parseHexStringToRgb("#48443E");
+        const basaltRgb = parseHexStringToRgb("#39424E");
         for (const crater of grid.bolideCraters) {
             if (!crater || !Array.isArray(crater.rimTiles)) continue;
             const rgb = crater.rimMaterial === "basalt" ? basaltRgb : limestoneRgb;

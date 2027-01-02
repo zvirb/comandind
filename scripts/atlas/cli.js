@@ -106,12 +106,20 @@ const bundleForFrame = (group, id, frame) => {
     return base;
 };
 
-const sets = PICTURE_SETS.map(({ id }) => ({
-    id,
-    folder: pictureSetFolder(id),
-    scaleFor: (config, group) => pictureScale(id, config.density ?? 1, group),
-    stepFor: (group, animation, frames) => pictureStep(id, group, animation, frames)
-}));
+const wantedSets = process.env.ATLAS_SETS
+    ? new Set(process.env.ATLAS_SETS.split(",").map((s) => s.trim()).filter(Boolean))
+    : null;
+const sets = PICTURE_SETS
+    .filter(({ id }) => !wantedSets || wantedSets.has(id))
+    .map(({ id }) => ({
+        id,
+        folder: pictureSetFolder(id),
+        scaleFor: (config, group) => pictureScale(id, config.density ?? 1, group),
+        stepFor: (group, animation, frames) => pictureStep(id, group, animation, frames)
+    }));
+if (sets.length === 0) {
+    throw new Error(`No matching picture sets for ATLAS_SETS="${process.env.ATLAS_SETS}"`);
+}
 
 try {
     const started = Date.now();

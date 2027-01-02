@@ -46,7 +46,14 @@ async function play(name, steps) {
 }
 
 await play("match", async (page) => {
-    const click = (button) => page.getByRole("button", { name: button, exact: true }).click({ timeout: 120000 });
+    // A menu slides in after the window has filled the screen, and a click on a button that still moves goes past it
+    const click = async (name) => {
+        const button = page.getByRole("button", { name, exact: true });
+        await button.waitFor({ timeout: 120000 });
+        await page.waitForFunction(() => !document.querySelector("[data-arrival]")
+            && document.getAnimations().every((move) => move.playState !== "running" || move.effect.getComputedTiming().endTime === Infinity), null, { timeout: 120000 });
+        await button.click({ timeout: 120000 });
+    };
     await click("Skirmish");
     await click("Start match");
     await page.locator("#report-problem-btn").waitFor({ timeout: 240000 });
