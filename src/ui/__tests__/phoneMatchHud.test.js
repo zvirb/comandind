@@ -303,6 +303,22 @@ describe("ResourceBar, CardStrip & InGameMenu phone controls (UI62)", () => {
         bar.destroy();
     });
 
+    test("on a phone the strip and the open card count as covered, not the frame that isn't there (UI100)", () => {
+        document.documentElement.dataset.layout = "phone";
+        const win = { innerWidth: 863, innerHeight: 360, addEventListener: jest.fn(), removeEventListener: jest.fn() };
+        const pm = new PanelManager({ storage: localStorage, win, doc: document });
+        const dock = document.createElement("div");
+        dock.innerHTML = "<div class=\"card-strip\"></div><div class=\"base-panel\" hidden></div>";
+        const at = { x: 4, y: 308, width: 620, height: 48 };
+        dock.children[0].getBoundingClientRect = () => at;
+        dock.children[1].getBoundingClientRect = () => ({ x: 0, y: 0, width: 0, height: 0 });
+        pm.register({ id: "build", element: dock, closable: true, resizable: true });
+        expect(pm.coveredRects()).toEqual([at]);
+        document.documentElement.dataset.layout = "computer";
+        expect(pm.coveredRects()).toEqual([pm.getPanelState("build").rect]);
+        pm.destroy();
+    });
+
     test("CardStrip includes Army and Box buttons with live state updates", () => {
         const onArmy = jest.fn();
         const onBox = jest.fn();

@@ -50,6 +50,7 @@ import { LinePostComponent, distanceToPath, isPumpingRig, linesOf } from "../ecs
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
 import { herdText } from "../game/livestock.js";
+import { plainName } from "../game/placeWords.js";
 import { DIESEL_BURN, FARM_TIERS } from "../game/resources.js";
 import { networkAt } from "../ecs/economy/PowerNetwork.js";
 import { cleanEnergySpeed, dirtyPowerTrickleTooltip, isCleanPowerGenerator, isDirtyPowerGenerator, runningPowerOf } from "../ecs/economy/PowerGrid.js";
@@ -137,7 +138,6 @@ export function compass(from, to) {
 }
 
 /** "UNCC Tank Works" -> "tank works": inside a sentence, without the side in front. */
-const plainName = (name) => name.replace(/^(UNCC|NALF|GEC)\s+/, "").toLowerCase();
 
 const isOwnUnit = (entity, type, side) => {
     const unit = entity.active ? entity.getComponent(UnitComponent) : null;
