@@ -118,6 +118,7 @@ test("saving and restoring a match reproduces the exact same simulation state ha
     const mapData = loadHandmadeMapData("four-corners");
     createdA.scene.enter({ mapData, seed: 33, playerFaction: "factionA" });
     for (let i = 0; i < 10; i++) createdA.scene.update(1 / 15);
+    createdA.scene.services.camera.zoom(0.6);
     const savedJson = createdA.scene.saveMatch();
     const expectedGround = createdA.scene.tileMap.ground.toJSON();
     const expectedHash = hashSimState(createdA.scene.world);
@@ -128,6 +129,7 @@ test("saving and restoring a match reproduces the exact same simulation state ha
     createdB.scene.enter({ savedMatch: savedJson });
     expect(createdB.scene.tileMap.ground.toJSON()).toEqual(expectedGround);
     expect(hashSimState(createdB.scene.world)).toBe(expectedHash);
+    expect(createdB.scene.services.camera.scale).toBeCloseTo(0.6); // the player's view comes back too
 });
 
 test("periodic 5-minute autosave triggers without altering sim hash and saves on pagehide (UI20)", async () => {

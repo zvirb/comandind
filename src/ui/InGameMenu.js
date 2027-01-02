@@ -7,6 +7,7 @@
 
 import { button, el } from "./kit/controls.js";
 import { confirmDialog, openDialog } from "./kit/dialog.js";
+import { restorePlace, savePlace } from "./kit/keepPlace.js";
 
 export class InGameMenu {
     constructor({
@@ -51,6 +52,7 @@ export class InGameMenu {
         this.dialog = null;
         this.statusEl = null;
         this.loadBtn = null;
+        this.leftFrom = null;
         this.busy = false;
     }
 
@@ -72,9 +74,18 @@ export class InGameMenu {
     }
 
     setVisible(visible) {
-        if (this.dialog?.element) {
-            this.dialog.element.hidden = !visible;
-            if (visible) this.dialog.focusInitial();
+        const root = this.dialog?.element;
+        if (!root) return;
+        if (visible) {
+            root.hidden = false;
+            // Back from the settings or the saved games, on the button that led there
+            if (this.leftFrom?.isConnected) this.leftFrom.focus({ preventScroll: true });
+            else this.dialog.focusInitial();
+            restorePlace("ingame-menu", root);
+        } else if (!root.hidden) {
+            this.leftFrom = root.contains(this.doc.activeElement) ? this.doc.activeElement : null;
+            savePlace("ingame-menu", root);
+            root.hidden = true;
         }
     }
 

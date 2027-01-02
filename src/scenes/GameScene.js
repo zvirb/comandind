@@ -524,6 +524,7 @@ export class GameScene {
             const start = startList[startIdx] ?? startList[0];
             const view = saved ? saved.meta.view : start && { x: start.x * tileGrid.tileSize, y: start.y * tileGrid.tileSize };
             if (view) {
+                if (Number.isFinite(view.zoom)) camera.zoom(view.zoom); // saves from before 2 Jan 2027 have none
                 camera.centerOn(view.x, view.y);
                 camera.setPosition(camera.targetX, camera.targetY);
                 if (camera.bounds) camera.applyBounds();
@@ -1626,7 +1627,8 @@ export class GameScene {
                 harvesterAI: this.economy?.harvesterSystem?.toJSON?.() ?? null,
                 view: {
                     x: camera.x + camera.screenWidth / camera.scale / 2,
-                    y: camera.y + camera.screenHeight / camera.scale / 2
+                    y: camera.y + camera.screenHeight / camera.scale / 2,
+                    zoom: camera.scale
                 }
             }
         });
@@ -2255,7 +2257,8 @@ export class GameScene {
             this.inputBindings.push([event, handler]);
         };
 
-        this.scrollInput = cameraScroll(camera, this.services.application.view);
+        this.scrollInput = cameraScroll(camera, this.services.application.view, window,
+            () => Boolean(this.settingsOverlay || this.bigMap?.isOpen()) || hasOpenDialog());
         this.setupCursorController(bind, camera);
         bind("mousemove", (event) => {
             this.baseControls?.onMouseMove(event);
@@ -2698,8 +2701,7 @@ export class GameScene {
     }
 
     stopScrolling() {
-        this.scrollInput?.key("x", 0);
-        this.scrollInput?.key("y", 0);
+        this.scrollInput?.reset();
     }
 
     /** Tell the selected builder, headquarters, mobile mine or oil rig to unpack (or, for the headquarters, to pack up). */
@@ -3513,7 +3515,7 @@ export class GameScene {
         }
     }
 
-    openSettings(initialTab = "controls") {
+    openSettings(initialTab = null) {
         if (this.settingsOverlay) return;
         this.inGameMenu?.setVisible(false);
         this.settingsOverlay = new SettingsScreen({

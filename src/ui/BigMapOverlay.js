@@ -194,8 +194,7 @@ export class BigMapOverlay {
     show() {
         if (this.destroyed || !this.grid) return false;
         if (!this.isRadarAvailable()) return false;
-        this.open = true;
-        this.view = { zoom: 1, panX: 0, panY: 0 };
+        this.open = true; // with the zoom and the part of the map it had last
         this.dragState = null;
         if (this.root) this.root.hidden = false;
         this.resize();

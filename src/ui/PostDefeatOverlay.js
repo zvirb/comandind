@@ -16,6 +16,7 @@ import { button, el } from "./kit/controls.js";
 import { openDialog } from "./kit/dialog.js";
 import { ordinalPlace } from "../game/winConditions.js";
 import { STORED_IDS } from "../game/baseStocks.js";
+import { keepFocus } from "./kit/keepPlace.js";
 
 const STYLE_ID = "post-defeat-overlay-styles";
 const SPEED_OPTIONS = Object.freeze([0.75, 1, 2, 4, 8]);
@@ -234,7 +235,11 @@ export class PostDefeatOverlay {
     }
 
     /** Render or update the compact persistent Watcher / Helper bar. */
-    showBar({
+    showBar(state) {
+        keepFocus(this.barEl, () => this.drawBar(state));
+    }
+
+    drawBar({
         role,
         entry,
         canChangeSpeed = false,

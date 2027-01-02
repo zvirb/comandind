@@ -11,6 +11,7 @@ import {
     buildTownStatsSummary,
     inspectTownBuilding
 } from "./townStatsModel.js";
+import { keepPlace } from "./kit/keepPlace.js";
 
 function stopProp(event) {
     event.stopPropagation();
@@ -71,6 +72,10 @@ export class TownStatsHud {
     }
 
     render(town) {
+        return keepPlace(this.root, () => this.draw(town));
+    }
+
+    draw(town) {
         if (!town) return null;
         this.lastTown = town;
         const summary = buildTownStatsSummary(town);

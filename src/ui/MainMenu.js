@@ -14,6 +14,7 @@ import { applyTheme, installTheme } from "../theme/index.js";
 import { button, el, panel } from "./kit/controls.js";
 import { sceneBackdrop } from "./kit/sceneBackdrop.js";
 import { loadSettings } from "./settingsStore.js";
+import { keepFocus, placeOf, restorePlace, savePlace } from "./kit/keepPlace.js";
 
 const STYLE_ID = "main-menu-styles";
 
@@ -318,6 +319,10 @@ export class MainMenu {
             this.backdrop,
             content
         );
+        this.root.addEventListener("click", (event) => {
+            const used = event.target.closest("button");
+            if (used) savePlace("main-menu", this.root, { used: used.firstChild?.textContent });
+        }, true); // before the button itself, which may take the menu away
         this.doc.body.appendChild(this.root);
     }
 
@@ -343,7 +348,7 @@ export class MainMenu {
     updateLoadButton() {
         if (!this.loadBtn || !this.stackEl) return;
         const next = this.buildLoadButton();
-        this.stackEl.replaceChild(next, this.loadBtn);
+        keepFocus(this.stackEl, () => this.stackEl.replaceChild(next, this.loadBtn));
         this.loadBtn = next;
     }
 
@@ -424,8 +429,11 @@ export class MainMenu {
     show() {
         if (!this.root) return;
         this.root.hidden = false;
-        // DS21: focus starts on the primary action (Skirmish).
-        this.primaryBtn?.focus();
+        // DS21: focus starts on the primary action (Skirmish). Back from another screen, it is on the button that led there.
+        const place = placeOf("main-menu");
+        const used = place && [...this.stackEl.querySelectorAll("button:not(:disabled)")].find((node) => node.firstChild?.textContent === place.used);
+        (used ?? this.primaryBtn)?.focus({ preventScroll: Boolean(used) });
+        restorePlace("main-menu", this.root);
     }
 
     hide() {

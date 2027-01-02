@@ -449,6 +449,7 @@ export class ResultsScreen {
         this.playAgainBtn = null;
         this.inspectBtn = null;
         this.activeTab = "overview";
+        this.tabPlaces = new Map(); // how far each tab is scrolled
         this.inspecting = false;
 
         this.handleKeyDown = (event) => {
@@ -534,8 +535,10 @@ export class ResultsScreen {
             ],
             selected: this.activeTab,
             onSelect: (id) => {
+                this.tabPlaces.set(this.activeTab, [this.bodyEl.scrollTop, this.bodyEl.scrollLeft]);
                 this.activeTab = id;
                 this.renderTab();
+                [this.bodyEl.scrollTop, this.bodyEl.scrollLeft] = this.tabPlaces.get(id) ?? [0, 0];
             }
         });
 
