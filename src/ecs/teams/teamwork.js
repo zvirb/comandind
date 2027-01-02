@@ -25,7 +25,8 @@ export const TEAMWORK_DEFAULTS = Object.freeze({
     slowerShare: 0.25,
     fightPoints: 3,
     orderPoints: 1,
-    hitSeconds: 5
+    hitSeconds: 5,
+    sameTiles: 3
 });
 
 /**

@@ -28,7 +28,25 @@ import {
     SMOG_CHIMNEY_FRAMES,
     SMOG_GLOW_FRAMES
 } from "../data/smogCatalog.js";
+import {
+    GAS_BADGE_ANIMS,
+    GAS_CLOUD_LOOP_FRAMES,
+    GAS_CLOUD_SHRED_FRAMES,
+    GAS_CLOUD_STRENGTHS,
+    GAS_CLOUD_VERSIONS,
+    GAS_FLASH_FRAMES,
+    GAS_SOLDIER_ANIMS,
+    GAS_SOURCE_ANIMS,
+    GAS_TYPE_LIST,
+    GAS_WALL_CORNERS,
+    GAS_WALL_DIRS,
+    GAS_WALL_ENDS,
+    GAS_WALL_FRAMES,
+    GAS_WALL_SPECIALS
+} from "../data/gasCatalog.js";
 import { GV27_GROUPS, getGv27SpriteSpec } from "../data/twentyIdeasCatalog.js";
+import { hasFloodSprites, renderFloodViewer } from "./floodViewer.js";
+import { hasBushFireSprites, renderBushFireView } from "./bushFireViewer.js";
 import { turretScreenOffset } from "../ecs/combat/turretAndFlank.js";
 import { REGIONAL_CLOTH_PALETTES, applyClothTintPixels } from "../rendering/clothTint.js";
 import { BIOME_COLORS, TEAM_COLORS } from "../theme/colors.js";
@@ -157,13 +175,19 @@ export async function openRosterViewer() {
         turretOffset: ((Math.trunc(Number(params.get("turretOffset") ?? 0)) || 0) % 16 + 16) % 16,
         ground: ["temperate", "desert", "winter"].includes(params.get("ground")) ? params.get("ground") : "dark",
         smogTod: ["all", "day", "dusk", "night"].includes(params.get("tod")) ? params.get("tod") : "all",
+        gasTab: ["clouds", "walls", "soldiers"].includes(params.get("tab")) ? params.get("tab") : "clouds",
         ideasPage: ["all", "1", "2", "3"].includes(params.get("page")) ? params.get("page") : "all"
     };
     let activeRaf = null;
+    let cleanupExtraView = null;
     const stopLoop = () => {
         if (activeRaf !== null) {
             cancelAnimationFrame(activeRaf);
             activeRaf = null;
+        }
+        if (cleanupExtraView) {
+            cleanupExtraView();
+            cleanupExtraView = null;
         }
         if (typeof root._gv18Cleanup === "function") {
             root._gv18Cleanup();
@@ -250,9 +274,12 @@ export async function openRosterViewer() {
             || manifest.sprites["n-mine-growth-water"]
         );
         const hasSmog = Boolean(manifest.sprites["n-smog-chimney"] && manifest.sprites["n-smog-bank-4"] && manifest.sprites["n-smog-glow"]);
+        const hasGas = Boolean(manifest.sprites["n-gas-cloud-3"] && manifest.sprites["n-gas-wall-crystal"] && manifest.sprites["n-gas-soldier"]);
         const hasGrassFire = hasGrassFireSprites(manifest);
+        const hasBushFire = hasBushFireSprites(manifest);
         const hasPollution = hasPollutionSprites(manifest);
         const hasIdeas = GV27_GROUPS.every((g) => g.sprites.every((id) => Boolean(manifest.sprites[id])));
+        const hasFlood = hasFloodSprites(manifest);
         const viewItems = [
             ["overview", "Overview"],
             ["facings", "All Facings"],
@@ -262,8 +289,11 @@ export async function openRosterViewer() {
             ...(hasCivilians ? [["civilians", "Civilians"]] : []),
             ...(hasMines ? [["mines", "Mines (GV66)"]] : []),
             ...(hasSmog ? [["smog", "Smog (GV17)"]] : []),
+            ...(hasGas ? [["gas", "Gas (GV16)"]] : []),
             ...(hasGrassFire ? [["grass-fire", "Grass Fire (GV18)"]] : []),
+            ...(hasBushFire ? [["bush-fire", "Bush Fires (GV19)"]] : []),
             ...(hasIdeas ? [["ideas", "20 Ideas (GV27)"]] : []),
+            ...(hasFlood ? [["flood", "Floods (GV73)"]] : []),
             ...(hasPollution ? [["pollution", "Pollution (GV28)"]] : []),
             ...(hasShared ? [["shared", "Shared Art"]] : [])
         ];
@@ -869,6 +899,11 @@ export async function openRosterViewer() {
             });
         };
 
+        if (state.view === "flood" && hasFlood) {
+            cleanupExtraView = renderFloodViewer({ root, state, manifest, pages, mkGroup, urlParams: params, onRerender: render });
+            return;
+        }
+
         if (state.view === "grass-fire" && hasGrassFire) {
             root._gv18Cleanup = renderGrassFireView({
                 root, manifest, pages, params, state, mkGroup, drawCompositeFrame, tintHex, rerender: render
@@ -1004,6 +1039,18 @@ export async function openRosterViewer() {
             }
 
             root.appendChild(wrap);
+            return;
+        }
+
+        if (state.view === "bush-fire" && hasBushFire) {
+            renderBushFireView({
+                root,
+                manifest,
+                pages,
+                mkGroup,
+                urlParams: params,
+                setRaf: (id) => { activeRaf = id; }
+            });
             return;
         }
 
@@ -1399,6 +1446,467 @@ export async function openRosterViewer() {
             wrap.appendChild(bottomSplit);
             root.appendChild(wrap);
 
+            const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+            if (!reducedMotion) {
+                let tick = 0;
+                const stepLoop = () => {
+                    tick++;
+                    if (tick % 3 === 0) livePainters.forEach((fn) => fn(tick));
+                    activeRaf = requestAnimationFrame(stepLoop);
+                };
+                activeRaf = requestAnimationFrame(stepLoop);
+            }
+            return;
+        }
+
+        if (state.view === "gas" && hasGas) {
+            const gasGround = state.ground === "dark" && !state.gasGroundChosen ? "temperate" : state.ground;
+            const ctrlBar = document.createElement("div");
+            ctrlBar.className = "rv-bar";
+            ctrlBar.style.marginTop = "-6px";
+            ctrlBar.appendChild(mkGroup(
+                "Section",
+                [["clouds", "Clouds & Sources"], ["walls", "C19 Walls (3 Types)"], ["soldiers", "Soldiers & Readability"]],
+                state.gasTab,
+                (k) => { state.gasTab = k; render(); }
+            ));
+            ctrlBar.appendChild(mkGroup(
+                "Ground",
+                [["temperate", "Grass"], ["desert", "Sand"], ["winter", "Snow"], ["dark", "Dark"]],
+                gasGround,
+                (k) => { state.ground = k; state.gasGroundChosen = true; render(); }
+            ));
+            root.appendChild(ctrlBar);
+
+            const groundHex = gasGround === "dark" ? "#1e2421" : BIOME_COLORS[gasGround].ground;
+            const wrap = document.createElement("div");
+            wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;";
+            const addGasHead = (titleText, subText) => {
+                const h = document.createElement("div");
+                h.style.cssText = "display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-bottom:1px solid #394238;padding-bottom:2px;";
+                const s1 = document.createElement("span");
+                s1.style.cssText = "font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#8ec5e8;";
+                s1.textContent = titleText;
+                const s2 = document.createElement("span");
+                s2.style.cssText = "font-family:'IBM Plex Mono',monospace;font-size:10px;color:#b7b8aa;";
+                s2.textContent = subText;
+                h.append(s1, s2);
+                wrap.appendChild(h);
+            };
+            const paintGroundBg = (ctx, w, h) => {
+                ctx.fillStyle = groundHex;
+                ctx.fillRect(0, 0, w, h);
+                ctx.fillStyle = "rgba(0,0,0,0.08)";
+                for (let i = 0; i < 14; i++) {
+                    const hx = Math.sin(i * 12.9898) * 43758.5453;
+                    const hy = Math.sin(i * 78.233 + 1.3) * 43758.5453;
+                    const rx = (hx - Math.floor(hx)) * (w - 16) + 8;
+                    const ry = (hy - Math.floor(hy)) * (h - 14) + 7;
+                    ctx.beginPath();
+                    ctx.ellipse(rx, ry, 7 + (i % 5), 3.5 + (i % 3), (i % 4) * 0.25, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            };
+            const livePainters = [];
+
+            if (state.gasTab === "clouds") {
+                addGasHead(
+                    "1. Low Rolling Crystal Gas — 3 Strengths & Joined Dual-Grid Shapes (C18 / C10)",
+                    "Pale blue-grey Cherenkovite (NEVER green) · α ≤ 60% · seamless 48×48 Wang masks m1..m15"
+                );
+                const CLOUD_CORNERS = [
+                    [0, 1, 1, 1, 0, 0],
+                    [1, 1, 1, 1, 1, 0],
+                    [1, 1, 1, 1, 0, 0],
+                    [0, 1, 1, 0, 0, 0]
+                ];
+                const strRow = document.createElement("div");
+                strRow.style.cssText = "display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px;";
+                for (const cfg of GAS_CLOUD_STRENGTHS) {
+                    const card = document.createElement("div");
+                    card.className = "rv-card";
+                    card.style.padding = "4px 6px";
+                    const head = document.createElement("div");
+                    head.className = "rv-card-head";
+                    head.innerHTML = `<span>Strength ${cfg.strength}: ${cfg.label}</span><span>α ≤ ${Math.round(cfg.maxAlpha * 100)}%</span>`;
+                    card.appendChild(head);
+                    const c = document.createElement("canvas");
+                    c.width = 5 * 48;
+                    c.height = 3 * 48;
+                    c.style.cssText = "width:100%;height:auto;border:1px solid #3b443c;border-radius:2px;display:block;";
+                    const sp = manifest.sprites[cfg.spriteId];
+                    const paint = (tick) => {
+                        const ctx = c.getContext("2d");
+                        paintGroundBg(ctx, c.width, c.height);
+                        const f = Math.floor(tick / 12) % GAS_CLOUD_LOOP_FRAMES;
+                        if (sp) {
+                            for (let ty = 0; ty < 3; ty++) {
+                                for (let tx = 0; tx < 5; tx++) {
+                                    const m = CLOUD_CORNERS[ty][tx] * 1 + CLOUD_CORNERS[ty][tx + 1] * 2
+                                        + CLOUD_CORNERS[ty + 1][tx + 1] * 4 + CLOUD_CORNERS[ty + 1][tx] * 8;
+                                    if (m > 0) drawCompositeFrame(ctx, manifest, pages, sp, `m${m}`, 0, f, tintHex, { dx: tx * 48, dy: ty * 48 });
+                                }
+                            }
+                        }
+                    };
+                    paint(0);
+                    livePainters.push(paint);
+                    card.appendChild(c);
+                    strRow.appendChild(card);
+                }
+                wrap.appendChild(strRow);
+
+                addGasHead(
+                    "2. Joining Versions (v1..v4) & Cloud Behaviours (Wind Lean, Wall Flow, Crater Sink, Shred)",
+                    "4 distinct drawn versions per mask + directional shear & dispersal"
+                );
+                const midRow = document.createElement("div");
+                midRow.style.cssText = "display:grid;grid-template-columns:1fr 1.6fr;gap:8px;";
+                const vCard = document.createElement("div");
+                vCard.className = "rv-card";
+                vCard.style.padding = "4px 6px";
+                const vHead = document.createElement("div");
+                vHead.className = "rv-card-head";
+                vHead.textContent = "4 Distinct Joining Versions (v1..v4 on m15)";
+                vCard.appendChild(vHead);
+                const vc = document.createElement("canvas");
+                vc.width = 4 * 58;
+                vc.height = 56;
+                vc.style.cssText = "width:100%;height:auto;border:1px solid #3b443c;border-radius:2px;display:block;";
+                const paintVers = (tick) => {
+                    const ctx = vc.getContext("2d");
+                    paintGroundBg(ctx, vc.width, vc.height);
+                    const f = Math.floor(tick / 14) % GAS_CLOUD_LOOP_FRAMES;
+                    GAS_CLOUD_VERSIONS.forEach((v, i) => {
+                        const sp = manifest.sprites[`n-gas-join-v${v}`];
+                        if (sp) drawCompositeFrame(ctx, manifest, pages, sp, "m15", 0, f, tintHex, { dx: i * 58 + 5, dy: 4 });
+                        ctx.fillStyle = "#f2efe6";
+                        ctx.font = "9px monospace";
+                        ctx.fillText(`v${v}`, i * 58 + 7, 52);
+                    });
+                };
+                paintVers(0);
+                livePainters.push(paintVers);
+                vCard.appendChild(vc);
+                midRow.appendChild(vCard);
+
+                const bCard = document.createElement("div");
+                bCard.className = "rv-card";
+                bCard.style.padding = "4px 6px";
+                const bHead = document.createElement("div");
+                bHead.className = "rv-card-head";
+                bHead.textContent = "Behaviours (lean-e/w/n/s, wall-flow, crater-sink, shred)";
+                bCard.appendChild(bHead);
+                const bc = document.createElement("canvas");
+                bc.width = 7 * 58;
+                bc.height = 56;
+                bc.style.cssText = "width:100%;height:auto;border:1px solid #3b443c;border-radius:2px;display:block;";
+                const behAnims = [["lean-e", "Lean E"], ["lean-w", "Lean W"], ["lean-n", "Lean N"], ["lean-s", "Lean S"], ["wall-flow", "Wall Flow"], ["crater-sink", "Crater Sink"], ["shred", "Shred"]];
+                const paintBeh = (tick) => {
+                    const ctx = bc.getContext("2d");
+                    paintGroundBg(ctx, bc.width, bc.height);
+                    const sp3 = manifest.sprites["n-gas-cloud-3"];
+                    behAnims.forEach(([an, lbl], i) => {
+                        const nf = an === "shred" ? GAS_CLOUD_SHRED_FRAMES : GAS_CLOUD_LOOP_FRAMES;
+                        const f = Math.floor(tick / 12) % nf;
+                        if (sp3) drawCompositeFrame(ctx, manifest, pages, sp3, an, 0, f, tintHex, { dx: i * 58 + 5, dy: 2 });
+                        ctx.fillStyle = "#f2efe6";
+                        ctx.font = "9px monospace";
+                        ctx.textAlign = "center";
+                        ctx.fillText(lbl, i * 58 + 29, 53);
+                        ctx.textAlign = "left";
+                    });
+                };
+                paintBeh(0);
+                livePainters.push(paintBeh);
+                bCard.appendChild(bc);
+                midRow.appendChild(bCard);
+                wrap.appendChild(midRow);
+
+                addGasHead(
+                    "3. Gas Sources — Bursts, Hisses, Spray & Crack Jets (n-gas-sources)",
+                    "Rocket, mortar, cracked tank, hazmat spray, wall/tank/pipe crack jets, 3 building bursts"
+                );
+                const srcGrid = document.createElement("div");
+                srcGrid.style.cssText = "display:grid;grid-template-columns:repeat(5, minmax(0, 1fr));gap:6px;";
+                const srcSp = manifest.sprites["n-gas-sources"];
+                for (const spec of GAS_SOURCE_ANIMS) {
+                    const card = document.createElement("div");
+                    card.className = "rv-card";
+                    card.style.padding = "4px 6px";
+                    const head = document.createElement("div");
+                    head.className = "rv-card-head";
+                    head.innerHTML = `<span>${spec.label}</span><span>${spec.frames}f</span>`;
+                    card.appendChild(head);
+                    const c = document.createElement("canvas");
+                    c.width = 192;
+                    c.height = 68;
+                    c.style.cssText = "width:100%;height:auto;border:1px solid #3b443c;border-radius:2px;display:block;";
+                    const paint = (tick) => {
+                        const ctx = c.getContext("2d");
+                        paintGroundBg(ctx, c.width, c.height);
+                        const f0 = Math.floor(tick / 10) % spec.frames;
+                        const picks = spec.loop ? [0, Math.floor(spec.frames / 3), f0] : [0, Math.floor(spec.frames / 2), spec.frames - 1];
+                        picks.forEach((pf, i) => {
+                            if (srcSp) drawCompositeFrame(ctx, manifest, pages, srcSp, spec.name, 0, pf, tintHex, { dx: i * 64, dy: 2 });
+                            ctx.fillStyle = "#f2efe6";
+                            ctx.font = "9px monospace";
+                            ctx.fillText(`f${pf}`, i * 64 + 4, 64);
+                        });
+                    };
+                    paint(0);
+                    livePainters.push(paint);
+                    card.appendChild(c);
+                    srcGrid.appendChild(card);
+                }
+                wrap.appendChild(srcGrid);
+            } else if (state.gasTab === "walls") {
+                addGasHead(
+                    "C19 Rolling Gas Walls — 3 Distinct Kinds (Shape + Colour, DS22)",
+                    "8 compass directions · ends · 4 corners · curling top · split round building · pour into pit · town flash"
+                );
+                for (const gType of GAS_TYPE_LIST) {
+                    const sp = manifest.sprites[gType.wallSpriteId];
+                    const card = document.createElement("div");
+                    card.className = "rv-card";
+                    card.style.padding = "5px 7px";
+                    const head = document.createElement("div");
+                    head.className = "rv-card-head";
+                    head.innerHTML = `<span style="color:${gType.crestColor};font-weight:700;">${gType.label} (${gType.wallSpriteId})</span><span>${gType.shapeNote} · α ≤ ${Math.round(gType.maxAlpha * 100)}%</span>`;
+                    card.appendChild(head);
+
+                    const row = document.createElement("canvas");
+                    const items = [
+                        ...GAS_WALL_DIRS.map((d) => [`front-${d}`, d.toUpperCase()]),
+                        ...GAS_WALL_ENDS.map((e) => [e, e === "end-l" ? "End L" : "End R"]),
+                        ...GAS_WALL_CORNERS.map((c) => [c, c.replace("corner-", "C-").toUpperCase()]),
+                        ...GAS_WALL_SPECIALS.map((s) => [s, s === "curl-top" ? "Curl" : s === "split-building" ? "Split" : "Pit"])
+                    ];
+                    row.width = items.length * 64;
+                    row.height = 76;
+                    row.style.cssText = "width:100%;height:auto;border:1px solid #3b443c;border-radius:2px;display:block;";
+                    const paint = (tick) => {
+                        const ctx = row.getContext("2d");
+                        paintGroundBg(ctx, row.width, row.height);
+                        const f = Math.floor(tick / 12) % GAS_WALL_FRAMES;
+                        items.forEach(([an, lbl], i) => {
+                            if (sp) drawCompositeFrame(ctx, manifest, pages, sp, an, 0, f, tintHex, { dx: i * 64, dy: 0 });
+                            ctx.fillStyle = "#f2efe6";
+                            ctx.font = "9px monospace";
+                            ctx.textAlign = "center";
+                            ctx.fillText(lbl, i * 64 + 32, 72);
+                            ctx.textAlign = "left";
+                        });
+                    };
+                    paint(0);
+                    livePainters.push(paint);
+                    card.appendChild(row);
+                    wrap.appendChild(card);
+                }
+
+                // Town Gas 1-Flash Ignition + Chlorine Crack Jet Filmstrips
+                const extraRow = document.createElement("div");
+                extraRow.style.cssText = "display:grid;grid-template-columns:1.5fr 1fr;gap:8px;";
+                const flashCard = document.createElement("div");
+                flashCard.className = "rv-card";
+                flashCard.style.padding = "4px 6px";
+                const fh = document.createElement("div");
+                fh.className = "rv-card-head";
+                fh.textContent = "Town Gas — One-Flash Ignition (6 frames, DS16 bounded)";
+                flashCard.appendChild(fh);
+                const fc = document.createElement("canvas");
+                fc.width = GAS_FLASH_FRAMES * 68;
+                fc.height = 72;
+                fc.style.cssText = "width:100%;height:auto;border:1px solid #3b443c;border-radius:2px;display:block;";
+                const fctx = fc.getContext("2d");
+                paintGroundBg(fctx, fc.width, fc.height);
+                const townSp = manifest.sprites["n-gas-wall-town"];
+                for (let f = 0; f < GAS_FLASH_FRAMES; f++) {
+                    if (townSp) drawCompositeFrame(fctx, manifest, pages, townSp, "flash", 0, f, tintHex, { dx: f * 68 + 2, dy: 2 });
+                    fctx.fillStyle = "#f2efe6";
+                    fctx.font = "9px monospace";
+                    fctx.fillText(`f${f}`, f * 68 + 6, 68);
+                }
+                flashCard.appendChild(fc);
+                extraRow.appendChild(flashCard);
+
+                const clCard = document.createElement("div");
+                clCard.className = "rv-card";
+                clCard.style.padding = "4px 6px";
+                const ch = document.createElement("div");
+                ch.className = "rv-card-head";
+                ch.textContent = "Chlorine — Crack Jet (4 frames, dull yellow)";
+                clCard.appendChild(ch);
+                const cc = document.createElement("canvas");
+                cc.width = 4 * 68;
+                cc.height = 72;
+                cc.style.cssText = "width:100%;height:auto;border:1px solid #3b443c;border-radius:2px;display:block;";
+                const cctx = cc.getContext("2d");
+                paintGroundBg(cctx, cc.width, cc.height);
+                const clSp = manifest.sprites["n-gas-wall-chlorine"];
+                for (let f = 0; f < 4; f++) {
+                    if (clSp) drawCompositeFrame(cctx, manifest, pages, clSp, "crack-jet", 0, f, tintHex, { dx: f * 68 + 2, dy: 2 });
+                    cctx.fillStyle = "#f2efe6";
+                    cctx.font = "9px monospace";
+                    cctx.fillText(`f${f}`, f * 68 + 6, 68);
+                }
+                clCard.appendChild(cc);
+                extraRow.appendChild(clCard);
+                wrap.appendChild(extraRow);
+            } else {
+                addGasHead(
+                    "1. Overhead Soldier Signs (n-gas-badges) & Unit Readability Under 60%-Capped Gas",
+                    "Mask on · coughing · choking alert · UNCC, NALF & GEC tanks stay crisp behind α ≤ 60% clouds & walls"
+                );
+                const topSplit = document.createElement("div");
+                topSplit.style.cssText = "display:grid;grid-template-columns:1fr 1.8fr;gap:8px;";
+
+                const badgeCard = document.createElement("div");
+                badgeCard.className = "rv-card";
+                badgeCard.style.padding = "5px 7px";
+                const bh = document.createElement("div");
+                bh.className = "rv-card-head";
+                bh.textContent = "Overhead Badges (32×32, 1× + 2×)";
+                badgeCard.appendChild(bh);
+                const bc = document.createElement("canvas");
+                bc.width = 336;
+                bc.height = 104;
+                bc.style.cssText = "width:100%;height:auto;border:1px solid #3b443c;border-radius:2px;display:block;";
+                const badgeSp = manifest.sprites["n-gas-badges"];
+                const paintBadges = (tick) => {
+                    const ctx = bc.getContext("2d");
+                    paintGroundBg(ctx, bc.width, bc.height);
+                    GAS_BADGE_ANIMS.forEach((spec, i) => {
+                        const f = Math.floor(tick / 12) % spec.frames;
+                        const x = i * 112 + 24;
+                        if (badgeSp) {
+                            drawCompositeFrame(ctx, manifest, pages, badgeSp, spec.name, 0, f, tintHex, { dx: x, dy: 12, scale: 2 });
+                            drawCompositeFrame(ctx, manifest, pages, badgeSp, spec.name, 0, f, tintHex, { dx: x + 62, dy: 28, scale: 1 });
+                        }
+                        ctx.fillStyle = "#f2efe6";
+                        ctx.font = "10px monospace";
+                        ctx.textAlign = "center";
+                        ctx.fillText(spec.label, x + 32, 92);
+                        ctx.textAlign = "left";
+                    });
+                };
+                paintBadges(0);
+                livePainters.push(paintBadges);
+                badgeCard.appendChild(bc);
+                topSplit.appendChild(badgeCard);
+
+                const readCard = document.createElement("div");
+                readCard.className = "rv-card";
+                readCard.style.padding = "5px 7px";
+                const rh = document.createElement("div");
+                rh.className = "rv-card-head";
+                rh.textContent = "Unit Readability: Clear vs Heavy Crystal (α≤60%) vs Chlorine Wall (α≤60%)";
+                readCard.appendChild(rh);
+                const rc = document.createElement("canvas");
+                rc.width = 620;
+                rc.height = 104;
+                rc.style.cssText = "width:100%;height:auto;border:1px solid #3b443c;border-radius:2px;display:block;";
+                const pickUnit = (cands) => cands.find((id) => manifest.sprites[id]?.group === "units") || null;
+                const demoUnits = [
+                    { id: pickUnit(["a-1950-line-tank", "a-main-tank", "a-light-tank"]), teamIdx: 0, tag: "UNCC" },
+                    { id: pickUnit(["b-1950-t34-tank", "b-main-tank", "b-light-tank"]), teamIdx: 1, tag: "NALF" },
+                    { id: pickUnit(["c-1950-light-tank", "c-main-tank", "c-light-tank"]), teamIdx: 2, tag: "GEC" }
+                ].filter((u) => Boolean(u.id));
+                const paintRead = (tick) => {
+                    const ctx = rc.getContext("2d");
+                    paintGroundBg(ctx, rc.width, rc.height);
+                    const panels = [
+                        { x: 0, w: 196, label: "Clear Ground", overlay: null },
+                        { x: 212, w: 196, label: "Crystal Gas (α≤60%)", overlay: "crystal" },
+                        { x: 424, w: 196, label: "Chlorine Wall (α≤60%)", overlay: "chlorine" }
+                    ];
+                    const f = Math.floor(tick / 12) % GAS_CLOUD_LOOP_FRAMES;
+                    const cloud3 = manifest.sprites["n-gas-cloud-3"];
+                    const clWall = manifest.sprites["n-gas-wall-chlorine"];
+                    for (const p of panels) {
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.rect(p.x, 0, p.w, rc.height);
+                        ctx.clip();
+                        demoUnits.forEach((u, i) => {
+                            const sp = manifest.sprites[u.id];
+                            const ds = sp.displayScale || 1;
+                            const ux = p.x + 34 + i * 64;
+                            drawUnitWithTurret(ctx, u.id, sp, "idle", 3, 0, TEAM_COLORS[u.teamIdx].base, {
+                                dx: ux - sp.size[0] * ds * 0.5,
+                                dy: 44 - sp.size[1] * ds * 0.5,
+                                scale: ds
+                            });
+                        });
+                        if (p.overlay === "crystal" && cloud3) {
+                            for (let y = 0; y < rc.height; y += 48) {
+                                for (let x = p.x; x < p.x + p.w; x += 48) {
+                                    drawCompositeFrame(ctx, manifest, pages, cloud3, "m15", 0, f, tintHex, { dx: x, dy: y });
+                                }
+                            }
+                        } else if (p.overlay === "chlorine" && clWall) {
+                            for (let x = p.x; x < p.x + p.w; x += 64) {
+                                drawCompositeFrame(ctx, manifest, pages, clWall, "front-s", 0, f, tintHex, { dx: x, dy: 16 });
+                            }
+                        }
+                        ctx.fillStyle = "rgba(11,13,16,0.72)";
+                        ctx.fillRect(p.x, 82, p.w, 22);
+                        ctx.fillStyle = "#f2efe6";
+                        ctx.font = "bold 10px monospace";
+                        ctx.textAlign = "center";
+                        ctx.fillText(p.label, p.x + p.w * 0.5, 96);
+                        ctx.textAlign = "left";
+                        ctx.restore();
+                    }
+                };
+                paintRead(0);
+                livePainters.push(paintRead);
+                readCard.appendChild(rc);
+                topSplit.appendChild(readCard);
+                wrap.appendChild(topSplit);
+
+                addGasHead(
+                    "2. Period 1950s Soldier Reactions (n-gas-soldier — ZERO blood)",
+                    "Mask on · coughing · choking · stumbling · falling · crawling · carried away by two comrades"
+                );
+                const solSp = manifest.sprites["n-gas-soldier"];
+                for (const spec of GAS_SOLDIER_ANIMS) {
+                    const card = document.createElement("div");
+                    card.className = "rv-card";
+                    card.style.padding = "3px 6px";
+                    const head = document.createElement("div");
+                    head.className = "rv-card-head";
+                    head.innerHTML = `<span>${spec.label} (${spec.name})</span><span>${spec.frames} frames · ${spec.loop ? "loop" : "one-shot"}</span>`;
+                    card.appendChild(head);
+                    const sc = document.createElement("canvas");
+                    sc.width = spec.frames * 64 + 68;
+                    sc.height = 56;
+                    sc.style.cssText = "height:56px;width:auto;align-self:flex-start;max-width:100%;border:1px solid #3b443c;border-radius:2px;display:block;";
+                    const sctx = sc.getContext("2d");
+                    paintGroundBg(sctx, sc.width, sc.height);
+                    for (let f = 0; f < spec.frames; f++) {
+                        if (solSp) drawCompositeFrame(sctx, manifest, pages, solSp, spec.name, 0, f, tintHex, { dx: f * 64 + 8, dy: 2 });
+                        sctx.fillStyle = "#f2efe6";
+                        sctx.font = "9px monospace";
+                        sctx.fillText(`f${f}`, f * 64 + 6, 51);
+                    }
+                    const paintLive = (tick) => {
+                        const lx = spec.frames * 64;
+                        sctx.fillStyle = "#161b20";
+                        sctx.fillRect(lx, 0, 68, sc.height);
+                        if (solSp) drawCompositeFrame(sctx, manifest, pages, solSp, spec.name, 0, Math.floor(tick / 10) % spec.frames, tintHex, { dx: lx + 10, dy: 2 });
+                        sctx.fillStyle = "#8ec5e8";
+                        sctx.font = "9px monospace";
+                        sctx.fillText("LIVE", lx + 22, 51);
+                    };
+                    paintLive(0);
+                    livePainters.push(paintLive);
+                    card.appendChild(sc);
+                    wrap.appendChild(card);
+                }
+            }
+
+            root.appendChild(wrap);
             const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
             if (!reducedMotion) {
                 let tick = 0;

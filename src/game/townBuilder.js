@@ -8,6 +8,9 @@
  * and are cross-checked by `checkTown` in Jest.
  */
 
+import { evaluateTownPlot, isTownPlotBuildable, keepsBuildingsConnectedToSquare } from "./townPlotRules.js";
+export { evaluateTownPlot, isTownPlotBuildable };
+
 export const MAX_SITES_PER_TOWN = 1;
 export const MAX_SITES_ON_MAP = 3;
 export const MAX_FOUNDED_VILLAGES = 2;
@@ -137,6 +140,14 @@ function countRoles(buildings) {
 export function initTownBuilder(town, { sizeTier = null } = {}) {
     const buildings = Array.isArray(town?.layout?.buildings) ? town.layout.buildings : [];
     const tier = sizeTier || town?.size || sizeTierForCount(buildings.length);
+    let nextSeq = 1;
+    const prefix = `${town?.id || "town"}-b-`;
+    for (const b of buildings) {
+        if (typeof b?.id === "string" && b.id.startsWith(prefix)) {
+            const n = Number.parseInt(b.id.slice(prefix.length), 10);
+            if (Number.isInteger(n) && n >= nextSeq) nextSeq = n + 1;
+        }
+    }
     const state = {
         activeSite: null,
         ruins: [],
@@ -144,8 +155,12 @@ export function initTownBuilder(town, { sizeTier = null } = {}) {
         sizeTier: tier,
         cooldownSec: 0,
         pausedReason: null,
+        noRoomLeft: false,
+        currentBuild: "None",
+        nextBuild: "None",
+        nextReason: "",
         simClockSec: 0,
-        _nextBuildingSeq: 1
+        _nextBuildingSeq: nextSeq
     };
     if (town) {
         town.builderState = state;
@@ -301,9 +316,25 @@ export function wouldCloseThreeTileWay(x, y, size, context = {}) {
     return false;
 }
 
-function isPlacementAllowed(town, role, x, y, context = {}, ignoreBuildingId = null) {
-    const cx = x + BUILDING_SIZE * 0.5;
-    const cy = y + BUILDING_SIZE * 0.5;
+const DENSITY_UPGRADE_LADDER = Object.freeze({
+    tent: Object.freeze({ nextHousingTier: "home", nextStoreys: 1, health: 100 }),
+    home: Object.freeze({ nextHousingTier: "flats", nextStoreys: 2, health: 160 }),
+    flats: Object.freeze({ nextHousingTier: "high-block", nextStoreys: 4, health: 240 })
+});
+
+function isPlacementAllowed(
+    town,
+    role,
+    x,
+    y,
+    context = {},
+    ignoreBuildingId = null,
+    ignoreEntityIds = null,
+    w = BUILDING_SIZE,
+    h = BUILDING_SIZE
+) {
+    const cx = x + w * 0.5;
+    const cy = y + h * 0.5;
 
     // 1. Never within 12 tiles of a player's base
     if (pointNearList(cx, cy, context.playerBases, MIN_BASE_DISTANCE)) return false;
@@ -312,15 +343,31 @@ function isPlacementAllowed(town, role, x, y, context = {}, ignoreBuildingId = n
     if (pointNearList(cx, cy, context.playerSites, PLAYER_SITE_YIELD_RADIUS)) return false;
 
     // 3. Never on seams (except town's own mine TW44), seeps, crystals, or main roads
-    if (role !== "town-mine" && overlapsTileList(x, y, BUILDING_SIZE, context.seams)) return false;
-    if (overlapsTileList(x, y, BUILDING_SIZE, context.seeps)) return false;
-    if (overlapsTileList(x, y, BUILDING_SIZE, context.crystals)) return false;
-    if (overlapsTileList(x, y, BUILDING_SIZE, context.mainRoads)) return false;
+    if (role !== "town-mine" && overlapsTileList(x, y, Math.max(w, h), context.seams)) return false;
+    if (overlapsTileList(x, y, Math.max(w, h), context.seeps)) return false;
+    if (overlapsTileList(x, y, Math.max(w, h), context.crystals)) return false;
+    if (overlapsTileList(x, y, Math.max(w, h), context.mainRoads)) return false;
 
     // 4. Never close a 3-tile builder passage
-    if (wouldCloseThreeTileWay(x, y, BUILDING_SIZE, context)) return false;
+    if (wouldCloseThreeTileWay(x, y, Math.max(w, h), context)) return false;
 
-    // 5. Never overlap existing buildings; respect dirty-work downwind separation
+    // 5. Dry, level ground clear of water, shore, cliff, step, road, bridge, crystal, pit, seam, with foot way to square
+    if (context.tileMap) {
+        const sq = town?.squarePos || town?.layout?.center || (town && Number.isFinite(town.x) ? { x: town.x, y: town.y } : null);
+        if (!isTownPlotBuildable(context.tileMap, Math.round(x), Math.round(y), w, h, {
+            role,
+            squarePos: sq,
+            seams: context.seams,
+            seeps: context.seeps,
+            crystals: context.crystals,
+            stripMines: context.stripMines,
+            ignoreEntityIds
+        })) {
+            return false;
+        }
+    }
+
+    // 6. Never overlap existing buildings; respect dirty-work downwind separation
     const buildings = Array.isArray(town?.layout?.buildings) ? town.layout.buildings : [];
     const isDirty = DIRTY_ROLES.has(role);
     for (const b of buildings) {
@@ -330,7 +377,7 @@ function isPlacementAllowed(town, role, x, y, context = {}, ignoreBuildingId = n
         const by = Number(b.y) || 0;
         const bw = Number(b.w) || BUILDING_SIZE;
         const bh = Number(b.h) || BUILDING_SIZE;
-        if (rectsOverlap(x, y, BUILDING_SIZE, BUILDING_SIZE, bx, by, bw, bh, 0.5)) return false;
+        if (rectsOverlap(x, y, w, h, bx, by, bw, bh, 0.5)) return false;
 
         if (isDirty) {
             const d = Math.hypot((bx + bw * 0.5) - cx, (by + bh * 0.5) - cy);
@@ -340,18 +387,41 @@ function isPlacementAllowed(town, role, x, y, context = {}, ignoreBuildingId = n
         }
     }
 
+    if (context.tileMap && ignoreBuildingId === null) {
+        const px = Math.round(x);
+        const py = Math.round(y);
+        const townsToGuard = Array.isArray(context.match?.neutralTowns)
+            ? context.match.neutralTowns
+            : [town];
+        for (const other of townsToGuard) {
+            if (!other) continue;
+            const ob = Array.isArray(other.layout?.buildings) ? other.layout.buildings : [];
+            if (ob.length === 0) continue;
+            const sq = other.squarePos || other.layout?.center || (Number.isFinite(other.x) ? { x: other.x, y: other.y } : null);
+            if (!sq) continue;
+            if (other !== town && Math.max(Math.abs(px - sq.x), Math.abs(py - sq.y)) > 40) continue;
+            if (!keepsBuildingsConnectedToSquare(context.tileMap, px, py, w, h, sq, ob)) {
+                return false;
+            }
+        }
+    }
+
     return true;
 }
 
 /**
  * Find a valid grid-aligned, street-adjacent site around the town square.
+ * When `context.tileMap` is provided and the 3-tile grid finds no dry land plot,
+ * falls back to a 1-tile perimeter spiral search so coastal/island towns can
+ * use irregular dry pockets without ever touching water, cliffs, or roads.
  */
 export function findValidBuildSite(town, role, context = {}, preferred = null) {
     if (!town) return null;
     const ignoreId = preferred?.replaceId ?? null;
+    const ignoreEntityIds = preferred?.replaceEntityId != null ? [preferred.replaceEntityId] : null;
 
     if (preferred && Number.isFinite(preferred.x) && Number.isFinite(preferred.y)) {
-        if (isPlacementAllowed(town, role, preferred.x, preferred.y, context, ignoreId)) {
+        if (isPlacementAllowed(town, role, preferred.x, preferred.y, context, ignoreId, ignoreEntityIds)) {
             return { x: preferred.x, y: preferred.y, w: BUILDING_SIZE, h: BUILDING_SIZE };
         }
     }
@@ -360,7 +430,7 @@ export function findValidBuildSite(town, role, context = {}, preferred = null) {
     const originY = Math.round(Number(town.squarePos?.y ?? town.y ?? 64));
     const isDirty = DIRTY_ROLES.has(role);
 
-    // Spiral outward keeping 3-tile main road bands & 2-tile side streets clear
+    // Primary 3-tile grid spiral keeping 3-tile main road bands & 2-tile side streets clear
     const minRadius = isDirty ? DIRTY_CARE_MIN_DIST : 3;
     const maxRadius = 28;
     for (let r = minRadius; r <= maxRadius; r += 3) {
@@ -372,11 +442,68 @@ export function findValidBuildSite(town, role, context = {}, preferred = null) {
                 const candX = originX + dx;
                 const candY = originY + dy;
                 if (isDirty && dx < 0) continue; // downwind default = east (+x)
-                if (isPlacementAllowed(town, role, candX, candY, context, ignoreId)) {
+                if (isPlacementAllowed(town, role, candX, candY, context, ignoreId, ignoreEntityIds)) {
                     return { x: candX, y: candY, w: BUILDING_SIZE, h: BUILDING_SIZE };
                 }
             }
         }
+    }
+
+    // Secondary 1-tile perimeter search when a real tileMap constrains dry pockets
+    if (context.tileMap) {
+        const fineMax = 26;
+        for (let r = minRadius; r <= fineMax; r += 1) {
+            for (let dx = -r; dx <= r; dx += 1) {
+                for (let dy = -r; dy <= r; dy += 1) {
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+                    if (Math.abs(dx) < 2 || Math.abs(dy) < 2) continue;
+                    const candX = originX + dx;
+                    const candY = originY + dy;
+                    if (isDirty && dx < 0) continue;
+                    if (isPlacementAllowed(town, role, candX, candY, context, ignoreId, ignoreEntityIds)) {
+                        return { x: candX, y: candY, w: BUILDING_SIZE, h: BUILDING_SIZE };
+                    }
+                }
+            }
+        }
+    }
+
+    return null;
+}
+
+/**
+ * When no open dry plot remains, find an intact residential building on valid
+ * dry land that can be rebuilt taller/denser in place (`tent -> home -> flats -> high-block`).
+ */
+export function findDensificationSite(town, context = {}) {
+    const buildings = Array.isArray(town?.layout?.buildings) ? town.layout.buildings : [];
+    for (const b of buildings) {
+        if (!b || (typeof b.health === "number" && b.health <= 0)) continue;
+        const isTent = b.role === "tent" || b.buildingType === "family-tent";
+        const isHome = isTent || b.role === "home" || b.category === "homes";
+        if (!isHome) continue;
+        const currentTier = isTent ? "tent" : (b.housingTier || "home");
+        const upgrade = DENSITY_UPGRADE_LADDER[currentTier];
+        if (!upgrade) continue;
+        const bx = Math.round(Number(b.x) || 0);
+        const by = Math.round(Number(b.y) || 0);
+        const bw = Number(b.w) || BUILDING_SIZE;
+        const bh = Number(b.h) || BUILDING_SIZE;
+        const ignoreEntityIds = b.entityId != null ? [b.entityId] : null;
+        if (!isPlacementAllowed(town, "home", bx, by, context, b.id, ignoreEntityIds, bw, bh)) {
+            continue;
+        }
+        return {
+            x: bx,
+            y: by,
+            w: bw,
+            h: bh,
+            replaceId: b.id,
+            replaceEntityId: b.entityId ?? null,
+            nextHousingTier: upgrade.nextHousingTier,
+            nextStoreys: upgrade.nextStoreys,
+            nextHealth: upgrade.health
+        };
     }
     return null;
 }
@@ -396,17 +523,60 @@ function completeActiveSite(town, bs, context = {}) {
     if (!town.layout) town.layout = { buildings: [] };
     if (!Array.isArray(town.layout.buildings)) town.layout.buildings = [];
 
+    const w = Number(site.w) || BUILDING_SIZE;
+    const h = Number(site.h) || BUILDING_SIZE;
+    const existing = site.replaceId
+        ? town.layout.buildings.find((b) => b && b.id === site.replaceId)
+        : null;
+    const ignoreEntityIds = [];
+    if (site.replaceEntityId != null) ignoreEntityIds.push(site.replaceEntityId);
+    if (existing?.entityId != null && !ignoreEntityIds.includes(existing.entityId)) {
+        ignoreEntityIds.push(existing.entityId);
+    }
+
+    // Re-check plot validity at completion for every town build (TW58)
+    if (!isPlacementAllowed(
+        town,
+        site.role,
+        site.x,
+        site.y,
+        context,
+        site.replaceId ?? null,
+        ignoreEntityIds.length > 0 ? ignoreEntityIds : null,
+        w,
+        h
+    )) {
+        bs.activeSite = null;
+        bs.currentBuild = "None";
+        bs.pausedReason = null;
+        return { cancelled: true, reason: "invalid-plot" };
+    }
+
     const id = site.replaceId || `${town.id || "town"}-b-${bs._nextBuildingSeq++}`;
+    const isDensify = Boolean(site.replaceId && site.nextHousingTier);
+    const role = isDensify ? "home" : site.role;
+    const health = isDensify
+        ? (DENSITY_UPGRADE_LADDER[existing?.role === "tent" ? "tent" : (existing?.housingTier || "home")]?.health || 160)
+        : 100;
     const building = {
+        ...(isDensify && existing ? existing : null),
         id,
-        buildingType: site.role === "home" ? "terrace-house" : site.role,
-        role: site.role,
-        category: ROLE_TO_CATEGORY[site.role] || "publicAndFaith",
+        buildingType: isDensify
+            ? (existing?.buildingType || "terrace-house")
+            : (role === "home" ? "terrace-house" : role),
+        role,
+        category: ROLE_TO_CATEGORY[role] || "publicAndFaith",
         x: site.x,
         y: site.y,
-        w: BUILDING_SIZE,
-        h: BUILDING_SIZE,
-        health: 100
+        w,
+        h,
+        health,
+        ...(isDensify ? {
+            maxHealth: health,
+            housingTier: site.nextHousingTier,
+            storeys: site.nextStoreys || 2,
+            replacedEntityId: site.replaceEntityId ?? existing?.entityId ?? null
+        } : null)
     };
 
     if (site.ruinId !== null && site.ruinId !== undefined) {
@@ -425,6 +595,11 @@ function completeActiveSite(town, bs, context = {}) {
     bs.builtCount += 1;
     bs.activeSite = null;
     bs.pausedReason = null;
+    bs.noRoomLeft = false;
+    bs._noRoomStamp = null;
+    bs.currentBuild = "None";
+    bs.nextBuild = "None";
+    bs.nextReason = "";
     bs.sizeTier = sizeTierForCount(town.layout.buildings.filter((b) => b && !(typeof b.health === "number" && b.health <= 0)).length);
     town.size = bs.sizeTier;
 
@@ -476,6 +651,9 @@ export function stepTownBuilder(town, dtSec, context = {}) {
             if (site.progressSec >= site.durationSec) {
                 const completed = completeActiveSite(town, bs, context);
                 bs.cooldownSec = context.cooldownSec ?? 0;
+                if (completed?.cancelled) {
+                    return { status: "cancelled", reason: completed.reason };
+                }
                 return { status: "completed", building: completed };
             }
         }
@@ -488,36 +666,80 @@ export function stepTownBuilder(town, dtSec, context = {}) {
         return { status: "map-cap" };
     }
 
-    const need = chooseNextBuildingNeed(town, context);
+    const tm = context.tileMap;
+    const bCount = Array.isArray(town.layout?.buildings) ? town.layout.buildings.length : 0;
+    const rCount = Array.isArray(bs.ruins) ? bs.ruins.length : 0;
+    const roomStamp = tm
+        ? `${tm._terrainVersion || 0}:${tm._flagVersion || 0}:${tm._occupancyVersion || 0}:${bCount}:${rCount}`
+        : null;
+    if (bs.noRoomLeft && roomStamp !== null && bs._noRoomStamp === roomStamp) {
+        return { status: "no-site", reason: "no-room" };
+    }
+
+    let need = null;
+    let pos = null;
+    let cost = null;
+    const maxAttempts = (Array.isArray(bs.ruins) ? bs.ruins.length : 0) + 1;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        need = chooseNextBuildingNeed(town, context);
+        if (!need) return { status: "idle" };
+        if (UNIQUE_LANDMARKS.has(need.role)) {
+            const exists = (town.layout?.buildings || []).some((b) => b && (b.role === need.role || b.buildingType === need.role));
+            if (exists) return { status: "idle" };
+        }
+
+        cost = BUILD_COST[need.role] || BUILD_COST.home;
+        if (!canAfford(stock, cost)) {
+            bs.pausedReason = "no-materials";
+            return { status: "waiting-materials", need };
+        }
+
+        pos = findValidBuildSite(town, need.role, context, need);
+        if (!pos && need.ruinId !== null && need.ruinId !== undefined) {
+            bs.ruins = bs.ruins.filter((r) => r.id !== need.ruinId);
+            need = null;
+            continue;
+        }
+        break;
+    }
+
     if (!need) return { status: "idle" };
-    if (UNIQUE_LANDMARKS.has(need.role)) {
-        const exists = (town.layout?.buildings || []).some((b) => b && (b.role === need.role || b.buildingType === need.role));
-        if (exists) return { status: "idle" };
+    if (!pos && (need.role === "home" || need.role === "tent")) {
+        pos = findDensificationSite(town, context);
     }
-
-    const cost = BUILD_COST[need.role] || BUILD_COST.home;
-    if (!canAfford(stock, cost)) {
-        bs.pausedReason = "no-materials";
-        return { status: "waiting-materials", need };
+    if (!pos) {
+        bs.noRoomLeft = true;
+        bs._noRoomStamp = roomStamp;
+        bs.pausedReason = "no-room";
+        bs.currentBuild = "Stopped";
+        bs.nextBuild = "None";
+        bs.nextReason = "No dry buildable land left";
+        return { status: "no-site", reason: "no-room", need };
     }
-
-    const pos = findValidBuildSite(town, need.role, context, need);
-    if (!pos) return { status: "no-site", need };
 
     spendStock(stock, cost);
     bs.activeSite = {
-        role: need.role,
-        reason: need.reason,
+        role: pos.nextHousingTier ? "home" : need.role,
+        reason: pos.nextHousingTier ? "densify-home" : need.reason,
         ruinId: need.ruinId ?? null,
-        replaceId: need.replaceId ?? null,
+        replaceId: pos.replaceId ?? need.replaceId ?? null,
+        replaceEntityId: pos.replaceEntityId ?? null,
+        nextHousingTier: pos.nextHousingTier ?? null,
+        nextStoreys: pos.nextStoreys ?? null,
         x: pos.x,
         y: pos.y,
+        w: pos.w || BUILDING_SIZE,
+        h: pos.h || BUILDING_SIZE,
         phase: "cart-delivering",
         progressSec: 0,
         durationSec: BUILD_TIME_SEC[need.role] || 90,
         materialsDelivered: true
     };
+    bs.noRoomLeft = false;
+    bs._noRoomStamp = null;
     bs.pausedReason = null;
+    bs.currentBuild = pos.nextHousingTier || need.role;
+    bs.nextReason = pos.nextHousingTier ? "No open plots left; building taller on town land" : (need.reason || "");
     return { status: "started", site: bs.activeSite };
 }
 
@@ -545,7 +767,35 @@ export function tryFoundRefugeeVillage(match, { x, y, name = "New Village" } = {
     if (pointNearList(x, y, match.neutralTowns, MIN_REFUGEE_TOWN_DISTANCE)) {
         return { founded: false, reason: "too-close-to-town" };
     }
-    if (!isPlacementAllowed({ layout: { buildings: [] } }, "tent", x, y, context)) {
+
+    let vx = Math.round(x);
+    let vy = Math.round(y);
+    if (context.tileMap) {
+        const villageFits = (cx, cy) => {
+            const sq = { x: cx, y: cy };
+            return isTownPlotBuildable(context.tileMap, cx - 3, cy - 2, 2, 2, { role: "tent", squarePos: sq, seams: context.seams, seeps: context.seeps, crystals: context.crystals, stripMines: context.stripMines })
+                && isTownPlotBuildable(context.tileMap, cx + 2, cy - 2, 2, 2, { role: "tent", squarePos: sq, seams: context.seams, seeps: context.seeps, crystals: context.crystals, stripMines: context.stripMines })
+                && isTownPlotBuildable(context.tileMap, cx, cy + 1, 2, 2, { role: "well", squarePos: sq, seams: context.seams, seeps: context.seeps, crystals: context.crystals, stripMines: context.stripMines });
+        };
+        let ok = villageFits(vx, vy);
+        for (let r = 1; r <= 8 && !ok; r++) {
+            for (let dy = -r; dy <= r && !ok; dy++) {
+                for (let dx = -r; dx <= r && !ok; dx++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+                    const cx = vx + dx;
+                    const cy = vy + dy;
+                    if (pointNearList(cx, cy, context.playerBases, MIN_BASE_DISTANCE)) continue;
+                    if (pointNearList(cx, cy, match.neutralTowns, MIN_REFUGEE_TOWN_DISTANCE)) continue;
+                    if (villageFits(cx, cy)) {
+                        vx = cx;
+                        vy = cy;
+                        ok = true;
+                    }
+                }
+            }
+        }
+        if (!ok) return { founded: false, reason: "no-dry-land" };
+    } else if (!isPlacementAllowed({ layout: { buildings: [] } }, "tent", vx, vy, context)) {
         return { founded: false, reason: "blocked-site" };
     }
 
@@ -553,22 +803,22 @@ export function tryFoundRefugeeVillage(match, { x, y, name = "New Village" } = {
     const town = {
         id,
         name,
-        x,
-        y,
-        squarePos: { x, y },
+        x: vx,
+        y: vy,
+        squarePos: { x: vx, y: vy },
         radius: 8,
         size: "village",
         food: 50,
         lit: false,
         trust: {},
-        stationPad: { x: x - 2, y },
-        substationPad: { x: x + 2, y },
+        stationPad: { x: vx - 2, y: vy },
+        substationPad: { x: vx + 2, y: vy },
         buildingIds: [`${id}-tent-1`, `${id}-tent-2`, `${id}-well-1`],
         layout: {
             buildings: [
-                { id: `${id}-tent-1`, buildingType: "family-tent", role: "tent", category: "homes", x: x - 3, y: y - 2, w: 2, h: 2, health: 100 },
-                { id: `${id}-tent-2`, buildingType: "family-tent", role: "tent", category: "homes", x: x + 2, y: y - 2, w: 2, h: 2, health: 100 },
-                { id: `${id}-well-1`, buildingType: "covered-well", role: "well", category: "publicAndFaith", x: x, y: y + 1, w: 2, h: 2, health: 100 }
+                { id: `${id}-tent-1`, buildingType: "family-tent", role: "tent", category: "homes", x: vx - 3, y: vy - 2, w: 2, h: 2, health: 100 },
+                { id: `${id}-tent-2`, buildingType: "family-tent", role: "tent", category: "homes", x: vx + 2, y: vy - 2, w: 2, h: 2, health: 100 },
+                { id: `${id}-well-1`, buildingType: "covered-well", role: "well", category: "publicAndFaith", x: vx, y: vy + 1, w: 2, h: 2, health: 100 }
             ]
         }
     };
@@ -580,7 +830,9 @@ export function tryFoundRefugeeVillage(match, { x, y, name = "New Village" } = {
 
 export function serializeTownBuilder(town) {
     if (!town?.builderState) return null;
-    return JSON.parse(JSON.stringify(town.builderState));
+    const { _noRoomStamp, ...plain } = town.builderState;
+    void _noRoomStamp;
+    return JSON.parse(JSON.stringify(plain));
 }
 
 export function restoreTownBuilder(town, saved) {

@@ -33,3 +33,4 @@ A row in brackets behind a key means that its action isn't built yet. The key is
 6. Three ready-made sets: Standard (above), Scroll with WASD, and Left-handed. In Scroll with WASD, the letters `W` `A` `S` `D` scroll; defences move to `Shift` + `Q`, attack-move to `C`, stop to `V`, repair to `Shift` + `C`, aggressive to `Shift` + `E` and sell to `Shift` + `V`. Left-handed is the letters of the standard set in a mirror, so `Q` becomes `P` and `A` becomes `;`. Choosing a set replaces the player's own changes.
 7. The settings store only what the player changed, so better defaults reach everybody. A change wins over a default: the action that had the key is left without one.
 8. Everything also works without the keyboard.
+9. How each order, tool and window starts, finishes and is cancelled stands on [Start, finish and cancel](../design-system/start-finish-cancel.md).

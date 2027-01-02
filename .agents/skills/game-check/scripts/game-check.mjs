@@ -31,6 +31,7 @@ Options:
                         (a wrong unit name fails and lists the right ones)
   --select <type>       select the player's first unit or building of this type in the game page, e.g. --select airfield
   --advance <seconds>   fast-forward the game page by this many simulation seconds after cheats run
+  --town-minutes <min>  grow neutral towns in the game page by this many minutes (15s steps) and frame a coastal town
   --click <selector>    click a DOM selector in the game page after cheats/advance, repeatable
   --clean-hud           hide ?debug=1 overlays (#navigation-controls, #performance-monitor, #security-notice) so HUD corners stay visible
   --native-gl           use the browser default graphics backend for performance checks
@@ -43,7 +44,7 @@ Options:
   --zoom <n>            set match camera zoom (0.25 to 4), e.g. --zoom 0.5
   --players <n>         number of FFA sides in setup/game, 2 to 8 (default 2)
   --map <id>            skirmish pool map id for setup and game, e.g. four-corners, red-canyon (default random)
-  --water <kind>        across-the-water skirmish mode: two-shores, islands or great-river
+  --water <kind>        water skirmish mode: coast, two-shores, islands or great-river
   --seed <number>       map seed for setup and game, so pictures can be compared (default 1)
   --climate <name>      temperate, desert, winter or wetland, for setup and game (default temperate)
   --wait-text <text>    also wait for this text in the page's HTML (not text drawn in the canvas)
@@ -76,7 +77,7 @@ function options() {
     let parsed;
     try {
         parsed = parseArgs({ allowPositionals: true, options: {
-            out: text, overwrite: flag, name: many, cheat: many, select: text, click: many, "clean-hud": flag, advance: { type: "string", default: "0" }, look: text, wildlife: text, zoom: text, players: { type: "string", default: "2" }, map: text, water: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
+            out: text, overwrite: flag, name: many, cheat: many, select: text, click: many, "clean-hud": flag, advance: { type: "string", default: "0" }, "town-minutes": text, look: text, wildlife: text, zoom: text, players: { type: "string", default: "2" }, map: text, water: text, "wait-text": text, "allow-error": many, "full-page": flag, seed: { type: "string", default: "1" },
             climate: { type: "string", default: "temperate" },
             size: { type: "string", default: "1280x720" }, scale: { type: "string", default: "2" }, timeout: { type: "string", default: "60" },
             "native-gl": flag, "check-view-sync": flag, "check-views": flag, "check-scroll": flag, train: text, build: flag, "allow-stale": flag, browser: text, root: text, help: flag
@@ -88,10 +89,11 @@ function options() {
     for (const key of ["scale", "timeout"]) if (!(Number(o[key]) > 0)) throw new CannotRun(`--${key} must be a number above 0, got "${o[key]}"`);
     if (o.zoom !== undefined && !(Number(o.zoom) >= 0.25 && Number(o.zoom) <= 4)) throw new CannotRun(`--zoom must be a number from 0.25 to 4, got "${o.zoom}"`);
     if (!(Number(o.advance) >= 0)) throw new CannotRun(`--advance must be 0 or above, got "${o.advance}"`);
+    if (o["town-minutes"] !== undefined && !(Number(o["town-minutes"]) > 0)) throw new CannotRun(`--town-minutes must be above 0, got "${o["town-minutes"]}"`);
     if (!/^\d{1,9}$/.test(o.seed)) throw new CannotRun(`--seed must be a whole number of up to 9 digits, got "${o.seed}"`);
     if (!/^[2-8]$/.test(o.players)) throw new CannotRun(`--players must be a whole number from 2 to 8, got "${o.players}"`);
     if (o.map !== undefined && !/^[a-z0-9-]+$/.test(o.map)) throw new CannotRun(`--map must be a map pool id like four-corners, got "${o.map}"`);
-    if (o.water !== undefined && !["two-shores", "islands", "great-river"].includes(o.water)) throw new CannotRun(`--water must be two-shores, islands or great-river, got "${o.water}"`);
+    if (o.water !== undefined && !["coast", "two-shores", "islands", "great-river"].includes(o.water)) throw new CannotRun(`--water must be coast, two-shores, islands or great-river, got "${o.water}"`);
     if (!["temperate", "desert", "winter", "wetland"].includes(o.climate)) throw new CannotRun(`--climate must be temperate, desert, winter or wetland, got "${o.climate}"`);
     if (o.train !== undefined && !/^[abc]$/.test(o.train)) throw new CannotRun("--train needs a, b or c");
     const pages = (parsed.positionals.length ? parsed.positionals : ["menu", "game"]).map((raw) => {
@@ -105,6 +107,7 @@ function options() {
     });
     if (o.look !== undefined && !/^\d{1,4},\d{1,4}$/.test(o.look)) throw new CannotRun(`--look must be a tile like 128,90, got "${o.look}"`);
     if (o.look && !pages.some((p) => p.page === "game")) throw new CannotRun("--look needs the game page");
+    if (o["town-minutes"] !== undefined && !pages.some((p) => p.page === "game")) throw new CannotRun("--town-minutes needs the game page");
     if (o.train && !pages.some((p) => p.page === "game")) throw new CannotRun("--train needs the game page");
     if (o.zoom !== undefined && !pages.some((p) => p.page === "game")) throw new CannotRun("--zoom needs the game page");
     if (o.cheat.length && !pages.some((p) => p.page === "game")) throw new CannotRun("--cheat needs the game page");
@@ -320,8 +323,14 @@ async function openPage(page, target, o) {
                     const setupScene = window.game.sceneManager.current;
                     const s = setupScene.services.skirmishSetup;
                     if (s) {
-                        s.skirmishMode = "across-the-water";
-                        s.acrossWaterKind = waterKind;
+                        if (waterKind === "coast") {
+                            s.skirmishMode = "standard";
+                            s.waterMode = "coast";
+                            s.acrossWaterKind = null;
+                        } else {
+                            s.skirmishMode = "across-the-water";
+                            s.acrossWaterKind = waterKind;
+                        }
                     }
                     setupScene.screen?.render?.();
                 }, o.water);
@@ -416,6 +425,77 @@ async function openPage(page, target, o) {
                     for (let i = 0; i < steps; i++) scene.update(1 / 15);
                     scene.render?.(0);
                 }, Number(o.advance));
+            }
+            if (o["town-minutes"] !== undefined) {
+                const tile = await page.evaluate((minutes) => {
+                    const scene = window.game.sceneManager.current;
+                    const towns = Array.isArray(scene.match?.neutralTowns) ? scene.match.neutralTowns : [];
+                    for (const t of towns) {
+                        if (!t) continue;
+                        t.food = 100;
+                        t.lit = true;
+                        t.economy = { ...(t.economy || {}), stock: { concrete: 50000, coin: 50000 } };
+                    }
+                    const totalSec = Math.round(Number(minutes) * 60);
+                    const stepSec = 15;
+                    for (let elapsed = 0; elapsed < totalSec; elapsed += stepSec) {
+                        if (scene.world) {
+                            scene.world.simTimeMs = (scene.world.simTimeMs || 0) + stepSec * 1000;
+                            scene.world.tick = (scene.world.tick || 0) + Math.round(stepSec * 15);
+                        }
+                        scene.afterWorldStep(stepSec);
+                    }
+                    scene.match.revealMap = true;
+                    if (scene.dayNight) {
+                        scene.dayNight.hour = 12;
+                        scene.dayNight.refreshNow?.();
+                    }
+                    scene.update?.(1 / 15);
+                    scene.update?.(1 / 15);
+
+                    const tm = scene.tileMap;
+                    let best = null;
+                    if (tm) {
+                        for (const t of towns) {
+                            const sq = t.squarePos || { x: t.x, y: t.y };
+                            let nearestWater = null;
+                            let bestD = Infinity;
+                            for (let r = 1; r <= 28 && !nearestWater; r++) {
+                                for (let dy = -r; dy <= r; dy++) {
+                                    for (let dx = -r; dx <= r; dx++) {
+                                        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+                                        const wx = Math.round(sq.x) + dx;
+                                        const wy = Math.round(sq.y) + dy;
+                                        if (tm.inBounds(wx, wy) && tm.getTerrain(wx, wy) === 0) {
+                                            const d = Math.hypot(dx, dy);
+                                            if (d < bestD) { bestD = d; nearestWater = { x: wx, y: wy }; }
+                                        }
+                                    }
+                                }
+                            }
+                            const built = t.builderState?.builtCount || 0;
+                            const score = (nearestWater ? 1000 - bestD * 20 : 0) + built * 5;
+                            if (!best || score > best.score) best = { town: t, sq, nearestWater, score };
+                        }
+                    }
+                    if (!best) return null;
+                    const bldgs = Array.isArray(best.town.layout?.buildings) ? best.town.layout.buildings : [];
+                    const cx = bldgs.length > 0
+                        ? bldgs.reduce((sum, b) => sum + (Number(b.x) || 0) + (Number(b.w) || 2) * 0.5, 0) / bldgs.length
+                        : best.sq.x;
+                    const cy = bldgs.length > 0
+                        ? bldgs.reduce((sum, b) => sum + (Number(b.y) || 0) + (Number(b.h) || 2) * 0.5, 0) / bldgs.length
+                        : best.sq.y;
+                    const fx = best.nearestWater ? Math.round(cx * 0.82 + best.nearestWater.x * 0.18) : Math.round(cx);
+                    const fy = best.nearestWater ? Math.round(cy * 0.82 + best.nearestWater.y * 0.18) : Math.round(cy);
+                    return `${fx},${fy}`;
+                }, Number(o["town-minutes"]));
+                if (tile && !o.look) await lookAt(page, tile);
+                await page.evaluate(() => {
+                    const scene = window.game.sceneManager.current;
+                    scene.update?.(1 / 60);
+                    scene.render?.(1);
+                });
             }
             if (o.wildlife) {
                 const tile = await page.evaluate((id) => {

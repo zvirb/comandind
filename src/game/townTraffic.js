@@ -7,6 +7,7 @@
  */
 
 import { NEUTRAL_FACTION } from "../data/gameData.js";
+import { TERRAIN } from "../map/TileMap.js";
 
 export const VEHICLE_KINDS = Object.freeze([
     "car",
@@ -488,6 +489,81 @@ export function getCommandeerableTownVehicles(match, townId = null) {
     return out;
 }
 
+function isDryTrafficTile(tileMap, wx, wy) {
+    if (!tileMap) return true;
+    const tx = Math.floor(wx);
+    const ty = Math.floor(wy);
+    if (!tileMap.inBounds(tx, ty)) return false;
+    const t = tileMap.getTerrain(tx, ty);
+    return t !== TERRAIN.WATER && t !== TERRAIN.SHORE && t !== TERRAIN.CLIFF;
+}
+
+function edgeIsDry(tileMap, a, b) {
+    for (let s = 0; s <= 8; s++) {
+        const f = s / 8;
+        if (!isDryTrafficTile(tileMap, a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function clampTrafficToDryLand(st, town, tileMap) {
+    if (!st || !tileMap) return;
+    const cx = (Number(town?.squarePos?.x ?? town?.x) || 0) + 0.5;
+    const cy = (Number(town?.squarePos?.y ?? town?.y) || 0) + 0.5;
+    const loop = Array.isArray(st.loop) ? st.loop : [];
+
+    const pullInward = (wp) => {
+        const dx = wp.x - cx;
+        const dy = wp.y - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= 0.5) {
+            wp.x = Math.round(cx * 100) / 100;
+            wp.y = Math.round(cy * 100) / 100;
+            return false;
+        }
+        const nextDist = Math.max(0, dist - 0.5);
+        const scale = nextDist / dist;
+        wp.x = Math.round((cx + dx * scale) * 100) / 100;
+        wp.y = Math.round((cy + dy * scale) * 100) / 100;
+        return true;
+    };
+
+    for (const wp of loop) {
+        let guard = 40;
+        while (!isDryTrafficTile(tileMap, wp.x, wp.y) && guard-- > 0) {
+            if (!pullInward(wp)) break;
+        }
+    }
+    for (let i = 0; i < loop.length; i++) {
+        const a = loop[i];
+        const b = loop[(i + 1) % loop.length];
+        let guard = 40;
+        while (!edgeIsDry(tileMap, a, b) && guard-- > 0) {
+            const movedA = pullInward(a);
+            const movedB = pullInward(b);
+            if (!movedA && !movedB) break;
+        }
+    }
+    if (loop.length >= 4) {
+        st.stops = buildStopsForTown(loop);
+    }
+
+    for (const v of st.vehicles || []) {
+        if (!v || isDryTrafficTile(tileMap, v.x, v.y)) continue;
+        const target = loop.length > 0 ? loop[v.waypointIdx % loop.length] : null;
+        if (target && isDryTrafficTile(tileMap, target.x, target.y)) {
+            v.x = target.x;
+            v.y = target.y;
+        } else {
+            v.x = Math.round(cx * 100) / 100;
+            v.y = Math.round(cy * 100) / 100;
+        }
+    }
+    st._clampedTerrainVer = tileMap._terrainVersion ?? 0;
+}
+
 /**
  * Advance traffic across every neutral town by `dtSec` seconds.
  */
@@ -499,7 +575,8 @@ export function stepTownTraffic(match, dtSec, {
     pedestrians = [],
     drunkPositions = [],
     onFireCall = null,
-    allowRandomAccidents = true
+    allowRandomAccidents = true,
+    tileMap = null
 } = {}) {
     if (!match || !Array.isArray(match.neutralTowns) || match.neutralTowns.length === 0) return;
     const dt = Math.max(0, Number(dtSec) || 0);
@@ -514,6 +591,11 @@ export function stepTownTraffic(match, dtSec, {
     for (const town of match.neutralTowns) {
         if (!town || !town.id) continue;
         const st = ensureTownTraffic(match, town);
+        if (tileMap && st._clampedTerrainVer !== (tileMap._terrainVersion ?? 0)) {
+            clampTrafficToDryLand(st, town, tileMap);
+        }
+        const cx = (Number(town?.squarePos?.x ?? town?.x) || 0) + 0.5;
+        const cy = (Number(town?.squarePos?.y ?? town?.y) || 0) + 0.5;
         if (st.activeAccident) advanceAccident(match, st, dt, onFireCall);
 
         // Maybe start a rare random accident (never involves player vehicles)
@@ -547,8 +629,14 @@ export function stepTownTraffic(match, dtSec, {
                 continue;
             }
             if (v.state === "fleeing-town") {
-                v.x = Math.round((v.x + Math.cos(v.headingRad) * v.speed * v.speedScale * dt) * 100) / 100;
-                v.y = Math.round((v.y + Math.sin(v.headingRad) * v.speed * v.speedScale * dt) * 100) / 100;
+                const nx = Math.round((v.x + Math.cos(v.headingRad) * v.speed * v.speedScale * dt) * 100) / 100;
+                const ny = Math.round((v.y + Math.sin(v.headingRad) * v.speed * v.speedScale * dt) * 100) / 100;
+                if (!tileMap || isDryTrafficTile(tileMap, nx, ny)) {
+                    v.x = nx;
+                    v.y = ny;
+                } else if (isDryTrafficTile(tileMap, cx, cy)) {
+                    v.headingRad = Math.round(Math.atan2(cy - v.y, cx - v.x) * 1000) / 1000;
+                }
                 continue;
             }
 
@@ -605,8 +693,25 @@ export function stepTownTraffic(match, dtSec, {
                 v.waypointIdx = (v.waypointIdx + 1) % loop.length;
                 if (v.kind === "bus" || v.kind === "van") v.stopTimerSec = 4;
             } else {
-                v.x = Math.round((v.x + ux * step) * 100) / 100;
-                v.y = Math.round((v.y + uy * step) * 100) / 100;
+                const nx = Math.round((v.x + ux * step) * 100) / 100;
+                const ny = Math.round((v.y + uy * step) * 100) / 100;
+                if (!tileMap || isDryTrafficTile(tileMap, nx, ny)) {
+                    v.x = nx;
+                    v.y = ny;
+                } else {
+                    v.waypointIdx = (v.waypointIdx + 1) % loop.length;
+                    if (isDryTrafficTile(tileMap, cx, cy)) {
+                        const cdx = cx - v.x;
+                        const cdy = cy - v.y;
+                        const clen = Math.hypot(cdx, cdy) || 1;
+                        const sx = Math.round((v.x + (cdx / clen) * Math.min(step, clen)) * 100) / 100;
+                        const sy = Math.round((v.y + (cdy / clen) * Math.min(step, clen)) * 100) / 100;
+                        if (isDryTrafficTile(tileMap, sx, sy)) {
+                            v.x = sx;
+                            v.y = sy;
+                        }
+                    }
+                }
             }
         }
     }

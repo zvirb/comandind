@@ -93,6 +93,7 @@ import {
     soldierCooldownMultiplier,
     updateSoldierBraceState
 } from "./combat/soldierTactics.js";
+import { isInSmoke, smokePatchesOf } from "./combat/smoke.js";
 import { stepBraking } from "../pathfinding/Handling.js";
 import {
     canAlpineMarksmanTarget,
@@ -616,6 +617,8 @@ const REPOSITION_OFFSETS = (() => {
     offsets.sort((a, b) => (a.dist - b.dist) || (Math.abs(a.dy) - Math.abs(b.dy)) || (a.dx - b.dx) || (a.dy - b.dy));
     return offsets;
 })();
+const SMOKE_STOP_PX = 96; // how far before a wall of smoke a pursuer stops
+const SMOKE_WAIT_MS = 3000; // after the smoke it still goes to where it last saw the enemy
 /** This close to the place of an attack-move, a unit has arrived. */
 const ATTACK_MOVE_ARRIVED_PX = 48;
 /** And this close when it can get no further, because the others stand there. */
@@ -1449,12 +1452,28 @@ export class AISystem extends System {
         }
         if (!entity.hasComponent(CombatComponent)) return; // a truck for soldiers chases nobody
 
+        if (this.waitsForSmoke(entity, ai)) return;
+
         if (stance === STANCES.AGGRESSIVE && !(ai.escortTargetId && this.world.escortSystem)) {
             this.handleAggressiveBehavior(entity);
             return;
         }
 
         this.handleLeashedBehavior(entity, stance);
+    }
+
+    /** Whoever runs after an enemy by itself stops before a wall of smoke, and goes on once it is gone (U62). */
+    waitsForSmoke(entity, ai) {
+        if (ai.trailId === null || entity.getComponent(CombatComponent).target?.active || smokePatchesOf(this.world).length === 0) return false;
+        const at = entity.getComponent(TransformComponent);
+        const movement = entity.getComponent(MovementComponent);
+        const far = Math.sqrt((ai.trailX - at.x) ** 2 + (ai.trailY - at.y) ** 2);
+        const step = Math.min(far, SMOKE_STOP_PX);
+        if (!movement || far < 1 || isInSmoke(this.world, at)
+            || !isInSmoke(this.world, { x: at.x + (ai.trailX - at.x) / far * step, y: at.y + (ai.trailY - at.y) / far * step })) return false;
+        if (movement.isMoving) movement.stop();
+        ai.trailUntil = Math.max(ai.trailUntil, ai.simNow() + SMOKE_WAIT_MS);
+        return true;
     }
 
     handleAggressiveBehavior(entity) {

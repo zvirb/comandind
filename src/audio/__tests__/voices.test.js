@@ -3,15 +3,22 @@ import path from "path";
 
 const REPO_ROOT = path.resolve(__dirname, "../../..");
 const CAST_PATH = path.join(REPO_ROOT, "scripts/audio/voice-cast.json");
-const SCRIPT_PATH = path.join(REPO_ROOT, "public/locales/en/voices-cast-audition.json");
+const LOCALES_DIR = path.join(REPO_ROOT, "public/locales/en");
+const SCRIPT_PATH = path.join(LOCALES_DIR, "voices-cast-audition.json");
 const VOICES_DIR = path.join(REPO_ROOT, "public/assets/audio/voices");
 const MANIFEST_PATH = path.join(VOICES_DIR, "manifest.json");
 
-const BANNED_TERMS = [/\bGDI\b/i, /\bNod\b/i, /\bTiberium\b/i, /\bmutant/i, /\bForgotten\b/i];
+const BANNED_TERMS = [/\bGDI\b/i, /\bNod\b/i, /\bBrotherhood\b/i, /\bTiberium\b/i, /\bmutant/i, /\bForgotten\b/i, /\bwalker(s)?\b/i, /\bstrider(s)?\b/i];
 const GEC_BANNED_TERMS = [/\btesla\b/i, /\bcoil(s)?\b/i, /\barc(s)?\b/i, /\blightning\b/i];
 const API_KEY_PATTERN = /AIza[0-9A-Za-z_-]{20,}/;
 
 const readJson = (filePath) => JSON.parse(fs.readFileSync(filePath, "utf8"));
+const loadAllVoiceLines = () => {
+    const files = fs.readdirSync(LOCALES_DIR)
+        .filter((name) => /^voices-.+\.json$/.test(name))
+        .sort((a, b) => a.localeCompare(b, "en"));
+    return files.flatMap((name) => readJson(path.join(LOCALES_DIR, name)).lines ?? []);
+};
 
 describe("VO05 voice cast sheet", () => {
     const cast = readJson(CAST_PATH);
@@ -58,6 +65,26 @@ describe("VO05 cast audition scripts", () => {
             expect(counts.has(line.role)).toBe(true);
             counts.set(line.role, counts.get(line.role) + 1);
             expect(line.text.trim().length).toBeGreaterThan(0);
+        }
+
+        for (const [roleId, count] of counts.entries()) {
+            expect({ roleId, count }).toEqual({ roleId, count: expect.any(Number) });
+            expect(count).toBeGreaterThanOrEqual(3);
+        }
+    });
+
+    test("all voice locale packs have unique IDs, valid roles, and no banned terms", () => {
+        const validRoles = new Set(cast.roles.map((r) => r.id));
+        const ids = new Set();
+        const lines = loadAllVoiceLines();
+        expect(lines.length).toBeGreaterThanOrEqual(script.lines.length);
+
+        for (const line of lines) {
+            expect(line.id).toBeTruthy();
+            expect(ids.has(line.id)).toBe(false);
+            ids.add(line.id);
+            expect(validRoles.has(line.role)).toBe(true);
+            expect(line.text.trim().length).toBeGreaterThan(0);
 
             const combined = [line.text, ...(line.turns ?? []).map((t) => t.text)].join(" ");
             for (const banned of BANNED_TERMS) {
@@ -69,20 +96,15 @@ describe("VO05 cast audition scripts", () => {
                 }
             }
         }
-
-        for (const [roleId, count] of counts.entries()) {
-            expect({ roleId, count }).toEqual({ roleId, count: expect.any(Number) });
-            expect(count).toBeGreaterThanOrEqual(3);
-        }
     });
 });
 
 describe("VO05 generated voice assets and manifest", () => {
     test("manifest matches lines 1-to-1, with no orphan files and valid DS18 loudness", () => {
         expect(fs.existsSync(MANIFEST_PATH)).toBe(true);
-        const script = readJson(SCRIPT_PATH);
+        const lines = loadAllVoiceLines();
         const manifest = readJson(MANIFEST_PATH);
-        const declaredIds = new Set(script.lines.map((l) => l.id));
+        const declaredIds = new Set(lines.map((l) => l.id));
         const manifestIds = new Set(manifest.lines.map((l) => l.id));
 
         expect(manifestIds.size).toBe(declaredIds.size);

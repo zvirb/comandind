@@ -2238,7 +2238,7 @@ J("UI16", "Fingers: look around, pick units and give orders", "Interface", "src/
       "A tap with units picked asks `resolveRightClickOrder`, the same function as the right click, and gives the same command. A tap on empty ground never lets go of the units.",
       "Targets are at least 44 px wide on the screen at every zoom, and the nearest wins. An enemy within that width counts as meant.",
       "Zoom follows the fingers smoothly, not in steps, round the point between them. The view follows the finger one to one.",
-      "Every order that needs a place (`pickPoint`) works with card, then tap, and the card says so. Formation dragging has a button on the card in place of the right-button drag.",
+      "Every order that needs a place (`pickPoint`) works with card, then tap, with Done, Undo and Cancel by section 1 of docs/design-system/start-finish-cancel.md (the bar of `UI79`). On 2 Jan 2027 a tap on `Attack` and then on the ground gave no order and let go of the unit. Formation dragging has a button on the card in place of the right-button drag.",
       "A second finger, a call, or leaving the page in the middle of a touch ends it without an order. The small map takes a tap and a drag."],
   gate="Tests of the recogniser with recorded touches: shaky taps, slow taps, flicks, a second finger halfway, a cancelled touch. Browser test with real touch events on a phone screen: scroll, zoom, pick one, pick ten, move, attack, harvest, attack-move, stop. The same orders by mouse and by touch give the same match. GIF.")
 J("UI61", "Place buildings, walls and lines with a finger", "Interface", "src/ui/BaseControls.js, src/ui/PlacementGhost.js, src/ui/lineTool.js, src/ui/BuildingPlacementUI.js", "M", ["UI16", "UI02"],
@@ -2248,7 +2248,7 @@ J("UI61", "Place buildings, walls and lines with a finger", "Interface", "src/ui
       "It keeps its distance to the finger; one a tile wide floats above it. Near the edge of the screen the view moves along. Dragging the ground still moves the view, two fingers still zoom.",
       "Red carries a cross as well as the colour, and the card says why in words, from the same reasons as with a mouse. If no place is free near by, it says that and shows how far the base reaches.",
       "Walls, power lines, cables, pipes and railways: for walls (`B06`, `B35`), tap a corner, gate or gun placement (or place within `maxWallSpanTiles` of a single closest segment to preview the auto-join), tap or drag the next segment up to `maxWallSpanTiles`, see the directional wall sections and total price, then **Build here**; for lines, tap the start, tap the end, drag either end, see length and price, then **Build here**. Sell and repair: tap the building, then confirm on the card.",
-      "The mouse way stays as it is. Both use the same check and the same command."],
+      "The mouse way stays as it is. Both use the same check, the same command and the same bar (`UI79`)."],
   gate="Tests: nearest free place, distance kept, refused places with their reason, lines with both ends moved, not enough material. Browser test with touch on a phone screen: a power plant, a gun turret, a wall of ten tiles, a power line, a sale. GIF.")
 J("UI62", "The match on a phone screen", "Interface", "src/ui, src/ui/kit, src/ui/panelLayout.js, src/scenes, public/locales", "M", ["UI60", "UI03"],
   read=[PHONE, "docs/design-system/click-for-options.md", "src/ui/panelLayout.js", "src/ui/PanelManager.js", "src/ui/CardStrip.js"],
@@ -10859,6 +10859,30 @@ RUN_CHOICES = [
         "instead_of": ["It hovers until its fuel runs low, as now", "It flies back to its airfield"],
         "why": "Real helicopters don't hover while they wait, and the fuel lasts for flying.",
     },
+    {
+        "date": "2027-01-02", "job": 'UI79', "question": 'What does a right click do while an order waits for its place?',
+        "chose": 'One step back: the last place, then the order itself. Esc does the same, and the Cancel button leaves at once',
+        "instead_of": ['It cancels everything at once', 'It gives a move order, as on the radar today'],
+        "why": 'The line tool already works like this, and a wrong click costs one place, not the whole way.',
+    },
+    {
+        "date": "2027-01-02", "job": 'U84', "question": 'How are several places laid?',
+        "chose": 'Shift + left click adds a place, a click without Shift or Done finishes, and nothing is ordered before that',
+        "instead_of": ['Plain clicks add and Enter finishes, for every order', 'Each place is ordered at once, as a convoy does now'],
+        "why": 'Most orders need one place, so one click must be enough, and Shift already means "add" everywhere else. By touch there is no Shift, so there taps add and Done finishes.',
+    },
+    {
+        "date": "2027-01-02", "job": 'UI82', "question": 'Does a click outside close a window?',
+        "chose": 'Yes, except for questions that need an answer, and typed text is kept',
+        "instead_of": ['Only the button and Esc close it'],
+        "why": 'The big map and the trade drawer already do, and on a phone it is the quickest way out.',
+    },
+    {
+        "date": "2027-01-02", "job": 'UI84', "question": 'Which steps ask first?',
+        "chose": 'Selling, packing up a headquarters that others depend on, scrapping a build that used material, splitting a big team, and the superweapon. A switch turns the questions off',
+        "instead_of": ['Everything asks', 'Only selling asks, as now'],
+        "why": 'Only what another order can not put right is worth a question.',
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -11505,6 +11529,100 @@ J('U83', 'Fault: helicopters land only to let soldiers in or out, never on order
       'Saved matches keep it on the ground. The fuel rings and the card say "landed".',
       'Look at all helicopters and at the airship, which moors at a mast or airfield only. Planes still need a runway.'],
   gate='Tests: land empty, land full, a group of four, no clear ground, water, airfield not its own, full airfield, shot at, loaded and waiting, low fuel far from home, save and load. Played with the mouse in a real match: land on grass and on an airfield. GIF of a landing and a start.')
+# Markus, 2 Jan 2027: "Please inspect the order of pressing buttons and keys and in compley waypoint making times.  It needs to be clearer how to
+# exit or cancel or execute or complete a task with mouse buttons or touch controls.  Add queue rows to identify gaps or times when the
+# instructions are not clear or they are inconsistent (like how to de-select something, how to make something happen and how to click out of a
+# menu or action)". The rules and every gap found: docs/design-system/start-finish-cancel.md.
+J('UI79', 'A bar that says what to do next, with Done, Undo and Cancel', 'Interface', 'src/ui, src/scenes, src/ecs/SelectionSystem.js', 'M', ['UI13'],
+  read=['docs/design-system/start-finish-cancel.md', 'src/ecs/SelectionSystem.js', 'src/scenes/matchShortcuts.js', 'src/scenes/GameScene.js', 'src/ui/BaseControls.js', 'src/ui/selectionPanelModel.js'],
+  goal='Markus, 2 Jan 2027: "It needs to be clearer how to exit or cancel or execute or complete a task with mouse buttons or touch controls." Tried in a match: `Click where to go ... Right-click to cancel.` vanishes after 4 seconds (`NOTICE_MS`) while the order still waits, and it still stands there after cancelling. Placing a building and `Unload at…` say nothing at all.',
+  do=['One record of the running task in the match: its name, the next step in words, how many places are set, and what Done, Undo and Cancel do. `pickPoint`, placing, the line tool, rally point, shelling, superweapon, unloading, air drop and the map mark all use it, in place of their own flags.',
+      'The bar of rule 3 of the page shows it until the task ends: bottom centre, above the other notices, which keep their 4 seconds and never cover it. It appears within one picture and goes with the task.',
+      'Done, Undo and Cancel are real buttons, at least 44 px high, and only those that count now are there. The same buttons serve UI16 and UI61; on a phone Done reads Build here for buildings and lines.',
+      'Words by what was used last: `Left click the place. Right click: back.` or `Tap the place.` No touch player ever reads "click". All words come from the language files.',
+      'The button of the running task is lit, and its key or button pressed again leaves the task.',
+      'Ending without doing it tells whoever started the task (`onCancel`), so no button keeps saying `Click map…`.',
+      'The line tool gives up its own box for the bar, and keeps length, price and `Place pylons by hand`.'],
+  gate='Tests for every task in the table of the page: bar shown after 10 seconds, gone after doing, right click, Esc, Cancel and pressing the button again; button lit and out. In a real match with the mouse alone. Screenshots: patrol, placing, power line, superweapon, and one at 863 x 360.')
+J('UI80', 'Fault: the radar and big map give a move order while another order waits for its place', 'Interface', 'src/ui/Minimap.js, src/ui/BigMapOverlay.js, src/ui/BattleViews.js, src/ecs/SelectionSystem.js', 'S', [],
+  read=['docs/design-system/start-finish-cancel.md', 'src/ui/Minimap.js', 'src/ui/BigMapOverlay.js', 'src/ui/BattleViews.js', 'src/ecs/SelectionSystem.js'],
+  goal='Tried on 2 Jan 2027: press `A`, then right click on the radar or the big map to cancel. The units drive off to that place and the attack-move still waits. A left click there moves the view and sets no place, so no order can be given on a part of the map that is off the screen. While a building is placed, a right click on the radar does nothing.',
+  do=['By rule 2 of the page the running task gets the click first, wherever it lands: a left click on the radar or the big map sets the place, a right click goes one step back.',
+      'For a task that needs a close look (buildings, lines), a left click on either map only moves the view there, and the task goes on.',
+      'The big map stays open while places are laid on it, and closes when the task ends, if the task opened it.',
+      'Without a task, a right click on either map asks `resolveRightClickOrder`, as on the battlefield: attack an enemy, harvest a field. Today it is always a plain move. `Shift` adds to the line of orders.',
+      'The second windows do the same, and no longer ignore clicks while a building is placed.'],
+  gate='Tests: each map with attack-move, patrol, convoy, superweapon, placing and no task; left, right and Shift. In a real match: patrol between two places that are never on the screen together.')
+J('UI81', 'Fault: a cancelled or replaced order stays half open', 'Interface', 'src/scenes, src/ui, src/ecs/SelectionSystem.js', 'S', [],
+  read=['docs/design-system/start-finish-cancel.md', 'src/scenes/gameInput.js', 'src/scenes/GameScene.js', 'src/scenes/matchShortcuts.js', 'src/ui/problemReport.js', 'src/ui/PostDefeatOverlay.js'],
+  goal='Tried on 2 Jan 2027: `A`, then `S` stops the tanks, but the attack-move still waits and the next left click sends them off again. Read in the code: a cancelled `Mark map` leaves `_markArmed` on, and `Esc` closes the big map before the order that waits, against `resolveEscapeAction` and the key list.',
+  do=['Rule 1 of the page: any other order, and picking other units, ends the waiting one. Units that die meanwhile end it when none is left.',
+      '`Mark map` forgets its state however it ends. Look for the same fault in every other flag that a place switches off.',
+      'One function decides what `Esc` takes back, in the order of rule 6, and nothing else in a match listens for `Esc` by itself. The unreachable branches in `BaseControls.onKeyDown` go.',
+      'Report window: after a click beside its fields the focus is lost and `Esc` works on the match behind it. It keeps the focus inside, as the other dialogs do through `openDialog`.'],
+  gate='Tests: every pair of task and other order; Esc from each depth of open things down to the menu, one step a press; the map mark cancelled both ways; the report window after a click beside its fields.')
+J('U84', 'Lay several places the same way for patrol, convoy, attack-move, guard and move', 'Unit behaviour', 'src/scenes/matchShortcuts.js, src/core/CommandSystem.js, src/ecs/orders, src/ecs/SelectionSystem.js, src/ui', 'M', ['UI79', 'U68'],
+  read=['docs/design-system/start-finish-cancel.md', 'src/scenes/matchShortcuts.js', 'src/core/CommandSystem.js', 'src/ecs/orders/OrderQueueSystem.js', 'src/ui/lineTool.js'],
+  goal='Today there are three ways: `Shift` + right click for moving, `Shift` + left click for a convoy, plain clicks and `Enter` for lines. Patrol, attack-move and guard take one place only, although the rules of a patrol already know more. A convoy drives off at the first click, so cancelling halfway leaves it on a way nobody wanted, and no wrong place can be taken back.',
+  do=['One way for all orders with places, by section 1 of the page: the order, `Shift` + left click for each place, the last one without `Shift`, `Enter` or Done. With Undo the last place goes. On a phone each tap adds one and Done finishes.',
+      'Nothing is ordered before it is finished. Until then numbered flags and a line in the colour of the order show the way, and the units go on with what they did.',
+      'Patrol: two places go back and forth, more go round when the last lies on the first, as for a convoy. Attack-move and guard: one place after the other.',
+      'Lines for power, pipes and rail keep adding with plain clicks, because one place alone is no line, and take `Shift` too. Done and Undo are the same.',
+      'Orders in line with `Shift` + right click stay. `Shift` + `Esc`, or Undo on the card, takes back the last one that has not started.',
+      'An order that never ends by itself (guard, patrol, harvest) says so when something is added behind it, such as `Patrol goes on until you stop it`.',
+      'The way of picked units shows in the same look afterwards, and its places can be dragged.'],
+  gate='Tests: one, two and five places for each order, undo down to none, cancel halfway with the old order kept, closed rounds, units that die while laying, save and load, the same match on both sides online. Played with the mouse alone. GIF of a patrol with four places.')
+J('UI82', 'Every menu and window closes in the same ways', 'Interface', 'src/ui, src/ui/kit, src/scenes', 'S', ['UI81'],
+  read=['docs/design-system/start-finish-cancel.md', 'src/ui/kit/dialog.js', 'src/ui/ResourceBar.js', 'src/ui/problemReport.js', 'src/ui/BigMapOverlay.js', 'docs/design-system/in-play-menus.md'],
+  goal='Tried on 2 Jan 2027: a click outside closes the big map and the trade drawer, but not the menu, the key list or the report. Some windows have a ✕, some a Close button, some both, some only `Esc`.',
+  do=['Each window and menu of a match closes by ✕ at the top right, `Esc`, a click outside, and its own button or key again. The ways are built into `openDialog` and the panel frame, so that new ones have them without extra work.',
+      'The click outside only closes: it neither picks nor orders anything.',
+      'Where the player typed something or changed a setting that is not saved (report, trade set-up), a click outside does not throw it away: the text is there when it opens again.',
+      'Questions that need an answer (defeat, a crash, leave without saving) stay open, and look different: no ✕, two clear buttons.',
+      'Panels that stay (radar, build menu, pinned card) keep ✕ and their key only, and a click on the battlefield never closes them.'],
+  gate='One test goes through every window in a list and tries all four ways; a new window missing from the list fails it. Screenshots of each with its ✕.')
+J('UI83', 'Show how to let go of units and buildings', 'Interface', 'src/ui, src/ecs/SelectionSystem.js', 'S', ['UI79'],
+  read=['docs/design-system/start-finish-cancel.md', 'src/ecs/SelectionSystem.js', 'src/ui/BaseControls.js', 'src/ui/SelectionPanel.js'],
+  goal='Markus, 2 Jan 2027, names "how to de-select something" first. A click on empty ground, `Esc` and the ✕ on the card all do it, but nothing says so, and the ✕ looks as if it closed a window.',
+  do=['The ✕ on the card of picked units reads `Let go` in its hint, with the key. On a phone it is a button with the word, because a tap on the ground never lets go there.',
+      'In the first three matches, and as long as the hints are on, a line under the card says how: `Click empty ground to let go`. It goes for good after the player has done it three times.',
+      'The rings fade out quickly instead of vanishing, with a soft click, so that an accidental one is noticed. `Ctrl` + `Z` brings back what was picked last, for units and buildings that still live; check that the key is free in all three key sets.',
+      'Ending a task, closing a window or a click on a button never lets go of anything.',
+      '`Shift` + click on a picked unit, or `Ctrl` + click on its picture on the card, takes out that one alone. If a part of this is there already, keep it and only name it in the hint.'],
+  gate='Tests: each way of letting go, none by accident after every task and window, bringing back with dead units left out, hint counted over matches. Screenshot of the card.')
+J('UI84', "What can't be undone asks once, always in the same way", 'Interface', 'src/ui, src/scenes, src/core', 'S', ['UI79'],
+  read=['docs/design-system/start-finish-cancel.md', 'src/ui/BaseControls.js', 'src/scenes/matchShortcuts.js', 'src/ecs/building/ProductionQueue.js', 'docs/design-system/controls.md'],
+  goal='Tried on 2 Jan 2027: `V` asks `Click again to sell`, and 5 seconds later a second `V` still sells; `Esc` does not take the question away. `U` packs up the headquarters at once. A right click on a build under way throws it out at once. So three steps of the same weight behave in three ways.',
+  do=['One helper by rule 7 of the page: the button becomes the question with **Yes** and **No**, and its key twice means Yes. `Esc`, No, a click elsewhere or 5 seconds take it back. It says what is lost: `Sell for 250 steel?`, `Pack up? 3 builds stop`.',
+      'It asks for: selling, packing up a headquarters that has builds or other buildings depending on it, calling back or scrapping a build that has used material, splitting a team with more than three units, and a superweapon, where the first click marks the target with its circle and the second one or Fire launches it.',
+      'It never asks for an order that another order puts right: moving, stopping, scattering, unpacking a mine on a seam that is free.',
+      'Selling many buildings with the sell tool asks per building only above half their price; a click with `Shift` skips the question.',
+      'The build tile follows B14: the first right click holds, the second one cancels. Whichever of the two rows comes first builds it.',
+      'The settings have a switch to turn the questions off, except for the superweapon.'],
+  gate='Tests for each step: Yes, No, Esc, click elsewhere, time over, key twice, switch off. Same words and look everywhere. Screenshots of a sale, a headquarters with builds, and a superweapon target.')
+J('UI85', 'Nothing hidden behind a right click or a hover alone', 'Interface', 'src/ui', 'S', [],
+  read=['docs/design-system/start-finish-cancel.md', 'src/ui/BaseControls.js', 'docs/gameplay/keyboard-shortcuts.md'],
+  goal='A right click on a button means something else each time: on a build tile it cancels, on the button of a mine or an oil rig it moves the view to the pit. Nothing shows that, and a finger has no right click.',
+  do=['List every `contextmenu` and every hover in `src/ui`, with what it does, and put the list on the page.',
+      'Each gets a visible button or a place on the card: `Show pit`, `Hold`, `Cancel build`. The right click stays as a short cut, and the hint of the button names it.',
+      'What shows only on hover (price, needs, why a button is grey) also shows after holding a finger on it for half a second, as in UI62.'],
+  gate='A test fails when an element has a `contextmenu` listener without a button for the same action. Mine, rig and build tiles used with left clicks alone.')
+J('UI86', 'The tutorial and the key list teach start, finish, cancel and letting go', 'Interface', 'src/game/Tutorial.js, src/ui, public/locales', 'S', ['UI79', 'U84', 'UI83'],
+  read=['docs/design-system/start-finish-cancel.md', 'src/game/Tutorial.js', 'docs/gameplay/keyboard-shortcuts.md'],
+  goal='The lessons start with moving the view and unpacking the builder. None teaches picking a unit, letting go of it, ordering with a right click, or getting out of a task. The key list names keys, and hardly any mouse buttons.',
+  do=['Two short lessons right after moving the view: pick a tank, send it with a right click, let go; then start a patrol, set three places, take one back, finish, and start another one only to cancel it.',
+      'Each lesson ends when the player has done it, whichever of the allowed ways they used, and says the other ways in one line.',
+      'The key list opens with the table of section 1 of the page: mouse, keys and finger side by side, with the part for the device in use on top.',
+      'With a finger the same lessons use taps, Done and Undo, once UI16 is there.',
+      'Loading tips take one line each from the same table.'],
+  gate='Test of both lessons with mouse, keys and, after UI16, touch. The table in the game and on the page come from one source or a test compares them. GIF of the patrol lesson.')
+J('QA41', 'Every task and window follows the rules for start, finish and cancel', 'Quality', 'tests, src/scenes, src/ui', 'S', ['UI79', 'UI80', 'UI81', 'UI82', 'U84'],
+  read=['docs/design-system/start-finish-cancel.md', 'src/scenes/matchShortcuts.js', 'src/core/keyMap.js'],
+  goal='These rules broke one tool at a time, because each new order brought its own way to end. Patrols, convoys, lines, teams and helicopters were each tested alone.',
+  do=['One list of all tasks in the code, which the bar of UI79 already needs. A test takes each through the table of section 1: start by key and button, do, undo, done, cancel by right click, `Esc`, Cancel and its button again, on the battlefield, the radar and the big map.',
+      'The same list runs in a browser on a real match: once with mouse and keys, once with touch after UI16 and UI61.',
+      'A new order or tool that waits for a click without being in the list fails the test, and the house rules name the page.'],
+  gate='The list covers every task of the page. Breaking one rule on purpose turns the test red, shown in the PR. Under 60 seconds in CI.')
 J('U69', 'Animation: the builder unfolds into the headquarters, and packs up again', 'Unit behaviour', 'src/ecs/building, src/rendering', 'M', ['U34'],
   read=['docs/gameplay/things-that-appear.md', 'src/ecs/building/BaseBuildingSystem.js', 'src/rendering/VehicleLookSystem.js'],
   goal='Markus, 2 Jan 2027: "if a vehicle or unit or building just "appears" it instead needs an animation that adds continuity". `deployMcvToYard` takes the truck away and puts the finished building of 5x5 tiles there in one step. Packing up shows nothing at all.',
@@ -11894,7 +12012,8 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "P03", "P06",  # matches got slower and take more memory every day
          "UI68",
          "TW58", "TW54", "TW50", "GV128", "GV129", "NV21", "M92",  # Markus saw these while playing, 2 Jan 2027: houses and cars on the sea, boats that face the wrong way
-         "GC-W17", "SC-W17", "GB-W18", "SB-W18", "GA-W18", "SA-W18", "B47", "E14", "UI78", "U83",  # no button for patrol, helicopters that can't land; his problem reports of the same day: superweapons without their own building
+         "GC-W17", "SC-W17", "GB-W18", "SB-W18", "GA-W18", "SA-W18", "B47", "E14", "UI78", "U83",
+         "UI81", "UI80", "UI79", "U84",  # orders that are hard to finish or cancel (2 Jan 2027); before them: no button for patrol, helicopters that can't land; his problem reports of the same day: superweapons without their own building
          "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "EC77", "UR103", "M59", "UI54", "UI56", "B31", "B32", "B38", "RA13", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "M72", "M69", "U67", "U44", "B39", "M70", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "P12", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
          "F24"]
@@ -11923,7 +12042,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U62"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U58", "U59"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11941,6 +12060,7 @@ CLOSED = {
     "U60": "the PR \"U60: Teams share out their targets\"",
     "U57": "the PR \"U57: Half a team moves while the other half covers it\"",
     "AB04": "the PR \"AB04: Smoke screens that nobody can aim through\"",
+    "U62": "the PR \"U62: Teams cover their own retreat\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
@@ -12728,4 +12848,46 @@ RUN_CHOICES.append({
     "chose": "No, it stays thin and only makes hits less likely; a Mortar Nest's smoke shells are thick",
     "instead_of": ["All smoke blocks aiming"],
     "why": "One cheap soldier should not do what a truck or a nest is built for.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U62", "question": "Which order is a retreat?",
+    "chose": "A move whose next 6 tiles and end both lead away from enemies on the ground that reach the team, or would within one tile more",
+    "instead_of": ["A button or a stance of its own"],
+    "why": "The player just sends them home, as now. Nobody outruns aircraft, and for those there is the umbrella (U56).",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U62", "question": "When does the fit half stand and cover?",
+    "chose": "Only while an enemy can still aim at them and they would win that fight",
+    "instead_of": ["Always, as the row reads"],
+    "why": "Teams that stood against stronger enemies lost more in staged fights than those that just left.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U62", "question": "Who has a smoke puff?",
+    "chose": "Vehicles on tracks with a gun; a hurt comrade or a soldier within 4 tiles comes before the tank itself, and with a ready Smoke Truck its wall goes up instead",
+    "instead_of": ["Every vehicle"],
+    "why": "The row names tanks, and a puff costs nothing, so trucks and carriers get theirs from the tanks beside them.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U62", "question": "What do enemies who give chase do at a wall of smoke?",
+    "chose": "They stop before it, and go on to where they last saw somebody once it is gone; orders still take anybody through",
+    "instead_of": ["They drive through it"],
+    "why": "Before that, pursuers drove through in a second and the smoke only kept the retreating tanks from shooting back: with it fewer came home than without.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U62", "question": "Do soldiers get out again at the end of the retreat?",
+    "chose": "No, they stay in the carrier",
+    "instead_of": ["They get out where they were sent"],
+    "why": "A carrier that arrives may be called further back, and getting out is one click.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U62", "question": "What counts as the second click?",
+    "chose": "The same move within 3 tiles of the same place while the team still deals with that enemy",
+    "instead_of": ["A double click within half a second"],
+    "why": "A player who sees it go wrong clicks again a little later, and not on the same spot.",
 })

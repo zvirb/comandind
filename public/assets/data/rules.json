@@ -1288,7 +1288,7 @@
     "findsSeconds": 120
   },
   "teamwork": {
-    "_note": "How units act as a team (U51, src/ecs/teams/TeamworkSystem.js). Teamwork goes from 0 to 1000. Between two levels chance and reactSeconds change in a straight line. A situation that misses isn't tried again for missSeconds. A move takes at most slowerShare longer. fightPoints and orderPoints come about every 10 seconds of a fight or an order together. hitSeconds is how long they know who shot at them without seeing it. First guesses, to be tuned in QA21.",
+    "_note": "How units act as a team (U51, src/ecs/teams/TeamworkSystem.js). Teamwork goes from 0 to 1000. Between two levels chance and reactSeconds change in a straight line. A situation that misses isn't tried again for missSeconds. A move takes at most slowerShare longer. fightPoints and orderPoints come about every 10 seconds of a fight or an order together. hitSeconds is how long they know who shot at them without seeing it. A retreat ordered again within sameTiles of its goal means that everybody runs (U62). First guesses, to be tuned in QA21.",
     "levels": [
       { "from": 0, "name": "Fresh", "chance": 0.4, "reactSeconds": 2.5 },
       { "from": 300, "name": "Drilled", "chance": 0.6, "reactSeconds": 1.8 },
@@ -1299,7 +1299,8 @@
     "slowerShare": 0.25,
     "fightPoints": 3,
     "orderPoints": 1,
-    "hitSeconds": 5
+    "hitSeconds": 5,
+    "sameTiles": 3
   },
   "shield": {
     "_note": "Teams that shield each other (U53, src/ecs/teams/ShieldEachOther.js). Distances in tiles. Nobody steps further than mostStepTiles from where they stood, and places change once in changeSeconds at most. Whoever loses at most frontShare of what the worst off member loses to a shot can stand in front, from behindShare on they belong behind. coverShare of a flat shot arrives behind a vehicle that is at most coverTiles away. slowShare is the pace of those who let the others go ahead. Against shells in an arc they keep spreadTiles apart.",
@@ -1339,6 +1340,22 @@
     "wayShare": 0.4,
     "standShare": 1.5,
     "unseenEnemies": 2
+  },
+  "retreat": {
+    "_note": "A team covers its own retreat (U62, src/ecs/teams/Retreat.js). An order is a retreat when enemies reach the team, or would within spareTiles more, and the next lookTiles of the way gain awayShare of their length on them. Who has hurtShare of the health or less, or less than slowShare of the usual speed, drives at once. The others change every holdSeconds between driving and standing to shoot, if they would win that fight. A tank's puff of smoke is puffTiles in radius, lasts puffSeconds, is ready again after puffAgainSeconds and comes up puffAheadTiles in front of itself or of a comrade up to puffReachTiles away. Carriers wait up to waitSeconds for soldiers up to boardTiles away.",
+    "spareTiles": 1,
+    "awayShare": 0.3,
+    "lookTiles": 6,
+    "hurtShare": 0.5,
+    "slowShare": 0.7,
+    "holdSeconds": 2.5,
+    "puffTiles": 1,
+    "puffSeconds": 6,
+    "puffAgainSeconds": 60,
+    "puffAheadTiles": 1.6,
+    "puffReachTiles": 4,
+    "waitSeconds": 5,
+    "boardTiles": 4
   },
   "shareTargets": {
     "_note": "A team shares its targets out (U60, src/ecs/teams/ShareTargets.js), and computer players use the same rules. A unit stays on a target for keepSeconds at least. A target has enough guns when their next shots do enoughShare of the health that it has left after the shells in the air. An enemy with more than greatShare of all the danger comes first and may be shot at by everybody. A gun that would do less than poorShare of its best somewhere waits until the others have chosen.",

@@ -1,0 +1,34 @@
+{
+  "size": [
+    64,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "bore-n": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "bore-e": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "bore-s": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "bore-w": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}
