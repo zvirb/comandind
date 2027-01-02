@@ -1847,6 +1847,13 @@ export function executeCommand(command, context = {}) {
             const unit = entity.getComponent(UnitComponent);
             const harv = entity.getComponent(HarvesterComponent);
             const mt = entity.getComponent(MetalTruckComponent);
+            if (world.chemicalResidueSystem?.burnsCrystal(entity)) {
+                // To somebody with a flamethrower it means: burn the crystals there
+                const at = targetEntity?.active ? targetEntity.getComponent(TransformComponent) : payload;
+                cmdComp?.issueCommand("harvest", { x: at.x, y: at.y }, payload.queued);
+                affectedIds.push(entity.id);
+                continue;
+            }
             if (ai) ai.behaviorType = "harvest";
             if (targetEntity && targetEntity.active) {
                 const tPos = targetEntity.getComponent(TransformComponent);
