@@ -386,6 +386,9 @@ export class UnitComponent extends Component {
         this.teamwork = 0; // U51: how well it is used to acting with others, 0 to 1000 (ecs/teams/teamwork.js)
         this.fillAgainMs = 0; // U49: when it looks for a safe way there again
         this.embarkedInId = null; // transport entity id while carried (U09)
+        this.airPlace = null; // { partId, index }: where an aircraft stands on its airfield (B21, air/airfieldPlaces.js)
+        this.shelteredInId = null; // the hangar it stands in, out of sight and out of reach
+        this.underNets = false; // on a stand of the Front, under its nets (StealthSystem)
         this.inCrystalHazard = false; // EC09: standing on live Cherenkovite (blocks healing)
         this.crystalLastTileX = null; // EC09: previous integer tile X for traversal damage
         this.crystalLastTileY = null; // EC09: previous integer tile Y for traversal damage

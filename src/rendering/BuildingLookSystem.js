@@ -9,7 +9,7 @@
 
 import * as PIXI from "pixi.js";
 import { System } from "../ecs/System.js";
-import { BuildingComponent, SpriteComponent, TransformComponent } from "../ecs/Component.js";
+import { BuildingComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { groundLiftOf } from "../ecs/air/flightHeight.js";
 import { FarmComponent, HarvesterComponent } from "../ecs/ResourceComponents.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
@@ -17,6 +17,7 @@ import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { ContainerQuayComponent, coastalFacingToSpriteHeading } from "../ecs/building/containerQuay.js";
 import { TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { AIR_STATES, AircraftComponent } from "../ecs/air/AirUnits.js";
+import { BuildingFireComponent } from "../ecs/combat/BuildingFireSystem.js";
 import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
 import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
 import { coveredIdOf, matchSpriteIds } from "../data/gameData.js";
@@ -50,6 +51,10 @@ function hasRoofFlag(buildingType) {
         || buildingType.startsWith("town-")
         || buildingType.startsWith("civilian-");
 }
+
+const isBurnableUnit = (entity) => entity.hasComponent(UnitComponent) && entity.hasComponent(BuildingFireComponent);
+/** What `damageEffects` needs to know to draw the flames of a parked plane. */
+const PLANE_ON_FIRE = Object.freeze({ damageState: "critical", footprintWidth: 52, footprintHeight: 44 });
 
 export class BuildingLookSystem extends System {
     constructor(world, {
@@ -89,7 +94,7 @@ export class BuildingLookSystem extends System {
 
     matchesEntity(entity) {
         return entity.hasComponent(TransformComponent)
-            && (entity.hasComponent(RubbleComponent) || entity.hasComponent(OilFireComponent) || (entity.hasComponent(BuildingComponent) && entity.hasComponent(SpriteComponent)));
+            && (entity.hasComponent(RubbleComponent) || entity.hasComponent(OilFireComponent) || isBurnableUnit(entity) || (entity.hasComponent(BuildingComponent) && entity.hasComponent(SpriteComponent)));
     }
 
     onEntityRemoved(entity) {
@@ -251,6 +256,11 @@ export class BuildingLookSystem extends System {
                 // Burning oil looks like a burning building of the same size, without the building
                 const size = oilFire.radius * 2 * this.tileSize * FIRE_SPREAD;
                 this.showSmoke(entity, { damageState: "critical", footprintWidth: size, footprintHeight: size }, wind);
+                continue;
+            }
+            if (isBurnableUnit(entity)) { // a plane that burns where it is parked (B21)
+                if (entity.getComponent(BuildingFireComponent).onFire && entity.active && this.isPlaceSeen(entity)) this.showSmoke(entity, PLANE_ON_FIRE, wind);
+                else this.clearSmoke(entity);
                 continue;
             }
             const building = entity.getComponent(BuildingComponent);

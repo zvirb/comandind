@@ -6,6 +6,7 @@ import {
     HealthComponent,
     TransformComponent
 } from "../Component.js";
+import { loseHangar } from "../air/airfieldPlaces.js";
 import { BuildingFireComponent } from "./BuildingFireSystem.js";
 import { isPierBuilding } from "../building/pier.js";
 import { VolatileComponent, detonateVolatile } from "./volatility.js";
@@ -139,6 +140,7 @@ export class BuildingDamageSystem extends System {
                 if (!building.constructing && !building.selling && (building.isHeadquarters || building.buildingType === "hq")) {
                     this.world?.emotionSystem?.recordHeadquartersLost?.(sideOf(entity) ?? building.faction);
                 }
+                loseHangar(this.world, entity);
                 if (entity.hasComponent?.(VolatileComponent)) {
                     detonateVolatile(this.world, entity);
                 }

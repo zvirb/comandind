@@ -13131,6 +13131,48 @@ RUN_CHOICES.append({
     "why": "600 of 600 measured maps were fair within a few tries, so this is a last resort.",
 })
 
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B21", "question": "When does a parked plane catch fire?",
+    "chose": "Any hit by a fire weapon, and any hit that leaves it below half its health. It burns 10 seconds and explodes",
+    "instead_of": ["Every hit sets it on fire"],
+    "why": "The same rule as other things with fuel (C20), and one stray bullet does not cost a whole row.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B21", "question": "What happens to planes when only the airfield falls, or a hangar is sold?",
+    "chose": "They stay where they stand. Only a hangar that is destroyed takes its planes with it",
+    "instead_of": ["All planes of the airfield are lost"],
+    "why": "The row says safe until the hangar falls, and nobody expects to lose planes by selling a building.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B21", "question": "Does a damaged plane wait for a free place in the hangar?",
+    "chose": "It changes places with a sound one that stands still",
+    "instead_of": ["It waits outside"],
+    "why": "The row sends damaged ones to a hangar first, and the sound one loses nothing.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B21", "question": "How do the Front's nets work?",
+    "chose": "The stand and its plane are hidden until a soldier is beside them, a lookout is near, or they are hit or on fire",
+    "instead_of": ["Nets only make shots miss"],
+    "why": "The same rule as its dug-in guns, so a player learns it once.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B22", "question": "How slowly does a helipad without a fuel store fill a helicopter?",
+    "chose": "At half speed. Beside an airfield or a fuel depot at full speed",
+    "instead_of": ["No fuel at all without a store"],
+    "why": "The row asks for slow fuel, and half speed is easy to see and to remember.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B22", "question": "What happens to a pad that is built in on all sides later?",
+    "chose": "It takes no more helicopters until a side is free. The one that stands there can still leave",
+    "instead_of": ["Forbid buildings that close a pad"],
+    "why": "Closing a base is the player's choice, and the card of the pad says what is wrong.",
+})
+
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
@@ -13169,7 +13211,7 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["AU27", "B21", "B22", "UI42"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AI42", "AU27", "UI42"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -13224,6 +13266,8 @@ CLOSED = {
     "U37": "the PR \"U37: The length of a runway decides which planes can use it\"",
     "E14": "the PR \"E14: No picture is lost after loading a match\"",
     "M41": "the PR \"M41: Fair maps without mirrors\"",
+    "B21": "the PR \"B21 and B22: Hangars, and helipads on other buildings\"",
+    "B22": "the PR \"B21 and B22: Hangars, and helipads on other buildings\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",

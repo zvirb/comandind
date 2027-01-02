@@ -20,6 +20,8 @@ import { hasUpgrade, isUpgradeEnabled, upgradesFor } from "../game/upgrades.js";
 import { explainLinePanelReasons } from "../game/supplyReasons.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { AIComponent, BuildingComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { aircraftAt } from "../ecs/air/airfieldPlaces.js";
+import { FuelComponent } from "../ecs/supply/fuel.js";
 import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
 import { refundOf, refundShareOf } from "../ecs/building/BuildingProgressSystem.js";
 import { extractFriendlyBuildingFootprints } from "../ecs/building/placementRules.js";
@@ -84,6 +86,7 @@ import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawRangeCir
 import {
     buildingMatchesParentRole,
     canonicalBuildingRole,
+    footprintOfEntity,
     getAirfieldPadSummary,
     getEffectiveRunwayLength,
     getEffectiveSlipwayLength,
@@ -92,6 +95,7 @@ import {
     isPartDefinition,
     planLinearPartDrag
 } from "../ecs/building/BuildingParts.js";
+import { padWork, waysOfPad } from "../ecs/building/helipads.js";
 import { keepFocus } from "./kit/keepPlace.js";
 
 const YELLOW = 0xffd83d;
@@ -1669,10 +1673,11 @@ export class BaseControls {
         const def = this.base.buildingDefs.get(b.buildingType);
         const tileSize = this.tileMap?.tileSize || 48;
         if (isPartDefinition(def)) {
+            const places = (def.partEffects?.shelteredPads || 0) + (def.partEffects?.openPads || 0) + (def.partEffects?.heliPads || 0);
             return {
-                text: b.partIdle
+                text: b.partIdle && !def.partEffects?.heliPads
                     ? "Idle orphan part — build a matching main building beside it."
-                    : "Attached expansion module.",
+                    : places > 0 ? this.placesText(entity, places, def) : "Attached expansion module.",
                 parts: []
             };
         }
@@ -1701,6 +1706,38 @@ export class BaseControls {
         return { text, parts: compatible };
     }
 
+    /** Who stands in a hangar, on a stand or on a helipad, and who has the place while in the air (B21). */
+    placesText(entity, places, def) {
+        if (def.partEffects?.heliPads) return `${this.wayInText(entity)} ${this.tenantsText(entity, places, def)}`;
+        return this.tenantsText(entity, places, def);
+    }
+
+    /** Over which side helicopters come to this pad, and what the building beside it does for them (B22). */
+    wayInText(pad) {
+        const { buildingDefs } = this.base;
+        const { ways } = waysOfPad(this.world, footprintOfEntity(pad, buildingDefs, this.tileMap?.tileSize || 48), { buildingDefs, tileMap: this.tileMap });
+        const work = padWork(this.world, pad, buildingDefs);
+        return [
+            ways.length > 0 ? `Helicopters come in from the ${ways[0].name}.` : "Tall buildings on all sides: helicopters can't come in any more.",
+            work.fuelRate < 1 ? "Fills them slowly, without a fuel store." : "Fills them at full speed.",
+            work.mends ? "The repair building mends them here." : ""
+        ].filter(Boolean).join(" ");
+    }
+
+    tenantsText(entity, places, def) {
+        const planes = aircraftAt(this.world, entity);
+        if (planes.length === 0) return `Room for ${places === 1 ? "1 aircraft" : `${places} aircraft`}.`;
+        const lines = planes.map((plane) => {
+            const name = this.base.unitDefs.get(plane.getComponent(UnitComponent).unitType)?.name ?? "Aircraft";
+            const share = Math.round(plane.getComponent(HealthComponent).getHealthPercentage() * 100);
+            const isAway = !plane.getComponent(FuelComponent)?.flight?.isDown;
+            const state = this.repairs?.states.get(plane);
+            const mending = state === REPAIR_STATES.WAITING ? ", repair waits for materials" : state ? ", under repair" : "";
+            return `${name}: ${isAway ? "in the air" : `${share}% health${mending}`}`;
+        });
+        return `${planes.length} of ${places} ${def.partEffects?.shelteredPads ? "places under the roof" : "places"} taken. ${lines.join(". ")}.`;
+    }
+
     updateBuildingBox() {
         const { entity, group } = this.card();
         const units = this.selectedUnits();
@@ -1722,6 +1759,8 @@ export class BaseControls {
         const farm = this.farmStatus(entity);
         const plant = this.powerPlantStatus(entity);
         const expansion = this.expansionStatus(entity);
+        const isOwnField = Boolean(expansion) && canonicalBuildingRole(entity, this.base.buildingDefs, entity.getComponent(BuildingComponent).faction) === "airfield";
+        const planes = expansion ? aircraftAt(this.world, entity, { isField: isOwnField }) : [];
         const canTrade = this.canTradeAt(entity);
         const canOpenBigMap = Boolean(entity && RADAR_BUILDINGS.has(buildingType) && this.onOpenBigMap && this.isRadarShown());
         const canRally = Boolean(entity && isUnitProducerBuilding(entity, this.base.buildingDefs));
@@ -1749,7 +1788,7 @@ export class BaseControls {
         const swRemainSec = swSlot ? Math.max(0, Math.ceil((swSlot.requiredMs - swSlot.chargeMs) / 1000)) : 0;
         const swAiming = Boolean(isSuperweaponBldg && swWeaponId && (this.matchTask?.is(`superweapon:${swWeaponId}`) || this.selectionSystem?.pointPickMode === "target"));
         const key = JSON.stringify([
-            entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, expansion?.text ?? "", expansion?.parts?.map((p) => p.id) ?? [], canTrade,
+            entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, expansion?.text ?? "", expansion?.parts?.map((p) => p.id) ?? [], planes.map(({ id }) => id), canTrade,
             canOpenBigMap, canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally,
             isIndirectDef, bldgComp?.holdFire, bldgComp?.bombardSpot, bldgComp?.shellMode, bldgComp?.crewEmpty, Math.trunc(bldgComp?.crewHealth || 0), pickingBombard,
             canControlLights, lightBase?.id ?? null, lightState?.mode ?? null, lightState?.lit ?? null, goingDarkSec,
@@ -1787,6 +1826,16 @@ export class BaseControls {
                 }));
                 nodes.push(row);
             }
+        }
+        if (planes.length > 0) {
+            const planesBtn = button({
+                label: planes.length === 1 ? "Select its aircraft" : `Select its ${planes.length} aircraft`,
+                wide: true,
+                onClick: () => this.select(...aircraftAt(this.world, entity, { isField: isOwnField }))
+            });
+            planesBtn.id = "select-aircraft-btn";
+            planesBtn.title = "Also those in the hangar. Send them somewhere and they roll out.";
+            nodes.push(planesBtn);
         }
         if (isSuperweaponBldg && swWeaponId) {
             const label = SUPERWEAPON_META[swWeaponId]?.name ?? swWeaponId;
