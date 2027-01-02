@@ -2267,5 +2267,58 @@
       "concrete": 0.15
     },
     "trajectory": "direct"
+  },
+  "visceroid-acid": {
+    "name": "Visceroid acid",
+    "damage": 11,
+    "range": 3.2,
+    "accurateRange": 3.2,
+    "minRange": 0,
+    "reload": 1.5,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 9
+    },
+    "splash": null,
+    "warhead": "chem",
+    "versus": {
+      "none": 1,
+      "wood": 0.35,
+      "light": 0.7,
+      "heavy": 0.3,
+      "concrete": 0.15
+    },
+    "trajectory": "direct"
+  },
+  "visceroid-acid-large": {
+    "name": "Large Visceroid acid",
+    "damage": 26,
+    "range": 4,
+    "accurateRange": 4,
+    "minRange": 0,
+    "reload": 1.7,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 9
+    },
+    "splash": {
+      "radius": 0.8,
+      "edgeDamage": 0.4
+    },
+    "warhead": "chem",
+    "versus": {
+      "none": 1,
+      "wood": 0.35,
+      "light": 0.7,
+      "heavy": 0.3,
+      "concrete": 0.15
+    },
+    "trajectory": "direct"
   }
 }

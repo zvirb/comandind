@@ -5829,6 +5829,100 @@
       "neutral"
     ]
   },
+  "visceroid": {
+    "name": "Wild Visceroid",
+    "description": "A soft, glowing creature that grows where soldiers died in Cherenkovite. Stays near the crystals and attacks whoever comes close. Two of them melt into a large one.",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [],
+    "cost": 0,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 0,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "health": 130,
+    "speed": 11,
+    "sight": 6,
+    "armour": "light",
+    "movementClass": "infantry",
+    "weapon": "visceroid-acid",
+    "buildMenu": false,
+    "spriteId": "n-visceroid",
+    "size": {
+      "length": 0.9,
+      "width": 0.9
+    },
+    "abilities": {
+      "crystalImmune": true,
+      "wildCreature": {
+        "staysWithinTilesOfCrystal": 8,
+        "attacksEveryone": true,
+        "tameable": false,
+        "mergesInto": "visceroid-large",
+        "mergeCount": 2
+      }
+    },
+    "tooltip": {
+      "role": "Wild creature near crystal fields; belongs to nobody",
+      "strongAgainst": "Lone soldiers and harvesters",
+      "weakAgainst": "Machine guns, flamethrowers and keeping your distance"
+    },
+    "factions": [
+      "neutral"
+    ]
+  },
+  "visceroid-large": {
+    "name": "Large Wild Visceroid",
+    "description": "Two wild Visceroids in one. Slow, tough and dangerous to light vehicles, and still tied to its crystal field.",
+    "class": "infantry",
+    "tier": 1,
+    "prerequisites": [],
+    "cost": 0,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 0,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "health": 380,
+    "speed": 9,
+    "sight": 7,
+    "armour": "light",
+    "movementClass": "infantry",
+    "weapon": "visceroid-acid-large",
+    "buildMenu": false,
+    "spriteId": "n-visceroid",
+    "size": {
+      "length": 1.6,
+      "width": 1.6
+    },
+    "abilities": {
+      "crystalImmune": true,
+      "wildCreature": {
+        "staysWithinTilesOfCrystal": 8,
+        "attacksEveryone": true,
+        "tameable": false
+      }
+    },
+    "tooltip": {
+      "role": "Large wild creature near crystal fields; belongs to nobody",
+      "strongAgainst": "Infantry, harvesters and light vehicles",
+      "weakAgainst": "Tanks, flamethrowers and artillery"
+    },
+    "factions": [
+      "neutral"
+    ]
+  },
   "offshore-oil-rig": {
     "name": "Offshore oil rig",
     "class": "vehicle",

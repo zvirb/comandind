@@ -12800,19 +12800,10 @@ _HOLD_2050 = {
     "reason": "Markus, 2 Jan 2027: the 2050 war is parked until version 1.0 is out",
     "until": "R10",
 }
-# Markus, 2 Jan 2027, on a card: Claude fills in only the numbers of these rows ("Yes, only the numbers"); the drawings stay with
-# the other agents. Each PR that finishes some moves them from here to CLOSED.
-_HOLD_CLAUDE_STATS = {
-    "reason": "Being built since 2 Jan 2027 in the Claude project thread \"Fill in missing unit and building numbers\"",
-    "until": None,
-}
 HOLDS = {
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
     **dict.fromkeys(["F25", "E15", "GM47", "NV22", "U85", "EC84", "M102", "UI88", "VO12"], _HOLD_REVIEW),
     **dict.fromkeys(["CM17", "CM18", "CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
-    **dict.fromkeys([
-        "SN-U01",
-    ], _HOLD_CLAUDE_STATS),
     **dict.fromkeys(["U37", "M41", "AU27"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
@@ -12826,6 +12817,9 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    **dict.fromkeys([
+        "SN-U01",
+    ], "the PR \"Stats: the wild crystal creature, small and large\""),
     **dict.fromkeys([
         "SC-W14", "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29",
         "SC-W30", "SC-W31",
