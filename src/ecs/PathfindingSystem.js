@@ -1,5 +1,5 @@
 import * as PIXI from "pixi.js";
-import { System } from "./System.js";
+import { System, groundSlopeMultiplier } from "./System.js";
 import { CombatComponent, CommandComponent, MovementComponent, TransformComponent, UnitComponent, BuildingComponent, VelocityComponent } from "./Component.js";
 import { NavMap } from "../pathfinding/NavMap.js";
 import { RoutePlanner, STEPS_PER_TICK } from "../pathfinding/RoutePlanner.js";
@@ -52,7 +52,8 @@ export class PathfindingSystem extends System {
             onReroute: (entity, points) => this.reroute(entity, points),
             speedOf: (entity, movement, transform) => ((typeof this.world?.getSpeedMultiplier === "function"
                 ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
-                : movement.speed) * getRaidLeaderSpeedMultiplier(entity, this.world, this.tileMap?.tileSize ?? 48)),
+                : movement.speed) * getRaidLeaderSpeedMultiplier(entity, this.world, this.tileMap?.tileSize ?? 48)
+                * groundSlopeMultiplier(entity, movement, this.tileMap ?? this.world?.tileMap, transform, Math.cos(transform.rotation), Math.sin(transform.rotation))),
             // A leader that waits for its group has the cap 0, but it can still be asked aside
             capOf: (entity) => Math.min(this.plans.get(entity.id)?.speedCap ?? Infinity, entity.getComponent(MovementComponent)?.escortCap ?? Infinity, entity.getComponent(MovementComponent)?.teamCap ?? Infinity)
         };
@@ -696,7 +697,9 @@ export class PathfindingSystem extends System {
         // Never overshoot the waypoint: past it could be a wall
         const baseSpeed = (typeof this.world?.getSpeedMultiplier === "function"
             ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
-            : movement.speed) * getRaidLeaderSpeedMultiplier(entity, this.world, this.tileMap?.tileSize ?? 48);
+            : movement.speed) * getRaidLeaderSpeedMultiplier(entity, this.world, this.tileMap?.tileSize ?? 48)
+            // Slower uphill, a little faster downhill (U44)
+            * groundSlopeMultiplier(entity, movement, this.tileMap ?? this.world?.tileMap, transform, dx / distance, dy / distance);
         const speedCap = this.plans.get(entity.id)?.speedCap;
         const effectiveSpeed = Math.min(baseSpeed, speedCap ?? Infinity, movement.escortCap ?? Infinity, movement.teamCap ?? Infinity);
         if (velocity && hasHandling(movement)) {

@@ -206,6 +206,7 @@ import { SaveLoadDialog } from "../ui/SaveLoadDialog.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { confirmDialog, hasOpenDialog } from "../ui/kit/dialog.js";
 import { configureGroundLift } from "../map/groundLift.js";
+import { configureSlopeSpeed } from "../map/slope.js";
 import { FACTION_IDS, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
 import {
     createMatchState,
@@ -468,6 +469,7 @@ export class GameScene {
 
         // How high plateaus and how deep pits are shown, and their shading (M69)
         configureGroundLift(gameData.rules?.terrainHeight);
+        configureSlopeSpeed(gameData.rules?.terrainHeight);
         // Render generated terrain in cached chunks on the terrain layer (M02)
         if ((this.mapData || saved?.tileMap || carryData?.ground?.tileMap) && !params.christmas && !isSpriteTest() && application.layers?.terrain) {
             let tileGrid;

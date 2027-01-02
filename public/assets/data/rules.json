@@ -198,6 +198,7 @@
     "liftPxPerLevel": 16,
     "pitShadePerLevel": 0.12,
     "cliffShadowPxPerLevel": 10,
+    "slopeSpeed": { "uphill": 0.8, "uphillLoaded": 0.65, "downhill": 1.1 },
     "tiers": [
       { "maxMapSide": 96, "maxLevels": 4, "minHeight": -2, "maxHeight": 1 },
       { "maxMapSide": 192, "maxLevels": 6, "minHeight": -2, "maxHeight": 3 },
