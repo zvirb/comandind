@@ -349,7 +349,7 @@ test("a computer player puts its barracks where its power reaches, and in the da
 
     // A plant that reaches only the farther spot
     const source = { x: (far.tx + 2) * T, y: far.ty * T, range: 5 };
-    game.base.power = { powerOf: () => ({ sources: [source], networkOf: new Map([[source.id, {}]]) }) };
+    game.base.power = { powerOf: () => ({ sources: [source], networkOf: new Map([[source.id, { grid: { netPower: 100 } }]]) }) };
     expect(find()).toMatchObject(far);
     allowed = [near];
     expect(find()).toMatchObject(near);
