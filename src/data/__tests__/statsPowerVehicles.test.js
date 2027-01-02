@@ -46,7 +46,7 @@ describe("Stats: vehicles that bring power to a building (SB-V34, SC-V32)", () =
     });
 
     test("each feeds one building within two tiles for three minutes, with about a third of a basic power plant", () => {
-        const plant = buildings.get("power-plant").power;
+        const plant = buildings.get("power").power;
         for (const def of [trailer, van]) {
             const power = def.abilities.powersBuilding;
             expect(power).toMatchObject({ withinTiles: 2, seconds: 180 });
