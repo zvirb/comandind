@@ -25,6 +25,7 @@ import {
     queryFreeSeamTile
 } from "../../map/stripMines.js";
 import { getOilSeepYieldPerMinute, pumpOilSeep, queryFreeDieselSeepTile } from "../../map/mapFeatures.js";
+import { mineYield } from "./mineLevels.js";
 import { startOilFire } from "../combat/OilFireSystem.js";
 import { Component, CommandComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { System } from "../System.js";
@@ -82,6 +83,9 @@ export class MobileMineComponent extends Component {
             : null;
         this.exhausted = Boolean(options.exhausted);
         this.oreAtMs = options.oreAtMs ?? 0; // until then it digs through the plain rock on top (M54)
+        this.level = options.level ?? 1; // how deep the works run, 1 to 4 (EC46)
+        this.deeperMs = options.deeperMs ?? 0; // what is left of the work on the next level
+        this.deeperTotalMs = options.deeperTotalMs ?? 0;
         this.piped = Boolean(options.piped); // a pipe takes what a rig pumps, so no tanker comes (TransportSystem)
         this.explicitCapacity = Boolean(options.explicitCapacity || options.storeCapacity !== undefined);
         this.explicitDigRate = Boolean(options.explicitDigRate || options.digRate !== undefined);
@@ -642,7 +646,7 @@ export class MobileMineSystem extends System {
         } else {
             const yieldPerMinute = rig
                 ? getOilSeepYieldPerMinute(site, this.rules)
-                : getPocketYieldPerMinute(site, mine.pocketId, this.rules);
+                : mineYield(mine, site, this.rules);
             mine.yieldPerMinute = yieldPerMinute;
             const raw = (yieldPerMinute * Math.max(0, mine.digIntervalMs)) / 60000 + (mine.digCarry || 0);
             const whole = Math.floor(raw + 1e-9);

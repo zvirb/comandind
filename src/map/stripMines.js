@@ -763,6 +763,7 @@ export function shiftStripMineSite(site, shift) {
     const shiftedPockets = Array.isArray(site.seamPockets)
         ? site.seamPockets.map((pocket) => ({
             ...pocket,
+            ...(pocket.rim && { rim: shift.tile(pocket.rim) }),
             tiles: Array.isArray(pocket.tiles) ? pocket.tiles.map((tile) => shift.tile(tile)) : []
         }))
         : [];

@@ -39,6 +39,7 @@ import { formatRankGlyphs, veterancyTierLabel } from "../ecs/combat/veterancy.js
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { CrystalBatteryComponent } from "../ecs/supply/crystalBattery.js";
 import { MobileMineComponent, isOilRigEntity } from "../ecs/economy/MobileMineSystem.js";
+import { mineLevels } from "../ecs/economy/mineLevels.js";
 import { LinePostComponent, distanceToPath, isPumpingRig, linesOf } from "../ecs/economy/NetworkLines.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
@@ -2530,6 +2531,36 @@ export class BaseControls {
         ];
     }
 
+    /** How deep an own mine is, what it gives, and the button for the next level (EC46). */
+    _buildMineLevelNodes(entity, mine) {
+        const depths = this.world?.mineDepthSystem;
+        const levels = mineLevels(depths?.rules);
+        if (!depths || isOilRigEntity(entity) || levels.length < 2) return [];
+        const line = (id, text) => el("p", { id, role: "status", style: "margin:4px 0;font-size:12px;opacity:0.92;" }, text);
+        const now = levels[mine.level - 1];
+        const name = mine.resourceType === "concrete" && now.stoneName ? now.stoneName : now.name;
+        const nodes = [line("mine-level", `Level ${mine.level} of ${levels.length}: ${name}. ${Math.round(mine.yieldPerMinute || 0)} a minute.`)];
+        if (mine.deeperMs > 0) {
+            return [...nodes, line("mine-deeper", `Digging deeper: ${Math.ceil(mine.deeperMs / 1000)} s left. Half speed until then.`)];
+        }
+        const next = depths.nextOf(entity);
+        if (!next) return nodes;
+        const gain = next.again || depths.hasRoom(entity) ? "" : " No room to widen the pit here, so it gives three quarters of the gain.";
+        const researched = this.base.researchedTiersOf(this.playerId).includes(next.tier);
+        const { x, y } = entity.getComponent(TransformComponent);
+        const stock = baseAt(this.base.match, this.playerId, x, y)?.goods ?? getFactionResources(this.base.match, this.playerId);
+        const short = Object.entries(next.costs).filter(([type, amount]) => (stock[type] || 0) < amount).map(([type]) => this.base.rules.resources[type]?.name?.toLowerCase() ?? type);
+        const button1 = button({
+            label: `${next.again ? "Reopen" : "Dig deeper"}: ${next.name}`,
+            kind: "primary",
+            disabledReason: !researched ? `Research Tier ${next.tier} first` : short.length > 0 ? `Not enough ${short.join(", ")}` : undefined,
+            onClick: () => this.send(COMMAND_TYPES.DIG_DEEPER, { entityId: entity.id })
+        });
+        button1.id = "mine-dig-deeper";
+        const times = (next.again ? "These works were dug before, so they cost half. " : "") + `Takes ${Math.round(next.seconds)} s.`;
+        return [...nodes, button1, line("mine-next", `${this.costText(next.costs)}. ${times}${gain}`)];
+    }
+
     _buildMineGuideNodes(units) {
         if (!Array.isArray(units) || units.length === 0) return [];
         const mines = units.filter((u) => u.hasComponent(MobileMineComponent));
@@ -2544,6 +2575,7 @@ export class BaseControls {
                 const rockMs = mine.oreAtMs - (this.world?.simTimeMs ?? 0);
                 const haul = isOilRigEntity(units[0]) ? "oil tankers or pipes haul to base" : "mine trucks haul to base";
                 return [
+                    ...this._buildMineLevelNodes(units[0], mine),
                     el(
                         "p",
                         { id: "mobile-mine-status", role: "status", style: "margin:4px 0;font-size:12px;opacity:0.92;" },

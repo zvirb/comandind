@@ -1835,6 +1835,49 @@
           "type": "integer",
           "minimum": 1
         },
+        "levels": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "description": "What each level of a mine gives, needs and costs (EC46). The first one comes with the mine.",
+          "items": {
+            "type": "object",
+            "required": ["name", "output", "store"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "stoneName": { "type": "string", "minLength": 1, "description": "The level's name at a stone quarry." },
+              "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
+              "output": { "type": "number", "exclusiveMinimum": 0, "description": "Times the first level's output." },
+              "store": { "type": "integer", "minimum": 1 },
+              "seconds": { "type": "number", "minimum": 0 },
+              "costs": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
+            }
+          }
+        },
+        "widenSpeed": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Share of its output that a mine gives while its crew clears the rock for the next level."
+        },
+        "crampedGain": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Share of a level's gain where the pit has no room for a wider ring."
+        },
+        "reopenShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Share of price and time to get a level going again that was dug before."
+        },
+        "beltLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "From this level a belt brings the ore to the rim, where trucks load."
+        },
         "referencePatchAmount": {
           "type": "number",
           "exclusiveMinimum": 0

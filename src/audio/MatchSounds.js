@@ -26,7 +26,8 @@ const ORDER_SOUNDS = Object.freeze({
     [COMMAND_TYPES.REFUEL]: "ui-order",
     [COMMAND_TYPES.AIR_DROP]: "ui-order",
     [COMMAND_TYPES.BUILD]: "ui-queued",
-    [COMMAND_TYPES.UPGRADE_BUILDING]: "ui-queued"
+    [COMMAND_TYPES.UPGRADE_BUILDING]: "ui-queued",
+    [COMMAND_TYPES.DIG_DEEPER]: "ui-queued"
 });
 
 const factionOf = (entity) => {
