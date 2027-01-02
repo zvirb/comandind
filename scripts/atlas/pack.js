@@ -57,6 +57,25 @@ export function normalizeSpriteConfig(raw) {
             errors.push("turretPivot must be [rightPx, backPx] finite numbers");
         }
     }
+    if (src.bogieSpacingPx !== undefined) {
+        if (typeof src.bogieSpacingPx === "number" && Number.isFinite(src.bogieSpacingPx) && src.bogieSpacingPx > 0) {
+            config.bogieSpacingPx = src.bogieSpacingPx;
+        } else {
+            errors.push("bogieSpacingPx must be a positive finite number");
+        }
+    }
+    if (src.couplerPx !== undefined) {
+        const validCoupler = (point) => point && typeof point === "object"
+            && Number.isFinite(point.x) && Number.isFinite(point.y);
+        if (src.couplerPx && validCoupler(src.couplerPx.front) && validCoupler(src.couplerPx.rear)) {
+            config.couplerPx = {
+                front: { x: src.couplerPx.front.x, y: src.couplerPx.front.y },
+                rear: { x: src.couplerPx.rear.x, y: src.couplerPx.rear.y }
+            };
+        } else {
+            errors.push("couplerPx must contain finite front and rear {x, y} offsets");
+        }
+    }
     if (src.facingIds !== undefined) {
         if (Array.isArray(src.facingIds) && src.facingIds.length === facings && src.facingIds.every((v) => Number.isInteger(v) && v >= 0 && v <= 7)) {
             config.facingIds = [...src.facingIds];

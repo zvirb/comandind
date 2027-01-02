@@ -171,6 +171,8 @@ function spriteEntry(group, config, scale, stepFor) {
         ...(density !== undefined ? { density } : {}),
         ...(config.displayScale !== undefined ? { displayScale: config.displayScale } : {}),
         ...(config.sizeFactor !== undefined ? { sizeFactor: config.sizeFactor } : {}),
+        ...(config.bogieSpacingPx !== undefined ? { bogieSpacingPx: config.bogieSpacingPx } : {}),
+        ...(config.couplerPx !== undefined ? { couplerPx: config.couplerPx } : {}),
         ...(config.turretPivot !== undefined ? { turretPivot: config.turretPivot } : {}),
         ...(config.placeholder ? { placeholder: true } : {}),
         // Pictures of this set are this share of `size`; the game draws them over the same ground (atlasManifest.frameGeometry)

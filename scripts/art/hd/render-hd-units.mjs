@@ -284,6 +284,7 @@ window.renderHdUnit = async function(cfg) {
     const paletteKey = cfg.faction === "factionA" ? "gdi" : cfg.faction === "factionB" ? "nod" : "voltaic";
     const unit = mod.buildUnit(THREE, materials, {
         id: cfg.id,
+        trainPart: cfg.trainPart,
         role: cfg.role,
         faction: cfg.faction,
         palette: materials.PALETTES[paletteKey]
@@ -405,7 +406,16 @@ window.renderHdUnit = async function(cfg) {
     if (deckShadowCatcher) pivot.add(deckShadowCatcher);
     const fxObj = buildFxGroup(THREE, cfg.faction === "factionC");
     pivot.add(fxObj.fx);
-    scene.add(pivot);
+    // The tracks use square world coordinates. Undo ground foreshortening so the
+    // couplings and wheel centres stay on the line through all 32 headings.
+    if (cfg.trainPart) {
+        const ground = new THREE.Group();
+        ground.scale.z = 1 / Math.sin(50 * Math.PI / 180);
+        ground.add(pivot);
+        scene.add(ground);
+    } else {
+        scene.add(pivot);
+    }
 
     const baseRootY = unit.root.position.y;
     const baseTurretZ = unit.turret ? unit.turret.position.z : 0;
@@ -871,7 +881,10 @@ async function main() {
     const forceSplit = rawArgs.includes("--split-turret");
     const disableSplit = rawArgs.includes("--no-split-turret");
     const args = rawArgs.filter((a) => !a.startsWith("--"));
-    const targets = resolveTargets(args);
+    // Preserve the combined train sheets and cameos for the roster and older saves.
+    const targets = resolveTargets(args).flatMap((target) => target.role === "train"
+        ? ["engine", "wagon"].map((part) => ({ ...target, model: target.prefix + "-train", id: target.prefix + "-train-" + part, part }))
+        : [target]);
     if (targets.length === 0) {
         console.error("No matching model files found under scripts/art/hd/models/ for args:", args);
         process.exit(1);
@@ -896,11 +909,12 @@ async function main() {
 
         for (const t of targets) {
             const t0 = Date.now();
-            const source = fs.readFileSync(path.join(MODELS_DIR, `${t.id}.mjs`), "utf8");
+            const source = fs.readFileSync(path.join(MODELS_DIR, `${t.model ?? t.id}.mjs`), "utf8");
             if (/colIdx <= 6\b/.test(source)) throw new Error(`${t.id}.mjs: write "colIdx < 7", or the last steps of the run keep the pose before them`);
             const spec = UNIT_SPECS[t.role] ?? NEUTRAL_UNIT_SPECS[t.role];
             const isNeutral = t.faction === "neutral" || spec.team === false;
-            const renderSpec = applyNewSizes && UNIT_SPECS[t.role] ? getUnitRenderSpec(t.role, t.id) : null;
+            const skipCameo = isNeutral || Boolean(t.part);
+            const renderSpec = !t.part && applyNewSizes && UNIT_SPECS[t.role] ? getUnitRenderSpec(t.role, t.id) : null;
             const spriteJson = spriteJsonForUnit(t.role, { faction: t.faction, applyNewSizes, id: t.id });
             const layout = getSheetLayout(spriteJson);
             const [cw, ch] = CAMEO_SPEC.size;
@@ -910,13 +924,14 @@ async function main() {
             const splitTurret = !isNeutral && !disableSplit && (forceSplit || SPLIT_TURRET_UNITS.includes(t.id));
 
             const result = await page.evaluate((cfg) => window.renderHdUnit(cfg), {
-                id: t.id,
+                id: t.model ?? t.id,
+                trainPart: t.part,
                 role: t.role,
                 faction: t.faction,
                 frameWidth: spriteJson.size[0],
                 frameHeight: spriteJson.size[1],
                 anchorY: spriteJson.anchor[1],
-                pixelsPerMeter: renderSpec ? renderSpec.pixelsPerMeter : spec.pixelsPerMeter,
+                pixelsPerMeter: t.part ? 22 : (renderSpec ? renderSpec.pixelsPerMeter : spec.pixelsPerMeter),
                 supersample,
                 cameoZoom: spec.cameoZoom,
                 cameoWidth: cw,
@@ -926,7 +941,7 @@ async function main() {
                 isAir: spec.isAir,
                 isInfantry: spec.sizeClass === "infantry",
                 partMode: splitTurret ? "hull" : "full",
-                skipCameo: isNeutral
+                skipCameo
             });
 
             const unitTmp = path.join(tmpDir, t.id);
@@ -941,7 +956,7 @@ async function main() {
             saveDataUrl(result.colorSheet, colorSheet);
             saveDataUrl(result.shadowSheet, shadowSheet);
             saveDataUrl(result.teamSheet, teamSheet);
-            if (!isNeutral) {
+            if (!skipCameo) {
                 saveDataUrl(result.cameoColor, cameoColor);
                 saveDataUrl(result.cameoShadow, cameoShadow);
                 saveDataUrl(result.cameoTeam, cameoTeam);
@@ -950,10 +965,12 @@ async function main() {
             const outUnitDir = path.join(ROOT, "art/units", t.id);
             const outCameoDir = path.join(ROOT, "art/cameos", `cameo-${t.id}`);
             fs.mkdirSync(outUnitDir, { recursive: true });
-            if (!isNeutral) fs.mkdirSync(outCameoDir, { recursive: true });
+            if (!skipCameo) fs.mkdirSync(outCameoDir, { recursive: true });
 
             fs.writeFileSync(path.join(outUnitDir, "sprite.json"), JSON.stringify(spriteJson, null, 2) + "\n");
-            const drawOpts = applyNewSizes && !isNeutral
+            const drawOpts = t.part
+                ? `{ faction: "${t.faction}", id: "${t.id}" }`
+                : applyNewSizes && !isNeutral
                 ? `{ faction: "${t.faction}", applyNewSizes: true${UNIT_SIZE_FACTORS[t.id] ? `, id: "${t.id}"` : ""} }`
                 : `{ faction: "${t.faction}" }`;
             fs.writeFileSync(
@@ -963,7 +980,7 @@ async function main() {
                 `export const drawFrame = createSheetDrawer("${t.id}", spriteJsonForUnit("${t.role}", ${drawOpts}));\n`
             );
 
-            if (!isNeutral) {
+            if (!skipCameo) {
                 const legacyCameoDraw = path.join(outCameoDir, "draw.js");
                 if (fs.existsSync(legacyCameoDraw)) fs.unlinkSync(legacyCameoDraw);
                 fs.writeFileSync(path.join(outCameoDir, "sprite.json"), JSON.stringify(spriteJsonForCameo(), null, 2) + "\n");
@@ -983,9 +1000,9 @@ async function main() {
                 colorSheet,
                 shadowSheet,
                 teamSheet,
-                ...(isNeutral ? {} : { cameoColor, cameoShadow, cameoTeam, outCameoDir }),
+                ...(skipCameo ? {} : { cameoColor, cameoShadow, cameoTeam, outCameoDir }),
                 outUnitDir,
-                skipCameo: isNeutral
+                skipCameo
             });
 
             console.log(`Rendered ${t.id}${splitTurret ? " [hull]" : ""} (${layout.cols}x${layout.rows}) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
