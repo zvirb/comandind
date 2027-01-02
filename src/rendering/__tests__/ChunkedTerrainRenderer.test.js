@@ -525,23 +525,15 @@ describe("Drawn terrain tiles in a match", () => {
         expect(drawn.some((t) => /^n-quarry:ramp-north:[4-7]$/.test(t))).toBe(true); // grade stage 1
         expect(drawn.some((t) => /^n-quarry:ramp-north:(8|9|10|11)$/.test(t))).toBe(true); // toe stage 2
         expect(drawn.some((t) => /^n-quarry:haul-track:0$/.test(t))).toBe(true);
-        expect(drawn.some((t) => /^n-quarry:seam-steel-floor:[01]$/.test(t))).toBe(true);
-
-        // Half-dug seam -> frames 2..3
-        drawn.length = 0;
-        seam.amount = 40;
-        terrain.invalidateTile(6, 6);
-        terrain.updateViewport({ x: 0, y: 0, width: 700, height: 700 });
-        expect(drawn.some((t) => /^n-quarry:seam-steel-floor:[23]$/.test(t))).toBe(true);
-
-        // Empty seam -> frames 4..5
-        drawn.length = 0;
-        seam.amount = 0;
-        seam.depleted = true;
-        seam.surface = "rock";
-        terrain.invalidateTile(6, 6);
-        terrain.updateViewport({ x: 0, y: 0, width: 700, height: 700 });
-        expect(drawn.some((t) => /^n-quarry:seam-steel-floor:[45]$/.test(t))).toBe(true);
+        // Ore lies deep (M54): no coloured seam tile, full, half dug or empty, even without the GV69 signs
+        expect(drawn.some((t) => /^n-quarry:seam-/.test(t))).toBe(false);
+        for (const change of [{ amount: 40 }, { amount: 0, depleted: true, surface: "rock" }]) {
+            drawn.length = 0;
+            Object.assign(seam, change);
+            terrain.invalidateTile(6, 6);
+            terrain.updateViewport({ x: 0, y: 0, width: 700, height: 700 });
+            expect(drawn.some((t) => /^n-quarry:seam-/.test(t))).toBe(false);
+        }
     });
 
     test("replaces coloured n-quarry seam tiles with GV69 n-ore-signs when present in atlas (GV69)", () => {
@@ -613,7 +605,7 @@ describe("Drawn terrain tiles in a match", () => {
             { x: 6, y: 6, pocketId: "p1", resourceType: "copper", band: "floor", amount: 100, maxAmount: 100, depleted: false, surface: "copper" },
             { x: 7, y: 6, pocketId: "p1", resourceType: "copper", band: "floor", amount: 100, maxAmount: 100, depleted: false, surface: "copper" },
             { x: 6, y: 7, pocketId: "p1", resourceType: "copper", band: "floor", amount: 40, maxAmount: 100, depleted: false, surface: "copper" },
-            { x: 4, y: 5, pocketId: "p2", resourceType: "steel", band: "wall", amount: 100, maxAmount: 100, depleted: false, surface: "steel" }
+            { x: 5, y: 5, pocketId: "p2", resourceType: "steel", band: "wall", amount: 100, maxAmount: 100, depleted: false, surface: "steel" }
         ];
         const grid = {
             width: 16,
