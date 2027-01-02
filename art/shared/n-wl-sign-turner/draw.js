@@ -1,8 +1,3 @@
-/**
- * GV27 (WL07) — Soldier Turning Sign.
- */
-import { drawTwentyIdeasFrame } from "../../../scripts/art/twentyIdeasArt.js";
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-export function drawFrame(ctx, info) {
-    drawTwentyIdeasFrame(ctx, "n-wl-sign-turner", info);
-}
+export const drawFrame = createRowDrawer("n-wl-sign-turner");

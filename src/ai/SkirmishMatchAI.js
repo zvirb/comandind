@@ -39,7 +39,7 @@ import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
 import { addFactionResource, getFactionResources } from "../game/matchState.js";
 import { hasBuildingCapability, roleOf } from "../data/capabilities.js";
 import { ScoutIntel } from "./army/ArmyComposer.js";
-import { BaseEconomist, chooseSeam, chooseSeep } from "./economy/BaseEconomist.js";
+import { BaseEconomist, chooseSeam, chooseSeep, darkFactoryOf } from "./economy/BaseEconomist.js";
 import { findFarmSpot } from "./economy/farmSpot.js";
 import { BuildOrderExecutor, selectBuildOrder, withEarlyFarm } from "./buildOrders/buildOrders.js";
 import { applyDifficultyStartingBonus, getDifficultyProfile } from "./difficulty/AIDifficulty.js";
@@ -1349,6 +1349,10 @@ export class SkirmishMatchAI {
                     refineryOpts = { towardPoint: { x: sx / count, y: sy / count }, directFacing: true };
                 }
             }
+            // A new power plant goes beside the factory that no other one reaches
+            const darkAt = this.baseSystem.buildingDefs.get(buildingType)?.powerRange > 0
+                ? darkFactoryOf(this.world, ctrl.playerId, this.powerSystem?.powerOf(ctrl.playerId), this.baseSystem.buildingDefs)?.getComponent(TransformComponent)
+                : null;
             const spot = (isFarm && findFarmSpot(this.baseSystem, ctrl.playerId, buildingType, homePos, payer, { isEarly: !ctrl.economist.openingDone }))
                 || (refineryOpts && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { ...refineryOpts, yardId: payer, seeps: this.dieselSeeps }))
                 || (isDefence && findDefencePlacement(this.baseSystem, ctrl.playerId, buildingType, homeBase, homePos, {
@@ -1356,6 +1360,7 @@ export class SkirmishMatchAI {
                     taste: ctrl.economist.growthPlan,
                     yardId: payer
                 }))
+                || (darkAt && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { anchorPoint: darkAt, yardId: payer, seeps: this.dieselSeeps }))
                 || findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { yardId: payer, seeps: this.dieselSeeps })
                 || findExpandedBasePlacement(this.baseSystem, ctrl.playerId, buildingType, homeBase, {
                     yardId: payer,

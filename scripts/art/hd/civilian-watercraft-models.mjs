@@ -50,6 +50,7 @@ function buildHull(THREE, len, beam, height, mat, sternRatio = 0.72, bowFlare = 
         bevelSegments: 2
     });
     geo.rotateX(-Math.PI / 2);
+    geo.rotateY(Math.PI);
     const mesh = new THREE.Mesh(geo, mat);
     return mesh;
 }
