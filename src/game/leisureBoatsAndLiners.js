@@ -4,6 +4,8 @@
  * Pure deterministic ESM module (zero bare `.json` imports, zero DOM/PIXI deps).
  */
 
+import { findNearestWaterTile, isPassableGroundTile } from "./townWays.js";
+
 export const MAX_VISIBLE_VESSELS = 6;
 export const LEISURE_FLEE_RADIUS_TILES = 20;
 export const LINER_DANGER_RADIUS_TILES = 30;
@@ -82,9 +84,18 @@ export function scheduleLinerCall(state, options = {}) {
     const asset = options.asset || LINER_ASSETS[Math.floor(rng() * LINER_ASSETS.length)];
     state.rngState = Math.floor(rng() * 0xffffffff);
 
+    const tileMap = options.tileMap || null;
+    let lx = Number.isFinite(options.x) ? options.x : 0;
+    let ly = Number.isFinite(options.y) ? options.y : 0;
+    if (tileMap && !isPassableGroundTile(tileMap, Math.floor(lx), Math.floor(ly), { kind: "boat" })) {
+        const w = findNearestWaterTile(tileMap, lx, ly);
+        if (w) { lx = w.x; ly = w.y; }
+    }
+
     const liner = {
         id: `liner-${state.nextLinerId}`,
         asset,
+        ...(Number.isFinite(options.x) || tileMap ? { x: lx, y: ly } : {}),
         phase: "approaching",
         phaseTimerSec: 15,
         gangwaysDown: false,
@@ -152,17 +163,20 @@ export function getVisibleCivilVessels(state) {
 
 export function stepMaritimeCivil(state, dtSec, context = {}) {
     const dt = Math.max(0, Number(dtSec) || 0);
+    const tileMap = context.tileMap || null;
     const nearestShot = Number.isFinite(context.nearestShotTiles) ? context.nearestShotTiles : 999;
     const portShelledOrMined = Boolean(context.portShelled || context.portMined);
     const linerDanger = portShelledOrMined || nearestShot <= LINER_DANGER_RADIUS_TILES;
     const leisureFlee = portShelledOrMined || nearestShot <= LEISURE_FLEE_RADIUS_TILES;
 
     const targetLeisure = leisureFlee ? 0 : getLeisureBoatTargetCount(context);
+    const anchorWater = tileMap && context.anchor ? findNearestWaterTile(tileMap, context.anchor.x, context.anchor.y) : null;
     while (state.leisureBoats.length < targetLeisure) {
         const idx = state.leisureBoats.length;
         state.leisureBoats.push({
             id: `boat-${idx + 1}`,
             asset: LEISURE_BOAT_ASSETS[idx % LEISURE_BOAT_ASSETS.length],
+            ...(anchorWater ? { x: anchorWater.x, y: anchorWater.y } : {}),
             status: "sailing",
             neutral: true,
             autoFireTargetable: false,
@@ -172,11 +186,19 @@ export function stepMaritimeCivil(state, dtSec, context = {}) {
     }
     for (let i = 0; i < state.leisureBoats.length; i += 1) {
         const b = state.leisureBoats[i];
+        if (tileMap && Number.isFinite(b.x) && Number.isFinite(b.y) && !isPassableGroundTile(tileMap, Math.floor(b.x), Math.floor(b.y), { kind: "boat" })) {
+            const w = findNearestWaterTile(tileMap, b.x, b.y);
+            if (w) { b.x = w.x; b.y = w.y; }
+        }
         b.blocksMilitary = false;
         b.status = leisureFlee ? "fleeing-to-marina" : (i < targetLeisure ? "sailing" : "moored");
     }
 
     for (const l of state.liners) {
+        if (tileMap && Number.isFinite(l.x) && Number.isFinite(l.y) && !isPassableGroundTile(tileMap, Math.floor(l.x), Math.floor(l.y), { kind: "boat" })) {
+            const w = findNearestWaterTile(tileMap, l.x, l.y);
+            if (w) { l.x = w.x; l.y = w.y; }
+        }
         l.blocksMilitary = false;
         if (l.phase === "departed" || l.phase === "diverted") continue;
         if (linerDanger) {

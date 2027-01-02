@@ -14,6 +14,12 @@ import { TERRAIN, DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 import { BuildingFireComponent, extinguishEntity } from "../ecs/combat/BuildingFireSystem.js";
 import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { TOWN_DEFAULTS } from "./neutralTowns.js";
+import {
+    advanceAlongWay,
+    findGroundWay,
+    findNearestDoor,
+    isPassableGroundTile
+} from "./townWays.js";
 
 export const FIRE_STATION_LAYOUTS = Object.freeze({
     village: Object.freeze({ stations: 1, enginesPerStation: 1, apparatus: "hand-pump", reachTiles: 10, speedTilesPerSec: 1.8, maxHealth: 100 }),
@@ -394,8 +400,14 @@ function findNearestWaterSource(eng, { hydrants = [], tileMap = null } = {}) {
                 const ty = cy + dy;
                 if (!tileMap.inBounds?.(tx, ty)) continue;
                 if (tileMap.getTerrain(tx, ty) === TERRAIN.WATER) {
-                    const d = Math.hypot(tx - eng.x, ty - eng.y);
-                    if (d < best.dist) best = { x: tx, y: ty, kind: "river", dist: d };
+                    // Pick the nearest dry bank tile adjacent to the water rather than driving into water
+                    for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                        const bx = tx + ox;
+                        const by = ty + oy;
+                        if (!isPassableGroundTile(tileMap, bx, by, { kind: "road-vehicle" })) continue;
+                        const d = Math.hypot(bx + 0.5 - eng.x, by + 0.5 - eng.y);
+                        if (d < best.dist) best = { x: bx + 0.5, y: by + 0.5, kind: "river", dist: d };
+                    }
                 }
             }
         }
@@ -403,7 +415,32 @@ function findNearestWaterSource(eng, { hydrants = [], tileMap = null } = {}) {
     return best;
 }
 
-function moveTowardsSafe(eng, targetX, targetY, maxDist, gasZones, tileMap) {
+function moveTowardsSafe(eng, targetX, targetY, maxDist, gasZones, tileMap, town = null, allTowns = null) {
+    if (tileMap && !isPassableGroundTile(tileMap, Math.floor(eng.x), Math.floor(eng.y), { kind: "road-vehicle" })) {
+        const safe = findNearestDoor(tileMap, eng.x, eng.y, town, allTowns, { kind: "road-vehicle" });
+        if (safe) {
+            eng.x = safe.x;
+            eng.y = safe.y;
+        }
+    }
+    if (tileMap) {
+        const dest = isPassableGroundTile(tileMap, Math.floor(targetX), Math.floor(targetY), { kind: "road-vehicle" })
+            ? { x: targetX, y: targetY }
+            : findNearestDoor(tileMap, targetX, targetY, town, allTowns, { kind: "road-vehicle" });
+        const way = dest ? findGroundWay(tileMap, eng, dest, { kind: "road-vehicle" }) : null;
+        if (!way || way.length === 0) return { arrived: false, blockedByGas: false, noWay: true };
+        const step = tileMap.getTerrain?.(Math.floor(eng.x), Math.floor(eng.y)) === TERRAIN.ROAD ? maxDist * 1.15 : maxDist;
+        const moved = advanceAlongWay(way, eng.x, eng.y, step);
+        if (isTileInGas(moved.x, moved.y, gasZones)) {
+            return { arrived: false, blockedByGas: true };
+        }
+        if (isPassableGroundTile(tileMap, Math.floor(moved.x), Math.floor(moved.y), { kind: "road-vehicle" })) {
+            eng.x = moved.x;
+            eng.y = moved.y;
+        }
+        return { arrived: moved.arrived || Math.hypot(targetX - eng.x, targetY - eng.y) <= 0.15, blockedByGas: false };
+    }
+
     const dx = targetX - eng.x;
     const dy = targetY - eng.y;
     const dist = Math.hypot(dx, dy);
@@ -496,11 +533,26 @@ export function stepFireBrigades(match, dtSec, {
                 continue;
             }
 
+            if (tileMap && !isPassableGroundTile(tileMap, Math.floor(eng.x), Math.floor(eng.y), { kind: "road-vehicle" })) {
+                const door = findNearestDoor(tileMap, eng.x, eng.y, town, match.neutralTowns, { kind: "road-vehicle" });
+                if (door) {
+                    eng.x = door.x;
+                    eng.y = door.y;
+                }
+            }
+            if (tileMap && !isPassableGroundTile(tileMap, Math.floor(eng.homeX), Math.floor(eng.homeY), { kind: "road-vehicle" })) {
+                const door = findNearestDoor(tileMap, eng.homeX, eng.homeY, town, match.neutralTowns, { kind: "road-vehicle" });
+                if (door) {
+                    eng.homeX = door.x;
+                    eng.homeY = door.y;
+                }
+            }
+
             const moveDist = eng.speedTilesPerSec * dtSec;
 
             if (eng.state === "retreating") {
                 eng.bellRinging = false;
-                const res = moveTowardsSafe(eng, eng.homeX, eng.homeY, moveDist, gasZones, tileMap);
+                const res = moveTowardsSafe(eng, eng.homeX, eng.homeY, moveDist, gasZones, tileMap, town, match.neutralTowns);
                 if (res.arrived && simSec >= (eng.retreatUntilQuietSec ?? 0)) {
                     eng.state = "station";
                     eng.retreatUntilQuietSec = null;
@@ -515,7 +567,7 @@ export function stepFireBrigades(match, dtSec, {
                 eng.refillTarget = src;
                 const dist = Math.hypot(src.x - eng.x, src.y - eng.y);
                 if (dist > 1.2) {
-                    moveTowardsSafe(eng, src.x, src.y, moveDist, gasZones, tileMap);
+                    moveTowardsSafe(eng, src.x, src.y, moveDist, gasZones, tileMap, town, match.neutralTowns);
                 } else {
                     eng.water = Math.min(eng.maxWater, eng.water + REFILL_RATE_PER_SEC * dtSec);
                     if (eng.water >= eng.maxWater - 1e-6) {
@@ -553,7 +605,7 @@ export function stepFireBrigades(match, dtSec, {
                 eng.bellRinging = false;
                 if (Math.hypot(eng.homeX - eng.x, eng.homeY - eng.y) > 0.25) {
                     eng.state = "returning";
-                    moveTowardsSafe(eng, eng.homeX, eng.homeY, moveDist, gasZones, tileMap);
+                    moveTowardsSafe(eng, eng.homeX, eng.homeY, moveDist, gasZones, tileMap, town, match.neutralTowns);
                 } else {
                     eng.state = "station";
                 }
@@ -568,7 +620,7 @@ export function stepFireBrigades(match, dtSec, {
                 eng.bellRinging = false;
                 const waitPt = holdBackPoint(eng, fire, HOLD_BACK_TILES);
                 if (Math.hypot(eng.x - fire.x, eng.y - fire.y) < HOLD_BACK_TILES - 0.5) {
-                    moveTowardsSafe(eng, waitPt.x, waitPt.y, moveDist, gasZones, tileMap);
+                    moveTowardsSafe(eng, waitPt.x, waitPt.y, moveDist, gasZones, tileMap, town, match.neutralTowns);
                 }
                 events.push({ type: "waiting-fight", townId, engineId: eng.id, fireId: fire.id });
                 continue;
@@ -578,7 +630,7 @@ export function stepFireBrigades(match, dtSec, {
             if (distToFire > HOSE_REACH_TILES) {
                 eng.state = "driving";
                 eng.bellRinging = true;
-                moveTowardsSafe(eng, fire.x, fire.y, moveDist, gasZones, tileMap);
+                moveTowardsSafe(eng, fire.x, fire.y, moveDist, gasZones, tileMap, town, match.neutralTowns);
                 continue;
             }
 

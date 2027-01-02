@@ -3,6 +3,8 @@
  * buildings, and through a fence only at its gate. Tiles, no PIXI or DOM.
  */
 
+import { TERRAIN } from "../../map/TileMap.js";
+
 const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 /** An animal gives up on a place that takes a longer search than this. */
 const MAX_TILES = 1500;
@@ -28,7 +30,12 @@ export class Fences {
 }
 
 export function isWalkable(map, tx, ty) {
-    return map.inBounds(tx, ty) && Number.isFinite(map.getMovementCost(tx, ty, "infantry")) && !map.getBuildingAt(tx, ty);
+    if (!map.inBounds(tx, ty)) return false;
+    const h = typeof map.getHeight === "function" ? map.getHeight(tx, ty) : 0;
+    if (h < 0) return false;
+    const t = typeof map.getTerrain === "function" ? map.getTerrain(tx, ty) : TERRAIN.GROUND;
+    if (t === TERRAIN.WATER || t === TERRAIN.CLIFF || t === TERRAIN.CRYSTAL) return false;
+    return Number.isFinite(map.getMovementCost(tx, ty, "infantry")) && !map.getBuildingAt(tx, ty);
 }
 
 /** Whether an animal can go from one tile to one that touches it. */
@@ -60,10 +67,16 @@ export function isClearLine(map, fences, from, to) {
 
 /** The points to walk through to reach a place, the place itself last, or null when there is no way. */
 export function findWalk(map, fences, from, to) {
-    if (isClearLine(map, fences, from, to)) return [{ x: to.x, y: to.y }];
     const { tileSize, width } = map;
-    const start = map.index(Math.floor(from.x / tileSize), Math.floor(from.y / tileSize));
-    const goal = map.index(Math.floor(to.x / tileSize), Math.floor(to.y / tileSize));
+    const sx = Math.floor(from.x / tileSize);
+    const sy = Math.floor(from.y / tileSize);
+    const gx = Math.floor(to.x / tileSize);
+    const gy = Math.floor(to.y / tileSize);
+    if (!isWalkable(map, gx, gy)) return null;
+    if (!map.inBounds(sx, sy)) return null;
+    if (isClearLine(map, fences, from, to)) return [{ x: to.x, y: to.y }];
+    const start = map.index(sx, sy);
+    const goal = map.index(gx, gy);
     const cameFrom = new Map([[start, start]]);
     const open = [start];
     for (let i = 0; i < open.length && !cameFrom.has(goal) && open.length < MAX_TILES; i++) {

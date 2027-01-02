@@ -325,10 +325,13 @@ export function stepWildHerdRespawn(herdSystem, dtSec) {
         const baseSeed = rec.seed + rec.spawnCount * 97;
 
         for (let i = 0; i < 2; i++) {
+            const rawX = spawnWorldX + (i === 0 ? -4 : 4);
+            const rawY = spawnWorldY + (i === 0 ? -3 : 3);
+            const ok = isTileWalkableSafe(tileMap, Math.floor(rawX / tileSize), Math.floor(rawY / tileSize));
             herdSystem.entityFactory.createAnimal(
                 rec.species,
-                spawnWorldX + (i === 0 ? -6 : 6),
-                spawnWorldY + (i === 0 ? -4 : 4),
+                ok ? rawX : spawnWorldX,
+                ok ? rawY : spawnWorldY,
                 { herd: rec.id, home: destWorld, age: GROW_SECONDS, seed: baseSeed + i }
             );
         }

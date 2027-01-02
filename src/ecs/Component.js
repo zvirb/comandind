@@ -379,6 +379,8 @@ export class UnitComponent extends Component {
         this.newSinceMs = null; // U49: came out of a factory at this time and has had no order of its own yet
         this.fillsTeamId = null; // U49: the team that it is driving to, to take a free place
         this.teamTurn = null; // U55: on a turn from the front to the back or up again, which one (ecs/teams/TakeTurns.js)
+        this.trail = null; // U59: where a vehicle drove last, [{ x, y }], while there are mines on the map (ecs/combat/MineSystem.js)
+        this.laneMineId = null; // U59: the mine that an engineer clears for its team
         this.teamStep = null; // U53: a few steps for its team, { x, y, untilMs } (ecs/teams/teamSteps.js)
         this.shieldedBy = null; // U53: ids of comrades whose vehicles stop flat shots for it, while its team does that
         this.teamwork = 0; // U51: how well it is used to acting with others, 0 to 1000 (ecs/teams/teamwork.js)

@@ -191,4 +191,12 @@ describe("RoutePlanner", () => {
         const [through] = plan(oneGap, { ...order, avoid }).routes;
         expect(through[through.length - 1]).toEqual({ x: px(50), y: px(5) });
     });
+
+    test("goes round a place with a longest detour only as far as that", () => {
+        // The far gap makes the way about 92 tiles longer
+        const rows = Array.from({ length: 80 }, (_, y) => `${".".repeat(30)}${y === 5 || y === 60 ? "..." : "~~~"}${".".repeat(30)}`);
+        const way = (tiles) => plan(mapFrom(rows), { from: [[10, 5]], to: [50, 5], avoid: [{ x: px(31), y: px(5), r: 2 * T, detour: tiles * T }] }).routes[0];
+        expect(way(20).some((point) => point.y > 50 * T)).toBe(false);
+        expect(way(200).some((point) => point.y > 50 * T)).toBe(true);
+    });
 });

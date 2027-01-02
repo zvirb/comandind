@@ -55,6 +55,9 @@ function habitatAt(map, x, y) {
         const depth = map.getWaterDepth(x, y);
         return depth === WATER_DEPTH.DEEP ? "deep" : depth === WATER_DEPTH.MIDDLE ? "channel" : null;
     }
+    const h = typeof map.getHeight === "function" ? map.getHeight(x, y) : 0;
+    if (h < 0) return null;
+    if (typeof map.getBuildingAt === "function" && map.getBuildingAt(x, y) !== 0) return null;
     if (![TERRAIN.GROUND, TERRAIN.EARTH, TERRAIN.TREES, TERRAIN.SHORE].includes(t)
         || !map.isPassable(x, y, "infantry")) return null;
     const around = offsets.map(([dx, dy]) => map.getTerrain(x + dx, y + dy));
@@ -125,6 +128,11 @@ function canEnter(map, a, x, y) {
             && map.getWaterDepth(tx, ty) >= (a.habitat === "deep" ? WATER_DEPTH.DEEP : WATER_DEPTH.MIDDLE);
     }
     if (a.kind === "bird" && a.lift > 0.2) return true;
+    const h = typeof map.getHeight === "function" ? map.getHeight(tx, ty) : 0;
+    if (h < 0) return false;
+    if (typeof map.getBuildingAt === "function" && map.getBuildingAt(tx, ty) !== 0) return false;
+    const t = map.getTerrain(tx, ty);
+    if (t === TERRAIN.WATER || t === TERRAIN.CLIFF) return false;
     return map.canMoveBetween(Math.floor(a.x), Math.floor(a.y), tx, ty, "infantry");
 }
 
@@ -191,7 +199,12 @@ export function stepWildlife(state, map, nearby, night = false) {
             a.travel -= WILDLIFE_STEP;
         }
         if (bird) {
-            const land = map.isPassable(Math.floor(a.x), Math.floor(a.y), "infantry");
+            const bx = Math.floor(a.x);
+            const by = Math.floor(a.y);
+            const bh = typeof map.getHeight === "function" ? map.getHeight(bx, by) : 0;
+            const bt = map.getTerrain(bx, by);
+            const bOcc = typeof map.getBuildingAt === "function" ? map.getBuildingAt(bx, by) : 0;
+            const land = bh >= 0 && bOcc === 0 && bt !== TERRAIN.WATER && bt !== TERRAIN.CLIFF && map.isPassable(bx, by, "infantry");
             a.lift = Math.max(0, Math.min(1, a.lift + (speed || !land ? 0.35 : -0.25)));
         }
         if (speed) {

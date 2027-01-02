@@ -299,8 +299,8 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
     if (world?.teamSystem?.hasActiveState()) {
         mixStr(`TE:${world.teamSystem.hash()};`);
     }
-    for (const [tag, system] of [["CV", world?.convoySystem], ["SC", world?.scoutSystem], ["TW", world?.teamworkSystem], ["SM", world?.smokeSystem]]) {
-        if (system?.hasActiveState()) mixStr(`${tag}:${system.hash()};`);
+    for (const [tag, system] of [["CV", world?.convoySystem], ["SC", world?.scoutSystem], ["TW", world?.teamworkSystem], ["SM", world?.smokeSystem], ["MS", world?.mineSystem]]) {
+        if (system?.hasActiveState?.()) mixStr(`${tag}:${system.hash()};`);
     }
     if (world?.chemicalResidueSystem?.hasActiveState?.()) {
         mixStr(`CR:${world.chemicalResidueSystem.hash()};`);
