@@ -179,6 +179,16 @@ describe("skirmishSetupModel", () => {
         expect(mapPlayerCountForGenerator(8)).toBe(8);
     });
 
+    test("natural land has a start for each player, mirrored land and coasts a start for 2, 4, 6 or 8 (M41)", () => {
+        const setup = createDefaultSkirmishSetup({ seed: 5 });
+        setup.slots[2].type = "normal";
+        const launch = (changes) => buildMatchLaunchParams({ ...cloneSkirmishSetup(setup), ...changes }, { mapSizes: SAMPLE_MAP_SIZES });
+        expect(launch({})).toMatchObject({ mapLayout: "natural", mapPlayerCount: 3 });
+        expect(launch({ mapLayout: "mirrored" })).toMatchObject({ mapLayout: "mirrored", mapPlayerCount: 4 });
+        expect(launch({ waterMode: "coast" })).toMatchObject({ mapPlayerCount: 4 });
+        expect(launch({ mapLayout: undefined }).mapLayout).toBe("natural"); // a setup from before this choice
+    });
+
     test("builds deterministic match launch params with materials, start picks, and DS19 speeds", () => {
         const setup = createDefaultSkirmishSetup({
             mapId: "four-corners",
