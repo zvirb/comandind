@@ -1,0 +1,11 @@
+{
+  "size": [112, 192],
+  "anchor": [0.3, 0.92],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "column-v1": { "frames": 6, "fps": 8, "loop": true },
+    "column-v2": { "frames": 6, "fps": 8, "loop": true },
+    "column-v3": { "frames": 6, "fps": 8, "loop": true }
+  }
+}
