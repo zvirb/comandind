@@ -7,10 +7,11 @@
 import * as PIXI from "pixi.js";
 import { MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { System } from "../ecs/System.js";
-import { flightKindOf, isOnAirfield, liftOf, setLift, shadowOffset, stepLift, wantedLift } from "../ecs/air/flightHeight.js";
+import { airLiftOf, flightKindOf, isOnAirfield, setLift, shadowOffset, stepLift, wantedLift } from "../ecs/air/flightHeight.js";
 import { liftJobHeight } from "../ecs/air/fieldLanding.js";
 import { TransportComponent, isSlungLoad } from "../ecs/transport/UnitTransportSystem.js";
 import { FLYING, STANDING_LAYER } from "./StandingLayerSystem.js";
+import { groundLiftAt } from "../map/groundLift.js";
 
 const SHADOW_ALPHA = 0.36;
 /** At night the moon still throws a faint one. */
@@ -65,7 +66,7 @@ export class AircraftLookSystem extends System {
             if (!entity.active || entity.destroyed) continue;
             const wanted = liftJobHeight(entity) ?? wantedLift(flightKindOf(entity.getComponent(UnitComponent)), isOnAirfield(entity, this.world));
             const isNew = this.shadows.get(entity) === null;
-            const lift = isNew ? wanted : stepLift(liftOf(entity), wanted, seconds);
+            const lift = isNew ? wanted : stepLift(airLiftOf(entity), wanted, seconds);
             setLift(entity, lift);
             const { sprite, visible } = entity.getComponent(SpriteComponent);
             if (!sprite || sprite.destroyed) continue;
@@ -78,7 +79,8 @@ export class AircraftLookSystem extends System {
             const offset = shadowOffset(lift);
             shadow.texture = sprite.texture;
             shadow.anchor.copyFrom(sprite.anchor);
-            shadow.position.set(x + offset.x, y + offset.y);
+            // The shadow lies on the ground under it, high on a plateau or down in a pit (M69)
+            shadow.position.set(x + offset.x, y + offset.y - groundLiftAt(this.world?.tileMap, x, y));
             shadow.scale.set(sprite.scale.x * SHADOW_SCALE, sprite.scale.y * SHADOW_SCALE);
             shadow.rotation = sprite.rotation;
             shadow.alpha = alpha * sprite.alpha;

@@ -12,6 +12,7 @@ import { BuildingComponent, MovementComponent, SpriteComponent, TransformCompone
 import { AnimalComponent } from "../ecs/ResourceComponents.js";
 import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { System } from "../ecs/System.js";
+import { groundLiftAt } from "../map/groundLift.js";
 import { sporeTreeFrameState } from "./sporeTreeRendering.js";
 
 /** The layer of all that stands. Flat buildings, rubble, fields and tracks lie in "buildings" below it. */
@@ -173,7 +174,8 @@ export class StandingLayerSystem extends System {
         sprite.anchor.set(...anchor);
         sprite.scale.set(scale);
         sprite.skew.set(skew, 0);
-        sprite.position.set(x, y);
+        // A tree on a plateau stands up there, one in a pit down below (M69); it is sorted by where it grows
+        sprite.position.set(x, y - groundLiftAt(this.world?.tileMap, x, y));
         sprite.tint = tint;
         sprite.zIndex = Math.round(y);
         sprite.visible = true;

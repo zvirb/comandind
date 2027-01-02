@@ -373,3 +373,20 @@ test("rally sets and clears a producer's rally point and selects it", () => {
     expect(runCheat("rally bad factory a", localScene).ok).toBe(false);
     expect(runCheat("rally", localScene).ok).toBe(false);
 });
+
+describe("heights (M69)", () => {
+    test("raises a plateau with a ramp east of the camera centre and digs a pit west of it", async () => {
+        const { TILE_FLAGS, TileMap } = await import("../../map/TileMap.js");
+        const map = new TileMap({ width: 40, height: 30 });
+        const localScene = { ...fakeScene(), tileMap: map, terrainRenderer: { invalidateAll: jest.fn() } };
+        expect(runCheat("heights", localScene).ok).toBe(true);
+        const [cx, cy] = [20, 15];
+        expect(map.getHeight(cx + 4, cy + 2)).toBe(1);
+        expect(map.getHeight(cx + 8, cy - 2)).toBe(2);
+        expect(map.getHeight(cx - 9, cy)).toBe(-1);
+        expect(map.getHeight(cx - 6, cy)).toBe(-2);
+        expect(map.flags[cy * 40 + cx + 1] & TILE_FLAGS.RAMP).toBeTruthy();
+        expect(map.isCliffEdge(cx + 1, cy, cx + 2, cy)).toBe(false); // the ramp can be driven
+        expect(localScene.terrainRenderer.invalidateAll).toHaveBeenCalled();
+    });
+});

@@ -195,6 +195,9 @@
   "terrainHeight": {
     "minLevel": -3,
     "maxLevel": 6,
+    "liftPxPerLevel": 16,
+    "pitShadePerLevel": 0.12,
+    "cliffShadowPxPerLevel": 10,
     "tiers": [
       { "maxMapSide": 96, "maxLevels": 4, "minHeight": -2, "maxHeight": 1 },
       { "maxMapSide": 192, "maxLevels": 6, "minHeight": -2, "maxHeight": 3 },
