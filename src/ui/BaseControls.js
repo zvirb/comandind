@@ -2590,7 +2590,7 @@ export class BaseControls {
                     el(
                         "p",
                         { style: "margin:0 0 4px;font-size:11.5px;line-height:1.35;opacity:0.9;" },
-                        "Mine ore: drive onto a glowing pit seam and press Unpack, or send straight to:"
+                        "Mine ore: drive onto a marked ore patch in a pit and press Unpack, or send straight to:"
                     ),
                     el("div", { class: "base-panel__row", style: "display:flex;flex-wrap:wrap;gap:4px;" }, ...buttons)
                 )
