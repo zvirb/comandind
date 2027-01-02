@@ -973,6 +973,11 @@ export function applyStripMineToTerrain(terrain, site) {
     }
 }
 
+/** Which way a base looks outwards: as its start says (M41), or straight away from the middle of the map. */
+export function facingAngle(pos, centerX, centerY) {
+    return pos.facing ? Math.atan2(pos.facing.y, pos.facing.x) : Math.atan2(pos.y - centerY, pos.x - centerX);
+}
+
 function rectsOverlap(a, b, pad = 1) {
     return !(
         a.x + a.width + pad <= b.x ||
@@ -1099,7 +1104,7 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
     // 1. Per-player steel strip mine & concrete quarry placed symmetrically
     for (const pos of startingPositions) {
         const playerId = pos.playerId ?? pos.id ?? 0;
-        const baseAngle = Math.atan2(pos.y - centerY, pos.x - centerX);
+        const baseAngle = facingAngle(pos, centerX, centerY);
         const perpAngleA = baseAngle + Math.PI / 2;
         const perpAngleB = baseAngle - Math.PI / 2;
 
@@ -1122,8 +1127,17 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
         });
     }
 
-    // 2. Further-out copper expansion basins equidistant around center
-    if (startingPositions.length >= 2) {
+    // 2. Further-out copper: where the map's plan says (M41), or else expansion basins equidistant around center
+    if (options.copperSpots) {
+        options.copperSpots.forEach((spot, i) => {
+            tryPlace(spot.x, spot.y, "copper", spot.role, {
+                id: `${spot.role}-${i}`,
+                expansion: true,
+                rampTargetX: spot.towards?.x ?? centerX,
+                rampTargetY: spot.towards?.y ?? centerY
+            });
+        });
+    } else if (startingPositions.length >= 2) {
         const expCount = startingPositions.length === 8 ? 4 : startingPositions.length;
         const expRadius = Math.floor(minDim * (minDim < 192 ? 0.21 : 0.28));
         const phaseOffset = Math.PI / startingPositions.length;
