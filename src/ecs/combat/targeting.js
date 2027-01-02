@@ -11,6 +11,7 @@ import { bulletShare, canCloseHatches, isInBlindSpot } from "./closedHatches.js"
 import { damageAgainst } from "./damage.js";
 import { TRAJECTORIES, weaponTrajectory } from "./weapons.js";
 import { isAirEntity, tileElevationOf, traceDirectFireObstacle } from "./lineOfFire.js";
+import { isLandedInField } from "../air/fieldLanding.js";
 import { rangefinderRangeBonusPx } from "./rangefinderFireControl.js";
 import { soldierRangeBonusPx, soldierTargetDamageMultiplier } from "./soldierTactics.js";
 
@@ -128,7 +129,7 @@ export function isAirTarget(entity) {
     // Avoid importing AirUnits.js here (Component -> weapons -> accuracy -> targeting cycle).
     const ac = entity?.components?.get?.("AircraftComponent");
     if (ac) return ac.state !== "parked";
-    return isAirEntity(entity);
+    return isAirEntity(entity) && !isLandedInField(entity);
 }
 
 /** True iff `combat` can damage airborne aircraft (C09 / Q12). */

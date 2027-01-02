@@ -1382,6 +1382,43 @@ export class BaseControls {
         ];
     }
 
+    /** What the card says about helicopters that carry (U23): who or what is on board. */
+    helicoptersOfUnits(units) {
+        const lifts = this.world?.airLiftSystem;
+        const helicopters = units.filter((unit) => lifts?.handles(unit));
+        if (helicopters.length === 0) return null;
+        const transports = helicopters.map((unit) => unit.getComponent(TransportComponent));
+        const loads = helicopters.map((unit) => lifts.loadOf(unit)).filter(Boolean);
+        return {
+            ids: helicopters.map(({ id }) => id),
+            taken: transports.reduce((sum, { passengerIds }) => sum + passengerIds.length, 0) - loads.length,
+            seats: transports.reduce((sum, { capacity }) => sum + capacity, 0),
+            isFetching: transports.some(({ lift }) => lift?.job === "fetch"),
+            onHook: loads.map((load) => lifts.unitDefs?.get(load.getComponent(UnitComponent).unitType)?.name ?? "a vehicle")
+        };
+    }
+
+    helicopterNodes({ ids, taken, seats, onHook, isFetching }) {
+        const order = (place = {}) => {
+            this.commandSystem?.enqueue?.(COMMAND_TYPES.UNLOAD_TRANSPORT, { entityIds: ids, ...place }, { tick: (this.world?.tick ?? 0) + 1, playerId: this.playerId });
+        };
+        const isEmpty = taken + onHook.length === 0;
+        const here = button({ label: "Unload here", disabled: isEmpty || isFetching, onClick: () => order() });
+        here.id = "unit-unload-here";
+        here.title = "It lands on the nearest clear ground and everybody gets out. A vehicle on its hook is put down.";
+        const there = button({
+            label: "Unload at…",
+            disabled: isEmpty && !isFetching,
+            onClick: () => this.selectionSystem?.pickPoint(({ x, y }, { shiftKey = false } = {}) => order({ x, y, queued: isFetching || shiftKey }), "deploy")
+        });
+        there.id = "unit-unload-there";
+        there.title = "Choose on the map where it lands or puts the vehicle down. While it fetches somebody it goes there afterwards.";
+        return [
+            el("p", { id: "unit-helicopter-seats", role: "status" }, [`Seats ${taken} / ${seats}`, ...onHook.map((name) => `on the hook: ${name}`)].join(", ")),
+            el("div", { class: "base-panel__row", role: "group", "aria-label": "Unload the helicopter" }, here, there)
+        ];
+    }
+
     stanceOfUnits(units) {
         const stances = new Set(units.filter((unit) => isHunter(unit) && unit.hasComponent(MovementComponent))
             .map((unit) => unit.getComponent(CommandComponent)?.stance));
@@ -2244,6 +2281,7 @@ export class BaseControls {
         const stance = this.stanceOfUnits(mode.units);
         const escort = this.escortOfUnits(mode.units);
         const carriers = this.carriersOfUnits(mode.units);
+        const helicopters = this.helicoptersOfUnits(mode.units);
         const team = describeTeam(mode.units, { world: this.world, match: this.world?.teamSystem?.match });
         const mineSummary = mode.units.map((u) => {
             const m = u.getComponent(MobileMineComponent);
@@ -2271,6 +2309,7 @@ export class BaseControls {
             stance,
             escort,
             carriers,
+            helicopters,
             team,
             mineSummary,
             kitSummary,
@@ -2380,7 +2419,7 @@ export class BaseControls {
         const batteryNodes = this._buildCrystalBatteryNodes(mode.units);
         const kitNodes = this._buildVehicleKitNodes(mode.units, convSystem, kitConverterOk);
 
-        this.unitCard.replaceChildren(...rosterNodes, ...teamPart, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ...carrierNodes, ordersGrid);
+        this.unitCard.replaceChildren(...rosterNodes, ...teamPart, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ...carrierNodes, ...(helicopters ? this.helicopterNodes(helicopters) : []), ordersGrid);
         this.unitCard.hidden = false;
     }
 
