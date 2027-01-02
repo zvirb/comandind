@@ -27,6 +27,7 @@ import {
 import { System } from "../System.js";
 import { SITE_CLEAR_TIME, inTheWayMessage, reserveSites, sendOffSite, unitsOnSite, unitsRefusingSite } from "../building/siteClearing.js";
 import { overlappingRefineryDock } from "../keepClearZones.js";
+import { PLACEMENT_REASONS, evaluateHeightRules } from "../building/placementRules.js";
 
 export const MCV_UNIT_IDS = Object.freeze(["builder", "mcv", "salvage-crawler"]);
 export const YARD_BUILDING_ID = "hq";
@@ -50,7 +51,9 @@ export const DEPLOY_REASONS = Object.freeze({
     OCCUPIED_DOCK: "occupied-dock",
     OCCUPIED_UNIT: "occupied-unit",
     OCCUPIED_SITE: "occupied-site",
-    PRODUCTION_IN_PROGRESS: "production-in-progress"
+    PRODUCTION_IN_PROGRESS: "production-in-progress",
+    PIT_FLOOR: "pit-floor",
+    CLIFF_RIM: "cliff-rim"
 });
 
 /** True if `entity` is a deployable MCV / Builder / Salvage Crawler. */
@@ -183,6 +186,15 @@ export function canDeployMcv({
             row.push(cellReason === DEPLOY_REASONS.OK);
         }
         cells.push(row);
+    }
+
+    // Level 0 or a plateau, never a pit floor, and back from a sheer drop (B39, Q90)
+    if (firstFailure === null) {
+        const ground = evaluateHeightRules({ tileMap, footprint: { tx, ty, width, height } });
+        if (ground.reason !== PLACEMENT_REASONS.OK) {
+            firstFailure = ground.reason === PLACEMENT_REASONS.PIT_FLOOR ? DEPLOY_REASONS.PIT_FLOOR : DEPLOY_REASONS.CLIFF_RIM;
+            for (let dy = 0; dy < height; dy++) for (let dx = 0; dx < width; dx++) cells[dy][dx] = cells[dy][dx] && ground.cells[dy][dx];
+        }
     }
 
     const dockEntities = entities ?? entity?.world?.entities ?? null;

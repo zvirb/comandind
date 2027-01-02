@@ -244,7 +244,8 @@ function hasNearbyEnemy(entity, transform, combat, unit, sides, tileSize) {
     return false;
 }
 
-function remainingDistance(movement, transform) {
+/** How far a unit still has to go along its way, in pixels. */
+export function remainingDistance(movement, transform) {
     const { path, pathIndex } = movement;
     if (!Array.isArray(path) || pathIndex >= path.length) return 0;
     let rem = 0;
@@ -294,6 +295,10 @@ export function updateMarchGroups(groups, plans, world, tileMap, knots = null) {
             if (!movement || !transform) continue;
             if (!movement.isMoving) continue;
             movingCount++;
+            if (movement.teamHold || movement.teamFree || plan.pass) { // nobody waits for those who stand, nor they for the others
+                plan.speedCap = null;
+                continue;
+            }
             const ownSpeed = hasSpeedMult
                 ? movement.speed * world.getSpeedMultiplier(entity, movement, transform)
                 : movement.speed;
@@ -378,9 +383,9 @@ export function updateMarchGroups(groups, plans, world, tileMap, knots = null) {
 
         for (const m of together) {
             let cap = paceSpeed;
-            if (group.hasEchelons && m.plan.slot) {
+            if ((group.hasEchelons || m.movement.teamBack !== null) && m.plan.slot) {
                 const leadScale = Math.min(1, meanRem / (6 * ts));
-                const desiredLead = (-Number(m.plan.slot.localBack) || 0) * leadScale;
+                const desiredLead = (-Number(m.movement.teamBack ?? m.plan.slot.localBack) || 0) * leadScale;
                 const currentLead = meanRem - m.rem;
                 const error = currentLead - desiredLead;
                 if (error < -0.5 * ts) {

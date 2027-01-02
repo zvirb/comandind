@@ -13,6 +13,7 @@ import {
 import { recordTownAttack } from "../../game/neutralTowns.js";
 import { PROJECTILES, TRAJECTORIES, canTarget, LAYERS, weaponTrajectory } from "./weapons.js";
 import { areSidesEnemies, canReach, hitOn, halfSize, distanceToEdge, isChemicalSprayerWeapon, isFlameStreamWeapon, sideOf, teamKeyForSide } from "./targeting.js";
+import { shieldedShare } from "../teams/ShieldEachOther.js";
 import {
     adjustSquashHeadSplashDamage,
     checkWireGuidanceLink,
@@ -330,8 +331,8 @@ export class ProjectileSystem extends System {
             ? tileElevationOf(this.tileMap, Math.floor(sx / this.tileSize), Math.floor(sy / this.tileSize))
             : 0;
         const { damagePermille } = getUnitCombatModifiers(attacker, this.veterancyRules);
-        const isSmokeRound = supportsSoldierAmmoModes(attacker)
-            && attacker.getComponent?.(UnitComponent)?.ammoMode === "smoke";
+        const isSmokeRound = attacker.getComponent(BuildingComponent)?.shellMode === "smoke"
+            || (supportsSoldierAmmoModes(attacker) && attacker.getComponent?.(UnitComponent)?.ammoMode === "smoke");
         const damageScale = (options.damageScale ?? 1) * (damagePermille / 1000) * (isSmokeRound ? 0.15 : 1);
 
         this.onFire?.({ type: PROJECTILES.BALLISTIC, weapon, trajectory, attacker, target: null, x: sx, y: sy, targetX, targetY });
@@ -1030,8 +1031,10 @@ export class ProjectileSystem extends System {
             recordIncomingFire(hitEntity, shot.attackerId, shot.attackerSide, this.world?.simTimeMs ?? 0);
         }
         const hits = [];
-        for (const { target, damage } of found) {
-            if (!target.active || damage <= 0) continue;
+        for (const { target, damage: full } of found) {
+            if (!target.active || full <= 0) continue;
+            const covered = shieldedShare(this.world, shot, target, this.tileSize); // behind a vehicle of its team (U53)
+            const damage = covered === 1 ? full : Math.max(1, Math.round(full * covered));
             const health = target.getComponent(HealthComponent);
             const targetBuilding = target.getComponent?.(BuildingComponent);
             const crewHit = resolveOpenCrewHit(shot, target, damage);
@@ -1113,7 +1116,9 @@ export class ProjectileSystem extends System {
         const nowMs = this.world?.simTimeMs ?? 0;
         const attackerAbilities = getSoldierAbilities(shot.attacker);
         if (shot.smokeRound) {
+            const isMortar = Boolean(shot.attacker?.getComponent?.(BuildingComponent)); // thick smoke, as from a Smoke Truck (AB04)
             addTacticalSmokePatch(this.world, shot.x, shot.y, {
+                ...(isMortar ? { thick: true, durationMs: 10000 } : {}),
                 tileSize: this.tileSize,
                 nowMs
             });

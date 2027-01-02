@@ -57,6 +57,7 @@ import {
 } from "../ecs/emotion/emotionDefaults.js";
 import { getEntityVeterancyRank, veterancyTierLabel } from "../ecs/combat/veterancy.js";
 import { enterTeam, teamById, teamOfUnit, teamsOf } from "../ecs/teams/teams.js";
+import { TEAMWORK_MOST } from "../ecs/teams/teamwork.js";
 import { guardPost } from "../ecs/combat/stances.js";
 import { findAirfieldSpot, findFreeGround, findUnitExit } from "../ecs/building/unitExit.js";
 import { bodyRadius } from "../pathfinding/Crowd.js";
@@ -582,6 +583,7 @@ export function captureCampaignCarryOver({
                     playerControlled: unit.playerControlled !== false
                 },
                 teamId: teamOfUnit(match, entity)?.id ?? null,
+                teamwork: unit.teamwork ?? 0,
                 rank,
                 xpMilli: Math.max(0, Math.trunc(Number(unit.xpMilli) || 0)),
                 experience: Math.max(0, Math.trunc(Number(unit.experience) || 0)),
@@ -1478,6 +1480,7 @@ export function applyCampaignCarryOver({
 
         const team = teamById(match, vet.teamId);
         if (team) enterTeam(match, team, entity, false);
+        entity.getComponent(UnitComponent).teamwork = Math.min(TEAMWORK_MOST, Math.max(0, Math.trunc(Number(vet.teamwork) || 0)));
 
         const fuel = entity.getComponent(FuelComponent);
         if (fuel) {

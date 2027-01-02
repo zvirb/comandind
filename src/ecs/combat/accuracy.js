@@ -11,9 +11,9 @@ import { isEntityMoving } from "./turretAndFlank.js";
 import { TRAJECTORIES, weaponTrajectory } from "./weapons.js";
 import {
     flashBlindAccuracyMultiplier,
-    smokeAccuracyMultiplier,
     soldierAccuracyBonus
 } from "./soldierTactics.js";
+import { smokeAccuracyMultiplier } from "./smoke.js";
 
 export const DEFAULT_ACCURACY_RULES = Object.freeze({
     accuracyEnabled: true,
@@ -43,6 +43,19 @@ export function weaponAccurateRange(weapon, combat = null, tileSize = DEFAULT_TI
     return 3;
 }
 
+/** The share of shots that hit from so far away, while nobody moves. */
+export function accuracyAt(distancePx, { combat = null, weapon = combat?.weapon ?? null, tileSize = DEFAULT_TILE_SIZE, rules = DEFAULT_ACCURACY_RULES } = {}) {
+    const distTiles = Math.max(0, distancePx) / tileSize;
+    const accTiles = weaponAccurateRange(weapon, combat, tileSize);
+    const maxTiles = Math.max(
+        accTiles + 0.5,
+        weapon?.range ?? ((combat?.range || accTiles * tileSize) / tileSize)
+    );
+    if (distTiles <= accTiles) return 1;
+    const over = (distTiles - accTiles) / Math.max(0.5, maxTiles - accTiles);
+    return Math.max(rules.minDistanceAccuracy, 1 - (1 - rules.farAccuracy) * over);
+}
+
 /**
  * Deterministic hit probability in `[0.05, 1]`.
  *
@@ -63,18 +76,7 @@ export function computeHitChance({
     if (rules.accuracyEnabled === false) return 1;
 
     const ts = tileSize || DEFAULT_TILE_SIZE;
-    const distTiles = Math.max(0, distancePx) / ts;
-    const accTiles = weaponAccurateRange(weapon, combat, ts);
-    const maxTiles = Math.max(
-        accTiles + 0.5,
-        weapon?.range ?? ((combat?.range || accTiles * ts) / ts)
-    );
-
-    let chance = 1;
-    if (distTiles > accTiles) {
-        const over = (distTiles - accTiles) / Math.max(0.5, maxTiles - accTiles);
-        chance = Math.max(rules.minDistanceAccuracy, 1 - (1 - rules.farAccuracy) * over);
-    }
+    let chance = accuracyAt(distancePx, { combat, weapon, tileSize: ts, rules });
 
     const speedThresholdPx = combatRules?.movingSpeedThresholdPx ?? 2;
     const attackerMoving = Boolean(attacker && isEntityMoving(attacker, speedThresholdPx));

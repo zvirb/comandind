@@ -224,6 +224,15 @@ export function getLandExtractorInfo(entity) {
     return null;
 }
 
+/** Where trucks load at a mine or rig, in px: at the mine itself, or where the belt of a deep pit ends (EC46). */
+export function loadingPointOf(entity, world) {
+    const at = entity.getComponent(TransformComponent);
+    const depths = world?.mineDepthSystem;
+    const mine = entity.getComponent(MobileMineComponent);
+    const rim = depths && mine ? depths.loadingTileOf(mine) : null;
+    return rim ? { x: (rim.x + 0.5) * depths.tileMap.tileSize, y: (rim.y + 0.5) * depths.tileMap.tileSize } : at;
+}
+
 /**
  * Return true iff `truckEntity` is a truck or tanker that takes what
  * `extractorEntity` gives. A rig with a pipe needs no tanker. Other harvesters never load at mines or oil rigs.
@@ -564,7 +573,7 @@ export class MetalTruckSystem extends System {
             if (!canTruckLoadFromExtractor(truckEntity, candidate)) continue;
             const { component: mine, resourceType } = getLandExtractorInfo(candidate);
             if (mine.isSpent?.()) continue;
-            const { x, y } = candidate.getComponent(TransformComponent);
+            const { x, y } = loadingPointOf(candidate, this.world);
             const way = Math.hypot(x - at.x, y - at.y);
             if (isTooDangerous(truckEntity, { x, y }, this.world.simTimeMs ?? 0)) {
                 dangerousWay = Math.min(dangerousWay, way);
@@ -756,7 +765,7 @@ export class MetalTruckSystem extends System {
                 truck.state = !truck.isEmpty() ? "returning" : "seeking";
                 break;
             }
-            const etr = isQuay ? getQuayPickupPoint(extractor, this.tileSize) : extractor.getComponent(TransformComponent);
+            const etr = isQuay ? getQuayPickupPoint(extractor, this.tileSize) : loadingPointOf(extractor, this.world);
             const dist = isQuay ? distanceToEdge(tr, extractor) : Math.hypot(tr.x - etr.x, tr.y - etr.y);
             const cs = (truck.cargoState ??= createCargoProgressState());
             const resType = isQuay

@@ -6,6 +6,10 @@ One folder per sprite: `art/<group>/<sprite-id>/`. In `units` and `buildings` th
 
 A match loads only what it can show (`src/data/matchArt.js`): the drawings of its sides that a definition in `public/assets/data` uses, the 1950s one before the 2050 one, plus everything in `shared`. Ships, naval yards and piers are loaded on maps with a sea. New art without a definition is packed on `-unused` pages and costs a match nothing. `npm run atlas` prints the download and texture memory per match.
 
+## Articulated trains
+
+Run `node scripts/art/hd/render-hd-units.mjs a-train b-train c-train` to render the engines and freight wagons in 32 directions. The combined train sheets and cameos stay in place. Each car faces north in row zero. Its anchor is the midpoint between bogies, with `bogieSpacingPx` and the front and rear `couplerPx` offsets in game pixels. Run `npm run atlas` to pack all five picture sets.
+
 ## sprite.json
 
 ```json

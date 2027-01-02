@@ -111,6 +111,7 @@ export const COMMAND_TYPES = Object.freeze({
     ATTACK: "attack",
     STOP: "stop",
     GUARD: "guard",
+    LAY_SMOKE: "lay_smoke", // a Smoke Truck lays its wall of smoke (AB04)
     CARRIER_MODE: "carrier_mode", // whether a troop carrier lets its soldiers out by itself (U48)
     ESCORT: "escort", // where guards drive, and whether the unit that they guard slows down for them (U47)
     PATROL: "patrol",
@@ -138,6 +139,7 @@ export const COMMAND_TYPES = Object.freeze({
     TRADE_RESOURCES: "trade_resources",
     CONVERT_ENERGY: "convert_energy",
     BURN_COAL: "burn_coal",
+    DIG_DEEPER: "dig_deeper",
     SURRENDER: "surrender",
     CAPTURE: "capture",
     LAY_MINE: "lay_mine",
@@ -172,6 +174,11 @@ export const VALID_STANCES = STANCE_LIST;
 /** Orders after which a unit no longer holds its position. */
 /** What a unit does after one of these is the player's choice: a carrier no longer calls its soldiers back (U48). */
 const NEW_ORDERS = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.CONVOY, COMMAND_TYPES.SCOUT, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT, COMMAND_TYPES.UNLOAD_TRANSPORT]);
+/** Orders that can wait behind others (see ecs/orders/OrderQueueSystem.js). */
+const LINED_UP = new Set([
+    COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.HARVEST, COMMAND_TYPES.CAPTURE,
+    COMMAND_TYPES.LAY_MINE, COMMAND_TYPES.CLEAR_MINE, COMMAND_TYPES.LOAD_TRANSPORT, COMMAND_TYPES.UNLOAD_TRANSPORT
+]);
 const ENDS_HOLD = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.CONVOY, COMMAND_TYPES.SCOUT, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT]);
 export const VALID_BUILD_CATEGORIES = Object.freeze(["unit", "building", "upgrade"]);
 export const DEFAULT_SELL_REFUND_RATE = 0.5;
@@ -312,6 +319,8 @@ function sanitizePayload(type, rawPayload = {}) {
     }
     case COMMAND_TYPES.TEAM:
         return teamPayload({ ...p, ...(Array.isArray(p.entityIds) ? { entityIds: normalizeEntityIds(p.entityIds) } : {}) });
+    case COMMAND_TYPES.LAY_SMOKE:
+        return { entityIds: normalizeEntityIds(p.entityIds) };
     case COMMAND_TYPES.CARRIER_MODE:
         return { entityIds: normalizeEntityIds(p.entityIds), mode: p.mode };
     case COMMAND_TYPES.ESCORT:
@@ -379,6 +388,7 @@ function sanitizePayload(type, rawPayload = {}) {
             stopped: Array.isArray(p.stopped) ? p.stopped : []
         };
     case COMMAND_TYPES.UPGRADE_BUILDING:
+    case COMMAND_TYPES.DIG_DEEPER:
     case COMMAND_TYPES.SELL:
         return { entityId: p.entityId };
     case COMMAND_TYPES.RESEARCH_TIER: {
@@ -666,6 +676,9 @@ export function validateCommand(cmd) {
     case COMMAND_TYPES.TEAM:
         errors.push(...teamPayloadErrors(p));
         break;
+    case COMMAND_TYPES.LAY_SMOKE:
+        validateEntityIds(p, errors);
+        break;
     case COMMAND_TYPES.CARRIER_MODE:
         validateEntityIds(p, errors);
         if (!CARRIER_MODES.includes(p.mode)) errors.push(`carrier mode must be one of: ${CARRIER_MODES.join(", ")}`);
@@ -747,6 +760,7 @@ export function validateCommand(cmd) {
         }
         break;
     case COMMAND_TYPES.UPGRADE_BUILDING:
+    case COMMAND_TYPES.DIG_DEEPER:
     case COMMAND_TYPES.SELL:
     case COMMAND_TYPES.REPAIR:
     case COMMAND_TYPES.BURN_COAL:
@@ -1117,9 +1131,35 @@ export function executeCommand(command, context = {}) {
         if (risky.length > 0) base.riskyFuelIds = risky;
     }
 
+    // With Shift, whoever is busy does this afterwards (U05)
+    const queue = payload.queued && LINED_UP.has(type) ? world.orderQueueSystem : null;
+    if (queue) {
+        const units = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const busy = units.filter((entity) => queue.isBusy(entity));
+        if (busy.length > 0) {
+            const group = type === COMMAND_TYPES.MOVE && busy.length > 1 ? pathfindingSystem?.layoutGroup?.(busy, payload.x, payload.y, payload).layout : null;
+            const places = group && new Map(group.slots.map(({ id, x, y }) => [id, { x, y, heading: group.headingAngle }]));
+            queue.lineUp(busy, type, payload, places);
+        }
+        const ready = units.filter((entity) => !busy.includes(entity)).map(({ id }) => id);
+        base.linedUpIds = busy.map(({ id }) => id);
+        if (ready.length === 0) return { ...base, ok: busy.length > 0, affectedIds: base.linedUpIds };
+        payload = { ...payload, entityIds: ready, queued: type === COMMAND_TYPES.PATROL }; // a patrol gets one more leg
+    }
+
     // A new unit with an order of its own doesn't go to a team by itself any more (U49)
     if (world.teamSystem && type !== COMMAND_TYPES.TEAM && type !== COMMAND_TYPES.STANCE && payload.entityIds) {
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) world.teamSystem.orderGiven(entity);
+    }
+
+    // The same retreat ordered once more means run: everybody at once, at full speed (U62). The same with a minefield in the way: drive through (U59)
+    if (type === COMMAND_TYPES.MOVE && !payload.fast && world.teamworkSystem?.isSameOrderAgain(resolveEntities(world, payload.entityIds, playerId, enforceOwnership), payload)) {
+        payload = { ...payload, fast: true };
+    }
+
+    // What a team does by itself ends first: the order wins (U51)
+    if (NEW_ORDERS.has(type) && world.teamworkSystem) {
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) world.teamworkSystem.orderGiven(entity);
     }
 
     if (NEW_ORDERS.has(type) && world.carrierDismountSystem) {
@@ -1542,6 +1582,12 @@ export function executeCommand(command, context = {}) {
         return { ...base, ...applyTeamCommand(payload, { world, match, side: commandSide, entities }) };
     }
 
+    case COMMAND_TYPES.LAY_SMOKE: {
+        const affectedIds = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
+            .filter((entity) => world.smokeSystem?.lay(entity)).map(({ id }) => id);
+        return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
     case COMMAND_TYPES.CARRIER_MODE: {
         const affectedIds = [];
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) {
@@ -1670,6 +1716,7 @@ export function executeCommand(command, context = {}) {
     }
 
     case COMMAND_TYPES.UPGRADE_BUILDING:
+    case COMMAND_TYPES.DIG_DEEPER:
     case COMMAND_TYPES.BUILD_LINE:
     case COMMAND_TYPES.SET_LINE:
     case COMMAND_TYPES.RESEARCH_TIER:
@@ -2063,6 +2110,13 @@ export function executeCommand(command, context = {}) {
         if (candidates.length === 0) {
             return { ...base, ok: false, affectedIds: [], reason: "no_eligible_passengers" };
         }
+        if (world.airLiftSystem?.handles(target)) {
+            const calm = candidates.filter((entity) => !deferOrderIfPanicking(entity, type, payload));
+            if (calm.length === 0) return { ...base, ok: true, affectedIds: candidates.map(({ id }) => id) };
+            const result = world.airLiftSystem.orderFetch(target, calm);
+            if (result.ok) emit({ type: COMMAND_TYPES.LOAD_TRANSPORT, tick, playerId: commandSide, targetId: target.id, affectedIds: result.affectedIds, boardedIds: [] });
+            return { ...base, ...result, details: { targetId: target.id, boardedIds: [] } };
+        }
         const tileSize = context.tileSize ?? DEFAULT_TILE_SIZE;
         const loadRadiusPx = (transport.loadRadiusTiles || DEFAULT_LOAD_RADIUS_TILES) * tileSize;
         const affectedIds = [];
@@ -2097,7 +2151,7 @@ export function executeCommand(command, context = {}) {
         const transports = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
             .filter((entity) => {
                 const t = entity.getComponent?.(TransportComponent);
-                return Boolean(t && t.passengerIds.length > 0);
+                return Boolean(t && (t.passengerIds.length > 0 || (payload.queued && t.lift?.job === "fetch")));
             });
         if (transports.length === 0) {
             return { ...base, ok: false, affectedIds: [], reason: "no_loaded_transports" };
@@ -2107,10 +2161,17 @@ export function executeCommand(command, context = {}) {
         const nav = context.pathfindingSystem?.nav ?? null;
         const affectedIds = [];
         const unloadedIds = [];
+        let noPlace = null;
         for (const entity of transports) {
             const transport = entity.getComponent(TransportComponent);
             const tPos = entity.getComponent(TransformComponent);
             if (!transport || !tPos) continue;
+            if (world.airLiftSystem?.handles(entity)) {
+                const landing = world.airLiftSystem.orderUnload(entity, hasPoint ? { x: payload.x, y: payload.y } : null, Boolean(payload.queued));
+                if (landing.ok) affectedIds.push(entity.id);
+                else noPlace = landing.reason;
+                continue;
+            }
             const unloadRadiusPx = (transport.unloadRadiusTiles || DEFAULT_UNLOAD_RADIUS_TILES) * tileSize;
             const dist = hasPoint ? Math.hypot(payload.x - tPos.x, payload.y - tPos.y) : 0;
             if (!hasPoint || dist <= unloadRadiusPx) {
@@ -2131,6 +2192,7 @@ export function executeCommand(command, context = {}) {
                 affectedIds.push(entity.id);
             }
         }
+        if (affectedIds.length === 0 && noPlace) return { ...base, ok: false, affectedIds, reason: noPlace };
         const details = { unloadedIds, ...(hasPoint ? { x: payload.x, y: payload.y } : {}) };
         emit({ type: COMMAND_TYPES.UNLOAD_TRANSPORT, tick, playerId: commandSide, affectedIds, ...details });
         return { ...base, ok: affectedIds.length > 0, affectedIds, details };
@@ -2217,7 +2279,10 @@ export function executeCommand(command, context = {}) {
         const simSec = Number.isFinite(Number(payload.simSec))
             ? Number(payload.simSec)
             : (world?.simTimeMs || 0) / 1000;
-        const applied = applyCivilianOrder(match, payload, { simSec });
+        const applied = applyCivilianOrder(match, payload, {
+            simSec,
+            tileMap: context.tileMap || match?.tileMap || null
+        });
         if (!applied.ok) {
             return { ...base, ok: false, affectedIds: [], reason: applied.reason };
         }
@@ -2333,7 +2398,7 @@ export function executeCommand(command, context = {}) {
                 affectedIds.push(id);
                 details.push({ id, order: "bombard", x: b.bombardSpot.x, y: b.bombardSpot.y });
             } else if (payload.order === "shell_mode") {
-                if (!isShellModeUnlocked(payload.shellMode, b, context.rules ?? world?.rules)) continue;
+                if (!isShellModeUnlocked(payload.shellMode, b, { ...(context.rules ?? world?.rules), ...(world?.smokeSystem ? { smokeShellsEnabled: true } : {}) })) continue;
                 b.shellMode = payload.shellMode;
                 affectedIds.push(id);
                 details.push({ id, order: "shell_mode", shellMode: b.shellMode });
@@ -2600,6 +2665,7 @@ export class CommandSystem {
             enforceOwnership: this.enforceOwnership,
             ...context
         };
+        if (context.world?.orderQueueSystem) context.world.orderQueueSystem.context = execContext;
         for (const cmd of due) {
             const result = executeCommand(cmd, execContext);
             results.push(result);

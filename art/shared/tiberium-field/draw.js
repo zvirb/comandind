@@ -1,9 +1,7 @@
 /**
- * Cherenkovite crystal fields (green & blue, 12 stages each) and diesel seep (GT05 / DS15).
+ * 3D HD PBR Cherenkovite crystal fields (common cyan-blue & rich violet-blue,
+ * 12 stages each), land diesel seep, and soft GV09 ground glow (RA03 / GT09 / DS15).
  */
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-import { drawCherenkoviteField } from "../../../scripts/art/resourceArt.js";
-
-export function drawFrame(ctx, info) {
-    drawCherenkoviteField(ctx, info);
-}
+export const drawFrame = createRowDrawer("tiberium-field");

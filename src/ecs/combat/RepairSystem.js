@@ -1,6 +1,6 @@
 /**
  * Repairs (C08, Q46): a button on each building, engineers beside a building,
- * and repair bays for vehicles. Numbers are in `repair` of rules.json.
+ * repair bays for vehicles, and recovery vehicles that mend in the field (U55). Numbers are in `repair` of rules.json.
  *
  * The button and the bay cost a share of the materials in the recipe, from the stock of the base
  * at that spot, and wait while something is missing. An engineer works for free,
@@ -91,6 +91,8 @@ export class RepairSystem extends System {
                 this.runBay(entity, sideOf(entity) ?? building.faction, damaged, deltaTime);
             } else if (entityIsEngineer) {
                 this.runEngineer(entity, damaged, deltaTime);
+            } else if (unit?.abilities?.fieldVehicleRepair) {
+                this.runFieldRepair(entity, unit.abilities.fieldVehicleRepair, damaged, deltaTime);
             }
         }
     }
@@ -110,7 +112,7 @@ export class RepairSystem extends System {
         const movement = engineer.getComponent(MovementComponent);
         if (!isCapturableBuilding(target, engineer)) {
             movement?.stop();
-            cmd.clearCommands();
+            cmd.finishCommand();
             return false;
         }
         const { x, y } = engineer.getComponent(TransformComponent);
@@ -146,7 +148,7 @@ export class RepairSystem extends System {
             this.world.refreshEntity(target);
         }
         movement?.stop();
-        cmd.clearCommands();
+        cmd.finishCommand();
         engineer.active = false;
         if (typeof this.world?.removeEntity === "function") {
             this.world.removeEntity(engineer);
@@ -178,6 +180,20 @@ export class RepairSystem extends System {
             return distanceToEdge(at.x, at.y, { x, y, ...halfSize(bay) }) <= reach;
         });
         if (vehicle) this.mend(vehicle, deltaTime / this.rules.vehicleSeconds, true);
+    }
+
+    /** A recovery vehicle that stands still mends one vehicle beside it at a time, for the same materials as a bay. */
+    runFieldRepair(helper, { radiusTiles, healPerSecond }, damaged, deltaTime) {
+        if (helper.getComponent(MovementComponent)?.isMoving) return;
+        const { x, y } = helper.getComponent(TransformComponent);
+        const reach = radiusTiles * this.tileSize;
+        const vehicle = damaged.find((entity) => {
+            if (entity === helper || sideOf(entity) !== sideOf(helper) || this.states.has(entity) || !this.isDamaged(entity)) return false;
+            if (!VEHICLES.includes(entity.getComponent(MovementComponent)?.movementClass) || entity.getComponent(MovementComponent).isMoving) return false;
+            const at = entity.getComponent(TransformComponent);
+            return (at.x - x) ** 2 + (at.y - y) ** 2 <= reach * reach;
+        });
+        if (vehicle) this.mend(vehicle, deltaTime * healPerSecond / vehicle.getComponent(HealthComponent).maxHealth, true);
     }
 
     /** An engineer who stands still mends the nearest damaged building of their side. */

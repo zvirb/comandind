@@ -17,6 +17,7 @@ import { VehicleClearanceSystem } from "../VehicleClearanceSystem.js";
 import { OilFireSystem } from "../combat/OilFireSystem.js";
 import { DEPLOY_REASONS, McvDeploySystem, isConstructionYardEntity, isMcvEntity } from "../deploy/McvDeploySystem.js";
 import { MOBILE_MINE_REASONS, MobileMineSystem, isMobileMineEntity } from "./MobileMineSystem.js";
+import { MineDepthSystem } from "./MineDepthSystem.js";
 import { MetalTruckComponent, MetalTruckSystem } from "./MetalTruckSystem.js";
 import { WorkDangerSystem } from "./WorkDangerSystem.js";
 import { scaleUnloadDurationMs } from "./cargoSteps.js";
@@ -47,6 +48,8 @@ export const REFUSAL_MESSAGES = Object.freeze({
     [DEPLOY_REASONS.OUT_OF_BOUNDS]: "Too close to the edge of the map.",
     [DEPLOY_REASONS.BLOCKED_TERRAIN]: "The headquarters needs 5 x 5 tiles of clear ground.",
     [DEPLOY_REASONS.ELEVATION_MISMATCH]: "The headquarters needs level ground.",
+    [DEPLOY_REASONS.PIT_FLOOR]: "Pit floors are for mobile mines; unpack on flat ground or a plateau.",
+    [DEPLOY_REASONS.CLIFF_RIM]: "Too close to the cliff edge: leave a tile of flat ground before the drop.",
     [DEPLOY_REASONS.OCCUPIED_BUILDING]: "A building is in the way.",
     [DEPLOY_REASONS.OCCUPIED_UNIT]: "Another unit is in the way.",
     [DEPLOY_REASONS.OCCUPIED_SITE]: "Something is about to be built here.",
@@ -87,6 +90,14 @@ export class MatchEconomy {
             onEvent,
             onFiniteTileDepleted: (tx, ty) => this.terrain.invalidateTile(tx, ty)
         });
+        this.depthSystem = new MineDepthSystem(world, {
+            tileMap,
+            stripMines,
+            dieselSeeps,
+            rules: miningRules ?? {},
+            onEvent,
+            onGroundChanged: (tx, ty) => this.terrain.invalidateTile(tx, ty)
+        });
         this.fireSystem = new OilFireSystem(world, { tileSize, versus: entityFactory?.gameData?.warheads?.get("fire")?.versus ?? null });
         this.dangerSystem = new WorkDangerSystem(world, { match, tileMap, pathfinding, rules: entityFactory?.gameData?.rules ?? null });
         this.harvesterSystem = new HarvesterAISystem(world, null, tileMap, {
@@ -122,6 +133,7 @@ export class MatchEconomy {
         const startClearRadiusTiles = minDim >= 96
             ? 10
             : Math.min(10, Math.max(4, Math.floor(minDim * 0.1)));
+        this.crystalNodesByTile = new Map();
         this.fieldSystem = new ResourceFieldSystem(world, {
             tileMap,
             tileSize,
@@ -133,7 +145,8 @@ export class MatchEconomy {
                 this.drawCrystal(tx, ty, false);
             },
             onClearCrystal: ({ x, y }) => this.clearCrystal(x, y),
-            onDepletedChange: ({ x, y }, depleted) => this.setCrystalDepleted(x, y, depleted)
+            onDepletedChange: ({ x, y }, depleted) => this.setCrystalDepleted(x, y, depleted),
+            onStageChange: () => this.terrain.invalidateCrystal?.()
         });
         this.crystalHazardSystem = new CrystalHazardSystem(world, {
             tileSize,
@@ -201,6 +214,7 @@ export class MatchEconomy {
             this.dangerSystem,
             this.deploySystem,
             this.mineSystem,
+            this.depthSystem,
             this.fireSystem,
             this.harvesterSystem,
             this.foodHarvesterSystem,
@@ -264,7 +278,16 @@ export class MatchEconomy {
         const entity = this.world.createEntity();
         entity.addComponent(new TransformComponent((tx + 0.5) * tileSize, (ty + 0.5) * tileSize));
         entity.addComponent(node);
+        this.crystalNodesByTile.set(ty * this.tileMap.width + tx, node);
         return this.world.refreshEntity(entity);
+    }
+
+    /** Current growth stage `0..11` for a crystal tile (or `-1` if depleted, `null` if unknown). */
+    getCrystalStage(tx, ty) {
+        const node = this.crystalNodesByTile.get(ty * this.tileMap.width + tx);
+        if (!node) return null;
+        if (node.depleted || node.stage <= 0) return -1;
+        return Math.max(0, Math.min(11, node.stage - 1));
     }
 
     /** Show every crystal in the world, including those that Blossom Trees seeded after the map was made. */
@@ -296,6 +319,7 @@ export class MatchEconomy {
         grid.tiles[index] = this.tileMap.getTerrain(tx, ty);
         if (grid.richMask) grid.richMask[index] = 0;
         grid.depletedCrystals?.delete(index);
+        this.crystalNodesByTile.delete(index);
         this.terrain.invalidateTile(tx, ty);
     }
 
@@ -314,7 +338,16 @@ export class MatchEconomy {
         const { dx, dy, oldWidth, oldHeight, newFeatures = null } = shift;
         const { stripMines, dieselSeeps } = this.terrain.grid;
         this.mineSystem.setSites(stripMines, dieselSeeps);
+        this.depthSystem.setSites(stripMines, dieselSeeps);
         this.haulageCrateSystem?.shiftPosition?.(shift);
+        this.crystalNodesByTile.clear();
+        for (const entity of this.world.getEntitiesWith(ResourceNodeComponent, TransformComponent)) {
+            const pos = entity.getComponent(TransformComponent);
+            const node = entity.getComponent(ResourceNodeComponent);
+            const tx = Math.floor(pos.x / this.tileMap.tileSize);
+            const ty = Math.floor(pos.y / this.tileMap.tileSize);
+            this.crystalNodesByTile.set(ty * this.tileMap.width + tx, node);
+        }
         this.drawCrystals();
         this.addCrystals(undefined, (tx, ty) => tx >= dx && tx < dx + oldWidth && ty >= dy && ty < dy + oldHeight);
         seedInitialCrystalGround(this.tileMap, this.world);

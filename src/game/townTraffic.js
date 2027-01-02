@@ -7,6 +7,15 @@
  */
 
 import { NEUTRAL_FACTION } from "../data/gameData.js";
+import {
+    advanceAlongWay,
+    findGroundWay,
+    findNearestDoor,
+    getTownWayGraph,
+    isPassableGroundTile
+} from "./townWays.js";
+
+const lastTileMapByTownState = new WeakMap();
 
 export const VEHICLE_KINDS = Object.freeze([
     "car",
@@ -252,13 +261,15 @@ function createTownTrafficState(town, seed) {
 }
 
 /** Initialise `match.townTraffic` for all neutral towns deterministically. */
-export function initTownTraffic(match, towns = null, { seed = 1 } = {}) {
+export function initTownTraffic(match, towns = null, { seed = 1, tileMap = null } = {}) {
     if (!match) return null;
     const list = Array.isArray(towns) ? towns : (Array.isArray(match.neutralTowns) ? match.neutralTowns : []);
     const byTown = {};
     for (const town of list) {
         if (!town || !town.id) continue;
-        byTown[town.id] = createTownTrafficState(town, seed);
+        const st = createTownTrafficState(town, seed);
+        if (tileMap) syncTownTrafficWays(st, town, tileMap, list);
+        byTown[town.id] = st;
     }
     match.townTraffic = {
         seed: hashSeed(seed),
@@ -269,12 +280,14 @@ export function initTownTraffic(match, towns = null, { seed = 1 } = {}) {
     return match.townTraffic;
 }
 
-function ensureTownTraffic(match, town) {
+function ensureTownTraffic(match, town, tileMap = null) {
     if (!match.townTraffic || !match.townTraffic.byTown) {
-        initTownTraffic(match, match.neutralTowns || [town], { seed: match.seed ?? 1 });
+        initTownTraffic(match, match.neutralTowns || [town], { seed: match.seed ?? 1, tileMap });
     }
     if (!match.townTraffic.byTown[town.id]) {
-        match.townTraffic.byTown[town.id] = createTownTrafficState(town, match.townTraffic.seed);
+        const st = createTownTrafficState(town, match.townTraffic.seed);
+        if (tileMap) syncTownTrafficWays(st, town, tileMap, match.neutralTowns);
+        match.townTraffic.byTown[town.id] = st;
     }
     return match.townTraffic.byTown[town.id];
 }
@@ -284,7 +297,7 @@ function ensureTownTraffic(match, town) {
  * player vehicles) with tyre squeal, crooked cars, steam, broken lamp, arguing
  * drivers, crowd onlookers, optional rare fire call, and 60s tow clearance.
  */
-export function startTownAccident(match, townId, { x, y, catchesFire = false, onFireCall = null } = {}) {
+export function startTownAccident(match, townId, { x, y, catchesFire = false, onFireCall = null, tileMap = null } = {}) {
     const state = match?.townTraffic?.byTown?.[townId];
     if (!state) return null;
     if (state.activeAccident) return null;
@@ -300,10 +313,28 @@ export function startTownAccident(match, townId, { x, y, catchesFire = false, on
     );
     if (candidates.length < 2) return null;
 
+    const map = tileMap || lastTileMapByTownState.get(state) || null;
     const a = candidates[0];
     const b = candidates[1];
-    const ax = Number.isFinite(x) ? x : a.x;
-    const ay = Number.isFinite(y) ? y : a.y;
+    let ax = Number.isFinite(x) ? x : a.x;
+    let ay = Number.isFinite(y) ? y : a.y;
+    let bx = Math.round((ax + 0.9) * 100) / 100;
+    let by = Math.round((ay + 0.35) * 100) / 100;
+    if (map) {
+        const town = Array.isArray(match?.neutralTowns) ? match.neutralTowns.find((t) => t?.id === townId) : null;
+        if (!isPassableGroundTile(map, Math.floor(ax), Math.floor(ay), { kind: "town-vehicle" })) {
+            const safeA = findNearestDoor(map, ax, ay, town, match?.neutralTowns, { kind: "town-vehicle" });
+            if (safeA) {
+                ax = safeA.x;
+                ay = safeA.y;
+            }
+        }
+        if (!isPassableGroundTile(map, Math.floor(bx), Math.floor(by), { kind: "town-vehicle" })) {
+            const safeB = findNearestDoor(map, ax + 0.5, ay, town, match?.neutralTowns, { kind: "town-vehicle" });
+            bx = safeB ? safeB.x : ax;
+            by = safeB ? safeB.y : ay;
+        }
+    }
     const id = `${townId}-acc-${state.accidentCount + 1}`;
     a.inAccident = true;
     a.accidentId = id;
@@ -314,8 +345,8 @@ export function startTownAccident(match, townId, { x, y, catchesFire = false, on
     b.inAccident = true;
     b.accidentId = id;
     b.state = "accident";
-    b.x = Math.round((ax + 0.9) * 100) / 100;
-    b.y = Math.round((ay + 0.35) * 100) / 100;
+    b.x = bx;
+    b.y = by;
     b.headingRad = -0.58; // crooked angle
 
     const accident = {
@@ -488,6 +519,125 @@ export function getCommandeerableTownVehicles(match, townId = null) {
     return out;
 }
 
+function round2(v) {
+    return Math.round(v * 100) / 100;
+}
+
+function isDryVehicleTile(tileMap, wx, wy) {
+    if (!tileMap) return true;
+    return isPassableGroundTile(tileMap, Math.floor(wx), Math.floor(wy), { kind: "town-vehicle" });
+}
+
+function pickNearestLoopIdx(loop, x, y) {
+    if (!Array.isArray(loop) || loop.length === 0) return 0;
+    let bestIdx = 0;
+    let bestD2 = Infinity;
+    for (let i = 0; i < loop.length; i++) {
+        const d2 = (loop[i].x - x) ** 2 + (loop[i].y - y) ** 2;
+        if (d2 < bestD2) {
+            bestD2 = d2;
+            bestIdx = i;
+        }
+    }
+    return bestIdx;
+}
+
+function syncTownTrafficWays(st, town, tileMap, allTowns = null) {
+    if (!st || !tileMap) return null;
+    lastTileMapByTownState.set(st, tileMap);
+    const graph = getTownWayGraph(tileMap, town, allTowns);
+    if (!graph) return null;
+    if (st._wayStamp === graph.stamp) return graph;
+
+    const loop = graph.vehLoop;
+    st.loop = loop.map((pt) => ({ x: pt.x, y: pt.y, tx: pt.tx, ty: pt.ty, crossing: Boolean(pt.crossing) }));
+    if (st.loop.length >= 4) {
+        const q = Math.floor(st.loop.length / 4);
+        st.busStops = [
+            { x: st.loop[0].x, y: st.loop[0].y },
+            { x: st.loop[q * 2 % st.loop.length].x, y: st.loop[q * 2 % st.loop.length].y }
+        ];
+        st.shopStops = [
+            { x: st.loop[q % st.loop.length].x, y: st.loop[q % st.loop.length].y },
+            { x: st.loop[q * 3 % st.loop.length].x, y: st.loop[q * 3 % st.loop.length].y }
+        ];
+    } else {
+        st.busStops = [];
+        st.shopStops = [];
+    }
+
+    const spots = graph.parkingSpots;
+    const vehicles = Array.isArray(st.vehicles) ? st.vehicles : [];
+    for (let i = 0; i < vehicles.length; i++) {
+        const v = vehicles[i];
+        if (!v) continue;
+        const spot = spots.length > 0
+            ? spots[i % spots.length]
+            : findNearestDoor(tileMap, v.x, v.y, town, allTowns, { kind: "town-vehicle" });
+
+        if (spot) {
+            v.homeX = round2(spot.x);
+            v.homeY = round2(spot.y);
+            v.homeHeadingRad = Math.round((spot.headingRad || 0) * 1000) / 1000;
+        } else {
+            v.homeX = round2(v.x);
+            v.homeY = round2(v.y);
+            v.homeHeadingRad = v.headingRad || 0;
+        }
+
+        // Snap wet, walled, or pit starts straight to the nearest house curb/door
+        if (!isDryVehicleTile(tileMap, v.x, v.y)) {
+            v.x = v.homeX;
+            v.y = v.homeY;
+            v.headingRad = v.homeHeadingRad;
+        }
+
+        if (v.state === "parked") {
+            v.x = v.homeX;
+            v.y = v.homeY;
+            v.headingRad = v.homeHeadingRad;
+        }
+
+        if (st.loop.length < 2) {
+            v.noWay = true;
+            if (!v.crushed && !v.inAccident && !v.abandoned) {
+                v.state = "parked";
+                v.speedScale = 0;
+                v.x = v.homeX;
+                v.y = v.homeY;
+                v.headingRad = v.homeHeadingRad;
+            }
+            continue;
+        }
+
+        // Verify vehicle can reach the town loop over dry land/bridges
+        const nearestIdx = pickNearestLoopIdx(st.loop, v.x, v.y);
+        const way = findGroundWay(tileMap, v, st.loop[nearestIdx], { kind: "town-vehicle" });
+        if (!way) {
+            v.noWay = true;
+            if (!v.crushed && !v.inAccident && !v.abandoned) {
+                v.state = "parked";
+                v.speedScale = 0;
+                v.x = v.homeX;
+                v.y = v.homeY;
+                v.headingRad = v.homeHeadingRad;
+            }
+        } else {
+            v.noWay = false;
+            if (v.state === "parked") {
+                v.waypointIdx = nearestIdx;
+            } else {
+                const curWp = st.loop[v.waypointIdx % st.loop.length];
+                const curWay = curWp ? findGroundWay(tileMap, v, curWp, { kind: "town-vehicle" }) : null;
+                v.waypointIdx = curWay ? (v.waypointIdx % st.loop.length) : nearestIdx;
+            }
+        }
+    }
+
+    st._wayStamp = graph.stamp;
+    return graph;
+}
+
 /**
  * Advance traffic across every neutral town by `dtSec` seconds.
  */
@@ -499,12 +649,13 @@ export function stepTownTraffic(match, dtSec, {
     pedestrians = [],
     drunkPositions = [],
     onFireCall = null,
-    allowRandomAccidents = true
+    allowRandomAccidents = true,
+    tileMap = null
 } = {}) {
     if (!match || !Array.isArray(match.neutralTowns) || match.neutralTowns.length === 0) return;
     const dt = Math.max(0, Number(dtSec) || 0);
     if (dt === 0) return;
-    if (!match.townTraffic) initTownTraffic(match, match.neutralTowns, { seed: match.seed ?? 1 });
+    if (!match.townTraffic) initTownTraffic(match, match.neutralTowns, { seed: match.seed ?? 1, tileMap });
 
     match.townTraffic.timeSec = Math.round(((Number(match.townTraffic.timeSec) || 0) + dt) * 1000) / 1000;
     const h = ((Number(hour) || 0) % 24 + 24) % 24;
@@ -513,7 +664,10 @@ export function stepTownTraffic(match, dtSec, {
 
     for (const town of match.neutralTowns) {
         if (!town || !town.id) continue;
-        const st = ensureTownTraffic(match, town);
+        const st = ensureTownTraffic(match, town, tileMap);
+        if (tileMap) {
+            syncTownTrafficWays(st, town, tileMap, match.neutralTowns);
+        }
         if (st.activeAccident) advanceAccident(match, st, dt, onFireCall);
 
         // Maybe start a rare random accident (never involves player vehicles)
@@ -522,33 +676,108 @@ export function stepTownTraffic(match, dtSec, {
             const probPerSec = computeAccidentProbability({ isNight: night, weather, hasDrunkOnRoad });
             if (nextRng(st) < probPerSec * dt) {
                 const catchesFire = nextRng(st) < 0.08;
-                startTownAccident(match, town.id, { catchesFire, onFireCall });
+                startTownAccident(match, town.id, { catchesFire, onFireCall, tileMap });
             }
         }
+
+        const loop = st.loop;
+        const hasLoop = Array.isArray(loop) && loop.length >= 2;
 
         // Update driving/parked car count against hour-of-day target
         const cars = st.vehicles.filter((v) => v.kind === "car" && !v.crushed && !v.inAccident && !v.abandoned && v.state !== "fleeing-town");
         const targetDrivingCars = Math.max(night ? 0 : 1, Math.round(cars.length * share));
         for (let i = 0; i < cars.length; i++) {
             const car = cars[i];
+            if (tileMap && (!hasLoop || car.noWay)) {
+                car.state = "parked";
+                car.speedScale = 0;
+                if (Number.isFinite(car.homeX) && Number.isFinite(car.homeY)) {
+                    car.x = car.homeX;
+                    car.y = car.homeY;
+                    car.headingRad = car.homeHeadingRad ?? car.headingRad;
+                }
+                continue;
+            }
             if (i < targetDrivingCars) {
-                if (car.state === "parked") car.state = "driving";
+                if (car.state === "parked") {
+                    car.state = "driving";
+                    if (tileMap && hasLoop) {
+                        car.waypointIdx = pickNearestLoopIdx(loop, car.x, car.y);
+                    }
+                }
             } else if (car.state === "driving") {
                 car.state = "parked";
                 car.speedScale = 0;
+                if (tileMap && Number.isFinite(car.homeX) && Number.isFinite(car.homeY)) {
+                    car.x = car.homeX;
+                    car.y = car.homeY;
+                    car.headingRad = car.homeHeadingRad ?? car.headingRad;
+                }
             }
         }
 
-        const loop = st.loop;
         for (const v of st.vehicles) {
             if (v.crushed || v.inAccident || v.abandoned) continue;
+            if (tileMap && !isDryVehicleTile(tileMap, v.x, v.y)) {
+                const safe = findNearestDoor(tileMap, v.homeX ?? v.x, v.homeY ?? v.y, town, match.neutralTowns, { kind: "town-vehicle" });
+                if (safe) {
+                    v.x = round2(safe.x);
+                    v.y = round2(safe.y);
+                    v.homeX = v.x;
+                    v.homeY = v.y;
+                }
+            }
             if (v.state === "parked") {
                 v.speedScale = 0;
+                if (tileMap && Number.isFinite(v.homeX) && Number.isFinite(v.homeY) && isDryVehicleTile(tileMap, v.homeX, v.homeY)) {
+                    v.x = v.homeX;
+                    v.y = v.homeY;
+                    v.headingRad = v.homeHeadingRad ?? v.headingRad;
+                }
+                continue;
+            }
+            if (tileMap && (!hasLoop || v.noWay)) {
+                v.state = "parked";
+                v.speedScale = 0;
+                if (Number.isFinite(v.homeX) && Number.isFinite(v.homeY)) {
+                    v.x = v.homeX;
+                    v.y = v.homeY;
+                    v.headingRad = v.homeHeadingRad ?? v.headingRad;
+                }
                 continue;
             }
             if (v.state === "fleeing-town") {
-                v.x = Math.round((v.x + Math.cos(v.headingRad) * v.speed * v.speedScale * dt) * 100) / 100;
-                v.y = Math.round((v.y + Math.sin(v.headingRad) * v.speed * v.speedScale * dt) * 100) / 100;
+                const nx = round2(v.x + Math.cos(v.headingRad) * v.speed * v.speedScale * dt);
+                const ny = round2(v.y + Math.sin(v.headingRad) * v.speed * v.speedScale * dt);
+                if (!tileMap) {
+                    v.x = nx;
+                    v.y = ny;
+                } else {
+                    const ax = Math.floor(v.x);
+                    const ay = Math.floor(v.y);
+                    const bx = Math.floor(nx);
+                    const by = Math.floor(ny);
+                    const sameTile = ax === bx && ay === by;
+                    const stepOk = isDryVehicleTile(tileMap, nx, ny)
+                        && (sameTile || (Math.abs(ax - bx) + Math.abs(ay - by) === 1 && !tileMap.isCliffEdge?.(ax, ay, bx, by)));
+                    if (stepOk) {
+                        v.x = nx;
+                        v.y = ny;
+                    } else if (Number.isFinite(v.homeX) && Number.isFinite(v.homeY)) {
+                        const way = findGroundWay(tileMap, v, { x: v.homeX, y: v.homeY }, { kind: "town-vehicle" });
+                        if (way) {
+                            const moved = advanceAlongWay(way, v.x, v.y, v.speed * v.speedScale * dt);
+                            if (isDryVehicleTile(tileMap, moved.x, moved.y)) {
+                                v.x = round2(moved.x);
+                                v.y = round2(moved.y);
+                                v.headingRad = Math.round(moved.headingRad * 1000) / 1000;
+                            }
+                        } else {
+                            v.state = "parked";
+                            v.speedScale = 0;
+                        }
+                    }
+                }
                 continue;
             }
 
@@ -592,21 +821,79 @@ export function stepTownTraffic(match, dtSec, {
                 v.speedScale = 1.0;
             }
 
-            const dx = target.x - v.x;
-            const dy = target.y - v.y;
-            const len = Math.hypot(dx, dy) || 1;
-            const ux = dx / len;
-            const uy = dy / len;
-            v.headingRad = Math.round(Math.atan2(uy, ux) * 1000) / 1000;
             v.lane = "right";
-
             const step = v.speed * v.speedScale * dt;
-            if (len <= step + 0.25) {
-                v.waypointIdx = (v.waypointIdx + 1) % loop.length;
-                if (v.kind === "bus" || v.kind === "van") v.stopTimerSec = 4;
+
+            if (tileMap) {
+                // Follow exact 4-connected dry-land loop segments (never cut diagonally over water, walls, or pits)
+                const curTx = Math.floor(v.x);
+                const curTy = Math.floor(v.y);
+                let moveRes;
+                if (curTx !== target.tx || curTy !== target.ty) {
+                    const segWay = findGroundWay(tileMap, v, target, { kind: "town-vehicle" });
+                    if (!segWay) {
+                        v.state = "parked";
+                        v.speedScale = 0;
+                        v.noWay = true;
+                        if (Number.isFinite(v.homeX) && Number.isFinite(v.homeY)) {
+                            v.x = v.homeX;
+                            v.y = v.homeY;
+                        }
+                        continue;
+                    }
+                    moveRes = advanceAlongWay(segWay, v.x, v.y, step);
+                } else {
+                    const dx = target.x - v.x;
+                    const dy = target.y - v.y;
+                    const len = Math.hypot(dx, dy);
+                    if (len <= step + 0.1) {
+                        moveRes = { x: target.x, y: target.y, arrived: true, headingRad: v.headingRad };
+                    } else {
+                        moveRes = {
+                            x: v.x + (dx / len) * step,
+                            y: v.y + (dy / len) * step,
+                            arrived: false,
+                            headingRad: Math.atan2(dy, dx)
+                        };
+                    }
+                }
+
+                // Subtle right-hand lane offset kept strictly inside the valid tile
+                const ux = Math.cos(moveRes.headingRad);
+                const uy = Math.sin(moveRes.headingRad);
+                const baseTx = Math.floor(moveRes.x);
+                const baseTy = Math.floor(moveRes.y);
+                const laneOff = 0.18;
+                const offX = round2(moveRes.x - uy * laneOff);
+                const offY = round2(moveRes.y + ux * laneOff);
+                const mx = round2(moveRes.x);
+                const my = round2(moveRes.y);
+                if (Math.floor(offX) === baseTx && Math.floor(offY) === baseTy && isDryVehicleTile(tileMap, offX, offY)) {
+                    v.x = offX;
+                    v.y = offY;
+                } else if (isDryVehicleTile(tileMap, mx, my)) {
+                    v.x = mx;
+                    v.y = my;
+                }
+                v.headingRad = Math.round(moveRes.headingRad * 1000) / 1000;
+                if (moveRes.arrived) {
+                    v.waypointIdx = (v.waypointIdx + 1) % loop.length;
+                    if ((v.kind === "bus" || v.kind === "van") && target.crossing) v.stopTimerSec = 4;
+                }
             } else {
-                v.x = Math.round((v.x + ux * step) * 100) / 100;
-                v.y = Math.round((v.y + uy * step) * 100) / 100;
+                const dx = target.x - v.x;
+                const dy = target.y - v.y;
+                const len = Math.hypot(dx, dy) || 1;
+                const ux = dx / len;
+                const uy = dy / len;
+                v.headingRad = Math.round(Math.atan2(uy, ux) * 1000) / 1000;
+                if (len <= step + 0.25) {
+                    v.waypointIdx = (v.waypointIdx + 1) % loop.length;
+                    if (v.kind === "bus" || v.kind === "van") v.stopTimerSec = 4;
+                } else {
+                    v.x = round2(v.x + ux * step);
+                    v.y = round2(v.y + uy * step);
+                }
             }
         }
     }

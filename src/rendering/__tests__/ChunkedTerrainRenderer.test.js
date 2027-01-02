@@ -45,6 +45,7 @@ jest.mock("pixi.js", () => {
 });
 
 import { TERRAIN, TileMap } from "../../map/TileMap.js";
+import { createStripMineSite } from "../../map/stripMines.js";
 import {
     BIOME_PALETTES,
     DEFAULT_CHUNK_TILES,
@@ -525,23 +526,21 @@ describe("Drawn terrain tiles in a match", () => {
         expect(drawn.some((t) => /^n-quarry:ramp-north:[4-7]$/.test(t))).toBe(true); // grade stage 1
         expect(drawn.some((t) => /^n-quarry:ramp-north:(8|9|10|11)$/.test(t))).toBe(true); // toe stage 2
         expect(drawn.some((t) => /^n-quarry:haul-track:0$/.test(t))).toBe(true);
-        expect(drawn.some((t) => /^n-quarry:seam-steel-floor:[01]$/.test(t))).toBe(true);
-
-        // Half-dug seam -> frames 2..3
-        drawn.length = 0;
-        seam.amount = 40;
-        terrain.invalidateTile(6, 6);
-        terrain.updateViewport({ x: 0, y: 0, width: 700, height: 700 });
-        expect(drawn.some((t) => /^n-quarry:seam-steel-floor:[23]$/.test(t))).toBe(true);
-
-        // Empty seam -> frames 4..5
-        drawn.length = 0;
-        seam.amount = 0;
-        seam.depleted = true;
-        seam.surface = "rock";
-        terrain.invalidateTile(6, 6);
-        terrain.updateViewport({ x: 0, y: 0, width: 700, height: 700 });
-        expect(drawn.some((t) => /^n-quarry:seam-steel-floor:[45]$/.test(t))).toBe(true);
+        // Ore lies deep (M54): its coloured tiles are never drawn, also without the drawings of its signs
+        expect(drawn.some((t) => /^n-quarry:seam-/.test(t))).toBe(false);
+        for (let pits = 1; pits <= 10; pits++) {
+            drawn.length = 0;
+            const resourceType = ["steel", "copper", "concrete"][pits % 3];
+            const pit = createStripMineSite({
+                id: `pit-${pits}`, x: 1, y: 1, width: 14, height: 13, resourceType,
+                pocketCount: 1 + pits % 4, rampDirection: ["north", "east", "south", "west"][pits % 4]
+            });
+            expect(pit.seamTiles.length).toBeGreaterThan(0);
+            const own = { ...grid, tiles: new Uint8Array(16 * 16).fill(TERRAIN.GROUND), stripMines: [pit] };
+            new ChunkedTerrainRenderer(renderer, own, { tileAtlas: new TerrainTileAtlas(atlases) }).updateViewport({ x: 0, y: 0, width: 768, height: 768 });
+            expect(drawn.some((t) => /^n-quarry:deep-/.test(t))).toBe(true);
+            expect(drawn.filter((t) => /^n-quarry:seam-/.test(t))).toEqual([]);
+        }
     });
 
     test("replaces coloured n-quarry seam tiles with GV69 n-ore-signs when present in atlas (GV69)", () => {
@@ -638,10 +637,16 @@ describe("Drawn terrain tiles in a match", () => {
         expect(drawn.some((t) => /^n-ore-signs:patch-rock-floor:/.test(t))).toBe(true);
         expect(drawn.some((t) => /^n-ore-signs:stain-copper:/.test(t))).toBe(true);
         expect(drawn.some((t) => /^n-ore-signs:overburden-clearing:/.test(t))).toBe(true);
+        expect(drawn.some((t) => /^n-ore-signs:band-/.test(t))).toBe(false); // the pit isn't deep yet
+        // A stain and one or two things that miners left, another set for each patch
+        const signs = drawn.filter((t) => /^n-ore-signs:(survey-stakes|core-box-copper|drill-rig|test-shaft):/.test(t));
+        expect(signs.length).toBeGreaterThanOrEqual(1);
+
+        grid.stripMines[0].level = 2;
+        drawn.length = 0;
+        terrain.invalidateTile(4, 5);
+        terrain.updateViewport({ x: 0, y: 0, width: 700, height: 700 });
         expect(drawn.some((t) => /^n-ore-signs:band-(iron|coal)-wall:/.test(t))).toBe(true);
-        expect(drawn.some((t) => /^n-ore-signs:survey-stakes:/.test(t))).toBe(true);
-        expect(drawn.some((t) => /^n-ore-signs:core-box-copper:/.test(t))).toBe(true);
-        expect(drawn.some((t) => /^n-ore-signs:(drill-rig|test-shaft):/.test(t))).toBe(true);
     });
 
     test("renders craters only at local-maximum shelled peaks to prevent honeycomb grids (M21)", () => {

@@ -1,0 +1,29 @@
+{
+  "size": [
+    32,
+    32
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "mask-on": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "coughing": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "choking-alert": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    }
+  }
+}

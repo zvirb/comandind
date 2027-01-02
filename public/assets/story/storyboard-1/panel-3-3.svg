@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Panel 3.3: The Night Trucks" data-panel="3.3" data-act="III" data-motifs="compass,newsreel-viewfinder">
+<defs>
+  <linearGradient id="sky-night" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#070B12"/><stop offset="55%" stop-color="#101A28"/><stop offset="100%" stop-color="#182C40"/>
+  </linearGradient>
+  <linearGradient id="sky-newsreel" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#121417"/><stop offset="60%" stop-color="#282C30"/><stop offset="100%" stop-color="#484E54"/>
+  </linearGradient>
+  <linearGradient id="sky-dusk" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#2B2428"/><stop offset="46%" stop-color="#7B4B3A"/><stop offset="82%" stop-color="#C9874A"/><stop offset="100%" stop-color="#E5B974"/>
+  </linearGradient>
+  <linearGradient id="sky-dawn" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#1D2A3A"/><stop offset="52%" stop-color="#4D667B"/><stop offset="84%" stop-color="#C09A72"/><stop offset="100%" stop-color="#E4C89B"/>
+  </linearGradient>
+  <linearGradient id="sky-rain" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#2A3138"/><stop offset="58%" stop-color="#4C555E"/><stop offset="100%" stop-color="#707A82"/>
+  </linearGradient>
+  <linearGradient id="sky-alpine" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#08101C"/><stop offset="58%" stop-color="#13253B"/><stop offset="100%" stop-color="#223F5C"/>
+  </linearGradient>
+  <linearGradient id="sky-salt" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#36628A"/><stop offset="62%" stop-color="#7BA4C4"/><stop offset="100%" stop-color="#CEDCE6"/>
+  </linearGradient>
+  <linearGradient id="sky-orbit" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#030508"/><stop offset="45%" stop-color="#091524"/><stop offset="100%" stop-color="#17446E"/>
+  </linearGradient>
+  <linearGradient id="sky-lab" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#232B33"/><stop offset="100%" stop-color="#14191F"/>
+  </linearGradient>
+  <linearGradient id="sand-grad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#A89069"/><stop offset="55%" stop-color="#8A7252"/><stop offset="100%" stop-color="#584632"/>
+  </linearGradient>
+  <linearGradient id="concrete-grad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#9CA4AC"/><stop offset="55%" stop-color="#707880"/><stop offset="100%" stop-color="#484F56"/>
+  </linearGradient>
+  <linearGradient id="crystal-grad" x1="0" y1="0" x2="0.4" y2="1">
+    <stop offset="0%" stop-color="#E0F7FF"/><stop offset="35%" stop-color="#67E8F9"/><stop offset="72%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0C4A6E"/>
+  </linearGradient>
+  <linearGradient id="crystal-facet-l" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#C4E8FF"/><stop offset="100%" stop-color="#38BDF8"/>
+  </linearGradient>
+  <linearGradient id="crystal-facet-r" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#4CB8FF"/><stop offset="100%" stop-color="#0C4A6E"/>
+  </linearGradient>
+  <radialGradient id="glow-cyan" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#E0F7FF" stop-opacity="0.92"/>
+    <stop offset="28%" stop-color="#67E8F9" stop-opacity="0.58"/>
+    <stop offset="62%" stop-color="#38BDF8" stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glow-amber" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFE4A3" stop-opacity="0.9"/>
+    <stop offset="40%" stop-color="#E89D24" stop-opacity="0.42"/>
+    <stop offset="100%" stop-color="#E89D24" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glow-fire" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFF7DC" stop-opacity="0.98"/>
+    <stop offset="32%" stop-color="#FFB347" stop-opacity="0.72"/>
+    <stop offset="70%" stop-color="#D94B3D" stop-opacity="0.28"/>
+    <stop offset="100%" stop-color="#8F2720" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="vignette" cx="50%" cy="50%" r="72%">
+    <stop offset="60%" stop-color="#0B0D10" stop-opacity="0"/>
+    <stop offset="100%" stop-color="#0B0D10" stop-opacity="0.62"/>
+  </radialGradient>
+  <pattern id="halftone" width="8" height="8" patternUnits="userSpaceOnUse">
+    <circle cx="2" cy="2" r="0.9" fill="#0B0D10" fill-opacity="0.16"/>
+    <circle cx="6" cy="6" r="0.7" fill="#0B0D10" fill-opacity="0.1"/>
+  </pattern>
+  <pattern id="rain-lines" width="28" height="44" patternUnits="userSpaceOnUse">
+    <line x1="22" y1="0" x2="10" y2="44" stroke="#C4E8FF" stroke-opacity="0.24" stroke-width="1"/>
+    <line x1="8" y1="6" x2="0" y2="38" stroke="#DCE6EE" stroke-opacity="0.16" stroke-width="0.8"/>
+  </pattern>
+  <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+    <line x1="0" y1="0" x2="0" y2="10" stroke="#0B0D10" stroke-opacity="0.14" stroke-width="1.2"/>
+  </pattern>
+  <pattern id="map-stipple" width="12" height="12" patternUnits="userSpaceOnUse">
+    <circle cx="3" cy="3" r="1.4" fill="#4CB8FF" fill-opacity="0.55"/>
+    <circle cx="9" cy="8" r="1.1" fill="#67E8F9" fill-opacity="0.4"/>
+  </pattern>
+  <clipPath id="clip-3-3">
+    <rect x="0" y="0" width="1280" height="720"/>
+  </clipPath>
+</defs>
+<g clip-path="url(#clip-3-3)">
+
+  <rect width="1280" height="720" fill="#091018"/>
+  <!-- Harbour sea & quay at back right -->
+  <rect x="0" y="340" width="1280" height="120" fill="#101D2A"/>
+  <polygon points="820,375 1170,375 1195,340 1120,310 860,310" fill="#232B34" stroke="#141619" stroke-width="2"/>
+  <rect x="910" y="250" width="24" height="62" fill="#3B434A"/>
+  <!-- Floodlit row of Geneva furnaces with COLD SMOKELESS CHIMNEYS -->
+  <g transform="translate(150,155)">
+    
+      <rect x="0" y="120" width="68" height="165" fill="#9AA3AC" stroke="#141619" stroke-width="2"/>
+      <rect x="20" y="0" width="28" height="120" fill="#707A82" stroke="#141619" stroke-width="2"/>
+      <ellipse cx="34" cy="-6" rx="18" ry="6" fill="none" stroke="#67E8F9" stroke-opacity="0.28"/>
+    
+      <rect x="110" y="120" width="68" height="165" fill="#9AA3AC" stroke="#141619" stroke-width="2"/>
+      <rect x="130" y="0" width="28" height="120" fill="#707A82" stroke="#141619" stroke-width="2"/>
+      <ellipse cx="144" cy="-6" rx="18" ry="6" fill="none" stroke="#67E8F9" stroke-opacity="0.28"/>
+    
+      <rect x="220" y="120" width="68" height="165" fill="#9AA3AC" stroke="#141619" stroke-width="2"/>
+      <rect x="240" y="0" width="28" height="120" fill="#707A82" stroke="#141619" stroke-width="2"/>
+      <ellipse cx="254" cy="-6" rx="18" ry="6" fill="none" stroke="#67E8F9" stroke-opacity="0.28"/>
+    
+      <rect x="330" y="120" width="68" height="165" fill="#9AA3AC" stroke="#141619" stroke-width="2"/>
+      <rect x="350" y="0" width="28" height="120" fill="#707A82" stroke="#141619" stroke-width="2"/>
+      <ellipse cx="364" cy="-6" rx="18" ry="6" fill="none" stroke="#67E8F9" stroke-opacity="0.28"/>
+    
+    <text x="195" y="-26" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="12" fill="#C4E8FF">COLD · NO SMOKE</text>
+  </g>
+  <!-- Harvesters loading GLOWING CYAN CRYSTAL into covered trucks -->
+  <rect x="0" y="440" width="1280" height="280" fill="#1B2128"/>
+  <polygon points="100,485 1180,415 1180,468 100,565" fill="#2D353E"/>
+  <ellipse cx="470" cy="495" rx="160" ry="62" fill="url(#glow-cyan)" opacity="0.65"/>
+  
+    <g transform="translate(340,488)">
+      <rect x="-58" y="-38" width="116" height="52" rx="4" fill="#D5D0C4" stroke="#141619" stroke-width="2"/>
+      
+      <text x="0" y="-12" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="8" font-weight="600" fill="#141619">ASH / 11t</text>
+      <rect x="58" y="-22" width="28" height="36" fill="#5D6770"/>
+      <circle cx="-32" cy="16" r="10" fill="#101318"/><circle cx="62" cy="16" r="10" fill="#101318"/>
+    </g>
+  
+    <g transform="translate(560,472)">
+      <rect x="-58" y="-38" width="116" height="52" rx="4" fill="#D5D0C4" stroke="#141619" stroke-width="2"/>
+      <rect x="-54" y="-34" width="44" height="44" fill="#67E8F9" opacity="0.88"/>
+      <text x="0" y="-12" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="8" font-weight="600" fill="#141619">ASH / 11t</text>
+      <rect x="58" y="-22" width="28" height="36" fill="#5D6770"/>
+      <circle cx="-32" cy="16" r="10" fill="#101318"/><circle cx="62" cy="16" r="10" fill="#101318"/>
+    </g>
+  
+    <g transform="translate(770,456)">
+      <rect x="-58" y="-38" width="116" height="52" rx="4" fill="#D5D0C4" stroke="#141619" stroke-width="2"/>
+      
+      <text x="0" y="-12" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="8" font-weight="600" fill="#141619">ASH / 11t</text>
+      <rect x="58" y="-22" width="28" height="36" fill="#5D6770"/>
+      <circle cx="-32" cy="16" r="10" fill="#101318"/><circle cx="62" cy="16" r="10" fill="#101318"/>
+    </g>
+  
+    <g transform="translate(960,440)">
+      <rect x="-58" y="-38" width="116" height="52" rx="4" fill="#D5D0C4" stroke="#141619" stroke-width="2"/>
+      
+      <text x="0" y="-12" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="8" font-weight="600" fill="#141619">ASH / 11t</text>
+      <rect x="58" y="-22" width="28" height="36" fill="#5D6770"/>
+      <circle cx="-32" cy="16" r="10" fill="#101318"/><circle cx="62" cy="16" r="10" fill="#101318"/>
+    </g>
+  
+  <!-- Fisherman's compass swinging beside photographer's viewfinder -->
+  <g transform="translate(1070,582)">
+    <rect x="-126" y="-76" width="252" height="152" rx="4" fill="#0B0D10" fill-opacity="0.88" stroke="#67E8F9" stroke-width="1.5"/>
+    <g data-motif="compass" transform="translate(-54,0)">
+    <circle cx="0" cy="-52" r="7" fill="none" stroke="#C59B38" stroke-width="3"/>
+    <circle r="49" fill="#C59B38" stroke="#6E5218" stroke-width="2.5"/>
+    <circle r="42" fill="#F2EFE6" stroke="#141619" stroke-width="1.5"/>
+    <line x1="0.0" y1="-31.7" x2="0.0" y2="-38.7" stroke="#141619" stroke-width="2"/><line x1="15.8" y1="-27.4" x2="18.0" y2="-31.2" stroke="#141619" stroke-width="1"/><line x1="27.4" y1="-15.8" x2="31.2" y2="-18.0" stroke="#141619" stroke-width="1"/><line x1="31.7" y1="-0.0" x2="38.7" y2="-0.0" stroke="#141619" stroke-width="2"/><line x1="27.4" y1="15.8" x2="31.2" y2="18.0" stroke="#141619" stroke-width="1"/><line x1="15.8" y1="27.4" x2="18.0" y2="31.2" stroke="#141619" stroke-width="1"/><line x1="0.0" y1="31.7" x2="0.0" y2="38.7" stroke="#141619" stroke-width="2"/><line x1="-15.8" y1="27.4" x2="-18.0" y2="31.2" stroke="#141619" stroke-width="1"/><line x1="-27.4" y1="15.8" x2="-31.2" y2="18.0" stroke="#141619" stroke-width="1"/><line x1="-31.7" y1="0.0" x2="-38.7" y2="0.0" stroke="#141619" stroke-width="2"/><line x1="-27.4" y1="-15.8" x2="-31.2" y2="-18.0" stroke="#141619" stroke-width="1"/><line x1="-15.8" y1="-27.4" x2="-18.0" y2="-31.2" stroke="#141619" stroke-width="1"/>
+    <text x="0" y="-21.119999999999997" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-weight="600" font-size="10.559999999999999" fill="#141619">N</text>
+    <g opacity="0.34" transform="rotate(-90)"><polygon points="0,-29.92 5,0 0,29.92 -5,0" fill="#4CB8FF"/></g>
+    <g opacity="0.52" transform="rotate(-14)"><polygon points="0,-29.92 5,0 0,29.92 -5,0" fill="#4CB8FF"/></g>
+    <g transform="rotate(-48)">
+      <polygon points="0,-31.68 5.279999999999999,0 0,6 -5.279999999999999,0" fill="#D94B3D"/>
+      <polygon points="0,31.68 5.279999999999999,0 0,-6 -5.279999999999999,0" fill="#1B5291"/>
+    </g>
+    <circle r="3.52" fill="#C59B38" stroke="#141619" stroke-width="1"/>
+  </g>
+    <text x="4" y="-18" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#67E8F9">WEIGHT: 11.0 t</text>
+    <text x="4" y="4" font-family="'IBM Plex Mono', monospace" font-size="11" fill="#E8685B">ASH WEIGHS ~0</text>
+    <text x="4" y="26" font-family="'IBM Plex Mono', monospace" font-size="10" fill="#F2EFE6">DEST: GENEVA</text>
+  </g>
+
+  <rect x="0" y="0" width="1280" height="720" fill="url(#halftone)" pointer-events="none"/>
+  <rect x="0" y="0" width="1280" height="720" fill="url(#vignette)" pointer-events="none"/>
+  <rect x="8" y="8" width="1264" height="704" fill="none" stroke="#141619" stroke-width="4" opacity="0.65"/>
+  <rect x="12" y="12" width="1256" height="696" fill="none" stroke="#F2EFE6" stroke-opacity="0.14" stroke-width="1"/>
+
+  <g transform="translate(22,664)" opacity="0.95">
+    <rect x="0" y="0" width="399.6" height="36" rx="2" fill="#0B0D10" fill-opacity="0.86" stroke="#C87643" stroke-width="1.2"/>
+    <rect x="0" y="0" width="52" height="36" fill="#27313B"/>
+    <text x="26" y="24" text-anchor="middle" font-family="'Barlow Condensed', 'Bahnschrift', sans-serif" font-weight="700" font-size="18" fill="#67E8F9">3.3</text>
+    <text x="64" y="16" font-family="'Barlow Condensed', 'Bahnschrift', sans-serif" font-weight="700" font-size="14" letter-spacing="0.9" fill="#F2EFE6">THE NIGHT TRUCKS</text>
+    <text x="64" y="30" font-family="'IBM Plex Mono', monospace" font-size="10.5" fill="#B7B8AA">14 Jan 1952, 02:40</text>
+  </g>
+</g>
+</svg>

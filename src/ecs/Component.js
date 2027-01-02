@@ -378,6 +378,12 @@ export class UnitComponent extends Component {
         this.teamId = null; // U49: the team it belongs to (ecs/teams/teams.js)
         this.newSinceMs = null; // U49: came out of a factory at this time and has had no order of its own yet
         this.fillsTeamId = null; // U49: the team that it is driving to, to take a free place
+        this.teamTurn = null; // U55: on a turn from the front to the back or up again, which one (ecs/teams/TakeTurns.js)
+        this.trail = null; // U59: where a vehicle drove last, [{ x, y }], while there are mines on the map (ecs/combat/MineSystem.js)
+        this.laneMineId = null; // U59: the mine that an engineer clears for its team
+        this.teamStep = null; // U53: a few steps for its team, { x, y, untilMs } (ecs/teams/teamSteps.js)
+        this.shieldedBy = null; // U53: ids of comrades whose vehicles stop flat shots for it, while its team does that
+        this.teamwork = 0; // U51: how well it is used to acting with others, 0 to 1000 (ecs/teams/teamwork.js)
         this.fillAgainMs = 0; // U49: when it looks for a safe way there again
         this.embarkedInId = null; // transport entity id while carried (U09)
         this.inCrystalHazard = false; // EC09: standing on live Cherenkovite (blocks healing)
@@ -475,6 +481,7 @@ export class MovementComponent extends Component {
         this.accelTime = 0;
         this.brakeTime = 0;
         this.pace = 0; // px a second it has now, below 0 when it backs up
+        this.backShare = 0; // above 0 it drives backwards, at this share of its speed (U54)
         this.braking = false; // slowing to a stop after a Stop order (U36)
         this.makingWay = false; // on a way of its own to let others pass, or waiting there (see Knots)
         this.arrivalHeading = null; // heading to align to once a group move finishes (U36)
@@ -492,6 +499,10 @@ export class MovementComponent extends Component {
         this.pathPlanned = false;
         this.planRank = 0;
         // Escorts (U47): px a second it may drive at most, and the guard that it waits for
+        this.teamCap = null; // U53: a slower pace for its team, in px a second
+        this.teamFree = false; // U58: it drives on without waiting for the others of its march
+        this.teamHold = false; // U57: it stands on its way and lets others of its team go ahead
+        this.teamBack = null; // U56: how far behind the middle of its group it drives, in px, instead of its own place
         this.escortCap = null;
         this.escortWaitsFor = null;
         this.slowsForGuards = true;
@@ -596,6 +607,7 @@ export class CombatComponent extends Component {
         this.turretTraverseRate = 0; // degrees per second; 0 = instant snap
         this.fireArcDeg = 360;
         this.restAngleRad = 0;
+        this.watchRad = 0; // U58: so far beside that its guns look while there is nobody to shoot at
         this.fTurretRotation = 0;
         this.turrets = null;
         this.stationaryFire = null;
@@ -802,7 +814,7 @@ export class CommandComponent extends Component {
      * Issue a new command
      */
     issueCommand(command, target = null, queued = false) {
-        if (queued && this.currentCommand) {
+        if (queued && (this.currentCommand || this.commandQueue.length > 0)) {
             this.commandQueue.push({ command, target });
         } else {
             this.currentCommand = command;
@@ -830,6 +842,13 @@ export class CommandComponent extends Component {
         return false;
     }
     
+    /** This one is done. What the player lined up behind it stays: OrderQueueSystem starts it, and without that system it is the current one now. */
+    finishCommand(world = null) {
+        if (world && !world.orderQueueSystem && this.nextCommand()) return;
+        this.currentCommand = null;
+        this.commandTarget = null;
+    }
+
     /**
      * Clear all commands
      */

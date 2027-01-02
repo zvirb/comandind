@@ -673,8 +673,23 @@ export const UNIT_SPECS = Object.freeze({
     })
 });
 
+// EC77 distances in game pixels, measured on the ground from the car centre facing north.
+function trainCarSprite(lengthTiles) {
+    const half = 48 * lengthTiles / 2;
+    const { idle, move, death, loaded, armoured } = TRAIN_ANIMS;
+    return {
+        size: [128, 128], anchor: [0.5, 0.60], facings: 32, team: true,
+        animations: { idle, move, loaded, armoured, death },
+        density: 1, displayScale: 1,
+        bogieSpacingPx: 45.6,
+        couplerPx: { front: { x: 0, y: -half }, rear: { x: 0, y: half } }
+    };
+}
+
 /** Build the sprite.json object for a unit role (DS13 / SZ01). */
 export function spriteJsonForUnit(role, { faction, applyNewSizes = false, id = null } = {}) {
+    if (role === "train" && id?.endsWith("-engine")) return trainCarSprite(1.45);
+    if (role === "train" && id?.endsWith("-wagon")) return trainCarSprite(1.40);
     const spec = UNIT_SPECS[role] ?? NEUTRAL_UNIT_SPECS[role];
     if (!spec) throw new Error(`Unknown unit role: ${role}`);
     const isNeutral = spec.team === false || faction === "neutral";

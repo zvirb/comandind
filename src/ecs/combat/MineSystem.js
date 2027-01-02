@@ -13,6 +13,10 @@
  *     `survey-engineer` disarm detected mines safely without detonation.
  *   - Own/allied ground units route around friendly mines automatically; enemy
  *     ground units route around enemy mines only once detected by a detector.
+ *   - A blast is a warning to the whole side (U59): a sign stands there, its
+ *     vehicles go round the place unless that is more than twice as long, and a
+ *     lane that engineers have cleared leads through it. The sign goes once
+ *     somebody who finds mines has looked and there are none left.
  *
  * Pure deterministic ECS logic: no DOM, PIXI, Math.random, or structuredClone.
  */
@@ -49,8 +53,23 @@ export const DEFAULT_MINE_RULES = Object.freeze({
     disarmRequiredMs: 1500,
     autoDisarmScanTiles: 2.5,
     breachingClearRadiusTiles: 1.4,
-    avoidRadiusTiles: 1.15
+    avoidRadiusTiles: 1.15,
+    signRadiusTiles: 2.5,
+    signGrowsTiles: 1.25, // for each other sign within fieldTiles, up to signMostTiles
+    signMostTiles: 5.5,
+    fieldTiles: 7,
+    signsApartTiles: 1.5,
+    signDetourTiles: 20, // a way round this much longer is always fine
+    signLookTiles: 1, // this near to the sign somebody who finds mines has seen all around it
+    laneTiles: 1.6
 });
+
+const NONE = Object.freeze([]);
+/** A sign is looked at once a second. */
+const SIGN_STEPS = 15;
+const TRAIL_STEP_TILES = 0.75;
+const TRAIL_GAP_TILES = 3;
+const TRAIL_MOST = 10;
 
 function isEntityAlive(entity) {
     if (!entity || !entity.active || entity.destroyed) return false;
@@ -151,6 +170,7 @@ export function isMineLayerSaboteur(entity) {
 
 export class MineSystem extends System {
     constructor(world, {
+        match = {},
         tileMap = null,
         tileSize = tileMap?.tileSize ?? DEFAULT_TILE_SIZE,
         rules = null,
@@ -161,6 +181,7 @@ export class MineSystem extends System {
         super(world);
         this.requiredComponents = [TransformComponent];
         this.priority = 3.55; // before SpecialistAndHeroSystem (3.57) and RepairSystem (3.6)
+        this.match = match;
         this.tileMap = tileMap;
         this.tileSize = tileSize > 0 ? tileSize : DEFAULT_TILE_SIZE;
         this.rules = {
@@ -359,6 +380,94 @@ export class MineSystem extends System {
         return { ok: true, mine: entity, x: check.x, y: check.y };
     }
 
+    // ------------------------------------------------------------ what a side knows (U59)
+    /** The signs of a side: { x, y, atMs, lane, knownBy }, in world pixels. `knownBy` are the teams
+     * that have backed out of it, and `lane` is a cleared way through, { ax, ay, bx, by }. */
+    signsOf(side) {
+        return this.match.mineSigns?.[side] ?? NONE;
+    }
+
+    /** How far around a sign they stay away. More blasts near each other mean a field, with more of it between them. */
+    radiusOf(sign, side) {
+        const near = this.signsOf(side).filter((other) => other !== sign && (other.x - sign.x) ** 2 + (other.y - sign.y) ** 2 <= (this.rules.fieldTiles * this.tileSize) ** 2).length;
+        return Math.min(this.rules.signMostTiles, this.rules.signRadiusTiles + near * this.rules.signGrowsTiles) * this.tileSize;
+    }
+
+    putSign(side, { x, y }) {
+        const signs = ((this.match.mineSigns ??= {})[side] ??= []);
+        const near = signs.find((sign) => (sign.x - x) ** 2 + (sign.y - y) ** 2 < (this.rules.signsApartTiles * this.tileSize) ** 2);
+        const atMs = this.world?.simTimeMs ?? 0;
+        if (near) Object.assign(near, { atMs, lane: null, knownBy: [] }); // the lane wasn't clear after all
+        else signs.push({ x, y, atMs, lane: null, knownBy: [] });
+        this.world?.pathfindingSystem?.invalidatePathsNear?.(x, y, this.rules.signMostTiles * this.tileSize);
+    }
+
+    /** What is left to go round: all of it, or what lies on both sides of its lane. */
+    zonesOf(sign, side) {
+        const r = this.radiusOf(sign, side);
+        const { lane } = sign;
+        if (!lane) return [{ x: sign.x, y: sign.y, r }];
+        const [dx, dy] = [lane.bx - lane.ax, lane.by - lane.ay];
+        const length = Math.sqrt(dx * dx + dy * dy) || 1;
+        const half = this.rules.laneTiles / 2 * this.tileSize;
+        const [nx, ny] = [-dy / length, dx / length];
+        const aside = (lane.ax - sign.x) * nx + (lane.ay - sign.y) * ny; // the lane may belong to the sign beside this one
+        return [[aside + half, r], [-r, aside - half]].filter(([from, to]) => to > from)
+            .map(([from, to]) => ({ x: sign.x + nx * (from + to) / 2, y: sign.y + ny * (from + to) / 2, r: (to - from) / 2 }));
+    }
+
+    /** A sign goes once somebody who finds mines stands there and sees none any more. */
+    stepSigns() {
+        const { mineSigns } = this.match;
+        if (!mineSigns) return;
+        for (const side of Object.keys(mineSigns).sort()) {
+            const lookers = [...this._mineClearers].filter((entity) => isMineClearerUnit(entity) && sideOf(entity) === side).map((entity) => entity.getComponent(TransformComponent));
+            if (lookers.length === 0) continue;
+            mineSigns[side] = mineSigns[side].filter((sign) => {
+                const isNear = (place, px) => (place.x - sign.x) ** 2 + (place.y - sign.y) ** 2 <= px * px;
+                if (!lookers.some((place) => isNear(place, this.rules.signLookTiles * this.tileSize))) return true;
+                return this.getActiveMines().some((mine) => areSidesEnemies(sideOf(mine), side, this.world) && isNear(mine.getComponent(TransformComponent), this.radiusOf(sign, side))
+                    && this.world.stealthSystem?.canSideSeeTarget?.(side, mine));
+            });
+            if (mineSigns[side].length === 0) delete mineSigns[side];
+        }
+        if (Object.keys(mineSigns).length === 0) delete this.match.mineSigns;
+    }
+
+    /** Where a vehicle drove, so that it can back out in its own tracks. */
+    leaveTrail(entity, { x, y }) {
+        const unit = entity.getComponent(UnitComponent);
+        const last = unit.trail?.[unit.trail.length - 1];
+        const far = last ? Math.sqrt((last.x - x) ** 2 + (last.y - y) ** 2) / this.tileSize : Infinity;
+        if (entity.getComponent(MovementComponent)?.backShare > 0) { // on its way back it takes up what it left
+            if (far < TRAIL_STEP_TILES) unit.trail.pop();
+            return;
+        }
+        if (far < TRAIL_STEP_TILES) return;
+        if (far > TRAIL_GAP_TILES) unit.trail = []; // it was carried there
+        unit.trail.push({ x, y });
+        if (unit.trail.length > TRAIL_MOST) unit.trail.shift();
+    }
+
+    hasActiveState() {
+        return Boolean(this.match.mineSigns);
+    }
+
+    hash() {
+        const { mineSigns } = this.match;
+        return Object.keys(mineSigns).sort().map((side) => `${side}=${mineSigns[side].map(({ x, y, atMs, lane }) => [x, y, atMs, ...(lane ? [lane.ax, lane.ay, lane.bx, lane.by] : [])].map(Math.round).join(",")).join("+")}`).join("|");
+    }
+
+    /** The map has grown. */
+    shiftPosition(shift) {
+        for (const sign of Object.values(this.match.mineSigns ?? {}).flat()) {
+            Object.assign(sign, shift.point(sign));
+            if (!sign.lane) continue;
+            const [a, b] = [shift.point({ x: sign.lane.ax, y: sign.lane.ay }), shift.point({ x: sign.lane.bx, y: sign.lane.by })];
+            sign.lane = { ax: a.x, ay: a.y, bx: b.x, by: b.y };
+        }
+    }
+
     /**
      * Route-planner avoid zones for a ground unit.
      *   - Own/allied mines are always avoided (except by a saboteur laying there).
@@ -366,7 +475,7 @@ export class MineSystem extends System {
      *     a mine clearer ordered to clear that exact mine).
      */
     getAvoidZonesForEntity(entity) {
-        if (this._mines.size === 0 || !entity || !isEntityAlive(entity)) return [];
+        if ((this._mines.size === 0 && !this.match.mineSigns) || !entity || !isEntityAlive(entity)) return [];
         const unit = entity.getComponent?.(UnitComponent);
         const mv = entity.getComponent?.(MovementComponent);
         if (!unit || !mv) return [];
@@ -398,11 +507,20 @@ export class MineSystem extends System {
                 out.push({ x: mp.x, y: mp.y, r: radiusPx, until });
             }
         }
+        // Round a known minefield, unless that is more than twice as long
+        const signs = isPlow || !isGroundVehicleTrigger(entity) ? NONE : this.signsOf(unitSide);
+        if (signs.length > 0) {
+            const at = entity.getComponent(TransformComponent);
+            const way = Math.sqrt(((mv.targetX ?? at.x) - at.x) ** 2 + ((mv.targetY ?? at.y) - at.y) ** 2);
+            const detour = Math.max(way, this.rules.signDetourTiles * this.tileSize);
+            for (const sign of signs) for (const zone of this.zonesOf(sign, unitSide)) out.push({ ...zone, until, detour });
+        }
         return out;
     }
 
     update(deltaTime) {
         if (!Number.isFinite(deltaTime) || deltaTime <= 0) return;
+        if (this.match.mineSigns && (this.world.tick ?? 0) % SIGN_STEPS === 0) this.stepSigns();
         if (this._mines.size === 0 && this._mineLayers.size === 0) return;
 
         const dtMs = Math.max(0, Math.round(deltaTime * 1000));
@@ -417,7 +535,7 @@ export class MineSystem extends System {
             const res = this.laySingleMine(sab, target);
             if (res.ok) {
                 sab.getComponent?.(MovementComponent)?.stop?.();
-                cmd.clearCommands();
+                cmd.finishCommand();
             } else if (res.reason === "out_of_reach") {
                 const mv = sab.getComponent?.(MovementComponent);
                 if (mv && (!mv.isMoving || Math.hypot((mv.targetX ?? res.x) - res.x, (mv.targetY ?? res.y) - res.y) > this.tileSize * 0.25)) {
@@ -425,7 +543,7 @@ export class MineSystem extends System {
                 }
             } else if (res.reason !== "cooldown") {
                 sab.getComponent?.(MovementComponent)?.stop?.();
-                cmd.clearCommands();
+                cmd.finishCommand();
             }
         }
 
@@ -460,9 +578,10 @@ export class MineSystem extends System {
 
         for (const entity of this.world.entities) {
             if (!isGroundVehicleTrigger(entity)) continue;
-            if (isMinePlowUnit(entity)) continue;
             const ePos = entity.getComponent?.(TransformComponent);
             if (!ePos) continue;
+            this.leaveTrail(entity, ePos);
+            if (isMinePlowUnit(entity)) continue;
             const eSide = sideOf(entity);
             if (!eSide) continue;
 
@@ -499,7 +618,7 @@ export class MineSystem extends System {
                 this._removeClearedMine(mine, tank, "plow");
                 if (targetId === mine.id) {
                     tank.getComponent?.(MovementComponent)?.stop?.();
-                    cmd.clearCommands();
+                    cmd.finishCommand();
                 }
             }
         }
@@ -513,16 +632,16 @@ export class MineSystem extends System {
         const mv = engineer.getComponent?.(MovementComponent);
         const explicitId = (cmd && (cmd.currentCommand === "clear_mine" || cmd.currentCommand === "capture"))
             ? cmd.commandTarget?.targetId
-            : null;
+            : this.laneMineOf(engineer);
 
         let target = null;
         if (explicitId) {
             const candidate = this.world?.getEntityById?.(explicitId);
             if (isMineEntity(candidate) && areSidesEnemies(sideOf(candidate), engSide, this.world)) {
                 target = candidate;
-            } else if (cmd.currentCommand === "clear_mine") {
+            } else if (cmd?.currentCommand === "clear_mine") {
                 mv?.stop?.();
-                cmd.clearCommands();
+                cmd.finishCommand();
                 return;
             }
         } else if (!cmd?.currentCommand) {
@@ -559,8 +678,13 @@ export class MineSystem extends System {
         mc.disarmProgressMs += dtMs;
         if (mc.disarmProgressMs >= mc.disarmRequiredMs) {
             this._removeClearedMine(target, engineer, "disarm");
-            if (explicitId === target.id) cmd.clearCommands();
+            if (cmd?.commandTarget?.targetId === target.id) cmd.finishCommand();
         }
+    }
+
+    /** The mine that an engineer clears for its team's lane (U59), which is none of its orders. */
+    laneMineOf(engineer) {
+        return engineer.getComponent(UnitComponent).laneMineId ?? null;
     }
 
     _removeClearedMine(mine, clearer, method) {
@@ -638,6 +762,8 @@ export class MineSystem extends System {
             mineHp.currentHealth = Math.max(1, Math.round((mineHp.maxHealth * mc.chargesRemaining) / mc.maxCharges));
         }
 
+        const hitSide = sideOf(triggerEntity);
+        if (hitSide) this.putSign(hitSide, mPos);
         this.onMineDetonated?.({
             mineId: mine.id,
             mineSide,

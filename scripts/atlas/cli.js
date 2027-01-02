@@ -120,11 +120,12 @@ try {
         outDir: path.join(root, "public/assets/atlases"),
         importModule: (file) => import(pathToFileURL(file).href),
         knownIds: {
-            units: spriteIds("units", WORKING_UNIT_ROLES),
+            units: spriteIds("units", [...WORKING_UNIT_ROLES, "train-engine", "train-wagon"]),
             buildings: new Set([...spriteIds("buildings", BUILDING_ROLES), ...CIVILIAN_BUILDING_IDS_1950])
         },
         bundleFor,
         bundleForFrame,
+        excludeGroups: ["story"],
         sets
     });
     const { report } = built;

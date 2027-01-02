@@ -19,7 +19,7 @@ import {
 import { HarvesterComponent } from "../../ecs/ResourceComponents.js";
 import { MobileMineComponent } from "../../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../../ecs/economy/MetalTruckSystem.js";
-import { TrainComponent } from "../../ecs/economy/TransportSystem.js";
+import { TrainCarComponent, TrainComponent } from "../../ecs/economy/TransportSystem.js";
 import { AIR_STATES, AircraftComponent } from "../../ecs/air/AirUnits.js";
 import { ProductionQueue } from "../../ecs/building/ProductionQueue.js";
 import { WreckComponent } from "../../ecs/combat/UnitDeathSystem.js";
@@ -272,6 +272,30 @@ describe("U34 vehicle, ship, aircraft & train state animations", () => {
         world.simTimeMs += VEHICLE_DEPLOY_MS + 100;
         world.render(1);
         expect(vehicleLooks.transients).toHaveLength(0);
+    });
+
+    test("a wagon shows its own cargo in transit and clears it at the platform", () => {
+        const { world, layers } = makeHarness();
+        const car = new TrainCarComponent();
+        const wagon = addVehicle(world, layers, {
+            unitType: "train",
+            anims: { ...TANK_ANIMS, loaded: { frames: 2 } },
+            extraComponents: [car]
+        });
+        world.render(1);
+        car.cargoAmount = 3;
+        car.moving = true;
+        wagon.transform.x += 10;
+        world.simTimeMs = 150;
+        world.render(1);
+        expect(wagon.sprite.animation).toBe("loaded");
+        car.moving = false;
+        world.simTimeMs = 300;
+        world.render(1);
+        expect(wagon.sprite.animation).toBe("loaded");
+        car.cargoAmount = 0;
+        world.render(1);
+        expect(wagon.sprite.animation).toBe("idle");
     });
 
     test("aircraft spins rotors while hovering/flying and stops when parked; ship and train follow move/idle", () => {

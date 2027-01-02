@@ -167,6 +167,7 @@ export function issueMayorOrder(state, {
                 return { tx: Math.floor(b.x), ty: Math.floor(b.y), width: s.width, height: s.height };
             });
             const check = evaluateCivilianBuildingPlacement({
+                tileMap: state.tileMap || null,
                 tx: Math.floor(x),
                 ty: Math.floor(y),
                 width: spec.width,

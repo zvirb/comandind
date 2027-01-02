@@ -1,4 +1,5 @@
 import { formatLobbyCode } from "./protocol.js";
+import { keepPlace } from "../ui/kit/keepPlace.js";
 
 const FACTION_OPTIONS = [
     { value: "factionA", label: "UNCC" },
@@ -116,6 +117,20 @@ export class LobbyUI {
 
     render() {
         if (this.disposed) return;
+        // Another player's news must not take away what this one is typing or reading
+        const part = (id) => this.panel.querySelector(`[data-testid="${id}"]`);
+        const drafts = ["lobby-code-input", "lobby-chat-input"].map((id) => [id, part(id)?.value]);
+        const log = part("lobby-chat-log");
+        const isAtEnd = !log || log.scrollHeight - log.scrollTop - log.clientHeight < 4;
+        keepPlace(this.panel, () => {
+            this.draw();
+            for (const [id, text] of drafts) if (text && part(id)) part(id).value = text;
+        });
+        const next = part("lobby-chat-log");
+        if (next && isAtEnd) next.scrollTop = next.scrollHeight;
+    }
+
+    draw() {
         this.panel.innerHTML = "";
         if (!this.client.state) {
             this._renderEntry();

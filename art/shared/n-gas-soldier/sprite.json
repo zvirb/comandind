@@ -1,0 +1,49 @@
+{
+  "size": [
+    48,
+    48
+  ],
+  "anchor": [
+    0.5,
+    0.84
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "mask-on": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "coughing": {
+      "frames": 6,
+      "fps": 6,
+      "loop": true
+    },
+    "choking": {
+      "frames": 6,
+      "fps": 6,
+      "loop": true
+    },
+    "stumbling": {
+      "frames": 6,
+      "fps": 7,
+      "loop": true
+    },
+    "falling": {
+      "frames": 6,
+      "fps": 8,
+      "loop": false
+    },
+    "crawling": {
+      "frames": 6,
+      "fps": 6,
+      "loop": true
+    },
+    "carried-away": {
+      "frames": 6,
+      "fps": 6,
+      "loop": true
+    }
+  }
+}

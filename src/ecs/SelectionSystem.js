@@ -17,7 +17,7 @@ import { isPointOnBuilding, selectedRallyProducers } from "./building/rallyPoint
 import { isCapturableBuilding, isEmptyCapturableBuilding, isEngineerEntity } from "../game/winConditions.js";
 import { canHijackEnemyVehicle, isNalfVehicleThief, isSabotageableBuilding, isSaboteurEntity } from "./combat/specialistsAndHeroes.js";
 import { isMineClearerUnit, isMineEntity } from "./combat/MineSystem.js";
-import { TransportComponent, canCarryUnit } from "./transport/UnitTransportSystem.js";
+import { TransportComponent, canCarryUnit, isSlungLoad } from "./transport/UnitTransportSystem.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { teamColorEntryOfSide } from "../game/players.js";
 import { barAlpha } from "../theme/art.js";
@@ -81,6 +81,7 @@ export class SelectionSystem extends System {
         // Selection state
         this.selectedEntities = new Set();
         this.hoveredEntity = null;
+        this.groundHint = null; // (worldPos) => what lies there, for pointing at the ground
         this.lastClick = { time: -Infinity, x: 0, y: 0, entityId: null };
         this.lastRightClick = { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 };
 
@@ -618,6 +619,12 @@ export class SelectionSystem extends System {
                 return { kind: "load_transport", target, passengerIds };
             }
         }
+        // A helicopter with a hook is sent to one of the own vehicles (U23)
+        const lifter = target && [...this.selectedEntities].filter((entity) => entity !== target
+            && this.world?.airLiftSystem?.handles(entity) && canCarryUnit(entity, target, this.world.airLiftSystem.unitDefs, this.world)
+            && isSlungLoad(entity.getComponent(TransportComponent), target, this.world.airLiftSystem.unitDefs))
+            .sort((a, b) => a.id - b.id)[0];
+        if (lifter) return { kind: "load_transport", target: lifter, passengerIds: [target.id] };
         const canSelectedCrush = target && [...this.selectedEntities].some((entity) => canCrushInfantry(entity, target, this.world));
         const hasArmedAttacker = target && [...this.selectedEntities].some((entity) => entity.hasComponent?.(CombatComponent) && areEnemies(entity, target, this.world));
         if (canSelectedCrush && (altKey || !hasArmedAttacker)) {
@@ -881,7 +888,7 @@ export class SelectionSystem extends System {
         } else {
             // Update hover state
             const hoveredEntity = this.getEntityAtPosition(worldPos.x, worldPos.y);
-            this.updateHoverState(hoveredEntity);
+            this.updateHoverState(hoveredEntity, worldPos);
         }
     }
     
@@ -1159,7 +1166,7 @@ export class SelectionSystem extends System {
     /**
      * Update hover state
      */
-    updateHoverState(entity) {
+    updateHoverState(entity, worldPos = null) {
         // Clear previous hover
         if (this.hoveredEntity && this.hoveredEntity !== entity) {
             const selectable = this.hoveredEntity.getComponent(SelectableComponent);
@@ -1177,7 +1184,7 @@ export class SelectionSystem extends System {
             }
         }
         if (this.canvasElement) {
-            this.canvasElement.title = entity ? formatEntityAccuracyTooltip(entity, this.tileSize) : "";
+            this.canvasElement.title = entity ? formatEntityAccuracyTooltip(entity, this.tileSize) : (worldPos && this.groundHint?.(worldPos)) || "";
         }
     }
     
@@ -1549,6 +1556,7 @@ export class SelectionSystem extends System {
         this.selectionGraphics = null;
         this.selectionBoxGraphic = null;
         this.hoveredEntity = null;
+        this.groundHint = null;
         
         log.debug("✅ SelectionSystem destroyed successfully");
     }

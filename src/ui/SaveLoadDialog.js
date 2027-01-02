@@ -9,6 +9,7 @@ import { formatUserRefusal } from "../core/formatEnvelope.js";
 import { formatPlayTime, formatSaveDate } from "../core/saveStore.js";
 import { button, el } from "./kit/controls.js";
 import { openDialog } from "./kit/dialog.js";
+import { keepPlace, restorePlace } from "./kit/keepPlace.js";
 
 const STYLE_ID = "save-load-dialog-styles";
 
@@ -198,7 +199,8 @@ export class SaveLoadDialog {
             metas = [];
         }
         if (this.disposed || !this.listEl) return metas;
-        this.renderSlots(Array.isArray(metas) ? metas : []);
+        const slots = Array.isArray(metas) ? metas : [];
+        keepPlace(this.listEl, () => this.renderSlots(slots));
         return metas;
     }
 
@@ -263,6 +265,9 @@ export class SaveLoadDialog {
                         await this.onDeleteSlot(meta.id);
                         this.setStatus("Saved game deleted.", false);
                         await this.refresh();
+                        // The next one took its place in the list
+                        const rest = this.listEl?.querySelectorAll("[data-action=\"delete\"]") ?? [];
+                        rest[Math.min(idx, rest.length - 1)]?.focus({ preventScroll: true });
                     }, "Could not delete saved game.")
                 });
                 delBtn.setAttribute("data-action", "delete");
@@ -348,6 +353,7 @@ export class SaveLoadDialog {
             id: this.mode === "save" ? "save-game-dialog" : "load-game-dialog",
             title: this.mode === "save" ? "Save game" : "Load game",
             panelClass: "save-load-dialog",
+            placeId: `saves/${this.mode}`,
             body,
             initialFocusSelector: this.mode === "save" ? "#save-slot-name-input" : ".save-slot-row .ui-button--primary",
             actions: [
@@ -370,7 +376,8 @@ export class SaveLoadDialog {
             },
             doc: this.doc
         });
-        this.refresh();
+        const { panel } = this.dialog;
+        this.refresh().then(() => restorePlace(`saves/${this.mode}`, panel));
         return this;
     }
 

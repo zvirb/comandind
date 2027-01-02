@@ -38,6 +38,7 @@ import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { OffshoreOilSystem } from "../ecs/economy/OffshoreOilSystem.js";
 import { ContainerQuaySystem } from "../ecs/building/containerQuay.js";
 import { CrystalBatterySystem } from "../ecs/supply/crystalBattery.js";
+import { applyVarietyBlockers } from "../rendering/terrainVariety.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
 import { ShortageTracker, playShortageAudio } from "../game/shortageWarnings.js";
@@ -53,6 +54,17 @@ import { ConvoySystem } from "../ecs/orders/ConvoySystem.js";
 import { EscortSystem } from "../ecs/orders/EscortSystem.js";
 import { SCOUT_REASONS, ScoutSystem } from "../ecs/orders/ScoutSystem.js";
 import { TeamSystem } from "../ecs/teams/TeamSystem.js";
+import { TeamworkSystem } from "../ecs/teams/TeamworkSystem.js";
+import { SmokeSystem } from "../ecs/combat/SmokeSystem.js";
+import { CheckFirst } from "../ecs/teams/CheckFirst.js";
+import { Leapfrog } from "../ecs/teams/Leapfrog.js";
+import { Mines } from "../ecs/teams/Mines.js";
+import { Retreat } from "../ecs/teams/Retreat.js";
+import { ShareTargets } from "../ecs/teams/ShareTargets.js";
+import { ShieldEachOther } from "../ecs/teams/ShieldEachOther.js";
+import { TakeTurns } from "../ecs/teams/TakeTurns.js";
+import { ThickSide } from "../ecs/teams/ThickSide.js";
+import { Umbrella } from "../ecs/teams/Umbrella.js";
 import { CarrierDismountSystem } from "../ecs/transport/CarrierDismountSystem.js";
 import { GoneBuildings } from "../fog/GoneBuildings.js";
 import { VisibilityGrid } from "../fog/VisibilityGrid.js";
@@ -82,7 +94,7 @@ import { initTownInfluence, stepAllTownInfluence } from "../game/townInfluence.j
 import { initTownRequests, stepAllTownRequests } from "../game/townRequests.js";
 import { stepTownEconomy } from "../game/townEconomy.js";
 import { initTownIndustry, stepAllTownIndustry } from "../game/townIndustry.js";
-import { initTownBuilder, stepAllTownBuilders } from "../game/townBuilder.js";
+import { initTownBuilder, isTownPlotBuildable, stepAllTownBuilders } from "../game/townBuilder.js";
 import { initTownGathering, stepAllTownGathering } from "../game/townGathering.js";
 import { initTownMines, stepAllTownMines } from "../game/townMine.js";
 import { initTownTech, stepAllTownTech } from "../game/townTechTree.js";
@@ -129,8 +141,12 @@ import { getSpeedPreset } from "../core/gameSpeed.js";
 import { StepPacer } from "../core/StepPacer.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
+import { OrderQueueSystem } from "../ecs/orders/OrderQueueSystem.js";
+import { AirLiftSystem, NO_LANDING_PLACE } from "../ecs/air/AirLiftSystem.js";
 import { AircraftLookSystem } from "../rendering/AircraftLookSystem.js";
 import { FallingAircraftLookSystem } from "../rendering/FallingAircraftLookSystem.js";
+import { MineSignLookSystem } from "../rendering/MineSignLookSystem.js";
+import { SmokeLookSystem } from "../rendering/SmokeLookSystem.js";
 import { VehicleLookSystem } from "../rendering/VehicleLookSystem.js";
 import { WildlifeSystem } from "../ecs/economy/WildlifeSystem.js";
 import { WildlifeLook } from "../rendering/WildlifeLook.js";
@@ -145,6 +161,7 @@ import { WreckLookSystem } from "../rendering/WreckLookSystem.js";
 import { ShipWreckLookSystem } from "../rendering/ShipWreckLookSystem.js";
 import { HaulageCrateLookSystem } from "../rendering/HaulageCrateLookSystem.js";
 import { StandingLayerSystem } from "../rendering/StandingLayerSystem.js";
+import { MineWorksLookSystem } from "../rendering/MineWorksLookSystem.js";
 import { NightLookSystem } from "../rendering/NightLookSystem.js";
 import { DayNightSystem } from "../ecs/DayNightSystem.js";
 import { StealthSystem } from "../ecs/StealthSystem.js";
@@ -176,6 +193,7 @@ import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { GroundDebugController, isGroundDebug, seedGroundDebugSample } from "../dev/groundDebug.js";
 import { cameraScroll } from "./cameraScroll.js";
+import { getActiveControls, getDeviceProfile, setControlModePreference } from "../core/deviceProfile.js";
 import { MatchAttention } from "./matchAttention.js";
 import { SCROLL_AXES, edgeScrollVelocity, resolveEscapeAction } from "./gameInput.js";
 import { CursorController, edgeScrollCursor, resolveMatchCursor } from "../ui/cursorResolver.js";
@@ -197,7 +215,8 @@ import { InGameMenu } from "../ui/InGameMenu.js";
 import { SaveLoadDialog } from "../ui/SaveLoadDialog.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { confirmDialog, hasOpenDialog } from "../ui/kit/dialog.js";
-import { FACTION_IDS, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
+import { configureGroundLift } from "../map/groundLift.js";
+import { FACTION_IDS, NEUTRAL_FACTION, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
 import {
     createMatchState,
     getStartingUnitSpecs,
@@ -222,6 +241,7 @@ import { getFactionTradeRatio } from "../ecs/economy/trade.js";
 import { DEFAULT_TRADE_RATIO, DIESEL_BURN } from "../game/resources.js";
 import { AIR_DROP_REASONS, FuelComponent, SupplySystem } from "../ecs/supply/index.js";
 import { MatchSounds } from "../audio/MatchSounds.js";
+import { patchHint } from "../ui/orePatches.js";
 import { SeepOverlay, seamsForSelection, seepsForSelection } from "../ui/SeepOverlay.js";
 import { FuelRangeOverlay } from "../ui/FuelRangeOverlay.js";
 import { GroupOrderOverlay } from "../ui/GroupOrderOverlay.js";
@@ -238,8 +258,9 @@ import { log } from "../utils/logger.js";
 /** How long a message to the player stays on the screen. */
 const NOTICE_MS = 4000;
 /** Clicks and modes that send aircraft somewhere, so that their fuel counts. */
+const NO_LANDING_WORDS = "No clear ground there for the helicopter.";
 const FLIGHT_ORDERS = new Set(["move", "attack", "waypoint"]);
-const FLIGHT_MODES = new Set(["attack-move", "guard"]);
+const FLIGHT_MODES = new Set(["attack-move", "guard", "deploy"]);
 const ORE_HINT_MS = 10000;
 
 /**
@@ -296,6 +317,7 @@ export class GameScene {
         this.unitDeathSystem = null;
         this.fallingAircraft = null;
         this.transportSystem = null;
+        this.airLiftSystem = null;
         this.emotionSystem = null;
         this.christmas = null; // only while params.christmas is set
         this.playerId = FACTION_IDS[0];
@@ -454,6 +476,8 @@ export class GameScene {
             getPlayer: (id) => resolvePlayer(this.match, id)
         });
 
+        // How high plateaus and how deep pits are shown, and their shading (M69)
+        configureGroundLift(gameData.rules?.terrainHeight);
         // Render generated terrain in cached chunks on the terrain layer (M02)
         if ((this.mapData || saved?.tileMap || carryData?.ground?.tileMap) && !params.christmas && !isSpriteTest() && application.layers?.terrain) {
             let tileGrid;
@@ -485,12 +509,24 @@ export class GameScene {
                 // Digging changes the seams, and the map data is used again for the next match
                 tileGrid.stripMines = JSON.parse(JSON.stringify(tileGrid.stripMines || []));
                 this.tileMap = TileMap.fromTileGrid(tileGrid);
+                applyVarietyBlockers(this.tileMap, {
+                    biome: this.mapBiome,
+                    seed: tileGrid.seed ?? 0,
+                    keepClear: this.mapData?.startingPositions || [],
+                    towns: this.mapData?.towns || [],
+                    stripMines: tileGrid.stripMines || [],
+                    dieselSeeps: tileGrid.dieselSeeps || [],
+                    marineOilSeeps: tileGrid.marineOilSeeps || [],
+                    bolideCraters: tileGrid.bolideCraters || [],
+                    blossomTrees: tileGrid.blossomTrees || []
+                });
             }
             const uiSettings = loadSettings();
             this.terrainRenderer = new ChunkedTerrainRenderer(application.renderer, tileGrid, {
                 biome: this.mapBiome,
                 tileAtlas: new TerrainTileAtlas(textureAtlasManager),
                 ground: this.tileMap.ground,
+                heights: this.tileMap,
                 debugGround: isGroundDebug(),
                 treesStand: true,
                 repaintShare: 0.1,
@@ -514,6 +550,7 @@ export class GameScene {
             const start = startList[startIdx] ?? startList[0];
             const view = saved ? saved.meta.view : start && { x: start.x * tileGrid.tileSize, y: start.y * tileGrid.tileSize };
             if (view) {
+                if (Number.isFinite(view.zoom)) camera.zoom(view.zoom); // saves from before 2 Jan 2027 have none
                 camera.centerOn(view.x, view.y);
                 camera.setPosition(camera.targetX, camera.targetY);
                 if (camera.bounds) camera.applyBounds();
@@ -579,8 +616,27 @@ export class GameScene {
         this.world.addSystem(new CarrierDismountSystem(this.world, { tileMap: this.tileMap, unitDefs: gameData.units }));
         this.world.addSystem(new EscortSystem(this.world, { tileMap: this.tileMap, rules: gameData.rules.escort }));
         this.world.addSystem(new TeamSystem(this.world, { match: this.match, pathfinding: this.pathfindingSystem, tileMap: this.tileMap }));
+        const { teamwork: teamworkRules, combat: combatRules } = gameData.rules;
+        const shield = new ShieldEachOther(this.world, { tileMap: this.tileMap, pathfinding: this.pathfindingSystem, rules: gameData.rules.shield });
+        const leapfrog = new Leapfrog(this.world, { eyes: shield, tileMap: this.tileMap, match: this.match, rules: gameData.rules.leapfrog });
+        this.world.addSystem(new TeamworkSystem(this.world, { match: this.match, rules: teamworkRules })
+            .register(shield)
+            .register(new Umbrella(this.world, { tileMap: this.tileMap, pathfinding: this.pathfindingSystem, rules: gameData.rules.umbrella }))
+            .register(new TakeTurns(this.world, { eyes: shield, tileMap: this.tileMap, pathfinding: this.pathfindingSystem, rules: gameData.rules.takeTurns, repair: gameData.rules.repair }))
+            .register(new ShareTargets(this.world, { eyes: shield, tileMap: this.tileMap, combatRules, rules: gameData.rules.shareTargets }))
+            .register(leapfrog)
+            .register(new Mines(this.world, {
+                pathfinding: this.pathfindingSystem, match: this.match, tileMap: this.tileMap, rules: gameData.rules.mines,
+                onAsk: ({ side }) => {
+                    if (side === this.playerId) this.showNotice("A minefield blocks the only way. Send the team there again to drive through, or clear it with engineers.");
+                }
+            }))
+            .register(new CheckFirst(this.world, { eyes: shield, pathfinding: this.pathfindingSystem, match: this.match, tileMap: this.tileMap, rules: gameData.rules.check }))
+            .register(new Retreat(this.world, { eyes: shield, leapfrog, tileMap: this.tileMap, rules: gameData.rules.retreat }))
+            .register(new ThickSide(this.world, { eyes: shield, tileMap: this.tileMap, rules: gameData.rules.thickSide, combatRules, hitSeconds: teamworkRules?.hitSeconds })));
         this.world.addSystem(new ConvoySystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.convoy }));
         this.world.addSystem(new ScoutSystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.scouting }));
+        this.world.addSystem(new OrderQueueSystem(this.world, { tileSize: gameData.getTileSize() }));
         this.world.addSystem(this.pathfindingSystem);
         this.world.addSystem(new UnitMovementSystem(this.world));
         this.selectionSystem = new SelectionSystem(
@@ -599,6 +655,7 @@ export class GameScene {
             rimRangeBonusTiles: gameData.rules.bolideAnomaly?.rimRangeBonusTiles ?? 1,
             combatRules: gameData.rules.combat
         }));
+        this.world.addSystem(new SmokeSystem(this.world, { match: this.match, tileSize: gameData.getTileSize() }));
         this.projectileSystem = new ProjectileSystem(this.world, {
             tileSize: gameData.getTileSize(),
             friendlyFire: gameData.rules.friendlyFire,
@@ -622,6 +679,15 @@ export class GameScene {
             tileSize: gameData.getTileSize()
         });
         this.world.addSystem(this.transportSystem);
+        this.airLiftSystem = new AirLiftSystem(this.world, {
+            unitDefs: gameData.units,
+            getNav: () => this.pathfindingSystem?.nav,
+            tileSize: gameData.getTileSize(),
+            onBlocked: (entity) => {
+                if (sideOf(entity) === this.playerId) this.showNotice(NO_LANDING_WORDS);
+            }
+        });
+        this.world.addSystem(this.airLiftSystem);
         this.navalCombatSystem = new NavalCombatSystem(this.world, {
             unitDefs: gameData.units,
             seed: this.match?.seed ?? 1
@@ -755,6 +821,7 @@ export class GameScene {
             });
             this.world.addSystem(this.specialistsAndHeroes);
             this.mines = new MineSystem(this.world, {
+                match: this.match,
                 tileMap: this.tileMap,
                 tileSize: this.tileMap.tileSize
             });
@@ -772,7 +839,11 @@ export class GameScene {
                 playerId: this.playerId,
                 playerFaction: this.playerFaction,
                 onRefused: toPlayer((message) => {
-                    this.services.audio?.play("ui-blocked");
+                    const cue = /not enough|insufficient|need\b/i.test(String(message || ""))
+                        ? "announcer-insufficient-funds"
+                        : "announcer-cannot-deploy";
+                    if (this.services.audio?.hasSound?.(cue)) this.services.audio.play(cue);
+                    else this.services.audio?.play("ui-blocked");
                     return message;
                 }),
                 onReady: (faction, id, category) => {
@@ -805,7 +876,8 @@ export class GameScene {
                 pathfinding: this.pathfindingSystem,
                 onRefused: (faction, message) => {
                     if (faction !== this.playerId) return;
-                    this.services.audio?.play("ui-blocked");
+                    if (this.services.audio?.hasSound?.("announcer-cannot-deploy")) this.services.audio.play("announcer-cannot-deploy");
+                    else this.services.audio?.play("ui-blocked");
                     this.showNotice(message);
                 },
                 onDeployed: (entityId, event) => {
@@ -814,6 +886,7 @@ export class GameScene {
                 }
             });
             this.base.onFarmUpgraded = (farm) => this.economy.herds.stock(farm);
+            this.terrainRenderer?.setCrystalStageLookup?.((tx, ty) => this.economy?.getCrystalStage(tx, ty) ?? null);
             if (!saved && !carryData) this.economy.populate(this.mapData.resources, this.mapBiome);
             if (!params.campaign && !params.tutorial && !params.christmas && !params.online && !isSpriteTest()) {
                 this.world.addSystem(new WildlifeSystem(this.world, this.match, this.tileMap, saved ? null : {
@@ -890,8 +963,11 @@ export class GameScene {
                 stripMines: this.terrainRenderer.grid.stripMines,
                 entities: this.world.entities,
                 world: this.world,
-                isSeen: (entity) => this.contacts?.shows(entity) ?? true
+                isMineComing: this.isMineComing(),
+                isSeen: (entity) => this.contacts?.shows(entity) ?? true,
+                isExplored: (tx, ty) => this.isTileExplored(tx, ty)
             });
+            this.selectionSystem.groundHint = (worldPos) => this.oreHintAt(worldPos);
             const getMapDepositHighlights = () => [...getSeeps(), ...getSeams()];
             const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();
             this.seepOverlay = new SeepOverlay(application, { getSeeps, getSeams, tileSize: this.tileMap.tileSize, reducedMotion });
@@ -984,11 +1060,13 @@ export class GameScene {
                 height,
                 startPositions: this.mapData?.startingPositions || [],
                 seed,
-                climate
+                climate,
+                tileMap: this.tileMap
             });
             const layouts = layoutMatchTowns({ towns, climate, seed, width, height });
             towns.forEach((t, i) => {
                 t.layout = layouts[i];
+                t.seed = seed;
                 initTownPopulation(t);
                 initTownWork(t);
                 initTownBuilder(t);
@@ -1012,6 +1090,7 @@ export class GameScene {
                 seed,
                 hasSea: Boolean(this.mapData?.metadata?.acrossWaterKind || this.mapData?.metadata?.waterMode === "coast" || this.mapData?.metadata?.waterMode === "islands")
             });
+            const preCounts = towns.map((t) => t.layout?.buildings?.length || 0);
             spawnSkirmishCivilianAssets({
                 world: this.world,
                 tileMap: this.tileMap,
@@ -1019,6 +1098,12 @@ export class GameScene {
                 towns,
                 ruralAssets,
                 startPositions: this.mapData?.startingPositions || []
+            });
+            towns.forEach((t, i) => {
+                if ((t.layout?.buildings?.length || 0) !== preCounts[i]) {
+                    initTownPopulation(t);
+                }
+                initTownResidents(t, { seed, tileMap: this.tileMap, allTowns: towns });
             });
             this.match.civilianSide = createCivilianSide({
                 mode: this.match.civilianMode,
@@ -1321,6 +1406,10 @@ export class GameScene {
         this.world.addSystem(new HaulageCrateLookSystem(this.world, {
             application, textures, camera, biome: this.mapBiome
         }));
+        this.world.addSystem(new MineWorksLookSystem(this.world, {
+            application, textures, tileMap: this.tileMap, biome: this.mapBiome, reducedMotion,
+            getFaction: (entity) => this.match.players.find(({ id }) => id === sideOf(entity))?.faction
+        }));
         if (this.economy?.haulageCrateSystem) {
             this.economy.haulageCrateSystem.onConvoyCrateRaided = (convoyId, count) => {
                 this.missionRuntime?.recordConvoyCrateRaided?.(convoyId, count);
@@ -1398,9 +1487,12 @@ export class GameScene {
         });
         this.world.addSystem(effects);
         this.battleEffects = effects;
+        if (this.vehicleLooks) this.vehicleLooks.onRockDug = (at) => effects.rockDug(at);
         if (this.superweaponSystem) {
             this.superweaponSystem.visibilityGrid = this.dayNight?.visibilityGrid || this.contacts?.grid || null;
         }
+        this.world.addSystem(new SmokeLookSystem(this.world, { application, reducedMotion }));
+        this.world.addSystem(new MineSignLookSystem(this.world, { application, getSide: () => this.playerId }));
         this.superweaponLook = new SuperweaponLookSystem(this.world, {
             application,
             camera,
@@ -1599,7 +1691,8 @@ export class GameScene {
                 harvesterAI: this.economy?.harvesterSystem?.toJSON?.() ?? null,
                 view: {
                     x: camera.x + camera.screenWidth / camera.scale / 2,
-                    y: camera.y + camera.screenHeight / camera.scale / 2
+                    y: camera.y + camera.screenHeight / camera.scale / 2,
+                    zoom: camera.scale
                 }
             }
         });
@@ -1633,7 +1726,7 @@ export class GameScene {
 
     /** Put the units, buildings, stockpiles and waiting orders of a saved match into the new world. */
     restoreMatch(json) {
-        const { match, meta } = deserializeMatch(json, { world: this.world, commandSystem: this.commandSystem });
+        const { match, meta } = deserializeMatch(json, { world: this.world, commandSystem: this.commandSystem, tileMap: this.tileMap });
         Object.assign(this.match, match); // the systems already hold this object
         if (this.isSinglePlayerMatch()) setMatchPaused(this.match, false);
         if (this.match.players) {
@@ -1785,6 +1878,12 @@ export class GameScene {
         if (!this.world || !this.tileMap || !built) return null;
         const climate = this.tileMap?.biome || this.mapBiome || town?.climate || "temperate";
         let buildingType = built.buildingType;
+        if (built.housingTier === "flats" || built.housingTier === "high-block") {
+            const denserId = climate === "desert"
+                ? "n-1950-desert-house-2"
+                : (climate === "winter" ? "n-1950-alpine-terrace-2-snow" : "n-1950-alpine-terrace-2");
+            if (CIVILIAN_BUILDING_CATALOG[denserId]) buildingType = denserId;
+        }
         if (!CIVILIAN_BUILDING_CATALOG[buildingType]) {
             const role = built.role || "home";
             const matchEntry = Object.values(CIVILIAN_BUILDING_CATALOG).find(
@@ -1799,12 +1898,42 @@ export class GameScene {
         const h = built.h || def.sizeTiles[1];
         const x = Math.round(built.x ?? town?.x ?? 0);
         const y = Math.round(built.y ?? town?.y ?? 0);
-        for (let dy = 0; dy < h; dy++) {
-            for (let dx = 0; dx < w; dx++) {
-                if (!this.tileMap.inBounds(x + dx, y + dy)) return null;
-                if (this.tileMap.getBuildingAt(x + dx, y + dy) !== 0) return null;
+
+        const replaceEntityId = built.replacedEntityId ?? null;
+        const ignoreEntityIds = [];
+        if (replaceEntityId != null) {
+            ignoreEntityIds.push(replaceEntityId);
+        } else if (built.housingTier && town?.buildingIds) {
+            const occ = this.tileMap.getBuildingAt(x, y);
+            if (occ !== 0 && town.buildingIds.includes(occ)) ignoreEntityIds.push(occ);
+        }
+
+        const squarePos = town?.squarePos || town?.layout?.center || (town && Number.isFinite(town.x) ? { x: town.x, y: town.y } : null);
+        const grid = this.terrainRenderer?.grid;
+        const valid = isTownPlotBuildable(this.tileMap, x, y, w, h, {
+            role: built.role || def.role,
+            squarePos,
+            stripMines: grid?.stripMines || this.mapData?.stripMines || [],
+            seeps: grid?.dieselSeeps || this.mapData?.dieselSeeps || [],
+            ignoreEntityIds: ignoreEntityIds.length > 0 ? ignoreEntityIds : null
+        });
+        if (!valid) {
+            if (Array.isArray(town?.layout?.buildings)) {
+                town.layout.buildings = town.layout.buildings.filter((b) => b !== built);
+            }
+            return null;
+        }
+
+        for (const oldId of ignoreEntityIds) {
+            this.tileMap.clearBuildingOccupancy(oldId);
+            const oldEnt = this.world.getEntityById?.(oldId);
+            if (oldEnt) this.world.removeEntity(oldEnt);
+            if (Array.isArray(town?.buildingIds)) {
+                town.buildingIds = town.buildingIds.filter((id) => id !== oldId);
             }
         }
+        if (ignoreEntityIds.length > 0) this.world.cleanupEntities?.();
+
         const entity = createCivilianBuildingEntity({
             world: this.world,
             tileMap: this.tileMap,
@@ -1821,6 +1950,7 @@ export class GameScene {
             },
             townId: town?.id ?? null
         });
+        built.entityId = entity.id;
         if (town) {
             if (!Array.isArray(town.buildingIds)) town.buildingIds = [];
             if (!town.buildingIds.includes(entity.id)) town.buildingIds.push(entity.id);
@@ -2233,9 +2363,11 @@ export class GameScene {
             this.inputBindings.push([event, handler]);
         };
 
-        this.scrollInput = cameraScroll(camera, this.services.application.view);
+        this.scrollInput = cameraScroll(camera, this.services.application.view, window,
+            () => Boolean(this.settingsOverlay || this.bigMap?.isOpen()) || hasOpenDialog());
         this.setupCursorController(bind, camera);
         bind("mousemove", (event) => {
+            if (getActiveControls() === "touch" || getDeviceProfile()?.isSyntheticTouchMouse(event)) return;
             this.baseControls?.onMouseMove(event);
             this.cursorController?.setPointer({
                 clientX: event.clientX,
@@ -2498,6 +2630,30 @@ export class GameScene {
         return grid.isExploredByTeam(viewers, tile.tx, tile.ty);
     }
 
+    isTileExplored(tx, ty) {
+        const { tileSize } = this.tileMap;
+        return this.isExploredAt({ x: (tx + 0.5) * tileSize, y: (ty + 0.5) * tileSize });
+    }
+
+    /** A mobile mine is being built for the player: time to see where it can go (M54). */
+    isMineComing() {
+        const yard = this.match?.construction?.[this.playerId];
+        return Object.values(yard?.unitQueues ?? {}).some(({ items }) => items?.some(({ itemId }) => itemId === "mobile-mine"));
+    }
+
+    /** What pointing at the ground says about the ore below it. */
+    oreHintAt(worldPos) {
+        if (!this.isExploredAt(worldPos)) return "";
+        const { tx, ty } = this.tileMap.worldToTile(worldPos.x, worldPos.y);
+        return patchHint({
+            stripMines: this.terrainRenderer?.grid?.stripMines,
+            entities: this.world.entities,
+            tx, ty,
+            isSeen: (entity) => this.contacts?.shows(entity) ?? true,
+            rules: this.services.gameData?.rules?.mining
+        });
+    }
+
     resolveCursorForState(state, camera, canvas) {
         this.fuelRanges?.setHover(null);
         const uiBlocking = Boolean(
@@ -2526,7 +2682,7 @@ export class GameScene {
         if (isPanning) return resolveMatchCursor({ isPanning: true });
 
         let edgeScroll = null;
-        if (state.hasPointer && camera?.edgeScrollEnabled !== false && rect.width > 0 && rect.height > 0) {
+        if (state.hasPointer && getActiveControls() !== "touch" && camera?.edgeScrollEnabled !== false && rect.width > 0 && rect.height > 0) {
             const vel = edgeScrollVelocity(localX, localY, rect.width, rect.height, 1, camera?.edgeScrollMarginPx);
             edgeScroll = edgeScrollCursor(vel.x, vel.y);
         }
@@ -2652,8 +2808,7 @@ export class GameScene {
     }
 
     stopScrolling() {
-        this.scrollInput?.key("x", 0);
-        this.scrollInput?.key("y", 0);
+        this.scrollInput?.reset();
     }
 
     /** Tell the selected builder, headquarters, mobile mine or oil rig to unpack (or, for the headquarters, to pack up). */
@@ -3395,6 +3550,7 @@ export class GameScene {
             camera.setEdgeScrollEnabled?.(settings.controls?.edgeScroll !== false);
             camera.setReducedMotion?.(reducedMotion);
         }
+        setControlModePreference(settings.controls?.mode);
         this.invertZoom = Boolean(settings.controls?.invertZoom);
         this.pauseWhenHidden = settings.controls?.pauseWhenHidden !== false;
 
@@ -3467,7 +3623,7 @@ export class GameScene {
         }
     }
 
-    openSettings(initialTab = "controls") {
+    openSettings(initialTab = null) {
         if (this.settingsOverlay) return;
         this.inGameMenu?.setVisible(false);
         this.settingsOverlay = new SettingsScreen({
@@ -4184,6 +4340,10 @@ export class GameScene {
             });
             for (const res of results) {
                 if (res.playerId === this.playerId && (res.refusedIds || res.riskyFuelIds)) this.tellFlightFuel(res);
+                if (!res.ok && res.playerId === this.playerId && res.reason === NO_LANDING_PLACE) {
+                    this.services.audio?.play("ui-blocked");
+                    this.showNotice(NO_LANDING_WORDS);
+                }
                 if (!res.ok && res.playerId === this.playerId && res.type === COMMAND_TYPES.SCOUT) {
                     if (res.reason === SCOUT_REASONS.IN_SIGHT) this.showNotice("You can see all of that already.");
                     else if (res.reason === SCOUT_REASONS.NO_WAY) this.showNotice("These units can't get there.");
@@ -4204,7 +4364,8 @@ export class GameScene {
         stepNeutralTowns(this.match, deltaTime, {
             world: this.world,
             powerSystem: this.power,
-            tileSize: this.tileSize || this.tileMap?.tileSize || 48
+            tileSize: this.tileSize || this.tileMap?.tileSize || 48,
+            tileMap: this.tileMap
         });
         const ts = this.tileSize || this.tileMap?.tileSize || 48;
         const cam = this.services?.camera;
@@ -4221,16 +4382,19 @@ export class GameScene {
             hourOfDay: this.dayNight?.hour ?? 12,
             weather: TOWN_WEATHER[this.weather?.weather.kind] ?? "sunny",
             viewBounds: townViewBounds,
-            vehiclePositions
+            vehiclePositions,
+            tileMap: this.tileMap
         });
         stepTownReactions(this.match, deltaTime, {
             hazards: this.superweaponSystem ? this.superweaponSystem.getGasZonesInTiles() : [],
-            simTimeMs: (this.world?.tick || 0) * 16
+            simTimeMs: (this.world?.tick || 0) * 16,
+            tileMap: this.tileMap
         });
         stepCivilianSide(this.match, {
             simSec: (this.world.simTimeMs || 0) / 1000,
             tick: this.world.tick || 0,
-            commandSystem: this.commandSystem
+            commandSystem: this.commandSystem,
+            tileMap: this.tileMap
         });
         stepAllTownPopulations(this.match, deltaTime);
         stepAllTownWork(this.match, deltaTime);
@@ -4238,15 +4402,49 @@ export class GameScene {
         stepAllTownMoods(this.match, deltaTime);
         stepAllTownInfluence(this.match, deltaTime);
         stepAllTownRequests(this.match, deltaTime);
-        stepTownEconomy(this.match, deltaTime);
+        stepTownEconomy(this.match, deltaTime, { tileMap: this.tileMap });
         stepAllTownIndustry(this.match, deltaTime);
+        const grid = this.terrainRenderer?.grid;
+        const tsTiles = this.tileMap?.tileSize || ts;
+        const occVer = `${this.world?.tick || 0}:${this.tileMap?._occupancyVersion || 0}`;
+        if (!this._townBuilderCtxCache || this._townBuilderCtxCache.key !== occVer) {
+            const stripMines = grid?.stripMines || this.mapData?.stripMines || [];
+            const seeps = grid?.dieselSeeps || this.mapData?.dieselSeeps || [];
+            const seams = [];
+            for (const mine of stripMines) {
+                if (Array.isArray(mine?.seamTiles)) {
+                    for (const st of mine.seamTiles) seams.push(st);
+                }
+            }
+            const playerBases = [];
+            const playerSites = [];
+            if (this.world?.entities) {
+                for (const ent of this.world.entities) {
+                    if (!ent?.active || ent.destroyed) continue;
+                    const b = ent.getComponent?.(BuildingComponent);
+                    if (!b || b.isCivilian || b.faction === NEUTRAL_FACTION) continue;
+                    const tr = ent.getComponent?.(TransformComponent);
+                    if (!tr) continue;
+                    const pt = { x: tr.x / tsTiles, y: tr.y / tsTiles };
+                    if (b.isHeadquarters) playerBases.push(pt);
+                    if (b.constructing) playerSites.push(pt);
+                }
+            }
+            this._townBuilderCtxCache = { key: occVer, stripMines, seams, seeps, playerBases, playerSites };
+        }
         stepAllTownBuilders(this.match, deltaTime, {
+            tileMap: this.tileMap,
+            stripMines: this._townBuilderCtxCache.stripMines,
+            seams: this._townBuilderCtxCache.seams,
+            seeps: this._townBuilderCtxCache.seeps,
+            playerBases: this._townBuilderCtxCache.playerBases,
+            playerSites: this._townBuilderCtxCache.playerSites,
             onBuildingComplete: (town, built) => this._spawnCompletedTownBuilding(town, built)
         });
         stepAllTownGathering(this.match, deltaTime);
         stepAllTownMines(this.match, deltaTime);
         stepAllTownTech(this.match, deltaTime);
-        stepTradeDeliveries(this.match, deltaTime);
+        stepTradeDeliveries(this.match, deltaTime, { tileMap: this.tileMap });
         stepEnergyConversions(this.match, deltaTime);
         if (this.christmas) this.christmas.update(deltaTime);
         if (this.terrainRenderer?.setMistOpacity) {
@@ -4804,6 +5002,7 @@ export class GameScene {
         this.unitDeathSystem = null;
         this.fallingAircraft = null;
         this.transportSystem = null;
+        this.airLiftSystem = null;
         this.navalCombatSystem = null;
         this.airUnitSystem = null;
         this.superweaponSystem = null;

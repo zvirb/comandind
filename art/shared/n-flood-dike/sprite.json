@@ -1,0 +1,34 @@
+{
+  "size": [
+    80,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.55
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "intact": {
+      "frames": 4,
+      "fps": 5,
+      "loop": true
+    },
+    "seep": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "break": {
+      "frames": 6,
+      "fps": 7,
+      "loop": false
+    },
+    "pour": {
+      "frames": 6,
+      "fps": 9,
+      "loop": true
+    }
+  }
+}

@@ -1,0 +1,820 @@
+{
+  "id": "storyboard-1",
+  "title": "The First Cherenkovite War",
+  "era": "1947-1956",
+  "panelCount": 28,
+  "aspectRatio": "16:9",
+  "width": 1280,
+  "height": 720,
+  "acts": [
+    {
+      "id": "I",
+      "roman": "Act I",
+      "title": "The Subtropical Fall",
+      "years": "1947-1949",
+      "count": 5
+    },
+    {
+      "id": "II",
+      "roman": "Act II",
+      "title": "The Wall",
+      "years": "1950-1951",
+      "count": 4
+    },
+    {
+      "id": "III",
+      "roman": "Act III",
+      "title": "The Other Side of the Wall",
+      "years": "1950-1952",
+      "count": 4
+    },
+    {
+      "id": "IV",
+      "roman": "Act IV",
+      "title": "Three-Way War",
+      "years": "1952-1956",
+      "count": 10
+    },
+    {
+      "id": "V",
+      "roman": "Act V",
+      "title": "The Alpine Resonance Catastrophe",
+      "years": "1956",
+      "count": 5
+    }
+  ],
+  "paletteNote": "DS01-DS04 approved tokens + GT09 cyan-blue Cherenkovite (#4CB8FF / #C4E8FF / #38BDF8 / #67E8F9).",
+  "overlays": [
+    "overlay-newsreel-frame.svg",
+    "overlay-theater-map-1948.svg",
+    "overlay-theater-map-1952.svg",
+    "overlay-theater-map-2049.svg",
+    "overlay-viewfinder.svg",
+    "overlay-triptych-clock.svg",
+    "overlay-silent-telemetry.svg"
+  ],
+  "motifs": {
+    "empty-chair": {
+      "label": "Empty chair",
+      "expectedIds": [
+        "1.3",
+        "1.4",
+        "2.4",
+        "3.4",
+        "4.6",
+        "4.8"
+      ]
+    },
+    "three-chairs-occupied": {
+      "label": "Three occupied chairs",
+      "expectedIds": [
+        "4.2"
+      ]
+    },
+    "white-coat": {
+      "label": "White coat",
+      "expectedIds": [
+        "1.2",
+        "5.4",
+        "5.5"
+      ]
+    },
+    "tea-glass": {
+      "label": "Tea glass",
+      "expectedIds": [
+        "2.1",
+        "2.4",
+        "4.5c",
+        "4.8"
+      ]
+    },
+    "theater-map": {
+      "label": "Theater map",
+      "expectedIds": [
+        "1.3",
+        "2.1",
+        "4.2",
+        "4.6",
+        "5.5"
+      ]
+    },
+    "compass": {
+      "label": "Compass",
+      "expectedIds": [
+        "1.1",
+        "3.1",
+        "3.3",
+        "4.2",
+        "4.8",
+        "5.2"
+      ]
+    }
+  },
+  "panels": [
+    {
+      "id": "1.1",
+      "slug": "panel-1-1",
+      "act": "I",
+      "title": "Blue Streaks Over Marsa Zarqa",
+      "date": "14 Oct 1947, 03:18 UTC",
+      "location": "Marsa Zarqa rooftops, Cyrenaica coast",
+      "framing": "Civilian Eyewitness / Archival Newsreel",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "neutral"
+      ],
+      "motifs": [
+        "compass"
+      ],
+      "caption": "Blue-white bolides streak over flat roofs, one minaret and oil-lit boats while every compass within twenty miles spins blind.",
+      "dialogue": "CHILD: \"It's morning.\"  FISHERMAN: \"No. Look at the compass.\"",
+      "campaigns": [
+        "UN",
+        "Front"
+      ],
+      "file": "panel-1-1.svg",
+      "plate": "plates/panel-1-1.webp"
+    },
+    {
+      "id": "1.2",
+      "slug": "panel-1-2",
+      "act": "I",
+      "title": "The Floating Magnet",
+      "date": "19 Nov 1947",
+      "location": "University Chemistry Annex, Geneva",
+      "framing": "Laboratory Close-Up",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionC"
+      ],
+      "motifs": [
+        "white-coat"
+      ],
+      "caption": "A steel magnet floats above cyan Cherenkovite in a lead tray; splinter dust sprouts three tiny crystals on the sill as the chief chemist drapes his white coat over his assistant's burned sleeve.",
+      "dialogue": "YOUNG CHEMIST: \"Whole, it carries current for ever. Heat it or break it, and it turns to dust. And the dust grows, sir.\"",
+      "campaigns": [
+        "Geneva"
+      ],
+      "file": "panel-1-2.svg",
+      "plate": "plates/panel-1-2.webp"
+    },
+    {
+      "id": "1.3",
+      "slug": "panel-1-3",
+      "act": "I",
+      "title": "The Blue Sickness",
+      "date": "08 Mar 1948",
+      "location": "Cyrenaica UN tent / Security Council",
+      "framing": "Eyewitness / Theater World Map",
+      "overlay": "overlay-theater-map-1948.svg",
+      "overlayKind": "theater-map",
+      "factions": [
+        "factionA"
+      ],
+      "motifs": [
+        "empty-chair",
+        "theater-map"
+      ],
+      "caption": "In the canvas tent farmers lie with blue flecks while wheat and horn turn clear. On the Council wall map red quarantine rings stamp down beside one empty chair.",
+      "dialogue": "UN DOCTOR: \"It changes whatever touches it: wheat, wool, bone, lungs. Get everyone out.\"",
+      "campaigns": [
+        "UN"
+      ],
+      "file": "panel-1-3.svg",
+      "plate": "plates/panel-1-3.webp"
+    },
+    {
+      "id": "1.4",
+      "slug": "panel-1-4",
+      "act": "I",
+      "title": "The Cairo Walkout",
+      "date": "22 Jun 1949",
+      "location": "Conference Hall, Cairo",
+      "framing": "Archival Newsreel",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionA",
+        "factionB",
+        "factionC"
+      ],
+      "motifs": [
+        "empty-chair",
+        "newsreel-frontpage"
+      ],
+      "caption": "Imam, Coptic priest, Hindu teacher and Druze elder rise together leaving empty chairs; the Geneva Commissioner slides a charter forward as twin front pages spin: TERRORISTS / HEROES.",
+      "dialogue": "NALF SPOKESPERSON: \"We pray in different houses, but we bury our dead in the same ground. Today the belt is free.\"",
+      "campaigns": [
+        "UN",
+        "Front"
+      ],
+      "file": "panel-1-4.svg",
+      "plate": "plates/panel-1-4.webp"
+    },
+    {
+      "id": "1.5",
+      "slug": "panel-1-5",
+      "act": "I",
+      "title": "The Two Faces of Geneva",
+      "date": "21 Dec 1949",
+      "location": "Commission HQ, Geneva",
+      "framing": "Split-Level Cutaway",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionC"
+      ],
+      "motifs": [],
+      "caption": "Above in warm lamplight: the Commissioner under a CAUTION banner. Below in stark white: engineers battle a flickering valve computer, a smoking battery van and a chart off the paper.",
+      "dialogue": "GEC COMMISSIONER: \"Then somebody will have to invite us to a crater.\"",
+      "campaigns": [
+        "Geneva"
+      ],
+      "file": "panel-1-5.svg",
+      "plate": "plates/panel-1-5.webp"
+    },
+    {
+      "id": "2.1",
+      "slug": "panel-2-1",
+      "act": "II",
+      "title": "The Concrete Belt",
+      "date": "11 May 1950",
+      "location": "Cyrenaica Exclusion Line",
+      "framing": "Tactical Sector Map",
+      "overlay": "overlay-theater-map-1948.svg",
+      "overlayKind": "theater-map",
+      "factions": [
+        "factionA"
+      ],
+      "motifs": [
+        "tea-glass",
+        "theater-map"
+      ],
+      "caption": "Miles of stepped concrete wall, pillboxes and twin artillery seal the basin. Villagers walk out with goats and a carried door while the UN commander drinks Marsa Zarqa tea.",
+      "dialogue": "FISHERMAN: \"Keep the glass. Bring it back when you bring us back.\"",
+      "campaigns": [
+        "UN"
+      ],
+      "file": "panel-2-1.svg",
+      "plate": "plates/panel-2-1.webp"
+    },
+    {
+      "id": "2.2",
+      "slug": "panel-2-2",
+      "act": "II",
+      "title": "Harvester Raid at Dusk",
+      "date": "04 Sep 1950",
+      "location": "Western Desert Haul Road",
+      "framing": "Battlefield Cutaway",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionA",
+        "factionB"
+      ],
+      "motifs": [],
+      "caption": "Four sleek low-slung NALF wedge ambush cars drop sand nets and burst through white oil-smoke to box a broad-shouldered UNCC harvester with pale-blue glowing bins.",
+      "dialogue": "NALF RAID LEADER: \"Three minutes on target — clear the wadi before their attack planes turn.\"",
+      "campaigns": [
+        "UN",
+        "Front"
+      ],
+      "file": "panel-2-2.svg",
+      "plate": "plates/panel-2-2.webp"
+    },
+    {
+      "id": "2.3",
+      "slug": "panel-2-3",
+      "act": "II",
+      "title": "The First Crack",
+      "date": "19 Feb 1951 (Rainy Season)",
+      "location": "Wall Sector Four, Cyrenaica",
+      "framing": "Battlefield Cutaway",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionA",
+        "factionC"
+      ],
+      "motifs": [],
+      "caption": "Nine months old and split from within by towering Blueglass. Engineers patch wet concrete while a slate-coated Geneva observer beside an ivory car quietly takes notes.",
+      "dialogue": "GENEVA SCIENTIST: \"We have been studying it for three years, Commander. We can clean this up.\"",
+      "campaigns": [
+        "UN",
+        "Geneva"
+      ],
+      "file": "panel-2-3.svg",
+      "plate": "plates/panel-2-3.webp"
+    },
+    {
+      "id": "2.4",
+      "slug": "panel-2-4",
+      "act": "II",
+      "title": "The Clean-Up Agreement",
+      "date": "17 Apr 1951",
+      "location": "UN Field HQ & Wall Gate, Cyrenaica",
+      "framing": "Command Desk / Gate Reveal",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionA",
+        "factionC"
+      ],
+      "motifs": [
+        "empty-chair",
+        "tea-glass"
+      ],
+      "caption": "Rain drums on the signing tent: the commander's tea glass holds pens beside a fourth empty chair. Outside, Geneva rolls in sealed furnaces and ivory tanks receiving wet blue UN bands.",
+      "dialogue": "SENTRY: \"Has anyone told the people in the camp?\"",
+      "campaigns": [
+        "UN",
+        "Geneva"
+      ],
+      "file": "panel-2-4.svg",
+      "plate": "plates/panel-2-4.webp"
+    },
+    {
+      "id": "3.1",
+      "slug": "panel-3-1",
+      "act": "III",
+      "title": "Outside Our Own Gate",
+      "date": "11 May 1950",
+      "location": "Outside Wall Sector Four",
+      "framing": "Civilian Eyewitness (Reversed 2.1)",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionB",
+        "factionA"
+      ],
+      "motifs": [
+        "compass"
+      ],
+      "caption": "The wall shuts out the sun behind Marsa Zarqa's families. The fisherman's compass points back through the concrete; by evening an imam and a priest share one camp lamp.",
+      "dialogue": "CHILD: \"Who decides when it is safe?\"  FISHERMAN: \"Not us. Not yet.\"",
+      "campaigns": [
+        "Front"
+      ],
+      "file": "panel-3-1.svg",
+      "plate": "plates/panel-3-1.webp"
+    },
+    {
+      "id": "3.2",
+      "slug": "panel-3-2",
+      "act": "III",
+      "title": "Blue Bands, White Tanks",
+      "date": "23 Sep 1951",
+      "location": "Haul Road Below Wall Sector Four",
+      "framing": "Battlefield Cutaway",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionB",
+        "factionC",
+        "factionA"
+      ],
+      "motifs": [],
+      "caption": "A Front ambush shocks to a halt when slim ivory tanks bearing pale-blue UN turret bands fire back from twice the range. Behind the dust rolls an unnumbered truck.",
+      "dialogue": "NALF RAID LEADER: \"Those are not UN tanks. Same flag, different guns. Break off!\"",
+      "campaigns": [
+        "Front"
+      ],
+      "file": "panel-3-2.svg",
+      "plate": "plates/panel-3-2.webp"
+    },
+    {
+      "id": "3.3",
+      "slug": "panel-3-3",
+      "act": "III",
+      "title": "The Night Trucks",
+      "date": "14 Jan 1952, 02:40",
+      "location": "Clean-up site & western harbour",
+      "framing": "Night Surveillance Viewfinder",
+      "overlay": "overlay-viewfinder.svg",
+      "overlayKind": "viewfinder",
+      "factions": [
+        "factionB",
+        "factionC"
+      ],
+      "motifs": [
+        "compass",
+        "newsreel-viewfinder"
+      ],
+      "caption": "Through a long lens: cold smokeless furnaces under floodlights while covered trucks marked CONTAMINATED ASH roll glowing loads to a ship at the quay. The compass needle tracks each truck.",
+      "dialogue": "PHOTOGRAPHER: \"Eleven tonnes. Ash weighs nothing. They told the world they were burning it.\"",
+      "campaigns": [
+        "Front",
+        "Geneva"
+      ],
+      "file": "panel-3-3.svg",
+      "plate": "plates/panel-3-3.webp"
+    },
+    {
+      "id": "3.4",
+      "slug": "panel-3-4",
+      "act": "III",
+      "title": "The Front Page",
+      "date": "03 Mar 1952",
+      "location": "Cairo Newsroom / UN Chamber, New York",
+      "framing": "Archival Newsreel / Front Page",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionA",
+        "factionB",
+        "factionC"
+      ],
+      "motifs": [
+        "empty-chair",
+        "newsreel-frontpage"
+      ],
+      "caption": "The Cairo Lantern spins to life: WHERE DOES IT GO? — 300 truckloads bound for Geneva. In the shouting UN chamber, Geneva's seat stands empty.",
+      "dialogue": "UN SECRETARY: \"Get them out of our crater. Today.\"",
+      "campaigns": [
+        "UN",
+        "Front"
+      ],
+      "file": "panel-3-4.svg",
+      "plate": "plates/panel-3-4.webp"
+    },
+    {
+      "id": "4.1",
+      "slug": "panel-4-1",
+      "act": "IV",
+      "title": "Thrown Out",
+      "date": "17 Mar 1952",
+      "location": "Cyrenaica Crater Rim",
+      "framing": "Battlefield Cutaway (Vertical Reveal)",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionA",
+        "factionC"
+      ],
+      "motifs": [],
+      "caption": "Crewmen wipe blue UN bands off ivory oscillating turrets as hypergolic 90mm rounds punch down into the UN column — and a ruptured lead propellant bustle cooks off in a white-orange flash.",
+      "dialogue": "GEC COLUMN COMMANDER: \"Take the bands off. Commissioner says the crater is ours now.\"",
+      "campaigns": [
+        "UN",
+        "Geneva"
+      ],
+      "file": "panel-4-1.svg",
+      "plate": "plates/panel-4-1.webp"
+    },
+    {
+      "id": "4.2",
+      "slug": "panel-4-2",
+      "act": "IV",
+      "title": "One Day of Peace",
+      "date": "02 Dec 1952 / Feb 1953",
+      "location": "Med-Suez Map / Truce Tent / Camp",
+      "framing": "Theater Map / Truce Tent / Inset",
+      "overlay": "overlay-theater-map-1952.svg",
+      "overlayKind": "theater-map",
+      "factions": [
+        "factionA",
+        "factionB",
+        "factionC"
+      ],
+      "motifs": [
+        "three-chairs-occupied",
+        "theater-map",
+        "compass"
+      ],
+      "caption": "Under stalemate map lines that haven't moved for months, three occupied chairs meet in a white tent as overlaid maps prove Blueglass doubled. Inset: The Compass Changes Hands (Feb 1953).",
+      "dialogue": "UN DOCTOR: \"It has doubled, and nobody has told anybody.\"  FISHERMAN: \"When it stops, go home.\"",
+      "campaigns": [
+        "UN",
+        "Front"
+      ],
+      "file": "panel-4-2.svg",
+      "plate": "plates/panel-4-2.webp"
+    },
+    {
+      "id": "4.3",
+      "slug": "panel-4-3",
+      "act": "IV",
+      "title": "Good Customers",
+      "date": "29 Dec 1952",
+      "location": "Grand Hotel, Zurich",
+      "framing": "Split Interior (Corridor & Suites)",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionA",
+        "factionB",
+        "factionC"
+      ],
+      "motifs": [],
+      "caption": "In twin suites divided by one wall, UN and NALF buyers sign for identical clean-fuel crates. In the corridor the Geneva salesman switches his lapel flag pin while the young chemist looks on.",
+      "dialogue": "GENEVA SALESMAN: \"This quarter, war pays better. Your old teacher set the prices himself.\"",
+      "campaigns": [
+        "Geneva"
+      ],
+      "file": "panel-4-3.svg",
+      "plate": "plates/panel-4-3.webp"
+    },
+    {
+      "id": "4.4",
+      "slug": "panel-4-4",
+      "act": "IV",
+      "title": "Intercepted Manifest",
+      "date": "19 Aug 1953",
+      "location": "UNCC Intelligence Vault",
+      "framing": "Command Desk / Teletype Intercept",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionA",
+        "factionC"
+      ],
+      "motifs": [],
+      "caption": "Yellow pin-fed teletype paper spills past a brass mug and a RESTRICTED stamp. Red grease-pencil circles mark Geneva's column double-circled at 400 t — more than both armies together.",
+      "dialogue": "ANALYST: \"Four hundred tons to Geneva alone. What are they building?\"",
+      "campaigns": [
+        "UN"
+      ],
+      "file": "panel-4-4.svg",
+      "plate": "plates/panel-4-4.webp"
+    },
+    {
+      "id": "4.5",
+      "slug": "panel-4-5",
+      "act": "IV",
+      "title": "The Exact Weapon",
+      "date": "08 Jun 1954",
+      "location": "Suez-Levant Corridor",
+      "framing": "Battlefield Cutaway / Aftermath",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionC"
+      ],
+      "motifs": [],
+      "caption": "The Splinter Missile rises from an Alpine shaft and flowers sixty precision steel darts onto vehicles and depots. Three days later cyan crystal chokes the street and water tap below.",
+      "dialogue": "WOMAN AT THE TAP: \"You hit nothing else? Then what is growing in my street?\"",
+      "campaigns": [
+        "Geneva"
+      ],
+      "file": "panel-4-5.svg",
+      "plate": "plates/panel-4-5.webp"
+    },
+    {
+      "id": "4.5b",
+      "slug": "panel-4-5b",
+      "act": "IV",
+      "title": "Whose Wind?",
+      "date": "02 Sep 1954",
+      "location": "Western Desert quarry & village",
+      "framing": "Battlefield Cutaway / Dusk Reversal",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionB"
+      ],
+      "motifs": [],
+      "caption": "Raised by hand winch in plain view, a patchwork NALF gas rocket vents ground Blueglass over a UN base. At dusk the wind-strip reverses and blue mist drifts back over the village washing line.",
+      "dialogue": "PRIEST: \"And whose wind?\"  VILLAGE WOMAN: \"Who was that for?\"",
+      "campaigns": [
+        "Front"
+      ],
+      "file": "panel-4-5b.svg",
+      "plate": "plates/panel-4-5b.webp"
+    },
+    {
+      "id": "4.5c",
+      "slug": "panel-4-5c",
+      "act": "IV",
+      "title": "One Day's Warning",
+      "date": "21 Oct 1954",
+      "location": "Geneva airfield on salt flat / UN Bunker",
+      "framing": "Eyewitness / Command Desk",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionA",
+        "factionC"
+      ],
+      "motifs": [
+        "tea-glass"
+      ],
+      "caption": "A silver four-propeller UN bomber trails smoke across fluttering three-language leaflets and departing herders. The salt flat melts into grey glass while the commander's tea glass shakes.",
+      "dialogue": "HERDER: \"It says that we have to go. It does not say where.\"",
+      "campaigns": [
+        "UN"
+      ],
+      "file": "panel-4-5c.svg",
+      "plate": "plates/panel-4-5c.webp"
+    },
+    {
+      "id": "4.6",
+      "slug": "panel-4-6",
+      "act": "IV",
+      "title": "Geneva's Power Towers",
+      "date": "14 Nov 1954",
+      "location": "Valais Pass, Swiss Alps -> Station One",
+      "framing": "Engineering Cutaway / Montage",
+      "overlay": "overlay-theater-map-1952.svg",
+      "overlayKind": "theater-map",
+      "factions": [
+        "factionC"
+      ],
+      "motifs": [
+        "empty-chair",
+        "theater-map"
+      ],
+      "caption": "Tapered steel-and-concrete Crystal Power Towers march over snowy passes toward Station One. Cutaway reveals glowing cyan turbine rings; below, a chained coal plant displays PROPERTY OF GENEVA.",
+      "dialogue": "GEC CHAIRMAN: \"Free light for the first year. The second year, whoever lights Europe need never ask.\"",
+      "campaigns": [
+        "Geneva"
+      ],
+      "file": "panel-4-6.svg",
+      "plate": "plates/panel-4-6.webp"
+    },
+    {
+      "id": "4.7",
+      "slug": "panel-4-7",
+      "act": "IV",
+      "title": "The First Bill",
+      "date": "12 Jan 1956",
+      "location": "Geneva switching hall & European capital",
+      "framing": "Split Interior / City Panorama",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionC"
+      ],
+      "motifs": [],
+      "caption": "At a marble switchboard pinned with a child's thank-you card, a clerk checks PAID / VOTED and pulls the handle marked HOSPITALS. Across the glass an unpaid capital goes dark street by street.",
+      "dialogue": "CLERK: \"Nobody has been switched off, Minister. You have simply not been switched on.\"",
+      "campaigns": [
+        "Geneva"
+      ],
+      "file": "panel-4-7.svg",
+      "plate": "plates/panel-4-7.webp"
+    },
+    {
+      "id": "4.8",
+      "slug": "panel-4-8",
+      "act": "IV",
+      "title": "Ultimatum Across Three Channels",
+      "date": "06 May 1956 (Toward 04:00)",
+      "location": "UN Bunker / NALF Trailer / GEC Gallery",
+      "framing": "Three-Way Split Command Desk",
+      "overlay": "overlay-triptych-clock.svg",
+      "overlayKind": "triptych",
+      "factions": [
+        "factionA",
+        "factionB",
+        "factionC"
+      ],
+      "motifs": [
+        "empty-chair",
+        "tea-glass",
+        "compass"
+      ],
+      "caption": "Synchronized clocks tick toward 04:00: UN commander with overturned tea glass and amber railway-gun bulbs; NALF trailer linked to the 18-year-old saboteur in snow; GEC gallery with empty chair before the warning printer.",
+      "dialogue": "GEC CHAIRMAN: \"The machine advises waiting. The machine has no customers. Full power at four.\"",
+      "campaigns": [
+        "UN",
+        "Front",
+        "Geneva"
+      ],
+      "file": "panel-4-8.svg",
+      "plate": "plates/panel-4-8.webp"
+    },
+    {
+      "id": "5.1",
+      "slug": "panel-5-1",
+      "act": "V",
+      "title": "The Night Europe Lit Up",
+      "date": "07 May 1956, 04:00:12 UTC",
+      "location": "Valais towers looking south",
+      "framing": "Wide Establishing Cutaway",
+      "overlay": "overlay-triptych-clock.svg",
+      "overlayKind": "triptych",
+      "factions": [
+        "factionC"
+      ],
+      "motifs": [],
+      "caption": "Twelve Alpine towers glow steady cyan-white, lighting twelve snowy valleys brighter than day. In the gallery, ticker tape spills relentlessly: RING LOAD ABOVE LIMIT.",
+      "dialogue": "YOUNG CHEMIST: \"All twelve on line. Sir, the machine still says to stop.\"",
+      "campaigns": [
+        "Geneva"
+      ],
+      "file": "panel-5-1.svg",
+      "plate": "plates/panel-5-1.webp"
+    },
+    {
+      "id": "5.2",
+      "slug": "panel-5-2",
+      "act": "V",
+      "title": "Each Sets Off the Next",
+      "date": "07 May 1956, 04:01:05 UTC",
+      "location": "Valais cooling stations & Station One",
+      "framing": "Cross-Cut Action Climax",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionA",
+        "factionB",
+        "factionC"
+      ],
+      "motifs": [
+        "compass"
+      ],
+      "caption": "In snow, the 18-year-old pushes the plunger blowing twin cooling stations. Overheated rings force Station One's dome open — right as UN stratospheric railway-gun shells slam through the opening into the core.",
+      "dialogue": "SABOTEUR: \"Look. It's morning.\"  CHILD FROM THE ROOF: \"No.\"",
+      "campaigns": [
+        "UN",
+        "Front",
+        "Geneva"
+      ],
+      "file": "panel-5-2.svg",
+      "plate": "plates/panel-5-2.webp"
+    },
+    {
+      "id": "5.3",
+      "slug": "panel-5-3",
+      "act": "V",
+      "title": "The Shattered Core",
+      "date": "07 May 1956, 04:04:00 UTC",
+      "location": "Upper Atmosphere Over Southern Europe",
+      "framing": "High-Altitude Weather Telemetry",
+      "overlay": "overlay-silent-telemetry.svg",
+      "overlayKind": "silent",
+      "factions": [
+        "neutral"
+      ],
+      "motifs": [],
+      "caption": "All gunfire and radios cut out. Above the curve of the Mediterranean a colossal silent cyan-white anvil column punches through the troposphere into high-altitude jet-stream ribbons.",
+      "dialogue": "NO DIALOGUE — Silent atmospheric beat (4 seconds).",
+      "campaigns": [
+        "UN",
+        "Front",
+        "Geneva"
+      ],
+      "file": "panel-5-3.svg",
+      "plate": "plates/panel-5-3.webp"
+    },
+    {
+      "id": "5.4",
+      "slug": "panel-5-4",
+      "act": "V",
+      "title": "Three Front Pages",
+      "date": "09 May 1956",
+      "location": "London, Cairo, Geneva & Basel cellar",
+      "framing": "Archival Newsreel / Three Front Pages",
+      "overlay": "overlay-newsreel-frame.svg",
+      "overlayKind": "newsreel",
+      "factions": [
+        "factionA",
+        "factionB",
+        "factionC"
+      ],
+      "motifs": [
+        "white-coat",
+        "newsreel-frontpage"
+      ],
+      "caption": "Three papers blame another: SABOTEURS!, GENEVA'S GREED, UN GUNS DID THIS. The chairman locks the tape in brass vault 1956-B; she lays her white coat over the chair and hides a copy inside the truce-map tin behind a loose brick in Basel.",
+      "dialogue": "YOUNG CHEMIST (alone, to the wall): \"Somebody will ask.\"",
+      "campaigns": [
+        "UN",
+        "Front",
+        "Geneva"
+      ],
+      "file": "panel-5-4.svg",
+      "plate": "plates/panel-5-4.webp"
+    },
+    {
+      "id": "5.5",
+      "slug": "panel-5-5",
+      "act": "V",
+      "title": "Jet Stream",
+      "date": "1956-2049 -> 2050",
+      "location": "Global Projection Map & Basel inset",
+      "framing": "Theater World Map -> Title Stamp",
+      "overlay": "overlay-theater-map-2049.svg",
+      "overlayKind": "theater-map",
+      "factions": [
+        "neutral",
+        "factionA",
+        "factionB",
+        "factionC"
+      ],
+      "motifs": [
+        "white-coat",
+        "theater-map"
+      ],
+      "caption": "Decades sweep across the globe as cyan spore plumes ride jet streams to vitrify 70% of continents below the 50th parallel. Round inset: the Basel brick waits behind cracked plaster. Stamp: 2050.",
+      "dialogue": "EPILOGUE NARRATOR: \"Ninety-four years later there is a table again. Look who is sitting at it.\"",
+      "campaigns": [
+        "Geneva"
+      ],
+      "file": "panel-5-5.svg",
+      "plate": "plates/panel-5-5.webp"
+    }
+  ]
+}

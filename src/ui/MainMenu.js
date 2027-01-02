@@ -14,6 +14,7 @@ import { applyTheme, installTheme } from "../theme/index.js";
 import { button, el, panel } from "./kit/controls.js";
 import { sceneBackdrop } from "./kit/sceneBackdrop.js";
 import { loadSettings } from "./settingsStore.js";
+import { keepFocus, placeOf, restorePlace, savePlace } from "./kit/keepPlace.js";
 
 const STYLE_ID = "main-menu-styles";
 
@@ -220,8 +221,8 @@ export class MainMenu {
     }
 
     build() {
-        const backdrop = titleBackdrop(this.doc);
-        const wordmark = titlePlate();
+        this.backdrop = titleBackdrop(this.doc);
+        this.wordmark = titlePlate();
 
         this.primaryBtn = button({
             label: "Skirmish",
@@ -295,14 +296,14 @@ export class MainMenu {
         if (this.continueMeta && typeof this.onContinue === "function") {
             this.setContinueSave(this.continueMeta);
         }
-        const card = panel(null, this.stackEl);
-        card.classList.add("mainmenu-panel");
+        this.card = panel(null, this.stackEl);
+        this.card.classList.add("mainmenu-panel");
 
         const content = el(
             "div",
             { class: "mainmenu-content" },
-            wordmark,
-            card,
+            this.wordmark,
+            this.card,
             el("span", { class: "mainmenu-version" }, "v" + version)
         );
 
@@ -315,9 +316,13 @@ export class MainMenu {
                 "aria-label": "Main menu",
                 hidden: true
             },
-            backdrop,
+            this.backdrop,
             content
         );
+        this.root.addEventListener("click", (event) => {
+            const used = event.target.closest("button");
+            if (used) savePlace("main-menu", this.root, { used: used.firstChild?.textContent });
+        }, true); // before the button itself, which may take the menu away
         this.doc.body.appendChild(this.root);
     }
 
@@ -343,7 +348,7 @@ export class MainMenu {
     updateLoadButton() {
         if (!this.loadBtn || !this.stackEl) return;
         const next = this.buildLoadButton();
-        this.stackEl.replaceChild(next, this.loadBtn);
+        keepFocus(this.stackEl, () => this.stackEl.replaceChild(next, this.loadBtn));
         this.loadBtn = next;
     }
 
@@ -387,6 +392,7 @@ export class MainMenu {
                 el("p", {}, el("strong", {}, "Command & Independent Thought"), " — Free and open-source desktop RTS released under the MIT Licence."),
                 el("p", {}, el("strong", {}, "Typography:"), " Barlow Condensed, IBM Plex Sans, and IBM Plex Mono (SIL Open Font Licence 1.1)."),
                 el("p", {}, el("strong", {}, "Voices & Radio:"), " Spoken unit lines, town chatter, and radio broadcasts are AI-generated offline with Google Gemini TTS and Kokoro-82M (no runtime AI calls)."),
+                el("p", {}, el("strong", {}, "Menu videos:"), " AI-generated offline with Google Gemini."),
                 el("p", {}, el("strong", {}, "Animal & Nature Audio:"), " Mastered from open-source CC0, Public Domain (including US NPS/NOAA), and CC-BY field recordings (full per-clip credits in public/assets/audio/animals/CREDITS.md)."),
                 el("p", {}, el("strong", {}, "Libraries:"), " PixiJS, Howler.js, Colyseus, Three.js (build-time sprite pipeline).")
             ),
@@ -411,11 +417,23 @@ export class MainMenu {
         this.creditsOverlay = null;
     }
 
+    /** The name drops in, the panel runs up and each button locks. */
+    getArrivalParts() {
+        return [
+            [this.wordmark, "plate"],
+            [this.card, "panel"],
+            ...[...this.stackEl.querySelectorAll("button"), this.root.querySelector(".mainmenu-version")].map((part) => [part, "bolt"])
+        ];
+    }
+
     show() {
         if (!this.root) return;
         this.root.hidden = false;
-        // DS21: focus starts on the primary action (Skirmish).
-        this.primaryBtn?.focus();
+        // DS21: focus starts on the primary action (Skirmish). Back from another screen, it is on the button that led there.
+        const place = placeOf("main-menu");
+        const used = place && [...this.stackEl.querySelectorAll("button:not(:disabled)")].find((node) => node.firstChild?.textContent === place.used);
+        (used ?? this.primaryBtn)?.focus({ preventScroll: Boolean(used) });
+        restorePlace("main-menu", this.root);
     }
 
     hide() {

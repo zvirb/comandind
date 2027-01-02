@@ -102,7 +102,10 @@ export function dispatchRefugeeGroup(state, {
     y = 0,
     gate = { x: 10, y: 0, radius: 1 },
     reliefCamp = { id: null, x: 20, y: 0, radius: 1 },
-    speedTilesPerSec = 2
+    speedTilesPerSec = 2,
+    tileMap = null,
+    town = null,
+    allTowns = null
 } = {}) {
     const groupId = id || `${state.townId}-ref-${state.refugeeGroups.length + 1}`;
     const group = createEvacueeGroup({
@@ -115,21 +118,31 @@ export function dispatchRefugeeGroup(state, {
         reliefCamp: { ...reliefCamp, id: reliefCamp.id || state.townId },
         speedTilesPerSec,
         fromTown,
-        toTown: state.townId
+        toTown: state.townId,
+        tileMap,
+        town,
+        allTowns
     });
     state.refugeeGroups.push(group);
     return group;
 }
 
 /** Step refugee groups & volunteer maturity (`GM11`). */
-export function stepRefugees(state, dtSec = 1, { simTimeSec = 0, escortPresent = true, blocked = false } = {}) {
+export function stepRefugees(state, dtSec = 1, {
+    simTimeSec = 0,
+    escortPresent = true,
+    blocked = false,
+    tileMap = null,
+    town = null,
+    allTowns = null
+} = {}) {
     const r = TOWN_WAR_EVENTS_DATA.refugeeRules;
     let newlyArrivedFamilies = 0;
 
     for (let i = 0; i < state.refugeeGroups.length; i++) {
         const g = state.refugeeGroups[i];
         if (g.countedArrival) continue;
-        stepEvacueeGroup(g, dtSec, { escortPresent, blocked });
+        stepEvacueeGroup(g, dtSec, { escortPresent, blocked, tileMap, town, allTowns });
         if (evaluateEvacueeOutcome(g) === "success") {
             g.countedArrival = true;
             newlyArrivedFamilies += g.arrived;

@@ -8,6 +8,13 @@
  */
 
 import { recordTownAttack } from "./neutralTowns.js";
+import {
+    findNearestDoor,
+    getTownDoorWay,
+    getTownWayGraph,
+    isPassableGroundTile,
+    sampleWayAt
+} from "./townWays.js";
 
 export const TOWNSPERSON_SCHEDULES = Object.freeze({
     morning: Object.freeze({ hours: [6, 7, 8], outsideFraction: 0.45, activities: ["bakery", "milk-cart", "commute"] }),
@@ -46,11 +53,94 @@ export function scheduleForHour(hourOfDay = 12) {
     return { phase: "night", ...TOWNSPERSON_SCHEDULES.night };
 }
 
+function syncResidentWays(town, rs, tileMap, allTowns) {
+    const graph = getTownWayGraph(tileMap, town, allTowns);
+    if (!graph) return null;
+    if (rs._wayStamp === graph.stamp) return graph;
+
+    const people = Array.isArray(rs.people) ? rs.people : [];
+    const footDoors = graph.footDoors;
+
+    for (let i = 0; i < people.length; i++) {
+        const p = people[i];
+        const homeList = p.homeBuildingId != null ? graph.footDoorsByBuildingId.get(p.homeBuildingId) : null;
+        const homeDoor = (homeList && homeList.length > 0)
+            ? homeList[i % homeList.length]
+            : findNearestDoor(tileMap, p.homeX, p.homeY, town, allTowns, { kind: "foot" });
+
+        if (!homeDoor) {
+            p._wayKey = null;
+            p.outside = false;
+            continue;
+        }
+
+        p.homeX = homeDoor.x;
+        p.homeY = homeDoor.y;
+        if (!isPassableGroundTile(tileMap, Math.floor(p.x), Math.floor(p.y), { kind: "foot" })) {
+            p.x = homeDoor.x;
+            p.y = homeDoor.y;
+        }
+
+        let destDoor = null;
+        let explicitMissingCrossTown = false;
+        const destList = p.destBuildingId != null ? graph.footDoorsByBuildingId.get(p.destBuildingId) : null;
+        if (destList && destList.length > 0) {
+            destDoor = destList[i % destList.length];
+        } else if (p.destBuildingId != null && Array.isArray(allTowns)) {
+            for (let ti = 0; ti < allTowns.length; ti++) {
+                const other = allTowns[ti];
+                if (!other || other === town || !Array.isArray(other.layout?.buildings)) continue;
+                const ob = other.layout.buildings.find((b) => b && b.id === p.destBuildingId);
+                if (ob) {
+                    const og = getTownWayGraph(tileMap, other, allTowns);
+                    const od = og?.footDoorsByBuildingId.get(ob.id);
+                    destDoor = (od && od.length > 0) ? od[i % od.length] : null;
+                    explicitMissingCrossTown = !destDoor;
+                    break;
+                }
+            }
+        }
+        if (!destDoor && !explicitMissingCrossTown && p.destBuildingId == null && footDoors.length > 0) {
+            destDoor = findNearestDoor(tileMap, p.destX, p.destY, town, allTowns, { kind: "foot" });
+        }
+
+        if (destDoor && destDoor.tx === homeDoor.tx && destDoor.ty === homeDoor.ty && p.destBuildingId === p.homeBuildingId && footDoors.length > 1) {
+            for (let k = 1; k < footDoors.length; k++) {
+                const cand = footDoors[(i + k) % footDoors.length];
+                if (cand.tx !== homeDoor.tx || cand.ty !== homeDoor.ty) {
+                    const tryWay = getTownDoorWay(tileMap, town, homeDoor, cand, allTowns);
+                    if (tryWay && tryWay.length >= 2) {
+                        destDoor = cand;
+                        break;
+                    }
+                }
+            }
+        }
+
+        const way = destDoor ? getTownDoorWay(tileMap, town, homeDoor, destDoor, allTowns) : null;
+        if (way && way.length >= 2) {
+            p.destX = destDoor.x;
+            p.destY = destDoor.y;
+            p._wayKey = `${homeDoor.tx},${homeDoor.ty}>${destDoor.tx},${destDoor.ty}`;
+        } else {
+            p.destX = homeDoor.x;
+            p.destY = homeDoor.y;
+            p._wayKey = null;
+            p.outside = false;
+            p.x = homeDoor.x;
+            p.y = homeDoor.y;
+        }
+    }
+
+    rs._wayStamp = graph.stamp;
+    return graph;
+}
+
 /**
  * Initialize deterministic ambient residents for one town, anchored to real
- * buildings in `town.layout` when available.
+ * buildings in `town.layout` (and exterior doors when `tileMap` is provided).
  */
-export function initTownResidents(town, { seed = 1 } = {}) {
+export function initTownResidents(town, { seed = 1, tileMap = null, allTowns = null } = {}) {
     const homes = Array.isArray(town?.layout?.buildings)
         ? town.layout.buildings.filter((b) => b.category === "homes").length
         : 6;
@@ -67,6 +157,8 @@ export function initTownResidents(town, { seed = 1 } = {}) {
         residents.push({
             id: `${town?.id || "town"}-p-${i + 1}`,
             role: ROLE_POOL[i % ROLE_POOL.length],
+            homeBuildingId: homeB.id ?? null,
+            destBuildingId: destB.id ?? null,
             homeX: (homeB.x ?? 64) + 0.5,
             homeY: (homeB.y ?? 64) + 0.5,
             destX: (destB.x ?? 64) + 0.5,
@@ -90,6 +182,9 @@ export function initTownResidents(town, { seed = 1 } = {}) {
         phase: "day",
         people: residents
     };
+    if (tileMap) {
+        syncResidentWays(town, state, tileMap, allTowns);
+    }
     if (town) town.residents = state;
     return state;
 }
@@ -113,7 +208,8 @@ export function stepTownspeople(match, dtSec, {
     hourOfDay = 12,
     weather = "sunny",
     viewBounds = null,
-    vehiclePositions = []
+    vehiclePositions = [],
+    tileMap = null
 } = {}) {
     if (!match || !Array.isArray(match.neutralTowns)) return;
     const dt = Math.max(0, Number(dtSec) || 0);
@@ -123,7 +219,7 @@ export function stepTownspeople(match, dtSec, {
 
     for (const town of match.neutralTowns) {
         if (!town) continue;
-        if (!town.residents) initTownResidents(town, { seed: 1 });
+        if (!town.residents) initTownResidents(town, { seed: 1, tileMap, allTowns: match.neutralTowns });
         const rs = town.residents;
         rs.simClockSec = Math.round((rs.simClockSec + dt) * 100) / 100;
         rs.weather = w;
@@ -147,26 +243,72 @@ export function stepTownspeople(match, dtSec, {
         // Off-screen towns keep counts only
         if (!townInView(town, viewBounds)) continue;
 
+        const graph = tileMap ? syncResidentWays(town, rs, tileMap, match.neutralTowns) : null;
+        let actualOutside = 0;
+
         for (let i = 0; i < rs.people.length; i++) {
             const p = rs.people[i];
             const alive = i < rs.residentCount;
-            const out = alive && i < targetOutside;
+            let out = alive && i < targetOutside;
+            let way = null;
+
+            if (tileMap && graph) {
+                if (p._wayKey) {
+                    way = graph.doorWays.get(p._wayKey) || null;
+                    if (!way) {
+                        const [fromPart, toPart] = p._wayKey.split(">");
+                        if (fromPart && toPart) {
+                            const [fx, fy] = fromPart.split(",").map(Number);
+                            const [tx, ty] = toPart.split(",").map(Number);
+                            way = getTownDoorWay(
+                                tileMap,
+                                town,
+                                { tx: fx, ty: fy, x: fx + 0.5, y: fy + 0.5 },
+                                { tx, ty, x: tx + 0.5, y: ty + 0.5 },
+                                match.neutralTowns
+                            );
+                        }
+                    }
+                }
+                if (!way || way.length < 2) {
+                    out = false;
+                }
+            }
+
             p.outside = out;
             if (!out) {
-                p.x = p.homeX;
-                p.y = p.homeY;
+                p.x = Math.round(p.homeX * 100) / 100;
+                p.y = Math.round(p.homeY * 100) / 100;
+                if (tileMap && !isPassableGroundTile(tileMap, Math.floor(p.x), Math.floor(p.y), { kind: "foot" })) {
+                    const door = findNearestDoor(tileMap, p.x, p.y, town, match.neutralTowns, { kind: "foot" });
+                    if (door) {
+                        p.homeX = door.x;
+                        p.homeY = door.y;
+                        p.x = door.x;
+                        p.y = door.y;
+                    }
+                }
                 p.activity = w === "rain" ? "stay-indoors" : "home";
                 p.chore = null;
                 continue;
             }
+            actualOutside++;
             p.activity = sched.activities[i % sched.activities.length];
             p.chore = (sched.phase === "day" || sched.phase === "morning")
                 ? chores[i % chores.length]
                 : null;
 
             const t = (Math.sin((rs.simClockSec * 0.15) + p.phaseOffset * Math.PI * 2) + 1) * 0.5;
-            let nx = p.homeX + (p.destX - p.homeX) * t;
-            let ny = p.homeY + (p.destY - p.homeY) * t;
+            let nx;
+            let ny;
+            if (way && way.length >= 2) {
+                const pos = sampleWayAt(way, t);
+                nx = pos.x;
+                ny = pos.y;
+            } else {
+                nx = p.homeX + (p.destX - p.homeX) * t;
+                ny = p.homeY + (p.destY - p.homeY) * t;
+            }
 
             // Step aside politely for any nearby vehicle
             for (const v of vehiclePositions) {
@@ -175,13 +317,37 @@ export function stepTownspeople(match, dtSec, {
                 const dist = Math.hypot(dx, dy);
                 if (dist > 0.001 && dist < 1.8) {
                     const push = 1.8 - dist;
-                    nx += (dx / dist) * push;
-                    ny += (dy / dist) * push;
+                    const px = Math.round((nx + (dx / dist) * push) * 100) / 100;
+                    const py = Math.round((ny + (dy / dist) * push) * 100) / 100;
+                    if (!tileMap) {
+                        nx = px;
+                        ny = py;
+                    } else {
+                        const ax = Math.floor(nx);
+                        const ay = Math.floor(ny);
+                        const bx = Math.floor(px);
+                        const by = Math.floor(py);
+                        const sameTile = ax === bx && ay === by;
+                        const okTile = isPassableGroundTile(tileMap, bx, by, { kind: "foot" });
+                        const cardStep = sameTile || Math.abs(ax - bx) + Math.abs(ay - by) === 1;
+                        if (okTile && cardStep && (sameTile || !tileMap.isCliffEdge?.(ax, ay, bx, by))) {
+                            nx = px;
+                            ny = py;
+                        }
+                    }
                 }
             }
-            p.x = Math.round(nx * 100) / 100;
-            p.y = Math.round(ny * 100) / 100;
+            const rx = Math.round(nx * 100) / 100;
+            const ry = Math.round(ny * 100) / 100;
+            if (tileMap && !isPassableGroundTile(tileMap, Math.floor(rx), Math.floor(ry), { kind: "foot" })) {
+                p.x = Math.round(p.homeX * 100) / 100;
+                p.y = Math.round(p.homeY * 100) / 100;
+            } else {
+                p.x = rx;
+                p.y = ry;
+            }
         }
+        if (tileMap) rs.outsideCount = actualOutside;
     }
 }
 

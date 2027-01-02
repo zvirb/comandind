@@ -150,3 +150,32 @@ All levels pay the same prices as a person (`AI44`). Energy is never traded. Tra
 Rows: `EC63` (building and orders), `EC64` (prices), `EC65` (partners and routes), `EC66` (parts), `UI52` (writing orders), `AI44` (computer players), `AU32` (sounds), and a drawing and a stats row per side and era.
 
 ![Before and after: clicking the vehicle factory, and a building refused at another base](click-for-options-built.jpg)
+
+## 9. A short build menu, upgrades on the building itself, and plain names
+
+**Markus, 2 January 2027:** "all building upgrades should be in their own buildings menus instead of in the main building page. the amount of things that can be built in the building menu is too large and complicated and so needs to be tidied up. Make it so that we can easily distinguish how to upgrade which building." "Having the faction title before all units and buildings makes it hard to identify each building and its function in the menu so that needs to be fixed. Make it so that the player can identify each buildings name more easily." "Bulding upgrades should be sometimes placable on the existing building as a tower (renovation style)."
+
+Counted that day: the UN has 75 entries, Geneva 59 and the Front 57 among the 106 buildings of the data. 14 of them are parts of other buildings, such as `Platform extension` and `Loading ramp`, and they stand between power stations and barracks. 63 of 106 buildings and 66 of 99 units begin with the name of the side. On a tile of the menu that leaves `UNCC Cheren...` and nothing of what it does.
+
+1. **The headquarters builds whole buildings only (UI69).** Every part and upgrade stands on the card of the building it belongs to, under the heading `Improve this building`. A tile there says what it brings in one line: `Longer platform: 1 more wagon`.
+2. **A building that can be improved says so.** A small arrow on the building and on its button in the card. Pointing at it lights up the places where the new part would fit.
+3. **The list of the headquarters is in groups (UI70):** Power, Resources, Army, Transport, Support, and Defences on its own page. At most eight tiles to a group. Every group starts with what can be built now. What is locked folds away under `Later`, with what it needs.
+4. **One kind, one tile.** Better versions of the same building (three power stations of one side) are one tile with a choice, or an upgrade of the one that stands.
+5. **Names say what it is (UI71).** `Coal power station`, not `UNCC Coal Power Station`. The side is shown by the colour and the emblem of the frame. The full name stays in the encyclopaedia and the tooltip. A name fits on two lines without dots; under it one line says what the thing is for: `Makes power from coal`. This holds for units, messages (`Needs uncc cherenkovite works`) and voices too.
+
+## 10. Improvements on top of the building
+
+Some parts take no new ground. They go on the building that stands there, as in a renovation: scaffolding round it, a storey or a tower on top, and it goes on working meanwhile at half speed (B46, GV120).
+
+| Building | On top |
+|---|---|
+| Headquarters | Watch tower (sees further), radio mast |
+| Barracks | Second storey (trains faster), sandbagged roof with a machine gun |
+| Vehicle factory | Roof crane (builds faster) |
+| Radar | Second mast, height finder |
+| Power station | Second chimney or boiler house |
+| Airfield | Taller control tower |
+| Guard tower, pillbox | Searchlight, flak gun |
+| Refinery, stores | Higher silo |
+
+One place on top for each building, two on the headquarters. Choose it on the card, click the building, done: no hunting for free ground. Selling gives back the top first. A hit that takes a third of the health while the scaffolding stands brings it down.

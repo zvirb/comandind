@@ -10,6 +10,8 @@
  * (landmarks), and `stubborn` (keeps old streets).
  */
 
+import { findDensificationSite, findValidBuildSite } from "../game/townBuilder.js";
+
 export const MAYOR_TEMPERS = Object.freeze({
     careful: Object.freeze({ focus: "stores-wells", reserveMultiplier: 1.4, keepOldStreets: false, landmarkBonus: 0, worksPriority: 1.0 }),
     busy: Object.freeze({ focus: "works-railway", reserveMultiplier: 1.0, keepOldStreets: false, landmarkBonus: 0, worksPriority: 1.5 }),
@@ -80,11 +82,21 @@ export function handBackToHuman(state) {
     return state;
 }
 
+const MAYOR_BUILD_TO_ROLE = Object.freeze({
+    farm: "farm",
+    mine: "town-mine",
+    home: "home",
+    store: "shop",
+    well: "well",
+    works: "factory",
+    landmark: "faith"
+});
+
 /**
  * Advance one deterministic mayor decision step (`dtSec`).
  * Strictly no free gifts; only uses the town's own food, materials, and credits.
  */
-export function stepComputerMayor(state, dtSec = 60) {
+export function stepComputerMayor(state, dtSec = 60, context = null) {
     if (!state) return state;
     const dt = Math.max(0, Number(dtSec) || 0);
     const diff = MAYOR_DIFFICULTIES[state.difficulty];
@@ -125,40 +137,52 @@ export function stepComputerMayor(state, dtSec = 60) {
     let built = null;
     const needFoodThreshold = Math.round(state.population * 0.5 * tSpec.reserveMultiplier * diff.lookaheadBias);
     if (state.food < needFoodThreshold) {
-        state.farms++;
         built = "farm";
     } else if (!state.mineActive && state.buildings >= 12) {
-        state.mineActive = true;
         built = "mine";
     } else if (state.population >= state.homes * 5) {
-        state.homes++;
         built = "home";
     } else if (state.temper === "careful" && state.stores < 3) {
-        state.stores++;
         built = "store";
     } else if (state.temper === "careful" && state.wells < 3) {
-        state.wells++;
         built = "well";
     } else if (state.temper === "busy" && state.works < 4) {
-        state.works++;
         built = "works";
     } else if (state.temper === "busy" && state.railSegments < 3) {
-        state.railSegments++;
         built = "rail-segment";
     } else if (state.temper === "proud" && state.landmarks < 2) {
-        state.landmarks++;
         built = "landmark";
     } else if (state.buildings < BIG_TOWN_MIN_BUILDINGS + 4) {
         if (state.farms <= state.homes / 2) {
-            state.farms++;
             built = "farm";
         } else {
-            state.homes++;
             built = "home";
         }
     }
 
+    if (built && context?.tileMap && context?.town && MAYOR_BUILD_TO_ROLE[built]) {
+        const role = MAYOR_BUILD_TO_ROLE[built];
+        let plot = findValidBuildSite(context.town, role, context);
+        if (!plot && role === "home") {
+            plot = findDensificationSite(context.town, context);
+        }
+        if (!plot) {
+            state.noRoomLeft = true;
+            return state;
+        }
+        state.noRoomLeft = false;
+    }
+
     if (built) {
+        if (built === "farm") state.farms++;
+        else if (built === "mine") state.mineActive = true;
+        else if (built === "home") state.homes++;
+        else if (built === "store") state.stores++;
+        else if (built === "well") state.wells++;
+        else if (built === "works") state.works++;
+        else if (built === "rail-segment") state.railSegments++;
+        else if (built === "landmark") state.landmarks++;
+
         state.materials -= matCost;
         state.buildings++;
         state.lastAction = built;

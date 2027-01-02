@@ -27,6 +27,7 @@ import { formatClock } from "../theme/typography.js";
 import { button, dropdown, el, panel, stepIndex } from "./kit/controls.js";
 import { sceneBackdrop } from "./kit/sceneBackdrop.js";
 import { loadSettings } from "./settingsStore.js";
+import { keepPlace, placeOf, restorePlace, savePlace } from "./kit/keepPlace.js";
 
 const STYLE_ID = "campaign-screen-styles";
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -530,6 +531,14 @@ function defaultCampaignSelection(progress) {
     return CAMPAIGN_ORDER[0];
 }
 
+/** How far the player is: after a change the campaign opens on what comes next. */
+function campaignStage(progress) {
+    return JSON.stringify(CAMPAIGN_ORDER.map((id) => {
+        const { unlocked, completed, currentMission, unlockedMission, hasActiveSave, activeMission } = progress?.campaigns?.[id] ?? {};
+        return [unlocked, completed, currentMission, unlockedMission, hasActiveSave, activeMission];
+    }));
+}
+
 function campaignStatusBadge(campaign, entry) {
     if (!entry?.unlocked) return { text: "Locked", mod: "" };
     if (entry.completed) return { text: "Completed · 4/4", mod: "campaign-badge--won" };
@@ -567,15 +576,18 @@ export class CampaignScreen {
         this.onBack = onBack;
 
         this.initialLastFaction = this.doc.documentElement.dataset.lastFaction || "factionA";
+        // What the player looked at last, unless a mission was won or saved since
+        const last = placeOf("campaign");
+        const isSame = last?.stage === campaignStage(this.progress);
         const defaultId = initialCampaignId && getCampaignById(initialCampaignId)
             ? initialCampaignId
-            : defaultCampaignSelection(this.progress);
+            : isSame ? last.campaignId : defaultCampaignSelection(this.progress);
         this.selectedCampaignId = defaultId;
         const entry = this.progress.campaigns?.[defaultId];
         const fallbackMission = entry?.hasActiveSave ? (entry.activeMission || entry.currentMission || 1) : (entry?.currentMission || 1);
         this.selectedMission = Number.isInteger(initialMissionNumber) && initialMissionNumber >= 1 && initialMissionNumber <= 4
             ? initialMissionNumber
-            : fallbackMission;
+            : isSame && last.campaignId === defaultId ? last.mission : fallbackMission;
 
         this.root = null;
         this.contentHost = null;
@@ -639,7 +651,7 @@ export class CampaignScreen {
         if (num < 1 || num > 4) return;
         this.selectedMission = num;
         this.render();
-        this.root?.querySelector(`[data-mission="${num}"]`)?.focus();
+        this.root?.querySelector(`[data-mission="${num}"]`)?.focus({ preventScroll: true });
     }
 
     setDifficulty(difficulty) {
@@ -654,6 +666,7 @@ export class CampaignScreen {
 
     build() {
         this.contentHost = el("div", { class: "campaign-host" });
+        this.backdrop = sceneBackdrop("crater", this.doc);
         this.root = el(
             "div",
             {
@@ -664,7 +677,7 @@ export class CampaignScreen {
                 "aria-label": "Campaign",
                 hidden: true
             },
-            sceneBackdrop("crater", this.doc),
+            this.backdrop,
             this.contentHost
         );
         this.doc.body.appendChild(this.root);
@@ -672,7 +685,10 @@ export class CampaignScreen {
     }
 
     render() {
-        if (!this.contentHost) return;
+        if (this.contentHost) keepPlace(this.contentHost, () => this.draw());
+    }
+
+    draw() {
         const campaign = getCampaignById(this.selectedCampaignId) || CAMPAIGNS_1950[0];
         const entry = this.progress.campaigns?.[campaign.id] || {
             unlocked: campaign.id === "un",
@@ -960,16 +976,33 @@ export class CampaignScreen {
         this.contentHost.replaceChildren(card);
     }
 
+    /** The panel runs up on its rails, then its tabs, columns and bars lock. */
+    getArrivalParts() {
+        const [card] = this.contentHost.children;
+        const [header, tabs, body, footer] = card.children;
+        return [[card, "panel"], ...[header, ...tabs.children, ...body.children, footer].map((part) => [part, "bolt"])];
+    }
+
     show() {
         if (!this.root) return;
         this.root.hidden = false;
         this.doc.defaultView?.addEventListener("keydown", this.handleKeyDown);
         // DS21: focus starts on the primary action button.
         this.primaryBtn?.focus();
+        const last = placeOf("campaign");
+        if (last?.campaignId === this.selectedCampaignId && last.mission === this.selectedMission) restorePlace("campaign", this.contentHost);
+    }
+
+    savePlace() {
+        if (!this.root || this.root.hidden) return;
+        savePlace("campaign", this.contentHost, {
+            campaignId: this.selectedCampaignId, mission: this.selectedMission, stage: campaignStage(this.progress)
+        });
     }
 
     hide() {
         if (!this.root) return;
+        this.savePlace();
         this.root.hidden = true;
         this.doc.defaultView?.removeEventListener("keydown", this.handleKeyDown);
     }
@@ -977,6 +1010,7 @@ export class CampaignScreen {
     resize() {}
 
     destroy() {
+        this.savePlace();
         this.doc.defaultView?.removeEventListener("keydown", this.handleKeyDown);
         if (this.root?.parentNode) this.root.parentNode.removeChild(this.root);
         this.root = null;

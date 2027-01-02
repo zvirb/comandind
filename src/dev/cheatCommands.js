@@ -20,7 +20,7 @@ import { WEATHER_KINDS } from "../map/weather.js";
 import { climateInitialWetState } from "../map/wetGround.js";
 import { applyExplosionGroundMark, applyFireGroundMark } from "../map/shelledAndBurntGround.js";
 import { applyCrystalSpreadWarning, seedInitialCrystalGround } from "../map/crystalGround.js";
-import { GROW_DIRECTIONS } from "../map/TileMap.js";
+import { GROW_DIRECTIONS, TILE_FLAGS } from "../map/TileMap.js";
 import { generateCampaignGround } from "../map/growMap.js";
 import { TERRAIN } from "../map/TileMap.js";
 import { TrainComponent } from "../ecs/economy/TransportSystem.js";
@@ -967,6 +967,34 @@ export const COMMANDS = {
             scene.pathfindingSystem?.nav?.refreshCosts?.(0, 0, map.width - 1, map.height - 1);
             scene.terrainRenderer?.invalidateAll?.();
             return `Ground moisture set to ${mode} (ambient=${map.wetState.ambient})`;
+        }
+    },
+
+    heights: {
+        usage: "heights",
+        help: "Raise a stepped plateau with a ramp east of the camera centre and dig a two-level pit west of it, to see screen lift, pit shade and cliff shadows (M69)",
+        run(scene) {
+            const map = scene.tileMap;
+            if (!map) throw new CheatError("No active tile map.");
+            const cam = scene.services?.camera;
+            const ts = map.tileSize || 48;
+            const cx = cam ? Math.floor((cam.x + cam.screenWidth / cam.scale / 2) / ts) : Math.floor(map.width / 2);
+            const cy = cam ? Math.floor((cam.y + cam.screenHeight / cam.scale / 2) / ts) : Math.floor(map.height / 2);
+            const fill = (x0, x1, y0, y1, level) => {
+                for (let y = cy + y0; y <= cy + y1; y++) {
+                    for (let x = cx + x0; x <= cx + x1; x++) if (map.inBounds(x, y)) map.setHeight(x, y, level);
+                }
+            };
+            fill(2, 10, -4, 3, 1); // plateau
+            fill(6, 10, -4, 0, 2); // its higher top
+            fill(-10, -3, -3, 3, -1); // pit bench
+            fill(-8, -4, -2, 2, -2); // pit floor
+            for (let y = cy - 1; y <= cy + 1; y++) {
+                for (const x of [cx + 1, cx + 2]) if (map.inBounds(x, y)) map.setFlag(x, y, TILE_FLAGS.RAMP | TILE_FLAGS.RAMP_EW);
+            }
+            scene.pathfindingSystem?.nav?.refreshCosts?.(0, 0, map.width - 1, map.height - 1);
+            scene.terrainRenderer?.invalidateAll?.();
+            return `Plateau east and pit west of tile ${cx},${cy}`;
         }
     },
 

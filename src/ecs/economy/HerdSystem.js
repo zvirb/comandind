@@ -25,6 +25,7 @@ import { builtTiles } from "./builtTiles.js";
 import { getWorldEntityPools } from "../worldPools.js";
 import { Fences, canStep, findWalk, isClearLine, isWalkable } from "./animalWalk.js";
 import { registerWildHerds, stepWildHerdRespawn } from "./herdRespawn.js";
+import { findNearestDoor } from "../../game/townWays.js";
 
 /** Ground that wheat and pasture grow on. */
 const FIELD_TERRAIN = new Set([TERRAIN.GROUND, TERRAIN.EARTH]);
@@ -87,6 +88,15 @@ export class HerdSystem extends System {
         return entity.hasComponent(TransformComponent) && (entity.hasComponent(AnimalComponent) || entity.hasComponent(FarmComponent));
     }
 
+    safeAnimalSpot(px, py) {
+        const { tileSize } = this.tileMap;
+        const tx = Math.floor(px / tileSize);
+        const ty = Math.floor(py / tileSize);
+        if (isWalkable(this.tileMap, tx, ty)) return { x: px, y: py };
+        const door = findNearestDoor(this.tileMap, px / tileSize, py / tileSize, null, this.match?.neutralTowns, { kind: "animal" });
+        return door ? { x: door.x * tileSize, y: door.y * tileSize } : { x: px, y: py };
+    }
+
     /** Put the map's wild herds into a new match. */
     populate(herds, biome) {
         const assigned = assignWildHerds(herds, biome);
@@ -94,13 +104,18 @@ export class HerdSystem extends System {
         registerWildHerds(this.match, assigned, biome, tileSize);
         assigned.forEach((herd, h) => {
             const { species } = herd;
-            const home = { x: (herd.x + herd.width / 2) * tileSize, y: (herd.y + herd.height / 2) * tileSize };
+            const rawHome = { x: (herd.x + herd.width / 2) * tileSize, y: (herd.y + herd.height / 2) * tileSize };
+            const home = this.safeAnimalSpot(rawHome.x, rawHome.y);
             for (let i = 0; i < herd.animalCount; i++) {
                 const seed = (h + 1) * 1000 + i;
+                const spot = this.safeAnimalSpot(
+                    (herd.x + (0.2 + 0.6 * chance(seed, -1)) * herd.width) * tileSize,
+                    (herd.y + (0.2 + 0.6 * chance(seed, -2)) * herd.height) * tileSize
+                );
                 this.entityFactory.createAnimal(
                     species,
-                    (herd.x + (0.2 + 0.6 * chance(seed, -1)) * herd.width) * tileSize,
-                    (herd.y + (0.2 + 0.6 * chance(seed, -2)) * herd.height) * tileSize,
+                    spot.x,
+                    spot.y,
                     { herd: herd.id, home, age: GROW_SECONDS, seed }
                 );
             }
@@ -349,8 +364,9 @@ export class HerdSystem extends System {
     bear(mother) {
         const animal = animalOf(mother);
         const { x, y } = placeOf(mother);
+        const safe = this.safeAnimalSpot(x, y);
         const { species, herd, farmId, home } = animal;
-        this.entityFactory.createAnimal(species, x, y, { herd, farmId, home, seed: Math.floor(this.roll(animal) * 1e9) });
+        this.entityFactory.createAnimal(species, safe.x, safe.y, { herd, farmId, home, seed: Math.floor(this.roll(animal) * 1e9) });
     }
 
     /** The animals that come with a farm's new tier, as many as it has room for. */
@@ -361,7 +377,8 @@ export class HerdSystem extends System {
         const free = room - this.animalsOf(farmEntity.id).length;
         livestock.slice(0, Math.max(0, free)).forEach((species, i) => {
             const animal = { seed: farmEntity.id * 100 + tier * 10 + i, rolls: 0 };
-            const { x, y } = this.placeOnFarm(farmEntity.id, animal);
+            const raw = this.placeOnFarm(farmEntity.id, animal);
+            const { x, y } = this.safeAnimalSpot(raw.x, raw.y);
             this.entityFactory.createAnimal(species, x, y, { farmId: farmEntity.id, age: GROW_SECONDS, seed: animal.seed });
         });
     }
@@ -394,6 +411,14 @@ export class HerdSystem extends System {
         const animal = animalOf(entity);
         const at = placeOf(entity);
         at.storePrevious();
+        const { tileSize } = this.tileMap;
+        if (!isWalkable(this.tileMap, Math.floor(at.x / tileSize), Math.floor(at.y / tileSize))) {
+            const safe = this.safeAnimalSpot(at.x, at.y);
+            at.x = safe.x;
+            at.y = safe.y;
+            animal.path = [];
+            animal.fleeing = false;
+        }
         if (animal.age < GROW_SECONDS) this.grow(at, animal, dt);
         if (animal.farmId !== null && !this.farms.has(animal.farmId)) this.goWild(animal, at);
         if (animal.farmId === null && !animal.fleeing && (this.world.tick + entity.id) % LOOK_STEPS === 0) {
@@ -415,7 +440,7 @@ export class HerdSystem extends System {
 
     nextPlace(animal) {
         if (animal.farmId !== null) return this.placeOnFarm(animal.farmId, animal);
-        const leader = this.leaders.get(animal.herd);
+        const leader = this.leaders?.get(animal.herd);
         const { home } = leader ? animalOf(leader) : animal;
         const reach = 2 * WILD_ROAM_TILES * this.tileMap.tileSize;
         return { x: home.x + (this.roll(animal) - 0.5) * reach, y: home.y + (this.roll(animal) - 0.5) * reach };
@@ -443,8 +468,8 @@ export class HerdSystem extends System {
         const [x, y] = distance <= step ? [next.x, next.y] : [at.x + (dx / distance) * step, at.y + (dy / distance) * step];
         const tileOf = (value) => Math.floor(value / tileSize);
         const [ax, ay, bx, by] = [tileOf(at.x), tileOf(at.y), tileOf(x), tileOf(y)];
-        if ((ax !== bx || ay !== by) && !canStep(this.tileMap, this.fences, ax, ay, bx, by)) {
-            animal.path = []; // something was built in its way
+        if (!isWalkable(this.tileMap, bx, by) || ((ax !== bx || ay !== by) && !canStep(this.tileMap, this.fences, ax, ay, bx, by))) {
+            animal.path = []; // something was built or opened in its way
             return;
         }
         at.x = x;
@@ -520,6 +545,6 @@ export class HerdSystem extends System {
         );
         hunter.getComponent(CombatComponent).target = next || null;
         if (next) command.commandTarget = { ...command.commandTarget, targetId: next.id };
-        else if (!command.nextCommand()) command.clearCommands();
+        else command.finishCommand(this.world);
     }
 }

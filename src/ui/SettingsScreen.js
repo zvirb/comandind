@@ -1,4 +1,5 @@
 import { openDialog } from "./kit/dialog.js";
+import { keepPlace, placeOf, restorePlace, savePlace } from "./kit/keepPlace.js";
 /**
  * Settings screen with 6 DS21 tabs: Controls, Hotkeys, Sound, Display,
  * Accessibility, and Advisor (UI09, DS08, DS21, DS22, AU01).
@@ -8,7 +9,9 @@ import { openDialog } from "./kit/dialog.js";
  * scale and reduced-motion application, and Escape to close.
  */
 
+import settingsLocale from "../../public/locales/en/settings.json";
 import { AUDIO_BUSES } from "../audio/audioSettings.js";
+import { CONTROL_MODES, setControlModePreference } from "../core/deviceProfile.js";
 import { KEY_GROUPS, KEY_SETS, actionOf, canChangeKey, chordLabel, chordOf, workingActions } from "../core/keyMap.js";
 import { applyTheme, installTheme } from "../theme/index.js";
 import { UI_SCALES } from "../theme/layout.js";
@@ -52,7 +55,11 @@ const SETTINGS_CSS = `
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: var(--space-3);
+    padding:
+        max(var(--space-3), var(--safe-top, 0px))
+        max(var(--space-3), var(--safe-right, 0px))
+        max(var(--space-3), var(--safe-bottom, 0px))
+        max(var(--space-3), var(--safe-left, 0px));
     background: var(--color-scrim);
 }
 .settings-overlay[hidden] { display: none; }
@@ -105,7 +112,10 @@ const SETTINGS_CSS = `
     padding: var(--space-2);
     border: var(--border-hairline) solid var(--status-power-warn);
     border-radius: var(--radius-sm);
-    background: rgba(245, 158, 11, 0.12);
+    background: linear-gradient(rgba(245, 158, 11, 0.12), rgba(245, 158, 11, 0.12)), var(--hud-surface);
+    position: sticky; /* the question stays in view beside a key far down the list */
+    top: 0;
+    z-index: 1;
 }
 .settings-conflict-bar span { flex: 1 1 auto; }
 .settings-input {
@@ -140,7 +150,7 @@ export class SettingsScreen {
     constructor({
         storage = (typeof localStorage !== "undefined" ? localStorage : null),
         settings = null,
-        initialTab = "controls",
+        initialTab = null, // the tab that was open last
         onChange = () => {},
         onClose = () => {},
         onVolumeSample = null,
@@ -149,7 +159,8 @@ export class SettingsScreen {
         this.doc = doc;
         this.storage = storage;
         this.settings = settings || loadSettings(storage);
-        this.activeTab = SETTINGS_TABS.some((t) => t.id === initialTab) ? initialTab : "controls";
+        const tab = initialTab ?? placeOf("settings")?.tab;
+        this.activeTab = SETTINGS_TABS.some((t) => t.id === tab) ? tab : "controls";
         this.onChange = onChange;
         this.onClose = onClose;
         this.onVolumeSample = onVolumeSample;
@@ -216,10 +227,12 @@ export class SettingsScreen {
             items: SETTINGS_TABS,
             selected: this.activeTab,
             onSelect: (id) => {
+                this.savePlace();
                 this.activeTab = id;
                 this.listeningAction = null;
                 this.pendingConflict = null;
                 this.renderTab();
+                this.restorePlace();
             }
         });
 
@@ -245,6 +258,7 @@ export class SettingsScreen {
                         this.listeningAction = null;
                         this.pendingConflict = null;
                         this.applyVisualSettings();
+                        setControlModePreference(this.settings.controls.mode);
                         this.persistAndNotify();
                         this.renderTab();
                     },
@@ -295,12 +309,38 @@ export class SettingsScreen {
         this.onChange(this.settings);
     }
 
+    /** Each tab stays scrolled to where the player left it, also after the settings were closed. */
+    savePlace() {
+        if (!this.root || this.root.hidden) return;
+        savePlace("settings", this.bodyEl, { tab: this.activeTab });
+        savePlace(`settings/${this.activeTab}`, this.bodyEl);
+    }
+
+    restorePlace() {
+        if (!restorePlace(`settings/${this.activeTab}`, this.bodyEl)?.scrolls.length) this.bodyEl.scrollTop = 0;
+    }
+
     renderTab() {
+        keepPlace(this.bodyEl, () => this.drawTab());
+    }
+
+    drawTab() {
         this.bodyEl.replaceChildren();
         if (this.activeTab === "controls") {
             const fields = el(
                 "div",
                 { class: "settings-fields" },
+                el("span", {}, settingsLocale.controls.modeLabel),
+                dropdown({
+                    label: settingsLocale.controls.modeLabel,
+                    options: CONTROL_MODES.map((m) => ({ id: m, label: settingsLocale.controls.modes[m] })),
+                    selected: this.settings.controls.mode,
+                    onSelect: (id) => {
+                        this.settings.controls.mode = id;
+                        setControlModePreference(id);
+                        this.persistAndNotify();
+                    }
+                }),
                 el("span", {}, "Scroll speed"),
                 slider({
                     label: "Scroll speed",
@@ -590,11 +630,13 @@ export class SettingsScreen {
             onKey: this.handleKeyDown,
             onClose: () => this.onClose(this.settings)
         });
+        this.restorePlace();
         this.doc.addEventListener?.("fullscreenchange", this._onFullscreenChange);
     }
 
     hide() {
         if (!this.root) return;
+        this.savePlace();
         this.root.hidden = true;
         this.releaseDialog?.();
         this.releaseDialog = null;
@@ -602,6 +644,7 @@ export class SettingsScreen {
     }
 
     destroy() {
+        this.savePlace();
         this.resetDialog?.close?.("destroy");
         this.resetDialog = null;
         this.releaseDialog?.();

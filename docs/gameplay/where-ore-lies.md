@@ -4,6 +4,8 @@ Ores lie together as they do in real mining areas, and they lie deep. On the gro
 
 **Markus, 28 Dec 2026:** "please do research on what materials appear near one another for mining operations and set it up like that instead. Mines shouldn't have tiles that just show copper on the surface like the crystals, they should be deep".
 
+The signs and the digging are in the game since 2 January 2027 (`M54`, `GV69`).
+
 **Built (M53, 2 January 2027).** The kinds of country, their shares and the by-products are in [`mining-districts.json`](../../public/assets/data/mining-districts.json) (mirrored in `src/map/miningDistrictData.js`), and [`miningDistricts.js`](../../src/map/miningDistricts.js) lays them out. Every start lies in ironstone country; each start gets an oil basin of three seeps further out, with a limestone pit at its edge on maps of 128 tiles and more; copper mountains between the players stand one step up with a ramp of their own (the copper near a start shares its level ground, and the wide outer canyons lie low). A pit's patches take its country's materials, one main material each; the two pits at a start keep one material each, as the economy balance (EC59) rests on them. Every pit also gives up some stone as it is dug; crushed stone is what most of concrete is made of, so it is hauled as concrete. A mine keeps what comes up with its ore on a heap of its own, and trucks fetch it as a load of its own when no main material waits or the heap is full. The minimap, the ground and the skirmish preview show the three as light tints; the editor places a whole district; the computer player looks at copper mountains and oil basins for its next base. A 3-wide vehicle, room for a road beside a railway, gets from every district to a start, and on maps with a sea there is deep shore for a container quay near every start and near the districts.
 
 ## Three kinds of country
@@ -33,7 +35,7 @@ The shares are chosen for the game. Every start lies in ironstone country, so st
 | Below it lies a leached layer, and the richest copper comes at the water table [7] | Plain rock first, ore after about 20 seconds of digging |
 | Drills bring up round stone cores, half is tested and half kept in boxes [8] | A drill rig, core boxes and survey stakes |
 
-Select a mobile mine and every free patch in sight shows an outline and the icon of its material. Point at one to see how rich it is. You see the ore's colour in the shovel, on the trucks, in the store, and later as thin broken bands in the lowest wall of a deep pit. Row: `M54`, pictures `GV69`.
+Select a mobile mine, or have one built, and every free patch that you have seen shows an outline and the icon of its material. Point at one to see how rich it is. You see the ore's colour in the shovel, on the trucks, in the store, and later as thin broken bands in the lowest wall of a deep pit. Row: `M54`, pictures `GV69`.
 
 What happens as you dig on is in [where resources come from](where-resources-come-from.md).
 

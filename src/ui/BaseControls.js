@@ -34,11 +34,13 @@ import {
 } from "../ecs/combat/indirectDefences.js";
 import { effectiveStratosphericMaxRangeTiles, getStratosphericGunSpec } from "../ecs/combat/stratosphericGun.js";
 import { SUPERWEAPON_META, isSuperweaponBuilding, resolveSuperweaponKind } from "../ecs/combat/SuperweaponSystem.js";
+import { smokeGeneratorOf } from "../ecs/combat/SmokeSystem.js";
 import { TRAJECTORIES, weaponTrajectory } from "../ecs/combat/weapons.js";
 import { formatRankGlyphs, veterancyTierLabel } from "../ecs/combat/veterancy.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { CrystalBatteryComponent } from "../ecs/supply/crystalBattery.js";
 import { MobileMineComponent, isOilRigEntity } from "../ecs/economy/MobileMineSystem.js";
+import { mineLevels } from "../ecs/economy/mineLevels.js";
 import { LinePostComponent, distanceToPath, isPumpingRig, linesOf } from "../ecs/economy/NetworkLines.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
@@ -73,6 +75,8 @@ import { sightOf } from "../fog/RadarContacts.js";
 import { FLYING, STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
 import { buildRailwayCenterline, resolvePowerWireStretches, smoothLinePath } from "../ecs/economy/lineGeometry.js";
 import { drawAirLink, drawLine, drawPickedLine, drawPowerLine } from "./kit/lineArt.js";
+import { groundLiftAt } from "../map/groundLift.js";
+import { linedUpWays } from "../ecs/orders/commandQueue.js";
 import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawRangeCircle, drawReach, markerProgress } from "./kit/worldOverlays.js";
 import {
     buildingMatchesParentRole,
@@ -85,6 +89,7 @@ import {
     isPartDefinition,
     planLinearPartDrag
 } from "../ecs/building/BuildingParts.js";
+import { keepFocus } from "./kit/keepPlace.js";
 
 const YELLOW = 0xffd83d;
 /** A substation that no power plant feeds: it reaches, but there is nothing to hand on. */
@@ -136,6 +141,10 @@ export class BaseControls {
         this.page = "buildings"; // of the headquarters
         this.lastUsed = {}; // capability -> id of the building whose card was open last
         this.lastCard = null;
+        this.openedCard = null;
+        this.cardScrolls = new Map(); // kind of card -> how far down the player had scrolled
+        this.cardTop = 0;
+        this.cardReturns = false;
         this.chosenId = null; // which of several selected buildings of one kind takes the orders
         this.placingFrom = null; // the headquarters that built what is being placed
         this.rangeOn = false;
@@ -608,9 +617,11 @@ export class BaseControls {
         if (key === this.listKey) return;
         this.listKey = key;
         this.updateTierBox(entity, isYard, researched, research, nextResearch);
-        const opened = `${entity?.id}/${kind?.id}`;
-        if (opened !== this.openedCard) this.body.scrollTop = 0;
-        this.openedCard = opened;
+        const opened = kind?.id ?? entity?.id;
+        if (opened !== this.openedCard) {
+            this.leaveCard();
+            this.openedCard = opened;
+        }
         this.building = null;
         this.producerNotes = [];
         this.drawnCameos = [];
@@ -769,6 +780,17 @@ export class BaseControls {
             ))
         );
         this.showProgress();
+    }
+
+    /** Look how far down the card is, before anything changes its height. */
+    noteScroll() {
+        if (!this.panel.hidden && !this.list.hidden) this.cardTop = this.body.scrollTop;
+    }
+
+    /** Remember how far down the open card is. showCard goes back there. */
+    leaveCard() {
+        if (!this.panel.hidden && !this.list.hidden) this.cardScrolls.set(this.openedCard, this.cardTop);
+        this.cardReturns = true;
     }
 
     /** Format research duration in seconds (e.g. `720` -> `12m`, `90` -> `1m 30s`). */
@@ -1381,6 +1403,62 @@ export class BaseControls {
         ];
     }
 
+    /** What the card says about Smoke Trucks (AB04): how many are ready, or how many seconds until the next one is. */
+    smokeOfUnits(units) {
+        const trucks = this.world?.smokeSystem ? units.filter((unit) => smokeGeneratorOf(unit)) : [];
+        if (trucks.length === 0) return null;
+        const waits = trucks.map((unit) => this.world.smokeSystem.waitMs(unit));
+        return { ids: trucks.map(({ id }) => id), ready: waits.filter((ms) => ms === 0).length, seconds: Math.ceil(Math.min(...waits) / 1000) };
+    }
+
+    smokeNodes({ ids, ready, seconds }) {
+        const node = button({
+            label: ready > 0 ? "Lay smoke" : `Smoke in ${seconds} s`,
+            disabled: ready === 0,
+            onClick: () => this.send(COMMAND_TYPES.LAY_SMOKE, { entityIds: ids })
+        });
+        node.id = "unit-lay-smoke";
+        node.title = "A wall of smoke towards the nearest enemy, for 10 seconds. Nobody can aim into it, out of it or through it, your own units included.";
+        return [el("div", { class: "base-panel__row" }, node)];
+    }
+
+    /** What the card says about helicopters that carry (U23): who or what is on board. */
+    helicoptersOfUnits(units) {
+        const lifts = this.world?.airLiftSystem;
+        const helicopters = units.filter((unit) => lifts?.handles(unit));
+        if (helicopters.length === 0) return null;
+        const transports = helicopters.map((unit) => unit.getComponent(TransportComponent));
+        const loads = helicopters.map((unit) => lifts.loadOf(unit)).filter(Boolean);
+        return {
+            ids: helicopters.map(({ id }) => id),
+            taken: transports.reduce((sum, { passengerIds }) => sum + passengerIds.length, 0) - loads.length,
+            seats: transports.reduce((sum, { capacity }) => sum + capacity, 0),
+            isFetching: transports.some(({ lift }) => lift?.job === "fetch"),
+            onHook: loads.map((load) => lifts.unitDefs?.get(load.getComponent(UnitComponent).unitType)?.name ?? "a vehicle")
+        };
+    }
+
+    helicopterNodes({ ids, taken, seats, onHook, isFetching }) {
+        const order = (place = {}) => {
+            this.commandSystem?.enqueue?.(COMMAND_TYPES.UNLOAD_TRANSPORT, { entityIds: ids, ...place }, { tick: (this.world?.tick ?? 0) + 1, playerId: this.playerId });
+        };
+        const isEmpty = taken + onHook.length === 0;
+        const here = button({ label: "Unload here", disabled: isEmpty || isFetching, onClick: () => order() });
+        here.id = "unit-unload-here";
+        here.title = "It lands on the nearest clear ground and everybody gets out. A vehicle on its hook is put down.";
+        const there = button({
+            label: "Unload at…",
+            disabled: isEmpty && !isFetching,
+            onClick: () => this.selectionSystem?.pickPoint(({ x, y }, { shiftKey = false } = {}) => order({ x, y, queued: isFetching || shiftKey }), "deploy")
+        });
+        there.id = "unit-unload-there";
+        there.title = "Choose on the map where it lands or puts the vehicle down. While it fetches somebody it goes there afterwards.";
+        return [
+            el("p", { id: "unit-helicopter-seats", role: "status" }, [`Seats ${taken} / ${seats}`, ...onHook.map((name) => `on the hook: ${name}`)].join(", ")),
+            el("div", { class: "base-panel__row", role: "group", "aria-label": "Unload the helicopter" }, here, there)
+        ];
+    }
+
     stanceOfUnits(units) {
         const stances = new Set(units.filter((unit) => isHunter(unit) && unit.hasComponent(MovementComponent))
             .map((unit) => unit.getComponent(CommandComponent)?.stance));
@@ -1654,7 +1732,7 @@ export class BaseControls {
                 tools.push(holdBtn, bombardBtn);
                 if (isOpenCrewDefence(bldgDef, buildingType) || bldgDef?.effects?.shellModes) {
                     const modeBtns = SHELL_MODES.map((mode) => {
-                        const unlocked = isShellModeUnlocked(mode, bldgComp, this.base?.rules);
+                        const unlocked = isShellModeUnlocked(mode, bldgComp, { ...this.base?.rules, ...(this.world?.smokeSystem ? { smokeShellsEnabled: true } : {}) });
                         const btn = button({
                             label: mode[0].toUpperCase() + mode.slice(1),
                             pressed: (bldgComp.shellMode || "explosive") === mode,
@@ -2243,6 +2321,8 @@ export class BaseControls {
         const stance = this.stanceOfUnits(mode.units);
         const escort = this.escortOfUnits(mode.units);
         const carriers = this.carriersOfUnits(mode.units);
+        const helicopters = this.helicoptersOfUnits(mode.units);
+        const smoke = this.smokeOfUnits(mode.units);
         const team = describeTeam(mode.units, { world: this.world, match: this.world?.teamSystem?.match });
         const mineSummary = mode.units.map((u) => {
             const m = u.getComponent(MobileMineComponent);
@@ -2270,6 +2350,8 @@ export class BaseControls {
             stance,
             escort,
             carriers,
+            helicopters,
+            smoke,
             team,
             mineSummary,
             kitSummary,
@@ -2379,7 +2461,7 @@ export class BaseControls {
         const batteryNodes = this._buildCrystalBatteryNodes(mode.units);
         const kitNodes = this._buildVehicleKitNodes(mode.units, convSystem, kitConverterOk);
 
-        this.unitCard.replaceChildren(...rosterNodes, ...teamPart, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ...carrierNodes, ordersGrid);
+        this.unitCard.replaceChildren(...rosterNodes, ...teamPart, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ...carrierNodes, ...(smoke ? this.smokeNodes(smoke) : []), ...(helicopters ? this.helicopterNodes(helicopters) : []), ordersGrid);
         this.unitCard.hidden = false;
     }
 
@@ -2489,6 +2571,36 @@ export class BaseControls {
         ];
     }
 
+    /** How deep an own mine is, what it gives, and the button for the next level (EC46). */
+    _buildMineLevelNodes(entity, mine) {
+        const depths = this.world?.mineDepthSystem;
+        const levels = mineLevels(depths?.rules);
+        if (!depths || isOilRigEntity(entity) || levels.length < 2) return [];
+        const line = (id, text) => el("p", { id, role: "status", style: "margin:4px 0;font-size:12px;opacity:0.92;" }, text);
+        const now = levels[mine.level - 1];
+        const name = mine.resourceType === "concrete" && now.stoneName ? now.stoneName : now.name;
+        const nodes = [line("mine-level", `Level ${mine.level} of ${levels.length}: ${name}. ${Math.round(mine.yieldPerMinute || 0)} a minute.`)];
+        if (mine.deeperMs > 0) {
+            return [...nodes, line("mine-deeper", `Digging deeper: ${Math.ceil(mine.deeperMs / 1000)} s left. Half speed until then.`)];
+        }
+        const next = depths.nextOf(entity);
+        if (!next) return nodes;
+        const gain = next.again || depths.hasRoom(entity) ? "" : " No room to widen the pit here, so it gives three quarters of the gain.";
+        const researched = this.base.researchedTiersOf(this.playerId).includes(next.tier);
+        const { x, y } = entity.getComponent(TransformComponent);
+        const stock = baseAt(this.base.match, this.playerId, x, y)?.goods ?? getFactionResources(this.base.match, this.playerId);
+        const short = Object.entries(next.costs).filter(([type, amount]) => (stock[type] || 0) < amount).map(([type]) => this.base.rules.resources[type]?.name?.toLowerCase() ?? type);
+        const button1 = button({
+            label: `${next.again ? "Reopen" : "Dig deeper"}: ${next.name}`,
+            kind: "primary",
+            disabledReason: !researched ? `Research Tier ${next.tier} first` : short.length > 0 ? `Not enough ${short.join(", ")}` : undefined,
+            onClick: () => this.send(COMMAND_TYPES.DIG_DEEPER, { entityId: entity.id })
+        });
+        button1.id = "mine-dig-deeper";
+        const times = (next.again ? "These works were dug before, so they cost half. " : "") + `Takes ${Math.round(next.seconds)} s.`;
+        return [...nodes, button1, line("mine-next", `${this.costText(next.costs)}. ${times}${gain}`)];
+    }
+
     _buildMineGuideNodes(units) {
         if (!Array.isArray(units) || units.length === 0) return [];
         const mines = units.filter((u) => u.hasComponent(MobileMineComponent));
@@ -2500,12 +2612,16 @@ export class BaseControls {
                 const res = mine.resourceType || (isOilRigEntity(units[0]) ? "diesel" : "ore");
                 const label = res.charAt(0).toUpperCase() + res.slice(1);
                 const verb = isOilRigEntity(units[0]) ? "Pumping" : "Digging";
+                const rockMs = mine.oreAtMs - (this.world?.simTimeMs ?? 0);
                 const haul = isOilRigEntity(units[0]) ? "oil tankers or pipes haul to base" : "mine trucks haul to base";
                 return [
+                    ...this._buildMineLevelNodes(units[0], mine),
                     el(
                         "p",
                         { id: "mobile-mine-status", role: "status", style: "margin:4px 0;font-size:12px;opacity:0.92;" },
-                        `${verb} ${label} · ${Math.floor(mine.storedAmount || 0)} / ${mine.storeCapacity} stored (${haul}).`
+                        rockMs > 0
+                            ? `Digging through the rock on top. ${label} in ${Math.ceil(rockMs / 1000)} s.`
+                            : `${verb} ${label} · ${Math.floor(mine.storedAmount || 0)} / ${mine.storeCapacity} stored (${haul}).`
                     )
                 ];
             }
@@ -2531,12 +2647,12 @@ export class BaseControls {
                 const btn = button({
                     label: `${cap}${distTag}`,
                     kind: res === "copper" ? "primary" : "secondary",
-                    disabledReason: pit ? undefined : `No free ${res} seam`,
+                    disabledReason: pit ? undefined : `No free ${res} patch`,
                     onClick: () => this.onSendMine(res, false)
                 });
                 btn.dataset.mineResource = res;
                 if (pit) {
-                    btn.title = `Click to send mobile mine to nearest free ${res} seam and unpack (${Math.round(pit.distance)} tiles ${compassOf(pit.dx, pit.dy)}). Right-click to view pit.`;
+                    btn.title = `Click to send mobile mine to nearest free ${res} patch and unpack (${Math.round(pit.distance)} tiles ${compassOf(pit.dx, pit.dy)}). Right-click to view pit.`;
                     btn.addEventListener("contextmenu", (event) => {
                         event.preventDefault();
                         this.onSendMine(res, true);
@@ -2551,7 +2667,7 @@ export class BaseControls {
                     el(
                         "p",
                         { style: "margin:0 0 4px;font-size:11.5px;line-height:1.35;opacity:0.9;" },
-                        "Mine ore: drive onto a glowing pit seam and press Unpack, or send straight to:"
+                        "Mine ore: drive onto an outlined patch and press Unpack, or send straight to:"
                     ),
                     el("div", { class: "base-panel__row", style: "display:flex;flex-wrap:wrap;gap:4px;" }, ...buttons)
                 )
@@ -2620,7 +2736,12 @@ export class BaseControls {
         this.panel.classList.toggle("is-line", Boolean(line || hasUnits || unit));
         this.panel.classList.toggle("is-unit", Boolean((hasUnits || unit) && !line));
         this.tierBox.hidden = !building || (!isYard && !isTechBuilding);
-        this.list.hidden = Boolean(line || hasUnits || unit);
+        const hidesList = Boolean(line || hasUnits || unit);
+        if (hidesList && !this.list.hidden) {
+            this.noteScroll();
+            this.leaveCard();
+        }
+        this.list.hidden = hidesList;
         const allowedLines = !line && !unit ? this.lineKindsForSelection(building, units) : [];
         for (const [kind, node] of Object.entries(this.lineButtons)) {
             node.hidden = allowedLines.length > 0 && !allowedLines.includes(kind);
@@ -2638,6 +2759,10 @@ export class BaseControls {
             this.health.dataset.state = percent > 60 ? "ok" : percent > 30 ? "warn" : "low";
             this.health.title = `Health ${percent}%`;
             this.health.setAttribute("aria-label", `Health ${percent}%`);
+        }
+        if (this.cardReturns && !this.panel.hidden && !hidesList) {
+            this.cardReturns = false;
+            this.body.scrollTop = this.cardScrolls.get(this.openedCard) ?? 0;
         }
     }
 
@@ -2665,7 +2790,8 @@ export class BaseControls {
                 progress = null;
             }
         }
-        if (pairs.length === 0 && !this.rallyMarker) {
+        const ways = linedUpWays([...this.selectionSystem.selectedEntities], this.world);
+        if (pairs.length === 0 && ways.length === 0 && !this.rallyMarker) {
             if (this._rallyDrawn) {
                 this.rallyGraphics.clear();
                 this._rallyDrawn = false;
@@ -2675,9 +2801,13 @@ export class BaseControls {
         this.rallyGraphics.clear();
         this._rallyDrawn = true;
         const offset = reducedMotion ? 0 : ((now / 1000) * 18) % 8;
+        for (const { points, kind } of ways) drawOrderPath(this.rallyGraphics, points, { kind, offset });
         for (const [at, rally] of pairs) {
-            drawOrderPath(this.rallyGraphics, [[at.x, at.y], [rally.x, rally.y]], { kind: "rally", offset });
-            drawRallyFlag(this.rallyGraphics, rally.x, rally.y);
+            // Both ends sit on the ground as it is shown, up on a plateau or down in a pit (M69)
+            const atY = at.y - groundLiftAt(this.tileMap, at.x, at.y);
+            const rallyY = rally.y - groundLiftAt(this.tileMap, rally.x, rally.y);
+            drawOrderPath(this.rallyGraphics, [[at.x, atY], [rally.x, rallyY]], { kind: "rally", offset });
+            drawRallyFlag(this.rallyGraphics, rally.x, rallyY);
         }
         if (this.rallyMarker && progress) {
             drawMoveMarker(this.rallyGraphics, this.rallyMarker.x, this.rallyMarker.y, progress.size, 1 - progress.t * 0.6);
@@ -2746,6 +2876,11 @@ export class BaseControls {
     }
 
     refresh() {
+        keepFocus(this.dock, () => this.redraw());
+    }
+
+    redraw() {
+        this.noteScroll();
         this.placeDock();
         this.updateLineButtons();
         this.updateUnitCard();
@@ -2774,8 +2909,11 @@ export class BaseControls {
         } else if (++this.frames % REFRESH_FRAMES === 0) {
             this.refresh();
         } else if (queueKey !== this.shownQueue) {
-            this.updateList();
-            this.updateStrip();
+            keepFocus(this.dock, () => {
+                this.noteScroll();
+                this.updateList();
+                this.updateStrip();
+            });
         }
         this.shownQueue = queueKey;
     }

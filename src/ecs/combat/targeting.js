@@ -11,8 +11,10 @@ import { bulletShare, canCloseHatches, isInBlindSpot } from "./closedHatches.js"
 import { damageAgainst } from "./damage.js";
 import { TRAJECTORIES, weaponTrajectory } from "./weapons.js";
 import { isAirEntity, tileElevationOf, traceDirectFireObstacle } from "./lineOfFire.js";
+import { isLandedInField } from "../air/fieldLanding.js";
 import { rangefinderRangeBonusPx } from "./rangefinderFireControl.js";
 import { soldierRangeBonusPx, soldierTargetDamageMultiplier } from "./soldierTactics.js";
+import { SMOKE_SIGHT_TILES, isInSmoke, isSmokeBetween, smokePatchesOf } from "./smoke.js";
 
 /**
  * Who a unit or building may shoot, and who it shoots first.
@@ -128,7 +130,7 @@ export function isAirTarget(entity) {
     // Avoid importing AirUnits.js here (Component -> weapons -> accuracy -> targeting cycle).
     const ac = entity?.components?.get?.("AircraftComponent");
     if (ac) return ac.state !== "parked";
-    return isAirEntity(entity);
+    return isAirEntity(entity) && !isLandedInField(entity);
 }
 
 /** True iff `combat` can damage airborne aircraft (C09 / Q12). */
@@ -233,6 +235,22 @@ export function elevationRangeBonus(attacker, target, tileMap = null, rimRangeBo
 }
 
 /**
+ * Whether smoke keeps an attacker from aiming at a target (AB04). Shells that arc over it, and aircraft, can aim past
+ * it, but nobody can aim at what stands in it unless it is right beside them.
+ */
+export function isAimLostInSmoke(attacker, target, world, tileSize = 48) {
+    if (smokePatchesOf(world).length === 0) return false;
+    const from = attacker?.getComponent?.(TransformComponent);
+    const to = target?.getComponent?.(TransformComponent);
+    if (!from || !to || distanceToEdge(from.x, from.y, { x: to.x, y: to.y, ...halfSize(target) }) <= SMOKE_SIGHT_TILES * tileSize) return false;
+    if (isAirEntity(target)) return false;
+    if (isInSmoke(world, to)) return true;
+    const isOver = isAirEntity(attacker)
+        || weaponTrajectory(attacker.getComponent(CombatComponent)?.weapon, attacker.getComponent(UnitComponent)?.unitType ?? null) === TRAJECTORIES.BALLISTIC;
+    return !isOver && isSmokeBetween(world, from, to);
+}
+
+/**
  * True iff `attacker` has a clear line of fire to `target`.
  * Indirect arcing weapons (`trajectory: 'ballistic'`) and air-layer engagements
  * always bypass terrain cliffs and concrete blast walls.
@@ -244,6 +262,7 @@ export function hasDirectLineOfFire(attacker, target, {
     obstacleLookup = undefined,
     tileSize = 48
 } = {}) {
+    if (isAimLostInSmoke(attacker, target, world, tileMap?.tileSize || tileSize)) return false;
     const combat = attacker?.getComponent?.(CombatComponent);
     const unitType = attacker?.getComponent?.(UnitComponent)?.unitType ?? null;
     if (weaponTrajectory(combat?.weapon, unitType) === TRAJECTORIES.BALLISTIC) return true;

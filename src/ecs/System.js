@@ -15,6 +15,8 @@ import {
     UnitComponent
 } from "./Component.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
+import { groundLiftAt } from "../map/groundLift.js";
+import { setGroundLift } from "./air/flightHeight.js";
 import { areHatchesClosed, CLOSED_HATCHES, closeHatches } from "./combat/closedHatches.js";
 import { THREAT, areEnemies, canAffect, distanceToEdge, elevationRangeBonus, halfSize, hasDirectLineOfFire, hitOn, isInRange, sideOf, targetCost, teamKeyForSide, threatOf } from "./combat/targeting.js";
 import {
@@ -60,6 +62,7 @@ import {
     stanceOf
 } from "./combat/stances.js";
 import { isInGroupOrder } from "./orders/groupOrders.js";
+import { isStepping } from "./teams/teamSteps.js";
 import { advancePatrolStep, updateEscortGuard } from "./orders/unitCommands.js";
 import {
     notifyOutOfReachHit,
@@ -90,6 +93,7 @@ import {
     soldierCooldownMultiplier,
     updateSoldierBraceState
 } from "./combat/soldierTactics.js";
+import { isInSmoke, smokePatchesOf } from "./combat/smoke.js";
 import { stepBraking } from "../pathfinding/Handling.js";
 import {
     canAlpineMarksmanTarget,
@@ -437,9 +441,14 @@ export class RenderingSystem extends System {
                 try {
                     // Use interpolation for smooth rendering
                     const interpolated = transform.getInterpolated(interpolation);
-                    
+                    // Shown at the height of the ground under it (M69): the match itself stays flat.
+                    // Aircraft keep their own height above level 0 (AircraftLookSystem)
+                    const isAir = entity.getComponent(MovementComponent)?.movementClass === "air";
+                    const groundLift = isAir ? 0 : groundLiftAt(this.world?.tileMap, interpolated.x, interpolated.y);
+                    setGroundLift(entity, groundLift);
+
                     spriteComp.sprite.x = interpolated.x;
-                    spriteComp.sprite.y = interpolated.y;
+                    spriteComp.sprite.y = interpolated.y - groundLift;
                     if (spriteComp.sprite instanceof AtlasSprite) {
                         // Atlas art is drawn per facing, never rotated. People turn at their own pace (InfantryLookSystem)
                         spriteComp.sprite.setHeading(spriteComp.heading ?? transform.rotation);
@@ -608,6 +617,8 @@ const REPOSITION_OFFSETS = (() => {
     offsets.sort((a, b) => (a.dist - b.dist) || (Math.abs(a.dy) - Math.abs(b.dy)) || (a.dx - b.dx) || (a.dy - b.dy));
     return offsets;
 })();
+const SMOKE_STOP_PX = 96; // how far before a wall of smoke a pursuer stops
+const SMOKE_WAIT_MS = 3000; // after the smoke it still goes to where it last saw the enemy
 /** This close to the place of an attack-move, a unit has arrived. */
 const ATTACK_MOVE_ARRIVED_PX = 48;
 /** And this close when it can get no further, because the others stand there. */
@@ -806,7 +817,7 @@ export class CombatSystem extends System {
         if (isWireGuided && inRange && !hasActiveWireMissile(projectileSystem, entity.id)) {
             const command = entity.getComponent(CommandComponent);
             const movement = entity.getComponent(MovementComponent);
-            if (movement?.isMoving && command?.currentCommand !== "move" && command?.currentCommand !== "retreat" && !isInGroupOrder(entity) && !combat.repositioning) {
+            if (movement?.isMoving && command?.currentCommand !== "move" && command?.currentCommand !== "retreat" && !isInGroupOrder(entity) && !combat.repositioning && !isStepping(entity)) {
                 movement.stop();
             }
         }
@@ -887,12 +898,12 @@ export class CombatSystem extends System {
     restGuns(transform, combat, deltaTime) {
         if (Array.isArray(combat.turrets) && combat.turrets.length > 0) {
             for (const mount of combat.turrets) {
-                const rest = wrapAngleRad(transform.rotation + (mount.restAngleRad || 0));
+                const rest = wrapAngleRad(transform.rotation + (mount.restAngleRad || 0) + (combat.watchRad || 0));
                 mount.fRotation = toFixed(stepAngleTowards(fromFixed(mount.fRotation), rest, mount.traverseRate ?? combat.turretTraverseRate, deltaTime));
             }
             combat.fTurretRotation = combat.turrets[0].fRotation;
         } else if (combat.hasTurret !== false) {
-            const rest = wrapAngleRad(transform.rotation + (combat.restAngleRad || 0));
+            const rest = wrapAngleRad(transform.rotation + (combat.restAngleRad || 0) + (combat.watchRad || 0));
             combat.turretRotation = stepAngleTowards(combat.turretRotation, rest, combat.turretTraverseRate, deltaTime);
         } else {
             combat.fTurretRotation = transform.fRotation;
@@ -920,13 +931,13 @@ export class CombatSystem extends System {
         if (target?.id !== targetId || !target.active || !canAffect(combat, target, entity)
             || (stratSpec?.buildingsOnly && !target.hasComponent?.(BuildingComponent))
             || (isAlpineMarksmanEntity(entity) && !canAlpineMarksmanTarget(target))) {
-            if (!command.nextCommand()) command.clearCommands();
+            command.finishCommand(this.world);
             return false;
         }
 
         const inClearRange = isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx) && this.canFireAt(entity, target);
         const movement = entity.getComponent(MovementComponent);
-        if (!movement) return inClearRange;
+        if (!movement || isStepping(entity)) return inClearRange;
         if (inClearRange) {
             if (movement.isMoving) movement.stop();
         } else if (hasActiveWireMissile(this.getProjectileSystem(), entity.id)) {
@@ -1349,6 +1360,7 @@ export class AISystem extends System {
             if (!hasPower(entity) || entity.getComponent(CommandComponent)?.currentCommand === REFUEL_COMMAND) continue;
             if (isUnitPanicking(entity, this.world?.simTimeMs ?? 0)) continue;
             if (entity.getComponent("TransportComponent")?.sortie) continue; // its soldiers are out (U48)
+            if (isStepping(entity)) continue; // a few steps for its team (U53)
             
             ai.think();
             if (this.followsOrders(entity, ai)) continue;
@@ -1400,7 +1412,7 @@ export class AISystem extends System {
         if (!enemy && (distance <= ATTACK_MOVE_ARRIVED_PX || (!movement.isMoving && distance <= ATTACK_MOVE_CROWD_PX))) {
             ai.behaviorType = "guard";
             ai.setPost(place);
-            if (!orders.nextCommand()) orders.clearCommands();
+            orders.finishCommand(this.world);
             return false;
         }
         if (combat?.target?.active) {
@@ -1440,12 +1452,28 @@ export class AISystem extends System {
         }
         if (!entity.hasComponent(CombatComponent)) return; // a truck for soldiers chases nobody
 
+        if (this.waitsForSmoke(entity, ai)) return;
+
         if (stance === STANCES.AGGRESSIVE && !(ai.escortTargetId && this.world.escortSystem)) {
             this.handleAggressiveBehavior(entity);
             return;
         }
 
         this.handleLeashedBehavior(entity, stance);
+    }
+
+    /** Whoever runs after an enemy by itself stops before a wall of smoke, and goes on once it is gone (U62). */
+    waitsForSmoke(entity, ai) {
+        if (ai.trailId === null || entity.getComponent(CombatComponent).target?.active || smokePatchesOf(this.world).length === 0) return false;
+        const at = entity.getComponent(TransformComponent);
+        const movement = entity.getComponent(MovementComponent);
+        const far = Math.sqrt((ai.trailX - at.x) ** 2 + (ai.trailY - at.y) ** 2);
+        const step = Math.min(far, SMOKE_STOP_PX);
+        if (!movement || far < 1 || isInSmoke(this.world, at)
+            || !isInSmoke(this.world, { x: at.x + (ai.trailX - at.x) / far * step, y: at.y + (ai.trailY - at.y) / far * step })) return false;
+        if (movement.isMoving) movement.stop();
+        ai.trailUntil = Math.max(ai.trailUntil, ai.simNow() + SMOKE_WAIT_MS);
+        return true;
     }
 
     handleAggressiveBehavior(entity) {

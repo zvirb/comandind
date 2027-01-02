@@ -1231,6 +1231,9 @@
           "minimum": 0,
           "maximum": 10
         },
+        "liftPxPerLevel": { "type": "number", "minimum": 0, "maximum": 48, "description": "Screen px a height level is shown higher (M69)." },
+        "pitShadePerLevel": { "type": "number", "minimum": 0, "maximum": 0.3, "description": "Black laid over a pit floor per level below 0 (M69)." },
+        "cliffShadowPxPerLevel": { "type": "number", "minimum": 0, "maximum": 48, "description": "Px of cliff shadow thrown lower right per level of drop (M69)." },
         "tiers": {
           "type": "array",
           "minItems": 1,
@@ -1801,6 +1804,7 @@
       "required": [
         "digRate",
         "digIntervalMs",
+        "rockSeconds",
         "storeCapacity",
         "referencePatchAmount",
         "referenceSeepAmount",
@@ -1822,9 +1826,57 @@
           "type": "number",
           "exclusiveMinimum": 0
         },
+        "rockSeconds": {
+          "type": "number",
+          "minimum": 0,
+          "description": "How long a mine digs through plain rock before the first ore comes (M54)."
+        },
         "storeCapacity": {
           "type": "integer",
           "minimum": 1
+        },
+        "levels": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "description": "What each level of a mine gives, needs and costs (EC46). The first one comes with the mine.",
+          "items": {
+            "type": "object",
+            "required": ["name", "output", "store"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "stoneName": { "type": "string", "minLength": 1, "description": "The level's name at a stone quarry." },
+              "tier": { "type": "integer", "minimum": 1, "maximum": 4 },
+              "output": { "type": "number", "exclusiveMinimum": 0, "description": "Times the first level's output." },
+              "store": { "type": "integer", "minimum": 1 },
+              "seconds": { "type": "number", "minimum": 0 },
+              "costs": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
+            }
+          }
+        },
+        "widenSpeed": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Share of its output that a mine gives while its crew clears the rock for the next level."
+        },
+        "crampedGain": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Share of a level's gain where the pit has no room for a wider ring."
+        },
+        "reopenShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Share of price and time to get a level going again that was dug before."
+        },
+        "beltLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "From this level a belt brings the ore to the rim, where trucks load."
         },
         "referencePatchAmount": {
           "type": "number",
@@ -2209,6 +2261,7 @@
           "type": "number",
           "minimum": 0
         },
+        "highGroundMaxLevels": { "type": "integer", "minimum": 1, "maximum": 10, "description": "Levels of drop that each add the high-ground sight bonus, capped (B39)." },
         "maxHighGroundNightSightBonus": {
           "type": "number",
           "minimum": 0
@@ -3844,6 +3897,547 @@
         "loopTiles": {
           "type": "number",
           "exclusiveMinimum": 0
+        }
+      }
+    },
+    "teamwork": {
+      "type": "object",
+      "description": "How units act as a team (U51).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "levels": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "name", "chance", "reactSeconds"],
+            "properties": {
+              "from": { "type": "integer", "minimum": 0, "maximum": 1000 },
+              "name": { "type": "string", "minLength": 1 },
+              "chance": { "type": "number", "minimum": 0, "maximum": 1 },
+              "reactSeconds": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "missSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slowerShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fightPoints": {
+          "type": "number",
+          "minimum": 0
+        },
+        "orderPoints": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hitSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sameTiles": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "shield": {
+      "type": "object",
+      "description": "Teams that shield each other (U53).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "mostStepTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "changeSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "noticeTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "frontShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "behindShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "gapTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spreadTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slowShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "coverShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "coverTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fightSeconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "description": "Soldiers check a town, wood, pass or bridge before the tanks drive in (U58).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "stopTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "aheadTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sideTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rememberSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "limitSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lookSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mostSoldiers": {
+          "type": "number",
+          "minimum": 0
+        },
+        "deepTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "findTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "quietSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "boardSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slowShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "trust": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "mines": {
+      "type": "object",
+      "description": "What a team does about mines (U59).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "freshSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "nearTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "backTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "backShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "backSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "aheadTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fireSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "clearTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "laneMostTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "clearSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "gapTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stuckSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "pastTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fileSeconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "retreat": {
+      "type": "object",
+      "description": "A team covers its own retreat (U62).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "spareTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "awayShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "lookTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hurtShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "slowShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "holdSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "puffTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "puffSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "puffAgainSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "puffAheadTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "puffReachTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "waitSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "boardTiles": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "leapfrog": {
+      "type": "object",
+      "description": "Half of a team moves while the other half covers it (U57).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "hopTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "depthTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "aheadTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spareTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rememberSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stuckSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "wayShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "standShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unseenEnemies": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "shareTargets": {
+      "type": "object",
+      "description": "How a team shares its targets out (U60).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "keepSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "enoughShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "greatShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "poorShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "umbrella": {
+      "type": "object",
+      "description": "Anti-aircraft guns of a team spread out over all of it (U56).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "seenTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "heardTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "leastCoverTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "usualReachTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mostGunTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mostCloseTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spreadTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "changeSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "quietSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "valuableShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "secondShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "attackerShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "passSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slowShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "takeTurns": {
+      "type": "object",
+      "description": "Damaged ones of a team drop back and healthy ones step up (U55).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "changeBelow": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "betterBy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "leaveBelow": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "backAbove": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "mostShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "almostDone": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "repairTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "doctorTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "safeTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "furthestTiles": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "thickSide": {
+      "type": "object",
+      "description": "Tanks in a team turn their front to the guns and back away from them (U54).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "backShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "backTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "noticeTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "leastShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "gainShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "squareDeg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 180
         }
       }
     },

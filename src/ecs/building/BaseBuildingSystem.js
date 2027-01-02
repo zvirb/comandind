@@ -30,7 +30,8 @@ import { hasSea, needsSea } from "../../data/matchArt.js";
 import { BASE_REACH_TILES, DEPOT_TYPES, atBase, baseAt, baseOfDepot, basesOf, refundAcrossBases, spendAcrossBases } from "../../game/baseStocks.js";
 import { workLightSpeedMultiplier } from "../../game/baseLights.js";
 import { setLineOrder } from "../../game/lineOrders.js";
-import { getFactionResources } from "../../game/matchState.js";
+import { getFactionResources, spendFactionResources } from "../../game/matchState.js";
+import { sideOf } from "../combat/targeting.js";
 import { attachUniqueFactionAliases, factionOfSide, resolveSideId, sidesOfMatch } from "../../game/players.js";
 import { RESOURCE_IDS, normalizeCost } from "../../game/resources.js";
 import { addUpgrade, hasUpgrade, upgradeEffects, upgradesFor } from "../../game/upgrades.js";
@@ -45,6 +46,8 @@ import {
     clearCoastalStructure,
     PLACEMENT_REASONS,
     evaluateBuildingPlacement,
+    evaluateHeightRules,
+    guardsRim,
     evaluateCoastalPlacement,
     extractFriendlyBuildingFootprints,
     isCoastalBuilding,
@@ -102,6 +105,8 @@ export const BUILD_MESSAGES = Object.freeze({
     [PLACEMENT_REASONS.TOO_FAR_FROM_BASE]: "Too far from your base.",
     [PLACEMENT_REASONS.OTHER_BASE]: "This was built at another base. Place it there, or order one at the headquarters of this base.",
     [PLACEMENT_REASONS.NO_WAY_FROM_BASE]: "No way for a harvester to drive from your base to here.",
+    [PLACEMENT_REASONS.PIT_FLOOR]: "Pit floors are for mobile mines; build on flat ground or a plateau.",
+    [PLACEMENT_REASONS.CLIFF_RIM]: "Too close to the cliff edge: leave a tile of flat ground before the drop. Walls and defences may stand on the rim.",
     [COAST_REASONS.SHALLOW_WATER]: "Container quays need deep water in front.",
     [COAST_REASONS.NO_SEA_ACCESS]: "This water does not connect to the open sea.",
     [COAST_REASONS.CLOSES_CHANNEL]: "Building here would close a water channel.",
@@ -789,6 +794,14 @@ export class BaseBuildingSystem extends System {
     refine(buildingType, friendlyBuildings, check) {
         if (!check.valid) return check;
         const refused = (reason) => ({ ...check, valid: false, reason, cells: check.cells.map((row) => row.map(() => false)) });
+        // Level 0 or a plateau, never a pit floor; back from a sheer drop unless it guards the rim (B39, Q90)
+        const def = this.buildingDefs.get(buildingType);
+        if (!isCoastalBuilding(def)) {
+            const height = evaluateHeightRules({ tileMap: this.tileMap, footprint: check.footprint, guardsRim: guardsRim(buildingType, def) });
+            if (height.reason !== PLACEMENT_REASONS.OK) {
+                return { ...check, valid: false, reason: height.reason, cells: check.cells.map((row, y) => row.map((free, x) => free && height.cells[y][x])) };
+            }
+        }
         if (this.isOnLine(check.footprint)) return refused(PLACEMENT_REASONS.OCCUPIED_BUILDING);
         if (this.buildingDefs.get(buildingType)?.blocksGround !== false) {
             const dock = overlappingRefineryDock(check.footprint, this.entities, this.tileMap.tileSize);
@@ -930,6 +943,7 @@ export class BaseBuildingSystem extends System {
         }
         if (type === COMMAND_TYPES.BUILD_LINE) return this.buildLine(faction, order);
         if (type === COMMAND_TYPES.UPGRADE_BUILDING) return this.upgradeFarm(faction, order.entityId);
+        if (type === COMMAND_TYPES.DIG_DEEPER) return this.digDeeper(faction, order.entityId);
         if (type === COMMAND_TYPES.SET_LINE) return this.setLine(faction, order);
         if (type === COMMAND_TYPES.RESEARCH_TIER) return this.startTierResearch(faction, order.tier ?? null, order.buildingId ?? null);
         if (type === COMMAND_TYPES.CANCEL_RESEARCH) return this.cancelTierResearch(faction, order.buildingId ?? null);
@@ -1428,6 +1442,21 @@ export class BaseBuildingSystem extends System {
         if (!ok) return reason === "insufficient-resources" && this.refuse(faction, "This base doesn't have the materials for that yet.");
         this.onFarmUpgraded?.(entity);
         return true;
+    }
+
+    /** A mine starts on its next level (EC46). The base beside it pays, or all of them where none is near. */
+    digDeeper(sideOrFaction, entityId) {
+        const side = this.resolveSide(sideOrFaction);
+        const entity = this.world.getEntityById(entityId);
+        const depths = this.world.mineDepthSystem;
+        if (!entity?.active || sideOf(entity) !== side || !depths) return false;
+        const next = depths.nextOf(entity);
+        if (!next) return false;
+        if (!this.researchedTiersOf(side).includes(next.tier)) return this.refuse(side, `Research Tier ${next.tier} first.`);
+        const { x, y } = entity.getComponent(TransformComponent);
+        const paid = atBase(this.match, side, baseAt(this.match, side, x, y), (stock) => spendFactionResources(stock, side, next.costs));
+        if (!paid) return this.refuse(side, "There is not enough in stock to dig deeper yet.");
+        return depths.start(entity);
     }
 
     /** Posts whose line lost an end for good come down with it. */

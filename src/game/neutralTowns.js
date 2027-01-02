@@ -16,6 +16,7 @@ import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Com
 import { stepDoctorTownTrust } from "../ecs/economy/CrystalSicknessSystem.js";
 import { lookupBuildingDef } from "../ecs/economy/PowerGrid.js";
 import { applyTownSupplyToLayout } from "../mapgen/townLayout.js";
+import { findTownSites } from "./townSites.js";
 
 const DEFAULT_TOWN_NAMES = Object.freeze([
     "Millbridge",
@@ -113,16 +114,25 @@ function createTownRecord({ id, name, x, y, climate, mapW, mapH }) {
 }
 
 /**
- * Place 5..11 neutral towns rotationally symmetrically so every player is
- * equidistant from the town set (within <=5% variance), with reserved
- * `stationPad` (4x3) and `substationPad` (3x3) beside each town.
+ * Place neutral towns, each with a reserved `stationPad` (4x3) and
+ * `substationPad` (3x3) beside it.
+ *
+ * With the finished `tileMap` (TW50) the towns go where the map is good for
+ * them (see `townSites.js`): level dry land clear of crystal, pits and water,
+ * reachable by vehicle, at equal distance from all players or in equal groups.
+ * The count comes from the size of the land, at most 5..11 by player count;
+ * where no good place is left there is one town less.
+ *
+ * Without a tile map (tests, previews) 5..11 towns stand rotationally
+ * symmetrically around the map centre.
  */
 export function placeNeutralTowns({
     width = 128,
     height = 128,
     startPositions = [],
     seed = 1,
-    climate = "temperate"
+    climate = "temperate",
+    tileMap = null
 } = {}) {
     const mapW = Math.max(32, Math.trunc(Number(width) || 128));
     const mapH = Math.max(32, Math.trunc(Number(height) || 128));
@@ -139,6 +149,23 @@ export function placeNeutralTowns({
     const margin = 10;
     const avgStartDist = starts.reduce((sum, s) => sum + Math.hypot(s.x - cx, s.y - cy), 0) / starts.length;
     const minStartClear = Math.max(10, Math.min(18, avgStartDist * 0.35));
+
+    if (tileMap) {
+        const sites = findTownSites({ tileMap, starts, maxCount: count, seed, minStartClear });
+        return sites.map((site, i) => {
+            const town = createTownRecord({
+                id: `town-${i + 1}`,
+                name: DEFAULT_TOWN_NAMES[i % DEFAULT_TOWN_NAMES.length],
+                x: site.x,
+                y: site.y,
+                climate,
+                mapW,
+                mapH
+            });
+            if (site.harbour) town.harbour = true;
+            return town;
+        });
+    }
 
     // Deterministic rotation angle offset per seed
     const baseAngle = rng() * Math.PI * 2;
@@ -330,7 +357,7 @@ function checkNearbyFoodDelivery(town, match, world, tileSize, dtSec) {
  * checks nearby power lines/sources and food haulers/trains, decays trust on
  * hunger or darkness, and updates `lit` state on town buildings.
  */
-export function stepNeutralTowns(match, dtSec, { world = null, powerSystem = null, tileSize = 48 } = {}) {
+export function stepNeutralTowns(match, dtSec, { world = null, powerSystem = null, tileSize = 48, tileMap = null } = {}) {
     if (!match || !Array.isArray(match.neutralTowns) || match.neutralTowns.length === 0) return;
     const dt = Math.max(0, Number(dtSec) || 0);
     if (dt === 0) return;
@@ -383,7 +410,7 @@ export function stepNeutralTowns(match, dtSec, { world = null, powerSystem = nul
     if (world) {
         stepDoctorTownTrust(match, world, dt, { tileSize });
     }
-    stepTownTraffic(match, dt);
+    stepTownTraffic(match, dt, { tileMap });
 }
 
 export function formatTownDuration(seconds) {

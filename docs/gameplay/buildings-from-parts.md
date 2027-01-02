@@ -107,6 +107,29 @@ They fly low and slow, are heard from afar, and any flak can shoot them down wit
 
 Not every side builds every part, nor in the same shape: the Front spreads its parts out and hides them under nets, the UN builds them solid in rows, and Geneva's take the least ground.
 
+## Parts have to fit together
+
+**Markus, 2 January 2027:** "Inspect all existing building upgrades that can be built and identify opportunities for them to "fit" together with other tiles for the buildings. This applies to everything that fits this antipattern: airport runway runs left to right, even if you place two tiles above and below one another. Train stations always are oriented left and right, even if train lines approach from south. train station extra platforms don't link up with train lines."
+
+![Two runway pieces one above the other with two separate centre lines, and a railway from the south that hooks round to the short end of a station](parts-that-dont-fit-2027-01-02.jpg)
+
+Looked at on 2 January 2027, all 14 parts and the buildings they belong to:
+
+| Part | Fault | Row |
+|---|---|---|
+| Runway piece | One picture, left to right, for all sides. The rules refuse a piece above or below. The two that do stand so show two short runways | B42 |
+| Airfield, hangar, open stand, bomb store, second tower | The airfield's own ground and the runway don't meet: no taxiway. Hangars open to the south wherever the runway is | B43 |
+| Railway station | One picture, lying. The code that turns a station to its line (`planStationJoin`, `rotateStationPreview` in `stationTrack.js`) is called by no part of the game, only by tests, though EC70 is done | EC81 |
+| Platform extension | Its own small building with its own roof and steps, not a longer platform; the train disappears under a second roof | EC82 |
+| Passing siding, loading ramp | One picture, no rails that lead to the track of the station | EC82 |
+| Slipway, pier berth, dry dock | Four directions, good. The harbour crane has one, so on three coasts of four it reaches over land | B44 |
+| Torpedo store, helipad | One picture, no path to what it serves | B44 |
+| Walls, gates | In the queue: B06, B35, B36, GV111 | |
+| Parts for power stations, radar and gun posts | Not built yet (B25): they follow the rule below from the start | B25 |
+| Farm fields, substations and pylons, pipes at refineries and tanks | A field, a wire or a pipe ends at the edge of the building, not at a gate, mast or valve | B45 |
+
+**The rule:** a part says on which sides it joins, and to what (runway end, platform end, rail, taxiway, quay, wire, pipe, path). When something is placed or lost, the piece and its neighbours choose the picture that fits: end, middle, corner, T or cross, lying or standing. The ghost shows the joined picture before it is paid for. `R` turns it. One table for all parts, tested for every direction.
+
 ## What this does to a match
 
 - You can see what the other side is planning. A runway that grows to 24 tiles means bombers.

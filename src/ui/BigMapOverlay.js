@@ -16,6 +16,7 @@ import { BuildingComponent, TransformComponent } from "../ecs/Component.js";
 import { linesOf } from "../ecs/economy/NetworkLines.js";
 import { STRIP_MINE_DEFAULTS } from "../map/stripMines.js";
 import { button, el } from "./kit/controls.js";
+import { drawOreMark } from "./orePatches.js";
 import { drawLitGlow, drawMark, drawPing, drawRadioIntercept, drawSeep, marksFor, rivalLitGlowsFor } from "./minimapMarks.js";
 import { rasterizeTerrainToRGBA } from "./minimapMath.js";
 import {
@@ -193,8 +194,7 @@ export class BigMapOverlay {
     show() {
         if (this.destroyed || !this.grid) return false;
         if (!this.isRadarAvailable()) return false;
-        this.open = true;
-        this.view = { zoom: 1, panX: 0, panY: 0 };
+        this.open = true; // with the zoom and the part of the map it had last
         this.dragState = null;
         if (this.root) this.root.hidden = false;
         this.resize();
@@ -407,7 +407,8 @@ export class BigMapOverlay {
             for (const seep of this.getSeeps() || []) {
                 const { x: tx, y: ty } = seep.seepTile ?? seep;
                 const at = place((tx + 0.5) * this.grid.tileSize, (ty + 0.5) * this.grid.tileSize);
-                drawSeep(ctx, at.x, at.y);
+                if (seep.resourceType && seep.tiles) drawOreMark(ctx, seep.resourceType, at.x, at.y);
+                else drawSeep(ctx, at.x, at.y);
             }
         }
 

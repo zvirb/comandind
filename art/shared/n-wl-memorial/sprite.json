@@ -1,0 +1,19 @@
+{
+  "size": [
+    48,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.88
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "cairn": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    }
+  }
+}

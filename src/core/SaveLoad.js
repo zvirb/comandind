@@ -58,6 +58,7 @@ import { guardPost } from "../ecs/combat/stances.js";
 import { CommandQueue } from "./CommandSystem.js";
 import { restoreNeutralTowns, serializeNeutralTowns } from "../game/neutralTowns.js";
 import { restoreCivilianSide, serializeCivilianSide } from "../game/civilianSide.js";
+import { evacuateWaterTownBuildings } from "../game/townWaterMigration.js";
 import { restoreWaveLandings, serializeWaveLandings } from "../ecs/transport/WaveLandingSystem.js";
 import {
     restoreFloatingCrates,
@@ -400,7 +401,7 @@ export function serializeMatch(state = {}) {
  * Parse, validate, and restore a serialized match into the provided `world`
  * (keeping its registered systems intact) and optional `commandSystem`.
  */
-export function deserializeMatch(json, { world, commandSystem = null, verifyChecksum = true } = {}) {
+export function deserializeMatch(json, { world, commandSystem = null, verifyChecksum = true, tileMap: externalTileMap = null } = {}) {
     if (typeof json !== "string") {
         throw new Error("deserializeMatch expects a JSON string");
     }
@@ -580,6 +581,16 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
     // NV13: rebuild shipWreckMask from restored ShipWreckComponent entities so naval routing matches immediately.
     if (tileMap && typeof tileMap.rebuildShipWreckMask === "function") {
         rebuildTileMapShipWrecks(world, tileMap);
+    }
+
+    // TW58: remove saved town/civilian houses in or touching water and relocate their residents onto land homes.
+    if (tileMap || externalTileMap) {
+        evacuateWaterTownBuildings({
+            world,
+            match,
+            tileMap: tileMap || externalTileMap,
+            extraTileMaps: externalTileMap && externalTileMap !== tileMap ? [externalTileMap] : []
+        });
     }
 
     return {

@@ -171,6 +171,8 @@ function spriteEntry(group, config, scale, stepFor) {
         ...(density !== undefined ? { density } : {}),
         ...(config.displayScale !== undefined ? { displayScale: config.displayScale } : {}),
         ...(config.sizeFactor !== undefined ? { sizeFactor: config.sizeFactor } : {}),
+        ...(config.bogieSpacingPx !== undefined ? { bogieSpacingPx: config.bogieSpacingPx } : {}),
+        ...(config.couplerPx !== undefined ? { couplerPx: config.couplerPx } : {}),
         ...(config.turretPivot !== undefined ? { turretPivot: config.turretPivot } : {}),
         ...(config.placeholder ? { placeholder: true } : {}),
         // Pictures of this set are this share of `size`; the game draws them over the same ground (atlasManifest.frameGeometry)
@@ -200,9 +202,11 @@ function spriteEntry(group, config, scale, stepFor) {
  */
 export async function buildAtlases({
     artDir, outDir, importModule, knownIds = {}, bundleFor = (group) => group,
-    bundleForFrame = (group, id, _frame) => bundleFor(group, id), maxSize = 2048, padding = 2, sets = [FULL_SIZE_SET]
+    bundleForFrame = (group, id, _frame) => bundleFor(group, id), excludeGroups = [],
+    maxSize = 2048, padding = 2, sets = [FULL_SIZE_SET]
 }) {
     const errors = [];
+    const excluded = new Set(excludeGroups);
     const outputs = sets.map((set) => ({
         set,
         manifest: { version: 1, ...(set.folder ? { pictureSet: set.id } : {}), pages: [], frames: [], sprites: {} },
@@ -212,7 +216,7 @@ export async function buildAtlases({
     // First every sprite.json: problems show before anything is drawn, and each bundle knows its frames
     const work = new Map(); // bundle -> [{ group, id, render, config, frame, scales, entries }]
     const ids = new Set();
-    for (const group of fs.existsSync(artDir) ? subfolders(artDir) : []) {
+    for (const group of fs.existsSync(artDir) ? subfolders(artDir).filter((name) => !excluded.has(name)) : []) {
         for (const id of subfolders(path.join(artDir, group))) {
             const dir = path.join(artDir, group, id);
             const fail = (message) => errors.push(`${group}/${id}: ${message}`);

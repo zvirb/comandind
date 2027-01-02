@@ -1,0 +1,11 @@
+{
+  "size": [160, 128],
+  "anchor": [0.38, 0.66],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "brush-glow": { "frames": 4, "fps": 8, "loop": true },
+    "crown-glow": { "frames": 4, "fps": 8, "loop": true },
+    "wall-glow": { "frames": 4, "fps": 8, "loop": true }
+  }
+}

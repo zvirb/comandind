@@ -9,7 +9,8 @@
 
 import * as PIXI from "pixi.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
-import { STRIP_MINE_DEFAULTS, planStripMineRampSteps } from "../map/stripMines.js";
+import { cliffShadowInto, pitShadeAlpha } from "../map/groundLift.js";
+import { planStripMineRampSteps } from "../map/stripMines.js";
 import { resolveAutotileTileAt } from "../mapgen/AutoTiler.js";
 import { buildSoftLandCornerGrid } from "../map/groundBorder.js";
 import { computeDualCornerMaskAt, quarryMaskToAnimation, resolveCliffTileAt } from "../mapgen/tileSockets.js";
@@ -25,7 +26,7 @@ import {
     selectChunksToEvict,
     tileHash
 } from "./terrainChunkMath.js";
-import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, tileRandom, treesOn } from "./terrainVariety.js";
+import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, rocksOn, ruinsOn, tileRandom, treesOn } from "./terrainVariety.js";
 import { multiplyTint } from "../game/dayNight.js";
 import { TerrainSurfacePool } from "./TerrainSurfacePool.js";
 import { drawGroundDebugChunk } from "../dev/groundDebug.js";
@@ -48,6 +49,16 @@ import {
     TRAIL_WORN_MIN
 } from "../map/tracksAndTrails.js";
 import { windTreeSkewX } from "../map/wind.js";
+import {
+    SPORE_TREE_IDLE_FPS,
+    SPORE_TREE_IDLE_FRAMES,
+    SPORE_TREE_SPRITE_PREFIX,
+    SPORE_TREE_VARIANT_COUNT,
+    SPORE_TREE_VENT_FPS,
+    SPORE_TREE_VENT_FRAMES,
+    sporeTreeAnimationName,
+    sporeTreeVariantAt
+} from "./sporeTreeRendering.js";
 import { WaterSurface, getWaterCutoutTextures } from "./WaterSurface.js";
 import { isWaterAnimated } from "./waterMath.js";
 import { renderRoadChunk } from "./roadSurface.js";
@@ -58,6 +69,8 @@ const SKIP_PIECE_KINDS = new Set(["scorch", "crater"]);
 
 /** How far, in tiles, one tile can change the blended edges around it. */
 const BLEND_REACH = 4;
+/** What miners left beside the stain over a patch of ore (M54). */
+const ORE_SIGN_SETS = [["survey-stakes", "core-box"], ["drill-rig"], ["test-shaft", "survey-stakes"], ["drill-rig", "core-box"]];
 /** How many pictures of chunks that were thrown away wait for a new chunk. */
 const MAX_SPARE_TEXTURES = 4;
 /** Terrain that stays to be seen under the crystals that grow on it. */
@@ -84,15 +97,29 @@ export function resolveCliff8Animation(isSolidAt, isRampAt, x, y, width, height,
     return resolveCliffTileAt(isSolidAt, isRampAt, x, y, width, height, explicitVariant, explicitDir)?.animation ?? null;
 }
 
+/** Pure deterministic jitter (shift, slight turn, scale) for a crystal plant at `(tx, ty)`. */
+export function crystalTransformForTile(tx, ty, seed = 0, tileSize = 48) {
+    const dx = (tileRandom(tx, ty, 211, seed) - 0.5) * 0.24 * tileSize;
+    const dy = (tileRandom(tx, ty, 223, seed) - 0.5) * 0.16 * tileSize;
+    const rotation = (tileRandom(tx, ty, 227, seed) - 0.5) * 0.30;
+    const scale = 0.86 + tileRandom(tx, ty, 229, seed) * 0.26;
+    return { dx, dy, rotation, scale };
+}
+
 export class ChunkedTerrainRenderer {
     constructor(renderer, grid, options = {}) {
         this.renderer = renderer;
         this.grid = grid;
         this.ground = options.ground || null;
+        this.heights = options.heights || null; // the TileMap whose terrainHeight and ramps shade pits and throw cliff shadows (M69)
         this.debugGround = Boolean(options.debugGround);
         this.wind = options.wind || null;
         this.treesStand = Boolean(options.treesStand); // someone else draws the trees, between the units (M28)
         this.treeVersion = 0; // goes up when a tree may have changed
+        this.crystalsStand = options.crystalsStand !== undefined ? Boolean(options.crystalsStand) : this.treesStand; // M28 standing crystal sprites (RA03)
+        this.crystalVersion = 0; // goes up when a crystal grows, spawns, depletes, or changes stage
+        this.getCrystalStage = options.getCrystalStage || null; // optional (tx, ty) => 0..11 | null
+        this.nightDarkness = 0; // updated by NightLookSystem (GV09) so crystal ground glow lights up at night
         this.chunkTiles = options.chunkTiles || DEFAULT_CHUNK_TILES;
         this.maxCachedChunks = Math.max(1, options.maxCachedChunks ?? DEFAULT_MAX_CACHED_CHUNKS);
         this.maxDirtyRebuildsPerFrame = options.maxDirtyRebuildsPerFrame !== undefined
@@ -406,8 +433,25 @@ export class ChunkedTerrainRenderer {
         return this.autotileGrid;
     }
 
+    /** Notify the standing crystal layer that a crystal changed stage without redrawing any 16x16 chunk (RA03). */
+    invalidateCrystal() {
+        this.crystalVersion++;
+    }
+
+    /** Attach a `(tx, ty) => 0..11 | null` growth-stage lookup for standing crystals (RA03). */
+    setCrystalStageLookup(fn) {
+        this.getCrystalStage = typeof fn === "function" ? fn : null;
+        this.crystalVersion++;
+    }
+
+    /** Update night darkness (0..1) from GV09 NightLookSystem so crystal ground glows brighten at night. */
+    setNightDarkness(darkness = 0) {
+        this.nightDarkness = Math.max(0, Math.min(1, Number(darkness) || 0));
+    }
+
     setMap(grid) {
         this.treeVersion++;
+        this.crystalVersion++;
         this.clearChunks();
         this.autotileGrid = null;
         this._shoreFieldDirty = false;
@@ -434,6 +478,7 @@ export class ChunkedTerrainRenderer {
      */
     redrawAll(nextGrid = this.grid) {
         this.treeVersion++;
+        this.crystalVersion++;
         this.clearChunks();
         this.autotileGrid = null;
         this._shoreFieldDirty = false;
@@ -493,6 +538,11 @@ export class ChunkedTerrainRenderer {
         const reach = this.tileAtlas ? BLEND_REACH : 0;
         this.treeVersion++;
         if (this._onlyCrystalsChanged(tx, ty)) {
+            this.crystalVersion++;
+            if (this.crystalsStand && this.tileAtlas?.hasSharedSprite?.("tiberium-field")) {
+                // Crystals stand as their own sprites in the M28 layer: growth/mining/depletion never redraws a 16x16 chunk (RA03).
+                return;
+            }
             // Crystals grow and are mined all match long. The ground under them stays as it was, so this block is painted
             // again, but the edges of the whole map needn't be worked out again (P08)
             for (let cy = Math.floor((ty - reach) / this.chunkTiles); cy <= Math.floor((ty + reach) / this.chunkTiles); cy++) {
@@ -736,6 +786,13 @@ export class ChunkedTerrainRenderer {
             ? (x, y) => x >= 0 && y >= 0 && x < width && y < height && pitRockSet.has(y * width + x)
             : null;
         const detailOpts = rockAt ? { seed, rockAt } : { seed };
+        const hasSporeSprite = Boolean(this.tileAtlas?.hasSprite?.(SPORE_TREE_SPRITE_PREFIX, this.biome));
+        const hasRocksSprite = Boolean(this.tileAtlas?.hasSprite?.("n-rocks", this.biome));
+        const hasRuinsSprite = Boolean(this.tileAtlas?.hasSprite?.("n-ruins", this.biome));
+        const blockedAt = this.heights?.flags
+            ? (x, y) => x >= 0 && y >= 0 && x < width && y < height && (this.heights.flags[y * width + x] & TILE_FLAGS.IMPASSABLE) !== 0
+            : () => false;
+        const propOpts = { seed, blockedAt };
         const plants = [];
         for (let ty = rect.y0 - VARIETY_REACH; ty < rect.y0 + rect.height + VARIETY_REACH; ty++) {
             if (ty % 4 === 0) yield;
@@ -743,17 +800,49 @@ export class ChunkedTerrainRenderer {
                 if (tx < 0 || ty < 0 || tx >= width || ty >= height) continue;
                 const isWood = terrainAt(tx, ty) === TERRAIN.TREES;
                 if (!isWood && mineTileSet && mineTileSet.has(ty * width + tx)) continue;
-                if (isWood && this.treesStand) continue;
-                for (const plant of isWood ? treesOn(tx, ty, this.biome, seed) : detailsOn(tx, ty, this.biome, terrainAt, detailOpts)) {
-                    plants.push({ ...plant, sprite: isWood ? "n-trees" : "n-ground" });
+                if (!(isWood && this.treesStand)) {
+                    for (const plant of isWood ? treesOn(tx, ty, this.biome, seed) : detailsOn(tx, ty, this.biome, terrainAt, detailOpts)) {
+                        plants.push({ ...plant, sprite: isWood ? "n-trees" : "n-ground" });
+                    }
+                }
+                if (!isWood && (hasRocksSprite || hasRuinsSprite)) {
+                    const placed = [
+                        ...(hasRocksSprite ? rocksOn(tx, ty, this.biome, terrainAt, propOpts) : []),
+                        ...(hasRuinsSprite ? ruinsOn(tx, ty, this.biome, terrainAt, propOpts) : [])
+                    ];
+                    for (const feat of placed) {
+                        if (feat.blocking && this.treesStand) continue;
+                        plants.push({ ...feat, groundFlat: !feat.blocking });
+                    }
+                }
+                if (hasSporeSprite && !this.treesStand && this._hasSporeTreeAt(tx, ty)) {
+                    const variant = sporeTreeVariantAt(tx, ty, SPORE_TREE_VARIANT_COUNT);
+                    plants.push({
+                        sprite: SPORE_TREE_SPRITE_PREFIX,
+                        animation: sporeTreeAnimationName(variant, "idle"),
+                        pick: 0,
+                        x: tx + 0.5,
+                        y: ty + 0.5,
+                        scale: 1,
+                        tint: 0xffffff
+                    });
                 }
             }
         }
         // What lies on the ground is below all trees
         const treeSkew = windTreeSkewX(this.wind);
-        plants.sort((a, b) => (a.sprite === b.sprite ? a.y - b.y : a.sprite === "n-ground" ? -1 : 1));
+        plants.sort((a, b) => {
+            const aGround = (a.sprite === "n-ground" || a.groundFlat) ? -1 : 1;
+            const bGround = (b.sprite === "n-ground" || b.groundFlat) ? -1 : 1;
+            return aGround === bGround ? a.y - b.y : aGround - bGround;
+        });
         return plants.flatMap(({ sprite, animation, pick, x, y, scale, tint }) => {
-            const art = this.tileAtlas.getPlant(sprite, this.biome, animation, pick);
+            const art = sprite === SPORE_TREE_SPRITE_PREFIX
+                ? (() => {
+                    const texture = this.tileAtlas.getSpriteTexture(SPORE_TREE_SPRITE_PREFIX, this.biome, animation, 0);
+                    return texture ? { texture, anchor: this.tileAtlas.getSpriteMeta(SPORE_TREE_SPRITE_PREFIX, this.biome).anchor } : null;
+                })()
+                : this.tileAtlas.getPlant(sprite, this.biome, animation, pick);
             if (!art) return [];
             const picture = new PIXI.Sprite({ texture: art.texture, tint, scale });
             picture.anchor.set(...art.anchor);
@@ -765,16 +854,149 @@ export class ChunkedTerrainRenderer {
         });
     }
 
+    /** Cached tile lookup for `grid.blossomTrees` so per-tile M28 queries stay O(1). */
+    _getSporeTreeTiles() {
+        const list = this.grid?.blossomTrees;
+        const len = Array.isArray(list) ? list.length : 0;
+        if (this._sporeTreeCacheRef === list && this._sporeTreeCacheLen === len && this._sporeTreeCache) {
+            return this._sporeTreeCache;
+        }
+        const set = new Set();
+        if (len > 0 && this.grid) {
+            const width = this.grid.width;
+            for (const tree of list) {
+                if (!tree) continue;
+                const tx = Math.trunc(tree.x);
+                const ty = Math.trunc(tree.y);
+                if (tx >= 0 && ty >= 0 && tx < width && ty < this.grid.height) {
+                    set.add(ty * width + tx);
+                }
+            }
+        }
+        this._sporeTreeCacheRef = list;
+        this._sporeTreeCacheLen = len;
+        this._sporeTreeCache = set;
+        return set;
+    }
+
+    _hasSporeTreeAt(tx, ty) {
+        const width = this.grid?.width ?? 0;
+        if (tx < 0 || ty < 0 || tx >= width || ty >= (this.grid?.height ?? 0)) return false;
+        return this._getSporeTreeTiles().has(ty * width + tx);
+    }
+
     /** The trees that stand on a tile, as `{ texture, anchor, x, y, scale, skew, tint }` in pixels of the map, tinted for the hour. */
     treesOnTile(tx, ty) {
         const { tiles, width, tileSize } = this.grid;
-        if (tiles[ty * width + tx] !== TERRAIN.TREES || !this.tileAtlas) return [];
+        if (!this.tileAtlas) return [];
+        const out = [];
+        if (tiles[ty * width + tx] === TERRAIN.TREES) {
+            const seed = this.grid.seed ?? 0;
+            const skew = windTreeSkewX(this.wind);
+            for (const { animation, pick, x, y, scale, tint } of treesOn(tx, ty, this.biome, seed)) {
+                const art = this.tileAtlas.getPlant("n-trees", this.biome, animation, pick);
+                if (art) out.push({ ...art, x: x * tileSize, y: y * tileSize, scale, skew, tint: multiplyTint(tint, this.tint) });
+            }
+        } else if (this.heights?.flags && (this.heights.flags[ty * width + tx] & TILE_FLAGS.IMPASSABLE) !== 0) {
+            const hasRocks = this.tileAtlas.hasSprite?.("n-rocks", this.biome);
+            const hasRuins = this.tileAtlas.hasSprite?.("n-ruins", this.biome);
+            if (hasRocks || hasRuins) {
+                const { height } = this.grid;
+                const seed = this.grid.seed ?? 0;
+                const terrainAt = (x, y) => (x < 0 || y < 0 || x >= width || y >= height ? TERRAIN.CLIFF : tiles[y * width + x]);
+                const propOpts = { seed, allowBlocking: true, blockedAt: (x, y) => x >= 0 && y >= 0 && x < width && y < height && (this.heights.flags[y * width + x] & TILE_FLAGS.IMPASSABLE) !== 0 };
+                const list = [
+                    ...(hasRocks ? rocksOn(tx, ty, this.biome, terrainAt, propOpts) : []),
+                    ...(hasRuins ? ruinsOn(tx, ty, this.biome, terrainAt, propOpts) : [])
+                ];
+                for (const feat of list) {
+                    if (!feat.blocking) continue;
+                    const art = this.tileAtlas.getPlant(feat.sprite, this.biome, feat.animation, feat.pick);
+                    if (art) out.push({ ...art, x: feat.x * tileSize, y: feat.y * tileSize, scale: feat.scale, skew: 0, tint: multiplyTint(feat.tint, this.tint) });
+                }
+            }
+        }
+        if (this._hasSporeTreeAt(tx, ty) && this.tileAtlas.hasSprite?.(SPORE_TREE_SPRITE_PREFIX, this.biome)) {
+            const variant = sporeTreeVariantAt(tx, ty, SPORE_TREE_VARIANT_COUNT);
+            const idleAnim = sporeTreeAnimationName(variant, "idle");
+            const ventAnim = sporeTreeAnimationName(variant, "vent");
+            const idleFrames = [];
+            for (let i = 0; i < SPORE_TREE_IDLE_FRAMES; i++) {
+                const tex = this.tileAtlas.getSpriteTexture(SPORE_TREE_SPRITE_PREFIX, this.biome, idleAnim, i);
+                if (tex) idleFrames.push(tex);
+            }
+            const ventFrames = [];
+            for (let i = 0; i < SPORE_TREE_VENT_FRAMES; i++) {
+                const tex = this.tileAtlas.getSpriteTexture(SPORE_TREE_SPRITE_PREFIX, this.biome, ventAnim, i);
+                if (tex) ventFrames.push(tex);
+            }
+            if (idleFrames.length > 0) {
+                const { anchor } = this.tileAtlas.getSpriteMeta(SPORE_TREE_SPRITE_PREFIX, this.biome);
+                out.push({
+                    texture: idleFrames[0],
+                    anchor,
+                    x: (tx + 0.5) * tileSize,
+                    y: (ty + 0.5) * tileSize,
+                    scale: 1,
+                    skew: 0,
+                    tint: multiplyTint(0xffffff, this.tint),
+                    sporeTree: {
+                        tx,
+                        ty,
+                        variant,
+                        idleFrames,
+                        ventFrames,
+                        idleFps: SPORE_TREE_IDLE_FPS,
+                        ventFps: SPORE_TREE_VENT_FPS
+                    }
+                });
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Standing Cherenkovite crystal descriptor for tile `(tx, ty)` in the M28 layer (RA03),
+     * or `null` when empty, depleted, or when the `tiberium-field` atlas sprite is missing.
+     */
+    crystalOnTile(tx, ty) {
+        if (!this.grid || !this.tileAtlas?.hasSharedSprite?.("tiberium-field")) return null;
+        const { tiles, width, height, tileSize } = this.grid;
+        if (tx < 0 || ty < 0 || tx >= width || ty >= height) return null;
+        const idx = ty * width + tx;
+        if (tiles[idx] !== TERRAIN.CRYSTAL || this.grid.depletedCrystals?.has(idx)) return null;
+        const isRich = this.grid.richMask?.[idx] === 1;
+        const anim = isRich ? "blue" : "green";
+        const count = this.tileAtlas.sharedFrameCount?.("tiberium-field", anim) || 12;
         const seed = this.grid.seed ?? 0;
-        const skew = windTreeSkewX(this.wind);
-        return treesOn(tx, ty, this.biome, seed).flatMap(({ animation, pick, x, y, scale, tint }) => {
-            const art = this.tileAtlas.getPlant("n-trees", this.biome, animation, pick);
-            return art ? [{ ...art, x: x * tileSize, y: y * tileSize, scale, skew, tint: multiplyTint(tint, this.tint) }] : [];
-        });
+        const rawStage = this.getCrystalStage ? this.getCrystalStage(tx, ty) : null;
+        if (rawStage === -1) return null;
+        const stage = Number.isFinite(rawStage)
+            ? Math.max(0, Math.min(count - 1, rawStage | 0))
+            : Math.min(count - 1, Math.floor(Math.max(0, count - 5) + tileRandom(tx, ty, 311, seed) * Math.min(5, count)));
+        const texture = this.tileAtlas.getSharedSpriteTexture("tiberium-field", anim, stage);
+        if (!texture) return null;
+        const meta = this.tileAtlas.getSharedSpriteMeta?.("tiberium-field") ?? { anchor: [0.5, 0.68] };
+        const { dx, dy, rotation, scale } = crystalTransformForTile(tx, ty, seed, tileSize);
+        const stageFrac = (stage + 1) / Math.max(1, count);
+        const glowTexture = this.tileAtlas.getSharedSpriteTexture("tiberium-field", isRich ? "glow-blue" : "glow-green", 0);
+        // Keep ground glow radius <= 30 px per DS15 §5 (diameter <= 58 px)
+        const glowSize = Math.min(58, tileSize * (0.62 + 0.56 * stageFrac));
+        return {
+            texture,
+            anchor: meta.anchor,
+            x: (tx + 0.5) * tileSize + dx,
+            y: (ty + 0.5) * tileSize + dy,
+            scale: (tileSize / 48) * scale,
+            rotation,
+            tint: this.tint,
+            isRich,
+            stage,
+            glowTexture,
+            glowColor: isRich ? 0x8b5cf6 : 0x22d3ee,
+            glowSize,
+            glowBaseAlpha: 0.14 + 0.12 * stageFrac
+        };
     }
 
     /** Draw these on top of a chunk's picture, and throw them away. */
@@ -1655,6 +1877,10 @@ export class ChunkedTerrainRenderer {
                 yield;
             }
         }
+        if (this._drawHeightShading(g, rect, tileSize)) {
+            this.renderer.render({ container: g, target, clear: false });
+            yield;
+        }
         if (this._drawMapFeaturesOverlay(g, rect, tileSize)) {
             this.renderer.render({ container: g, target, clear: false });
             yield;
@@ -1858,6 +2084,7 @@ export class ChunkedTerrainRenderer {
             g.circle(cx0 + leanX * 0.65, cy0 + leanY * 0.65, tileSize * 0.28).fill(entry.alt);
             g.circle(cx0 - 3 + leanX, cy0 - 3 + leanY, tileSize * 0.16).fill({ color: entry.accent, alpha: 0.85 });
         } else if (t === TERRAIN.CRYSTAL && !this.grid.depletedCrystals?.has(idx)) {
+            if (this.crystalsStand && this.tileAtlas?.hasSharedSprite?.("tiberium-field")) return;
             const isRich = this.grid.richMask?.[idx] === 1;
             const crystalColor = isRich ? entry.richAccent : entry.accent;
             const cx0 = px + tileSize * 0.5;
@@ -1885,7 +2112,7 @@ export class ChunkedTerrainRenderer {
     /**
      * Build 3D quarry sprites (`n-quarry-<biome>`) using DS15 16-corner-mask
      * `bench-m*` / `deep-m*` terraces, 3-stage x 4-lane feathered haul ramps,
-     * `haul-track` ruts on deep floor, and wall-aligned embedded mineral seams (RA04, M59).
+     * `haul-track` ruts on deep floor, and the signs of the ore below (RA04, M59, M54).
      */
     _createStripMineSprites(rect, { splitSeams = false } = {}) {
         const mines = this.grid.stripMines || [];
@@ -1979,122 +2206,49 @@ export class ChunkedTerrainRenderer {
                 pickSprite(baseSprites, `ramp-${info.direction}`, info.stage * 4 + info.lane, info.tx, info.ty);
             }
 
-            // 4. Embedded mineral seams — replaced by GV69 quiet rock floor, stains, wall bands & survey signs when available
-            const cornerOffsets = [[0, 0], [1, 0], [1, 1], [0, 1]];
-            if (hasOreSigns) {
-                const pocketTiles = new Map();
-                for (const seam of site.seamTiles || []) {
-                    const pid = seam.pocketId || `${site.id || "site"}:${seam.resourceType || site.resourceType || "steel"}`;
-                    if (!pocketTiles.has(pid)) pocketTiles.set(pid, []);
-                    pocketTiles.get(pid).push(seam);
-
+            // 4. The ore lies under the deepest floor and never shows (M54): dark rock over each patch, and two or three signs of it
+            if (!hasOreSigns) continue;
+            const onWall = ({ x, y }) => [1, 2].some((depth) => { const mask = maskAt(x, y, depth); return mask > 0 && mask < 15; });
+            const patches = new Map();
+            for (const seam of site.seamTiles || []) {
+                const id = seam.pocketId ?? site.id;
+                if (!patches.has(id)) patches.set(id, []);
+                patches.get(id).push(seam);
+            }
+            let set = Math.floor(tileRandom(site.x, site.y, 101) * ORE_SIGN_SETS.length);
+            for (const seams of patches.values()) {
+                const oreKey = oreKeyFor(seams[0].resourceType || site.resourceType || "steel");
+                for (const seam of seams) {
                     if (!inRectMargin(seam.x, seam.y)) continue;
-                    const res = seam.resourceType || site.resourceType || "steel";
-                    const oreKey = oreKeyFor(res);
-                    const benchMask = maskAt(seam.x, seam.y, 1);
-                    const deepMask = maskAt(seam.x, seam.y, 2);
-                    const onWall = (benchMask > 0 && benchMask < 15) || (deepMask > 0 && deepMask < 15);
-                    let offX = 0;
-                    let offY = 0;
-                    if (benchMask > 0 && benchMask < 15) {
-                        let sumX = 0;
-                        let sumY = 0;
-                        let bits = 0;
-                        for (let bi = 0; bi < 4; bi++) {
-                            if (benchMask & (1 << bi)) {
-                                sumX += cornerOffsets[bi][0];
-                                sumY += cornerOffsets[bi][1];
-                                bits++;
-                            }
-                        }
-                        if (bits > 0) {
-                            offX = (sumX / bits - 0.5) * 0.54 * tileSize;
-                            offY = (sumY / bits - 0.5) * 0.54 * tileSize;
-                        }
+                    const version = Math.floor(tileRandom(seam.x, seam.y, 93) * 4);
+                    if (onWall(seam)) {
+                        // Ore shows in the lowest wall once the pit has been dug wider (EC46), in ironstone with coal between
+                        if (!(site.level >= 2)) continue;
+                        const isCoal = oreKey === "iron" && tileRandom(seam.x, seam.y, 97) > 0.68;
+                        pickOreSign(seamSprites, `band-${isCoal ? "coal" : oreKey}-wall`, version, seam.x, seam.y);
+                        continue;
                     }
-                    const state = (seam.depleted || seam.amount <= 0 || seam.surface === "rock")
-                        ? 2
-                        : (seam.amount <= (seam.maxAmount || 1) * 0.55 ? 1 : 0);
-                    const v4 = Math.floor(tileRandom(seam.x, seam.y, 93) * 4);
-                    if (onWall) {
-                        // Subtle thin broken mineral band on pit wall (incl. occasional dark coal band in ironstone pits)
-                        const useCoal = oreKey === "iron" && tileRandom(seam.x, seam.y, 97) > 0.68;
-                        pickOreSign(seamSprites, `band-${useCoal ? "coal" : oreKey}-wall`, v4, seam.x, seam.y, offX, offY);
-                    } else {
-                        // Plain fractured rock floor over the buried patch (never a bright seam tile!)
-                        pickOreSign(seamSprites, "patch-rock-floor", v4, seam.x, seam.y);
-                        if (state === 1) {
-                            pickOreSign(seamSprites, "overburden-clearing", 1 + (v4 & 1), seam.x, seam.y);
-                        } else if (state === 0) {
-                            pickOreSign(seamSprites, `stain-${oreKey}`, v4, seam.x, seam.y);
-                        }
-                    }
+                    pickOreSign(seamSprites, "patch-rock-floor", version, seam.x, seam.y);
+                    const isHalfDug = !seam.depleted && seam.amount > 0 && seam.amount <= (seam.maxAmount || 1) * 0.55;
+                    if (isHalfDug) pickOreSign(seamSprites, "overburden-clearing", 1 + (version & 1), seam.x, seam.y);
                 }
-
-                // Deterministically place 2-3 geological survey signs per pocket (stakes, core box, drill rig / test shaft)
-                for (const pSeams of pocketTiles.values()) {
-                    if (pSeams.length === 0) continue;
-                    const first = pSeams[0];
-                    const oreKey = oreKeyFor(first.resourceType || site.resourceType || "steel");
-                    const floorSeams = pSeams.filter((s) => {
-                        const bm = maskAt(s.x, s.y, 1);
-                        const dm = maskAt(s.x, s.y, 2);
-                        return !((bm > 0 && bm < 15) || (dm > 0 && dm < 15));
-                    });
-                    const candidates = floorSeams.length > 0 ? floorSeams : pSeams;
-                    const roll = tileRandom(first.x, first.y, 101);
-                    const heavyProp = roll > 0.45 ? "drill-rig" : "test-shaft";
-                    const signList = candidates.length >= 3
-                        ? ["survey-stakes", `core-box-${oreKey}`, heavyProp]
-                        : candidates.length === 2
-                            ? ["survey-stakes", roll > 0.5 ? `core-box-${oreKey}` : heavyProp]
-                            : ["survey-stakes"];
-                    for (let si = 0; si < signList.length; si++) {
-                        const pick = candidates[Math.floor((si * candidates.length) / signList.length)];
-                        if (!inRectMargin(pick.x, pick.y)) continue;
-                        const fv = Math.floor(tileRandom(pick.x, pick.y, 103 + si) * 4);
-                        pickOreSign(seamSprites, signList[si], fv, pick.x, pick.y);
-                    }
-                }
-            } else {
-                for (const seam of site.seamTiles || []) {
-                    if (!inRectMargin(seam.x, seam.y)) continue;
-                    const res = seam.resourceType || site.resourceType || "steel";
-                    const benchMask = maskAt(seam.x, seam.y, 1);
-                    const deepMask = maskAt(seam.x, seam.y, 2);
-                    const onWall = (benchMask > 0 && benchMask < 15) || (deepMask > 0 && deepMask < 15);
-                    let offX = 0;
-                    let offY = 0;
-                    if (benchMask > 0 && benchMask < 15) {
-                        let sumX = 0;
-                        let sumY = 0;
-                        let bits = 0;
-                        for (let bi = 0; bi < 4; bi++) {
-                            if (benchMask & (1 << bi)) {
-                                sumX += cornerOffsets[bi][0];
-                                sumY += cornerOffsets[bi][1];
-                                bits++;
-                            }
-                        }
-                        if (bits > 0) {
-                            offX = (sumX / bits - 0.5) * 0.54 * tileSize;
-                            offY = (sumY / bits - 0.5) * 0.54 * tileSize;
-                        }
-                    }
-                    const state = (seam.depleted || seam.amount <= 0 || seam.surface === "rock")
-                        ? 2
-                        : (seam.amount <= (seam.maxAmount || 1) * 0.55 ? 1 : 0);
-                    const v = Math.floor(tileRandom(seam.x, seam.y, 93) * 2);
-                    pickSprite(seamSprites, `seam-${res}-${onWall ? "wall" : "floor"}`, state * 2 + v, seam.x, seam.y, offX, offY);
-                }
+                // One patch after the other takes the next set, so that no two beside each other look the same
+                const signs = [`stain-${oreKey}`, ...ORE_SIGN_SETS[set++ % ORE_SIGN_SETS.length]];
+                const onFloor = seams.filter((seam) => !onWall(seam));
+                const places = onFloor.length > 0 ? onFloor : seams;
+                signs.slice(0, Math.max(2, places.length)).forEach((sign, n) => {
+                    const place = places[Math.floor((n * places.length) / signs.length)];
+                    if (!inRectMargin(place.x, place.y)) return;
+                    const version = Math.floor(tileRandom(place.x, place.y, 103 + n) * 4);
+                    pickOreSign(seamSprites, sign === "core-box" ? `core-box-${oreKey}` : sign, version, place.x, place.y);
+                });
             }
         }
         return splitSeams ? { baseSprites, seamSprites } : [...baseSprites, ...seamSprites];
     }
 
     /**
-     * Draw stepped excavation pits with high-contrast ore/stone seam bands,
-     * wide drivable haul ramps, and bare rock on depleted seams (HM01, HM06).
+     * Draw stepped excavation pits with wide drivable haul ramps (HM01, HM06).
      */
     _drawStripMinesOverlay(g, rect, tileSize) {
         const mines = this.grid.stripMines;
@@ -2114,12 +2268,6 @@ export class ChunkedTerrainRenderer {
             const sy = site.y * tileSize - originY;
             const sw = site.width * tileSize;
             const sh = site.height * tileSize;
-            const oreColor = STRIP_MINE_DEFAULTS[site.resourceType]?.color ?? 0x94a3b8;
-            const highlightColor = site.resourceType === "copper"
-                ? 0xffc08c
-                : site.resourceType === "steel"
-                    ? 0xc4e2f7
-                    : 0xe2e8f0;
 
             // Draw organic stepped pit silhouette when pitTiles are present (HM07)
             if (Array.isArray(site.pitTiles) && site.pitTiles.length > 0) {
@@ -2189,26 +2337,9 @@ export class ChunkedTerrainRenderer {
                 g.rect(rx + 6, ry + tileSize * 0.45, tileSize - 12, 4).fill({ color: 0xe89d24, alpha: 0.65 });
             }
 
-            // Seam tile bands along bench and floor (high-contrast metallic/stone veins; bare rock if depleted)
-            if (Array.isArray(site.seamTiles)) {
-                for (const seam of site.seamTiles) {
-                    const tx = seam.x * tileSize - originX;
-                    const ty = seam.y * tileSize - originY;
-                    if (seam.depleted || seam.surface === "rock") {
-                        g.rect(tx + 3, ty + 3, tileSize - 6, tileSize - 6).fill({ color: 0x4a4642, alpha: 0.95 }).stroke({ width: 1, color: 0x1f1d1b, alpha: 0.9 });
-                        continue;
-                    }
-                    g.roundRect(tx + 3, ty + 3, tileSize - 6, tileSize - 6, 4).fill({ color: oreColor, alpha: 0.96 }).stroke({ width: 2, color: 0x141418, alpha: 0.85 });
-                    // Diagonal specular ore vein stripe so seams pop clearly against dark pit floor
-                    g.poly([
-                        tx + 7, ty + tileSize * 0.68,
-                        tx + tileSize * 0.64, ty + 7,
-                        tx + tileSize - 7, ty + 11,
-                        tx + tileSize * 0.36, ty + tileSize - 7
-                    ]).fill({ color: highlightColor, alpha: 0.85 });
-                    // Inner rivet/core glint for instant readability
-                    g.rect(tx + tileSize * 0.3, ty + tileSize * 0.28, tileSize * 0.4, 3).fill({ color: 0xffffff, alpha: 0.45 });
-                }
+            // Nothing shows of the ore but darker rock above it (M54)
+            for (const seam of site.seamTiles || []) {
+                g.rect(seam.x * tileSize - originX + 3, seam.y * tileSize - originY + 3, tileSize - 6, tileSize - 6).fill({ color: 0x4a4642, alpha: 0.95 });
             }
         }
     }
@@ -2313,6 +2444,43 @@ export class ChunkedTerrainRenderer {
      * Draw diesel seeps (+ 2x2 Mine pad) and green-field Blossom
      * Trees overlapping this chunk (HM05).
      */
+    /**
+     * Deeper pit floors darker, and cliffs throwing their shadow to the lower right, the sun being upper left (M69).
+     * Heights are read from the whole map, so a shadow reaches over the chunk's edge.
+     */
+    _drawHeightShading(g, rect, tileSize) {
+        const map = this.heights ?? (this.grid?.terrainHeight ? this.grid : null);
+        const heights = map?.terrainHeight;
+        if (!heights) return false;
+        g.clear();
+        let drew = false;
+        for (let ly = 0; ly < rect.height; ly++) {
+            const ty = rect.y0 + ly;
+            for (let lx = 0; lx < rect.width; lx++) {
+                const tx = rect.x0 + lx;
+                const px = lx * tileSize;
+                const py = ly * tileSize;
+                const level = heights[ty * map.width + tx] | 0;
+                const shade = pitShadeAlpha(level);
+                if (shade > 0) {
+                    g.rect(px, py, tileSize, tileSize).fill({ color: 0x000000, alpha: shade });
+                    drew = true;
+                }
+                const { west, north, alpha } = cliffShadowInto(map, tx, ty);
+                const scale = tileSize / (map.tileSize || tileSize);
+                if (west > 0) {
+                    g.rect(px, py, Math.min(tileSize, west * scale), tileSize).fill({ color: 0x000000, alpha });
+                    drew = true;
+                }
+                if (north > 0) {
+                    g.rect(px, py, tileSize, Math.min(tileSize, north * scale)).fill({ color: 0x000000, alpha });
+                    drew = true;
+                }
+            }
+        }
+        return drew;
+    }
+
     _drawMapFeaturesOverlay(g, rect, tileSize) {
         const seeps = this.grid.dieselSeeps || [];
         const marineSeeps = this.grid.marineOilSeeps || [];
@@ -2328,7 +2496,9 @@ export class ChunkedTerrainRenderer {
             y + h < rect.y0 || y >= rect.y0 + rect.height
         );
 
-        for (const seep of seeps) {
+        const skipLandSeeps = Boolean(this.crystalsStand && this.tileAtlas?.hasSharedSprite?.("tiberium-field"));
+        const skipMarineSeeps = Boolean(this.crystalsStand && this.tileAtlas?.hasSharedSprite?.("marine-oil-hazard"));
+        for (const seep of (skipLandSeeps ? [] : seeps)) {
             const area = seep.levelArea || { x: seep.x - 1, y: seep.y - 1, width: 3, height: 3 };
             if (!inRect(area.x, area.y, area.width, area.height)) continue;
             drew = true;
@@ -2344,7 +2514,7 @@ export class ChunkedTerrainRenderer {
         }
 
         // Offshore Marine Oil Seeps (~4x4): dark crude slick, iridescent sheen & bubbling plumes (HM08)
-        for (const seep of marineSeeps) {
+        for (const seep of (skipMarineSeeps ? [] : marineSeeps)) {
             const w = seep.width || 4;
             const h = seep.height || 4;
             if (!inRect(seep.x - 1, seep.y - 1, w + 2, h + 2)) continue;
@@ -2380,16 +2550,19 @@ export class ChunkedTerrainRenderer {
             }
         }
 
-        for (const tree of trees) {
-            if (!inRect(tree.x, tree.y, 1, 1)) continue;
-            drew = true;
-            const tx = (tree.x + 0.5) * tileSize - originX;
-            const ty = (tree.y + 0.5) * tileSize - originY;
-            g.circle(tx, ty, tileSize * 0.48).fill({ color: 0x4cb8ff, alpha: 0.28 });
-            g.rect(tx - 4, ty - 2, 8, 12).fill(0x3a2a1c);
-            g.circle(tx, ty - 6, tileSize * 0.3).fill({ color: 0x1f5f9a, alpha: 0.98 });
-            g.circle(tx - 4, ty - 10, tileSize * 0.13).fill({ color: 0xc4e8ff, alpha: 0.92 });
-            g.circle(tx + 6, ty - 4, tileSize * 0.09).fill({ color: 0xc4e8ff, alpha: 0.92 });
+        const hasSporeSprite = Boolean(this.tileAtlas?.hasSprite?.(SPORE_TREE_SPRITE_PREFIX, this.biome));
+        if (!hasSporeSprite) {
+            for (const tree of trees) {
+                if (!inRect(tree.x, tree.y, 1, 1)) continue;
+                drew = true;
+                const tx = (tree.x + 0.5) * tileSize - originX;
+                const ty = (tree.y + 0.5) * tileSize - originY;
+                g.circle(tx, ty, tileSize * 0.48).fill({ color: 0x4cb8ff, alpha: 0.28 });
+                g.rect(tx - 4, ty - 2, 8, 12).fill(0x3a2a1c);
+                g.circle(tx, ty - 6, tileSize * 0.3).fill({ color: 0x1f5f9a, alpha: 0.98 });
+                g.circle(tx - 4, ty - 10, tileSize * 0.13).fill({ color: 0xc4e8ff, alpha: 0.92 });
+                g.circle(tx + 6, ty - 4, tileSize * 0.09).fill({ color: 0xc4e8ff, alpha: 0.92 });
+            }
         }
 
         return drew;
