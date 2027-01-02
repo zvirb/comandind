@@ -1,5 +1,6 @@
 import { FACTION_IDS } from "../data/gameData.js";
 import { attachUniqueFactionAliases, resolveSideId } from "./players.js";
+import { createSetEnd } from "./setEnd.js";
 import {
     DEFAULT_STARTING_TECH_LEVEL,
     DEFAULT_STARTING_UNIT_PRESET,
@@ -83,6 +84,8 @@ export function createMatchState({
     timeOffsetSteps = 0,
     superweapons = true,
     weather = false,
+    setEndMinutes = 0,
+    setEndRules = undefined,
     online = false
 } = {}) {
     if (!Number.isFinite(speed)) {
@@ -111,6 +114,7 @@ export function createMatchState({
         resources: Object.fromEntries(sideIds.map((id) => [id, createResourcePool(startingResources || {})])),
         researchedTiers: Object.fromEntries(sideIds.map((id) => [id, tiersFor(id)])),
         tierResearch: Object.fromEntries(sideIds.map((id) => [id, null])),
+        setEnd: createSetEnd(setEndMinutes, setEndRules),
         pollution: 0,
         emissions: Object.fromEntries(sideIds.map((id) => [id, 0])),
         surrendered: Object.fromEntries(sideIds.map((id) => [id, false])),

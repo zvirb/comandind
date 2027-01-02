@@ -12541,6 +12541,62 @@ RUN_CHOICES.append({
     "why": "A red ghost has to stay where the pointer is, or nobody sees what is in the way.",
 })
 
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "How many points does each part give?",
+    "chose": "Land 33, enemy losses 20, towns 20, goods 15, promises 12",
+    "instead_of": ["Land 30, goods 25, enemy losses 20, towns 15, promises 10"],
+    "why": "With the second list the side with the biggest army won 8 of 10 matches between computer players, and the row allows 7.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "How is a part shared out?",
+    "chose": "The side with the most gets all of it, the others their share of that",
+    "instead_of": ["Each side its share of the total"],
+    "why": "The same list then works for 2 sides and for 8, and everybody can see how far behind they are.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "What decides at the end?",
+    "chose": "The average of the ten counts of the last ten minutes, one each minute",
+    "instead_of": ["The points in the last second"],
+    "why": "The row wants no trick in the last second.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "How does a tie end?",
+    "chose": "As soon as one side has led on the running points for a minute",
+    "instead_of": ["On the average of the ten counts"],
+    "why": "The average hardly moves any more by then, so the match might never end.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "How much faster do the tiers come?",
+    "chose": "By the length of the match against 120 minutes, so four times as fast in 30",
+    "instead_of": ["A number of its own for each length"],
+    "why": "The row asks for one factor in rules.json.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "What counts as land?",
+    "chose": "Blocks of 8 by 8 tiles with most of the buildings in them, and 4 more for each headquarters",
+    "instead_of": ["The number of buildings"],
+    "why": "A heap of small buildings on one spot is not more land.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "Which goods count?",
+    "chose": "What trucks, pipes and farms bring in",
+    "instead_of": ["Also traded goods and what moves between own bases"],
+    "why": "Otherwise goods could go round in circles for points.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "Do alliances made in the match count together?",
+    "chose": "After ten minutes, and from the start when they were set up before the match",
+    "instead_of": ["At once"],
+    "why": "Nobody should join the leader in the last minute.",
+})
+
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
@@ -12570,7 +12626,7 @@ HOLDS = {
         "SC-V26", "SC-V27", "SC-W14", "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27",
         "SC-W28", "SC-W29", "SC-W30", "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["GM35", "U37", "M41"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U37", "M41", "AU27"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -12593,6 +12649,7 @@ CLOSED = {
     "U58": "the PR \"U58: Soldiers check a town, wood or bridge before the tanks drive in\"",
     "U66": "the PR \"U66: Groups keep to their right in a narrow pass, or wait outside it\"",
     "B19": "the PR \"B19: Streets between the buildings of a base\"",
+    "GM35": "the PR \"GM35: A match with a set end, won by points\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",

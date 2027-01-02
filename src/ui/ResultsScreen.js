@@ -12,6 +12,7 @@ import {
     normalizeCampaignDifficulty
 } from "../campaign/campaignDifficulty.js";
 import { STATS_RESOURCE_IDS, buildChartSeries } from "../game/matchStats.js";
+import { pointsList } from "./PointsBoard.js";
 import { ordinalPlace } from "../game/winConditions.js";
 import { ICONS } from "../theme/icons.js";
 import { applyTheme, getTeamColors, installTheme } from "../theme/index.js";
@@ -39,7 +40,8 @@ const REASON_LABELS = Object.freeze({
     left: "Left early",
     "mission-goals": "Objectives complete",
     "mission-failed": "Mission failed",
-    "base-lost": "Base lost"
+    "base-lost": "Base lost",
+    "set-end": "Most points at the end"
 });
 
 const FACTION_NAMES = Object.freeze({
@@ -530,6 +532,7 @@ export class ResultsScreen {
             label: "Results view",
             items: [
                 { id: "overview", label: "Overview" },
+                ...(this.params.points ? [{ id: "points", label: "Points" }] : []),
                 { id: "materials", label: "Materials" },
                 { id: "graphs", label: "Graphs" }
             ],
@@ -710,6 +713,11 @@ export class ResultsScreen {
                 ),
                 el("tbody", {}, ...rows)
             ));
+            return;
+        }
+
+        if (this.activeTab === "points") {
+            this.bodyEl.replaceChildren(pointsList(this.params.points));
             return;
         }
 
