@@ -197,6 +197,16 @@ export class EnemyFinder {
         return known;
     }
 
+    /**
+     * The scout while nobody knows where the enemy is and it drives to one of the
+     * starts: that is worth nearly a whole tank. Who only sweeps the rest of the
+     * map turns back in time like everybody else.
+     */
+    get committedScoutId() {
+        const isToStart = this.starts.some(({ x, y }) => x === this.sentTo?.x && y === this.sentTo?.y);
+        return this.buildings.size === 0 && isToStart ? this.scoutId : null;
+    }
+
     /** The nearest place to look at next, in tiles: other starts first, then unseen squares. */
     nextPlace(from, isExplored, { width, height }) {
         const nearest = (places) => places.reduce((best, place) => {
