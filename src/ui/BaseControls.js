@@ -15,10 +15,12 @@ import { FACTION_IDS, RESOURCE_IDS, canEndLine, producerCapabilityForUnit, resol
 import { hasBuildingCapability } from "../data/capabilities.js";
 import { BASE_REACH_TILES, baseAt, baseOfDepot, basesOf } from "../game/baseStocks.js";
 import { getBaseLightState } from "../game/baseLights.js";
+import { DAY_NIGHT_DEFAULTS, isSearchlightType } from "../game/dayNight.js";
 import { lineKey, lineOrder } from "../game/lineOrders.js";
 import { hasUpgrade, isUpgradeEnabled, upgradesFor } from "../game/upgrades.js";
 import { explainLinePanelReasons } from "../game/supplyReasons.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
+import { buildingHeightTiles, searchCircle, searchLamp, standingOnTiles } from "../rendering/lightRays.js";
 import { AIComponent, BuildingComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { aircraftAt } from "../ecs/air/airfieldPlaces.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
@@ -1260,6 +1262,17 @@ export class BaseControls {
 
     // ---- tools -----------------------------------------------------------
 
+    /** For a tower with a searchlight: which ground it will light from a place, by night as it turns (M99). */
+    lightPreview(buildingType) {
+        if (!isSearchlightType(buildingType)) return null;
+        const { tileSize } = this.tileMap;
+        const { lamp, reach } = searchLamp(this.dayNight?.lighting?.rules?.searchlightTiles ?? DAY_NIGHT_DEFAULTS.searchlightTiles, buildingType);
+        return (x, y) => searchCircle({
+            tileMap: this.tileMap, x, y, lamp, reach,
+            standing: standingOnTiles(this.world.entities, tileSize, (building) => buildingHeightTiles(building.buildingType, this.base.buildingDefs.get(building.buildingType)))
+        });
+    }
+
     /** `yardId` is the headquarters that built it, and in whose base it goes. */
     beginPlacing(buildingType, yardId = null) {
         const taskId = `place:${buildingType}`;
@@ -1302,6 +1315,7 @@ export class BaseControls {
                 endTy: ey,
                 buildingDefs: this.base.buildingDefs
             }) : null,
+            lightAt: this.lightPreview(buildingType),
             streets: {
                 neighbours: extractFriendlyBuildingFootprints(this.world, this.playerId, this.tileMap.tileSize, this.base.buildingDefs),
                 buildingDefs: this.base.buildingDefs,
