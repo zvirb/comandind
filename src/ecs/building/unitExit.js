@@ -10,7 +10,7 @@ import { DIR_X, DIR_Y } from "../../pathfinding/NavMap.js";
 /** A spot counts as open country once the unit can reach this many places from it; less is a pocket between walls. */
 const WAY_OUT_PLACES = 400;
 
-function hasWayOut(layer, x, y) {
+export function hasWayOut(layer, x, y) {
     const { mapWidth, mapHeight } = layer;
     const targetPlaces = Math.min(WAY_OUT_PLACES, Math.max(16, Math.floor(mapWidth * mapHeight * 0.45)));
     const seen = new Set([y * mapWidth + x]);
