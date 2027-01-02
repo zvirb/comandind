@@ -3,6 +3,7 @@
  */
 import { LoadingScene } from "../menuScenes.js";
 import { SCENES } from "../../core/SceneManager.js";
+import { mapRequestOf } from "../../game/mapRequest.js";
 import { createDefaultSkirmishSetup, validateSkirmishSetup } from "../../ui/skirmishSetupModel.js";
 
 jest.mock("../../mapgen/generateInBackground.js", () => ({
@@ -73,6 +74,23 @@ describe("UI36 LoadingScene failure recovery & race protection", () => {
         await new Promise((r) => setTimeout(r, 20));
         expect(manager.calls.some((c) => c.name === SCENES.GAME)).toBe(true);
         scene.exit();
+    });
+
+    test("plays the map that the setup screen made, and makes one when the settings are others (UI99)", async () => {
+        const made = { width: 64, height: 64, terrain: new Uint8Array(64 * 64), biome: "temperate", startingPositions: [{ x: 4, y: 4 }, { x: 60, y: 60 }] };
+        generateInBackground.mockResolvedValue({ ...made });
+        const params = { seed: 101, playerCount: 2, biome: "temperate", playerFaction: "factionA" };
+        for (const [seed, isMade] of [[101, true], [102, false]]) {
+            const manager = makeManager();
+            const services = makeServices();
+            services.madeMap = { key: mapRequestOf(params, { rules: services.gameData.rules, services }).key, map: made };
+            const scene = new LoadingScene(manager, services);
+            scene.enter({ ...params, seed });
+            await scene.load();
+            expect(manager.calls.find((c) => c.name === SCENES.GAME).params.mapData === made).toBe(isMade);
+            expect(services.madeMap).toBeNull();
+            scene.exit();
+        }
     });
 
     test("failed handmade map load shows recovery panel and Main menu returns to MENU", async () => {

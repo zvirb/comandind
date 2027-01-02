@@ -3,8 +3,10 @@
  * Exports Q-learning and experience replay components for ECS integration
  */
 
-export { QLearningComponent } from "./QLearningComponent.js";
-export { ExperienceBuffer } from "./ExperienceBuffer.js";
+import { QLearningComponent } from "./QLearningComponent.js";
+import { ExperienceBuffer } from "./ExperienceBuffer.js";
+
+export { QLearningComponent, ExperienceBuffer };
 
 // Re-export for convenience
 export default {

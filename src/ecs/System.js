@@ -63,7 +63,7 @@ import {
 } from "./combat/stances.js";
 import { isInGroupOrder } from "./orders/groupOrders.js";
 import { isStepping } from "./teams/teamSteps.js";
-import { advancePatrolStep, updateEscortGuard } from "./orders/unitCommands.js";
+import { advancePatrolStep, distanceFromPatrol, updateEscortGuard } from "./orders/unitCommands.js";
 import {
     notifyOutOfReachHit,
     stepOutOfReachReaction,
@@ -1638,7 +1638,7 @@ export class AISystem extends System {
             const nearbyEnemy = alertRadius > 0 && combat
                 ? this.findStanceEnemy(entity, alertRadius, Infinity, stance)
                 : null;
-            if (nearbyEnemy) {
+            if (nearbyEnemy && distanceFromPatrol(ai, nearbyEnemy.getComponent(TransformComponent)) <= stanceChaseLimitPx(ai, stance)) {
                 markTrail(ai, nearbyEnemy, ai.simNow());
                 if (movement && !combat?.target && !combat?.repositioning) {
                     const ePos = nearbyEnemy.getComponent(TransformComponent);

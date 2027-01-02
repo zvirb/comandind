@@ -25,6 +25,7 @@ import { AircraftComponent } from "../ecs/air/AirUnits.js";
 import { REPAIR_STATES } from "../ecs/combat/RepairSystem.js";
 import { sideOf } from "../ecs/combat/targeting.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
+import { buildingPowerStatus } from "../ecs/economy/PowerNetwork.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
 import { FuelComponent, REFUEL_COMMAND } from "../ecs/supply/fuel.js";
 import { isDefence } from "../ui/cardKinds.js";
@@ -32,6 +33,7 @@ import { BASE_REACH_TILES, baseAt, basesOf } from "./baseStocks.js";
 import { FEED_REACH_TILES } from "./livestock.js";
 import { getFactionResources } from "./matchState.js";
 import { factionOfSide, sidesOfMatch } from "./players.js";
+import { buildingWord, compassOf } from "./placeWords.js";
 import { explainResourceSupplyToBase } from "./supplyReasons.js";
 
 export const SHORTAGE_WARNING_IDS = Object.freeze([
@@ -49,7 +51,9 @@ export const SHORTAGE_WARNING_IDS = Object.freeze([
     "low-ammo",
     "vehicles-out-of-fuel",
     "production-stopped",
-    "base-without-power"
+    "base-without-power",
+    "building-out-of-reach",
+    "farm-without-animals"
 ]);
 
 export const DEFAULT_SHORTAGE_RULES = Object.freeze({
@@ -110,10 +114,37 @@ const HELP_TEXT = Object.freeze({
     crystal: "Build a harvester for Cherenkovite or trade for crystal.",
     plastics: "Build a petrochemical plant with diesel or trade for plastics.",
     helium: "Run an oil rig separator or trade for helium.",
-    power: "Build a power plant or connect a substation.",
-    "base-without-power": "Build a power plant or connect a substation.",
+    power: "Build a power plant.",
+    "base-without-power": "Build a power plant.",
     ammo: "Return to a powered airfield or supply base to rearm."
 });
+
+/** Why buildings have no power, each with its own words and help (UI98). */
+const POWER_REASONS = Object.freeze({
+    "out-of-reach": Object.freeze({
+        title: "Out of reach of the power", help: "There is power elsewhere. Build a power plant or a substation near it."
+    }),
+    "not-linked": Object.freeze({
+        title: "Substation gets no power", help: "Lead a power line from a power plant to it."
+    }),
+    "network-full": Object.freeze({
+        title: "Power network is full", help: "Another network has power to spare. Link the two with a power line, or build a power plant here."
+    }),
+    "needs-clean": Object.freeze({
+        title: "Not enough clean power", help: "Build a plant that makes clean power."
+    }),
+    "too-little": Object.freeze({ title: "Low on power", help: "Your plants make too little. Build a power plant." })
+});
+
+/** The reason that holds for a dark building, when its side makes power at all. */
+function darkReasonOf(entity, power, buildingDefs, { totalProduced, totalConsumed }) {
+    if (!power?.networkOf) return "too-little";
+    const { reason } = buildingPowerStatus(entity, power, buildingDefs);
+    if (reason === "out-of-range") return "out-of-reach";
+    if (reason === "no-supply") return "not-linked";
+    if (reason === "clean-energy-required") return "needs-clean";
+    return totalProduced >= totalConsumed ? "network-full" : "too-little";
+}
 
 function resolveRules(rawRules) {
     const src = rawRules?.shortageWarnings ?? rawRules ?? {};
@@ -140,8 +171,12 @@ export function iconIdForShortage(resource) {
     return `res-${resource}`;
 }
 
-export function warningIdForResource(resource, { totalProduced = null, stockAboveMargin = false, primaryKind = null } = {}) {
-    if (resource === "power") return totalProduced === 0 ? "base-without-power" : "low-power";
+export function warningIdForResource(resource, { totalProduced = null, stockAboveMargin = false, primaryKind = null, powerReason = null } = {}) {
+    if (resource === "power") {
+        if (totalProduced === 0) return "base-without-power";
+        return powerReason && powerReason !== "too-little" ? "building-out-of-reach" : "low-power";
+    }
+    if (primaryKind === "farm") return "farm-without-animals";
     if (resource === "ammo") return "low-ammo";
     if (primaryKind === "vehicle" && stockAboveMargin) return "vehicles-out-of-fuel";
     const candidate = `low-${resource}`;
@@ -163,7 +198,7 @@ export function formatShortageCount(counts, { isPowerFuel = false } = {}) {
         parts.push(`${counts.gun} ${counts.gun === 1 ? "unit" : "units"} out of ammo`);
     }
     if (counts.power > 0) {
-        parts.push(`${counts.power} ${counts.power === 1 ? "building" : "buildings"} unpowered`);
+        parts.push(`${counts.power} ${counts.power === 1 ? "building" : "buildings"} without power`);
     }
     if (counts.production > 0) {
         parts.push(`${counts.production} ${counts.production === 1 ? "build" : "builds"} stopped`);
@@ -172,7 +207,7 @@ export function formatShortageCount(counts, { isPowerFuel = false } = {}) {
         parts.push(`${counts.construction} ${counts.construction === 1 ? "building" : "buildings"} waiting`);
     }
     if (counts.research > 0) {
-        parts.push("research paused");
+        parts.push("research waiting");
     }
     if (counts.repair > 0) {
         parts.push(`${counts.repair} ${counts.repair === 1 ? "repair" : "repairs"} waiting`);
@@ -184,9 +219,10 @@ export function formatShortageCount(counts, { isPowerFuel = false } = {}) {
         parts.push(`${counts.mine} ${counts.mine === 1 ? "mine" : "mines"} spent`);
     }
     if (counts.farm > 0) {
-        parts.push(`${counts.farm} ${counts.farm === 1 ? "farm" : "farms"} empty`);
+        parts.push(`${counts.farm} ${counts.farm === 1 ? "farm" : "farms"} without animals`);
     }
-    return parts.length > 0 ? `${parts.join(", ")}.` : "";
+    const words = parts.join(", ");
+    return words ? `${words[0].toUpperCase()}${words.slice(1)}.` : "";
 }
 
 /**
@@ -298,7 +334,10 @@ function makeGroup(baseId, baseLabel, resource, isPowerFuel = false) {
         x: null,
         y: null,
         totalProduced: null,
-        totalConsumed: null
+        totalConsumed: null,
+        powerReasons: new Map(),
+        named: null,
+        herd: null
     };
 }
 
@@ -310,6 +349,8 @@ function addStop(groups, { baseId, baseLabel, resource, kind, entity, x = null, 
         groups.set(key, group);
     }
     if (isPowerFuel) group.isPowerFuel = true;
+    // A dark building whose own queue also waits for power is one building, not two
+    if (kind === "power" && entity && group.counts.power > 0 && group.entityIds.includes(entity.id)) return group;
     group.counts[kind] = (group.counts[kind] || 0) + 1;
     group.stoppedCount += 1;
     if (stopsDefence) group.stopsDefence = true;
@@ -469,6 +510,9 @@ export function collectShortageStops({
             });
             g.totalProduced = totalProduced;
             g.totalConsumed = totalConsumed;
+            const reason = darkReasonOf(entity, powerInfo, buildingDefs, { totalProduced, totalConsumed });
+            g.powerReasons.set(reason, (g.powerReasons.get(reason) ?? 0) + 1);
+            g.named ??= buildingWord(entity, buildingDefs);
         }
 
         // (e) Petrochemical plant without diesel
@@ -498,7 +542,7 @@ export function collectShortageStops({
                     return aa && Math.hypot(aa.x - at.x, aa.y - at.y) <= reachPx;
                 });
                 if (!farmAnimals && !nearbyWild) {
-                    addStop(groups, {
+                    const g = addStop(groups, {
                         baseId,
                         baseLabel,
                         resource: "food",
@@ -506,6 +550,7 @@ export function collectShortageStops({
                         entity,
                         stopsDefence: false
                     });
+                    g.herd ??= herdNear(at, wildAnimals, tileSize);
                 }
             }
         }
@@ -625,6 +670,32 @@ export function collectShortageStops({
     return { groups, bases, baseById, baseIndexMap, globalStock, totalProduced, totalConsumed };
 }
 
+/** The nearest wild animals, as distance in tiles and the way there, or null. */
+function herdNear(at, wildAnimals, tileSize) {
+    let best = null;
+    for (const animal of wildAnimals) {
+        const { x, y } = animal.getComponent(TransformComponent) ?? {};
+        const tiles = Math.hypot(x - at?.x, y - at?.y) / tileSize;
+        if (!(tiles >= (best?.tiles ?? Infinity))) best = Number.isFinite(tiles) ? { tiles, way: compassOf(x - at.x, y - at.y) } : best;
+    }
+    return best;
+}
+
+/** The reason that most of the dark buildings share. */
+function mainPowerReason(group) {
+    return [...group.powerReasons].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
+/** What helps, for the reasons this module finds itself: no power, and farms without animals. Else null. */
+function ownHelp(group, warningId) {
+    if (group.resource === "power" && warningId !== "base-without-power") return POWER_REASONS[mainPowerReason(group) ?? "too-little"].help;
+    if (warningId !== "farm-without-animals") return null;
+    // Wild animals come to a farm by themselves when they are near enough; from its next step on it breeds its own
+    return group.herd
+        ? `The nearest herd is ${Math.round(group.herd.tiles / 5) * 5} tiles to the ${group.herd.way}. Build a farm near it, or upgrade this one: then it has animals of its own.`
+        : "There is no herd left on this map. Upgrade the farm: then it has animals of its own.";
+}
+
 function primaryKindOf(counts) {
     const order = ["vehicle", "gun", "power", "production", "construction", "research", "repair", "plant", "mine", "farm"];
     let best = null;
@@ -684,14 +755,18 @@ function recordSamplesAndEta(sideState, key, stock, nowMs, cfg) {
     return stock / burnPerSec;
 }
 
-function buildTitleAndDetail({ resource, warningId, baseLabel, baseCount, counts, isPowerFuel, etaSec = null, isReminder = false }) {
+function buildTitleAndDetail({ resource, warningId, baseLabel, baseCount, counts, isPowerFuel, etaSec = null, isReminder = false, powerReason = null, named = null }) {
     const resLabel = resourceName(resource);
     const prefix = baseCount > 1 ? `${baseLabel}: ` : "";
     let title = warningId === "base-without-power"
         ? `${prefix}Base without power`
         : warningId === "vehicles-out-of-fuel"
             ? `${prefix}Vehicles out of fuel`
-            : `${prefix}Low on ${resLabel}`;
+            : warningId === "farm-without-animals"
+                ? `${prefix}Farm without animals`
+                : resource === "power"
+                    ? `${prefix}${POWER_REASONS[powerReason ?? "too-little"].title}`
+                    : `${prefix}Low on ${resLabel}`;
     if (isReminder) title = `${title} (reminder)`;
 
     let detail = "";
@@ -700,6 +775,7 @@ function buildTitleAndDetail({ resource, warningId, baseLabel, baseCount, counts
         detail = `At current use, gone in ~${mins} min.`;
     } else {
         detail = formatShortageCount(counts, { isPowerFuel });
+        if (named && counts.power === 1) detail = detail.replace("1 building without", `Your ${named} is without`);
     }
     return { title, detail };
 }
@@ -881,7 +957,8 @@ export class ShortageTracker {
                     const warningId = warningIdForResource(group.resource, {
                         totalProduced: group.totalProduced,
                         stockAboveMargin,
-                        primaryKind
+                        primaryKind,
+                        powerReason: mainPowerReason(group)
                     });
                     const { title, detail } = buildTitleAndDetail({
                         resource: group.resource,
@@ -889,7 +966,9 @@ export class ShortageTracker {
                         baseLabel: group.baseLabel,
                         baseCount: bases.length,
                         counts: group.counts,
-                        isPowerFuel: group.isPowerFuel
+                        isPowerFuel: group.isPowerFuel,
+                        powerReason: mainPowerReason(group),
+                        named: group.named
                     });
                     const supplyInfo = explainResourceSupplyToBase({
                         world,
@@ -902,7 +981,7 @@ export class ShortageTracker {
                         tileSize
                     });
                     const supplyReason = supplyInfo?.text || null;
-                    const help = supplyReason || whatHelpsForShortage(group.resource, { warningId });
+                    const help = ownHelp(group, warningId) || supplyReason || whatHelpsForShortage(group.resource, { warningId });
                     if (!ep) {
                         ep = {
                             key,
@@ -962,7 +1041,9 @@ export class ShortageTracker {
                 ep.stoppedCount = 0;
                 const baseObj = baseById.get(ep.baseId) ?? null;
                 let wellAbove = true;
-                if (ep.resource === "power") {
+                if (ep.warningId === "building-out-of-reach" || ep.warningId === "farm-without-animals") {
+                    wellAbove = true; // nothing of the kind is left, whatever the stock
+                } else if (ep.resource === "power") {
                     wellAbove = totalProduced !== null && totalConsumed !== null
                         ? totalProduced > 0 && (totalProduced - totalConsumed >= marginOf("power") || totalConsumed === 0)
                         : true;

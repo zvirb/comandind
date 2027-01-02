@@ -4,7 +4,8 @@ import fs from "fs";
 import * as PIXI from "pixi.js";
 import { GameDataLoader } from "../../rendering/GameDataLoader.js";
 import { Camera } from "../../core/Camera.js";
-import { BuildingComponent, TransformComponent } from "../../ecs/index.js";
+import { BuildingComponent, TransformComponent, UnitComponent } from "../../ecs/index.js";
+import { AnimalComponent } from "../../ecs/ResourceComponents.js";
 import { RADAR_BUILDINGS } from "../../ecs/building/radar.js";
 import { hasPoweredFireControlStation, rangefinderAccuracyBonus } from "../../ecs/combat/rangefinderFireControl.js";
 import { COMMAND_TYPES } from "../../core/CommandSystem.js";
@@ -196,4 +197,37 @@ test("B08 factionC fire-control-station boosts local precision rangefinding and 
     expect(mapShown()).toBe(false);
     expect(hasPoweredFireControlStation(gecTank, scene.world, { tileSize: 48 })).toBe(false);
     expect(rangefinderAccuracyBonus(gecTank, target, { world: scene.world, tileSize: 48 })).toBe(0);
+});
+
+test("FW06: nothing over the map tells of an enemy, a repair or an animal that the fog hides", () => {
+    start("factionA");
+    const near = [58, 60];
+    const far = [110, 110];
+    const scout = scene.entityFactory.createUnit("scout", 58 * 48, 62 * 48, "factionA");
+    const truck = scene.entityFactory.createUnit("computing-truck", near[0] * 48, near[1] * 48, "factionC");
+    const doctor = scene.entityFactory.createUnit("un-doctor", near[0] * 48, near[1] * 48, "factionB");
+    const patient = scene.entityFactory.createUnit("rifle", near[0] * 48, near[1] * 48, "factionB");
+    doctor.getComponent(UnitComponent).treatingTargetId = patient.id;
+    const animal = scene.world.createEntity();
+    animal.addComponent(new TransformComponent(near[0] * 48, near[1] * 48));
+    animal.addComponent(new AnimalComponent());
+    const effects = scene.battleEffects;
+    const repairLook = scene.world.systems.find(({ constructor }) => constructor.name === "RepairLookSystem");
+    effects.isOnScreen = () => true;
+    const drawn = () => {
+        mapShown();
+        repairLook.repairs.states.set(truck, "working");
+        const rings = jest.spyOn(effects.warningGraphics, "circle");
+        const signs = jest.spyOn(repairLook, "isShown");
+        effects.drawGenevaFieldOverlays(0);
+        effects.drawMedicalOverlays(0);
+        repairLook.render(1);
+        const result = [rings.mock.calls.length > 0, signs.mock.results.some(({ value }) => value), scene.isInSight(animal)];
+        rings.mockRestore();
+        signs.mockRestore();
+        return result;
+    };
+    expect(drawn()).toEqual([true, true, true]);
+    Object.assign(scout.getComponent(TransformComponent), { x: far[0] * 48, y: far[1] * 48 });
+    expect(drawn()).toEqual([false, false, false]);
 });
