@@ -1,8 +1,3 @@
-/**
- * GV73 — Dikes: Intact, Seep, Break & Pour.
- */
-import { drawFloodFrame } from "../../../scripts/art/floodArt.js";
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-export function drawFrame(ctx, info) {
-    drawFloodFrame(ctx, "n-flood-dike", info);
-}
+export const drawFrame = createRowDrawer("n-flood-dike");
