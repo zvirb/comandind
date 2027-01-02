@@ -56,6 +56,7 @@ import { SCOUT_REASONS, ScoutSystem } from "../ecs/orders/ScoutSystem.js";
 import { TeamSystem } from "../ecs/teams/TeamSystem.js";
 import { TeamworkSystem } from "../ecs/teams/TeamworkSystem.js";
 import { SmokeSystem } from "../ecs/combat/SmokeSystem.js";
+import { CheckFirst } from "../ecs/teams/CheckFirst.js";
 import { Leapfrog } from "../ecs/teams/Leapfrog.js";
 import { Mines } from "../ecs/teams/Mines.js";
 import { Retreat } from "../ecs/teams/Retreat.js";
@@ -628,6 +629,7 @@ export class GameScene {
                     if (side === this.playerId) this.showNotice("A minefield blocks the only way. Send the team there again to drive through, or clear it with engineers.");
                 }
             }))
+            .register(new CheckFirst(this.world, { eyes: shield, pathfinding: this.pathfindingSystem, match: this.match, tileMap: this.tileMap, rules: gameData.rules.check }))
             .register(new Retreat(this.world, { eyes: shield, leapfrog, tileMap: this.tileMap, rules: gameData.rules.retreat }))
             .register(new ThickSide(this.world, { eyes: shield, tileMap: this.tileMap, rules: gameData.rules.thickSide, combatRules, hitSeconds: teamworkRules?.hitSeconds })));
         this.world.addSystem(new ConvoySystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.convoy }));
@@ -1098,8 +1100,8 @@ export class GameScene {
             towns.forEach((t, i) => {
                 if ((t.layout?.buildings?.length || 0) !== preCounts[i]) {
                     initTownPopulation(t);
-                    initTownResidents(t, { seed });
                 }
+                initTownResidents(t, { seed, tileMap: this.tileMap, allTowns: towns });
             });
             this.match.civilianSide = createCivilianSide({
                 mode: this.match.civilianMode,
@@ -4376,7 +4378,8 @@ export class GameScene {
         });
         stepTownReactions(this.match, deltaTime, {
             hazards: this.superweaponSystem ? this.superweaponSystem.getGasZonesInTiles() : [],
-            simTimeMs: (this.world?.tick || 0) * 16
+            simTimeMs: (this.world?.tick || 0) * 16,
+            tileMap: this.tileMap
         });
         stepCivilianSide(this.match, {
             simSec: (this.world.simTimeMs || 0) / 1000,
@@ -4390,7 +4393,7 @@ export class GameScene {
         stepAllTownMoods(this.match, deltaTime);
         stepAllTownInfluence(this.match, deltaTime);
         stepAllTownRequests(this.match, deltaTime);
-        stepTownEconomy(this.match, deltaTime);
+        stepTownEconomy(this.match, deltaTime, { tileMap: this.tileMap });
         stepAllTownIndustry(this.match, deltaTime);
         const grid = this.terrainRenderer?.grid;
         const tsTiles = this.tileMap?.tileSize || ts;
@@ -4432,7 +4435,7 @@ export class GameScene {
         stepAllTownGathering(this.match, deltaTime);
         stepAllTownMines(this.match, deltaTime);
         stepAllTownTech(this.match, deltaTime);
-        stepTradeDeliveries(this.match, deltaTime);
+        stepTradeDeliveries(this.match, deltaTime, { tileMap: this.tileMap });
         stepEnergyConversions(this.match, deltaTime);
         if (this.christmas) this.christmas.update(deltaTime);
         if (this.terrainRenderer?.setMistOpacity) {

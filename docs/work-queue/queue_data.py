@@ -6035,7 +6035,7 @@ GSH = [
     ('GV118', 'Work crews, their lorry and building sites', 'For B40 and EC78 (docs/gameplay/work-crews.md). For each side: crew lorry with a small crane, empty and loaded, in 16 directions; four workers who carry, dig, hammer, weld, pour, saw and sit down; pegs and string, sign, scaffolding for 1x1 to 5x5, heaps of sand, steel, bricks and planks that get smaller; a half-finished pole, pipe and track; cable-laying boat. Climate variants of the site ground.', []),
     ('GV119', 'Bulldozer, crane lorry, track-laying car and line lorry for the three sides', 'For B41 by the table of docs/gameplay/work-crews.md. Twelve vehicles in 16 directions with driving, working, standing and destroyed pictures and a picture for the menu. Work: blade down and earth in front of it; crane arm up with a hook as a layer of its own; sleepers and rails laid in front of the car; auger, pole and ladder. Looks of the 1950s, each side in its own manner.', []),
     ('GV120', 'Tops for buildings: towers, second storeys, masts and scaffolding', 'For B46 by the table in section 10 of docs/design-system/click-for-options.md. Each top as a layer that fits exactly on the building of its side: three steps with scaffolding, finished, damaged, lights at night, in the colour of the team. The building below must not be redrawn.', []),
-    ('GV121', 'Roads, craters, banks and wetland ground', 'For M78, M80, M86 and M87 (docs/gameplay/map-quality.md). Roads with wheel ruts, stones and worn edges in place of the dark layer lines, with junctions, ends that thin out and slopes, for four climates. Banks with reeds, stones, mud and ice, all corners. Six crater rims of thrown-up earth and rock for each climate, no cut blocks. Wetland water and mud that differ in lightness, and the pit walls, floors and ramps in wetland colours. At least four versions of each, tested side by side for seams.', []),
+    ('GV121', 'Roads, craters, banks and wetland ground', 'For M78, M80 and M87 (docs/gameplay/map-quality.md). Roads with wheel ruts, stones and worn edges in place of the dark layer lines, with junctions, ends that thin out and slopes, for four climates. Banks with reeds, stones, mud and ice, all corners. The crater rims are in GV133. Wetland water and mud that differ in lightness, and the pit walls, floors and ramps in wetland colours. At least four versions of each, tested side by side for seams.', []),
     ('GV122', 'Doors and gates that open', 'For U72 to U76. For each building of the three sides that makes or takes in units: the door as a layer with five pictures from closed to open and a dark inside, light falling out at night. Barracks, vehicle factories, refinery, hangars with sliding doors, slipway with chocks, dry dock gate, hospital, town houses. With the exact place and direction of each door in the data beside the sheet.', []),
     ('GV123', 'Runways, stations and platforms in both directions, and pieces that join', 'For B42 to B44, EC81 and EC82, three sides. Runway: single, end, middle, lying and standing, with lamps, shell hole and numbers only at the ends; taxiway straight, bend, T and cross; hangar, stand and store from four sides. Station standing, in two layers like GV90; platform end and middle without a roof and with one, lying and standing; siding with switch, ramp with its track. Harbour crane, torpedo store and helipad for four directions. Every pair of pieces checked for seams.', []),
     ('GV124', 'Trees that fall ill from crystals', 'For M90 and M91. For every kind of tree in each climate: first grey leaves, blue veins in the bark, half bare, dead and bare, scarred survivor, burnt stump, seedling. At least three versions for each step, so that no two alike stand side by side. Related to the spore trees of RA10 but without their glow, so that nobody takes one for the other.', []),
@@ -6059,7 +6059,7 @@ for gid, title, goal, dec in GSH:
     J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"] + (["HM07"] if gid == "HM02" else []) + (["HM08"] if gid == "GT08" else []), decisions=dec,
       goal=goal + " Graphics only, following the design system.",
       gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
-GFX_IDS += ["GV10", "GV127", "GV11", "GV12", "GV13", "GT12", "BR04", "GV30", "GV31", "GV110", "GV111", "GV113"]
+GFX_IDS += ["GV10", "GV127", "GV131", "GV11", "GV12", "GV13", "GT12", "BR04", "GV30", "GV31", "GV110", "GV111", "GV113"]
 J("GV110", "Modular workshop attack-kit layers and conversion animations for Front cars, vans and pickups", "Graphics: shared",
   "art/units, art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GB-V31", "GB-V32", "GB-V33"],
   read=[SOLDIERS_VEH, "docs/gameplay/working-animations.md", "docs/design-system/unit-art-spec.md"],
@@ -6190,6 +6190,15 @@ J("GV10", "Storyboards: 1950s War Chronicle panels, theater maps and newsreel ov
   do=["Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for all 28 panels across Acts I-V in canonical order: Act I (1.1 Marsa Zarqa rooftop bolides & spinning compass, 1.2 Geneva floating magnet, two reports & crystal sprouting from broken dust, 1.3 UN health tent blue sickness & Council quarantine map, 1.4 multi-faith Cairo walkout & *TERRORISTS*/*HEROES* front pages, 1.5 split-level Geneva *CAUTION* press hall above a lab of smoking hand-built prototypes); Act II (2.1 Cyrenaica concrete belt, village walkout & the fisherman's tea with the UN commander, 2.2 dusk wadi harvester raid, 2.3 rainy-season Blueglass cracking Wall Sector Four, 2.4 rainy clean-up signing & wet blue UN turret bands on Geneva tanks); Act III (3.1 outside the shutting gate & multi-faith camp, 3.2 ambush shocked by blue-banded white Geneva tanks, 3.3 night camera viewfinder on cold smokeless furnaces & quay trucks marked as ash, 3.4 spinning *The Cairo Lantern* *WHERE DOES IT GO?* front page & Geneva's empty UN seat); Act IV (4.1 wiping off UN bands on Cyrenaica crater rim & propellant cook-off, 4.2 stalemate map & one-day truce tent with three occupied chairs and overlaid maps, plus its second picture *The Compass Changes Hands*, 4.3 Zurich hotel split corridor & lapel-pin salesman, 4.4 *RESTRICTED* teletype energy manifest showing Geneva at `400 t`, 4.5 Splinter Missile dart split & crystal-choked street tap, 4.5b patchwork NALF gas rocket raised in full view & blue mist drifting back over the village, 4.5c silver four-propeller UN bomber over leaflets, herders & a salt flat turned to glass, 4.6 Valais Crystal Power Towers marching to Station One past a chained coal plant, 4.7 marble European switchboard with a child's thank-you card, darkening an unpaid capital, 4.8 `04:00` triple command desks & 18-year-old saboteur in snow); Act V (5.1 twelve lit Alpine valleys & `RING LOAD ABOVE LIMIT` tape, 5.2 cooling-station blast, Station One's dome opening & the railway-gun hit through it, 5.3 silent stratospheric cyan anvil plume, 5.4 three front pages, `1956-B` vault & Basel loose-brick powder tin, 5.5 1956-2049 global spore time-lapse with Basel brick inset -> `2050`).",
       "Preserve the recurring **empty chair** visual motif in panels 1.3, 1.4, 2.4, 3.4, 4.6 and 4.8 (contrasted with all three chairs occupied in 4.2), the recurring **white coat** (`1.2` chief chemist's coat over burned sleeve -> Basel/2050) and the **UN commander's Marsa Zarqa tea glass** (`2.1`, `2.4`, `4.5c`, `4.8`); keep download weight lean (vector/procedural map overlays + compressed keyframe plates) and previewable in `?debug=ui`."],
   gate="All 28 panels render cleanly in `?debug=ui` at 1280x720 and 1920x1080 with zero old faction names or green crystal leftovers; screenshots in PR.")
+J("GV131", "Small scenes and flood pieces in 3D, seen from the game's camera", "Graphics: shared",
+  "art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GV27", "GV28", "GV73"],
+  goal="The sheets of GV27 (`n-wl-*`), GV28 (`n-poll-*`) and the objects of GV73 (`n-flood-*`) are flat cartoon drawings seen from the front: figures with thick outlines, a window and a waiting room face on, trees like lollipops, a dam like a fence. Beside the 3D tanks, trees and soldiers of a match they look like another game. Found in the review of 2 Jan 2027.",
+  read=["scripts/art/hd/nature", "docs/design-system/unit-art-spec.md", "docs/design-system/terrain-art-spec.md", "docs/work-queue/house-rules.md"],
+  do=["Render them from 3D models like the boulders, ruins and trees of RA02: same camera, same sun, same shadow, no outline. People use the soldier and townspeople models of the game, in the sizes of the game.",
+      "Inside scenes (waiting room) and things seen only face on (shutters, washing line) become what one sees from above: a queue at the door, shutters on a house wall, a line between two posts.",
+      "Flood water, ripples, oil slick and other soft overlays stay as they are where they already fit the ground.",
+      "Keep sheet names, animations, frame counts and anchors, so that nothing that reads them breaks. Remove nothing."],
+  gate="Each sheet before and after, standing in a match beside a tank, a soldier and an RA02 tree in all three climates; a test that names, animations and frame counts are the same as before; the published game stays below 1 GB.")
 J("GV127", "Story pictures painted like the menu picture", "Graphics: shared",
   "art/story, scripts/art", "L", ["DS-OK", "F09", "GV10"],
   goal="All 28 pictures of the first war's story look like the painted picture behind the main menu (`public/assets/title-crater.webp`): real light, depth, weather and people with faces. The pictures of GV10 tell the right story, but they are flat shapes with faceless figures.",
@@ -10883,6 +10892,12 @@ RUN_CHOICES = [
         "instead_of": ['Everything asks', 'Only selling asks, as now'],
         "why": 'Only what another order can not put right is worth a question.',
     },
+    {
+        "date": "2027-01-02", "job": "M93", "question": "What do crystal fields look like from above?",
+        "chose": "Seams: a bent main crack with side cracks, thick where they meet, with sprouts at the ends. Every field differs, with the same amount for each player",
+        "instead_of": ["Uneven round patches", "Only new pictures on the same tiles"],
+        "why": "Markus named seams as the example. New pictures alone would still stand in a diamond.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -11297,11 +11312,11 @@ J('M76', 'Fault: crystals lie across the road out of a base', 'Map', 'src/mapgen
   do=['Fields keep 2 tiles from roads, bridges, ramps and the first exits of a base. A road is led round a field that lies in its way.',
       'Where a field spreads to a road in a match, it stops at the edge.'],
   gate='Trucks from each start reach their first pit without crossing a crystal. The check of M73 finds none of it on 5 seeds in each climate, on land, coast and island maps. Pictures before and after in the PR.')
-J('M77', 'Fields lie in other places on every map, in shapes of their own', 'Map', 'src/mapgen, src/map', 'S', ['M74', 'M56'],
+J('M77', 'Fields lie in other places on every map', 'Map', 'src/mapgen, src/map', 'S', ['M74', 'M56', 'M93'],
   read=['docs/gameplay/map-quality.md', 'src/mapgen/ResourcePlacer.js'],
   goal='Measured: every seed has its 19 fields on exactly the same tiles, in all climates and kinds of map, and there are three shapes, one of them a perfect diamond.',
   do=['Places come from the seed and the ground: at the foot of hills, along valleys, in clearings, round craters. Distances from each start stay in the rings of M56, so that it is fair without being the same.',
-      'Shapes grow unevenly from one to three cores, 12 to 40 tiles, thinner at the edge. No field is the copy or mirror of another.',
+      'The shapes come from the seams of M93, 12 to 40 tiles each. No field is the copy or mirror of another.',
       'The starts may move too, by up to 15 tiles, where the land is better there.'],
   gate='10 seeds give 10 layouts; worth and way for each start equal within 5% and 10%; computer players win equally often from each start in 24 matches without a screen. The check of M73 finds none of it on 5 seeds in each climate, on land, coast and island maps. Pictures before and after in the PR.')
 J('M78', 'Shores that go all the way round, and lakes without corners', 'Map', 'src/mapgen, src/rendering', 'M', ['M73'],
@@ -11364,11 +11379,11 @@ J('M85', "No wallpaper: plants, stones and marks that don't stand in rows", 'Map
       'The same picture never comes twice within 4 tiles, and light and dark change slowly over 10 to 20 tiles.',
       'Check all four climates black and white at 25 and 50% zoom, as the page says. Mend every kind of ground that repeats, not only the scrub.'],
   gate='The repeat check of M73 is quiet in every climate. 60 pictures a second as before. The check of M73 finds none of it on 5 seeds in each climate, on land, coast and island maps. Pictures before and after in the PR.')
-J('M86', 'Crystal craters that differ and belong to their ground', 'Map', 'src/mapgen, src/map, src/rendering', 'S', ['M17', 'M77', 'GV121'],
+J('M86', 'Crystal craters that differ and belong to their ground', 'Map', 'src/mapgen, src/map, src/rendering', 'S', ['M17', 'M77', 'M95'],
   read=['docs/gameplay/map-quality.md', 'src/map', 'src/rendering'],
   goal='The same round crater with blocks of cut sandstone lies five times on each map, at the same places, in grass, snow, swamp and the open sea.',
   do=['At most one large crater and two small ones on a map, at places that the seed chooses, never in water, in a town or on a road.',
-      'Size, outline and depth differ. The rim is thrown-up earth and rock of the climate, lower on one side, with a way in for harvesters.',
+      'Size, outline and depth differ. They use the rims, floors and cores of GV133 and M95, with a way in for harvesters.',
       'The compass trouble and the rich crystals of M17 stay. Rich fields that are no crater lie in plain ground.'],
   gate='No two equal craters on a map; worth for each start equal. The check of M73 finds none of it on 5 seeds in each climate, on land, coast and island maps. Pictures before and after in the PR.')
 J('M87', 'Wetland: water one can see, and pits in the new look', 'Map', 'src/rendering', 'S', ['M78'],
@@ -11623,6 +11638,64 @@ J('QA41', 'Every task and window follows the rules for start, finish and cancel'
       'The same list runs in a browser on a real match: once with mouse and keys, once with touch after UI16 and UI61.',
       'A new order or tool that waits for a click without being in the list fails the test, and the house rules name the page.'],
   gate='The list covers every task of the page. Breaking one rule on purpose turns the test red, shown in the PR. Under 60 seconds in CI.')
+# Markus, 2 Jan 2027: "Crystals still look too repetitive, copy and pasted instead of natural placement like seams". Checked on the version of that
+# day, with the crystals redrawn by RA03. Picture and measurements: docs/gameplay/map-quality.md.
+J('M93', 'Crystals grow in seams along cracks in the ground, not in diamonds', 'Map', 'src/mapgen, src/map, src/rendering', 'M', [],
+  read=['docs/gameplay/map-quality.md', 'src/mapgen/ResourcePlacer.js', 'src/mapgen/SkirmishTerrain.js', 'src/map/crystalGround.js', 'docs/gameplay/where-ore-lies.md'],
+  goal='Markus, 2 Jan 2027: "Crystals still look too repetitive, copy and pasted instead of natural placement like seams". Measured that day in a match for two (seed 23): all 14 common fields are the same diamond of 25 tiles, all 4 outer rich ones the same diamond of 13, the middle one a block of 3 x 3, and every crystal starts full grown.',
+  do=['A pure function makes the shape of a field from the map seed and its place: one main crack of 8 to 20 tiles that bends and changes its width from 1 to 4 tiles, one to three side cracks that leave it at sharp angles, thicker knots where cracks meet, gaps, and a few loose crystals 1 to 3 tiles away. No two fields of a map are alike, turned or mirrored.',
+      'The cracks of neighbouring fields point roughly the same way, as real veins do, and follow the ground: along the foot of a slope, never up a cliff, nor into water, a road, a pit or a town.',
+      'Rich crystal stands in a short, broken ring or star of cracks round the place of impact.',
+      'Fair stays fair: same number of tiles, same total amount and the same mean way from each start as today, within 5%. Every tile can be reached by a harvester, and the free ring round a start stays (M55).',
+      'Growth at the start differs: old and tall in the knots, half grown along the crack, sprouts at its ends. The total amount stays, so the number of tiles makes up for the small ones.',
+      'The places of the fields stay for M56 and M77. Whichever of them comes second uses this function. Maps made by hand, missions and saves keep their fields, and the editor gets a brush that draws a seam.'],
+  gate='Tests: same seed same seams; 10 seeds without two equal shapes, also turned and mirrored; no full diamond, square or round block; amount and way for each start within 5%; each tile reachable. Crystal per minute after 10 minutes within 5% of today. Pictures of five fields side by side, before and after, at 100% and 50% zoom and on the radar.')
+J('M94', 'Crystals stand close and loose in many sizes, never one by one on a grid', 'Map', 'src/rendering', 'M', [],
+  read=['docs/gameplay/map-quality.md', 'src/rendering/ChunkedTerrainRenderer.js', 'src/rendering/StandingLayerSystem.js', 'src/map/crystalGround.js', 'art/shared/tiberium-field'],
+  goal='Each tile shows one crystal, in its middle: `crystalTransformForTile` moves it by 6 pixels at most, turns it by 9 degrees and sizes it between 0.86 and 1.12. So rows and columns show at once, and the same picture stands 25 times side by side.',
+  do=['Two to five crystals for a tile, in different sizes: one large, the others half and a third as big, placed by the seed anywhere on the tile and over its edge, so that neighbours grow into each other. Those of one seam lean along it.',
+      'With the pictures of today: mirror them, use the smaller steps as small crystals, vary size from 0.5 to 1.4, and colour a little. With the pictures of GV132: never the same one twice within 3 tiles.',
+      'Glowing cracks and dark broken earth run along the seam through all its tiles without a break (M22 paints round spots today), and thin out at the ends. Splinters lie round it.',
+      'How much is left still shows at a glance: small ones go first, then the large one shrinks. Roots stay (EC49).',
+      'One draw call for all crystals, and nothing is painted again when one grows. The common and the rich kind stay apart by shape, also in greyscale. Units, harvesters and the selection ring stay easy to see among them.'],
+  gate='Test: no equal picture within 3 tiles, and places that fall on no grid. 2,000 crystal tiles in sight cost no more than 1 ms a picture above today. Screenshots before and after, full, half and nearly harvested, by day and at night, on grass, sand and snow.')
+J('GV132', 'Crystal clumps that differ: at least ten of each kind', 'Graphics: shared', 'art/shared/tiberium-field, scripts/art/hd/nature', 'M', ['RA03'],
+  read=['docs/gameplay/map-quality.md', 'scripts/art/hd/nature/resources.mjs', 'scripts/art/hd/nature/render-resources.mjs', 'docs/design-system/terrain-art-spec.md'],
+  goal='RA03 drew one clump of each kind in 12 steps of growth. Full grown, every crystal on the map has the same outline.',
+  do=['Common kind: ten clumps with outlines of their own, such as a low cushion, a single thick prism, a leaning fan, a broken one, a long ridge, a ring round a hole. Rich kind: ten too, from a lone spire to a toothed wall.',
+      'Each in four steps (sprout, half, full, nearly harvested) in place of 12 for one. Three sizes: small for half a tile, medium for one, large for two tiles in the knots of a seam.',
+      'Pieces for the seam itself, which fit end to end: a crack full of crystal straight, bent, forked and ending, and loose splinters and pebbles.',
+      'Same model maker, sun, camera and colours as RA03 (GT09). The sheets stay inside the texture budget: say how much they take.'],
+  gate='All of them on one sheet at game size beside a tank, and a field of 30 in which nobody finds two alike next to each other. 0 clipped cells in `?debug=roster`.')
+J('EC83', 'Crystal spreads along its seam, not as a square', 'Economy', 'src/ecs/economy/ResourceFieldSystem.js, src/map', 'S', ['M93'],
+  read=['docs/gameplay/map-quality.md', 'src/ecs/economy/ResourceFieldSystem.js', 'docs/gameplay/where-resources-come-from.md'],
+  goal='A spore tree plants the next crystal on the first free tile of a square ring, always from the top left (`buildSpreadOffsets`), and only within 2 tiles of the tree. Measured on 2 Jan 2027 (seed 23): a home field goes from 25 to 41 crystals within 90 seconds, 2 tiles past its edge, an outer one from 25 to 29. Then nothing grows outwards any more, also not in an hour. So each field gets a square corner at once and then stands still.',
+  do=['The next crystal comes at the end of a crack or on a new side crack, chosen by the match seed, and seldom fills a hole. A crack gets longer until it meets its limit, then thicker.',
+      'How many: as many new tiles as today (16 for a home field, 4 for an outer one), spread over the first 15 minutes and not the first 90 seconds. The reach counts from the nearest crystal of the seam, at most 6 tiles beyond its first ends, and no longer from the tree. Growth over the rest of a long match, out of the field, is EC29 with its limit for the whole map. The grey warning on the ground (M22) shows the tile that really comes next.',
+      'EC29 (wind, walls) chooses between these ends and does not bring back a ring.',
+      'What a harvester empties grows back from its neighbours in the seam, not all at once.'],
+  gate='Tests: a seam after 60 minutes is no square and no disc, same tiles for the same seed, after loading and online; crystals harvested in each minute as today within 5%; not one tile beyond the reach, in water, on roads, under buildings or within 10 tiles of a start. Pictures of a field at 0, 20 and 60 minutes.')
+# Markus, 2 Jan 2027: "Also, the core artwork needs to be updated to look realistic", and asked what he meant: "Crystal cores". Claude read it as
+# the middle of the crystal craters, which the story and the code call their core, and the middle of a common field.
+J('GV133', 'Crystal cores: a shattered crater floor with a great crystal mass in its middle', 'Graphics: shared', 'art/shared, scripts/art/hd/nature', 'M', ['RA03'],
+  read=['docs/gameplay/map-quality.md', 'scripts/art/hd/nature/resources.mjs', 'docs/expansion-2050/storyboard-1950-first-war.md', 'docs/design-system/terrain-art-spec.md', '.agents/skills/terrain-tile-fitting/SKILL.md'],
+  goal='Markus, 2 Jan 2027: "the core artwork needs to be updated to look realistic" and "Crystal cores". Today no picture of a core exists at all: the game paints three flat blue circles with six straight lines.',
+  do=['**The core:** a mass of rich crystal 3 to 4 tiles wide that broke up through the rock where the bolide struck. Thick leaning prisms in many lengths, some snapped off, grown into each other, with rubble and glassy melted rock at the foot. Light sits deep inside, and the tips are darker. Four versions, each whole, half dug out and dug out with stumps.',
+      '**The floor:** a shallow bowl of cracked, scorched and partly melted rock with dust and fallen blocks. Crystal shows only in the cracks, which run outwards, fork and get thinner. It is rock with blue in it, never a blue disc. Four versions that can be turned.',
+      '**The rim:** six pieces of thrown-up earth and broken rock for each climate, uneven in height, lower on one side, with streaks of thrown earth outside. No cut blocks. Gaps show as worn tracks where vehicles drive in.',
+      'For a common field: the foot of the spore tree as torn ground with a knot of crystal round its roots, and a dim light in the split bark in place of the white star.',
+      'Look at pictures of real impact craters and of real giant crystals first, and name them in the PR. 3D models with the sun, camera and materials of RA03, no outlines.'],
+  gate='A sheet at game size and four times larger beside a tank, in each climate, whole and dug out. All edges blend into the ground without a seam. 0 clipped cells in `?debug=roster`.')
+J('M95', 'Crystal cores in a match: real ground instead of blue circles and cut blocks', 'Map', 'src/rendering, src/map', 'M', ['GV133'],
+  read=['docs/gameplay/map-quality.md', 'src/rendering/ChunkedTerrainRenderer.js', 'src/rendering/StandingLayerSystem.js', 'src/map/mapFeatures.js', 'src/map/magneticAnomaly.js'],
+  goal='`_drawBolideCratersOverlay` draws each core with circles, straight lines and squares, over the grass and stones that lie there.',
+  do=['The pictures of GV133 take the place of these shapes: floor and rim painted into the ground, the core and the blocks standing in the layer of the trees, so that units pass in front of and behind them.',
+      'The floor lies lower, with the shade of M69. The edge blends into the ground of the climate (M60), and plants, flowers and pebbles of the meadow do not lie on it.',
+      'A soft light from the cracks on the ground and on near units, stronger at night (GV09), slowly breathing. It never covers a unit.',
+      'The core shrinks as it is harvested, in the steps of GV133, and its single crystals stand round it by M93 and M94, no longer as a diamond.',
+      'The ring of the compass trouble shows only while a unit in it or the crater is picked, as a thin broken line, and not all the time.',
+      'Where one can drive stays as it is, and rules, worth and saves do not change. Number, places and sizes of the craters stay for M86.'],
+  gate='Test that no circle or square of the old drawing is left while the pictures are there, and that driving and worth are the same as before. A picture costs no more time than today. Screenshots before and after in each climate, by day and night, whole and dug out, with harvesters in the crater.')
 J('U69', 'Animation: the builder unfolds into the headquarters, and packs up again', 'Unit behaviour', 'src/ecs/building, src/rendering', 'M', ['U34'],
   read=['docs/gameplay/things-that-appear.md', 'src/ecs/building/BaseBuildingSystem.js', 'src/rendering/VehicleLookSystem.js'],
   goal='Markus, 2 Jan 2027: "if a vehicle or unit or building just "appears" it instead needs an animation that adds continuity". `deployMcvToYard` takes the truck away and puts the finished building of 5x5 tiles there in one step. Packing up shows nothing at all.',
@@ -12013,6 +12086,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "UI68",
          "TW58", "TW54", "TW50", "GV128", "GV129", "NV21", "M92",  # Markus saw these while playing, 2 Jan 2027: houses and cars on the sea, boats that face the wrong way
          "GC-W17", "SC-W17", "GB-W18", "SB-W18", "GA-W18", "SA-W18", "B47", "E14", "UI78", "U83",
+         "M93", "M94", "GV132", "EC83", "GV133", "M95",  # crystals that look copied and pasted, and their cores (2 Jan 2027)
          "UI81", "UI80", "UI79", "U84",  # orders that are hard to finish or cancel (2 Jan 2027); before them: no button for patrol, helicopters that can't land; his problem reports of the same day: superweapons without their own building
          "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "EC77", "UR103", "M59", "UI54", "UI56", "B31", "B32", "B38", "RA13", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "M72", "M69", "U67", "U44", "B39", "M70", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "P12", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
@@ -12027,6 +12101,90 @@ DRAW_TIER = {f"G{f}-{kind}{i:02d}": entry["tier"] for kind, lists in (("V", UNIT
 DRAW_TIER.update({f"G{f}-{kind}{i:02d}": SHARED_TIER[entry[0]] for kind, lists in (("U", FACTION_UNITS), ("B", FACTION_BUILDINGS)) for f in "ABC"
                   for i, entry in enumerate(lists[f], 1) if entry and entry[0] in SHARED_TIER})
 DRAW_TIER.update(_TIER_2050)
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U58", "question": "When does a place count as seen?",
+    "chose": "One of the side with a weapon was within about 6 tiles of its first houses or trees in the last three minutes",
+    "instead_of": ["Anybody of the side had it in sight"],
+    "why": "From far away one sees the roofs, and not who is behind them.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U58", "question": "What do the vehicles do once the soldiers find somebody?",
+    "chose": "They come up to the edge and shoot from there, and a carrier that let its soldiers out stays behind",
+    "instead_of": ["They drive on at once", "The soldiers fall back to them first"],
+    "why": "In staged ambushes that lost about half as many tanks as either of the others.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U58", "question": "What does the engineer look for at a bridge?",
+    "chose": "Mines, and clears them on the way over",
+    "instead_of": ["Charges as well"],
+    "why": "Charges can only be set on buildings so far.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U58", "question": "Does a light car go ahead over a bridge when there are no soldiers?",
+    "chose": "No, all drive over more slowly with their guns to both sides",
+    "instead_of": ["It goes like into a town"],
+    "why": "It can't get away on a bridge, and teams that sent one lost more vehicles than without a check.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U58", "question": "How much slower do tanks without soldiers drive?",
+    "chose": "At 85% of their speed",
+    "instead_of": ["At 60%"],
+    "why": "At 60% they were longer under fire and lost more.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U58", "question": "How long may a check take?",
+    "chose": "Vehicles wait half a minute at most, and at a bridge as long again to get over it one by one",
+    "instead_of": ["Half a minute for both"],
+    "why": "Soldiers need that long over ten tiles of bridge, and then all tanks would go at once.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U58", "question": "Which towns count as friendly?",
+    "chose": "Those with a trust of 50 or more in the side",
+    "instead_of": ["Only those that joined it"],
+    "why": "50 is the most that words alone can reach in a town.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U66", "question": "Which side do they keep to?",
+    "chose": "The right-hand side of their own way",
+    "instead_of": ["The side that each group is nearer to"],
+    "why": "The row says right, and two groups then always choose different sides without having to agree.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U66", "question": "When is there room for two lanes?",
+    "chose": "When the narrowest part is twice as wide as the widest unit of both groups",
+    "instead_of": ["Only from four tiles on"],
+    "why": "In trials with 8 tanks a side even a lane of two tiles took 42 seconds on average this way, and 71 before.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U66", "question": "Who goes first where there is room for one only?",
+    "chose": "The group that gets there sooner, and the older order if both are as near",
+    "instead_of": ["The larger group"],
+    "why": "The first is often in there already when they see each other.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U66", "question": "When does the second group take another way?",
+    "chose": "When the detour takes less time than the others need to get through",
+    "instead_of": ["Always if there is one"],
+    "why": "A long way round would cost more than the wait.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U66", "question": "Do groups that pass keep together as a march?",
+    "chose": "Not while they are in the narrow place",
+    "instead_of": ["Yes, the front waits for the last ones"],
+    "why": "Leaders that waited in there stopped everybody behind them.",
+})
+
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
@@ -12042,7 +12200,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U58", "TW54"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["GM35", "B19", "U37"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -12062,6 +12220,8 @@ CLOSED = {
     "AB04": "the PR \"AB04: Smoke screens that nobody can aim through\"",
     "U62": "the PR \"U62: Teams cover their own retreat\"",
     "U59": "the PR \"U59: One hits a mine: all stop, back out, and engineers clear a lane\"",
+    "U58": "the PR \"U58: Soldiers check a town, wood or bridge before the tanks drive in\"",
+    "U66": "the PR \"U66: Groups keep to their right in a narrow pass, or wait outside it\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
@@ -12709,6 +12869,13 @@ RUN_CHOICES.append({
     "chose": "Yes, as a queue row of its own. Chosen for Markus by Claude; he has not answered yet",
     "instead_of": ["Keep the flat drawings of GV10"],
     "why": "The flat pictures with faceless figures look much plainer than the menu picture Markus picked, and a queue row is easy to take out again.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GV131", "question": "Should the flat drawings of GV27, GV28 and GV73 be made again in 3D?",
+    "chose": "Yes, as a queue row of its own. Chosen for Markus by Claude",
+    "instead_of": ["Keep the flat drawings"],
+    "why": "They are seen from the front and have thick outlines, so they don't fit the 3D units and trees beside them; nothing is removed and the row is easy to take out again.",
 })
 
 RUN_CHOICES.append({

@@ -7,6 +7,14 @@
  * when cut off. Plain JSON-safe arrays on `match` persist cleanly in SaveLoad.js.
  */
 
+import {
+    findGroundWay,
+    findNearestDoor,
+    findNearestWaterTile,
+    isPassableGroundTile,
+    sampleWayAt
+} from "../../game/townWays.js";
+
 export const ENERGY_CONVERT_SEC = 15;
 
 export const VEHICLE_FOR_GOODS = Object.freeze({
@@ -81,7 +89,8 @@ export function createTradeDelivery(match, {
     receiveAmount = 0,
     origin = { x: 0, y: 0 },
     dest = { x: 64, y: 64 },
-    routeInfo = {}
+    routeInfo = {},
+    tileMap = null
 } = {}) {
     if (!match || !faction || !giveType || !receiveType) {
         return { ok: false, reason: "invalid-trade" };
@@ -95,6 +104,37 @@ export function createTradeDelivery(match, {
 
     pool[giveType] = (Number(pool[giveType]) || 0) - give;
     const transport = selectTradeTransport(routeInfo, receiveType);
+    let ox = Number(origin.x) || 0;
+    let oy = Number(origin.y) || 0;
+    let dx = Number(dest.x) || 0;
+    let dy = Number(dest.y) || 0;
+    let stayedHome = false;
+
+    if (tileMap && transport.mode !== "air-drop") {
+        if (transport.mode === "ship") {
+            const safeO = findNearestWaterTile(tileMap, ox, oy);
+            const safeD = findNearestWaterTile(tileMap, dx, dy);
+            if (safeO) { ox = safeO.x; oy = safeO.y; }
+            if (safeD) { dx = safeD.x; dy = safeD.y; }
+            if (!safeO || !safeD || !findGroundWay(tileMap, safeO, safeD, { kind: "boat" })) {
+                stayedHome = true;
+            }
+        } else {
+            const towns = Array.isArray(match.neutralTowns) ? match.neutralTowns : null;
+            const safeO = isPassableGroundTile(tileMap, Math.floor(ox), Math.floor(oy), { kind: "road-vehicle" })
+                ? { x: ox, y: oy }
+                : findNearestDoor(tileMap, ox, oy, null, towns, { kind: "road-vehicle" });
+            const safeD = isPassableGroundTile(tileMap, Math.floor(dx), Math.floor(dy), { kind: "road-vehicle" })
+                ? { x: dx, y: dy }
+                : findNearestDoor(tileMap, dx, dy, null, towns, { kind: "road-vehicle" });
+            if (safeO) { ox = safeO.x; oy = safeO.y; }
+            if (safeD) { dx = safeD.x; dy = safeD.y; }
+            if (!safeO || !safeD || !findGroundWay(tileMap, safeO, safeD, { kind: "road-vehicle" })) {
+                stayedHome = true;
+            }
+        }
+    }
+
     const id = `trade-${nextSeq(match, "_nextTradeDeliverySeq")}`;
     const delivery = {
         id,
@@ -107,14 +147,15 @@ export function createTradeDelivery(match, {
         mode: transport.mode,
         vehicleType: transport.vehicleType,
         risk: transport.risk,
-        origin: { x: Number(origin.x) || 0, y: Number(origin.y) || 0 },
-        dest: { x: Number(dest.x) || 0, y: Number(dest.y) || 0 },
-        x: Number(origin.x) || 0,
-        y: Number(origin.y) || 0,
+        origin: { x: ox, y: oy },
+        dest: { x: dx, y: dy },
+        x: ox,
+        y: oy,
         durationSec: transport.etaSec,
         elapsedSec: 0,
         etaSec: transport.etaSec,
         status: "in-transit",
+        stayedHome,
         interceptedBy: null
     };
 
@@ -127,20 +168,54 @@ export function createTradeDelivery(match, {
  * Advance every active trade delivery along its route. Arriving deliveries
  * credit `receiveAmount` to `match.resources[faction]`.
  */
-export function stepTradeDeliveries(match, dtSec, { onDeliver = null } = {}) {
+export function stepTradeDeliveries(match, dtSec, { onDeliver = null, tileMap = null } = {}) {
     if (!match || !Array.isArray(match.tradeDeliveries) || match.tradeDeliveries.length === 0) {
         return [];
     }
     const dt = Math.max(0, Number(dtSec) || 0);
     const delivered = [];
+    const towns = Array.isArray(match.neutralTowns) ? match.neutralTowns : null;
 
     for (const d of match.tradeDeliveries) {
         if (!d || d.status !== "in-transit") continue;
-        d.elapsedSec = Math.min(d.durationSec, d.elapsedSec + dt);
-        d.etaSec = Math.max(0, Math.round((d.durationSec - d.elapsedSec) * 100) / 100);
-        const pct = d.durationSec > 0 ? d.elapsedSec / d.durationSec : 1;
-        d.x = Math.round((d.origin.x + (d.dest.x - d.origin.x) * pct) * 100) / 100;
-        d.y = Math.round((d.origin.y + (d.dest.y - d.origin.y) * pct) * 100) / 100;
+        if (tileMap && d.mode !== "air-drop") {
+            const isBoat = d.mode === "ship";
+            const kind = isBoat ? "boat" : "road-vehicle";
+            const snap = (pt) => isBoat
+                ? findNearestWaterTile(tileMap, pt.x, pt.y)
+                : findNearestDoor(tileMap, pt.x, pt.y, null, towns, { kind: "road-vehicle" });
+
+            if (!isPassableGroundTile(tileMap, Math.floor(d.origin.x), Math.floor(d.origin.y), { kind })) {
+                const s = snap(d.origin);
+                if (s) { d.origin.x = s.x; d.origin.y = s.y; }
+            }
+            if (!isPassableGroundTile(tileMap, Math.floor(d.dest.x), Math.floor(d.dest.y), { kind })) {
+                const s = snap(d.dest);
+                if (s) { d.dest.x = s.x; d.dest.y = s.y; }
+            }
+            if (!isPassableGroundTile(tileMap, Math.floor(d.x), Math.floor(d.y), { kind })) {
+                const s = snap({ x: d.x, y: d.y });
+                if (s) { d.x = s.x; d.y = s.y; }
+            }
+            const way = findGroundWay(tileMap, d.origin, d.dest, { kind });
+            if (!way || way.length === 0) {
+                d.stayedHome = true;
+                continue;
+            }
+            d.stayedHome = false;
+            d.elapsedSec = Math.min(d.durationSec, d.elapsedSec + dt);
+            d.etaSec = Math.max(0, Math.round((d.durationSec - d.elapsedSec) * 100) / 100);
+            const pct = d.durationSec > 0 ? d.elapsedSec / d.durationSec : 1;
+            const pos = sampleWayAt(way, pct);
+            d.x = Math.round(pos.x * 100) / 100;
+            d.y = Math.round(pos.y * 100) / 100;
+        } else {
+            d.elapsedSec = Math.min(d.durationSec, d.elapsedSec + dt);
+            d.etaSec = Math.max(0, Math.round((d.durationSec - d.elapsedSec) * 100) / 100);
+            const pct = d.durationSec > 0 ? d.elapsedSec / d.durationSec : 1;
+            d.x = Math.round((d.origin.x + (d.dest.x - d.origin.x) * pct) * 100) / 100;
+            d.y = Math.round((d.origin.y + (d.dest.y - d.origin.y) * pct) * 100) / 100;
+        }
 
         if (d.etaSec <= 0) {
             d.status = "delivered";
