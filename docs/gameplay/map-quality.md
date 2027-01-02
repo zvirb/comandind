@@ -56,11 +56,14 @@ Measured on 2 January 2027 on 61 generated maps (four climates; land, coast, isl
 
 ![A common field, a diamond of equal blue crystals, and a rich one, a diamond of equal violet spires](crystal-fields-2027-01-02.jpg)
 
+![A crater core of flat blue circles with cut blocks round it, and the spore tree in the middle of a common field](crystal-cores-2027-01-02.jpg)
+
 | Fault | What was measured | Row |
 |---|---|---|
 | Crystals and their spore tree stand in the open sea | Island maps: 8 of 19 fields are crystals with water all round, no other land. Two shores: 4 of 19. Coast maps: 5 fields on round islets of one shape | M74 |
 | Pits lie in the sea or over a lake, inside a square ring of earth | 41 of 61 maps have a pit area with water in it, 110 pits | M75 |
 | Crystals look copied and pasted | Match for two, seed 23: 14 common fields are one and the same diamond of 25 tiles, 4 rich ones the same diamond of 13. All start full grown, one in the middle of each tile, from one picture of each kind (picture below) | M93, M94, GV132 |
+| Crystal cores look like a target | Three flat blue circles, six straight lines and square blocks, drawn over the grass. Common fields have a white star on the tree in their middle (picture below) | GV133, M95 |
 | Spreading crystal fills a square | The next one always comes on the first free tile of a square ring round the spore tree | EC83 |
 | Crystals grow across the road out of the base | Seen at the start of a temperate land map | M76 |
 | The same 19 fields at the same places on every map, in 3 shapes | 1 layout for 3 seeds, in each of 6 kinds of map | M77 |
