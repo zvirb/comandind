@@ -13,10 +13,10 @@ const SPARK = 0xfff1b8;
 const VEHICLE_SIZE = 44;
 
 export class RepairLookSystem extends System {
-    constructor(world, { application, repairs, reducedMotion = false }) {
+    constructor(world, { application, repairs, reducedMotion = false, isShown = () => true }) {
         super(world);
         this.priority = 11.5;
-        Object.assign(this, { repairs, reducedMotion });
+        Object.assign(this, { repairs, reducedMotion, isShown });
         this.graphics = new PIXI.Graphics();
         this.graphics.eventMode = "none";
         application.addToLayer(this.graphics, "effects");
@@ -30,7 +30,7 @@ export class RepairLookSystem extends System {
         if (this.destroyed) return;
         const g = this.graphics.clear();
         for (const [entity, state] of this.repairs.states) {
-            if (!entity.active) continue;
+            if (!entity.active || !this.isShown(entity)) continue; // the fog hides the rest (FW06)
             const { x, y } = entity.getComponent(TransformComponent).getInterpolated(interpolation);
             const building = entity.getComponent(BuildingComponent);
             const width = building?.footprintWidth ?? VEHICLE_SIZE;

@@ -212,6 +212,7 @@ export class OllamaClient {
             return;
         }
         
+        let timeoutId = null;
         try {
             const requestBody = {
                 model: this.config.model,
@@ -221,7 +222,7 @@ export class OllamaClient {
             };
             
             const controller = new AbortController();
-            let timeoutId = setTimeout(() => {
+            timeoutId = setTimeout(() => {
                 controller.abort();
             }, this.config.requestTimeout * 4); // Longer timeout for streaming
             

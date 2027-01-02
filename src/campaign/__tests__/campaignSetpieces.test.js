@@ -508,7 +508,7 @@ describe("CM09 three-faction campaign set-pieces", () => {
         // Bring a live spotter into sight of Station One and fire -> core flashes once and UN wins!
         spawnEntitySpec({ kind: "unit", type: "radio-spotter", owner: "player1", tx: 30, ty: 32 }, { world: loaded.world, tileMap: loaded.tileMap });
         expect(rt2.fireRailwayGunOnStationOne().ok).toBe(true);
-        for (let i = 0; i < 6; i++) rt2.update(1);
+        for (let i = 0; i < 14; i++) rt2.update(1); // the shell flies for 5 s, and the flash is seen for 7
         expect(rt2.status).toBe("won");
         expect(rt2.powerRingFinale.coreFlashCount).toBe(1);
         expect(rt2.powerRingFinale.eventStream.map((e) => e.beat)).toEqual([

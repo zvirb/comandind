@@ -97,6 +97,7 @@ test("J sends the selected guns hunting, a right click shoots one animal, and an
     expect(document.querySelector("#match-notice").textContent).toContain("with guns");
     const scout = scene.entityFactory.createPlayerUnit("rifle", x - 4 * T, y, "factionA");
     const truck = scene.entityFactory.createPlayerUnit("harvester", x - 6 * T, y, "factionA");
+    run(0.1); // only an animal in sight can be clicked (FW06)
     const { selectionSystem, services: { camera } } = scene;
     camera.centerOn(x, y);
     camera.setPosition(camera.targetX, camera.targetY);

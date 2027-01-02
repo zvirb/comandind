@@ -1952,6 +1952,10 @@ export function executeCommand(command, context = {}) {
                 // To somebody with a flamethrower it means: burn the crystals there
                 const at = targetEntity?.active ? targetEntity.getComponent(TransformComponent) : payload;
                 cmdComp?.issueCommand("harvest", { x: at.x, y: at.y }, payload.queued);
+                if (ai) {
+                    Object.assign(ai, { isOnOrders: false, escortTargetId: null, patrolLegs: null });
+                    ai.setPost({ x: at.x, y: at.y }); // or it goes back to where it was sent before
+                }
                 affectedIds.push(entity.id);
                 continue;
             }

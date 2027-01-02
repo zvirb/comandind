@@ -169,6 +169,18 @@ describe("length", () => {
 });
 
 describe("one at a time", () => {
+    test("whoever had to wait at the very end of the runway takes off when it is free", () => {
+        const field = airfield(10, 34, 6); // in this row the middle of the runway has no rounding error
+        const { westX, centerlineY } = lengthOf(field);
+        const waiting = plane("spotter-plane", 11, 35, field);
+        run(1);
+        for (const place of [at(waiting), flightOf(waiting)]) Object.assign(place, { x: westX, y: centerlineY });
+        fly(waiting, 120, 34);
+        run(20);
+        expect(isDown(waiting)).toBe(false);
+        expect(at(waiting).x / T).toBeGreaterThan(30);
+    });
+
     /** Counts the steps with more than `most` planes on the runway, and when each of them left. */
     function startAll(planes, seconds) {
         const left = new Map();
