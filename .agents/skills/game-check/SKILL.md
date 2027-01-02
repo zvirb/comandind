@@ -46,6 +46,8 @@ For testing named save slots, autosave, page reload, and Main Menu load in a rea
 
 To check that every menu keeps the player's place (scroll position, tab, selection, focus and view of the map) when it is redrawn, closed and opened again, build first, then run `node .agents/skills/game-check/scripts/check-menu-places.mjs`. `--only menus`, `match` or `load` runs one part, and the three can run side by side.
 
+To play a campaign mission from start to end in a real browser, use `node .agents/skills/game-check/scripts/check-mission.mjs --out <folder> --campaign un --mission 1 --difficulty easy --shots 5,300,600`. `--reload 400` saves there, opens a new page and goes on; `--help` lists the rest. Don't edit files in `src` while it runs.
+
 For testing match error recovery (step fault -> crash box -> Go on from the last save -> play another minute), use `node .agents/skills/game-check/scripts/check-crash-recovery.mjs --out <folder>`.
 
 For a before shot, run it with `--root <a checkout of master>` and a different `--out`. Don't run two checks with `--build` in the same checkout at once: they share `dist/`.

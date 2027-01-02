@@ -173,6 +173,13 @@ export function resolveStartingResourcesForDifficulty({
     return out;
 }
 
+/** The sides on the player's own team in this mission, such as an ally that only the script leads. */
+export function alliedSidesOf(mission, playerSide) {
+    const players = Array.isArray(mission?.players) ? mission.players : [];
+    const team = players.find(({ id }) => id === playerSide)?.team;
+    return new Set(team ? players.filter((player) => player.team === team).map(({ id }) => id) : []);
+}
+
 /**
  * Return a deep clone of `mission` scaled for `difficulty` (CM13).
  * Story (`briefing`), `goals`, message text, and unit/building stats are never modified.
@@ -186,8 +193,10 @@ export function resolveMissionForDifficulty(
     const nums = resolveCampaignDifficultyNumbers(mission, difficulty, rules);
     const cloned = JSON.parse(JSON.stringify(mission));
     const pSide = playerSide ?? cloned.faction;
+    const allies = alliedSidesOf(cloned, pSide);
     const isEnemy = (owner) => Boolean(
         owner
+        && !allies.has(owner)
         && owner !== pSide
         && owner !== cloned.faction
         && owner !== "neutral"

@@ -83,6 +83,7 @@ export function resolveMatchCursor({
 
     if (hasSelectedUnits) {
         if (rightClickOrder === "rally") return "rally";
+        if (rightClickOrder === "burn") return "attack";
         // Also over ground nobody has explored: distance gives nothing away
         if (outOfFuelRange) return "blocked";
         if (explored === false) return shiftKey ? "waypoint" : "move";
