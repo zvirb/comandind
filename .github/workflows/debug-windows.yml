@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [as-is, d3d-warp, low]
+        mode: [as-is, no-occlusion]
     defaults:
       run:
         shell: bash
@@ -30,7 +30,7 @@ jobs:
       - run: |
           cd desktop && npm ci && npx electron-builder --publish never --win dir
           mkdir ../../player && cd ../../player && npm init -y > /dev/null && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install playwright@1.55.1 || true
-          cp "$GITHUB_WORKSPACE/scripts/playtest/check-desktop.mjs" .
+          cp "$GITHUB_WORKSPACE/scripts/playtest/check-desktop.mjs" "$GITHUB_WORKSPACE/scripts/playtest/debug-frames.mjs" .
       - run: |
           cd ../player
-          DEBUG_MODE=${{ matrix.mode }} node check-desktop.mjs "$GITHUB_WORKSPACE/dist-desktop/win-unpacked/Command & Independence.exe" --out "$GITHUB_WORKSPACE/playtest"
+          node debug-frames.mjs "$GITHUB_WORKSPACE/dist-desktop/win-unpacked/Command & Independence.exe" ${{ matrix.mode }}
