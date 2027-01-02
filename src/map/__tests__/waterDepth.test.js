@@ -155,9 +155,14 @@ describe("waterDepth (M46)", () => {
         const alphaAt = (cx, cy) => field.data[(cy * field.width + cx) * 4 + 3];
 
         expect(alphaAt(0, 12)).toBe(0); // land
-        expect(alphaAt(3, 12)).toBe(85); // shallow
-        expect(alphaAt(8, 12)).toBe(170); // middle
-        expect(alphaAt(15, 12)).toBe(255); // deep
+        // One slope from the shallows (85) to the deep (255), without steps (M96)
+        expect(alphaAt(3, 12)).toBeGreaterThanOrEqual(85);
+        for (let x = 4; x <= 15; x++) {
+            const step = alphaAt(x, 12) - alphaAt(x - 1, 12);
+            expect(step).toBeGreaterThanOrEqual(0);
+            expect(step).toBeLessThan(40);
+        }
+        expect(alphaAt(15, 12)).toBeGreaterThan(240); // deep
 
         for (const biome of ["temperate", "desert", "winter"]) {
             const pal = getWaterPaletteRgb(biome);

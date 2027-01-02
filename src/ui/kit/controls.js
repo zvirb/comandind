@@ -228,6 +228,11 @@ export function dropdown({ label, options, selected = options[0].id, disabled = 
         "aria-label": `${label}: ${options[current].label}`
     }, text);
 
+    let interactingInList = false;
+    let clearInteractTimer = null;
+    let outsideCleanup = null;
+    const isPhoneLayout = () => trigger.ownerDocument?.documentElement?.dataset?.layout === "phone";
+
     const paint = () => {
         [...list.children].forEach((li, i) => {
             li.classList.toggle("is-active", i === active);
@@ -244,14 +249,42 @@ export function dropdown({ label, options, selected = options[0].id, disabled = 
         list.classList.toggle("is-up", openUp);
         list.style.maxHeight = maxHeight > 0 ? `${maxHeight}px` : "";
     };
+    let root = null;
+    const detachOutside = () => {
+        if (outsideCleanup) {
+            outsideCleanup();
+            outsideCleanup = null;
+        }
+    };
     const open = (show) => {
         list.hidden = !show;
         trigger.setAttribute("aria-expanded", String(show));
         active = current;
+        detachOutside();
         if (show) {
             list.style.maxHeight = "";
-            updatePlacement();
+            if (isPhoneLayout()) {
+                list.classList.remove("is-up");
+                list.children[current]?.scrollIntoView?.({ block: "nearest" });
+            } else {
+                updatePlacement();
+            }
+            const doc = trigger.ownerDocument || (typeof document !== "undefined" ? document : null);
+            if (doc?.addEventListener) {
+                const onOutside = (event) => {
+                    if (!root || !root.isConnected || !root.contains(event.target)) {
+                        open(false);
+                    }
+                };
+                doc.addEventListener("pointerdown", onOutside, true);
+                outsideCleanup = () => doc.removeEventListener("pointerdown", onOutside, true);
+            }
         } else {
+            interactingInList = false;
+            if (clearInteractTimer) {
+                clearTimeout(clearInteractTimer);
+                clearInteractTimer = null;
+            }
             list.classList.remove("is-up");
             list.style.maxHeight = "";
         }
@@ -266,15 +299,36 @@ export function dropdown({ label, options, selected = options[0].id, disabled = 
     };
 
     // Keep pointer interaction with the list or its scrollbar from blurring the trigger and closing the menu.
-    const keepOpen = (event) => event.preventDefault();
-    list.addEventListener("mousedown", keepOpen);
-    list.addEventListener("pointerdown", keepOpen);
+    // On touch, never preventDefault() pointerdown or native vertical scrolling inside the sheet stops working.
+    const markListPress = (event) => {
+        interactingInList = true;
+        if (clearInteractTimer) {
+            clearTimeout(clearInteractTimer);
+            clearInteractTimer = null;
+        }
+        if (event.pointerType !== "touch") event.preventDefault();
+    };
+    const releaseListPress = () => {
+        if (clearInteractTimer) clearTimeout(clearInteractTimer);
+        clearInteractTimer = setTimeout(() => {
+            interactingInList = false;
+            clearInteractTimer = null;
+        }, 0);
+    };
+    list.addEventListener("mousedown", markListPress);
+    list.addEventListener("pointerdown", markListPress);
+    list.addEventListener("pointerup", releaseListPress);
+    list.addEventListener("pointercancel", releaseListPress);
+    list.addEventListener("mouseup", releaseListPress);
 
     options.forEach((option, i) => list.append(el("li", {
         role: "option",
-        onmousedown: keepOpen,
-        onpointerdown: keepOpen,
-        onclick: () => choose(i)
+        onmousedown: markListPress,
+        onpointerdown: markListPress,
+        onclick: () => {
+            releaseListPress();
+            choose(i);
+        }
     }, option.label)));
     trigger.addEventListener("click", (event) => {
         if (isDisabled) {
@@ -284,7 +338,9 @@ export function dropdown({ label, options, selected = options[0].id, disabled = 
         if (list.hidden) open(true);
         else choose(active);
     });
-    trigger.addEventListener("blur", () => open(false));
+    trigger.addEventListener("blur", () => {
+        if (!interactingInList) open(false);
+    });
     trigger.addEventListener("keydown", (event) => {
         if (isDisabled) {
             if (isActivationKey(event.key)) {
@@ -308,7 +364,8 @@ export function dropdown({ label, options, selected = options[0].id, disabled = 
         }
     });
     paint();
-    return el("div", { class: `ui-dropdown${isDisabled ? " is-disabled" : ""}` }, trigger, list);
+    root = el("div", { class: `ui-dropdown${isDisabled ? " is-disabled" : ""}` }, trigger, list);
+    return root;
 }
 
 export function panel(title, ...children) {

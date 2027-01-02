@@ -48,6 +48,8 @@ export const QUALITY_LEVELS = Object.freeze(["low", "medium", "high"]);
 export const COLOR_VISION_MODES = Object.freeze(["off", "deuteranopia", "protanopia", "tritanopia", "grey"]);
 export const HEALTH_BAR_MODES = Object.freeze(["smart", "always", "damaged"]);
 export const SHORTAGE_WARNING_MODES = Object.freeze(["voice", "text", "off"]);
+/** How often you overhear people in towns (VO12). */
+export const TALK_MODES = Object.freeze(["often", "seldom", "off"]);
 
 /** So many answers of a model in one match. */
 export const MODEL_LIMITS = Object.freeze([50, 100, 200, 500, 1000]);
@@ -62,7 +64,7 @@ export function defaultSection(section) {
     case "hotkeys":
         return { ...DEFAULT_HOTKEYS };
     case "sound":
-        return { muted: false, volumes: { ...DEFAULT_BUS_VOLUMES }, shortageWarnings: "voice" };
+        return { muted: false, volumes: { ...DEFAULT_BUS_VOLUMES }, shortageWarnings: "voice", talk: "often" };
     case "display":
         return { uiScale: 1, quality: "high", pictureSet: "auto", showFps: false, cutscenes: "auto", cutsceneText: true };
     case "accessibility":
@@ -100,7 +102,8 @@ export function createSettings(raw = {}) {
     const sound = {
         muted: Boolean(s.muted),
         volumes,
-        shortageWarnings: SHORTAGE_WARNING_MODES.includes(s.shortageWarnings) ? s.shortageWarnings : "voice"
+        shortageWarnings: SHORTAGE_WARNING_MODES.includes(s.shortageWarnings) ? s.shortageWarnings : "voice",
+        talk: TALK_MODES.includes(s.talk) ? s.talk : "often"
     };
 
     const d = src.display || {};
@@ -265,6 +268,7 @@ export const SETTING_READERS = Object.freeze({
     "sound.volumes.voice": "GameAudio.applySettings -> AudioEngine.setVolume('voice')",
     "sound.volumes.ui": "GameAudio.applySettings -> AudioEngine.setVolume('ui')",
     "sound.shortageWarnings": "GameScene.applySettings -> shortageMode (playShortageAudio)",
+    "sound.talk": "GameScene.applySettings -> TownTalkView",
     "display.uiScale": "applyTheme + PanelManager.setScale + Minimap.resize + MapEditorScreen",
     "display.pictureSet": "src/index.js + SettingsScreen + GameScene -> TextureAtlasManager.setPictureSet",
     "display.showFps": "GameScene.applySettings -> #fps-counter overlay",

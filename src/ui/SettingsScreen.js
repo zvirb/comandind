@@ -151,6 +151,66 @@ const SETTINGS_CSS = `
     padding-top: var(--space-2);
     border-top: var(--border-hairline) solid var(--hud-border);
 }
+html[data-layout="phone"] .settings-overlay {
+    padding:
+        max(6px, var(--safe-top, 0px))
+        max(8px, var(--safe-right, 0px))
+        max(6px, var(--safe-bottom, 0px))
+        max(8px, var(--safe-left, 0px));
+}
+html[data-layout="phone"] .settings-panel {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    padding: 8px 12px;
+    gap: 6px;
+    overflow: hidden;
+}
+html[data-layout="phone"] .settings-panel > h2 {
+    font-size: 1.125rem;
+    margin-bottom: 0;
+    padding-bottom: 4px;
+    flex: 0 0 auto;
+}
+html[data-layout="phone"] .settings-panel > .ui-tabs {
+    flex: 0 0 auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-wrap: nowrap;
+    touch-action: pan-x;
+    scrollbar-width: none;
+}
+html[data-layout="phone"] .settings-panel > .ui-tabs .ui-tab {
+    flex: 1 0 auto;
+    padding: 0 10px;
+    white-space: nowrap;
+}
+html[data-layout="phone"] .settings-body {
+    flex: 1 1 auto;
+    min-height: 0 !important;
+    overflow-y: auto;
+    touch-action: pan-y;
+}
+html[data-layout="phone"] .settings-fields {
+    grid-template-columns: 1fr;
+    gap: 4px;
+}
+html[data-layout="phone"] .settings-fields > span {
+    font-size: 13px;
+    color: var(--hud-ink-secondary);
+    margin-top: 4px;
+}
+html[data-layout="phone"] .settings-fields .ui-dropdown {
+    width: 100%;
+    min-width: 0;
+}
+html[data-layout="phone"] .settings-hotkey-row {
+    flex-wrap: wrap;
+}
+html[data-layout="phone"] .settings-footer {
+    flex: 0 0 auto;
+    gap: 8px;
+}
 `;
 
 function injectStyles(doc) {
@@ -422,6 +482,24 @@ export class SettingsScreen {
                     selected: this.settings.sound.shortageWarnings || "voice",
                     onSelect: (id) => {
                         this.settings.sound.shortageWarnings = id;
+                        this.persistAndNotify();
+                    }
+                })
+            ));
+            this.bodyEl.appendChild(el(
+                "div",
+                { class: "settings-fields" },
+                el("span", {}, "Talk in towns"),
+                dropdown({
+                    label: "Talk in towns",
+                    options: [
+                        { id: "often", label: "Often" },
+                        { id: "seldom", label: "Seldom" },
+                        { id: "off", label: "Off" }
+                    ],
+                    selected: this.settings.sound.talk,
+                    onSelect: (id) => {
+                        this.settings.sound.talk = id;
                         this.persistAndNotify();
                     }
                 })
