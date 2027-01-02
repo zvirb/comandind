@@ -9,6 +9,7 @@
 import { hasBuildingCapability, roleOf } from "../../data/capabilities.js";
 import { extractFriendlyBuildingFootprints } from "../../ecs/building/placementRules.js";
 import { EXIT_STREET_TILES, sendsOutVehicles } from "../../ecs/building/streets.js";
+import { TERRAIN } from "../../map/TileMap.js";
 import { DIR_X, DIR_Y } from "../../pathfinding/NavMap.js";
 
 /** The shortest row worth its concrete, and the longest. */
@@ -190,12 +191,15 @@ export function wallGround({ baseSystem, side, nav, places, isFree }) {
         if (isFactory) fill(ways, tx, ty + height, tx + width, ty + height + EXIT_STREET_TILES);
         if (isDock || isFactory) markWay(layer, ways, { tx: tx + Math.floor(width / 2), ty: ty + height + 1 }, goals);
     }
+    // A road, and a tile to each side of it, is a way too
+    const isRoad = (tx, ty) => [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => tileMap.inBounds(tx + dx, ty + dy) && tileMap.getTerrain(tx + dx, ty + dy) === TERRAIN.ROAD));
+    const isWay = (tx, ty) => ways.has(keyOf(tx, ty)) || isRoad(tx, ty);
     const isDockTile = (tx, ty) => [...docks].some((d) => tx >= d.tx && tx < d.tx + d.width && ty >= d.ty && ty < d.ty + d.height);
     return {
         buildings,
-        isWay: (tx, ty) => ways.has(keyOf(tx, ty)),
+        isWay,
         isClosed: (tx, ty, nx, ny) => !isDockTile(nx, ny) && !tileMap.canMoveBetween(tx, ty, nx, ny, "tracked"),
-        canStand: (tx, ty) => !ways.has(keyOf(tx, ty)) && !noWall.has(keyOf(tx, ty)) && isFree(tx, ty)
+        canStand: (tx, ty) => !isWay(tx, ty) && !noWall.has(keyOf(tx, ty)) && isFree(tx, ty)
     };
 }
 

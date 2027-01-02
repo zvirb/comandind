@@ -1,6 +1,9 @@
 /** Walls of computer players stand in rows that close something off (AI62). */
 
-import { MIN_ROW_TILES, planWallRow } from "../wallRows.js";
+import { MIN_ROW_TILES, planWallRow, wallGround } from "../wallRows.js";
+import { TERRAIN, TileMap } from "../../../map/TileMap.js";
+import { World } from "../../../ecs/World.js";
+import { BuildingComponent, TransformComponent } from "../../../ecs/Component.js";
 
 /** A map in letters: `.` free, `G` gun, `B` another building, `~` rock or water, `w` a way that vehicles use. */
 function read(lines) {
@@ -82,4 +85,25 @@ test("a gun beside the way out gets its row next to the way", () => {
     const row = plan(lines, { home: { tx: 6, ty: 9 } });
     expect(row).toHaveLength(MIN_ROW_TILES);
     expect(row.every(({ tx }) => tx < 5)).toBe(true);
+});
+
+test("on the real ground no wall stands on a road, beside it, near a refinery or in the wheat", () => {
+    const tileMap = new TileMap({ width: 40, height: 40, tileSize: 48 });
+    for (let tx = 0; tx < 40; tx++) tileMap.setTerrain(tx, 5, TERRAIN.ROAD);
+    const world = new World();
+    const build = (type, tx, ty, width, height) => {
+        const entity = world.createEntity();
+        entity.addComponent(new TransformComponent((tx + width / 2) * 48, (ty + height / 2) * 48));
+        entity.addComponent(Object.assign(new BuildingComponent(type, "factionA"), { footprintWidth: width * 48, footprintHeight: height * 48 }));
+    };
+    build("refinery", 20, 20, 4, 4);
+    build("farm", 5, 20, 3, 3);
+    const buildingDefs = new Map([["refinery", { id: "refinery", capabilities: ["dropoff"] }], ["farm", { id: "farm", capabilities: ["farm"] }]]);
+    const ground = wallGround({ baseSystem: { tileMap, world, buildingDefs }, side: "factionA", nav: null, places: [], isFree: () => true });
+    expect([4, 5, 6].map((ty) => ground.canStand(10, ty))).toEqual([false, false, false]);
+    expect(ground.isWay(10, 5)).toBe(true);
+    expect(ground.canStand(10, 8)).toBe(true);
+    expect(ground.canStand(18, 21)).toBe(false);
+    expect(ground.canStand(3, 21)).toBe(false);
+    expect(ground.canStand(15, 30)).toBe(true);
 });
