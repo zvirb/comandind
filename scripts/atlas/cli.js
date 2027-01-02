@@ -10,7 +10,8 @@ import { BUILDING_ROLES, CIVILIAN_BUILDING_IDS_1950 } from "../art/buildingCatal
 import { WORKING_UNIT_ROLES } from "../art/unitCatalog.js";
 import { spritePages, spritePagesForFacings } from "../../src/rendering/atlasManifest.js";
 import { civilianBuildingClimates, civilianMatchArtIds, climateOf, matchArtIds, needsSea, suitsShared } from "../../src/data/matchArt.js";
-import { CIVILIAN_BUILDING_CATALOG } from "../../src/mapgen/civilianBuildingCatalog.js";
+import { CIVILIAN_BUILDING_CATALOG, INITIAL_SKIRMISH_CIVILIAN_IDS } from "../../src/mapgen/civilianBuildingCatalog.js";
+import { TECH_BUILDING_FALLBACK_ART } from "../../src/game/civilianBuildRules.js";
 import { TOWN_TECH_TREE } from "../../src/game/townTechData.js";
 import { ROSTER_1950 } from "../../src/data/roster1950.js";
 import { BASE_GAME_ART, FACTION_IDS, NEUTRAL_FACTION, normalizeDefinitions, spriteIdFor } from "../../src/data/gameData.js";
@@ -33,22 +34,30 @@ const spriteIds = (name, extraRoles = []) => {
     return new Set(base);
 };
 
-// Map unprefixed TOWN_TECH_TREE art references (with `n-1950-` prefix) to their climate bundle key.
+// Map unprefixed TOWN_TECH_TREE art references (with `n-1950-`/`n-2050-` prefix) to their climate bundle key.
+const initialTownSet = new Set(INITIAL_SKIRMISH_CIVILIAN_IDS);
+const isTownSpriteId = (id) => id.startsWith("n-1950-") || id.startsWith("n-2050-");
 const mayorTreeArtClimates = new Map();
 for (const entry of TOWN_TECH_TREE.buildings || []) {
     const climateMap = entry?.climateArt && typeof entry.climateArt === "object" ? entry.climateArt : null;
     if (climateMap && Object.keys(climateMap).length > 0) {
         for (const [clim, list] of Object.entries(climateMap)) {
             for (const rawId of list || []) {
-                const id = rawId.startsWith("n-1950-") ? rawId : `n-1950-${rawId}`;
+                const id = isTownSpriteId(rawId) ? rawId : `n-1950-${rawId}`;
                 if (!mayorTreeArtClimates.has(id)) mayorTreeArtClimates.set(id, new Set());
                 mayorTreeArtClimates.get(id).add(clim);
             }
         }
-    } else {
-        for (const rawId of entry?.art || []) {
-            const id = rawId.startsWith("n-1950-") ? rawId : `n-1950-${rawId}`;
+    } else if (entry?.art && entry.art.length > 0) {
+        for (const rawId of entry.art) {
+            const id = isTownSpriteId(rawId) ? rawId : `n-1950-${rawId}`;
             if (!mayorTreeArtClimates.has(id)) mayorTreeArtClimates.set(id, new Set(["shared"]));
+        }
+    } else if (TECH_BUILDING_FALLBACK_ART[entry?.id]) {
+        for (const [clim, rawId] of Object.entries(TECH_BUILDING_FALLBACK_ART[entry.id])) {
+            const id = isTownSpriteId(rawId) ? rawId : `n-1950-${rawId}`;
+            if (!mayorTreeArtClimates.has(id)) mayorTreeArtClimates.set(id, new Set());
+            mayorTreeArtClimates.get(id).add(clim);
         }
     }
 }
@@ -64,9 +73,8 @@ const bundleFor = (group, id) => {
         return `${group}${climate ? `-${climate}` : ""}${sea}`;
     }
     if (group === "units" && id === "n-civilian") return "units-n";
-    if (group === "buildings" && id.startsWith("n-1950-")) {
-        const cat = CIVILIAN_BUILDING_CATALOG[id];
-        if (cat) {
+    if (group === "buildings" && isTownSpriteId(id)) {
+        if (initialTownSet.has(id) && CIVILIAN_BUILDING_CATALOG[id]) {
             const climList = civilianBuildingClimates(id);
             const clim = climList ? climList[0] : "shared";
             const sea = needsSea(id) ? "-sea" : "";
@@ -91,7 +99,7 @@ function matchSize({ manifest, report }, match) {
     const ids = [...new Set([...shared, ...matchArtIds(allIds, { defs, ...match }), ...civilianMatchArtIds(allIds, match)])];
     const pages = [...new Set(ids.flatMap((id) => {
         const sprite = manifest.sprites[id];
-        if (sprite.group === "buildings" && id.startsWith("n-1950-") && sprite.facings > 1) {
+        if (sprite.group === "buildings" && isTownSpriteId(id) && sprite.facings > 1) {
             return spritePagesForFacings(manifest, sprite, [0]);
         }
         return spritePages(manifest, sprite);
@@ -102,7 +110,7 @@ function matchSize({ manifest, report }, match) {
 
 const bundleForFrame = (group, id, frame) => {
     const base = bundleFor(group, id);
-    if (group === "buildings" && id.startsWith("n-1950-")) return `${base}-f${frame.facing}`;
+    if (group === "buildings" && isTownSpriteId(id)) return `${base}-f${frame.facing}`;
     return base;
 };
 

@@ -15,6 +15,7 @@ import {
     isNearFriendlyBuilding
 } from "../ecs/building/placementRules.js";
 import { CIVILIAN_BUILDING_CATALOG } from "../mapgen/civilianBuildingCatalog.js";
+import { TOWN_TECH_TREE } from "./townTechData.js";
 import { evaluateTownPlot } from "./townPlotRules.js";
 
 export const CIVILIAN_PLAYER_FACTION = "civilian";
@@ -29,29 +30,163 @@ export const CIVILIAN_REASONS = Object.freeze({
 
 const FAR_ROLES = new Set(["town-mine", "rail-station"]);
 
+/**
+ * Fallback sprites for the 9 TOWN_TECH_TREE buildings whose `art` and
+ * `climateArt` arrays are empty in townTechData.js (which has strict 1:1
+ * art-ownership tests). Every target ID exists in CIVILIAN_BUILDING_CATALOG.
+ */
+export const TECH_BUILDING_FALLBACK_ART = Object.freeze({
+    "amusement-park": Object.freeze({ temperate: "n-1950-big-wheel", desert: "n-1950-big-wheel", winter: "n-1950-big-wheel" }),
+    "water-tower": Object.freeze({ temperate: "n-1950-estate-water-tower", desert: "n-1950-estate-water-tower", winter: "n-1950-estate-water-tower" }),
+    "workshop-row": Object.freeze({ temperate: "n-1950-estate-workshop-row", desert: "n-1950-estate-workshop-row", winter: "n-1950-estate-workshop-row" }),
+    "lifting-bridge": Object.freeze({ temperate: "n-1950-concrete-road-bridge", desert: "n-1950-concrete-road-bridge", winter: "n-1950-concrete-road-bridge" }),
+    "steel-truss-bridge": Object.freeze({ temperate: "n-1950-concrete-road-bridge", desert: "n-1950-concrete-road-bridge", winter: "n-1950-concrete-road-bridge" }),
+    "asphalt-road": Object.freeze({ temperate: "n-1950-road-yard", desert: "n-1950-road-yard-desert", winter: "n-1950-road-yard-snow" }),
+    "gravel-road": Object.freeze({ temperate: "n-1950-road-yard", desert: "n-1950-road-yard-desert", winter: "n-1950-road-yard-snow" }),
+    "cart-track": Object.freeze({ temperate: "n-1950-road-yard", desert: "n-1950-bazaar-lane-cart", winter: "n-1950-road-yard-snow" }),
+    "street-lamp": Object.freeze({ temperate: "n-1950-fair-fence-lamps", desert: "n-1950-bazaar-stall-lamp", winter: "n-1950-fair-fence-lamps" })
+});
+
+const TECH_BUILDINGS_BY_ID = new Map((TOWN_TECH_TREE.buildings || []).map((b) => [b.id, b]));
+const TECH_PROPS_BY_ID = new Map((TOWN_TECH_TREE.props || []).map((p) => [p.id, p]));
+
+const ROLE_ALIAS_TO_TECH = Object.freeze({
+    tent: "family-tent",
+    well: "covered-well",
+    farm: "town-farm",
+    clinic: "small-clinic",
+    hospital: "town-hospital",
+    park: "pocket-park",
+    factory: "brickworks",
+    bakery: "bakery",
+    shop: "corner-shop",
+    school: "primary-school",
+    "fire-station": "fire-station",
+    "police-station": "police-station",
+    "town-power-plant": "town-power-plant",
+    "town-mine": "town-mine"
+});
+
+function normalizeClimate(climate) {
+    if (climate === "desert") return "desert";
+    if (climate === "winter" || climate === "arctic") return "winter";
+    return "temperate";
+}
+
+function catalogEntryFromRawArt(rawId) {
+    if (!rawId) return null;
+    return CIVILIAN_BUILDING_CATALOG[rawId]
+        || CIVILIAN_BUILDING_CATALOG[`n-1950-${rawId}`]
+        || CIVILIAN_BUILDING_CATALOG[`n-2050-${rawId}`]
+        || null;
+}
+
+function resolveTechEntry(entry, key, normClimate) {
+    if (!entry) return null;
+    const candidates = [
+        entry.climateArt?.[normClimate]?.[0],
+        entry.art?.[0],
+        TECH_BUILDING_FALLBACK_ART[key]?.[normClimate],
+        TECH_BUILDING_FALLBACK_ART[key]?.temperate,
+        ...Object.values(entry.climateArt || {}).flat()
+    ].filter(Boolean);
+    for (const raw of candidates) {
+        const def = catalogEntryFromRawArt(raw);
+        if (def) return def;
+    }
+    return null;
+}
+
 export function isCivilianPlayerFaction(faction) {
     return faction === CIVILIAN_PLAYER_FACTION;
 }
 
-/** Resolve a catalog id (`n-1950-*`) or role name to `{ spriteId, role, width, height, health }`. */
-export function resolveCivilianBuildingSpec(targetOrId) {
-    const key = String(targetOrId || "home");
-    let def = CIVILIAN_BUILDING_CATALOG[key] || CIVILIAN_BUILDING_CATALOG[`n-1950-${key}`];
+/**
+ * Resolve any catalog sprite id (`n-1950-*` / `n-2050-*`), any of the 269
+ * `TOWN_TECH_TREE` building ids (picking `climateArt[climate]` before shared
+ * `art`), or a gameplay role name to its full catalog spec.
+ */
+export function resolveCivilianBuildingSpec(targetOrId, { climate = "temperate" } = {}) {
+    const key = String(targetOrId || "home").trim();
+    const normClimate = normalizeClimate(climate);
+
+    // 1. Exact catalog sprite ID (covers all 623 n-1950-* and n-2050-* entries).
+    let def = CIVILIAN_BUILDING_CATALOG[key] || null;
+
+    // 2. Tech-tree building or prop ID.
+    if (!def) {
+        const tech = TECH_BUILDINGS_BY_ID.get(key) || TECH_PROPS_BY_ID.get(key) || null;
+        if (tech) {
+            def = resolveTechEntry(tech, key, normClimate);
+            if (!def && TECH_PROPS_BY_ID.has(key)) {
+                def = catalogEntryFromRawArt(tech.id);
+            }
+        }
+    }
+
+    // 3. Climate-suffixed or bare n-1950-/n-2050- sprite ID.
+    if (!def) {
+        if (normClimate === "desert") {
+            def = CIVILIAN_BUILDING_CATALOG[`n-1950-${key}-desert`] || null;
+        } else if (normClimate === "winter") {
+            def = CIVILIAN_BUILDING_CATALOG[`n-1950-${key}-snow`]
+                || CIVILIAN_BUILDING_CATALOG[`n-1950-${key}-alpine`]
+                || null;
+        }
+        if (!def) {
+            def = catalogEntryFromRawArt(key);
+        }
+    }
+
+    // 4. Role / townBuilder alias lookup.
+    if (!def) {
+        if (key === "town-hall") {
+            const hallId = normClimate === "desert"
+                ? "n-1950-town-hall"
+                : (normClimate === "winter" ? "n-1950-village-hall-snow" : "n-1950-village-hall");
+            def = CIVILIAN_BUILDING_CATALOG[hallId] || null;
+        } else if (key === "water-supply") {
+            def = CIVILIAN_BUILDING_CATALOG["n-1950-street-tap"] || null;
+        } else if (ROLE_ALIAS_TO_TECH[key]) {
+            const techId = ROLE_ALIAS_TO_TECH[key];
+            def = resolveTechEntry(TECH_BUILDINGS_BY_ID.get(techId), techId, normClimate);
+        }
+    }
+
     if (!def) {
         const wanted = key === "house" ? "home" : key;
-        def = Object.values(CIVILIAN_BUILDING_CATALOG).find((d) => d.role === wanted && d.climate !== "desert")
-            || Object.values(CIVILIAN_BUILDING_CATALOG).find((d) => d.role === wanted)
+        const all = Object.values(CIVILIAN_BUILDING_CATALOG);
+        def = all.find((d) => d.role === wanted && d.climate === normClimate)
+            || all.find((d) => d.role === wanted && d.climate === "shared")
+            || all.find((d) => d.role === wanted)
             || null;
     }
+
     if (!def) {
-        return { spriteId: null, role: key, width: 2, height: 2, health: 250 };
+        return {
+            spriteId: null,
+            role: key,
+            category: null,
+            climate: null,
+            width: 2,
+            height: 2,
+            health: 250,
+            garrisonCapacity: 0,
+            roofCapable: false,
+            flammability: "low"
+        };
     }
     return {
         spriteId: def.id,
-        role: def.role,
+        role: TECH_BUILDINGS_BY_ID.has(key) ? (def.role || key) : def.role,
+        category: def.category,
+        climate: def.climate,
         width: def.sizeTiles?.[0] || 2,
         height: def.sizeTiles?.[1] || 2,
-        health: def.health || 250
+        health: def.health || 250,
+        garrisonCapacity: def.garrisonCapacity ?? 0,
+        roofCapable: Boolean(def.roofCapable),
+        flammability: def.flammability || "low"
     };
 }
 
