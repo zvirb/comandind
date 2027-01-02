@@ -23,15 +23,27 @@ const SHADOW_LEAN = Object.freeze({ x: 0.3, y: 0.12 });
 /** The shadow of an aircraft on the ground peeps out this far from under it. */
 const PARKED_SHADOW = 5;
 
-const lifts = new WeakMap(); // entity -> px
+const lifts = new WeakMap(); // entity -> px above the ground, aircraft only
+const groundLifts = new WeakMap(); // entity -> px the ground under it is shown higher (M69), set by the renderer
 
 export const flightKindOf = (unit) => (unit?.isAirship ? "airship" : (unit?.unitType === "bomber" || unit?.unitType === "heavy-bomber") ? "bomber" : "air");
 
-/** How many px higher on the screen than its place on the ground something is shown: 0 for all that doesn't fly. */
-export const liftOf = (entity) => (entity ? lifts.get(entity) ?? 0 : 0);
+/** How many px an aircraft is above the ground under it: 0 for all that doesn't fly. */
+export const airLiftOf = (entity) => (entity ? lifts.get(entity) ?? 0 : 0);
+
+/** How many px higher the ground under something is shown, because it stands on a plateau (negative in a pit, M69). */
+export const groundLiftOf = (entity) => (entity ? groundLifts.get(entity) ?? 0 : 0);
+
+/** How many px higher on the screen than its place on the flat map something is shown: its flight and the ground under it. */
+export const liftOf = (entity) => airLiftOf(entity) + groundLiftOf(entity);
 
 export function setLift(entity, px) {
     lifts.set(entity, px);
+}
+
+/** Only for show, never part of the match: kept outside the components like the flight height. */
+export function setGroundLift(entity, px) {
+    if (entity) groundLifts.set(entity, px);
 }
 
 /** Whether an aircraft stands on the airfield it was built on. It keeps the airfield's id after it has flown off. */

@@ -10,6 +10,7 @@
 import * as PIXI from "pixi.js";
 import { System } from "../ecs/System.js";
 import { BuildingComponent, SpriteComponent, TransformComponent } from "../ecs/Component.js";
+import { groundLiftOf } from "../ecs/air/flightHeight.js";
 import { FarmComponent, HarvesterComponent } from "../ecs/ResourceComponents.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
@@ -446,7 +447,8 @@ export class BuildingLookSystem extends System {
                 });
             this.smoke.set(entity, { key, parts });
         }
-        const { x, y } = entity.getComponent(TransformComponent);
+        const { x, y: groundY } = entity.getComponent(TransformComponent);
+        const y = groundY - groundLiftOf(entity); // on a plateau the building is shown higher (M69)
         const lean = wind ? windSmokeLean(wind) : { skewX: 0, offsetX: 0, offsetY: 0, scaleY: 1 };
         const factor = wind?.factor ?? 0;
         const simTimeMs = this.world.simTimeMs ?? 0;

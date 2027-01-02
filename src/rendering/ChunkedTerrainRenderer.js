@@ -9,6 +9,7 @@
 
 import * as PIXI from "pixi.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
+import { cliffShadowInto, pitShadeAlpha } from "../map/groundLift.js";
 import { STRIP_MINE_DEFAULTS, planStripMineRampSteps } from "../map/stripMines.js";
 import { resolveAutotileTileAt } from "../mapgen/AutoTiler.js";
 import { buildSoftLandCornerGrid } from "../map/groundBorder.js";
@@ -108,6 +109,7 @@ export class ChunkedTerrainRenderer {
         this.renderer = renderer;
         this.grid = grid;
         this.ground = options.ground || null;
+        this.heights = options.heights || null; // the TileMap whose terrainHeight and ramps shade pits and throw cliff shadows (M69)
         this.debugGround = Boolean(options.debugGround);
         this.wind = options.wind || null;
         this.treesStand = Boolean(options.treesStand); // someone else draws the trees, between the units (M28)
@@ -1839,6 +1841,10 @@ export class ChunkedTerrainRenderer {
                 yield;
             }
         }
+        if (this._drawHeightShading(g, rect, tileSize)) {
+            this.renderer.render({ container: g, target, clear: false });
+            yield;
+        }
         if (this._drawMapFeaturesOverlay(g, rect, tileSize)) {
             this.renderer.render({ container: g, target, clear: false });
             yield;
@@ -2498,6 +2504,43 @@ export class ChunkedTerrainRenderer {
      * Draw diesel seeps (+ 2x2 Mine pad) and green-field Blossom
      * Trees overlapping this chunk (HM05).
      */
+    /**
+     * Deeper pit floors darker, and cliffs throwing their shadow to the lower right, the sun being upper left (M69).
+     * Heights are read from the whole map, so a shadow reaches over the chunk's edge.
+     */
+    _drawHeightShading(g, rect, tileSize) {
+        const map = this.heights ?? (this.grid?.terrainHeight ? this.grid : null);
+        const heights = map?.terrainHeight;
+        if (!heights) return false;
+        g.clear();
+        let drew = false;
+        for (let ly = 0; ly < rect.height; ly++) {
+            const ty = rect.y0 + ly;
+            for (let lx = 0; lx < rect.width; lx++) {
+                const tx = rect.x0 + lx;
+                const px = lx * tileSize;
+                const py = ly * tileSize;
+                const level = heights[ty * map.width + tx] | 0;
+                const shade = pitShadeAlpha(level);
+                if (shade > 0) {
+                    g.rect(px, py, tileSize, tileSize).fill({ color: 0x000000, alpha: shade });
+                    drew = true;
+                }
+                const { west, north, alpha } = cliffShadowInto(map, tx, ty);
+                const scale = tileSize / (map.tileSize || tileSize);
+                if (west > 0) {
+                    g.rect(px, py, Math.min(tileSize, west * scale), tileSize).fill({ color: 0x000000, alpha });
+                    drew = true;
+                }
+                if (north > 0) {
+                    g.rect(px, py, tileSize, Math.min(tileSize, north * scale)).fill({ color: 0x000000, alpha });
+                    drew = true;
+                }
+            }
+        }
+        return drew;
+    }
+
     _drawMapFeaturesOverlay(g, rect, tileSize) {
         const seeps = this.grid.dieselSeeps || [];
         const marineSeeps = this.grid.marineOilSeeps || [];
