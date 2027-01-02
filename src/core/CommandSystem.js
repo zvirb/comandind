@@ -126,6 +126,7 @@ export const COMMAND_TYPES = Object.freeze({
     CANCEL_BUILD: "cancel_build",
     PLACE_BUILDING: "place_building",
     BUILD_LINE: "build_line",
+    PLACE_WALL_SPAN: "place_wall_span",
     SET_LINE: "set_line",
     UPGRADE_BUILDING: "upgrade_building",
     RESEARCH_TIER: "research_tier",
@@ -373,6 +374,13 @@ function sanitizePayload(type, rawPayload = {}) {
                 ...(Number.isInteger(item.facing) ? { facing: item.facing } : {})
             }));
         }
+        return out;
+    }
+    case COMMAND_TYPES.PLACE_WALL_SPAN: {
+        const out = { buildingType: p.buildingType, tileX: p.tileX, tileY: p.tileY };
+        if (Number.isInteger(p.fromX) && Number.isInteger(p.fromY)) Object.assign(out, { fromX: p.fromX, fromY: p.fromY });
+        if (p.standalone) out.standalone = true;
+        if (p.buildingId !== undefined && p.buildingId !== null) out.buildingId = p.buildingId;
         return out;
     }
     case COMMAND_TYPES.BUILD_LINE:
@@ -749,6 +757,16 @@ export function validateCommand(cmd) {
             && (item.facing === undefined || (Number.isInteger(item.facing) && item.facing >= 0 && item.facing <= 3))
         )))) {
             errors.push("place_building placements must be a list of { tileX, tileY, facing? }");
+        }
+        break;
+    case COMMAND_TYPES.PLACE_WALL_SPAN:
+        if (!isNonEmptyString(p.buildingType)) errors.push("place_wall_span requires non-empty buildingType");
+        if (!Number.isInteger(p.tileX) || !Number.isInteger(p.tileY)) errors.push("place_wall_span requires integer tileX and tileY");
+        if ((p.fromX !== undefined || p.fromY !== undefined) && !(Number.isInteger(p.fromX) && Number.isInteger(p.fromY))) {
+            errors.push("place_wall_span fromX and fromY must both be integers");
+        }
+        if (p.buildingId !== undefined && p.buildingId !== null && !isPosInt(p.buildingId)) {
+            errors.push("buildingId must be a positive integer");
         }
         break;
     case COMMAND_TYPES.BUILD_LINE:
@@ -1737,6 +1755,7 @@ export function executeCommand(command, context = {}) {
     case COMMAND_TYPES.UPGRADE_BUILDING:
     case COMMAND_TYPES.DIG_DEEPER:
     case COMMAND_TYPES.BUILD_LINE:
+    case COMMAND_TYPES.PLACE_WALL_SPAN:
     case COMMAND_TYPES.SET_LINE:
     case COMMAND_TYPES.RESEARCH_TIER:
     case COMMAND_TYPES.CANCEL_RESEARCH: {
