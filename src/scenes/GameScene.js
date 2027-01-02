@@ -229,6 +229,7 @@ import { CursorController, edgeScrollCursor, resolveMatchCursor } from "../ui/cu
 import { MatchShortcuts } from "./matchShortcuts.js";
 import { KeyMap, readKeyboardLayout } from "../core/keyMap.js";
 import { openKeyList } from "../ui/KeyList.js";
+import { TechTreeScreen } from "../ui/TechTreeScreen.js";
 import {
     AUTOSAVE_INTERVAL_MS,
     deleteMatchSlot,
@@ -393,6 +394,7 @@ export class GameScene {
         this.keyMap = new KeyMap();
         this.shortcuts = null; // what the keys do, and the places and alerts they go to
         this.keyList = null;
+        this.techTree = null;
         this.contextLost = false;
         this.autoPausedForContextLoss = false;
         this.cleanupContextListeners = null;
@@ -1415,6 +1417,7 @@ export class GameScene {
                 onFocus: () => this.focusGame(),
                 onTrade: () => this.resourceBar?.openDrawer(),
                 onOpenBigMap: () => this.openBigMap(),
+                onOpenTechTree: (id) => this.openTechTree(id),
                 onOrder: (orderId) => {
                     if (orderId === "unpack") this.orderUnpack();
                     else if (orderId === "refuel") this.orderRefuel();
@@ -3099,6 +3102,31 @@ export class GameScene {
         });
     }
 
+    /** Show how to get everything (UI101), at one thing if it is named. The match goes on. */
+    openTechTree(startId = null) {
+        if (typeof document === "undefined" || !document.body || this.techTree || !this.base || !this.baseControls) return;
+        if (isSideOut(this.match, this.playerId)) return;
+        this.stopScrolling();
+        const { cameos, teamColor } = this.baseControls;
+        this.baseControls.onPicturesLoaded = () => this.techTree?.repaint();
+        this.techTree = new TechTreeScreen({
+            base: this.base,
+            playerId: this.playerId,
+            faction: this.playerFaction,
+            startId,
+            drawPicture: (ctx, width, height, id) => {
+                const cameoId = cameos.resolve(this.playerFaction, id, this.base.itemOf(id));
+                return cameoId ? cameos.draw(ctx, width, height, cameoId, teamColor) : null;
+            },
+            onShow: (node) => this.baseControls.showItem(node.itemId),
+            onGoTo: (id) => this.baseControls.goToOwn(id),
+            onClose: () => {
+                this.techTree = null;
+                this.focusGame();
+            }
+        });
+    }
+
     stopScrolling() {
         this.scrollInput?.reset();
     }
@@ -4172,6 +4200,10 @@ export class GameScene {
                     });
                 },
                 onSettings: () => this.openSettings(),
+                onTechTree: this.baseControls ? () => {
+                    this.closeInGameMenu();
+                    this.openTechTree();
+                } : null,
                 onRestart: () => {
                     this.closeInGameMenu(false);
                     if (this.params?.campaign) {
@@ -4681,6 +4713,7 @@ export class GameScene {
         this.refreshWinWaysBoard();
         this.tellWhereToDig();
         if (this.baseControls) this.baseControls.update();
+        this.techTree?.update();
         if (stepCameraInUpdate) this.cursorController?.update();
         if (!this.match.paused) this.contacts?.update(deltaTime);
         this.sounds?.update(Boolean(this.match.paused));
@@ -5682,6 +5715,7 @@ export class GameScene {
         this.stopAskingBeforeLeaving = null;
         this.closeSaveLoadDialog(false);
         this.keyList?.close();
+        this.techTree?.close();
         this.keyList = null;
         this.shortcuts = null;
 
