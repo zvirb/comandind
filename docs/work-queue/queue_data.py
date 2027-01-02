@@ -13087,6 +13087,41 @@ RUN_CHOICES.append({
     "why": "These are the numbers of U29, and a jet with a hole in its runway has no time to earn trust.",
 })
 
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M41", "question": "Which land does a random match use when nobody chooses?",
+    "chose": "The natural land; the mirrored one is a choice called Mirrored (tournament)",
+    "instead_of": ["Mirrored stays the usual one"],
+    "why": "The row calls the mirrored maps the option.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M41", "question": "Which maps stay mirrored besides tournaments?",
+    "chose": "Coast and island maps, missions, the tutorial, and maps under 192 tiles",
+    "instead_of": ["All maps change at once"],
+    "why": "Sea maps lay out their own shores, missions are written for known places, and small maps have no room for equal pits.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M41", "question": "What does every start get, when the land differs?",
+    "chose": "The same kinds of pits and fields at the same distances, in directions the seed decides",
+    "instead_of": ["Seams anywhere, then moved until the sums agree"],
+    "why": "Fair at once on most seeds, so a map takes one or two tries.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M41", "question": "How many starts has a map for three, five or seven players?",
+    "chose": "As many as players",
+    "instead_of": ["The next even number, with a start left empty"],
+    "why": "An empty start gives one neighbour free ground and seams.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M41", "question": "What happens when no try is fair?",
+    "chose": "After 24 tries the fairest map is taken",
+    "instead_of": ["The match does not start"],
+    "why": "600 of 600 measured maps were fair within a few tries, so this is a last resort.",
+})
+
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
@@ -13125,7 +13160,7 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["M41", "AU27", "B21", "B22", "UI42"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AU27", "B21", "B22", "UI42"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -13163,6 +13198,7 @@ CLOSED = {
     "GM35": "the PR \"GM35: A match with a set end, won by points\"",
     "U37": "the PR \"U37: The length of a runway decides which planes can use it\"",
     "E14": "the PR \"E14: No picture is lost after loading a match\"",
+    "M41": "the PR \"M41: Fair maps without mirrors\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",

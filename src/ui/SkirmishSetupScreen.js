@@ -11,10 +11,13 @@ import { createSeededRng } from "../core/seededRandom.js";
 import {
     BIOME_LABELS,
     DEFAULT_WATER_MODE,
+    MAP_LAYOUTS,
+    MAP_LAYOUT_LABELS,
     SKIRMISH_BIOMES,
     WATER_MODES,
     WATER_MODE_LABELS,
     getMapSizeForPlayers,
+    normalizeMapLayout,
     normalizeSeed,
     normalizeWaterMode,
     randomSeed
@@ -688,6 +691,8 @@ export class SkirmishSetupScreen {
         this.biomeWrap = null;
         this.waterLabelEl = null;
         this.waterWrap = null;
+        this.layoutLabelEl = null;
+        this.layoutWrap = null;
         const lastSlot = this.setup.slots[placeOf("skirmish")?.slot];
         this.selectedSlotIndex = lastSlot && lastSlot.type !== "open" ? lastSlot.index : 0;
         this.lastConcreteFaction = "factionA";
@@ -806,6 +811,7 @@ export class SkirmishSetupScreen {
                     clampStartPositions(this.setup, totalStarts);
                     this.renderBiomeDropdown();
                     this.renderWaterDropdown();
+                    this.renderLayoutDropdown();
                     this.notifyChange();
                 }
             })
@@ -856,11 +862,31 @@ export class SkirmishSetupScreen {
                 disabled: isHandmade || isAcrossWater,
                 onSelect: (id) => {
                     this.setup.waterMode = normalizeWaterMode(id);
+                    this.renderLayoutDropdown();
                     this.notifyChange();
                 }
             }));
         };
         this.renderWaterDropdown = renderWaterDropdown;
+
+        this.layoutLabelEl = el("span", { class: "skirmish-field-label" }, "Layout");
+        this.layoutWrap = el("div", {});
+        this.renderLayoutDropdown = () => {
+            // Sea maps and hand-made maps lay out their own land
+            const isRandomLand = normalizeSkirmishMode(this.setup.skirmishMode) !== "across-the-water"
+                && getMapPoolEntry(this.setup.mapId).kind !== "handmade"
+                && normalizeWaterMode(this.setup.waterMode) === DEFAULT_WATER_MODE;
+            this.layoutWrap.replaceChildren(dropdown({
+                label: "Layout",
+                options: MAP_LAYOUTS.map((id) => ({ id, label: MAP_LAYOUT_LABELS[id] })),
+                selected: normalizeMapLayout(this.setup.mapLayout),
+                disabled: !isRandomLand,
+                onSelect: (id) => {
+                    this.setup.mapLayout = normalizeMapLayout(id);
+                    this.notifyChange();
+                }
+            }));
+        };
 
         this.sizeLabel = el("span", { class: "skirmish-field-label" }, "Map size");
         this.sizeWrap = el("div", {});
@@ -880,6 +906,7 @@ export class SkirmishSetupScreen {
                     }
                     this.renderBiomeDropdown();
                     this.renderWaterDropdown();
+                    this.renderLayoutDropdown();
                     this.notifyChange();
                 }
             }),
@@ -894,6 +921,8 @@ export class SkirmishSetupScreen {
             this.biomeWrap,
             this.waterLabelEl,
             this.waterWrap,
+            this.layoutLabelEl,
+            this.layoutWrap,
             el("span", { class: "skirmish-field-label" }, "Seed"),
             el("div", { class: "skirmish-seed-row" }, this.seedInput, this.rerollBtn),
             el("span", { class: "skirmish-field-label" }, "Predators"),
@@ -1037,6 +1066,7 @@ export class SkirmishSetupScreen {
 
         this.renderBiomeDropdown();
         this.renderWaterDropdown();
+        this.renderLayoutDropdown();
         this.renderPlayerRows();
         this.doc.body.appendChild(this.root);
     }
@@ -1269,6 +1299,8 @@ export class SkirmishSetupScreen {
         if (this.mapWrap) this.mapWrap.hidden = isAcrossWater;
         if (this.waterLabelEl) this.waterLabelEl.hidden = isAcrossWater;
         if (this.waterWrap) this.waterWrap.hidden = isAcrossWater;
+        if (this.layoutLabelEl) this.layoutLabelEl.hidden = isAcrossWater;
+        if (this.layoutWrap) this.layoutWrap.hidden = isAcrossWater;
 
         const mapEntry = getMapPoolEntry(this.setup.mapId);
         const isHandmade = !isAcrossWater && mapEntry.kind === "handmade";
