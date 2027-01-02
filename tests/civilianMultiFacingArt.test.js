@@ -121,32 +121,39 @@ describe("CV34 multi-facing civilian buildings", () => {
             const raw = JSON.parse(fs.readFileSync(path.join(dir, "sprite.json"), "utf8"));
             const { drawFrame } = await import(`../art/buildings/${id}/draw.js`);
             const [w, h] = raw.size;
-            const canvas = createCanvas(w, h);
+            const useSeparateShadow = Boolean(raw.shadow && Array.isArray(raw.shadowSize));
+            const [sw, sh] = useSeparateShadow ? raw.shadowSize : [w, h];
+            const [ax, ay] = Array.isArray(raw.anchor) ? raw.anchor : [0.5, 0.5];
+            const [sax, say] = useSeparateShadow && Array.isArray(raw.shadowAnchor) ? raw.shadowAnchor : [ax, ay];
+            const shadowScale = useSeparateShadow ? (raw.shadowScale ?? 0.5) : 1;
+            const canvas = createCanvas(sw, sh);
             const ctx = canvas.getContext("2d");
             expect(raw.facings).toBe(8);
 
             for (let facing = 0; facing < 8; facing++) {
-                ctx.clearRect(0, 0, w, h);
+                ctx.clearRect(0, 0, sw, sh);
                 drawFrame(ctx, {
-                    layer: "base",
+                    layer: useSeparateShadow ? "shadow" : "base",
                     animation: "lit",
                     facing,
                     frame: 0,
-                    width: w,
-                    height: h,
+                    width: sw,
+                    height: sh,
                     facings: 8,
                     frames: raw.animations.lit.frames
                 });
-                const data = ctx.getImageData(0, 0, w, h).data;
+                const data = ctx.getImageData(0, 0, sw, sh).data;
                 // Semi-transparent ground shadow pixels fall on the +X side of the frame center
                 let shadowCount = 0;
                 let shadowX = 0;
-                for (let y = 0; y < h; y++) {
-                    for (let x = 0; x < w; x++) {
-                        const a = data[(y * w + x) * 4 + 3];
-                        if (a >= 30 && a <= 165) {
+                const minAlpha = useSeparateShadow ? 20 : 30;
+                for (let y = 0; y < sh; y++) {
+                    for (let x = 0; x < sw; x++) {
+                        const a = data[(y * sw + x) * 4 + 3];
+                        if (a >= minAlpha && a <= 165) {
                             shadowCount++;
-                            shadowX += x;
+                            const baseX = useSeparateShadow ? w * ax + (x - sw * sax) / shadowScale : x;
+                            shadowX += baseX;
                         }
                     }
                 }
