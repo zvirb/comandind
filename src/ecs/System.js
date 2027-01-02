@@ -898,12 +898,12 @@ export class CombatSystem extends System {
     restGuns(transform, combat, deltaTime) {
         if (Array.isArray(combat.turrets) && combat.turrets.length > 0) {
             for (const mount of combat.turrets) {
-                const rest = wrapAngleRad(transform.rotation + (mount.restAngleRad || 0));
+                const rest = wrapAngleRad(transform.rotation + (mount.restAngleRad || 0) + (combat.watchRad || 0));
                 mount.fRotation = toFixed(stepAngleTowards(fromFixed(mount.fRotation), rest, mount.traverseRate ?? combat.turretTraverseRate, deltaTime));
             }
             combat.fTurretRotation = combat.turrets[0].fRotation;
         } else if (combat.hasTurret !== false) {
-            const rest = wrapAngleRad(transform.rotation + (combat.restAngleRad || 0));
+            const rest = wrapAngleRad(transform.rotation + (combat.restAngleRad || 0) + (combat.watchRad || 0));
             combat.turretRotation = stepAngleTowards(combat.turretRotation, rest, combat.turretTraverseRate, deltaTime);
         } else {
             combat.fTurretRotation = transform.fRotation;

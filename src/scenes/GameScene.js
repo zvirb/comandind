@@ -56,6 +56,7 @@ import { SCOUT_REASONS, ScoutSystem } from "../ecs/orders/ScoutSystem.js";
 import { TeamSystem } from "../ecs/teams/TeamSystem.js";
 import { TeamworkSystem } from "../ecs/teams/TeamworkSystem.js";
 import { SmokeSystem } from "../ecs/combat/SmokeSystem.js";
+import { CheckFirst } from "../ecs/teams/CheckFirst.js";
 import { Leapfrog } from "../ecs/teams/Leapfrog.js";
 import { Mines } from "../ecs/teams/Mines.js";
 import { Retreat } from "../ecs/teams/Retreat.js";
@@ -191,6 +192,7 @@ import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { GroundDebugController, isGroundDebug, seedGroundDebugSample } from "../dev/groundDebug.js";
 import { cameraScroll } from "./cameraScroll.js";
+import { getActiveControls, getDeviceProfile, setControlModePreference } from "../core/deviceProfile.js";
 import { MatchAttention } from "./matchAttention.js";
 import { SCROLL_AXES, edgeScrollVelocity, resolveEscapeAction } from "./gameInput.js";
 import { CursorController, edgeScrollCursor, resolveMatchCursor } from "../ui/cursorResolver.js";
@@ -628,6 +630,7 @@ export class GameScene {
                     if (side === this.playerId) this.showNotice("A minefield blocks the only way. Send the team there again to drive through, or clear it with engineers.");
                 }
             }))
+            .register(new CheckFirst(this.world, { eyes: shield, pathfinding: this.pathfindingSystem, match: this.match, tileMap: this.tileMap, rules: gameData.rules.check }))
             .register(new Retreat(this.world, { eyes: shield, leapfrog, tileMap: this.tileMap, rules: gameData.rules.retreat }))
             .register(new ThickSide(this.world, { eyes: shield, tileMap: this.tileMap, rules: gameData.rules.thickSide, combatRules, hitSeconds: teamworkRules?.hitSeconds })));
         this.world.addSystem(new ConvoySystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.convoy }));
@@ -2358,6 +2361,7 @@ export class GameScene {
             () => Boolean(this.settingsOverlay || this.bigMap?.isOpen()) || hasOpenDialog());
         this.setupCursorController(bind, camera);
         bind("mousemove", (event) => {
+            if (getActiveControls() === "touch" || getDeviceProfile()?.isSyntheticTouchMouse(event)) return;
             this.baseControls?.onMouseMove(event);
             this.cursorController?.setPointer({
                 clientX: event.clientX,
@@ -2672,7 +2676,7 @@ export class GameScene {
         if (isPanning) return resolveMatchCursor({ isPanning: true });
 
         let edgeScroll = null;
-        if (state.hasPointer && camera?.edgeScrollEnabled !== false && rect.width > 0 && rect.height > 0) {
+        if (state.hasPointer && getActiveControls() !== "touch" && camera?.edgeScrollEnabled !== false && rect.width > 0 && rect.height > 0) {
             const vel = edgeScrollVelocity(localX, localY, rect.width, rect.height, 1, camera?.edgeScrollMarginPx);
             edgeScroll = edgeScrollCursor(vel.x, vel.y);
         }
@@ -3540,6 +3544,7 @@ export class GameScene {
             camera.setEdgeScrollEnabled?.(settings.controls?.edgeScroll !== false);
             camera.setReducedMotion?.(reducedMotion);
         }
+        setControlModePreference(settings.controls?.mode);
         this.invertZoom = Boolean(settings.controls?.invertZoom);
         this.pauseWhenHidden = settings.controls?.pauseWhenHidden !== false;
 

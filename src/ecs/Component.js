@@ -500,6 +500,7 @@ export class MovementComponent extends Component {
         this.planRank = 0;
         // Escorts (U47): px a second it may drive at most, and the guard that it waits for
         this.teamCap = null; // U53: a slower pace for its team, in px a second
+        this.teamFree = false; // U58: it drives on without waiting for the others of its march
         this.teamHold = false; // U57: it stands on its way and lets others of its team go ahead
         this.teamBack = null; // U56: how far behind the middle of its group it drives, in px, instead of its own place
         this.escortCap = null;
@@ -606,6 +607,7 @@ export class CombatComponent extends Component {
         this.turretTraverseRate = 0; // degrees per second; 0 = instant snap
         this.fireArcDeg = 360;
         this.restAngleRad = 0;
+        this.watchRad = 0; // U58: so far beside that its guns look while there is nobody to shoot at
         this.fTurretRotation = 0;
         this.turrets = null;
         this.stationaryFire = null;

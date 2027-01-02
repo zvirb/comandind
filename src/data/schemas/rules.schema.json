@@ -4007,6 +4007,69 @@
         }
       }
     },
+    "check": {
+      "type": "object",
+      "description": "Soldiers check a town, wood, pass or bridge before the tanks drive in (U58).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "stopTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "aheadTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sideTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rememberSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "limitSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lookSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mostSoldiers": {
+          "type": "number",
+          "minimum": 0
+        },
+        "deepTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "findTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "quietSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "boardSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slowShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "trust": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
     "mines": {
       "type": "object",
       "description": "What a team does about mines (U59).",
