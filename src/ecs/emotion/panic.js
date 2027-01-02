@@ -84,6 +84,9 @@ export function buildSavedUnitOrder(type, payload = {}, entityId) {
         if (p.y !== undefined) out.y = p.y;
         return { type: "guard", payload: out };
     }
+    case "convoy":
+    case "scout":
+        return p.groupId ? { type, payload: { entityIds: ids, groupId: p.groupId } } : null;
     case "patrol":
         return {
             type: "patrol",
@@ -129,6 +132,9 @@ export function snapshotCurrentOrder(entity) {
     case "harvest":
         if (t.targetId === undefined && !(Number.isFinite(t.x) && Number.isFinite(t.y))) return null;
         return buildSavedUnitOrder("harvest", t, entity.id);
+    case "convoy":
+    case "scout":
+        return buildSavedUnitOrder(cmd.currentCommand, t, entity.id);
     case "refuel":
         return buildSavedUnitOrder("refuel", {}, entity.id);
     case "deploy":

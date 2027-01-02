@@ -44,6 +44,13 @@ At least two units that got the same order together act as a team for as long as
 | Convoy | Trucks and guards drive in a column to a place, at the pace of the slowest | `U50` |
 | Scout | Spread out in pairs, look at unknown ground, report, avoid a fight | `U50` |
 
+In the game since `U50`, for everything that drives, walks or swims by itself, also a single unit:
+
+- **Convoy** (`Shift` + `L`, then click). Clicks with `Shift` held add places, and so does `Shift` with a right-click later on. A place at the start makes a loop, which runs until somebody stops it. Guns drive in front, at the end and between the trucks. The first vehicle finds the way and the others follow its track, 2 tiles apart, or 4 by day for a minute after an enemy aircraft was seen. One that breaks down is passed; a guard stays with a truck that broke down if another guard is left. Under fire the column drives on while the guards behind the first one cover it, 15 seconds at most. Harvesters and supply trucks leave their work for it and take it up again at the end.
+- **Scout** (`Shift` + `J`, then click or drag an area). A click means 16 tiles round it. They go in pairs of about the same speed, to ground that nobody of their side has seen first and then to what was seen longest ago. They shoot only at who shot at them, keep two tiles out of reach of guns that they see, and leave out what such a gun covers. What they find stays on the map for two minutes. At the end they meet where they began. Aircraft, builders, trucks and harvesters can't scout.
+
+Both end with any new order, and only for the units that get it. Distances and times are in `rules.json` under `convoy` and `scouting`.
+
 A plain move or attack by units that aren't a team changes nothing: each acts for itself, as today.
 
 ## 3. Teamwork (`U51`)

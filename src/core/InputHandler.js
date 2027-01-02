@@ -130,6 +130,12 @@ export class InputHandler {
         this.element.addEventListener("mousedown", mousedownHandler);
         this.element.addEventListener("mouseup", mouseupHandler);
         
+        // A button that went down on the map can be let go over a panel (the element's own handler comes first)
+        this.releaseElsewhere = (e) => {
+            if (this.mouseButtons.has(e.button)) mouseupHandler(e);
+        };
+        window.addEventListener("mouseup", this.releaseElsewhere);
+
         // Use passive for mousemove when possible (better performance)
         this.element.addEventListener("mousemove", mousemoveHandler, { passive: true });
         
@@ -504,6 +510,8 @@ export class InputHandler {
             }
         }
         
+        window.removeEventListener("mouseup", this.releaseElsewhere);
+
         // Clear all event listener references
         this.eventListeners.clear();
         this.listeners.clear();
@@ -540,6 +548,7 @@ export class InputHandler {
         for (const [eventName, handler] of this.eventListeners) {
             this.element.removeEventListener(eventName, handler);
         }
+        window.removeEventListener("mouseup", this.releaseElsewhere);
         this.eventListeners.clear();
         
         // Clear custom event listeners

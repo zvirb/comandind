@@ -10,6 +10,8 @@ import { areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
+import { columnUnits } from "../ecs/orders/ConvoySystem.js";
+import { canScout } from "../ecs/orders/ScoutSystem.js";
 import { canJoinTeam, freeTeamNumber, teamMates, teamOfUnit, teamWithNumber } from "../ecs/teams/teams.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { HarvesterComponent } from "../ecs/ResourceComponents.js";
@@ -73,6 +75,8 @@ export class MatchShortcuts {
             stanceReturnFire: () => this.orderStance("return_fire"),
             holdFire: () => this.orderStance("hold_fire"),
             patrol: () => this.orderPatrol(),
+            convoy: () => this.orderConvoy(),
+            scout: () => this.orderScout(),
             scatter: () => this.orderScatter(),
             unpack: () => scene.orderUnpack(),
             refuel: () => scene.orderRefuel(),
@@ -342,6 +346,32 @@ export class MatchShortcuts {
             use({ x: point.x, y: point.y });
             this.selection.showCommandMarker(point.x, point.y, "attack");
         }, mode);
+    }
+
+    /** Trucks and guards in a column (U50). As long as Shift is held, each click adds a place. */
+    orderConvoy() {
+        const entityIds = this.ids((entity) => columnUnits([entity]).length > 0, "Pick the vehicles for the convoy first.");
+        if (!entityIds) return;
+        this.scene.baseControls?.endTool();
+        this.say("Click where the convoy drives. Shift-clicks add places, and one at the start makes a loop. Right-click to cancel.");
+        const choose = () => this.selection.pickPoint(({ x, y }, { shiftKey = false } = {}) => {
+            this.send(COMMAND_TYPES.CONVOY, { entityIds, x, y, queued: shiftKey });
+            this.selection.showCommandMarker(x, y, "move");
+            if (shiftKey) choose();
+        }, "convoy");
+        choose();
+    }
+
+    /** Look at all the ground round a click, or in the rectangle that is dragged (U50). */
+    orderScout() {
+        const entityIds = this.ids(canScout, "Pick units that can scout first. Aircraft, builders and trucks can't.");
+        if (!entityIds) return;
+        this.scene.baseControls?.endTool();
+        this.say("Click the middle of the ground to scout, or drag an area. Right-click to cancel.");
+        this.selection.pickPoint(({ x, y, endX, endY }) => {
+            this.send(COMMAND_TYPES.SCOUT, { entityIds, x, y, ...(endX === undefined ? {} : { endX, endY }) });
+            this.selection.showCommandMarker(endX === undefined ? x : (x + endX) / 2, endY === undefined ? y : (y + endY) / 2, "move");
+        }, "scout", { isArea: true });
     }
 
     orderAttackMove() {

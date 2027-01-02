@@ -37,6 +37,8 @@ There are two families. **Arrow**: a click gives no order. **Centred shape**: a 
 | `attack-move` | After pressing the attack-move key | Gun sight with an arrow in it | Red |
 | `guard` | After pressing the guard key | Shield | White |
 | `waypoint` | Shift held while giving a move order | Diamond with a plus | Green |
+| `convoy` | After pressing the convoy key | Two squares in a row behind an arrow | Green |
+| `scout` | After pressing the scout key | Eye | Green |
 | `rally` | Setting a building's rally point | Pointed flag | Green |
 | `harvest` | Harvester selected, over crystals | Crystal | Crystal blue |
 | `enter` | Infantry over a transport or a building they can enter | Brackets with a down arrow | Green |
@@ -57,7 +59,7 @@ When several could apply, the first match in this list is used:
 
 1. Pointer over the interface: `default`.
 2. Dragging the map: `pan`. Pointer in the edge-scroll strip: `scroll-*`.
-3. A mode the player turned on (sell, repair, superweapon, attack-move, guard, rally): that cursor, or `blocked`.
+3. A mode the player turned on (sell, repair, superweapon, attack-move, guard, convoy, scout, rally): that cursor, or `blocked`.
 4. Units selected: the order a right click would give, by the target under the pointer.
 5. Otherwise `select` over something selectable, or `default`.
 

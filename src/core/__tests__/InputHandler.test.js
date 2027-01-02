@@ -140,3 +140,26 @@ test("every Ctrl key of the game's own table reaches the game, and those of the 
     expect(heard).toHaveLength(chords.length);
     handler.destroy();
 });
+
+test("a button that is let go over a panel counts once, and only when it went down on the map", () => {
+    const canvas = document.body.appendChild(document.createElement("canvas"));
+    const panel = document.body.appendChild(document.createElement("button"));
+    const handler = new InputHandler(canvas);
+    const up = jest.fn();
+    handler.on("mouseup", up);
+    const mouse = (target, kind) => target.dispatchEvent(new MouseEvent(kind, { button: 0, bubbles: true }));
+    mouse(panel, "mousedown");
+    mouse(panel, "mouseup");
+    expect(up).not.toHaveBeenCalled();
+    mouse(canvas, "mousedown");
+    mouse(panel, "mouseup");
+    expect(up).toHaveBeenCalledTimes(1);
+    mouse(canvas, "mousedown");
+    mouse(canvas, "mouseup");
+    expect(up).toHaveBeenCalledTimes(2);
+    handler.destroy();
+    mouse(panel, "mouseup");
+    expect(up).toHaveBeenCalledTimes(2);
+    canvas.remove();
+    panel.remove();
+});

@@ -42,6 +42,7 @@ import {
     computeOrientedFormationSlots
 } from "./formationMath.js";
 import { log } from "../utils/logger.js";
+import { isInGroupOrder } from "./orders/groupOrders.js";
 
 /** The line between an aircraft and the ground: its dashes, and how high it must be to have one. */
 const LINK_DASH_PX = 6;
@@ -93,6 +94,7 @@ export class SelectionSystem extends System {
         this.formationDragEnd = { x: 0, y: 0 };
         this.formationShiftQueued = false;
         this.typeCycle = null; // the group that selectNextType goes through
+        this.isPickingArea = false; // the box that is drawn is an area for an order, not a selection (U50)
         this.onPointPicked = null; // set while the player chooses a place on the map
         this.pointPickMode = null; // DS07 cursor mode ("attack-move", "guard", "target") while picking a point
         this.commandsDisabled = false; // set when local player is beaten (watching / helping allies)
@@ -440,10 +442,11 @@ export class SelectionSystem extends System {
     handleLeftMouseDown(event) {
         const worldPos = this.camera.screenToWorld(event.clientX, event.clientY, this.canvasElement);
         if (this.onPointPicked) {
-            const picked = this.onPointPicked;
-            this.onPointPicked = null;
-            this.pointPickMode = null;
-            picked(worldPos);
+            if (this.pointPickIsArea) {
+                this.isPickingArea = this.isBoxSelecting = true;
+                this.boxSelectStart = { x: event.clientX, y: event.clientY };
+                this.boxSelectEnd = { ...this.boxSelectStart };
+            } else this.pointPicked(worldPos, event);
             return;
         }
         if (this.commandsDisabled) return;
@@ -488,10 +491,31 @@ export class SelectionSystem extends System {
         }
     }
 
-    /** The next left click calls `callback({ x, y })` instead of selecting. Right click or Escape cancels. */
-    pickPoint(callback, mode = null) {
+    /**
+     * The next left click calls `callback({ x, y }, { shiftKey })` instead of selecting. Right click or Escape cancels.
+     * With `isArea` the player can also drag a rectangle, which adds `endX` and `endY` (U50).
+     */
+    pickPoint(callback, mode = null, { isArea = false } = {}) {
         this.onPointPicked = callback;
         this.pointPickMode = mode;
+        this.pointPickIsArea = isArea;
+    }
+
+    /** The place was chosen: hand it over. Whoever asked can ask for another one. */
+    pointPicked(place, { shiftKey = false } = {}) {
+        const picked = this.onPointPicked;
+        this.onPointPicked = null;
+        this.pointPickMode = null;
+        picked(place, { shiftKey: Boolean(shiftKey) });
+    }
+
+    /** The mouse was let go after choosing an area: a place, or a rectangle when it was dragged. */
+    areaPicked(event) {
+        const { isDrag } = computeDragBox(this.boxSelectStart, this.boxSelectEnd, DRAG_THRESHOLD_PX);
+        const world = ({ x, y }) => this.camera.screenToWorld(x, y, this.canvasElement);
+        const [start, end] = [world(this.boxSelectStart), world(this.boxSelectEnd)];
+        this.cancelDrags();
+        if (this.onPointPicked) this.pointPicked({ x: start.x, y: start.y, ...(isDrag ? { endX: end.x, endY: end.y } : {}) }, event);
     }
 
     /**
@@ -499,6 +523,10 @@ export class SelectionSystem extends System {
      */
     handleLeftMouseUp(event) {
         if (!this.isBoxSelecting) return;
+        if (this.isPickingArea) {
+            this.areaPicked(event);
+            return;
+        }
 
         const screenDrag = computeDragBox(this.boxSelectStart, this.boxSelectEnd, DRAG_THRESHOLD_PX);
         if (screenDrag.isDrag) {
@@ -621,6 +649,7 @@ export class SelectionSystem extends System {
         if (this.onPointPicked) {
             this.onPointPicked = null; // changed their mind
             this.pointPickMode = null;
+            if (this.isPickingArea) this.cancelDrags();
             return;
         }
         if (this.commandsDisabled) return;
@@ -747,7 +776,7 @@ export class SelectionSystem extends System {
 
     /** Drop a selection box or a formation being drawn, without selecting or ordering anything. */
     cancelDrags() {
-        this.isBoxSelecting = false;
+        this.isBoxSelecting = this.isPickingArea = false;
         if (this.selectionBoxGraphic) this.selectionBoxGraphic.visible = false;
         this.cancelFormationDrag();
     }
@@ -875,6 +904,7 @@ export class SelectionSystem extends System {
         if (this.onPointPicked) {
             this.onPointPicked = null;
             this.pointPickMode = null;
+            if (this.isPickingArea) this.cancelDrags();
             return true;
         }
         return false;
@@ -1217,6 +1247,13 @@ export class SelectionSystem extends System {
                     payload.y = target.y;
                 }
                 this.commandSystem.enqueue(COMMAND_TYPES.UNLOAD_TRANSPORT, payload, { tick });
+                return;
+            }
+            // Shift adds a place to the way of a convoy too (U50)
+            const inConvoy = command === "move" && target && queued && !Number.isFinite(target.endX)
+                ? Array.from(this.selectedEntities).filter((entity) => entity.active && isInGroupOrder(entity, "convoy")) : [];
+            if (inConvoy.length > 0 && inConvoy.length === this.selectedEntities.size) {
+                this.commandSystem.enqueue(COMMAND_TYPES.CONVOY, { entityIds, x: target.x, y: target.y, queued }, { tick });
                 return;
             }
             if (command === "move" && target) {

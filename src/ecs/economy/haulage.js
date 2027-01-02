@@ -4,6 +4,7 @@
  */
 
 import { BuildingComponent, CommandComponent, TransformComponent, UnitComponent } from "../Component.js";
+import { isInGroupOrder } from "../orders/groupOrders.js";
 import { ResourceNodeComponent } from "../ResourceComponents.js";
 import { REFUEL_COMMAND } from "../supply/fuel.js";
 import { RefineryDockQueue } from "./RefineryDockQueue.js";
@@ -185,6 +186,7 @@ export function isUnderOrders(entity, movement) {
     const orders = entity.getComponent(CommandComponent);
     if (!orders?.currentCommand) return false;
     if (orders.currentCommand === REFUEL_COMMAND) return true; // it ends by itself, once the tank is full
+    if (isInGroupOrder(entity)) return true; // a convoy, also while it waits for the others (U50)
     if (orders.currentCommand === "harvest") return false; // handled directly by Harvester/MetalTruck systems
     if (movement.isMoving) return true;
     orders.clearCommands();

@@ -34,6 +34,8 @@ export const CURSORS = Object.freeze({
     "attack-move": cursor("Go here and fight on the way", centre, "crosshair", glyph("M16 8a8 8 0 1 0 .01 0z", attack), glyph("M16 21v-9M12.5 15l3.5-3.5 3.5 3.5", attack)),
     guard: cursor("Guard this", centre, "cell", glyph("M16 5l9 3.5V15c0 6-4 10-9 12-5-2-9-6-9-12V8.5z"), glyph("M16 12v8M12 16h8")),
     waypoint: cursor("Add a stop to the route", centre, "copy", glyph("M16 5l8 8-8 8-8-8z", move), glyph("M24 22v6M21 25h6", move)),
+    convoy: cursor("Drive here in a column", centre, "copy", glyph("M5 20h5v5H5zM13.5 13.5h5v5h-5z", move, { fill: true }), glyph("M21 11l6-6M21.5 5H27v5.5", move)),
+    scout: cursor("Look at this ground", centre, "zoom-in", glyph("M4 16c5-8 19-8 24 0-5 8-19 8-24 0z", move), glyph("M16 13a3 3 0 1 0 .01 0z", move, { fill: true })),
     rally: cursor("Set the rally point", [10, 27], "copy", glyph("M10 27V5h14l-4 5 4 5H10", move)),
     harvest: cursor("Harvest this field", centre, "grab", glyph("M16 5l6 6-3 15h-6l-3-15z", WORLD_COLORS["resource-standard"]), glyph("M10 11h12", WORLD_COLORS["resource-standard"])),
     enter: cursor("Go inside", centre, "alias", glyph(CORNERS, move), glyph("M16 9v12M11.5 16.5L16 21l4.5-4.5", move)),
