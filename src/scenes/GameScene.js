@@ -220,6 +220,7 @@ import { effectiveShapeCues, loadSettings, subscribeSettings } from "../ui/setti
 import { SCENES } from "../core/SceneManager.js";
 import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
+import { MapCheckOverlay, isMapCheckDebug } from "../dev/mapCheckOverlay.js";
 import { GroundDebugController, isGroundDebug, seedGroundDebugSample } from "../dev/groundDebug.js";
 import { cameraScroll } from "./cameraScroll.js";
 import { getActiveControls, getDeviceLayout, getDeviceProfile, setControlModePreference, subscribeDeviceProfile } from "../core/deviceProfile.js";
@@ -358,6 +359,7 @@ export class GameScene {
         this.nightLook = null; // blue night tint and pooled light overlays
         this.windSystem = null; // deterministic map-wide wind (M31)
         this.groundSystem = null; // sparse persistent ground state ticker (M19)
+        this.mapCheck = null; // ?debug=mapcheck faults of the map (M73)
         this.groundDebug = null; // ?debug=ground interactive brush overlay (M19)
         this.economy = null; // mines, trucks, harvesters and crystals, in matches with a map
         this.transport = null; // pipelines and trains
@@ -1506,6 +1508,16 @@ export class GameScene {
         }
         this.startReplay();
         this.bindInput();
+        if (isMapCheckDebug() && this.tileMap) {
+            if (this.match) this.match.revealMap = true; // the faults under the fog count too
+            this.mapCheck = new MapCheckOverlay({
+                tileMap: this.tileMap,
+                mapData: this.mapData ?? {},
+                towns: this.match?.neutralTowns || [],
+                camera,
+                application
+            });
+        }
         if (isGroundDebug() && this.tileMap && this.terrainRenderer) {
             if (!saved) {
                 const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
@@ -5912,6 +5924,8 @@ export class GameScene {
         this.buildingFireSystem = null;
         this.pierSystem = null;
         this.windSystem = null;
+        this.mapCheck?.destroy();
+        this.mapCheck = null;
         this.groundDebug?.destroy();
         this.groundDebug = null;
         this.groundSystem = null;

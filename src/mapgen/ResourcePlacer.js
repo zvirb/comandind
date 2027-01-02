@@ -14,8 +14,10 @@
  * - Expansion resource placement
  */
 
-import { tilesOf } from './TileIds.js';
+import { tileKind, tilesOf } from './TileIds.js';
 import { generateFreshSeed } from '../core/seededRandom.js';
+import { growSeam, placeWithRoom, seamAmounts } from './crystalSeam.js';
+import { groundBeside, openWaysThroughWoods } from './wayThroughWoods.js';
 
 /** Default resource field properties (Q07 crystal fields, Q08 regrowth). */
 export const RESOURCE_DEFAULTS = Object.freeze({
@@ -51,7 +53,7 @@ export function createResourceTile(x, y, type, tileId, density = 1.0) {
         maxAmount,
         depleted: maxAmount <= 0,
         regrows: def.regrows,
-        regrowRate: def.regrowRate
+        regrowRate: def.regrowRate * clampedDensity // a small crystal grows back more slowly, so a field gives the same however many it has
     };
 }
 
@@ -102,6 +104,10 @@ export function stepResourceFields(fields, dtSeconds) {
     }
     return total;
 }
+
+/** Ground that a seam of crystal may run through. */
+const OPEN_KINDS = new Set(['sand', 'dirt']);
+const WOODED_KINDS = new Set(['sand', 'dirt', 'tree']);
 
 /** Default crystal clearance radius around every player start (M55). */
 export const START_CRYSTAL_CLEAR_RADIUS = 10;
@@ -280,7 +286,7 @@ class ResourcePlacer {
         const centerY = Math.floor(this.height / 2);
         const greenTiles = this.resourceTypes.green.tiles;
         const blueTiles = this.resourceTypes.blue.tiles;
-        // 25-tile Manhattan-radius-3 diamond (row-major so index 12 is [0, 0])
+        // 25-tile Manhattan-radius-3 diamond (what a seam is worth, and where it lies on average)
         const startingOffsets = [];
         for (let oy = -3; oy <= 3; oy++) {
             const reach = 3 - Math.abs(oy);
@@ -304,13 +310,62 @@ class ResourcePlacer {
             Math.hypot(tx - pos.x, ty - pos.y) < clearRadius
         ));
 
-        const padClear = (x, y) => {
-            if (this.isInBounds(x, y) && terrainMap[y]) {
-                const tile = terrainMap[y][x];
-                if (!tile || (!tile.startsWith('sand-') && !tile.startsWith('dirt-'))) {
-                    terrainMap[y][x] = 'sand-1';
+        const nearCrystal = (tx, ty) => this.resourceFields.some((field) => field.some((tile) => (
+            Math.abs(tile.x - tx) <= 2 && Math.abs(tile.y - ty) <= 2
+        )));
+        const used = new Set();
+        /**
+         * A field is a seam (M93) worth as much as the plain field of `offsets`
+         * round (x, y), and as far from every start.
+         */
+        const placeField = (wantX, wantY, type, offsets, reach) => {
+            const { tiles, regrows } = this.resourceTypes[type];
+            const inField = (x, y) => offsets.map(([ox, oy]) => ({ x: x + ox, y: y + oy }))
+                .filter((tile) => this.isInBounds(tile.x, tile.y) && !isInsideClearRing(tile.x, tile.y));
+            const total = inField(wantX, wantY).length;
+            if (total === 0) return;
+            const isOwn = (tile, pos) => Math.hypot(tile.x - pos.x, tile.y - pos.y) <= DEFAULT_FAIRNESS_RADIUS;
+            const others = playerPositions.filter((pos) => !inField(wantX, wantY).some((tile) => isOwn(tile, pos)));
+            const isFree = (tx, ty) => tx > 0 && ty > 0 && tx < this.width - 1 && ty < this.height - 1
+                && !isInsideClearRing(tx, ty) && !nearCrystal(tx, ty) && !others.some((pos) => isOwn({ x: tx, y: ty }, pos));
+            const kindAt = (tx, ty) => tileKind(terrainMap[ty]?.[tx]);
+            // Room for a harvester on every side; where there is none, woods have to go
+            const growsOn = (kinds) => (tx, ty) => {
+                if (!isFree(tx, ty)) return false;
+                if (!kinds) return true;
+                for (let ny = ty - 1; ny <= ty + 1; ny++) {
+                    for (let nx = tx - 1; nx <= tx + 1; nx++) if (!kinds.has(kindAt(nx, ny))) return false;
+                }
+                return true;
+            };
+            let seam = null;
+            // The field beside a base keeps its place, whatever grows there, and so does the one that all fight for
+            const isFixed = (wantX === centerX && wantY === centerY) || inField(wantX, wantY).some((tile) => playerPositions.some((pos) => isOwn(tile, pos)));
+            for (const [kinds, far] of isFixed ? [[OPEN_KINDS, 0], [WOODED_KINDS, 0], [null, 0]] : [[OPEN_KINDS, 4], [WOODED_KINDS, 24]]) {
+                const canGrow = growsOn(kinds);
+                const place = placeWithRoom({ x: wantX, y: wantY, total, reach, canGrow, starts: playerPositions, far });
+                seam = place && growSeam({
+                    ...place, seed: this.seed, total, reach, rich: type === 'blue', canGrow, used,
+                    starts: playerPositions, before: inField(wantX, wantY)
+                });
+                if (seam) break;
+            }
+            // An islet in the sea has no room for cracks; M74 puts such fields on land
+            seam ??= inField(wantX, wantY).map((tile) => ({ ...tile, size: 1 }));
+            for (const { x: sx, y: sy } of seam) {
+                for (let ny = sy - 1; ny <= sy + 1; ny++) {
+                    for (let nx = sx - 1; nx <= sx + 1; nx++) if (kindAt(nx, ny) === 'tree') terrainMap[ny][nx] = groundBeside(terrainMap, nx, ny);
                 }
             }
+            const full = RESOURCE_DEFAULTS[type].amountPerTile;
+            const amounts = seamAmounts(seam, total, full);
+            const field = seam.map((tile, i) => {
+                const ground = kindAt(tile.x, tile.y);
+                if (!OPEN_KINDS.has(ground)) terrainMap[tile.y][tile.x] = groundBeside(terrainMap, tile.x, tile.y);
+                return createResourceTile(tile.x, tile.y, type, tiles[Math.floor(this.rng() * tiles.length)], amounts[i] / full);
+            });
+            this.resourceFields.push(field);
+            this.placedClusters.push({ x: wantX, y: wantY, type, size: field.length, regrows });
         };
 
         // 1. One identical 25-tile regrowing crystal field near each player's start (towards center)
@@ -341,58 +396,26 @@ class ResourcePlacer {
                     }
                 }
             }
-            const cluster = [];
-            for (const [ox, oy] of startingOffsets) {
-                const tx = fx + ox;
-                const ty = fy + oy;
-                if (!this.isInBounds(tx, ty)) continue;
-                padClear(tx, ty);
-                const tileId = greenTiles[Math.floor(this.rng() * greenTiles.length)];
-                cluster.push(createResourceTile(tx, ty, 'green', tileId, 1.0));
-            }
-            if (cluster.length > 0) {
-                this.resourceFields.push(cluster);
-                this.placedClusters.push({ x: fx, y: fy, type: 'green', size: cluster.length, regrows: true });
-            }
+            // Not as far as others, so that the pits beside a base keep their places
+            placeField(fx, fy, 'green', startingOffsets, minDim >= 96 ? 6 : 5);
         }
 
         // 2. Contested rich crystal field at map center (does not regrow, equidistant)
         if (this.options.expansionResources && this.options.centerField) {
-            const centerCluster = [];
-            for (const [ox, oy] of centerOffsets) {
-                const tx = centerX + ox;
-                const ty = centerY + oy;
-                if (!this.isInBounds(tx, ty) || isInsideClearRing(tx, ty)) continue;
-                padClear(tx, ty);
-                const tileId = blueTiles[Math.floor(this.rng() * blueTiles.length)];
-                centerCluster.push(createResourceTile(tx, ty, 'blue', tileId, 1.0));
-            }
-            if (centerCluster.length > 0) {
-                this.resourceFields.push(centerCluster);
-                this.placedClusters.push({ x: centerX, y: centerY, type: 'blue', size: centerCluster.length, regrows: false });
-            }
+            placeField(centerX, centerY, 'blue', centerOffsets, 3);
         }
 
         // 3. Expansion fields spread over the map (LM01)
         for (const { x, y, type, radius } of this.options.expansionFields) {
-            const { tiles, regrows } = this.resourceTypes[type];
-            const field = [];
+            const offsets = [];
             for (let oy = -radius; oy <= radius; oy++) {
-                const reach = radius - Math.abs(oy);
-                for (let ox = -reach; ox <= reach; ox++) {
-                    const tx = x + ox;
-                    const ty = y + oy;
-                    if (!this.isInBounds(tx, ty) || isInsideClearRing(tx, ty)) continue;
-                    padClear(tx, ty);
-                    const tileId = tiles[Math.floor(this.rng() * tiles.length)];
-                    field.push(createResourceTile(tx, ty, type, tileId, 1.0));
-                }
+                const wide = radius - Math.abs(oy);
+                for (let ox = -wide; ox <= wide; ox++) offsets.push([ox, oy]);
             }
-            if (field.length > 0) {
-                this.resourceFields.push(field);
-                this.placedClusters.push({ x, y, type, size: field.length, regrows });
-            }
+            placeField(x, y, type, offsets, type === 'blue' ? radius + 1 : radius * 2 + 2);
         }
+
+        openWaysThroughWoods(terrainMap, this.resourceFields, playerPositions);
 
         return this.resourceFields;
     }

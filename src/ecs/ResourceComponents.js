@@ -57,6 +57,11 @@ export class ResourceNodeComponent extends Component {
         return Math.min(this.stageCount, Math.max(1, Math.ceil((this.currentAmount / this.maxAmount) * this.stageCount)));
     }
 
+    /** How large this crystal gets, from 0 to 1, next to a full one of its kind. The tiles of a seam differ (M93). */
+    get size() {
+        return Math.min(1, this.maxAmount / (this.rich ? 300 : 100));
+    }
+
     /**
      * Adjust amount deterministically, updating depleted flag and visual stage.
      */

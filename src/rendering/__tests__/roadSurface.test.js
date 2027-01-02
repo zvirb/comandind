@@ -309,14 +309,15 @@ describe("deterministic road network and unchanged movement costs (M30)", () => 
         const grid = mapDataToTileGrid(mapData, 48);
 
         const expected = new Map([
-            ["0,1", { g: "477992c4804fa6e6", b: "49b2345253959fef" }],
-            ["1,1", { g: "ed9c1505416b7219", b: "none" }],
-            ["2,1", { g: "b87cb8a5e5a8fabf", b: "none" }],
-            ["3,1", { g: "c7b36682af3c0ab2", b: "none" }],
-            ["0,2", { g: "ec53421496fe1245", b: "2b0124585c6f423d" }],
-            ["1,2", { g: "2dc4267fa29c12fc", b: "none" }],
-            ["2,2", { g: "43b0963b3cb1f9e9", b: "none" }],
-            ["3,2", { g: "2ef6b311e506bc07", b: "none" }]
+            ["3,0", { g: "b5620215cedef84f", b: "none" }],
+            ["0,1", { g: "4faa614a7aad6d20", b: "49b2345253959fef" }],
+            ["1,1", { g: "6321defde0497532", b: "none" }],
+            ["2,1", { g: "e2c12ef385a76190", b: "none" }],
+            ["3,1", { g: "0f8e090307bc9036", b: "none" }],
+            ["0,2", { g: "5181e5c8af925ccb", b: "2b0124585c6f423d" }],
+            ["1,2", { g: "0c5723b8624e164a", b: "none" }],
+            ["2,2", { g: "900d9e851374a3cf", b: "none" }],
+            ["3,2", { g: "9007ee905f76e408", b: "none" }]
         ]);
 
         const digest = (buf) => crypto.createHash("sha256").update(buf).digest("hex").slice(0, 16);

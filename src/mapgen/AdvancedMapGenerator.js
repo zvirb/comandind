@@ -20,14 +20,14 @@ import AutoTiler from './AutoTiler.js';
 import ResourcePlacer from './ResourcePlacer.js';
 import SymmetricGenerator from './SymmetricGenerator.js';
 import MapValidator from './MapValidator.js';
-import { START_DISTANCE, expansionFields, skirmishHeights, skirmishTerrain } from './SkirmishTerrain.js';
+import { CLIMATES, START_DISTANCE, expansionFields, skirmishHeights, skirmishTerrain } from './SkirmishTerrain.js';
 import { MIN_NATURAL_SIZE, drawNaturalTerrain, planNaturalMap } from './NaturalTerrain.js';
 import { measureMapFairness } from './mapFairness.js';
 import { createRngFn, generateFreshSeed } from '../core/seededRandom.js';
 import { placeStripMineSites } from '../map/stripMines.js';
 import { placeMapFeatures } from '../map/mapFeatures.js';
 import { computeWaterDepth } from '../map/waterDepth.js';
-import { connectMapRoads } from '../map/roadNetwork.js';
+import { connectMapRoads, dropRoadScraps } from '../map/roadNetwork.js';
 import { tileKind, baseTile, TILE_KINDS, isBuildable } from './TileIds.js';
 import { carveCoastSea, carveIslandsSea, normalizeWaterMode } from './SeaMapBuilder.js';
 import { buildOceanIslandsMap, buildTwoShoresMap, normalizeAcrossWaterKind } from './AcrossTheWaterBuilder.js';
@@ -396,6 +396,7 @@ class AdvancedMapGenerator {
                 seed: config.seed ?? 1
             });
         }
+        if (config.algorithm === 'skirmish') dropRoadScraps(finalizedMap, CLIMATES[config.climate]?.earth);
         // Step 5d: Stepped plateaus with 4-tile ramps instead of rock strips (M70)
         const heightField = config.algorithm === 'skirmish'
             ? skirmishHeights({

@@ -13329,6 +13329,57 @@ RUN_CHOICES.append({
 })
 
 
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M93", "question": "Keep the number of crystals in a field, or how much crystal it holds?",
+    "chose": "How much it holds; a seam of small and large crystals has more tiles than the even field had",
+    "instead_of": ["The same number of tiles, all of them full"],
+    "why": "Income counts, and sprouts at the ends of a crack only look right when they are small.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M93", "question": "Should seams run along the foot of slopes?",
+    "chose": "Not yet: they follow one direction that changes slowly across the map, and keep off roads, water and rock",
+    "instead_of": ["Make the heights before the fields"],
+    "why": "The heights are made after the fields and depend on them.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M93", "question": "What to do with crystals that hold less than a harvester takes at once?",
+    "chose": "Whole goes of 25 at the start, and a harvester passes by a nearly empty crystal when a fuller one stands within 3 tiles",
+    "instead_of": ["Leave it to take the nearest"],
+    "why": "Computer players earned 8% less from seams than from the even fields; now it is 2% more.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC83", "question": "How fast does a field spread and grow back?",
+    "chose": "As many new tiles as before, over 15 minutes, and the tree helps three crystals at a time",
+    "instead_of": ["All new tiles in the first 90 seconds, as before"],
+    "why": "Crystal per minute stays within 5% of before, for one harvester and for three, over 30 minutes.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M94", "question": "Draw new crystal pictures, or use those of today?",
+    "chose": "Those of today in many sizes, mirrored and leaning along the crack; the new pictures are row GV132",
+    "instead_of": ["Wait for GV132"],
+    "why": "The rows and columns were the fault, more than the pictures.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M94", "question": "How to make the seams look better still, as Markus asked on 2 Jan?",
+    "chose": "Work on the ground: dead, torn earth, cracks that glow only where they are deep, splinters, tall crystals in "
+             "the knots, and light of their own at night. The crystal pictures stay with GV132 and the cores with GV133 and M95",
+    "instead_of": ["Draw new crystals here", "Brighter cracks"],
+    "why": "The even, bright lines looked like pipes laid on a meadow. New pictures from GV132 fit on this ground as they are.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M73", "question": "Use `MapPatternAnalyzer` or take it away?",
+    "chose": "Take it away; the unused check of cliff pieces is used",
+    "instead_of": ["Build the map check on top of it"],
+    "why": "It counted patterns of old maps for training, knew none of the faults, and nothing used it.",
+})
+
+
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
 # twice for the same reason.
@@ -13356,7 +13407,9 @@ _HOLD_CLAUDE_STATS = {
     "reason": "Being built since 2 Jan 2027 in the Claude project thread \"Fill in missing unit and building numbers\"",
     "until": None,
 }
+_HOLD_MAP_SHAPES = {"reason": "Being built since 2 Jan 2027 in the Claude project thread \"Fix map shapes and crystal fields\"", "until": None}
 HOLDS = {
+    "M74": _HOLD_MAP_SHAPES,
     **dict.fromkeys(["AI61", "AI62", "M111"], _HOLD_REVIEW_THREADS),
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
     **dict.fromkeys(["CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
@@ -13381,6 +13434,10 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "M73": "the PR \"M73, M93, M94, EC83: Map check, and crystal that grows in seams\"",
+    "M93": "the PR \"M73, M93, M94, EC83: Map check, and crystal that grows in seams\"",
+    "M94": "the PR \"M73, M93, M94, EC83: Map check, and crystal that grows in seams\"",
+    "EC83": "the PR \"M73, M93, M94, EC83: Map check, and crystal that grows in seams\"",
     "TW51": "the PR \"TW51: No town loses half its houses\"",
     "E16": "the PR \"E16: Every match has its own luck\"",
     "U84": "the PR \"U84: Lay several places for one order\"",
@@ -14805,6 +14862,21 @@ RUN_CHOICES.append({
     "chose": "As far from its way as a guard from its post. Aggressive units follow without a limit",
     "instead_of": ["As far as the enemy drives, as before"],
     "why": "In a real match one scout led three tanks 40 tiles away from their patrol.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M93", "question": "Hard beat Normal 8 to 4 on the new crystal fields, and the test asks for three to one. What now?",
+    "chose": "The test plays 24 matches instead of 12, and Hard has to win as many as luck gives in fewer than 8 of 100 runs: the same certainty as three to one in twelve",
+    "instead_of": ["Keep three to one, whatever the number of matches", "Make Hard faster"],
+    "why": "Since each seed has crystal of its own, matches differ more. Over 60 other matches Hard wins 39 to 16, without the change 40 to 12, so three to one is decided by luck; the same 24 matches went 17 to 5 and, after other work was merged, 15 to 7. Hard 8% faster won 42 to 15. Hard also brings in less than Normal in the same matches, which a later AI row could look at.",
+})
+RUN_CHOICES.append({
+    "date": "2027-01-02",
+    "job": "M93",
+    "question": "On one test map a computer player ended with 15 diesel, just over five minutes of its income. What now?",
+    "chose": "Computer players sell or use diesel from 12 on instead of 14 in the second tier",
+    "instead_of": ["Allow more idle stock in the test"],
+    "why": "The limit of five minutes stays. They keep enough for several vehicles and win as fast as before on both test maps.",
 })
 
 RUN_CHOICES.append({

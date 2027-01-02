@@ -749,13 +749,8 @@ export function* groundBorderChunkSteps(grid, rect, {
                         const veinRaw = mMax(ridge * 0.80 + ridgeFine * 0.20, ridgeFine * 0.62 + ridge * 0.38);
                         if (veinRaw > 0.80) {
                             const vStrength = smoothstep(0.80, 0.95, veinRaw) * smoothstep(0.32, 0.70, cryW);
-                            const vGlow = smoothstep(0.62, 1.0, cryW);
-                            blend(
-                                64 + (154 - 64) * vGlow,
-                                188 + (232 - 188) * vGlow,
-                                246 + (255 - 246) * vGlow,
-                                vStrength * (0.46 + 0.34 * vGlow)
-                            );
+                            // Dead ground cracks dark: the light comes from the seam itself (M94)
+                            blend(34, 42, 46, vStrength * 0.34);
                         }
                     }
                 }
@@ -1081,13 +1076,8 @@ export function* groundBorderChunkSteps(grid, rect, {
                         const veinRaw = mMax(ridge * 0.80 + ridgeFine * 0.20, ridgeFine * 0.62 + ridge * 0.38);
                         if (veinRaw > 0.80) {
                             const vStrength = smoothstep(0.80, 0.95, veinRaw) * smoothstep(0.32, 0.70, cryW);
-                            const vGlow = smoothstep(0.62, 1.0, cryW);
-                            blend(
-                                64 + (154 - 64) * vGlow,
-                                188 + (232 - 188) * vGlow,
-                                246 + (255 - 246) * vGlow,
-                                vStrength * (0.46 + 0.34 * vGlow)
-                            );
+                            // Dead ground cracks dark: the light comes from the seam itself (M94)
+                            blend(34, 42, 46, vStrength * 0.34);
                         }
                     }
                 }

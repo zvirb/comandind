@@ -27,7 +27,9 @@ import {
     tileHash
 } from "./terrainChunkMath.js";
 import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, rocksOn, ruinsOn, tileRandom, treesOn } from "./terrainVariety.js";
-import { multiplyTint } from "../game/dayNight.js";
+import { lerpColor, multiplyTint } from "../game/dayNight.js";
+import { besideTrunk, cracksFrom, crystalCluster, crystalNeighbours, crystalSplinters, seamAxis } from "./crystalClusters.js";
+import { seamGroundSteps } from "./seamGround.js";
 import { TerrainSurfacePool } from "./TerrainSurfacePool.js";
 import { drawGroundDebugChunk } from "../dev/groundDebug.js";
 import { changedGroundFrame } from "./changedGroundCatalog.js";
@@ -79,6 +81,9 @@ const LYING_ALPHA = 0.88;
 const ORE_SIGN_SETS = [["survey-stakes", "core-box"], ["drill-rig"], ["test-shaft", "survey-stakes"], ["drill-rig", "core-box"]];
 /** How many pictures of chunks that were thrown away wait for a new chunk. */
 const MAX_SPARE_TEXTURES = 4;
+/** A spore tree towers over the crystals round it. */
+const SPORE_TREE_SCALE = 1.3;
+
 /** Terrain that stays to be seen under the crystals that grow on it. */
 const UNDER_CRYSTALS = new Set([TERRAIN.SHORE, TERRAIN.GROUND, TERRAIN.EARTH, TERRAIN.ROAD, TERRAIN.TREES, TERRAIN.CRYSTAL]);
 /** Terrain with no tile of its own: it is drawn on top of the tile underneath. */
@@ -101,15 +106,6 @@ const PATCH_LAYERS = [{ scale: 18.7, alpha: 1 }, { scale: 3.3, alpha: 0.5 }];
  */
 export function resolveCliff8Animation(isSolidAt, isRampAt, x, y, width, height, explicitVariant = null, explicitDir = null) {
     return resolveCliffTileAt(isSolidAt, isRampAt, x, y, width, height, explicitVariant, explicitDir)?.animation ?? null;
-}
-
-/** Pure deterministic jitter (shift, slight turn, scale) for a crystal plant at `(tx, ty)`. */
-export function crystalTransformForTile(tx, ty, seed = 0, tileSize = 48) {
-    const dx = (tileRandom(tx, ty, 211, seed) - 0.5) * 0.24 * tileSize;
-    const dy = (tileRandom(tx, ty, 223, seed) - 0.5) * 0.16 * tileSize;
-    const rotation = (tileRandom(tx, ty, 227, seed) - 0.5) * 0.30;
-    const scale = 0.86 + tileRandom(tx, ty, 229, seed) * 0.26;
-    return { dx, dy, rotation, scale };
 }
 
 /** Shadow of the rock on a step in height: its own outline moved away from the sun, as shares of the way with an alpha each. */
@@ -389,6 +385,7 @@ export class ChunkedTerrainRenderer {
         sc.roadBridgeTex?.destroy?.(true);
         sc.stripMineSurfaceTex?.destroy?.(true);
         sc.borderStaticTex?.destroy?.(true);
+        sc.seamTex?.destroy?.(true);
     }
 
     _clearEntryStaticCache(entry) {
@@ -635,9 +632,11 @@ export class ChunkedTerrainRenderer {
         // A tile's blended edges reach a few tiles around it, so into the next chunk
         const reach = this.tileAtlas ? BLEND_REACH : 0;
         this.treeVersion++;
+        const isNew = this._tilesSeen[ty * this.grid.width + tx] !== TERRAIN.CRYSTAL;
         if (this._onlyCrystalsChanged(tx, ty)) {
             this.crystalVersion++;
-            if (this.crystalsStand && this.tileAtlas?.hasSharedSprite?.("tiberium-field")) {
+            // Only a crystal on a new tile changes the ground: the crack of its seam gets longer (M94)
+            if (!(isNew && this.isCrystal(tx, ty)) && this.crystalsStand && this.tileAtlas?.hasSharedSprite?.("tiberium-field")) {
                 // Crystals stand as their own sprites in the M28 layer: growth/mining/depletion never redraws a 16x16 chunk (RA03).
                 return;
             }
@@ -1031,6 +1030,44 @@ export class ChunkedTerrainRenderer {
         return set;
     }
 
+    /** Small crystals along the cracks of a block. They are part of the ground, so they cost nothing while nothing changes. */
+    _seamSplinters(rect) {
+        const { width, tileSize, richMask, seed = 0 } = this.grid;
+        if (!this.tileAtlas?.hasSharedSprite?.("tiberium-field")) return [];
+        const { anchor } = this.tileAtlas.getSharedSpriteMeta?.("tiberium-field") ?? { anchor: [0.5, 0.68] };
+        const isCrystal = (x, y) => this.isCrystal(x, y);
+        const sprites = [];
+        for (let ty = rect.y0 - 2; ty < rect.y0 + rect.height + 2; ty++) {
+            for (let tx = rect.x0 - 2; tx < rect.x0 + rect.width + 2; tx++) {
+                if (!isCrystal(tx, ty)) continue;
+                const isRich = richMask?.[ty * width + tx] === 1;
+                for (const look of crystalSplinters({ tx, ty, seed, isCrystal, canMirror: !isRich })) {
+                    const texture = this.tileAtlas.getSharedSpriteTexture("tiberium-field", isRich ? "blue" : "green", look.frame);
+                    if (!texture) continue;
+                    const scale = (tileSize / 48) * look.scale;
+                    const sprite = new PIXI.Sprite({ texture });
+                    sprite.anchor.set(...anchor);
+                    sprite.scale.set(look.mirror ? -scale : scale, scale);
+                    sprite.rotation = look.rotation;
+                    sprite.position.set((tx + look.x - rect.x0) * tileSize, (ty + look.y - rect.y0) * tileSize);
+                    const grey = Math.round(look.shade * 255);
+                    sprite.tint = (grey << 16) | (grey << 8) | 0xff;
+                    sprites.push(sprite);
+                }
+            }
+        }
+        return sprites;
+    }
+
+    /** The feet of the spore trees within two tiles, in tiles of the map. */
+    _sporeTreesNear(tx, ty) {
+        const trees = [];
+        for (let y = ty - 2; y <= ty + 2; y++) {
+            for (let x = tx - 2; x <= tx + 2; x++) if (this._hasSporeTreeAt(x, y)) trees.push({ x: x + 0.5, y: y + 0.5 });
+        }
+        return trees;
+    }
+
     _hasSporeTreeAt(tx, ty) {
         const width = this.grid?.width ?? 0;
         if (tx < 0 || ty < 0 || tx >= width || ty >= (this.grid?.height ?? 0)) return false;
@@ -1089,7 +1126,7 @@ export class ChunkedTerrainRenderer {
                     anchor,
                     x: (tx + 0.5) * tileSize,
                     y: (ty + 0.5) * tileSize,
-                    scale: 1,
+                    scale: SPORE_TREE_SCALE,
                     skew: 0,
                     tint: multiplyTint(0xffffff, this.tint),
                     sporeTree: {
@@ -1107,41 +1144,67 @@ export class ChunkedTerrainRenderer {
         return out;
     }
 
+    /** The growth step, 0 to 11, of the crystal that stands on a tile, or `null` where none does. */
+    crystalStageOn(tx, ty) {
+        if (!this.grid || !this.tileAtlas?.hasSharedSprite?.("tiberium-field")) return null;
+        const { tiles, width, height } = this.grid;
+        if (tx < 0 || ty < 0 || tx >= width || ty >= height) return null;
+        const idx = ty * width + tx;
+        if (tiles[idx] !== TERRAIN.CRYSTAL || this.grid.depletedCrystals?.has(idx)) return null;
+        const count = this.tileAtlas.sharedFrameCount?.("tiberium-field", this.grid.richMask?.[idx] === 1 ? "blue" : "green") || 12;
+        const rawStage = this.getCrystalStage ? this.getCrystalStage(tx, ty) : null;
+        if (rawStage === -1) return null;
+        return Number.isFinite(rawStage)
+            ? Math.max(0, Math.min(count - 1, rawStage | 0))
+            : Math.min(count - 1, Math.floor(Math.max(0, count - 5) + tileRandom(tx, ty, 311, this.grid.seed ?? 0) * Math.min(5, count)));
+    }
+
     /**
      * Standing Cherenkovite crystal descriptor for tile `(tx, ty)` in the M28 layer (RA03),
      * or `null` when empty, depleted, or when the `tiberium-field` atlas sprite is missing.
      */
     crystalOnTile(tx, ty) {
-        if (!this.grid || !this.tileAtlas?.hasSharedSprite?.("tiberium-field")) return null;
-        const { tiles, width, height, tileSize } = this.grid;
-        if (tx < 0 || ty < 0 || tx >= width || ty >= height) return null;
-        const idx = ty * width + tx;
-        if (tiles[idx] !== TERRAIN.CRYSTAL || this.grid.depletedCrystals?.has(idx)) return null;
-        const isRich = this.grid.richMask?.[idx] === 1;
+        const stage = this.crystalStageOn(tx, ty);
+        if (stage === null) return null;
+        const { width, tileSize } = this.grid;
+        const isRich = this.grid.richMask?.[ty * width + tx] === 1;
         const anim = isRich ? "blue" : "green";
         const count = this.tileAtlas.sharedFrameCount?.("tiberium-field", anim) || 12;
         const seed = this.grid.seed ?? 0;
-        const rawStage = this.getCrystalStage ? this.getCrystalStage(tx, ty) : null;
-        if (rawStage === -1) return null;
-        const stage = Number.isFinite(rawStage)
-            ? Math.max(0, Math.min(count - 1, rawStage | 0))
-            : Math.min(count - 1, Math.floor(Math.max(0, count - 5) + tileRandom(tx, ty, 311, seed) * Math.min(5, count)));
-        const texture = this.tileAtlas.getSharedSpriteTexture("tiberium-field", anim, stage);
-        if (!texture) return null;
+        const isCrystal = (x, y) => this.isCrystal(x, y);
         const meta = this.tileAtlas.getSharedSpriteMeta?.("tiberium-field") ?? { anchor: [0.5, 0.68] };
-        const { dx, dy, rotation, scale } = crystalTransformForTile(tx, ty, seed, tileSize);
+        const pieces = [];
+        // The rich spires have a shadow in their picture, so those are not mirrored
+        const which = { tx, ty, seed, stage, frames: count, canMirror: !isRich };
+        const looks = crystalCluster({ ...which, axis: seamAxis(tx, ty, isCrystal), neighbours: crystalNeighbours(tx, ty, isCrystal) });
+        // Crystals have a light of their own, so the night darkens them less than the ground
+        const light = lerpColor(this.tint, 0xffffff, this.nightDarkness * 0.62);
+        const trees = this._sporeTreesNear(tx, ty);
+        for (const look of looks) {
+            const texture = this.tileAtlas.getSharedSpriteTexture("tiberium-field", anim, look.frame);
+            if (!texture) continue;
+            const grey = Math.round(look.shade * 255);
+            const place = besideTrunk(tx + look.x, ty + look.y, trees);
+            pieces.push({
+                texture,
+                x: place.x * tileSize,
+                y: place.y * tileSize,
+                sortY: place.sortY * tileSize,
+                scale: (tileSize / 48) * look.scale,
+                mirror: look.mirror,
+                rotation: look.rotation,
+                tint: multiplyTint((grey << 16) | (grey << 8) | 0xff, light)
+            });
+        }
+        if (pieces.length === 0) return null;
         const stageFrac = (stage + 1) / Math.max(1, count);
         const glowTexture = this.tileAtlas.getSharedSpriteTexture("tiberium-field", isRich ? "glow-blue" : "glow-green", 0);
         // Keep ground glow radius <= 30 px per DS15 §5 (diameter <= 58 px)
         const glowSize = Math.min(58, tileSize * (0.62 + 0.56 * stageFrac));
         return {
-            texture,
+            ...pieces[0],
+            pieces,
             anchor: meta.anchor,
-            x: (tx + 0.5) * tileSize + dx,
-            y: (ty + 0.5) * tileSize + dy,
-            scale: (tileSize / 48) * scale,
-            rotation,
-            tint: this.tint,
             isRich,
             stage,
             glowTexture,
@@ -1149,6 +1212,52 @@ export class ChunkedTerrainRenderer {
             glowSize,
             glowBaseAlpha: 0.14 + 0.12 * stageFrac
         };
+    }
+
+    /** Whether crystal grows or grew on a tile. */
+    isCrystal(tx, ty) {
+        const { tiles, width, height } = this.grid;
+        return tx >= 0 && ty >= 0 && tx < width && ty < height && tiles[ty * width + tx] === TERRAIN.CRYSTAL;
+    }
+
+    /** Whether a seam breaks the ground of a tile, so that no painted spot of blight may cover it. */
+    _isNearCrystal(tx, ty) {
+        for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (this.isCrystal(tx + dx, ty + dy)) return true;
+        return false;
+    }
+
+    /**
+     * Torn cracks with a glow deep down, through all tiles of a seam without a break, in dead and broken earth (M94).
+     * Kept with the other still pictures of a block until crystal comes up on a new tile or is gone from one.
+     */
+    *_seamTextureSteps(rect, staticCache) {
+        if (typeof document === "undefined") return null;
+        const { width, tileSize, richMask, seed = 0 } = this.grid;
+        const isCrystal = (x, y) => this.isCrystal(x, y);
+        const tiles = [];
+        for (let ty = rect.y0 - 3; ty < rect.y0 + rect.height + 3; ty++) {
+            for (let tx = rect.x0 - 3; tx < rect.x0 + rect.width + 3; tx++) if (isCrystal(tx, ty)) tiles.push(ty * width + tx);
+        }
+        const trees = [];
+        for (let ty = rect.y0 - 4; ty < rect.y0 + rect.height + 4; ty++) {
+            for (let tx = rect.x0 - 4; tx < rect.x0 + rect.width + 4; tx++) if (this._hasSporeTreeAt(tx, ty)) trees.push({ x: tx + 0.5, y: ty + 0.5 });
+        }
+        const key = `${tiles}|${trees.map(({ x, y }) => `${x},${y}`)}`;
+        if (staticCache.seamKey === key) return staticCache.seamTex;
+        staticCache.seamTex?.destroy(true);
+        staticCache.seamTex = null;
+        staticCache.seamKey = null; // until it is painted, as a repaint may stop half way
+        if (tiles.length === 0) {
+            staticCache.seamKey = key;
+            return null;
+        }
+        const seams = tiles.flatMap((i) => cracksFrom(i % width, Math.floor(i / width), isCrystal, seed)
+            .map((points) => ({ points, isRich: richMask?.[i] === 1 })));
+        const painted = yield* seamGroundSteps({ rect, tileSize, seams, trees, biome: this.biome });
+        staticCache.seamTex = painted ? this._pixelsToTexture(painted.pixels, painted.width, painted.height, "linear") : null;
+        staticCache.seamKey = key;
+        yield;
+        return staticCache.seamTex;
     }
 
     /** Draw these on top of a chunk's picture, and throw them away. */
@@ -1533,7 +1642,7 @@ export class ChunkedTerrainRenderer {
                 const peakCrater = (isLarge || isSmall) && isCraterPeak(tx, ty, shelled, isLarge ? 2 : 1);
 
                 // Sparse crystal-blight vein accents layered over continuous groundBorderSurface tint (M22)
-                if (crystal > 0 && !peakCrater && (crystal < CRYSTAL_FAINT_VEINS_MIN ? h > 0.78 : h > 0.68)) {
+                if (crystal > 0 && !peakCrater && !(this.crystalsStand && this._isNearCrystal(tx, ty)) && (crystal < CRYSTAL_FAINT_VEINS_MIN ? h > 0.78 : h > 0.68)) {
                     const strength = crystal >= CRYSTAL_DEEP_VEINS_MIN ? 2 : (crystal >= CRYSTAL_FAINT_VEINS_MIN ? 1 : 0);
                     const alpha = crystal >= CRYSTAL_DEEP_VEINS_MIN
                         ? 0.38
@@ -1980,6 +2089,11 @@ export class ChunkedTerrainRenderer {
         }
         if (staticCache.roadGroundTex) {
             this._stamp(target, [new PIXI.Sprite({ texture: staticCache.roadGroundTex })]);
+            yield;
+        }
+        const seamTexture = yield* this._seamTextureSteps(rect, staticCache);
+        if (seamTexture) {
+            this._stamp(target, [new PIXI.Sprite({ texture: seamTexture }), ...this._seamSplinters(rect)]);
             yield;
         }
         const battleOverlay = this._createBattleGroundOverlay(rect, tileSize);

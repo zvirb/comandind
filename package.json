@@ -25,6 +25,7 @@
     "test": "jest",
     "test:alienware": "node scripts/alienware-tests/run.mjs",
     "traffic:check": "node scripts/ai/check-traffic.mjs",
+    "maps:check": "node scripts/maps/check.mjs",
     "audit:unreached": "node scripts/audit/unreached.mjs",
     "lint": "eslint src --ext .js",
     "typecheck": "tsc --noEmit",

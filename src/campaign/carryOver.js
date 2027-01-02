@@ -386,7 +386,8 @@ export function captureCampaignCarryOver({
                 stageCount: node.stageCount ?? 12,
                 stage: node.stage ?? node.computeStage?.() ?? 0,
                 requiresMine: Boolean(node.requiresMine),
-                mineEstablished: Boolean(node.mineEstablished)
+                mineEstablished: Boolean(node.mineEstablished),
+                ...(node.seamSteps > 0 ? { seamSteps: node.seamSteps } : {})
             });
         }
 
@@ -398,6 +399,7 @@ export function captureCampaignCarryOver({
                 intervalMs: blossom.intervalMs,
                 radiusTiles: blossom.radiusTiles,
                 seedAmount: blossom.seedAmount,
+                ...(blossom.spreadTiles > 0 ? { spreadTiles: blossom.spreadTiles, planted: blossom.planted, spreadMs: blossom.spreadMs, seed: blossom.seed } : {}),
                 lastSeedTime: 0
             });
         }
@@ -1285,6 +1287,7 @@ export function applyCampaignCarryOver({
         node.depleted = Boolean(rawNode.depleted || rawNode.currentAmount <= 0);
         node.requiresMine = Boolean(rawNode.requiresMine);
         node.mineEstablished = Boolean(rawNode.mineEstablished);
+        if (rawNode.seamSteps > 0) node.seamSteps = rawNode.seamSteps;
         node.occupied = false;
         node.reservedBy = null;
         node.stage = node.computeStage();
