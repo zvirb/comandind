@@ -2279,7 +2279,10 @@ export function executeCommand(command, context = {}) {
         const simSec = Number.isFinite(Number(payload.simSec))
             ? Number(payload.simSec)
             : (world?.simTimeMs || 0) / 1000;
-        const applied = applyCivilianOrder(match, payload, { simSec });
+        const applied = applyCivilianOrder(match, payload, {
+            simSec,
+            tileMap: context.tileMap || match?.tileMap || null
+        });
         if (!applied.ok) {
             return { ...base, ok: false, affectedIds: [], reason: applied.reason };
         }

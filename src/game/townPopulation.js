@@ -45,8 +45,12 @@ export function housingCapacityOf(town) {
     let cap = 0;
     for (const b of buildings) {
         if (!b || b.health <= 0) continue;
-        if (b.category === "homes" || b.role === "home") {
-            cap += HOUSING_CAPACITY[b.buildingType] || HOUSING_CAPACITY.home;
+        if (b.category === "homes" || b.role === "home" || b.role === "tent") {
+            if (b.role === "tent" || b.buildingType === "family-tent") {
+                cap += 2;
+            } else {
+                cap += HOUSING_CAPACITY[b.housingTier || b.buildingType] || b.housingCapacity || HOUSING_CAPACITY.home;
+            }
         }
     }
     return Math.max(5, cap);
