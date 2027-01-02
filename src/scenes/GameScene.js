@@ -32,7 +32,7 @@ import {
     formatUnitPanicStatus,
     HealthComponent
 } from "../ecs/index.js";
-import { sideOf } from "../ecs/combat/targeting.js";
+import { isInHangar, sideOf } from "../ecs/combat/targeting.js";
 import { AnimalComponent, HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
@@ -2771,6 +2771,7 @@ export class GameScene {
 
     /** Whether the player sees this now. What nobody owns has no place to hide. */
     isInSight(entity) {
+        if (isInHangar(entity)) return false; // the card of the hangar lists it (B21)
         return !this.contacts || !(entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent)) || this.contacts.shows(entity);
     }
 
