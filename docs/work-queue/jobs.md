@@ -17674,8 +17674,9 @@ _Queue position 894 · size S · area art/story, scripts/art_
 
 **Do:**
 1. Paint 1.3, 4.8 and 5.2 again, the way GV160 did: Dr. Lindqvist in her white coat with the plain pale blue armband on 1.3; Hollis greying with his pale blue steel helmet, and the slim 18-year-old Child, on 4.8; the same Child on 5.2. Keep place, light and composition.
-2. Change only what is wrong on the others: Hollis's helmet instead of a beret on 2.4, Father Boutros's black cap on 1.4 and 4.5b, Meyer in waistcoat and shirt sleeves on 4.7.
-3. Same file names, size and quality as GV160. No real flags or emblems, and no tool that costs money without asking Markus.
+2. Keep the layout of 4.8 and 5.2: the cutscenes show the UN and the Front only their own part of them, cut by fixed shares (`SIDE_VIEWS` in `src/campaign/cutscenes.js`). 4.8: UN bunker 0 to 32.5% of the width, the Front's part 34 to 66%, Geneva's gallery on the right. 5.2: the hand on the plunger in the left 48% and lower 78%, the shells over the dome in the right 64% and upper half. If the layout has to change, change the shares in the same pull request.
+3. Change only what is wrong on the others: Hollis's helmet instead of a beret on 2.4, Father Boutros's black cap on 1.4 and 4.5b, Meyer in waistcoat and shirt sleeves on 4.7.
+4. Same file names, size and quality as GV160. No real flags or emblems, and no tool that costs money without asking Markus.
 
 **Gate:** The seven before and after beside the portraits in the PR; all 28 still load in `?debug=ui` and in the cutscenes at 1280x720 and 1920x1080; `tests/unit/storyboard1.test.js` passes.
 
