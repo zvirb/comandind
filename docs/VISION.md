@@ -11,7 +11,7 @@ Command & Independent Thought is a classic base-building RTS in the browser, whe
 | V1 | **Classic base-building RTS.** Harvest, build, produce, fight. | A player can go from a starting base to a won or lost match without being told how. |
 | V2 | **Units think for themselves.** The player sets the goal; the unit decides how. | Given one order, units choose routes, targets and retreats without further clicks. |
 | V3 | **Units get smarter during a match, and you can see it.** | An experienced unit acts differently from a new one, and a visible marker shows its level. |
-| V4 | **An AI adviser helps with base strategy** (Ollama). | Its advice fits the current state of the match. The game still plays fully without it. |
+| V4 | **AI models help command** (Ollama on the player's computer, or an online model). The player hands over a group with a general command, and can ask for advice on the base. | "Harass their trucks" is enough for a group to do it well, take losses into account and say what it is doing. The game still plays fully without a model. |
 | V5 | **Skirmish and multiplayer.** | A match can be played against AI opponents and against other people. |
 | V6 | **Modern comfort.** Sharp 2D graphics, zoom, fog of war, smooth with large armies. | Zooming stays sharp, hidden areas stay hidden, and big battles stay responsive. |
 | V7 | **Cohesive classic RTS world.** Distinct factions, readable high-detail 3D-to-sprite art, and consistent audio. | All three factions read cleanly at gameplay zoom with cohesive military-industrial art and sound. |
@@ -19,11 +19,11 @@ Command & Independent Thought is a classic base-building RTS in the browser, whe
 
 ## When
 
-Version 1.0 is the 1950s game: V1, V2, V6, V7, V8 and the skirmish part of V5. V3, V4, online play and the war of 2050 come after it. Markus put unit learning, multiplayer and the Ollama adviser last on 23 December 2026, and on 2 January 2027 parked 2050 "until 1.0 is out". The same day: "i want this to end up being a AAA quality game".
+Version 1.0 is the 1950s game: V1, V2, V4, V6, V7, V8 and the skirmish part of V5. V3, online play and the war of 2050 come after it. Markus put unit learning and multiplayer last on 23 December 2026, and on 2 January 2027 parked 2050 "until 1.0 is out". On 3 January 2027 he moved AI models that command groups of units into 1.0, with at least 24 commands: "This was the original point of the game" ([design](gameplay/ai-commands.md)). The same day: "i want this to end up being a AAA quality game".
 
 ## What it must never become
 
-- A game where units need constant hand-holding, or where the AI plays the match for the player.
+- A game where units need constant hand-holding, or where the AI plays the match for the player. Handing over a group is the player's choice each time, and one order takes it back.
 - A set of demo pages. Features count only when they work in the real game.
 
 ## Not decided here

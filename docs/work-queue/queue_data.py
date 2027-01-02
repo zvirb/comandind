@@ -5038,6 +5038,69 @@ LL("LL04", "One-click 'do it' build orders", "M", ["LL03", "E03"], "Suggestions 
 LL("LL05", "Offline fallback", "S", ["LL03"], "Advisor offline state; game unaffected.", "Test with Ollama off.")
 LL("LL06", "LLM strategy for the AI opponent", "M", ["LL02", "AI05"], "Optional: the AI asks Ollama for strategy shifts.", "Sim test with mock.", ["Q30"])
 
+# ---- AI models that command groups of units. Markus, 3 Jan 2027: "I want to be able to give the ai model control of a group of units and
+# general commands like: harrass the enemy base, harrass the enemy resource collection, patrol my base, set up an ambush. Think of 20 other
+# command types to have built into testing. These all need to be included in version 1.0 of the game."
+AICMD = "docs/gameplay/ai-commands.md"
+LC = lambda id, title, size, deps, goal, do, gate, area="src/ecs/orders, src/ai/commander": J(id, title, "Ollama advisor", area, size, deps, goal=goal, read=[AICMD], do=do, gate=gate)
+LC("LC01", "Group commands: one order that a group carries out by itself", "M", ["U50"],
+   "The part of the game that carries a general command out, with or without a model.",
+   ["A `group_task` order gives, changes or ends a command for a group. It goes through the command system like any click, so saves, replays and online matches have it.",
+    "A system in the world keeps each group at it: who still belongs, what the side can see, when to pull back, and one line about what it does and why. It gives ordinary orders, so units move and fight as they always do.",
+    "An order of the player's own takes those units back at once. The group never uses anything that its side hasn't seen."],
+   "A saved and loaded match and the original end the same; the same match twice has the same hash; units that get a move order leave the group.")
+LC("LC02", "The 24 commands, each with a test", "L", ["LC01"],
+   "Markus's four and twenty more, by the table in ai-commands.md.",
+   ["Build each command by its line in the table, with the three settings: how bold, when it ends, where.",
+    "Where the order names no place, the game picks the best one that the side knows of, and says so when there is none."],
+   "One test for each command in which units do in a small match what the table says.")
+LC("LC03", "Online models with the player's own key", "S", ["LL01"],
+   "A stronger model than a home computer can run, for those who want it.",
+   ["Claude, OpenAI and OpenRouter beside Ollama, chosen in Settings. The key stays on this computer and never gets into a save, a replay, a problem report or a log.",
+    "A limit on answers for each match, and how many were used."],
+   "Tests with made-up answers for each service: a good one, a refusal, a wrong form, too slow, no key, limit reached.", area="src/ai/commander, src/ui")
+LC("LC04", "What a model is told: a short report of what the side sees", "S", ["LC01"],
+   "A model decides well only with the right facts, and must never know more than the player.",
+   ["The group, its command and losses, own base, known enemies by place and kind, places with names (north-west, bridge, their mine). Under 1,500 tokens also in a large match."],
+   "A hidden enemy never appears in it. Its size stays within the limit with 500 units.", area="src/ai/commander")
+LC("LC05", "From words to a command, and looking again during the match", "M", ["LC02", "LC03", "LC04"],
+   "Type what you want. The model chooses the command, and changes it when things change.",
+   ["Typed words and the report go to the model; the answer has a fixed form and is checked field by field. Without a model the game finds known words itself.",
+    "The model looks again every 20 seconds at most and when something happens: heavy losses, a new enemy, the command is done. An answer that comes too late is thrown away."],
+   "Tests with a made-up model: words become each of the 24 commands; wrong units, places and commands are refused; the match never waits.", area="src/ai/commander")
+LC("LC06", "AI command in a match: hand over a group, see what it does, take it back", "M", ["LC02", "LC05"],
+   "Everything above within two clicks.",
+   ["A button and a key on the card of a picked group. The 24 commands in groups, a field for words, the three settings, and a click on the map for a place or target, by the rules of start-finish-cancel.md.",
+    "A group under AI command shows it: a mark on its units, a line on the map to where it goes, one line of text, and buttons to change or take back."],
+   "Played in a real match with the mouse and with keys; pictures of the card and of a group at work.", area="src/ui, src/scenes")
+LC("LC07", "Real models tried on all 24 commands", "S", ["LC05"],
+   "Know which models are good enough before players find out.",
+   ["A script that sends 10 wordings of each command, with slips and slang, to a model and counts right commands, right places and seconds. Run it on at least two Ollama models and one online model.",
+    "Recommend a model in Settings by the results."],
+   "A table in ai-commands.md. The recommended model finds the right command for at least 9 of 10 wordings, with half its answers within 3 seconds.", area="scripts/ai, docs/gameplay")
+LC("LC08", "Several groups with one plan", "M", ["LC05", "LC06"],
+   "\"Feint in the north while the tanks take the bridge\" as one order.",
+   ["One order in words for all groups under AI command: the model gives each its part and its moment (when the other is there, or when the defenders have left)."],
+   "A test in which the second group starts only when the first has drawn the defenders away.")
+LC("LC09", "AI command on phones and with friends", "S", ["LC06"],
+   "On a phone this matters most: steering many units with a thumb is hard.",
+   ["The card works by touch and on a small screen. In an online match each side uses its own model, and the setup of a match can switch AI command off for all."],
+   "Played on a phone-sized screen; two sides in lockstep with a model on one of them keep the same hash.", area="src/ui, src/net")
+LC("LC10", "Opponents that learn how you play", "M", ["AI41", "AI42"],
+   "In the original plan of 2025, and left out of this queue until now: \"As a player, I want AI that learns my strategies\".",
+   ["Keep a few numbers about the player over matches, on this computer only: first attack, kinds of units, where the attacks come from, how well the trucks are guarded.",
+    "A computer player answers them within its level and style: more anti-aircraft guns against one who flies, raids against one who leaves trucks alone. It never uses what it couldn't see in this match.",
+    "A switch in the setup, a way to forget, and one line after the match on what it had learned."],
+   "Twenty matches against a scripted player who always flies: the opponent builds more anti-aircraft guns from the third on and wins more often than one that doesn't learn.", area="src/ai")
+LC("LC11", "Danger on the map that units plan with", "M", ["LC01"],
+   "In the original plan as influence maps, and left out of this queue until now.",
+   ["One coarse map for each side, a few times a second: how strong the known enemies are where, and how strong its own. Group commands, retreats and trucks choose their ways by it."],
+   "A group that raids goes round a gun it knows, and through the same place once the gun is gone. Under 0.5 ms a step with 300 units.")
+LC("LC12", "How often the computer beats people", "S", ["AI53"],
+   "The original plan wanted 40% or more wins against people. Levels are measured only against each other.",
+   ["Count results against people by level on this computer, show them in the statistics, and add them to the problem report that friends send, without names."],
+   "The numbers are right after five matches, and a report holds them.", area="src/game, src/ui")
+
 # ---------------------------------------------------------------- Audio
 AU = lambda id, title, size, deps, goal, gate, decisions=(): J(id, title, "Audio", "src/audio", size, deps, goal=goal, gate=gate, decisions=decisions)
 AU("AU01", "Audio engine and mixer", "S", ["F07"], "Howler with buses: music, effects, voice, UI; volume settings.", "Tests.")
@@ -5328,7 +5391,8 @@ J("R09", "SDLC documentation & community launch kit: generated faction encyclope
   gate="Docs generator runs cleanly in build, CI test verifies encyclopedia numbers match `public/assets/data/*.json`, and links check passes with 0 broken links.")
 J("R10", "SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist", "Release",
   "scripts/release, docs", "M",
-  ["R05", "R06", "R07", "R09", "QA03", "QA04", "QA05", "QA06", "QA07", "QA08", "QA09", "QA10", "QA11", "QA12", "QA15", "QA16", "QA18", "QA26", "CM18", "QA43", "NV11", "P04", "P05", "P07"],
+  ["R05", "R06", "R07", "R09", "QA03", "QA04", "QA05", "QA06", "QA07", "QA08", "QA09", "QA10", "QA11", "QA12", "QA15", "QA16", "QA18", "QA26", "CM18", "QA43", "NV11", "P04", "P05", "P07",
+   "LC02", "LC03", "LC05", "LC06", "LC07", "LC08", "LC09", "LC11"],  # Markus, 3 Jan 2027: AI models that command groups are part of 1.0
   decisions=["Q84", "Q85"],
   goal="Final automated Gold Master certification gate tying every build, determinism, balance, 4-hour soak, UI/a11y, 12-mission campaign, security, config-audit, duplicate-concept, cross-browser, playtest-export kit and multiplayer ops gate into one repeatable v1.0.0 release sign-off.",
   read=["docs/VISION.md", "docs/work-queue/house-rules.md", "docs/expansion-2050/storyboard-1950-first-war.md"],
@@ -12892,7 +12956,9 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "P12", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
          "F24",
          "GB-V34", "GC-V32", "SB-V34", "SC-V32", "GV143", "GV144", "GV145", "GV146", "GV147", "CV43", "CV44", "CV45", "CV46",  # seen on the painted story panels (2 Jan 2027)
-         "EC85", "B50", "TW62", "EC86", "TW63", "M103", "CM25"]
+         "EC85", "B50", "TW62", "EC86", "TW63", "M103", "CM25",
+         # Markus, 3 Jan 2027: part of version 1.0, "This was the original point of the game"
+         "LL01", "LL02", "LC01", "LC02", "LC03", "LC04", "LC05", "LC06", "LC07", "LC08", "LC09", "LC11"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
 SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
@@ -13247,7 +13313,9 @@ _HOLD_CLAUDE_STATS = {
     "reason": "Being built since 2 Jan 2027 in the Claude project thread \"Fill in missing unit and building numbers\"",
     "until": None,
 }
+_HOLD_AI_COMMANDS = {"reason": "Being built since 3 Jan 2027 in the Claude project thread \"Let AI models command unit groups\"", "until": None}
 HOLDS = {
+    **dict.fromkeys(["LL01", "LL02", "LC01", "LC02", "LC03", "LC04", "LC05", "LC06", "LC07"], _HOLD_AI_COMMANDS),
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
     **dict.fromkeys(["UI88", "VO12"], _HOLD_REVIEW),
     **dict.fromkeys(["CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
@@ -14622,4 +14690,11 @@ RUN_CHOICES.append({
     "chose": "As far from its way as a guard from its post. Aggressive units follow without a limit",
     "instead_of": ["As far as the enemy drives, as before"],
     "why": "In a real match one scout led three tanks 40 tiles away from their patrol.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-03", "job": "LC01", "question": "What does an AI model steer: every unit, or the group?",
+    "chose": "It picks one of 24 commands for the group, and the game carries it out",
+    "instead_of": ["It steers every unit", "It writes a script for each order"],
+    "why": "An answer takes up to several seconds and a fight needs several decisions a second. So commands also work without a model, in saves, replays and online, and each can be tested.",
 })
