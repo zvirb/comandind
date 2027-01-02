@@ -14719,3 +14719,10 @@ RUN_CHOICES.append({
     "instead_of": ["As far as the enemy drives, as before"],
     "why": "In a real match one scout led three tanks 40 tiles away from their patrol.",
 })
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M93", "question": "Hard beat Normal 8 to 4 on the new crystal fields, and the test asks for three to one. What now?",
+    "chose": "The test plays 24 matches instead of 12 and still asks for three to one. Hard wins 17 to 5",
+    "instead_of": ["Ask for less than three to one", "Make Hard faster"],
+    "why": "Since each seed has crystal of its own, matches differ more, so twelve decided by luck. Over 60 other matches Hard wins 39 to 16, without the change 40 to 12, and Hard 8% faster won 42 to 15.",
+})
