@@ -2801,6 +2801,57 @@
         }
       }
     },
+    "winWays": {
+      "type": "object",
+      "description": "Ways to win besides destruction (GM47). docs/gameplay/ways-to-win.md has the reasons for the numbers.",
+      "additionalProperties": false,
+      "required": ["towns", "cure", "goodsTruck"],
+      "properties": {
+        "towns": {
+          "type": "object",
+          "description": "Win the towns (GM06)",
+          "additionalProperties": false,
+          "required": ["holdMinutes", "lead", "joinTrust", "leaveTrust"],
+          "properties": {
+            "holdMinutes": { "type": "number", "exclusiveMinimum": 0, "description": "How long the towns have to be held" },
+            "lead": { "type": "number", "minimum": 0, "description": "How many towns more than anybody else" },
+            "joinTrust": { "type": "number", "exclusiveMinimum": 0, "description": "From this trust a town joins a side" },
+            "leaveTrust": { "type": "number", "minimum": 0, "description": "Below this trust it leaves again" }
+          }
+        },
+        "cure": {
+          "type": "object",
+          "description": "Find the cure (GM34)",
+          "additionalProperties": false,
+          "required": ["fields", "fieldTiles", "sampleSeconds", "reachTiles", "labMinutes", "labParts", "labCosts", "trialTowns", "trialMinutes", "agreeTrust", "attackTrust", "healTimes"],
+          "properties": {
+            "fields": { "type": "number", "exclusiveMinimum": 0, "description": "Crystal fields that samples are taken from" },
+            "fieldTiles": { "type": "number", "exclusiveMinimum": 0, "description": "How far apart two fields are, in tiles" },
+            "sampleSeconds": { "type": "number", "exclusiveMinimum": 0, "description": "Time for a sample, and to copy notes" },
+            "reachTiles": { "type": "number", "exclusiveMinimum": 0, "description": "How near somebody has to stand, in tiles" },
+            "labMinutes": { "type": "number", "exclusiveMinimum": 0, "description": "Work in the laboratory" },
+            "labParts": { "type": "number", "exclusiveMinimum": 0, "description": "In how many parts its bill is paid" },
+            "labCosts": { "type": "object", "description": "The whole bill, by resource", "additionalProperties": { "type": "number", "minimum": 0 } },
+            "trialTowns": { "type": "number", "exclusiveMinimum": 0, "description": "Towns that need a trial" },
+            "trialMinutes": { "type": "number", "exclusiveMinimum": 0, "description": "How long a trial lasts" },
+            "agreeTrust": { "type": "number", "minimum": 0, "description": "From this trust a town agrees to a trial" },
+            "attackTrust": { "type": "number", "minimum": 0, "description": "Trust an attack on a trial costs in every town" },
+            "healTimes": { "type": "number", "exclusiveMinimum": 0, "description": "How many times faster the sick recover with the cure" }
+          }
+        },
+        "goodsTruck": {
+          "type": "object",
+          "description": "Goods trucks that keep a town fed (GM47)",
+          "additionalProperties": false,
+          "required": ["food", "reachTiles", "medicineSeconds"],
+          "properties": {
+            "food": { "type": "number", "exclusiveMinimum": 0, "description": "Food a goods truck loads for a town" },
+            "reachTiles": { "type": "number", "exclusiveMinimum": 0, "description": "How near to the depot and the town's station, in tiles" },
+            "medicineSeconds": { "type": "number", "minimum": 0, "description": "Time to unload the medicine" }
+          }
+        }
+      }
+    },
     "setEnd": {
       "type": "object",
       "description": "A match that ends by the clock: most points win (GM35).",

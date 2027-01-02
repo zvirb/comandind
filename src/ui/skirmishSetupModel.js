@@ -24,7 +24,8 @@ import {
 import { RANDOM_MAP_ID, getMapPoolEntry } from "../map/mapPool.js";
 import { buildAlliancesFromPlayers } from "../game/acrossTheWaterMode.js";
 import { SET_END_MINUTES, normalizeSetEndMinutes } from "../game/setEnd.js";
-import { EXTRA_WIN_CONDITIONS, normalizeExtraWinConditions } from "../game/winClocks.js";
+import { EXTRA_WIN_CONDITIONS, PLAYABLE_WIN_WAYS, normalizeExtraWinConditions } from "../game/winClocks.js";
+import { canTickWinOnMap } from "../game/winScaling.js";
 
 export { EXTRA_WIN_CONDITIONS };
 
@@ -346,6 +347,20 @@ export function createDefaultSkirmishSetup({
         weather: Boolean(weather),
         christmas: Boolean(christmas)
     };
+}
+
+/**
+ * The ways to win that can be ticked (GM47), with the reason why not on a map without enough towns.
+ * @returns {{id: string, label: string, hint: string, on: boolean, reason: string}[]}
+ */
+export function getWinWayOptions(setup) {
+    const mapMeta = setup.skirmishMode === "across-the-water" ? null : getMapPoolEntry(setup.mapId);
+    const ticked = normalizeExtraWinConditions(setup.extraWinConditions);
+    return PLAYABLE_WIN_WAYS.map((id) => {
+        const { label, stopHint } = EXTRA_WIN_CONDITIONS.find((way) => way.id === id);
+        const { allowed, reason } = canTickWinOnMap({ conditionId: id, mapMeta });
+        return { id, label, hint: `To stop somebody: ${stopHint}`, on: allowed && ticked.includes(id), reason };
+    });
 }
 
 /** Clone a setup state safely for immutable updates or tests. */
@@ -691,7 +706,7 @@ export function buildMatchLaunchParams(setup, {
         winCondition: WIN_CONDITIONS.some((w) => w.id === setup.winCondition)
             ? setup.winCondition
             : WIN_CONDITIONS[0].id,
-        extraWinConditions: normalizeExtraWinConditions(setup.extraWinConditions),
+        extraWinConditions: getWinWayOptions(setup).filter(({ on }) => on).map(({ id }) => id),
         setEndMinutes: normalizeSetEndMinutes(setup.setEndMinutes),
         timeOfDay: TIME_OF_DAY_OPTIONS.some((t) => t.id === setup.timeOfDay)
             ? setup.timeOfDay

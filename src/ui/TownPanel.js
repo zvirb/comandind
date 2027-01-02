@@ -251,7 +251,7 @@ export class TownPanel {
             metricGrid.appendChild(
                 el(
                     "div",
-                    { class: `town-panel__metric ${m.statusClass}`, "data-metric": m.id },
+                    { class: `town-panel__metric ${m.statusClass}`, "data-metric": m.id, title: m.help },
                     el("span", { class: "town-panel__metric-icon" }, iconNode),
                     el("span", { class: "town-panel__metric-label" }, m.label),
                     el("span", { class: "town-panel__metric-val" }, `${m.valueText} ${m.statusSymbol}`)

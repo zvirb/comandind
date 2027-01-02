@@ -9,10 +9,25 @@
  */
 
 export const DEFAULT_WIN_SCALING = Object.freeze([
-    Object.freeze({ maxSides: 2, farShoresNeeded: 1, townsOnMap: 3, townsNeeded: 2, prizesOnMap: 3, prizesNeeded: 2 }),
-    Object.freeze({ maxSides: 4, farShoresNeeded: 2, townsOnMap: 5, townsNeeded: 3, prizesOnMap: 5, prizesNeeded: 3 }),
-    Object.freeze({ maxSides: 8, farShoresNeeded: 3, townsOnMap: 7, townsNeeded: 4, prizesOnMap: 7, prizesNeeded: 4 })
+    Object.freeze({ maxSides: 2, farShoresNeeded: 1, townsOnMap: 5, townsNeeded: 3, prizesOnMap: 5, prizesNeeded: 3 }),
+    Object.freeze({ maxSides: 4, farShoresNeeded: 2, townsOnMap: 7, townsNeeded: 4, prizesOnMap: 5, prizesNeeded: 2 }),
+    Object.freeze({ maxSides: 6, farShoresNeeded: 3, townsOnMap: 9, townsNeeded: 4, prizesOnMap: 7, prizesNeeded: 2 }),
+    Object.freeze({ maxSides: 8, farShoresNeeded: 3, townsOnMap: 11, townsNeeded: 5, prizesOnMap: 9, prizesNeeded: 2 })
 ]);
+
+/** Fewer towns than this on a map, and no match can be won by towns or by the cure. */
+export const MIN_TOWNS_TO_WIN = 3;
+
+/** The towns a side needs when the land had room for `townsOnMap` of them: the same share as in the table. */
+export function townsNeededOf(targets, townsOnMap = targets.townsOnMap) {
+    if (townsOnMap >= targets.townsOnMap) return targets.townsNeeded;
+    return Math.max(2, Math.ceil(targets.townsNeeded * townsOnMap / targets.townsOnMap));
+}
+
+/** The towns that have to get the medicine: two thirds of those on the map. */
+export function cureTownsNeededOf(townsOnMap) {
+    return Math.ceil(townsOnMap * 2 / 3);
+}
 
 function allianceKeyForPlayer(player, fallbackKey) {
     if (player?.team && player.team !== "none") return `team:${String(player.team)}`;
@@ -71,7 +86,13 @@ export function canTickWinOnMap({ conditionId, mapMeta = null, targets = null } 
         return { allowed: true, reason: "" };
     }
     const t = targets || getWinTargetsForMatch();
-    if (conditionId === "control-points" || conditionId === "towns") {
+    if (conditionId === "towns" || conditionId === "cure") {
+        const have = Number(mapMeta.townCount) || 0;
+        if (have < MIN_TOWNS_TO_WIN) {
+            return { allowed: false, reason: have === 0 ? "This map has no towns." : `This map has only ${have} ${have === 1 ? "town" : "towns"}. It takes ${MIN_TOWNS_TO_WIN}.` };
+        }
+    }
+    if (conditionId === "control-points") {
         const have = Number(mapMeta.townCount) || 0;
         if (have < t.townsNeeded) {
             return {

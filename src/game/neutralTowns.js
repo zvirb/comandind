@@ -18,6 +18,7 @@ import { lookupBuildingDef } from "../ecs/economy/PowerGrid.js";
 import { stepGenevaPowerContracts, switchedOffBy } from "../ecs/economy/powerContracts.js";
 import { applyTownSupplyToLayout } from "../mapgen/townLayout.js";
 import { findTownSites } from "./townSites.js";
+import { getWinTargetsForMatch } from "./winScaling.js";
 
 const DEFAULT_TOWN_NAMES = Object.freeze([
     "Millbridge",
@@ -81,11 +82,7 @@ function isClearOfStarts(x, y, starts, minDist) {
  * Always returns 5..11 inclusive.
  */
 export function townCountForPlayers(playerCount = 2) {
-    const n = Math.trunc(Number(playerCount) || 2);
-    if (n <= 2) return 5;
-    if (n === 3) return 7;
-    if (n <= 6) return 9;
-    return 11;
+    return getWinTargetsForMatch({ sideCount: Math.max(2, Math.trunc(Number(playerCount) || 2)) }).townsOnMap;
 }
 
 function createTownRecord({ id, name, x, y, climate, mapW, mapH }) {
@@ -290,6 +287,7 @@ export function recordTownAttack(match, townId, attackerSide, damage = 0) {
     const globalPenalty = Math.max(4, dmg * 0.12);
     for (const town of match.neutralTowns) {
         if (!town) continue;
+        if (town.id === townId && match.winWays?.cure) town.lastHitBy = attackerSide; // a trial there starts again (GM47)
         const pen = town.id === townId ? directPenalty : globalPenalty;
         adjustTrust(town, attackerSide, -pen);
     }

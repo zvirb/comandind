@@ -1,0 +1,71 @@
+# Nine pictures of matches
+
+Markus passed on a second review on 2 January 2027, of nine pictures from the page of gameplay pictures. This page lists each point, what the code and the pictures show about it, and the row that mends it.
+
+Five of the nine were staged with test cheats: the three battles, the base at night and the airfield. They showed stand-in units and buildings that no player gets. They were taken again with the real UN and Front units, and every point below was checked against the new ones. The two bases of the Front were built by computer players in two different matches and are the best evidence.
+
+Causes marked "most likely" come from reading the code. Nobody has made the case again yet.
+
+## Land and roads
+
+![Road and ground marks in the desert](desert-road-and-marks-2027-01-02.jpg)
+
+| Point | What is behind it | Row |
+|---|---|---|
+| Roads like ribbed rock, crossings that don't join | Two pairs of tracks are painted, each groove with a dark line and a light lip | M104, then M80 with GV121 |
+| Dark stairs over the grass | The shadow of a step in height where no cliff is drawn (most likely) | M100, later M83 |
+| "Scrub" in rows in the desert | No plants: patches of cracked dry ground, one in the middle of a tile, on 28% of tiles | M85 |
+| Brown puddle with a hard edge | An oil seep without a soft edge (most likely) | M85 |
+| Steep bank with the same piece over and over | The rim of a strip mine | M59, GV121 |
+| Black stripes from base to mine | Marks are limited on grass only. On mud, sand and snow each pass adds one | M105 |
+| Farms like stamps | One picture in the middle of a square field | EC87, GV148 |
+| Crystals in rows | Every field has the same shape | M93, M94, GV132, EC83 |
+| Water in flat steps, straight coast | Three values for the depth | M96, M97, M78, M29 |
+
+![Wheel tracks of a base of the Front after eight minutes](front-base-wheel-tracks-2027-01-02.jpg)
+
+## Bases and buildings
+
+| Point | What is behind it | Row |
+|---|---|---|
+| Road runs below a slab | The road stays painted on both sides of a building on it | B51 |
+| Runway with seams, 09 and 27 in the middle | One picture for each piece | B42, GV123 |
+| Helipad and shed against the runway | Placed by a cheat that skips the rules; whether a match allows it is the first step of the row | B43 |
+| Docks lie on the water | The same drawing and shadow as on land, no wet line | NV23, GV149 |
+| Hangar like a mirror, tents over the edge | Single drawings | QA42 |
+| Plain beige square | The stand-in `barracks`. The UN has three huts | none; QA45 |
+| Four planes on one pad | Set there by hand | none; QA45 |
+
+![Harbour on flat water](harbour-on-flat-water-2027-01-02.jpg)
+
+## Units and fights
+
+| Point | What is behind it | Row |
+|---|---|---|
+| Hulls are black blocks | A third of a typical 1950s unit is nearly black; 41 of 72 have more than 30% | GV153 |
+| Shadows of aircraft hide tanks | Each shadow is added to the others, with a hard edge | M40 |
+| Flat red and orange explosions | Small ones spend about half their time in one even colour | GV151 |
+| Shots can't be seen | Specks of a few pixels when zoomed out | C34 |
+| Bars and rings too thin | They shrink with the map and have no outline. Markus asked on 27 December for them to be less in the way, so they get contrast and not size | UI90 |
+| Soldiers too small beside tanks | Chosen sizes | none |
+| Buildings seen at different slants | One camera for all; flat things have nothing to show (GV136) | GV136 |
+
+## Light and fog
+
+| Point | What is behind it | Row |
+|---|---|---|
+| Bands at the edge of the fog | Both pictures are GIFs with 256 colours, which makes part of it | M96 |
+| Base at night lit as by day, one building black | Two rules for the night; a building without power is darkened twice | M98 |
+| Headlamps are small pale triangles | They end after 1.5 to 2 tiles and fall on nothing | M99 |
+
+## Screen
+
+| Point | What is behind it | Row |
+|---|---|---|
+| Blue hint box covers a bridge | Colours and place written straight into the scene | UI91 |
+| Top bar hard to read, `none` twice | `none` is the text for "no power plant yet" | UI92 |
+| Radar too colourful | Ground is painted in full colours | UI93 |
+| BUILD strip looks broken | Dashed edges mean "no such building yet"; the reason shows only on pointing | UI94 |
+| Large alerts, "x12" | The number counts hits on one truck | UI95 |
+
+QA45 makes the cheats place what a player would get, so that later pictures don't show faults which the game doesn't have.

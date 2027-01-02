@@ -34,6 +34,7 @@ import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { HarvesterComponent } from "../ecs/ResourceComponents.js";
 import { SET_END_REASON, finalOrderOf } from "./setEnd.js";
+import { winWaysOrder } from "./winWays.js";
 import { hasFactionSurrendered, markFactionSurrendered } from "./matchState.js";
 import { resolvePlayer } from "./players.js";
 
@@ -616,6 +617,15 @@ function buildStandings(entered, eliminations, winningSides, places = null) {
     }).sort((a, b) => ((a.place ?? 99) - (b.place ?? 99)) || a.side.localeCompare(b.side));
 }
 
+/** A win without a last battle: most points when the clock stops (GM35), the towns or the cure (GM47). */
+function decidedWin(match) {
+    if (match?.setEnd?.winners) return { winners: match.setEnd.winners, reason: SET_END_REASON, order: finalOrderOf(match.setEnd) };
+    if (match?.winWays?.winners) {
+        return { winners: match.winWays.winners, reason: match.winWays.reason, order: winWaysOrder(match).map((sides) => ({ sides })) };
+    }
+    return null;
+}
+
 /**
  * Evaluate whether the match has ended under `winCondition` (or surrender).
  * Mutates `knownSides` (if supplied as a Set) to record any side that has entered the match.
@@ -737,14 +747,14 @@ export function evaluateMatchOutcome({
     }
 
     const survivingTeams = new Set(surviving.map((p) => p.teamKey));
-    if (survivingTeams.size > 1 && match?.setEnd?.winners) {
-        // The clock stopped, and these sides have the most points (GM35)
+    const decided = decidedWin(match);
+    if (survivingTeams.size > 1 && decided) {
         const places = new Map();
-        for (const { sides } of finalOrderOf(match.setEnd)) {
+        for (const { sides } of decided.order) {
             const place = places.size + 1;
             for (const side of sides) places.set(side, place);
         }
-        const winningSides = [...match.setEnd.winners];
+        const winningSides = [...decided.winners];
         const teams = new Set(surviving.filter((p) => winningSides.includes(p.side)).map((p) => p.teamKey));
         const isWinner = winningSides.includes(localSide)
             || teams.has(participants.find((p) => p.side === localSide)?.teamKey); // a beaten partner wins with its team
@@ -758,7 +768,7 @@ export function evaluateMatchOutcome({
             newEliminations,
             eliminations,
             standings: buildStandings(entered, eliminations, winningSides, places),
-            reason: SET_END_REASON,
+            reason: decided.reason,
             winCondition: mode
         };
     }
