@@ -20,15 +20,32 @@ const problems = [];
 async function play(name, steps) {
     // Windows and Linux test computers have no graphics card; GitHub's Macs have one, and no software drawing to fall back on
     const args = process.platform === "darwin" ? [] : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
+    if (process.env.DEBUG_MODE === "d3d-warp") args.length = 0; // DEBUG
     if (process.platform === "linux") args.push("--no-sandbox");
     const program = await _electron.launch({ executablePath: path.resolve(positionals[0]), args, timeout: 120000 });
     const page = await program.firstWindow({ timeout: 120000 });
+    // What a stuck game was waiting for: files it asked for and never got, processes that died, memory in use
+    const waiting = new Map();
+    let received = 0;
+    page.on("request", (request) => waiting.set(request, Date.now()));
+    page.on("requestfinished", (request) => { waiting.delete(request); received++; });
+    page.on("requestfailed", (request) => {
+        waiting.delete(request);
+        console.log(`${name}: gave up on ${request.url()}: ${request.failure()?.errorText}`);
+    });
+    await program.evaluate(({ app }) => {
+        globalThis.gone = [];
+        app.on("child-process-gone", (event, details) => globalThis.gone.push(details));
+        app.on("render-process-gone", (event, contents, details) => globalThis.gone.push(details));
+    });
     page.on("pageerror", (error) => problems.push(`${name}: ${error}`));
     page.on("console", (message) => { if (message.type() === "error" && !message.location().url.endsWith("/no-such-file.json")) problems.push(`${name}: ${message.text()}`); });
     try {
         await steps(page);
     } catch (error) {
         problems.push(`${name}: ${error.message.split("\n")[0]}`);
+        const state = await program.evaluate(({ app }) => ({ gone: globalThis.gone, memory: app.getAppMetrics().map(({ type, memory }) => `${type} ${Math.round(memory.workingSetSize / 1024)} MB`), system: process.getSystemMemoryInfo() }));
+        console.log(name, JSON.stringify(state), `${received} files received, waiting for`, [...waiting].map(([request, since]) => `${request.url()} (${Math.round((Date.now() - since) / 1000)} s)`));
     }
     await page.screenshot({ path: path.join(out, `${name}.png`), timeout: 60000 }).catch((error) => problems.push(`${name}: no picture, ${error.message.split("\n")[0]}`));
     // Closes the window as a player does, and answers "Leave" when the game asks about the match
@@ -46,6 +63,7 @@ async function play(name, steps) {
 }
 
 await play("match", async (page) => {
+    if (process.env.DEBUG_MODE === "low") await page.goto("app://game/?pictures=low"); // DEBUG
     const click = (button) => page.getByRole("button", { name: button, exact: true }).click({ timeout: 120000 });
     await click("Skirmish");
     await click("Start match");

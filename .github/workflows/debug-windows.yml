@@ -1,0 +1,36 @@
+name: Debug Windows loading
+on:
+  pull_request:
+    paths: [.github/workflows/debug-windows.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [as-is, d3d-warp, low]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: game-files
+          path: dist-web
+          run-id: 53281209120
+          github-token: ${{ github.token }}
+      - run: |
+          cd desktop && npm ci && npx electron-builder --publish never --win dir
+          mkdir ../../player && cd ../../player && npm init -y > /dev/null && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install playwright@1.55.1 || true
+          cp "$GITHUB_WORKSPACE/scripts/playtest/check-desktop.mjs" .
+      - run: |
+          cd ../player
+          DEBUG_MODE=${{ matrix.mode }} node check-desktop.mjs "$GITHUB_WORKSPACE/dist-desktop/win-unpacked/Command & Independence.exe" --out "$GITHUB_WORKSPACE/playtest"
