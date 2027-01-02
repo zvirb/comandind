@@ -174,6 +174,22 @@ export function treesOn(x, y, biome, seed = 0) {
     return trees;
 }
 
+/** Bushes of their own; a wet climate has young mangroves. */
+const BUSHES = { ...LOW, wetland: { mangrove: 1 } };
+
+/** The low plant of a climate on a tile of its own, such as on ground that recovers (EC91), in the same form as `treesOn`. */
+export function bushOn(x, y, biome, seed = 0, size = 1) {
+    const tints = TREE_TINTS[biome] ?? LEAF_TINTS;
+    return {
+        animation: pickWeighted(BUSHES[biome] ?? BUSHES.temperate, tileRandom(x, y, 70, seed)),
+        pick: tileRandom(x, y, 71, seed),
+        x: x + 0.5 + spot(x, y, 72, 0.3, seed),
+        y: y + 0.6 + spot(x, y, 73, 0.3, seed),
+        scale: (0.75 + tileRandom(x, y, 74, seed) * 0.3) * size * (biome === "wetland" ? 0.55 : 1),
+        tint: tints[mFloor(tileRandom(x, y, 75, seed) * tints.length)]
+    };
+}
+
 /** Small things on open ground, by place: common ones first. */
 const DETAILS = {
     temperate: {

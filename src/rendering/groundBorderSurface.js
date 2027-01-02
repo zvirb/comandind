@@ -12,6 +12,7 @@
  * Pure deterministic pixel buffer logic: zero PIXI, DOM, Math.random, or wall-clock calls.
  */
 
+import { shapeOfPits } from "../map/pitRecovery.js";
 import { TERRAIN } from "../map/TileMap.js";
 import { borderHash2D, groundMacroFieldAt, seedSalt } from "../map/groundBorder.js";
 
@@ -201,7 +202,8 @@ const MINE_SETS_CACHE = new WeakMap();
 function getCachedMineSets(mines, mapW) {
     if (!mines || mines.length === 0) return { pitRock: null, mineInterior: null };
     const cached = MINE_SETS_CACHE.get(mines);
-    if (cached && cached.mapW === mapW && cached.len === mines.length) {
+    const shape = shapeOfPits(mines);
+    if (cached && cached.mapW === mapW && cached.len === mines.length && cached.shape === shape) {
         return cached;
     }
     const rampSet = new LocalSet();
@@ -229,7 +231,7 @@ function getCachedMineSets(mines, mapW) {
             }
         }
     }
-    const entry = { mapW, len: mines.length, pitRock, mineInterior };
+    const entry = { mapW, len: mines.length, shape, pitRock, mineInterior };
     MINE_SETS_CACHE.set(mines, entry);
     return entry;
 }

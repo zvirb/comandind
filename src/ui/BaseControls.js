@@ -2903,10 +2903,12 @@ export class BaseControls {
         const mode = selectCardMode(this.selectionSystem.selectedEntities, this.playerId);
         this.selectedUnitsShown = mode.units;
         if (mode.kind !== "units") {
+            this.closeAsked = null;
             this.unitCardKey = "";
             this.unitCard.hidden = true;
             return;
         }
+        if (mode.units.length !== 1 || mode.units[0].id !== this.closeAsked) this.closeAsked = null;
         const simTimeMs = this.world?.simTimeMs ?? 0;
         const unitDefs = this.base?.unitDefs ?? null;
         const infos = mode.units.map((u) => describeSelectedUnit(u, { unitDefs, simTimeMs }));
@@ -2924,7 +2926,7 @@ export class BaseControls {
         const team = describeTeam(mode.units, { world: this.world, match: this.world?.teamSystem?.match });
         const mineSummary = mode.units.map((u) => {
             const m = u.getComponent(MobileMineComponent);
-            return m ? [m.unitType, m.unpacked, m.resourceType, Math.floor(m.storedAmount || 0), m.storeCapacity] : null;
+            return m ? [m.unitType, m.unpacked, m.resourceType, Math.floor(m.storedAmount || 0), m.storeCapacity, m.level, Math.ceil(m.deeperMs / 1000), Math.ceil(m.closingMs / 1000), this.closeAsked === u.id] : null;
         });
         const kitSummary = mode.units.map((u) => {
             const unit = u.getComponent(UnitComponent);
@@ -3214,6 +3216,30 @@ export class BaseControls {
         return [...nodes, button1, line("mine-next", `${this.costText(next.costs)}. ${times}${gain}`)];
     }
 
+    /** Close an own mine for good (EC91): what that brings stands beside the button, and it asks once more. */
+    _buildMineCloseNodes(entity, mine) {
+        const pits = this.world?.mineRecoverySystem;
+        const line = (id, text) => el("p", { id, role: "status", style: "margin:4px 0;font-size:12px;opacity:0.92;" }, text);
+        if (mine.closingMs > 0) {
+            return [line("mine-closing", `The crew is taking this mine down: ${Math.ceil(mine.closingMs / 1000)} s left. What is still in its store goes to the base.`)];
+        }
+        const offer = pits?.offerOf(entity);
+        if (!offer) return [];
+        const isAsked = this.closeAsked === entity.id;
+        const close = button({
+            label: isAsked ? "Click again to close for good" : "Close the mine",
+            kind: isAsked ? "danger" : "secondary",
+            onClick: () => {
+                if (isAsked) this.send(COMMAND_TYPES.CLOSE_MINE, { entityId: entity.id });
+                this.closeAsked = isAsked ? null : entity.id;
+                this.updateUnitCard();
+            }
+        });
+        close.id = "mine-close";
+        const back = Object.keys(offer.refund).length > 0 ? `Brings back ${this.costText(offer.refund)}` : "Brings nothing back";
+        return [close, line("mine-close-note", `${back}, in ${Math.round(offer.seconds)} s. The mine is gone, and its pit turns green again. The ore stays below for a new mine.`)];
+    }
+
     _buildMineGuideNodes(units) {
         if (!Array.isArray(units) || units.length === 0) return [];
         const mines = units.filter((u) => u.hasComponent(MobileMineComponent));
@@ -3228,14 +3254,15 @@ export class BaseControls {
                 const rockMs = mine.oreAtMs - (this.world?.simTimeMs ?? 0);
                 const haul = isOilRigEntity(units[0]) ? "oil tankers or pipes haul to base" : "mine trucks haul to base";
                 return [
-                    ...this._buildMineLevelNodes(units[0], mine),
+                    ...(mine.closingMs > 0 ? [] : this._buildMineLevelNodes(units[0], mine)),
                     el(
                         "p",
                         { id: "mobile-mine-status", role: "status", style: "margin:4px 0;font-size:12px;opacity:0.92;" },
                         rockMs > 0
                             ? `Digging through the rock on top. ${label} in ${Math.ceil(rockMs / 1000)} s.`
                             : `${verb} ${label} · ${Math.floor(mine.storedAmount || 0)} / ${mine.storeCapacity} stored (${haul}).`
-                    )
+                    ),
+                    ...this._buildMineCloseNodes(units[0], mine)
                 ];
             }
         }

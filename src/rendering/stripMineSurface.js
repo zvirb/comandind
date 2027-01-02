@@ -242,6 +242,7 @@ function getCachedSiteContext(site, mapSeed) {
     const cached = SITE_CONTEXT_CACHE.get(site);
     if (
         cached
+        && cached.shape === site.shape
         && cached.mapSeed === mapSeed
         && cached.pitLen === pitLen
         && cached.rampLen === rampLen
@@ -259,6 +260,7 @@ function getCachedSiteContext(site, mapSeed) {
         pitLen,
         rampLen,
         seamLen,
+        shape: site.shape,
         siteX: site.x,
         siteY: site.y,
         siteW: site.width,
@@ -628,7 +630,7 @@ export function renderStripMineChunk(grid, rect, { biome = "temperate", tileSize
     const overlapping = [];
     for (let i = 0; i < mines.length; i++) {
         const s = mines[i];
-        if (!s) continue;
+        if (!s || s.filled) continue;
         if (s.x + s.width + pad <= rx0 || s.x - pad >= rx1 || s.y + s.height + pad <= ry0 || s.y - pad >= ry1) {
             continue;
         }
