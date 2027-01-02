@@ -7,8 +7,10 @@ import { BuildingComponent, HealthComponent, MovementComponent, TransformCompone
 import { MobileMineComponent } from "../../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../../ecs/economy/MetalTruckSystem.js";
 import { TileMap } from "../../map/TileMap.js";
+import { computePowerNetworks } from "../../ecs/economy/PowerNetwork.js";
 import { createMatchState } from "../../game/matchState.js";
 import { GameDataLoader } from "../../rendering/GameDataLoader.js";
+import { darkFactoryOf } from "../economy/BaseEconomist.js";
 import { BuildOrderExecutor, selectBuildOrder } from "../buildOrders/buildOrders.js";
 import { BaseEconomist, GROWTH_WEIGHTS, resolveGrowthPlan, takeCensus } from "../economy/BaseEconomist.js";
 import { findDefencePlacement, findExpansionBaseSpot } from "../SkirmishMatchAI.js";
@@ -108,6 +110,39 @@ describe("GROWTH_WEIGHTS and resolveGrowthPlan (AI41)", () => {
         expect(front.wantedTurrets + front.wantedAa).toBeGreaterThanOrEqual(4);
         expect(gec.wantedTurrets + gec.wantedAa).toBeGreaterThanOrEqual(4);
     });
+});
+
+test("a factory beyond the reach of every power plant gets a plant before all savings, once (M41)", () => {
+    const h = createHarness("factionC", "normal");
+    h.addBuilding("power", false, 0, 0);
+    const factory = h.addBuilding("factory", false, 14 * 48, 0);
+    factory.getComponent(BuildingComponent).powerRequired = 30;
+    h.addMine("steel");
+    h.addTruck();
+    h.economist.powerSystem = { powerOf: () => computePowerNetworks({ world: h.world, faction: "factionC", buildingDefs }) };
+    const stock = { food: 3, concrete: 4, steel: 12 };
+    const rawStock = { food: 7, concrete: 12, steel: 32 }; // a mine waits in the factory and has its share put aside
+    const plant = { itemId: buildingId("power", "factionC"), category: "building" };
+
+    expect(h.economist.nextOrder(stock, 100000, { rawStock })).toEqual(plant);
+    h.yardState.queue.items.push({ itemId: plant.itemId });
+    expect(h.economist.nextOrder(stock, 100000, { rawStock })).not.toEqual(plant);
+    h.yardState.queue.items.pop();
+    const second = h.addBuilding("power", true, 12 * 48, 0);
+    expect(h.economist.nextOrder(stock, 100000, { rawStock })).not.toEqual(plant);
+    second.getComponent(BuildingComponent).constructing = false;
+    expect(h.economist.nextOrder(stock, 100000, { rawStock })).not.toEqual(plant);
+});
+
+test("a refinery in the dark can wait: a plant for it came before the first factory and cost the opening (M41)", () => {
+    const h = createHarness("factionC", "normal");
+    h.addBuilding("power", false, 0, 0);
+    const darkOf = () => darkFactoryOf(h.world, "factionC", computePowerNetworks({ world: h.world, faction: "factionC", buildingDefs }), buildingDefs);
+    h.addBuilding("refinery", false, 16 * 48, 0).getComponent(BuildingComponent).powerRequired = 30;
+    expect(darkOf()).toBeNull();
+    const factory = h.addBuilding("factory", false, 14 * 48, 0);
+    factory.getComponent(BuildingComponent).powerRequired = 30;
+    expect(darkOf()).toBe(factory);
 });
 
 describe("BaseEconomist mid-game growth (AI41)", () => {
