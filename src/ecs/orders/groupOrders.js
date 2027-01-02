@@ -41,3 +41,17 @@ export function isAwaited(world, command, groupId) {
         return order?.type === command && order.payload?.groupId === groupId;
     });
 }
+
+/** Whether a unit fits on a place and can drive there. Without a PathfindingSystem every place on the map counts. */
+export function reaches(world, map, entity, x, y) {
+    const nav = world.pathfindingSystem?.nav;
+    const { tileSize } = map;
+    if (!nav) return map.inBounds(Math.floor(x / tileSize), Math.floor(y / tileSize));
+    const { movementClass, navWidth } = entity.getComponent(MovementComponent);
+    const layer = nav.layer(movementClass, navWidth);
+    const here = entity.getComponent(TransformComponent);
+    const anchor = (pixels) => Math.round(pixels / tileSize - navWidth / 2);
+    const from = layer.nearestFit(anchor(here.x), anchor(here.y));
+    const [tx, ty] = [anchor(x), anchor(y)];
+    return from >= 0 && layer.fits(tx, ty) && layer.componentOf(ty * layer.mapWidth + tx) === layer.componentOf(from);
+}

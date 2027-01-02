@@ -243,7 +243,7 @@ export class EmotionSystem extends System {
                     seq: 0,
                     payload: orderToRun.payload
                 },
-                { world: this.world, pathfindingSystem }
+                { world: this.world, pathfindingSystem, isSavedOrder: true }
             );
             const ac = entity.getComponent(AircraftComponent);
             if (ac && ac.kind !== "support-pass") {

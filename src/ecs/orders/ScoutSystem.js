@@ -13,7 +13,7 @@ import { areSidesEnemies, sideOf } from "../combat/targeting.js";
 import { isWorkVehicle } from "../economy/workVehicleRules.js";
 import { FuelComponent } from "../supply/fuel.js";
 import { TERRAIN } from "../../map/TileMap.js";
-import { drivesItself, isAlive, isAwaited, isInGroupOrder } from "./groupOrders.js";
+import { drivesItself, isAlive, isAwaited, isInGroupOrder, reaches } from "./groupOrders.js";
 
 export const SCOUT_COMMAND = "scout";
 
@@ -395,15 +395,7 @@ export class ScoutSystem extends System {
 
     /** Whether a unit fits on a place and can drive there. */
     reaches(entity, x, y) {
-        const nav = this.world.pathfindingSystem?.nav;
-        const { tileSize } = this.map;
-        if (!nav) return this.map.inBounds(Math.floor(x / tileSize), Math.floor(y / tileSize));
-        const { movementClass, navWidth } = entity.getComponent(MovementComponent);
-        const layer = nav.layer(movementClass, navWidth);
-        const anchor = (pixels) => Math.round(pixels / tileSize - navWidth / 2);
-        const from = layer.nearestFit(anchor(at(entity).x), anchor(at(entity).y));
-        const [tx, ty] = [anchor(x), anchor(y)];
-        return from >= 0 && layer.fits(tx, ty) && layer.componentOf(ty * layer.mapWidth + tx) === layer.componentOf(from);
+        return reaches(this.world, this.map, entity, x, y);
     }
 
     /** Where a pair goes to look at a square: into it, beside trees or a cliff if there are any, or as near as it gets. */

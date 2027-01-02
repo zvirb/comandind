@@ -61,6 +61,7 @@ import { RadarContacts } from "../fog/RadarContacts.js";
 import { FogCover, FogMap } from "../fog/FogCover.js";
 import { ConvoySystem } from "../ecs/orders/ConvoySystem.js";
 import { EscortSystem } from "../ecs/orders/EscortSystem.js";
+import { GroupTaskSystem } from "../ecs/orders/GroupTaskSystem.js";
 import { SCOUT_REASONS, ScoutSystem } from "../ecs/orders/ScoutSystem.js";
 import { TeamSystem } from "../ecs/teams/TeamSystem.js";
 import { TeamworkSystem } from "../ecs/teams/TeamworkSystem.js";
@@ -724,6 +725,7 @@ export class GameScene {
             .register(new ThickSide(this.world, { eyes: shield, tileMap: this.tileMap, rules: gameData.rules.thickSide, combatRules, hitSeconds: teamworkRules?.hitSeconds })));
         this.world.addSystem(new ConvoySystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.convoy }));
         this.world.addSystem(new ScoutSystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.scouting }));
+        this.world.addSystem(new GroupTaskSystem(this.world, { match: this.match, tileMap: this.tileMap }));
         this.world.addSystem(new TownRunSystem(this.world, { match: this.match, tileSize: gameData.getTileSize(), rules: gameData.rules.winWays?.goodsTruck }));
         this.world.addSystem(new OrderQueueSystem(this.world, { tileSize: gameData.getTileSize() }));
         this.world.addSystem(this.pathfindingSystem);

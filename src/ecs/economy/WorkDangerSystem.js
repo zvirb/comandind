@@ -140,7 +140,7 @@ export class WorkDangerSystem extends System {
             if (entity.hasComponent(CombatComponent)) armed.push(entity);
             else if (this.isWorker(entity)) workers.push(entity);
         }
-        if (tick % WATCH_STEPS === 0) this.rememberGuns(new Set([...workers.map(sideOf), ...(this.world.teamSystem?.watchingSides() ?? [])]), armed, now);
+        if (tick % WATCH_STEPS === 0) this.rememberGuns(new Set([...workers.map(sideOf), ...(this.world.teamSystem?.watchingSides() ?? []), ...(this.world.groupTaskSystem?.watchingSides() ?? [])]), armed, now);
         for (const entity of workers.sort((a, b) => a.id - b.id)) {
             if (!entity.hasComponent(FlightComponent)) entity.addComponent(new FlightComponent());
             this.look(entity, entity.getComponent(FlightComponent), armed, now, (tick + entity.id * LOOK_STEPS) % WATCH_STEPS === 0);
@@ -186,6 +186,8 @@ export class WorkDangerSystem extends System {
     zonesFor(entity, goal) {
         const flight = entity.getComponent(FlightComponent);
         if (isInGroupOrder(entity, "scout")) return this.world.scoutSystem?.zonesFor(entity, goal) ?? [];
+        const ofGroup = flight ? null : this.world.groupTaskSystem?.zonesFor(entity, goal);
+        if (ofGroup?.length > 0) return ofGroup;
         // New units on the way to their team go round known guns too (U49)
         if (!flight && !entity.getComponent(UnitComponent)?.fillsTeamId) return [];
         if (flight?.direct && flight.direct.x === goal.x && flight.direct.y === goal.y) return [];
