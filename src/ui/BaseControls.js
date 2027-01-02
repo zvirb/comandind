@@ -21,7 +21,8 @@ import { explainLinePanelReasons } from "../game/supplyReasons.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { AIComponent, BuildingComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
-import { refundOf } from "../ecs/building/BuildingProgressSystem.js";
+import { refundOf, refundShareOf } from "../ecs/building/BuildingProgressSystem.js";
+import { extractFriendlyBuildingFootprints } from "../ecs/building/placementRules.js";
 import { REPAIR_STATES, repairCost } from "../ecs/combat/RepairSystem.js";
 import { sideOf } from "../ecs/combat/targeting.js";
 import {
@@ -1116,11 +1117,33 @@ export class BaseControls {
                 endTx: ex,
                 endTy: ey,
                 buildingDefs: this.base.buildingDefs
-            }) : null
+            }) : null,
+            streets: {
+                neighbours: extractFriendlyBuildingFootprints(this.world, this.playerId, this.tileMap.tileSize, this.base.buildingDefs),
+                buildingDefs: this.base.buildingDefs,
+                nav: this.base.pathfinding?.nav ?? null
+            }
         });
         this.near = this.base.footprintsNear(this.playerId, buildingType, yardId);
-        if (this.pointer) this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near);
+        this.moveGhost();
         this.refresh();
+    }
+
+    /** The ghost to where the pointer is. Shift puts it wall to wall instead of leaving a lane (B19). */
+    moveGhost() {
+        if (!this.pointer) return;
+        const evaluation = this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near, { wallToWall: this.wallToWall });
+        if (evaluation?.snapped && !this.toldOfLane) {
+            this.toldOfLane = true;
+            this.onNotice("There is a lane left between the buildings. Hold Shift to build wall to wall.");
+        }
+    }
+
+    /** Shift went down or up. */
+    setWallToWall(isHeld) {
+        if (this.wallToWall === isHeld) return;
+        this.wallToWall = isHeld;
+        if (this.tool === "place" && !this.ghost.dragStart) this.moveGhost();
     }
 
     /** Line kinds that make sense to start from the currently selected card (B38). */
@@ -1519,7 +1542,7 @@ export class BaseControls {
         if (role === "airfield") {
             const r = getEffectiveRunwayLength(this.world, entity, this.base.buildingDefs, tileSize);
             const p = getAirfieldPadSummary(this.world, entity, this.base.buildingDefs);
-            text = `Runway: ${r.lengthTiles} tiles (${r.allowedClassesLabel}). Pads: ${p.usedPlanePads}/${p.totalPlanePads}${p.heliPads ? ` · Heli: ${p.usedHeliPads}/${p.heliPads}` : ""}${p.airRepairBays ? ` · ${p.airRepairBays} repair bay` : ""}${p.rearmMultiplier > 1 ? ` · ${p.rearmMultiplier}x rearm` : ""}.`;
+            text = `Runway: ${r.lengthTiles} tiles (${r.allowedClassesLabel}).${r.isMud ? ` Mud after the rain, ${r.dryLengthTiles} tiles when dry.` : ""}${r.brokenPieces > 0 ? ` ${r.brokenPieces} ${r.brokenPieces === 1 ? "piece has" : "pieces have"} a hole.` : ""} Pads: ${p.usedPlanePads}/${p.totalPlanePads}${p.heliPads ? ` · Heli: ${p.usedHeliPads}/${p.heliPads}` : ""}${p.airRepairBays ? ` · ${p.airRepairBays} repair bay` : ""}${p.rearmMultiplier > 1 ? ` · ${p.rearmMultiplier}x rearm` : ""}.`;
         } else if (role === "rail-station") {
             const s = getStationExpansionSummary(this.world, entity, this.base.buildingDefs, tileSize);
             text = `Platform: ${s.wagonSlots} ${s.wagonSlots === 1 ? "wagon" : "wagons"} (${s.wagonSlots * 12} cargo). Trains: ${1 + Math.min(2, s.extraTrains)}.${s.loadSpeedMultiplier > 1 ? ` Load ${s.loadSpeedMultiplier}x.` : ""}`;
@@ -1597,7 +1620,7 @@ export class BaseControls {
         this.boxKey = key;
         this.buildingBox.hidden = !expansion && !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally && !isIndirectDef && !canControlLights && !isSuperweaponBldg;
         if (this.buildingBox.hidden) return;
-        const refund = this.costText(refundOf(costs));
+        const refund = this.costText(refundOf(costs, refundShareOf(entity, this.base.buildingDefs)));
         const asked = this.sellAsked === entity.id;
         const nodes = [];
         const tools = [];
@@ -1954,7 +1977,8 @@ export class BaseControls {
             if (this.ghost.dragStart) {
                 this.ghost.updateDragAtWorld(x, y, this.near);
             } else {
-                this.ghost.updateAtWorld(x, y, this.near);
+                this.wallToWall = Boolean(event.shiftKey);
+                this.moveGhost();
             }
             const nextEval = this.ghost.lastEvaluation;
             const footprint = nextEval?.footprint;
@@ -2019,7 +2043,8 @@ export class BaseControls {
             }
         } else if (event.button === 0) {
             if (this.tool === "place") {
-                this.ghost.updateAtWorld(x, y, this.near);
+                this.wallToWall = Boolean(event.shiftKey);
+                this.moveGhost();
                 if (["runway", "platform", "slipway"].includes(this.ghost.partDef?.partKind)) {
                     this.ghost.beginDrag(x, y);
                 } else {
@@ -2062,7 +2087,7 @@ export class BaseControls {
         }
         if ((event.key === "r" || event.key === "R") && this.tool === "place" && (this.ghost.coastalDef || this.ghost.partDef?.partKind === "coastal")) {
             this.ghost.rotate();
-            if (this.pointer) this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near);
+            this.moveGhost();
             return true;
         }
         if (event.key === "Escape" && (this.rallyPickTargets || this.selectionSystem?.pointPickMode === "rally")) {

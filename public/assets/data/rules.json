@@ -980,6 +980,17 @@
       "prizesNeeded": 4
     }
   ],
+  "setEnd": {
+    "normalMinutes": 120,
+    "countMinutes": 10,
+    "leadSeconds": 60,
+    "allyMinutes": 10,
+    "townTrust": 50,
+    "landBlockTiles": 8,
+    "headquartersLand": 4,
+    "points": { "land": 33, "goods": 15, "losses": 20, "towns": 20, "promises": 12 },
+    "fullPointsFrom": { "land": 10, "goods": 1000, "losses": 2000, "towns": 1, "promises": 1 }
+  },
   "supplyDump": {
     "capacity": 60,
     "footprint": 3,
@@ -1340,6 +1351,22 @@
     "wayShare": 0.4,
     "standShare": 1.5,
     "unseenEnemies": 2
+  },
+  "check": {
+    "_note": "Soldiers check a town, wood, pass or bridge before the tanks drive in (U58, src/ecs/teams/CheckFirst.js). The front looks aheadTiles along its way, and sideTiles to both sides of it. Where nobody of the side was for rememberSeconds, the vehicles stop stopTiles before the place and up to mostSoldiers go deepTiles in, and look for lookSeconds. Enemies within findTiles of the place are reported, and the others come once there was none for quietSeconds. A carrier waits boardSeconds for its soldiers. With nobody to send all drive at slowShare of their speed. No place takes longer than limitSeconds. In towns that trust the side with trust of 100 or more nobody checks.",
+    "stopTiles": 6,
+    "aheadTiles": 12,
+    "sideTiles": 3,
+    "rememberSeconds": 180,
+    "limitSeconds": 30,
+    "lookSeconds": 1,
+    "mostSoldiers": 4,
+    "deepTiles": 5,
+    "findTiles": 9,
+    "quietSeconds": 3,
+    "boardSeconds": 8,
+    "slowShare": 0.85,
+    "trust": 50
   },
   "mines": {
     "_note": "What a team does about mines (U59, src/ecs/teams/Mines.js). When something blows up within nearTiles of its vehicles they back out backTiles in their own tracks, at backShare of their speed and for backSeconds at most; for freshSeconds a blast is news. Whoever was shot at in the last fireSeconds goes straight on if that is the shorter way out. Who finds mines clears those within clearTiles of the middle of the lane, for clearSeconds at most; with more mines ahead the lane grows to laneMostTiles. Then they drive in one line, gapTiles apart, until all are pastTiles clear of the place; whoever waits goes too if the one before is stuck for stuckSeconds, and after fileSeconds each drives alone. With a known minefield in the next aheadTiles and no other way they stop.",

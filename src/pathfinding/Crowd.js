@@ -97,6 +97,7 @@ export class Crowd {
         this.largest = 0;
         this.stats = { detours: 0 };
         this.knots = null; // set by PathfindingSystem
+        this.narrows = null; // the same
         this.setNav(nav);
     }
 
@@ -232,7 +233,7 @@ export class Crowd {
             // Unpacked mines and the like stay where they are
             body.free = Boolean(velocity) && body.speed > 0 && !entity.deployed && unit?.canMove !== false;
             // One that lets others pass stands beside their way, and makes room like any other standing unit
-            body.moving = movement.isMoving && movement.path.length > 0 && !this.knots?.isWaiting(entity.id);
+            body.moving = movement.isMoving && !movement.teamHold && movement.path.length > 0 && !this.knots?.isWaiting(entity.id);
             const knotShift = this.knots?.rankShift(entity.id) ?? 0;
             body.knotShift = body.moving ? knotShift : 0;
             body.rank = body.moving ? rankOf(entity) + knotShift : Infinity;
@@ -513,6 +514,7 @@ export class Crowd {
             if (!body.blocker) body.blocker = blocker;
             return false;
         }
+        if (overlapNow === 0 && this.narrows?.crossesMiddle(body, x, y)) return false;
         if (!onRoute && !this.groundIsClear(body, x, y)) {
             // A wall or a narrow lane: go along it if that is more or less the way
             const wide = Math.abs(dx) > Math.abs(dy);
@@ -614,8 +616,9 @@ export class Crowd {
         if (!this.obeys(body, other)) return;
         if (other.moving) {
             // On its way too: it backs off only when neither gets on (or head-on in a lane), and the lower priority gives way
-            if (!backingLane && !body.held && body.yieldTime <= 0) return;
-            if (other === asker || goesFirst(other, asker) < 0) return;
+            const comesOut = this.narrows?.comesOutTo(asker, other); // those who wait to get in let it out at once
+            if (!comesOut && !backingLane && !body.held && body.yieldTime <= 0) return;
+            if (other === asker || (!comesOut && goesFirst(other, asker) < 0)) return;
             if (this.knots?.isMakingWay(other.id)) return; // it is on its way out already
             if (backingLane && this.knots?.has(other.id)) return;
         }
@@ -863,7 +866,14 @@ export class Crowd {
     goRound(body, inTheWay, lost) {
         if (!this.detour) return;
         const { movement } = body;
-        const obstacles = this.list.filter((other) => other !== body && !other.air && inTheWay(other) && !this.canDriveOver(body, other));
+        // In a narrow place with two lanes the way round others would be the lane of those who come the other way
+        const isPassing = this.narrows?.isPassing(body.id);
+        if (isPassing && lost) {
+            body.strayed = false;
+            this.onReroute(body.entity, null);
+            return;
+        }
+        const obstacles = this.list.filter((other) => other !== body && !(isPassing && other.moving) && !other.air && inTheWay(other) && !this.canDriveOver(body, other));
         if (!lost && obstacles.length === 0) return;
         const points = this.detour.find({
             movement, x: body.x, y: body.y, r: body.r, obstacles, wide: body.tries > 2

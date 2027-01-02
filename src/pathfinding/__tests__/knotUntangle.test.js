@@ -290,6 +290,7 @@ describe("U64: busy passes, base knots, allies, hold, and overrides", () => {
     test("allied players untangle a base jam from the outside in, and enemies do not yield", () => {
         const rows = Array.from({ length: 28 }, () => ".".repeat(28));
         const { world, pathfinding, addUnit, addBuilding, send } = createSim(mapFrom(rows));
+        pathfinding.narrows.update = () => {}; // nobody looks ahead (U66), so that they do jam
         // Buildings forming a tight 9-tile x 2-tile alley (x = 7..15, y = 11..12) inside a base
         addBuilding(7, 8, 3, 3, "factionA", "hq");
         addBuilding(10, 8, 3, 3, "factionA", "factory");
@@ -390,6 +391,7 @@ describe("U64: busy passes, base knots, allies, hold, and overrides", () => {
     test("new player order cancels an active yield maneuver immediately", () => {
         const { map, midY } = makeLaneMap(40, 22, 2, 15, 24);
         const { world, pathfinding, block, send } = createSim(map);
+        pathfinding.narrows.update = () => {}; // nobody looks ahead (U66), so that they do jam
         const east = block(8, 4, 8, midY - 1);
         const west = block(8, 4, 27, midY - 1);
         world.update(DT);

@@ -3,13 +3,15 @@ import { createSeededRng } from "../core/fixedPoint.js";
 
 /** Maps for tests and benchmarks; the game itself never loads this file. */
 
-/** Build a map from rows of characters: `#` cliff, `~` water, `=` road, anything else ground. */
+/** Build a map from rows of characters: `#` cliff, `~` water, `=` road, `^` trees, `b` bridge, anything else ground. */
 export function mapFrom(rows, tileSize = 48) {
     const map = new TileMap({ width: rows[0].length, height: rows.length, tileSize });
     rows.forEach((row, y) => [...row].forEach((c, x) => {
         if (c === "#") map.setTerrain(x, y, TERRAIN.CLIFF);
         if (c === "~") map.setTerrain(x, y, TERRAIN.WATER);
         if (c === "=") map.setTerrain(x, y, TERRAIN.ROAD);
+        if (c === "^") map.setTerrain(x, y, TERRAIN.TREES);
+        if (c === "b") map.setTerrain(x, y, TERRAIN.BRIDGE);
     }));
     return map;
 }

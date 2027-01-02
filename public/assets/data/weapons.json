@@ -166,6 +166,88 @@
     "warhead": "high-explosive",
     "trajectory": "ballistic"
   },
+  "crate-rocket": {
+    "name": "Heavy crate-launched rocket",
+    "damage": 400,
+    "range": 16,
+    "accurateRange": 8,
+    "minRange": 6.4,
+    "reload": 20,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 9
+    },
+    "splash": {
+      "radius": 2.5,
+      "edgeDamage": 0.3
+    },
+    "warhead": "high-explosive",
+    "trajectory": "ballistic",
+    "salvo": {
+      "shots": 4,
+      "intervalSeconds": 0.4,
+      "spreadTiles": 3,
+      "reloadSeconds": 20,
+      "minGroupEnemies": 3,
+      "orAnyVehicle": false
+    }
+  },
+  "fuel-drum-burst": {
+    "name": "Buried fuel-drum flame burst",
+    "damage": 500,
+    "range": 4,
+    "accurateRange": 4,
+    "minRange": 0,
+    "reload": 8,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "instant"
+    },
+    "splash": {
+      "radius": 1.5,
+      "edgeDamage": 0.8
+    },
+    "warhead": "fire",
+    "versus": {
+      "none": 1,
+      "wood": 1,
+      "light": 1,
+      "heavy": 1,
+      "concrete": 0.3
+    },
+    "trajectory": "direct"
+  },
+  "shore-torpedo": {
+    "name": "Shore-launched torpedo",
+    "damage": 830,
+    "range": 16,
+    "accurateRange": 16,
+    "minRange": 0,
+    "reload": 60,
+    "targets": [
+      "ground"
+    ],
+    "projectile": {
+      "type": "ballistic",
+      "speed": 4
+    },
+    "splash": null,
+    "warhead": "high-explosive",
+    "versus": {
+      "none": 0,
+      "wood": 0.2,
+      "light": 0,
+      "heavy": 0,
+      "concrete": 0.2,
+      "naval": 1
+    },
+    "trajectory": "direct"
+  },
   "barrage-rocket": {
     "name": "4.5-inch barrage rocket",
     "damage": 34,

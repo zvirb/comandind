@@ -2801,6 +2801,127 @@
         }
       }
     },
+    "setEnd": {
+      "type": "object",
+      "description": "A match that ends by the clock: most points win (GM35).",
+      "additionalProperties": false,
+      "required": [
+        "normalMinutes",
+        "countMinutes",
+        "leadSeconds",
+        "allyMinutes",
+        "townTrust",
+        "landBlockTiles",
+        "headquartersLand",
+        "points",
+        "fullPointsFrom"
+      ],
+      "properties": {
+        "normalMinutes": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Length of a match at which the tiers take their usual time; in a shorter one they take that much less."
+        },
+        "countMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "In so many last minutes the points are counted, once a minute, and the average decides."
+        },
+        "leadSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "allyMinutes": {
+          "type": "number",
+          "minimum": 0
+        },
+        "townTrust": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "landBlockTiles": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "headquartersLand": {
+          "type": "number",
+          "minimum": 0
+        },
+        "points": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "land",
+            "goods",
+            "losses",
+            "towns",
+            "promises"
+          ],
+          "properties": {
+            "land": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 33
+            },
+            "goods": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 33
+            },
+            "losses": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 33
+            },
+            "towns": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 33
+            },
+            "promises": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 33
+            }
+          }
+        },
+        "fullPointsFrom": {
+          "type": "object",
+          "description": "So much of a part is needed before its best side gets all the points.",
+          "additionalProperties": false,
+          "required": [
+            "land",
+            "goods",
+            "losses",
+            "towns",
+            "promises"
+          ],
+          "properties": {
+            "land": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "goods": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "losses": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "towns": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "promises": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      }
+    },
     "supplyDump": {
       "type": "object",
       "description": "Beachhead supply dump rules (EC73).",
@@ -4002,6 +4123,69 @@
           "minimum": 0
         },
         "fightSeconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "description": "Soldiers check a town, wood, pass or bridge before the tanks drive in (U58).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "stopTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "aheadTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sideTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rememberSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "limitSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lookSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mostSoldiers": {
+          "type": "number",
+          "minimum": 0
+        },
+        "deepTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "findTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "quietSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "boardSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slowShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "trust": {
           "type": "number",
           "minimum": 0
         }
