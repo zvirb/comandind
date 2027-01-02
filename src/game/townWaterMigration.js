@@ -22,8 +22,23 @@ import { HOUSING_CAPACITY, housingCapacityOf, totalPopulation } from "./townPopu
 
 const TIER_UPGRADES = ["home", "flats", "high-block"];
 
-function isCivilianBuildingComponent(b) {
+const WATERFRONT_BUILDING_RE = /(^|-)(fishing-boat|fishing-boats|boat-shed|boathouse|quay|pier|slipway|lighthouse|ferry|harbour|dock|bridge|canal|lock|weir|watermill)(-|$)/i;
+
+function isWaterfrontEntry(b) {
     if (!b) return false;
+    return Boolean(
+        b.isHarbour
+        || b.role === "harbour"
+        || b.civilianRole === "harbour"
+        || WATERFRONT_BUILDING_RE.test(b.buildingType || "")
+        || CIVILIAN_BUILDING_CATALOG[b.buildingType]?.role === "harbour"
+    );
+}
+
+function isCivilianBuildingComponent(b, entity = null) {
+    if (!b) return false;
+    if (b.missionTag || entity?.missionTag) return false;
+    if (isWaterfrontEntry(b)) return false;
     return b.isCivilian === true
         || b.townId != null
         || b.faction === "civilian"
@@ -148,7 +163,7 @@ export function evacuateWaterTownBuildings({
         for (const entity of [...world.entities]) {
             if (!entity?.active || entity.destroyed) continue;
             const b = entity.getComponent?.(BuildingComponent);
-            if (!isCivilianBuildingComponent(b)) continue;
+            if (!isCivilianBuildingComponent(b, entity)) continue;
             const rect = buildingRectFromComponent(b, entity, tileSize);
             if (!rect) continue;
             if (!isPlotOnOrTouchingWater(activeMap, rect.tx, rect.ty, rect.w, rect.h)) continue;
@@ -182,7 +197,7 @@ export function evacuateWaterTownBuildings({
             const bw = b.w || 2;
             const bh = b.h || 2;
             const isRemovedEntity = b.entityId != null && removedEntityIds.has(b.entityId);
-            const inWater = isPlotOnOrTouchingWater(activeMap, b.x, b.y, bw, bh);
+            const inWater = !isWaterfrontEntry(b) && isPlotOnOrTouchingWater(activeMap, b.x, b.y, bw, bh);
             if (isRemovedEntity || inWater) {
                 removedFromTown++;
                 if (isHomeEntry(b)) removedHomeFromTown = true;
