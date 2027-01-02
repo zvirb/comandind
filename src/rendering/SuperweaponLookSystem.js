@@ -242,10 +242,33 @@ export class SuperweaponLookSystem extends System {
                 const apexY = b.y - 240;
                 g.circle(b.x, apexY, 24 + 90 * frac).fill({ color: SPLINTER_WHITE, alpha: 0.75 * inv });
                 g.circle(b.x, apexY, 34 + 130 * frac).stroke({ width: 3, color: SPLINTER_CYAN, alpha: 0.85 * inv });
+            } else if (b.kind === "core-breach") {
+                this._drawCoreBreach(g, b, frac);
             } else if (b.kind === "splinter-dart") {
                 g.circle(b.x, b.y, 6 + 22 * frac).stroke({ width: 2, color: SPLINTER_CYAN, alpha: 0.85 * inv });
                 g.circle(b.x, b.y, 4 + 9 * frac).fill({ color: SPLINTER_WHITE, alpha: 0.9 * inv });
             }
+        }
+    }
+
+    /** A white flash, rings that run out over the ground, and a blue column that spreads into an anvil. */
+    _drawCoreBreach(g, { x, y, radiusPx }, frac) {
+        const inv = 1 - frac;
+        if (frac < 0.12) g.circle(x, y, radiusPx * 1.6).fill({ color: SPLINTER_WHITE, alpha: 0.9 * (1 - frac / 0.12) });
+        for (const late of [0, 0.12, 0.24, 0.36]) {
+            const t = (frac - late) / (1 - late);
+            if (t > 0) g.circle(x, y, radiusPx * 1.5 * Math.sqrt(t)).stroke({ width: 10 * (1 - t) + 1, color: SPLINTER_CYAN, alpha: 0.7 * (1 - t) });
+        }
+        const rise = Math.min(1, frac * 2.2);
+        const height = radiusPx * 0.75 * (1 - (1 - rise) ** 2);
+        const fade = Math.min(1, inv * 3);
+        for (const [wide, alpha] of [[0.16, 0.22], [0.1, 0.3], [0.05, 0.55]]) {
+            g.rect(x - radiusPx * wide, y - height, radiusPx * wide * 2, height).fill({ color: wide < 0.06 ? SPLINTER_WHITE : SPLINTER_CYAN, alpha: alpha * fade });
+        }
+        const spread = Math.max(0, (frac - 0.2) / 0.8) ** 0.6;
+        for (const [share, alpha] of [[1, 0.2], [0.72, 0.25], [0.45, 0.35], [0.2, 0.5]]) {
+            g.ellipse(x, y - height, radiusPx * (0.14 + 0.7 * spread) * share, radiusPx * (0.07 + 0.11 * spread) * share)
+                .fill({ color: share < 0.3 ? SPLINTER_WHITE : SPLINTER_CYAN, alpha: alpha * fade });
         }
     }
 

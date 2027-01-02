@@ -230,7 +230,12 @@ describe("RA03 M28 standing crystals, zero chunk redraw, GV09 glow, and animated
         world.simTimeMs = 0;
         world.render(1);
         expect(standing.crystals.size).toBe(2);
-        expect(standing.usedSeeps).toBe(2);
+        expect(standing.usedSeeps).toBe(1); // moving water draws the seep in the sea itself (M110)
+        const seeps = terrain.waterSurface;
+        seeps.updateViewport({ x: 0, y: 0, width: 400, height: 400 });
+        expect([...seeps.uniforms.uniforms.uSeeps.slice(0, 2)]).toEqual([2 * T, 6 * T]);
+        seeps.updateViewport({ x: 0, y: 0, width: 400, height: 40 });
+        expect(seeps.uniforms.uniforms.uSeeps[2]).toBe(0); // out of sight
         expect(layers[STANDING_LAYER].children.length).toBe(2);
 
         const dayGlowAlpha = [...standing.crystals.values()][0].glow.alpha;
