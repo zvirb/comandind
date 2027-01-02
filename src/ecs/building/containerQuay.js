@@ -39,12 +39,12 @@ function lookupDef(defs, id) {
 /** Map coastal facing (`0=N, 1=E, 2=S, 3=W` toward water) to AtlasSprite heading radians. */
 export function coastalFacingToSpriteHeading(coastalFacing) {
     const f = ((Math.trunc(Number(coastalFacing) || 0) % 4) + 4) % 4;
-    // container-quay sprites author facing rows [0=S, 1=E, 2=N, 3=W] in clockwise AtlasSprite order:
+    // container-quay sprites author clockwise facing rows [0=S, 1=W, 2=N, 3=E]:
     // AtlasSprite facingForRotation: 0 = -PI/2 (up), 1 = 0 (right), 2 = PI/2 (down), 3 = PI (left)
     if (f === 2) return -Math.PI / 2; // row 0: water south
-    if (f === 1) return 0;            // row 1: water east
+    if (f === 3) return 0;            // row 1: water west
     if (f === 0) return Math.PI / 2;  // row 2: water north
-    return Math.PI;                   // row 3: water west
+    return Math.PI;                   // row 3: water east
 }
 
 /** Era-aware crane style (NV17: turning rail cranes in 1950s, tall gantries in 2050). */

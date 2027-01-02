@@ -752,7 +752,7 @@ J("M40", "Sun shadows that fade at night", "Map", "src/rendering, scripts/atlas"
   goal="At midnight nothing throws a sharp sun shadow. Today the shadow is part of every picture, so it stays as dark at night as at noon, and where two of them overlap the ground is darkened twice.",
   do=["Buildings have a shadow picture of their own from B33, units from GV138. For trees and all the rest, move the see-through dark pixels of the shadow into a picture of their own when the atlases are built. No picture has to be drawn again.",
       "All shadows of the ground lie in one layer below everything that stands up (M28). They are drawn as one flat mask, so two that overlap are no darker than one.",
-      "Their strength follows the time of day in `dayNight.js`: full by day, thinner at dusk and dawn, none at night. The direction stays, since the pictures are lit from one side.",
+      "Their strength follows the time of day in `dayNight.js`: full by day, thinner at dusk and dawn, none at night. The direction stays, since the pictures are lit from one side. The shadows of cliffs (`STEP_SHADOW` in `ChunkedTerrainRenderer.js`) lie painted in the ground and follow it too.",
       "At night a thin soft patch right under each thing keeps it on the ground. Shadows of lamps and searchlights belong to GV09.",
       "Aircraft keep a shadow of their own, apart from them by their height. It is one more flat mask, so that three planes close together are no darker than one; the higher they fly, the softer and paler it is; over units and buildings it is at most half as strong as over bare ground, so that a tank under it can be told at once."],
   gate="Tests: the split loses no pixel of the unit itself, and the strength per hour. Atlas size before and after, frame time with 300 units no more than 0.5 ms above today's. Screenshots of one base at noon, dusk and midnight.")
@@ -6082,7 +6082,7 @@ for gid, title, goal, dec in GSH:
     J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"] + (["HM07"] if gid == "HM02" else []) + (["HM08"] if gid == "GT08" else []), decisions=dec,
       goal=goal + " Graphics only, following the design system.",
       gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
-GFX_IDS += ["GV10", "GV127", "GV131", "GV11", "GV12", "GV13", "GT12", "BR04", "GV30", "GV31", "GV110", "GV111", "GV113"]
+GFX_IDS += ["GV10", "GV127", "GV160", "GV131", "GV11", "GV12", "GV13", "GT12", "BR04", "GV30", "GV31", "GV110", "GV111", "GV113"]
 J("GV110", "Modular workshop attack-kit layers and conversion animations for Front cars, vans and pickups", "Graphics: shared",
   "art/units, art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GB-V31", "GB-V32", "GB-V33"],
   read=[SOLDIERS_VEH, "docs/gameplay/working-animations.md", "docs/design-system/unit-art-spec.md"],
@@ -6232,6 +6232,15 @@ J("GV127", "Story pictures painted like the menu picture", "Graphics: shared",
       "Words, clocks, map lines and everything that moves stay separate layers over the picture, as GV10 made them, so that they are spelled right and can be translated. Keep the names of files and panels, so that CM08 needs no change.",
       "Write down in the PR how each picture was made and with which tool, so that one of them can be made again. No tool that costs money without asking Markus."],
   gate="All 28 in `?debug=ui` at 1280x720 and 1920x1080, before and after side by side in the PR, with the menu picture beside them; a check that no panel is missing; all 28 together at most 8 MB, and the published game stays below 1 GB.")
+J("GV160", "The right people on five painted story pictures", "Graphics: shared",
+  "art/story, scripts/art", "S", ["DS-OK", "GV127", "GV31"],
+  goal="On five of the 28 painted pictures of GV127 other people stand than the story names. The Young Chemist is a woman in the story and in her portrait (GV31), but a man on 1.2, 4.3, 5.1 and 5.4. At the table of 4.2 sit an officer, a hooded elder and a man in an overcoat instead of the UN doctor, the priest of the Front and the Young Chemist. Found in the review of 2 Jan 2027.",
+  read=["docs/expansion-2050/storyboard-1950-first-war.md", "scripts/art/gv127-briefs.json", "art/story/storyboard-1/plates", "art/story/characters", "docs/gameplay/characters-and-civilians.md"],
+  do=["Paint 1.2, 4.2, 4.3, 5.1 and 5.4 again with the portraits of GV31 as the pattern for faces, hair and clothes: the Young Chemist on all five, Dr. Lindqvist with her plain pale blue armband and Father Boutros on 4.2. Keep place, light, composition and the painted style of today's pictures.",
+      "On 1.2 and 5.4 keep the white coat with the burned sleeve; on 4.2 all three chairs stay taken, with the maps laid on top of each other. The chief chemist, later chairman, looks like the portraits of Dr. Senn at that age.",
+      "Look over the other 23 pictures for people who have a portrait and list in the PR any who don't match; change only the five here.",
+      "Same file names, size and format, so that the cutscenes need no change. No real flags or emblems, and no tool that costs money without asking Markus."],
+  gate="The five before and after beside the portraits in the PR; all 28 still load in `?debug=ui` and in the cutscenes at 1280x720 and 1920x1080; `tests/unit/storyboard1.test.js` passes.")
 J("GV11", "Show changed ground in matches: mud, burns, craters, crystal, tracks and trails", "Graphics: shared",
   "src/rendering", "M", ["DS-OK", "F09", "M14", "GV03", "M19", "GT13"],
   goal="Matches draw what M19 stores about each tile, with the pictures of GT13, below units and buildings. Also the subtle blue spore shimmer over crystal craters. Rain and snow in the air are GV08.",
@@ -12879,7 +12888,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "UI81", "UI80", "UI79", "U84",  # orders that are hard to finish or cancel (2 Jan 2027); before them: no button for patrol, helicopters that can't land; his problem reports of the same day: superweapons without their own building
          # the review of the whole game, 2 Jan 2027: "please fix all of the issues identified"
          "F25", "CM24", "E15", "GM47", "NV22", "U85", "EC84", "M102", "UI88", "VO12",  # finished work that no match used
-         "CM17", "CM20", "CM18", "GV127", "GV140", "CM19", "CM21", "CM22", "CM23",  # cutscenes and the first campaign
+         "CM17", "CM20", "CM18", "GV127", "GV160", "GV140", "CM19", "CM21", "CM22", "CM23",  # cutscenes and the first campaign
          "AI53", "QA01", "P14", "P05", "P13", "QA43",  # fair levels, speed and checks
          "AU10", "AU04", "B06", "M13", "U25", "AB01", "EC32", "C18", "UI71",  # thin areas
          "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "EC77", "UR103", "M59", "UI54", "UI56", "B31", "B32", "B38", "RA13", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "M72", "M69", "U67", "U44", "B39", "M70", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
@@ -13151,7 +13160,7 @@ _HOLD_CLAUDE_STATS = {
 }
 HOLDS = {
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
-    **dict.fromkeys(["M102", "UI88", "VO12"], _HOLD_REVIEW),
+    **dict.fromkeys(["UI88", "VO12"], _HOLD_REVIEW),
     **dict.fromkeys(["CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
     **dict.fromkeys([
         "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
@@ -13162,7 +13171,7 @@ HOLDS = {
     ], _HOLD_CLAUDE_STATS),
     **dict.fromkeys(["M41", "AU27", "B21", "B22", "UI42"], _HOLD_CLAUDE_THREAD),
     **dict.fromkeys([
-        "M100", "M108", "M105", "M104", "M106", "B51", "M109", "M96", "M110", "M107", "M98", "M99", "M101",  # ground, water and light
+        "M105", "M104", "M106", "B51", "M109", "M96", "M110", "M107", "M98", "M99", "M101",  # ground, water and light
         "M73", "M75", "M78", "M80", "M82", "M85", "M52", "M83", "M93", "M94", "EC83",  # shapes of maps, crystals
         "UI90", "UI91", "UI92", "UI93", "UI94", "UI95", "UI96", "B49", "QA45", "C34",  # the screen in a match
     ], _HOLD_PICTURES),
@@ -13178,7 +13187,10 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "M100": "the PR \"M100, M108: Rock on every step in height, and pits without grey squares\"",
+    "M108": "the PR \"M100, M108: Rock on every step in height, and pits without grey squares\"",
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
+    "M102": "the PR \"M102: Tanks flatten fences, stalls and lamp posts in a match\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "NV22": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "U85": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
@@ -13301,6 +13313,7 @@ CLOSED = {
     "AI18": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "M28": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "U27": "the PR \"U27: Vehicles turn, speed up and brake\"",
+    "AI53": "the PR \"AI53: The Hard computer player beats Normal\"",
     "UI02": "the PR \"UI02: Click a building to build from it, and build only in your own base\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }
@@ -13872,6 +13885,13 @@ RUN_CHOICES.append({
 })
 
 RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GV160", "question": "Five painted story pictures show other people than the story. Which one changes?",
+    "chose": "The pictures: the story is the source of truth. Chosen for Markus by Claude",
+    "instead_of": ["Change the story and the portrait to a male chemist", "Leave the mismatch"],
+    "why": "Markus asked that the story decides, and the finished portrait of the Young Chemist already follows it; only five pictures change and their names stay the same.",
+})
+
+RUN_CHOICES.append({
     "date": "2027-01-02", "job": "U56", "question": "When does an anti-aircraft gun cover somebody?",
     "chose": "When it reaches an aircraft that attacks them: its range less the range of the aircraft, and never less than four tiles",
     "instead_of": ["When they are within the gun's range"],
@@ -14061,6 +14081,20 @@ RUN_CHOICES.append({
 })
 
 RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI53", "question": "What gives Hard its lead over Normal?",
+    "chose": "A farm right after the refinery in the opening of Hard and Brutal. Normal and Easy build theirs later, as before",
+    "instead_of": ["Extra goods for Hard", "Let Normal play worse", "A third mine from the start", "No scout before five units stand"],
+    "why": "Food was gone after two minutes, so Hard could train nobody. With the farm it won 17 to 1 of 24 matches, and 12 to 4 with the change below. A third mine made it 3 to 8, and holding the scout back changed nothing that could be told from luck.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI53", "question": "What does a computer player do when its land never gives enough concrete for the vehicle factory?",
+    "chose": "It goes on training soldiers, and after ten minutes it saves up and trades for the factory. Its early farm stands further out, so the factory finds lit ground",
+    "instead_of": ["Trade at once", "Trade after four minutes", "Never trade for it"],
+    "why": "Without the trade its economy stood still for two hours on some maps. Saving up after four minutes cost Hard the match too often: 6 wins to 7 of 16.",
+})
+
+RUN_CHOICES.append({
     "date": "2027-01-02", "job": "U59", "question": "How far may a way around lead?",
     "chose": "Twice as long as the straight way, and never less than 20 tiles of detour are accepted",
     "instead_of": ["Only twice as long"],
@@ -14170,6 +14204,20 @@ RUN_CHOICES.append({
     "chose": "The same share of them, at least two; with fewer than three towns neither way can be ticked. Chosen for Markus by Claude",
     "instead_of": ["Always the number in the table"],
     "why": "Island maps have four towns where the table says seven, so four of four would have been needed.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M102", "question": "Which small things does a town get, as no map had any?",
+    "chose": "Fenced gardens in front of most homes, lamps and signposts along the streets, stalls, benches and bins on the square. No low walls or monuments. Chosen for Markus by Claude",
+    "instead_of": ["Only what the plots of TW27 will bring"],
+    "why": "The drawings were there, but the generator placed none of them. Low walls would stop cars, which needs other routes.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M102", "question": "How long until townspeople mend a fence or a lamp post?",
+    "chose": "Half a day to two days of 14 minutes, by thing. Chosen for Markus by Claude",
+    "instead_of": ["An hour or two of play"],
+    "why": "small-things.md says a day or two, and the first numbers were longer than most matches.",
 })
 
 RUN_CHOICES.append({

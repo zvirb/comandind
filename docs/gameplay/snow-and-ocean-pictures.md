@@ -17,7 +17,11 @@ They are cliff shadows without a cliff. Since M70 the steps of the plateaus exis
 | Islands | 115 | 73 | 0 | 0 |
 | Two shores | 1,560 | 1,627 | 2,014 | 0 |
 
-Vehicles can't cross these steps, so taking only the shadow away would leave walls that nobody sees. M100 puts rock there and stands near the front of the queue. M52 (larger cliff pieces) and M83 (true slopes) come later.
+Vehicles can't cross these steps, so taking only the shadow away would leave walls that nobody sees. M100 put rock there on the same day, and M108 mended the pits:
+
+![The same places before (left) and after (right) M100 and M108](snow-rock-and-pit-after-2027-01-02.jpg)
+
+M52 (larger cliff pieces) and M83 (true slopes) come later.
 
 ## Ground and coast
 

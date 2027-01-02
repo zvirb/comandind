@@ -399,6 +399,7 @@ async function openPage(page, target, o) {
             }
             await clickButton(page, "Start match", o.touch);
             await waitForScene(page, "game", o.ms);
+            if (!o.touch) await page.mouse.move(640, 360);
             if (o["check-phone-still"]) {
                 const sample = () => page.evaluate(() => {
                     const c = window.game.sceneManager.current.services.camera;

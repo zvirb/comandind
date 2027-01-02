@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2504 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2502 rows.
 
 | File | What it is |
 |---|---|
@@ -108,6 +108,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **More soldiers for all sides, Front cars/vans/pickups modified for combat, UN flamethrowers and Geneva crystal-seeding chemical sprayers (Q87, AB31-AB33, EX23, GV110, GV113, AI58, AU42, GA/SA-V25..29, GB/SB-V25..33, GC/SC-V28..31, GA-X32..35/SA-X42..45, GB-X31..38/SB-X42..49, GC-X26..29/SC-X43..46, and edits to C18, U14, U17, U25, AB02, AB10, AB11, AB13, AB22, EC29, PL09, GM11, TW05, AI14, AI15, EX06-EX08 and EX19-EX20):** 14 new 1950s soldiers (6 for the Front, 4 each for UN and Geneva) + UN `Flame Tank` (`GA/SA-V29`) and 12 new 2050 soldiers (5 for ERF, 4 for NCZM incl. `Purge Flamethrower Trooper`, 3 for GOS) + GOS `Autonomous Chemical Sprayer` (`GC-X29/SC-X46`); regular Tier 1 cars, panel vans and flatbed pickups for the Front (built or commandeered in towns) that move squads under civilian cover and modify into 9 asymmetric 1950s (and 8 2050) attack vehicles; and UN flamethrowers vs Geneva Cherenkovite chemical sprayers (`0` vehicle damage, rapid crystal bloom where organic things die, slow crystal seeding on bare ground; docs/gameplay/soldiers-and-converted-vehicles.md). Asked for by Markus, 29 December 2026.
 - **Review of the whole game (CM17-CM24, GM47, GM48, E15, NV22, U85, U86, EC84, M102, UI88, UI89, VO12, F25, P13, P14, QA43, QA44, AI60, C33, GV140-GV142, and edits to CM05, CM08, QA15 and R10):** finished work that no match used is connected, a check keeps it so, cutscenes as videos on bigger computers and as pictures with scrolling text on phones, one row per UN mission, and the thin areas. The 2050 rows are held until version 1.0 is out. Asked for by Markus, 2 January 2027.
 - **Small scenes in 3D (GV131):** the flat drawings of GV27, GV28 and GV73 made again in 3D from the game's camera. Chosen for Markus by Claude, 2 January 2027.
+- **The right people on five story pictures (GV160):** the Young Chemist is a woman in the story and in her portrait, but a man on four painted pictures, and the table of 4.2 has the wrong three people. Chosen for Markus by Claude, 2 January 2027.
 - **Painted story pictures (GV127):** the 28 pictures of the first war's story drawn again in the painted style of the menu picture. Chosen for Markus by Claude, 2 January 2027.
 - **Maps without faults (M73-M89, GV121):** a check that finds faults by itself, then one row for each fault found on 61 maps: crystals and pits in the sea, fields always in the same places, shores, rivers, roads, bridges, islands, hills, scraps and rows of plants. Guidance and findings: `docs/gameplay/map-quality.md`. Asked for by Markus, 2 January 2027.
 - **Towns that fit their land (TW50-TW55, TW57):** places chosen by the map, no missing houses, plans of their own, streets one can see, and nobody walking on water. Asked for by Markus, 2 January 2027.

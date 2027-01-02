@@ -118,6 +118,8 @@ const RIM_SHADOW = new Map([
     ["corner-sw", [0, 1]], ["c127", [0, 1]], ["corner-ne", [1, 0]], ["c223", [1, 0]]
 ]);
 
+const rimShadowWay = (name) => (RIM_SHADOW.has(name) ? RIM_SHADOW.get(name) : [1, 1]);
+
 const FADE_PARTS = 16;
 /** Cut a rock sprite into strips that get fainter in one direction, where the cliff sinks into a ramp. */
 function fadeOut(rock, [dx, dy]) {
@@ -1623,14 +1625,22 @@ export class ChunkedTerrainRenderer {
             if (!rock) return;
             const parts = fade ? fadeOut(cliffSprites.pop(), fade) : [rock];
             if (fade) cliffSprites.push(...parts);
-            const way = RIM_SHADOW.has(name) ? RIM_SHADOW.get(name) : [1, 1];
+            const way = rimShadowWay(name);
             if (!way) return;
+            // A shadow that falls right and down leaves a gap beside a bend whose shadow falls only down (or right):
+            // there it starts where the bend ends
+            const beside = (x, y, axis) => way[0] && way[1] && heightRocksAt(stepHeights, x, y).some((r) => rimShadowWay(r.name)?.[axis] === 0);
+            const fromX = beside(tx - 1, ty, 0) ? 1 : 0;
+            const fromY = beside(tx, ty - 1, 1) ? 1 : 0;
             for (const [share, alpha] of STEP_SHADOW) {
                 const off = (share * cliffShadowPx() * tileSize) / 48;
                 for (const part of parts) {
                     const shadow = new PIXI.Sprite({ texture: part.texture, anchor: part.anchor });
-                    shadow.position.set(part.x + way[0] * off, part.y + way[1] * off);
-                    shadow.setSize(part.width, part.height);
+                    shadow.position.set(
+                        part.x + way[0] * off - fromX * off * (1 - part.anchor.x),
+                        part.y + way[1] * off - fromY * off * (1 - part.anchor.y)
+                    );
+                    shadow.setSize(part.width + fromX * off, part.height + fromY * off);
                     shadow.tint = 0x000000;
                     shadow.alpha = alpha * part.alpha;
                     stepShadows.push(shadow);

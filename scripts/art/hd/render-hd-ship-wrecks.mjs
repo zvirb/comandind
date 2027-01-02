@@ -105,7 +105,7 @@ window.renderShipWreck = async (cfg) => {
     const pCtx = probe.getContext("2d", { willReadFrequently: true });
 
     for (let r = 0; r < rows; r++) {
-        pivot.rotation.y = (r / rows) * Math.PI * 2;
+        pivot.rotation.y = -(r / rows) * Math.PI * 2;
         for (let c = 0; c < cols; c++) {
             const slot = cfg.columns[c];
             rig.applyPose(slot.animation, slot.frame, slot.totalFrames);
