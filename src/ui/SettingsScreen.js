@@ -9,7 +9,9 @@ import { keepPlace, placeOf, restorePlace, savePlace } from "./kit/keepPlace.js"
  * scale and reduced-motion application, and Escape to close.
  */
 
+import settingsLocale from "../../public/locales/en/settings.json";
 import { AUDIO_BUSES } from "../audio/audioSettings.js";
+import { CONTROL_MODES, setControlModePreference } from "../core/deviceProfile.js";
 import { KEY_GROUPS, KEY_SETS, actionOf, canChangeKey, chordLabel, chordOf, workingActions } from "../core/keyMap.js";
 import { applyTheme, installTheme } from "../theme/index.js";
 import { UI_SCALES } from "../theme/layout.js";
@@ -53,7 +55,11 @@ const SETTINGS_CSS = `
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: var(--space-3);
+    padding:
+        max(var(--space-3), var(--safe-top, 0px))
+        max(var(--space-3), var(--safe-right, 0px))
+        max(var(--space-3), var(--safe-bottom, 0px))
+        max(var(--space-3), var(--safe-left, 0px));
     background: var(--color-scrim);
 }
 .settings-overlay[hidden] { display: none; }
@@ -252,6 +258,7 @@ export class SettingsScreen {
                         this.listeningAction = null;
                         this.pendingConflict = null;
                         this.applyVisualSettings();
+                        setControlModePreference(this.settings.controls.mode);
                         this.persistAndNotify();
                         this.renderTab();
                     },
@@ -323,6 +330,17 @@ export class SettingsScreen {
             const fields = el(
                 "div",
                 { class: "settings-fields" },
+                el("span", {}, settingsLocale.controls.modeLabel),
+                dropdown({
+                    label: settingsLocale.controls.modeLabel,
+                    options: CONTROL_MODES.map((m) => ({ id: m, label: settingsLocale.controls.modes[m] })),
+                    selected: this.settings.controls.mode,
+                    onSelect: (id) => {
+                        this.settings.controls.mode = id;
+                        setControlModePreference(id);
+                        this.persistAndNotify();
+                    }
+                }),
                 el("span", {}, "Scroll speed"),
                 slider({
                     label: "Scroll speed",

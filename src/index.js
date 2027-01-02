@@ -3,6 +3,8 @@ import { DURATION, prefersReducedMotion } from "./theme/index.js";
 import 'pixi.js/unsafe-eval';
 import './ui/kit/kit.css';
 import { installTheme } from './theme/index.js';
+import { installDeviceProfile, setControlModePreference } from "./core/deviceProfile.js";
+import { loadSettings, subscribeSettings } from "./ui/settingsStore.js";
 import { Application } from './core/Application.js';
 import { GameLoop, DEFAULT_SIM_TICK_HZ } from './core/GameLoop.js';
 import { Camera } from './core/Camera.js';
@@ -56,6 +58,8 @@ class CommandAndIndependentThought {
     async initialize() {
         try {
             installTheme();
+            installDeviceProfile({ setting: loadSettings().controls.mode });
+            subscribeSettings((settings) => setControlModePreference(settings.controls?.mode));
             this.updateLoadingProgress(10, "Creating application...");
             
             warmScene("crater"); // the video behind the main menu loads while the game does
