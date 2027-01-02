@@ -31,6 +31,8 @@ A numbered group (`Ctrl` + `1` to `9`) is a quick way to select, and may hold an
 
 A unit is in one team at a time. A tenth team and later ones have no number, and are found on the map and in the list.
 
+In the game since `U49`: all of the table. Trucks, harvesters and builders are left out of a team, while units without guns that go along with fighters, such as medics, may join. A unit that fills up goes only when nobody gave it an order yet and when its side knows of no enemy gun that covers its way; otherwise it waits and tries again. `Ctrl` + a number takes that number from the team and gives it to a group. The list of all teams and the marks on the map come with `UI57`.
+
 ## 2. Orders that work without a team (`U50`)
 
 At least two units that got the same order together act as a team for as long as it lasts.
@@ -41,6 +43,13 @@ At least two units that got the same order together act as a team for as long as
 | Escort | Guard something that moves, some of them in front | `U24`, `U47` |
 | Convoy | Trucks and guards drive in a column to a place, at the pace of the slowest | `U50` |
 | Scout | Spread out in pairs, look at unknown ground, report, avoid a fight | `U50` |
+
+In the game since `U50`, for everything that drives, walks or swims by itself, also a single unit:
+
+- **Convoy** (`Shift` + `L`, then click). Clicks with `Shift` held add places, and so does `Shift` with a right-click later on. A place at the start makes a loop, which runs until somebody stops it. Guns drive in front, at the end and between the trucks. The first vehicle finds the way and the others follow its track, 2 tiles apart, or 4 by day for a minute after an enemy aircraft was seen. One that breaks down is passed; a guard stays with a truck that broke down if another guard is left. Under fire the column drives on while the guards behind the first one cover it, 15 seconds at most. Harvesters and supply trucks leave their work for it and take it up again at the end.
+- **Scout** (`Shift` + `J`, then click or drag an area). A click means 16 tiles round it. They go in pairs of about the same speed, to ground that nobody of their side has seen first and then to what was seen longest ago. They shoot only at who shot at them, keep two tiles out of reach of guns that they see, and leave out what such a gun covers. What they find stays on the map for two minutes. At the end they meet where they began. Aircraft, builders, trucks and harvesters can't scout.
+
+Both end with any new order, and only for the units that get it. Distances and times are in `rules.json` under `convoy` and `scouting`.
 
 A plain move or attack by units that aren't a team changes nothing: each acts for itself, as today.
 

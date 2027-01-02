@@ -23,10 +23,10 @@ const EDGE_SCROLL_MAP = Object.freeze({
     "-1,-1": "scroll-nw"
 });
 
-const MODE_CURSORS = new Set(["sell", "repair", "rally", "target", "attack-move", "guard"]);
+const MODE_CURSORS = new Set(["sell", "repair", "rally", "target", "attack-move", "guard", "convoy", "scout"]);
 const ORDER_CURSORS = new Set(["capture", "attack", "harvest", "enter", "deploy", "waypoint", "blocked", "move", "rally"]);
 // Modes that must not leak unexplored terrain or enemies via `blocked`.
-const FOG_SAFE_MODES = new Set(["target", "attack-move", "guard", "rally"]);
+const FOG_SAFE_MODES = new Set(["target", "attack-move", "guard", "rally", "convoy", "scout"]);
 
 /**
  * Map an edge-scroll velocity vector `{ x, y }` to a DS07 `scroll-*` cursor id,
@@ -53,6 +53,7 @@ export function edgeScrollCursor(vx, vy) {
  * @param {boolean} [state.hoveredSelectable]
  * @param {boolean} [state.explored] - false when pointer is over unexplored shroud
  * @param {boolean} [state.shiftKey]
+ * @param {boolean} [state.outOfFuelRange] - every selected unit is an aircraft without the fuel for it (FU04)
  * @returns {string}
  */
 export function resolveMatchCursor({
@@ -65,13 +66,15 @@ export function resolveMatchCursor({
     rightClickOrder = null,
     hoveredSelectable = false,
     explored = true,
-    shiftKey = false
+    shiftKey = false,
+    outOfFuelRange = false
 } = {}) {
     if (overUi) return "default";
     if (isPanning) return "pan";
     if (edgeScroll) return edgeScroll;
 
     if (mode && MODE_CURSORS.has(mode)) {
+        if (outOfFuelRange) return "blocked";
         if (modeBlocked && (explored !== false || !FOG_SAFE_MODES.has(mode))) {
             return "blocked";
         }
@@ -80,6 +83,8 @@ export function resolveMatchCursor({
 
     if (hasSelectedUnits) {
         if (rightClickOrder === "rally") return "rally";
+        // Also over ground nobody has explored: distance gives nothing away
+        if (outOfFuelRange) return "blocked";
         if (explored === false) return shiftKey ? "waypoint" : "move";
         if (rightClickOrder && ORDER_CURSORS.has(rightClickOrder)) {
             return rightClickOrder;

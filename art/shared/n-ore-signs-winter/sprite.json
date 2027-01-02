@@ -1,0 +1,124 @@
+{
+  "size": [
+    64,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "stain-iron": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "stain-copper": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "stain-limestone": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "survey-stakes": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "drill-rig": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "core-box-iron": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "core-box-copper": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "core-box-limestone": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "core-box-rock": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "test-shaft": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "patch-rock-floor": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "overburden-clearing": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "band-iron-wall": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "band-copper-wall": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "band-limestone-wall": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "band-coal-wall": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "soil-ironstone": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "rocks-ironstone": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "soil-copper-mountain": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "rocks-copper-mountain": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "soil-oil-basin": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    },
+    "rocks-oil-basin": {
+      "frames": 4,
+      "fps": 1,
+      "loop": false
+    }
+  }
+}

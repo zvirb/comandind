@@ -375,6 +375,10 @@ export class UnitComponent extends Component {
         this.hatches = false; // C26: a tank whose armour stops bullets
         this.hatchesClosedUntilMs = 0; // C26: bullets make the crew close them for a while
         this.holdSignUntilMs = 0; // overhead Hold sign expiry (U63)
+        this.teamId = null; // U49: the team it belongs to (ecs/teams/teams.js)
+        this.newSinceMs = null; // U49: came out of a factory at this time and has had no order of its own yet
+        this.fillsTeamId = null; // U49: the team that it is driving to, to take a free place
+        this.fillAgainMs = 0; // U49: when it looks for a safe way there again
         this.embarkedInId = null; // transport entity id while carried (U09)
         this.inCrystalHazard = false; // EC09: standing on live Cherenkovite (blocks healing)
         this.crystalLastTileX = null; // EC09: previous integer tile X for traversal damage

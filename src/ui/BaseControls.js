@@ -64,6 +64,7 @@ import { CardStrip } from "./CardStrip.js";
 import { cameo, formatCostTooltip } from "./kit/cameo.js";
 import { BuildTooltip, buildTooltipModel } from "./BuildTooltip.js";
 import { CameoSheet } from "./cameoAtlas.js";
+import { describeTeam, teamNodes } from "./teamCard.js";
 import { describeSelectedUnit, evaluateUnitOrders, evaluateVehicleKitOptions, selectCardMode } from "./selectionPanelModel.js";
 import { compassOf, nearestFreePit } from "./oreHint.js";
 import { seepsForSelection } from "./SeepOverlay.js";
@@ -2242,6 +2243,7 @@ export class BaseControls {
         const stance = this.stanceOfUnits(mode.units);
         const escort = this.escortOfUnits(mode.units);
         const carriers = this.carriersOfUnits(mode.units);
+        const team = describeTeam(mode.units, { world: this.world, match: this.world?.teamSystem?.match });
         const mineSummary = mode.units.map((u) => {
             const m = u.getComponent(MobileMineComponent);
             return m ? [m.unitType, m.unpacked, m.resourceType, Math.floor(m.storedAmount || 0), m.storeCapacity] : null;
@@ -2263,11 +2265,12 @@ export class BaseControls {
             return Boolean(found.workshop || found.mechanic);
         }));
         const key = JSON.stringify([
-            infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.rank, i.feeling]),
+            infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.fuelNote, i.rank, i.feeling]),
             orders.map((o) => [o.id, o.supported, o.label, o.opacity, o.disabled]),
             stance,
             escort,
             carriers,
+            team,
             mineSummary,
             kitSummary,
             kitConverterOk
@@ -2287,7 +2290,7 @@ export class BaseControls {
                 el("span", { class: "unit-card__meter-val" }, `${info.hpPct}%`)
             ));
             if (info.fuelPct !== null) {
-                const fState = info.fuelPct > 40 ? "ok" : info.fuelPct > 15 ? "warn" : "low";
+                const fState = info.fuelNote ? "low" : info.fuelPct > 40 ? "ok" : info.fuelPct > 15 ? "warn" : "low";
                 stats.push(el(
                     "div",
                     { class: "unit-card__meter unit-card__meter--fuel", "data-state": fState, title: `Fuel ${info.fuelPct}%` },
@@ -2296,6 +2299,7 @@ export class BaseControls {
                     el("span", { class: "unit-card__meter-val" }, `${info.fuelPct}%`)
                 ));
             }
+            if (info.fuelNote) stats.push(el("p", { class: "unit-card__fuel-note", role: "status" }, `⚠ ${info.fuelNote}`));
             if (info.rank > 0) {
                 stats.push(el(
                     "div",
@@ -2325,7 +2329,7 @@ export class BaseControls {
                     {
                         type: "button",
                         class: "unit-card__cell",
-                        title: `${info.name}${rankLabel} — ${info.hpPct}% HP (click to select, Shift+click to remove)`,
+                        title: `${info.name}${rankLabel} — ${info.hpPct}% HP${info.fuelNote ? `, ${info.fuelNote.toLowerCase()}` : ""} (click to select, Shift+click to remove)`,
                         "aria-label": `${info.name}${rankLabel}, ${info.hpPct}% health`,
                         onclick: (event) => {
                             if (event.shiftKey) {
@@ -2337,7 +2341,8 @@ export class BaseControls {
                         }
                     },
                     this._makeUnitThumb(info, 40, 30),
-                    el("span", { class: "unit-card__cell-hp", "data-state": info.hpState }, el("i", { style: `width:${info.hpPct}%` }))
+                    el("span", { class: "unit-card__cell-hp", "data-state": info.hpState }, el("i", { style: `width:${info.hpPct}%` })),
+                    info.fuelNote ? el("span", { class: "unit-card__cell-fuel", "aria-hidden": "true" }, "⚠") : null
                 );
                 return cell;
             });
@@ -2364,11 +2369,17 @@ export class BaseControls {
         const stanceNodes = stance ? this.unitNodes(null, stance) : [];
         const escortNodes = escort ? this.escortNodes(mode.units, escort) : [];
         const carrierNodes = carriers ? this.carrierNodes(carriers) : [];
+        const teamPart = team ? teamNodes(team, {
+            keyMap: this.keyMap,
+            make: () => this.onOrder?.("makeTeam"),
+            join: () => this.onOrder?.("joinTeam"),
+            order: (payload) => this.send(COMMAND_TYPES.TEAM, { ...(payload.action === "leave" ? { entityIds: mode.units.map(({ id }) => id) } : {}), ...payload })
+        }) : [];
         const mineNodes = this._buildMineGuideNodes(mode.units);
         const batteryNodes = this._buildCrystalBatteryNodes(mode.units);
         const kitNodes = this._buildVehicleKitNodes(mode.units, convSystem, kitConverterOk);
 
-        this.unitCard.replaceChildren(...rosterNodes, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ...carrierNodes, ordersGrid);
+        this.unitCard.replaceChildren(...rosterNodes, ...teamPart, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ...carrierNodes, ordersGrid);
         this.unitCard.hidden = false;
     }
 
