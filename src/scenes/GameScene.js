@@ -1203,7 +1203,12 @@ export class GameScene {
                 height,
                 ...(rules ? { check: (town) => checkTown(town, rules) } : {})
             });
-            changed.forEach(({ x, y }) => this.terrainRenderer?.invalidateTile?.(x, y));
+            // The picture has its own copy of the ground, where a felled tree would still stand
+            const grid = this.terrainRenderer?.grid;
+            changed.forEach(({ x, y }) => {
+                if (grid?.tiles) grid.tiles[y * grid.width + x] = this.tileMap.getTerrain(x, y);
+                this.terrainRenderer?.invalidateTile?.(x, y);
+            });
             towns.forEach((t, i) => {
                 t.layout = layouts[i];
                 t.seed = seed;
