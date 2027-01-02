@@ -759,6 +759,12 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
 .mission-radio__who span { font: 500 0.6875rem/1.2 var(--font-ui); letter-spacing: 0; text-transform: none; color: var(--hud-ink-secondary); }
 .mission-radio__text { margin: 0; font: 400 0.9375rem/1.45 var(--font-ui); text-wrap: pretty; }
 
+@media (max-height: 500px) and (min-width: 700px) {
+  /* A phone held sideways: beside the goals and alerts, under the build window. */
+  .mission-radio { bottom: 8px; left: auto; right: 8px; transform: none; width: min(32rem, calc(100vw - 21rem)); }
+  .mission-radio__text { font-size: 0.8125rem; }
+}
+
 /* ---- Expandable Tactical Big Map (UI27 / DS28) ---- */
 .big-map-overlay {
   position: fixed; inset: 0; z-index: 930;

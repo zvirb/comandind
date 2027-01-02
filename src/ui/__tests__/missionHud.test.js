@@ -37,6 +37,14 @@ describe("the goal list", () => {
         expect(titles()).toEqual(["Goal c", "Goal a optional", "Goal b"]);
     });
 
+    test("folded, as on a phone, its head says what to do next", () => {
+        hud.setFolded(true);
+        hud.setGoals([goal("a", { optional: true }), goal("b"), goal("c")]);
+        expect(hud.title.textContent).toBe("Goal b");
+        hud.setFolded(false);
+        expect(hud.title.textContent).toBe("Test");
+    });
+
     test("marks a goal that came later as new, until the player opens it", () => {
         hud.setGoals([goal("a")]);
         hud.setGoals([goal("a"), goal("b")], new Set(["b"]));

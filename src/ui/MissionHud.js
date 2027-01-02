@@ -87,10 +87,12 @@ export class MissionHud {
                 this.renderGoals();
             }
         });
+        this.missionTitle = title;
+        this.title = el("span", { class: "mission-goals__title" }, title);
         this.head = el("button", {
             type: "button", class: "mission-goals__head", "aria-expanded": "true", title: "Show or hide the goals",
             onclick: () => this.setFolded(!this.folded)
-        }, el("span", { class: "mission-goals__title" }, title), this.count);
+        }, this.title, this.count);
         this.body = el("div", { class: "mission-goals__body" }, this.list, el("div", { class: "mission-goals__tools" }, this.doneButton, this.logButton), this.logBox);
         this.panel = el("section", { id: "mission-goals", class: "ui mission-goals", "data-faction": faction, "aria-label": "Mission goals" }, this.head, this.body);
 
@@ -99,14 +101,21 @@ export class MissionHud {
             for (const kind of ["mousedown", "pointerdown", "wheel", "contextmenu", "touchstart"]) node.addEventListener(kind, stopProp, { passive: true });
         }
         parent.append(this.panel, this.strip);
-        this.setFolded(typeof window !== "undefined" && window.innerWidth < 700);
+        this.setFolded(typeof window !== "undefined" && (window.innerWidth < 700 || window.innerHeight < 500)); // phones
     }
 
     setFolded(folded) {
         this.folded = folded;
         this.body.hidden = folded;
         this.head.setAttribute("aria-expanded", String(!folded));
+        this.nameHead();
         this.moveAlerts();
+    }
+
+    /** Folded, the head says what to do next. */
+    nameHead() {
+        const next = this.goals.find(({ done, failed, optional }) => !done && !failed && !optional);
+        this.title.textContent = this.folded && next ? next.title : this.missionTitle;
     }
 
     /** The alerts hang under the goals. */
@@ -131,6 +140,7 @@ export class MissionHud {
         const key = JSON.stringify([this.goals.map(({ id, done, failed, progress }) => [id, done, failed, progress]), [...marked], this.openGoal, [...this.fresh]]);
         if (key === this.goalsKey) return;
         this.goalsKey = key;
+        this.nameHead();
         this.renderGoals();
     }
 

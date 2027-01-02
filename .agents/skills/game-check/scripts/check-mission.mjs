@@ -44,7 +44,8 @@ const { chromium } = require("playwright");
 const { createServer } = await import("vite");
 
 process.chdir(root);
-const server = await createServer({ root, logLevel: "error", server: { port: 0, strictPort: false, open: false, hmr: false, watch: null } });
+const hmrPort = 25000 + (process.pid % 20000); // two runs side by side must not share it
+const server = await createServer({ root, logLevel: "error", server: { port: 0, strictPort: false, open: false, hmr: { port: hmrPort, clientPort: hmrPort }, watch: null } });
 await server.listen();
 const origin = `http://localhost:${server.httpServer.address().port}`;
 const launchOptions = { headless: true, args: GL_ARGS };
@@ -87,6 +88,7 @@ async function takeOver(page, idle) {
         window.hands = new MissionHands(scene, { watchEnd: true });
         window.hands.step = step;
         scene.update = () => {};
+        scene.setPerformanceMonitorVisible?.(false);
         window.play = nobody ? null : (await import(file)).playSteadily();
     }, { script, idle });
 }
@@ -142,14 +144,24 @@ try {
         if (result.over) break;
         if (shoot) await shot(page, `${name}-${String(at).padStart(4, "0")}`);
         else if (o.reload && at === Number(o.reload)) {
-            await page.evaluate(() => window.hands.scene.triggerAutosave("periodic"));
+            await page.waitForFunction(() => !window.hands.scene.autosaveInFlight);
+            const saved = await page.evaluate(async () => {
+                const { scene, runtime } = window.hands;
+                return (await scene.triggerAutosave("periodic")) ? runtime.elapsedSeconds : null;
+            });
+            if (saved === null) throw new Error("the match was not saved");
+            await page.waitForTimeout(1500); // the campaign's own copy is written in the background
             await page.close();
             page = await open();
             console.error("saved, and opened the game again");
             await page.locator("#mainmenu-continue-btn").click();
             await waitForScene(page, "game");
             await takeOver(page, Boolean(o.idle));
-            await page.evaluate((seconds) => { window.hands.seconds = seconds; }, at);
+            const loaded = await page.evaluate((seconds) => {
+                window.hands.seconds = seconds;
+                return window.hands.runtime.elapsedSeconds;
+            }, at);
+            if (Math.abs(loaded - saved) > 10) throw new Error(`saved at ${saved} s of the mission, but it goes on at ${loaded} s`);
             await shot(page, `${name}-${String(at).padStart(4, "0")}-loaded`);
         }
     }
