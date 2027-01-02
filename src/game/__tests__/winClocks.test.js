@@ -106,8 +106,8 @@ describe("GM04 Multiple win conditions & shared clocks", () => {
         const def = createDefaultSkirmishSetup({ seed: 10 });
         expect(def.extraWinConditions).toEqual([]);
 
-        const ticked = createDefaultSkirmishSetup({ seed: 10, extraWinConditions: ["far-shore", "unknown"] });
+        const ticked = createDefaultSkirmishSetup({ seed: 10, extraWinConditions: ["towns", "far-shore", "unknown"] });
         const params = buildMatchLaunchParams(ticked, { mapSizes: [{ maxPlayers: 2, tiles: 256 }] });
-        expect(params.extraWinConditions).toEqual(["far-shore"]);
+        expect(params.extraWinConditions).toEqual(["towns"]);
     });
 });
