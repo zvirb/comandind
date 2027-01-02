@@ -671,9 +671,22 @@ const joinedWall = (spriteId, name, headroomTiles) => [joinedSpriteId(spriteId),
     name, width: 1, height: 1, headroomTiles, facings: WALL_SHAPES.length, wallShapes: true, anims: JOINED_WALL_ANIMS,
     frameTiles: 2 // links may reach over the edge of the tile, most of all diagonal ones
 })];
-const gate = (spriteId, name, headroomTiles) => [spriteId, Object.freeze({
-    name, width: 3, height: 1, headroomTiles, facings: GATE_ROWS.length, anims: GATE_ANIMS
+const gate = (spriteId, name, headroomTiles, width = 3) => [spriteId, Object.freeze({
+    name, width, height: 1, headroomTiles, facings: GATE_ROWS.length, anims: GATE_ANIMS
 })];
+
+/** Fences of towns, parks and paddocks, with the width of their gate in tiles. They join by the same rules (GV163). */
+const TOWN_FENCES = [
+    ["cemetery", "Cemetery wall", 0.6, 1],
+    ["brick", "Brick yard wall", 0.8, 1],
+    ["railings", "Park railings", 0.8, 1],
+    ["estate", "Factory estate fence", 0.8, 3],
+    ["fair", "Fairground fence with lamps", 0.8, 1],
+    ["post-rail", "Post and rail", 0.6, 1],
+    ["farm-wire", "Farm wire", 0.6, 1],
+    ["hedge", "Clipped hedge", 0.6, 1],
+    ["drystone", "Dry stone wall", 0.5, 1]
+];
 
 /** Walls that join up, one row for each of `WALL_SHAPES`, and the gates in them (GV111, RA08, docs/gameplay/walls-and-gates.md). */
 export const WALL_SPECS_1950 = Object.freeze(Object.fromEntries([
@@ -685,7 +698,11 @@ export const WALL_SPECS_1950 = Object.freeze(Object.fromEntries([
     gate("a-1950-blast-gate", "Blast Gate", 1.4),
     gate("a-1950-wire-gate", "Wire Gate", 1.0),
     gate("b-1950-barricade-gate", "Barricade Gate", 1.2),
-    gate("c-1950-perimeter-gate", "Perimeter Gate", 1.4)
+    gate("c-1950-perimeter-gate", "Perimeter Gate", 1.4),
+    ...TOWN_FENCES.flatMap(([id, name, headroomTiles, gateWidth]) => [
+        joinedWall(`n-1950-fence-${id}`, `${name}, joined`, headroomTiles),
+        gate(`n-1950-fence-${id}-gate`, `Gate: ${name}`, headroomTiles + 0.4, gateWidth)
+    ])
 ]));
 
 /** Spec of a 2050 building role (`hq`), a 1950s faction building (`a-1950-command-post`), or a 1950s civilian building (`n-1950-desert-house-1`). */

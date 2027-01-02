@@ -49,6 +49,8 @@ Trees have their own rows: shots (M24), clearing (M18), hedges that a player pla
 
 Every town gets them from the seed of the map: a fenced garden in front of most homes, lamps and signposts along the streets, and stalls, benches, bins and a hydrant around the square (`src/mapgen/smallThingPlaces.js`). Cars and trucks weigh 5, tanks 10 and heavy ones 20 against the numbers in `public/assets/data/small-things.json`. Shells and bombs break what is in their blast; bullets and soldiers break nothing. Goods trucks that feed a town are forgiven.
 
+A garden is closed from one corner of the house round to the other, with a gate in the middle of its front and pieces of their own at the corners (`layGardens`). Homes side by side have one kind of fence on one line and share the piece between them. Where one piece has no room, the whole garden is left out, so no fence ends in the open. A corner and a gate show the sheet named after their fence (`n-small-fence-wood-rail-corner`, `-gate`, row `GV162`), or a similar one until it is drawn.
+
 Townspeople mend things within half a day to two days of 14 minutes, unless a vehicle stands there or somebody has built on it. What broke out of sight looks whole until you come back. Low walls, telegraph poles and tents have rules and drawings, but no town has them yet.
 
 ## Rules

@@ -15,6 +15,10 @@ Row B19. The rules are in `src/ecs/building/streets.js`.
 - A place that closes the last way out of a factory for the widest vehicles (3 tiles) is never taken.
 - Power plants prefer the side away from the middle of the map, factories the side towards it, and stores a place near a
   railway station. Guns stand outside already (AI41).
+- The first power plant goes where it reaches the refinery and the first factory that are still to come (AI61,
+  `src/ai/economy/firstPlant.js`): in the dark neither works, and without a factory nobody pays for a second plant. Later
+  plants go beside a building in the dark, factories first, then the refinery. No second refinery while one is dark.
+- Walls of computer players: [base defences](base-defences.md#walls-of-computer-players).
 - Rows AI46 and later can give each style of computer player its own numbers.
 
 ## Players

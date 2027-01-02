@@ -12657,8 +12657,8 @@ for _id, _name, _n, _deps in _MISSIONS:
       gate="Won and lost in a real browser play-through from start to end without cheats; checkMissionRules passes; saved and loaded in the middle; pictures of the start, the turn and the end.")
 RV("CM24", "Special mission goals work in a real mission", "Campaign",
   "src/scenes, src/campaign", "M", ["CM10"],
-  goal="CM10 built missions without a base, people to lead to safety, photographs by night, a film to carry and truces, with tests. Nothing in the game loads `src/campaign/missionMechanics.js`, so no mission can use them.",
-  read=["src/campaign/missionMechanics.js", "src/campaign/campaignCatalog.js", "src/scenes/GameScene.js"],
+  goal="CM10 built missions without a base, people to lead to safety, photographs by night, a film to carry and truces, with tests. Nothing in the game loads `src/campaign/missionMechanics.js`, so no mission can use them. Since then the UN missions lead people to safety and keep a truce, and both work in a match; the phase without a base, the photographs and the film are left.",
+  read=["src/campaign/missionMechanics.js", "src/campaign/missionRuntime.js", "src/campaign/missions/un1.js", "src/campaign/missions/un3.js", "src/scenes/GameScene.js"],
   do=["The mission file names them, the match steps them, and the goal list and the map show them. They are saved, loaded and part of the state hash."],
   gate="A test through the real GameScene for each of the five that fails without the connection; a picture of each in a mission.")
 RV("GM47", "Win by the towns and by the cure can be played", "Game modes",
@@ -13344,6 +13344,8 @@ _HOLD_CLAUDE_THREAD = {
 }
 # The first part (a whole stretch of wall in one go, and the shapes) is on master; gates that open and turn come next.
 _HOLD_WALLS = {"reason": "Being built since 2 Jan 2027 in the Claude project thread \"Fix how walls look and build\"", "until": None}
+# Evacuees, truces and the goal list run in the UN missions. Night photographs and the film come with the Front's mission 3.
+_HOLD_MISSION_GOALS = {"reason": "What is left is first needed in the Front's campaign, which starts after the UN's", "until": "CM05"}
 _HOLD_REVIEW_THREADS = {"reason": "Built in a project thread of its own, which puts it into CLOSED"}
 # Markus, 2 Jan 2027, on a card: "Park them until 1.0 is out". The plans stay; nobody works on 2050 until the 1950s game is finished.
 _HOLD_2050 = {
@@ -13359,7 +13361,7 @@ _HOLD_CLAUDE_STATS = {
 HOLDS = {
     **dict.fromkeys(["AI61", "AI62", "M111"], _HOLD_REVIEW_THREADS),
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
-    **dict.fromkeys(["CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
+    **dict.fromkeys(["AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
     **dict.fromkeys([
         "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
         "SC-V03", "SC-V04", "SC-V05", "SC-V07", "SC-V08", "SC-V09", "SC-V10", "SC-V11", "SC-V12", "SC-V14", "SC-V16",
@@ -13367,12 +13369,13 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["AU27", "EC91", "M25", "M34"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AU27", "M24", "M25", "M26", "M34"], _HOLD_CLAUDE_THREAD),
     **dict.fromkeys(["B06", "B35"], _HOLD_WALLS),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
     "QA03": _HOLD_UNTIL_ROSTER,
+    "CM24": _HOLD_MISSION_GOALS,
     "QA19": _HOLD_UNTIL_ROSTER,
     "QA20": _HOLD_UNTIL_ROSTER,
     "QA21": _HOLD_UNTIL_ROSTER,
@@ -13383,6 +13386,7 @@ HOLDS = {
 CLOSED = {
     "TW51": "the PR \"TW51: No town loses half its houses\"",
     "E16": "the PR \"E16: Every match has its own luck\"",
+    "EC91": "the PR \"EC91: Close a mine and give the land back to nature\"",
     "U84": "the PR \"U84: Lay several places for one order\"",
     "FW06": "PR 1137",
     "UI97": "PR 1137",
@@ -13392,6 +13396,8 @@ CLOSED = {
     "UI100": "the PR \"UI98, UI99, UI100: Warnings that name the reason, a true small map before a match, hints for each water map\"",
     "CM20": "the PR \"CM20, CM21: The first two UN missions\"",
     "CM21": "the PR \"CM20, CM21: The first two UN missions\"",
+    "CM22": "the PR \"CM22, CM23: Broken Flag and Hour Four, the last two UN missions\"",
+    "CM23": "the PR \"CM22, CM23: Broken Flag and Hour Four, the last two UN missions\"",
     "U38": "the PR \"U38 and U83: Helicopters work by themselves, and land on order\"",
     "U83": "the PR \"U38 and U83: Helicopters work by themselves, and land on order\"",
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
@@ -13532,6 +13538,8 @@ CLOSED = {
     "AI60": "the PR \"AI60: Computer players pull back, gather and come again\"",
     "UI02": "the PR \"UI02: Click a building to build from it, and build only in your own base\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
+    "AI61": "the PR \"AI61, AI62: Computer players power their refinery and wall in rows\"",
+    "AI62": "the PR \"AI61, AI62: Computer players power their refinery and wall in rows\"",
 }
 
 J("GM44", "Choose map size for random and Across the water skirmishes", "Game modes", "src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js", "S",
@@ -14661,6 +14669,41 @@ RUN_CHOICES.append({
 })
 
 RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI61", "question": "How does a computer player's refinery get power from the start?",
+    "chose": "The first power plant is placed so that its network reaches both the planned refinery and a good place for the factory",
+    "instead_of": ["Pylons out to a refinery that stands too far away", "Refinery before factory"],
+    "why": "One plant then lights both without extra cost, and the opening keeps its order, which Hard needs in short matches.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI61", "question": "What does a computer player do while a refinery is dark?",
+    "chose": "Lighting it comes first, and no second refinery goes up until it is lit",
+    "instead_of": ["A second refinery elsewhere"],
+    "why": "A second one would also be dark or take steel from the mend.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI62", "question": "What does a wall of a computer player look like?",
+    "chose": "One row of 4 to 10 joined pieces in front of its guns on the enemy's side, ending at a building, rock or water. Where nothing fits it builds none",
+    "instead_of": ["A ring around the base", "Single pieces in front of each gun"],
+    "why": "A ring blocks trucks and costs too much; single pieces stop nobody.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI62", "question": "How much room do roads and trucks keep?",
+    "chose": "Seven tiles across each truck's way, and no wall on a road",
+    "instead_of": ["Five tiles"],
+    "why": "With five, trucks were stuck 45 s per truck hour, with seven 28 to 37 s, as with the old walls.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI62", "question": "How is it tested that Normal beats Easy?",
+    "chose": "Twelve matches, three to one at least, as for Hard against Normal",
+    "instead_of": ["One map with the sides swapped, as before"],
+    "why": "Easy wins about one match of twenty (3 of 40 before, 1 of 40 now), so two matches failed by luck.",
+})
+
+RUN_CHOICES.append({
     "date": "2027-01-02", "job": "U87", "question": "How long may a computer player take to beat a player who does nothing, now that its soldiers go round crystals?",
     "chose": "13 minutes instead of 12 on the two maps of the test",
     "instead_of": ["Soldiers go through crystals when it is quicker", "Keep 12 minutes and pick another map"],
@@ -14686,6 +14729,55 @@ RUN_CHOICES.append({
     "chose": "Six; the seventh loses the mission",
     "instead_of": ["None, or four"],
     "why": "Played by a program that plays like a beginner, Easy was lost with four; with six it wins Easy and Normal and still loses Hard.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM22", "question": "What do raiders do when a wall leaves them no way at all?",
+    "chose": "They see it after eight seconds, go to the nearest piece of wall and blow it up after forty seconds beside it",
+    "instead_of": ["They shoot at it until it falls, as before", "They give up and go home"],
+    "why": "They paced up and down for minutes, and a few riflemen never got through concrete. Shooting them at the wall still saves it.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM22", "question": "What if nobody fetches the column?",
+    "chose": "Two storm groups overrun the aid post after 22 minutes, with a warning two minutes before, and the mission is lost",
+    "instead_of": ["It goes on for ever"],
+    "why": "Every mission needs an end that comes by itself.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM23", "question": "Does the railway gun fire at the dome by itself?",
+    "chose": "Yes, if it is free to fire and somebody sees the dome. The mission tells the player to hold fire until the dome opens",
+    "instead_of": ["Only on the player's order", "Never before the dome opens"],
+    "why": "It behaves like in every other match. A shell on the closed dome does nothing.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM23", "question": "Do Geneva's missiles in a mission need somebody who sees the target?",
+    "chose": "No, a missile that the story fires finds the player's side. The radio warns 75 to 90 seconds before",
+    "instead_of": ["The same rule as in a match"],
+    "why": "Nobody of Geneva is near, so the missiles hit only sand.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM23", "question": "Where do a supply train's goods go?",
+    "chose": "To the base that it came to, so a headquarters in the camp gets them",
+    "instead_of": ["Into the oldest base", "Into all bases together"],
+    "why": "Each base has a stock of its own (Markus, 27 Dec 2026).",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM23", "question": "Do the tests play mission 4 on Hard every time?",
+    "chose": "No, Easy and the parts only. UN4_LEVELS and UN4_CAREFUL run the rest",
+    "instead_of": ["All levels every time"],
+    "why": "One play-through takes three minutes, and the checks are long already.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM24", "question": "When are photographs, the film and the phase without a base connected?",
+    "chose": "With the Front's third mission, which needs them, after the UN's campaign is joined (CM05)",
+    "instead_of": ["Now, without a mission that uses them"],
+    "why": "Markus wants the first campaign playable before the second starts. Tried in no mission, they would be unused code again.",
 })
 
 RUN_CHOICES.append({
@@ -14833,4 +14925,32 @@ RUN_CHOICES.append({
     "chose": "It stays where the story puts it, keeps its plan with a harbour, and only looks for other plots. It may lack a school",
     "instead_of": ["Move it like the others"],
     "why": "Goals and areas of the mission are tied to the place."
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC91", "question": "What does closing a mine cost and bring?",
+    "chose": "It costs nothing but the mine. Half of the machine's price, a quarter of its deeper levels' prices and the ore in its store come back",
+    "instead_of": ["A price in diesel for the crew", "Half of the levels' prices as well"],
+    "why": "Works on a patch that was dug before cost half, so half back would pay for them in full."
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC91", "question": "May somebody build on a pit that is green again?",
+    "chose": "No. Vehicles and soldiers cross it, but it stays free of buildings",
+    "instead_of": ["Yes, and the patch is lost below them"],
+    "why": "Any side has to be able to unpack a mine there again."
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC91", "question": "Do computer players close mines?",
+    "chose": "No",
+    "instead_of": ["They close mines that they no longer need"],
+    "why": "Ore never runs out (EC23), so an open mine is always worth more to them, and a mine closes only on an order."
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC91", "question": "What of dirty ground near by?",
+    "chose": "Only smog falls faster for now",
+    "instead_of": ["A rule of its own for dirty ground"],
+    "why": "Dirty ground comes with PL01, which isn't built."
 })

@@ -54,7 +54,8 @@ const buildingsOf = (prefix) => [
 /** `all`, a faction (`a`), the 1950s set of a faction (`a-1950`), neutral civilian buildings (`n-1950`), or a building (`a-hq`, `n-1950-desert-house-1`). */
 function resolveTargets(args) {
     const civilianTargets = CIVILIAN_BUILDING_IDS_1950.map((id) => ({ id, role: id, prefix: "n", faction: "neutral" }));
-    const all = [...Object.keys(FACTION_PREFIXES).flatMap(buildingsOf), ...civilianTargets];
+    const fenceTargets = Object.keys(WALL_SPECS_1950).filter((id) => id.startsWith("n-")).map((id) => ({ id, role: id, prefix: "n", faction: "neutral" }));
+    const all = [...Object.keys(FACTION_PREFIXES).flatMap(buildingsOf), ...civilianTargets, ...fenceTargets];
     const drawn = all.filter(({ id }) => fs.existsSync(path.join(BUILDINGS_DIR, `${id}.mjs`)));
     if (args.length === 0 || args[0] === "all") return drawn;
     return args.flatMap((arg) => {
@@ -855,7 +856,7 @@ async function main() {
 
             const facingIds = Array.isArray(spriteJson.facingIds) ? spriteJson.facingIds : Array.from({ length: spriteJson.facings || 1 }, (_, i) => i * (8 / Math.max(1, spriteJson.facings || 1)));
             const facingAngles = facingIds.map((f) => (f * Math.PI) / 4);
-            const isCivilian = t.faction === "neutral" && t.id.startsWith("n-1950-");
+            const isCivilian = t.faction === "neutral" && t.id.startsWith("n-1950-") && !(t.id in WALL_SPECS_1950); // rows of a fence are shapes, drawn by its model
 
             const result = await page.evaluate((cfg) => window.renderHdBuilding(cfg), {
                 id: t.id,

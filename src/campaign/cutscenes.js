@@ -16,6 +16,7 @@
  */
 
 import storyboard from "../../public/assets/story/storyboard-1/manifest.json";
+import characters from "../../public/assets/story/characters/manifest.json";
 import cutsceneVoices from "../../public/locales/en/voices-cutscenes.json";
 import { CHRONICLE_BY_ID } from "../audio/chronicleCatalog.js";
 
@@ -68,13 +69,32 @@ const PAGES = Object.freeze({
 const PANELS = new Map(storyboard.panels.map((panel) => [panel.id, panel]));
 const CUTSCENE_LINES = new Map(cutsceneVoices.lines.map((line) => [line.id, line]));
 
+/** Whose portrait stands beside which name. Others speak without one. */
+const FACES = Object.freeze({
+    "Chief Engineer": "vetter", "Child": "child", "Child from the Roof": "child", "Child from the Roof, now 18": "child",
+    "Colonel Hollis": "hollis", "Dr. Ruth Lindqvist": "lindqvist", "Dr. Viktor Senn": "senn",
+    "Father Boutros": "boutros", "Father Boutros Hanna": "boutros", "Fisherman": "fisherman", "Khalid Darwish": "khalid",
+    "Lukas Meyer": "meyer", "Marcel Rochat": "rochat", "Radio Cairo": "fouad", "Radio Geneva": "delacroix",
+    "Radio London": "ashworth", "Tariq el-Masri": "tariq", "Young Chemist": "young-chemist"
+});
+const CHARACTERS = new Map(characters.characters.map((character) => [character.slug, character]));
+
+/** The portrait card of a speaker, at the age of that year, or null. */
+export function portraitOf(speaker, year) {
+    const character = CHARACTERS.get(FACES[speaker]);
+    if (!character) return null;
+    const ages = character.variants.filter(({ label }) => Number(/19\d\d/.exec(label)?.[0]) <= year);
+    return `assets/story/characters/${ages.at(-1)?.file ?? character.portrait}`;
+}
+
 /** One recorded clip and who says what in it. No speaker: the narrator. */
-function lineOf(id) {
+function lineOf(id, year) {
+    const turn = ({ speaker = null, text }) => ({ speaker, text, portrait: portraitOf(speaker, year) });
     const own = CUTSCENE_LINES.get(`cs-${id}`);
-    if (own) return { voiceId: own.id, turns: [{ speaker: own.speaker ?? null, text: own.text }] };
+    if (own) return { voiceId: own.id, turns: [turn(own)] };
     const entry = CHRONICLE_BY_ID[id];
     if (!entry) throw new Error(`Unknown cutscene line: ${id}`);
-    return { voiceId: entry.voiceId, turns: entry.turns.map(({ speaker, text }) => ({ speaker, text })) };
+    return { voiceId: entry.voiceId, turns: entry.turns.map(turn) };
 }
 
 function pictureOf(panel, side) {
@@ -111,7 +131,7 @@ function shot(side, panelId, lines, { pages = null, dark = false } = {}) {
         pages: pages?.map((id) => PAGES[id]) ?? null,
         dark,
         foleyId: CHRONICLE_BY_ID[`sb1-${panelId.replace(".", "-")}`]?.foleyIds[0] ?? null,
-        lines: lines.map(lineOf)
+        lines: lines.map((id) => lineOf(id, Number(/19\d\d/.exec(panel.date)[0])))
     });
 }
 

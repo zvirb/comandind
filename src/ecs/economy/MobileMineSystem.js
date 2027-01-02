@@ -24,6 +24,7 @@ import {
     isFiniteStripMineSite,
     queryFreeSeamTile
 } from "../../map/stripMines.js";
+import { pitAreaOf } from "../../map/pitRecovery.js";
 import { getOilSeepYieldPerMinute, pumpOilSeep, queryFreeDieselSeepTile } from "../../map/mapFeatures.js";
 import { mineYield } from "./mineLevels.js";
 import { startOilFire } from "../combat/OilFireSystem.js";
@@ -86,6 +87,7 @@ export class MobileMineComponent extends Component {
         this.level = options.level ?? 1; // how deep the works run, 1 to 4 (EC46)
         this.deeperMs = options.deeperMs ?? 0; // what is left of the work on the next level
         this.deeperTotalMs = options.deeperTotalMs ?? 0;
+        this.closingMs = options.closingMs ?? 0; // what is left until the crew has taken it down for good (EC91)
         this.piped = Boolean(options.piped); // a pipe takes what a rig pumps, so no tanker comes (TransportSystem)
         this.explicitCapacity = Boolean(options.explicitCapacity || options.storeCapacity !== undefined);
         this.explicitDigRate = Boolean(options.explicitDigRate || options.digRate !== undefined);
@@ -489,8 +491,9 @@ export class MobileMineSystem extends System {
     findFreeSeamInCurrentPit(entity, tx, ty) {
         for (const site of this.stripMines || []) {
             if (!site || !Array.isArray(site.seamTiles)) continue;
-            const inPit = (Array.isArray(site.pitTiles) && site.pitTiles.some((pt) => pt.x === tx && pt.y === ty))
-                || (Array.isArray(site.rampTiles) && site.rampTiles.some((rt) => rt.x === tx && rt.y === ty));
+            const { pitTiles, rampTiles } = pitAreaOf(site);
+            const inPit = (Array.isArray(pitTiles) && pitTiles.some((pt) => pt.x === tx && pt.y === ty))
+                || (Array.isArray(rampTiles) && rampTiles.some((rt) => rt.x === tx && rt.y === ty));
             if (!inPit) continue;
             let best = null;
             let bestDist = Infinity;
@@ -600,6 +603,10 @@ export class MobileMineSystem extends System {
             mine.exhausted = false;
         }
         this.applyMiningRules(mine);
+        if (mine.closingMs > 0) {
+            mine.lastDigTime = now;
+            return;
+        }
 
         const rig = isOilRig(mine);
         const site = (rig ? this.dieselSeeps : this.stripMines).find((s) => s.id === mine.stripMineId);

@@ -14517,7 +14517,7 @@
    "dependsOn": [
     "CM10"
    ],
-   "prompt": "## CM24 | Special mission goals work in a real mission\n\n**Goal:** CM10 built missions without a base, people to lead to safety, photographs by night, a film to carry and truces, with tests. Nothing in the game loads `src/campaign/missionMechanics.js`, so no mission can use them.\n\n**Read first:** `src/campaign/missionMechanics.js`; `src/campaign/campaignCatalog.js`; `src/scenes/GameScene.js`\n\n**Do:**\n1. The mission file names them, the match steps them, and the goal list and the map show them. They are saved, loaded and part of the state hash.\n\n**Gate:** A test through the real GameScene for each of the five that fails without the connection; a picture of each in a mission.\n\n**Starts after:** CM10",
+   "prompt": "## CM24 | Special mission goals work in a real mission\n\n**Goal:** CM10 built missions without a base, people to lead to safety, photographs by night, a film to carry and truces, with tests. Nothing in the game loads `src/campaign/missionMechanics.js`, so no mission can use them. Since then the UN missions lead people to safety and keep a truce, and both work in a match; the phase without a base, the photographs and the film are left.\n\n**Read first:** `src/campaign/missionMechanics.js`; `src/campaign/missionRuntime.js`; `src/campaign/missions/un1.js`; `src/campaign/missions/un3.js`; `src/scenes/GameScene.js`\n\n**Do:**\n1. The mission file names them, the match steps them, and the goal list and the map show them. They are saved, loaded and part of the state hash.\n\n**Gate:** A test through the real GameScene for each of the five that fails without the connection; a picture of each in a mission.\n\n**Starts after:** CM10",
    "decisions": []
   },
   {

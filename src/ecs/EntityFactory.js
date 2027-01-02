@@ -41,6 +41,7 @@ import { sideOf } from "./combat/targeting.js";
 import { resolveDefenceTargeting } from "./building/baseDefences.js";
 import { COAST_FACINGS, isCoastalBuilding, orientedFootprint } from "./building/coastalPlacement.js";
 import { ContainerQuayComponent, coastalFacingToSpriteHeading } from "./building/containerQuay.js";
+import { gateFootprint, isGateDef } from "./building/gates.js";
 import { DEFAULT_OPEN_CREW_HEALTH, isOpenCrewDefence } from "./combat/indirectDefences.js";
 import { buildStratosphericWeapon, getStratosphericGunSpec } from "./combat/stratosphericGun.js";
 import {
@@ -598,7 +599,8 @@ export class EntityFactory {
             : null;
         const fp = coastalFacing !== null
             ? orientedFootprint(buildingInfo.width || 1, buildingInfo.height || 1, coastalFacing, buildingInfo)
-            : { width: buildingInfo.width || 1, height: buildingInfo.height || 1 };
+            : isGateDef(buildingInfo) ? gateFootprint(buildingInfo, rawFacing ?? 0)
+                : { width: buildingInfo.width || 1, height: buildingInfo.height || 1 };
 
         const sprite = this.headless ? null : this.createDisplayObject("building", buildingId, faction, teamColor);
         const entity = this.world.createEntity();

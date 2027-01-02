@@ -10,6 +10,7 @@
 import * as PIXI from "pixi.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
 import { cliffShadowPx, heightRocksAt, pitShadeAlpha, rampSlopeAt } from "../map/groundLift.js";
+import { youngPlants, shapeOfPits } from "../map/pitRecovery.js";
 import { planStripMineRampSteps } from "../map/stripMines.js";
 import { resolveAutotileTileAt } from "../mapgen/AutoTiler.js";
 import { buildSoftLandCornerGrid } from "../map/groundBorder.js";
@@ -26,7 +27,7 @@ import {
     selectChunksToEvict,
     tileHash
 } from "./terrainChunkMath.js";
-import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, rocksOn, ruinsOn, tileRandom, treesOn } from "./terrainVariety.js";
+import { VARIETY_REACH, bushOn, detailsOn, edgeVersion, patchPixels, plainVersion, rocksOn, ruinsOn, tileRandom, treesOn } from "./terrainVariety.js";
 import { multiplyTint } from "../game/dayNight.js";
 import { TerrainSurfacePool } from "./TerrainSurfacePool.js";
 import { drawGroundDebugChunk } from "../dev/groundDebug.js";
@@ -951,10 +952,12 @@ export class ChunkedTerrainRenderer {
                     for (const { x, y, scale } of treesOn(tx, ty, this.biome, seed)) drifts.push(this._snowDrift(x, y, rect, scale, 1.5));
                 }
                 if (!(isWood && this.treesStand)) {
-                    for (const plant of isWood ? treesOn(tx, ty, this.biome, seed) : detailsOn(tx, ty, this.biome, terrainAt, detailOpts)) {
+                    for (const plant of isWood ? this._treesOf(tx, ty) : detailsOn(tx, ty, this.biome, terrainAt, detailOpts)) {
                         plants.push({ ...plant, sprite: isWood ? "n-trees" : "n-ground" });
                     }
                 }
+                const young = isWood ? null : this._youngPlantAt(tx, ty);
+                if (young) plants.push({ ...bushOn(tx, ty, this.biome, seed, young.size), sprite: "n-trees" });
                 if (!isWood && (hasRocksSprite || hasRuinsSprite)) {
                     const placed = [
                         ...(hasRocksSprite ? rocksOn(tx, ty, this.biome, terrainAt, propOpts) : []),
@@ -1006,6 +1009,21 @@ export class ChunkedTerrainRenderer {
         }));
     }
 
+    /** What grows on a tile of a pit that was given back to nature (EC91), as `{ kind, size }`, or undefined. */
+    _youngPlantAt(tx, ty) {
+        const { stripMines, width } = this.grid;
+        const shape = shapeOfPits(stripMines);
+        if (!this._young || this._young.sites !== stripMines || this._young.shape !== shape) this._young = { sites: stripMines, shape, plants: youngPlants(stripMines, width) };
+        return this._young.plants.get(ty * width + tx);
+    }
+
+    /** The trees of a wood tile. Young ones are smaller. */
+    _treesOf(tx, ty) {
+        const trees = treesOn(tx, ty, this.biome, this.grid.seed ?? 0);
+        const young = this._youngPlantAt(tx, ty);
+        return young ? trees.map((tree) => ({ ...tree, scale: tree.scale * young.size })) : trees;
+    }
+
     /** Cached tile lookup for `grid.blossomTrees` so per-tile M28 queries stay O(1). */
     _getSporeTreeTiles() {
         const list = this.grid?.blossomTrees;
@@ -1043,9 +1061,8 @@ export class ChunkedTerrainRenderer {
         if (!this.tileAtlas) return [];
         const out = [];
         if (tiles[ty * width + tx] === TERRAIN.TREES) {
-            const seed = this.grid.seed ?? 0;
             const skew = windTreeSkewX(this.wind);
-            for (const { animation, pick, x, y, scale, tint } of treesOn(tx, ty, this.biome, seed)) {
+            for (const { animation, pick, x, y, scale, tint } of this._treesOf(tx, ty)) {
                 const art = this.tileAtlas.getPlant("n-trees", this.biome, animation, pick);
                 if (art) out.push({ ...art, x: x * tileSize, y: y * tileSize, scale, skew, tint: multiplyTint(tint, this.tint) });
             }
@@ -2364,7 +2381,7 @@ export class ChunkedTerrainRenderer {
 
         for (const site of mines) {
             if (
-                site.x + site.width < rect.x0 || site.x >= rect.x0 + rect.width ||
+                site.filled || site.x + site.width < rect.x0 || site.x >= rect.x0 + rect.width ||
                 site.y + site.height < rect.y0 || site.y >= rect.y0 + rect.height
             ) {
                 continue;
@@ -2465,7 +2482,7 @@ export class ChunkedTerrainRenderer {
 
         for (const site of mines) {
             if (
-                site.x + site.width < rect.x0 || site.x >= rect.x0 + rect.width ||
+                site.filled || site.x + site.width < rect.x0 || site.x >= rect.x0 + rect.width ||
                 site.y + site.height < rect.y0 || site.y >= rect.y0 + rect.height
             ) {
                 continue;

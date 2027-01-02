@@ -19,6 +19,7 @@ import { FuelComponent } from "../supply/fuel.js";
 import { MobileMineComponent } from "./MobileMineSystem.js";
 import { chooseDropoff, distanceToEdge, driveTo } from "./haulage.js";
 import { getWorldEntityPools } from "../worldPools.js";
+import { navClassOf } from "../../pathfinding/NavMap.js";
 
 /** The lane where others drive up to the dock and wait in line, in tiles from the dock's middle. */
 const LANE_HALF_WIDTH = 3;
@@ -39,9 +40,10 @@ const WAIT_REACH = 14;
 
 /** Ground the vehicle fits on and can drive to: `reaches(x, y)` takes pixels, `size` is its width in tiles. */
 function groundOf(vehicle, nav) {
-    const { movementClass, navWidth } = vehicle.getComponent(MovementComponent);
+    const movement = vehicle.getComponent(MovementComponent);
+    const { navWidth } = movement;
     const at = vehicle.getComponent(TransformComponent);
-    const layer = nav.layer(movementClass, navWidth);
+    const layer = nav.layer(navClassOf(movement), navWidth);
     const anchor = (pixels) => Math.round(pixels / nav.map.tileSize - navWidth / 2);
     const start = layer.nearestFit(anchor(at.x), anchor(at.y));
     const component = start < 0 ? -1 : layer.componentOf(start);
@@ -330,7 +332,7 @@ export function waitBesideDock(vehicle, component, building, dock, tileSize, now
         return;
     }
 
-    const layer = nav ? nav.layer(movement.movementClass, size) : null;
+    const layer = nav ? nav.layer(navClassOf(movement), size) : null;
     const anchor = (px) => Math.round(px / tileSize - size / 2);
     const startIdx = layer ? layer.nearestFit(anchor(at.x), anchor(at.y)) : -1;
     const startComp = layer && startIdx >= 0 ? layer.componentOf(startIdx) : -1;

@@ -15,6 +15,17 @@ A fortified line is not built by clicking thirty `1 x 1` tiles one by one, and a
 | **Gun placement** | `1 x 1` or `2 x 2` | Perimeter defences (`wallAnchor: true`: UNCC Pillbox, Twin Gun Battery, 40 mm Flak Pit, Searchlight Tower, Garrison Blockhouse; NALF Dug-in Gun, Quad Gun Pit, Mortar Nest, Log and Earth Bunker, Buried Tank; GEC Autocannon Pillbox, Oerlikon Radar Flak Post, Heavy Hypergolic Casemate, Wire-Guided Missile Post, Rising Turret; plus shared `turret` / `aa-site` and 2050 perimeter turrets) sit inside the wall line as bastions. Wall spans join their outer abutment sockets without covering firing slits, turret traverse or rear doors. |
 | **In-between wall section** | `1 x 1` per span tile | Pure continuous barrier span laid automatically between two segments — no gate shutter, no lifting boom, and no repeated end bollards on every middle tile. Each section has its own health, armour, cover (`C13`), damage look and rubble breach, so shells or a Breaching Tank blow a 1–2 tile gap in a span while the rest of the wall stands. |
 
+### What a gate does
+
+- **Turns with its wall.** Over or beside a wall the ghost turns the way the wall runs; `R` turns it by hand. It takes the place of up to three pieces of the same wall and gives back what they cost, less for damaged ones. It can't replace another kind of wall, another building or somebody else's wall.
+- **Opens by itself** in 0.6 seconds for units of its owner and of allies that are on their way through, from 3 tiles off, and shuts 1.2 seconds after the last one. Standing beside it or driving past doesn't open it.
+- **Who gets through** is part of the ground each side drives on (`NavMap.gates`, one way map for each side that owns or may use a gate), so routes lead through a shut gate of your own and around an enemy's. Nobody stops or gets built inside one.
+- **Locks.** Its box has **By itself**, **Keep open** (enemies get through too) and **Keep shut** (nobody does). A gate waits with shutting until nobody stands in it.
+- **Shots** stop at a shut gate and pass an open one. Wire and rubble barricades never stop them.
+- **Its picture** is `src/rendering/gateLook.js`: the gate's own sheet once it exists, and until then three pieces of its wall with a striped bar, which fade while it is open.
+
+`src/ecs/building/gates.js` has the rules. A lock is saved with the match, and the command `lock_gate` carries it, so replays and matches over a network stay the same.
+
 ## Chain-link fences: vehicles drive over, idle soldiers mend for steel (`B37`)
 
  Markus, 29 Dec 2026: "do we also have chain link fences and do they operate in the same way? do vehicles drive directly over them and can they be repaired by soldiers nearby when they are idle? (costs steel)"
@@ -81,6 +92,22 @@ In `applyPose`, `wallShapes[row]` is `{ mask, kind, links }`. Show one arm of wa
 `node scripts/art/hd/render-hd-buildings.mjs <id>` draws the sheet in about ten seconds. `node scripts/art/hd/preview-wall.mjs a-1950-blast-wall out.png [idle|damaged|critical|destroyed]` shows all 47 shapes and a sample fort.
 
 Gates have an id of their own (`a-1950-blast-gate`, `a-1950-wire-gate`, `b-1950-barricade-gate`, `c-1950-perimeter-gate`) and two rows: row 0 in a wall that runs east to west, row 1 in one that runs north to south. Animations: `idle` 1 (shut), `opening` 8 (shut to fully open), `damaged` 1, `critical` 1, `destroyed` 1, `build` 4.
+
+Fences of towns, parks and paddocks follow the same contract (`GV163`): `n-1950-fence-<name>-joined` for `cemetery`, `brick`, `railings`, `estate`, `fair`, `post-rail`, `farm-wire`, `hedge` and `drystone`, each with a gate `n-1950-fence-<name>-gate`, 1 tile wide and 3 for the estate. `TW64` puts them in matches. Garden fences in front of homes are small things with pieces of their own ([small things](small-things.md), `GV162`).
+
+### The look to match
+
+A comment on #1149 about the joined walls asks for them to come "closer to what the images and Cutscene images look like". The painted story pictures show what that means (`art/story/storyboard-1/plates/`). Put the picture beside the sheet while drawing:
+
+| Picture | What to take from it |
+|---|---|
+| `panel-2-1.webp` | The UN wall in the sun: tall slabs of warm grey concrete with joints, a sloped foot, a thick pier at every post that leans against the wall, coiled wire on top. Gate: two leaves of riveted brown steel with crossed braces between two bigger piers |
+| `panel-2-3.webp` | The same wall broken: cracks that spread from the hole, bent steel bars, big slabs and small rubble at its foot, rain streaks, small round holes from the formwork |
+| `panel-3-1.webp` | The same wall at dusk: each slab a little lighter or darker than the next, a row of wire on brackets |
+| `panel-4-6.webp` | Geneva: square stone pillars with a cap, a gate of black iron bars, wire on posts along a low wall, snow on every ledge |
+| `panel-1-1.webp` | Dry stone: uneven blocks in warm light |
+
+At match size that means: **joints, stains and worn edges on every face**, no plain flat areas; at least three tones of the same material next to each other; piers that stand out by their width and depth and not by height alone; a light top edge towards the sun and a dark foot where the wall meets the ground. Compare at 100% zoom, because what can't be seen there doesn't help.
 
 ### Multi-direction visual review (`B36`)
 

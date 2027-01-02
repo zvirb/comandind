@@ -10,7 +10,7 @@ import { TileMap } from "../../map/TileMap.js";
 import { computePowerNetworks } from "../../ecs/economy/PowerNetwork.js";
 import { createMatchState } from "../../game/matchState.js";
 import { GameDataLoader } from "../../rendering/GameDataLoader.js";
-import { darkFactoryOf } from "../economy/BaseEconomist.js";
+import { darkBuildingOf } from "../economy/BaseEconomist.js";
 import { BuildOrderExecutor, selectBuildOrder } from "../buildOrders/buildOrders.js";
 import { BaseEconomist, GROWTH_WEIGHTS, resolveGrowthPlan, takeCensus } from "../economy/BaseEconomist.js";
 import { findDefencePlacement, findExpansionBaseSpot } from "../SkirmishMatchAI.js";
@@ -137,12 +137,24 @@ test("a factory beyond the reach of every power plant gets a plant before all sa
 test("a refinery in the dark can wait: a plant for it came before the first factory and cost the opening (M41)", () => {
     const h = createHarness("factionC", "normal");
     h.addBuilding("power", false, 0, 0);
-    const darkOf = () => darkFactoryOf(h.world, "factionC", computePowerNetworks({ world: h.world, faction: "factionC", buildingDefs }), buildingDefs);
+    const darkOf = () => darkBuildingOf(h.world, "factionC", computePowerNetworks({ world: h.world, faction: "factionC", buildingDefs }), buildingDefs);
     h.addBuilding("refinery", false, 16 * 48, 0).getComponent(BuildingComponent).powerRequired = 30;
     expect(darkOf()).toBeNull();
     const factory = h.addBuilding("factory", false, 14 * 48, 0);
     factory.getComponent(BuildingComponent).powerRequired = 30;
     expect(darkOf()).toBe(factory);
+});
+
+test("once a factory runs, a refinery in the dark gets its plant (AI61)", () => {
+    const h = createHarness("factionC", "normal");
+    h.addBuilding("power", false, 0, 0);
+    h.addBuilding("factory", false, 5 * 48, 0).getComponent(BuildingComponent).powerRequired = 30;
+    const refinery = h.addBuilding("refinery", false, 16 * 48, 0);
+    refinery.getComponent(BuildingComponent).powerRequired = 30;
+    const powerOf = () => computePowerNetworks({ world: h.world, faction: "factionC", buildingDefs });
+    expect(darkBuildingOf(h.world, "factionC", powerOf(), buildingDefs)).toBe(refinery);
+    h.addBuilding("power", false, 12 * 48, 0);
+    expect(darkBuildingOf(h.world, "factionC", powerOf(), buildingDefs)).toBeNull();
 });
 
 describe("BaseEconomist mid-game growth (AI41)", () => {
@@ -173,6 +185,23 @@ describe("BaseEconomist mid-game growth (AI41)", () => {
         h.addBuilding("turret");
         const repairOrder = h.economist.nextOrder(RICH, 300000, { hasSeam: true });
         expect(repairOrder.itemId).toBe(buildingId("repair"));
+    });
+
+    test("builds walls only where a whole row makes sense, and spends on something else until then (AI62)", () => {
+        const h = createHarness("factionA", "normal");
+        ["hq", "power", "barracks", "refinery", "factory", "farm", "power-adv", "radar", "repair", "turret", "turret", "turret", "turret"].forEach((id) => h.addBuilding(id));
+        ["steel", "concrete", "copper", "steel"].forEach((type) => h.addMine(type));
+        for (let i = 0; i < 5; i++) h.addTruck();
+        const asked = [];
+        const orderWith = (hasPlace) => h.economist.nextOrder(RICH, 300000, {
+            hasSeam: true,
+            wantsWall: (wallId, room) => asked.push([wallId, room]) && hasPlace
+        });
+        expect(orderWith(true)).toEqual({ itemId: buildingId("wall"), category: "building" });
+        expect(orderWith(false).itemId).not.toBe(buildingId("wall"));
+        expect(asked[0]).toEqual([buildingId("wall"), h.economist.growthPlan.wantedWalls]);
+        expect(resolveGrowthPlan("factionC", "normal").wantedWalls).toBeGreaterThanOrEqual(4);
+        expect(resolveGrowthPlan("factionB", "normal").wantedWalls).toBe(0);
     });
 
     test("scales barracks and factory when lines are full or steel/concrete overflow", () => {

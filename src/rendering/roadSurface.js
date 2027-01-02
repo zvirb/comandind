@@ -8,6 +8,7 @@
  */
 
 import { paintRoadGround } from "./roadGround.js";
+import { shapeOfPits } from "../map/pitRecovery.js";
 import { TERRAIN } from "../map/TileMap.js";
 
 // Capture TERRAIN ids, Math methods, and built-in constructors at module scope
@@ -179,7 +180,8 @@ const PIT_SET_CACHE = new WeakMap();
 function buildPitSet(stripMines, width = 0) {
     if (!Array.isArray(stripMines) || stripMines.length === 0) return new LocalSet();
     const cached = PIT_SET_CACHE.get(stripMines);
-    if (cached && cached.width === width && cached.len === stripMines.length) {
+    const shape = shapeOfPits(stripMines);
+    if (cached && cached.width === width && cached.len === stripMines.length && cached.shape === shape) {
         return cached.set;
     }
     const pit = new LocalSet();
@@ -192,7 +194,7 @@ function buildPitSet(stripMines, width = 0) {
             pit.add(useInt ? pt.y * width + pt.x : `${pt.x},${pt.y}`);
         }
     }
-    PIT_SET_CACHE.set(stripMines, { width, len: stripMines.length, set: pit });
+    PIT_SET_CACHE.set(stripMines, { width, len: stripMines.length, shape, set: pit });
     return pit;
 }
 

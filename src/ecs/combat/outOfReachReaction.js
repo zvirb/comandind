@@ -26,7 +26,7 @@ import {
 import { isUnitPanicking } from "../emotion/panic.js";
 import { isStepping } from "../teams/teamSteps.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
-import { NavMap } from "../../pathfinding/NavMap.js";
+import { NavMap, navClassOf } from "../../pathfinding/NavMap.js";
 import { getWorldObstacleLookup, traceDirectFireObstacle } from "./lineOfFire.js";
 import {
     STANCES,
@@ -235,7 +235,7 @@ export function hasReachableFiringPosition(unit, attacker, { tileMap, world, nav
 
     const tileSize = tileSizeOf(world, tileMap);
     const navMap = nav || resolveNavMap(world, tileMap);
-    const layer = navMap?.layer(move.movementClass || "tracked", move.navWidth || 1) ?? null;
+    const layer = navMap?.layer(navClassOf(move), move.navWidth || 1) ?? null;
     const unitComp = getNavComponent(layer, uPos.x, uPos.y, tileSize, 2);
     if (!layer || unitComp < 0) return true;
 
@@ -335,7 +335,7 @@ function chooseUnseenEscapePoint(unit, { hitX, hitY, shotDirX, shotDirY, tileMap
         };
     }
 
-    const layer = nav?.layer(move.movementClass || "tracked", move.navWidth || 1) ?? null;
+    const layer = nav?.layer(navClassOf(move), move.navWidth || 1) ?? null;
     const unitComp = getNavComponent(layer, uPos.x, uPos.y, tileSize, 2);
     const turnAngles = [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.35, -1.35];
     const radii = [UNSEEN_ESCAPE_MIN_TILES, 7, UNSEEN_ESCAPE_MAX_TILES, 5];
@@ -395,7 +395,7 @@ function chooseVisibleBackoffPoint(unit, attacker, { tileMap, world, nav }) {
         };
     }
 
-    const layer = nav?.layer(move.movementClass || "tracked", move.navWidth || 1) ?? null;
+    const layer = nav?.layer(navClassOf(move), move.navWidth || 1) ?? null;
     const unitComp = getNavComponent(layer, uPos.x, uPos.y, tileSize, 2);
     const aUnitType = attacker.getComponent(UnitComponent)?.unitType ?? null;
     const attackerIsDirect = weaponTrajectory(aCombat?.weapon, aUnitType) !== TRAJECTORIES.BALLISTIC

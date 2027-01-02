@@ -27,6 +27,8 @@ import { headingOfFacing } from "./atlasManifest.js";
 import { resolveAnimation } from "./atlasManifest.js";
 import { buildingPicture, damageEffects } from "./effectLooks.js";
 import { WALL_SHAPES } from "../data/wallShapes.js";
+import { isGateDef } from "../ecs/building/gates.js";
+import { showGate } from "./gateLook.js";
 import { wallGridOf, wallPieceOf } from "../ecs/building/wallLinks.js";
 import { isSmokelessStoryBuilding } from "../campaign/campaignSetpieces.js";
 import { SteppedValue } from "./steppedValue.js";
@@ -342,7 +344,7 @@ export class BuildingLookSystem extends System {
             const spriteComponent = entity.getComponent(SpriteComponent);
             const building = entity.getComponent(BuildingComponent);
             const { sprite } = spriteComponent ?? {};
-            if (!building || sprite?.spriteDef?.facings !== WALL_SHAPES.length) continue;
+            if (!building || sprite?.spriteDef?.facings !== WALL_SHAPES.length || this.isGate(building)) continue;
             const known = this.lookOf(entity);
             if (!known || (known !== building && this.wallShapes.has(entity.id))) continue; // out of sight it stays as it was seen
             const side = sideOf(entity);
@@ -380,6 +382,10 @@ export class BuildingLookSystem extends System {
         return this.rising.get(entity).progress.at(building.constructionProgress, this.world.tick, interpolation);
     }
 
+    isGate({ buildingType }) {
+        return isGateDef(this.buildingDefs?.get(buildingType));
+    }
+
     /** The right frames of the building's own sheet. */
     showStage(entity, building, interpolation, { working = false, now = 0 } = {}) {
         const spriteComponent = entity.getComponent(SpriteComponent);
@@ -395,6 +401,7 @@ export class BuildingLookSystem extends System {
         const { animation, frame, blend } = buildingPicture({
             constructing: building.constructing, constructionProgress, damageState: building.damageState, powered: building.powered, working
         }, stages || undefined);
+        if (this.isGate(building) && showGate(spriteComponent, building, { constructionProgress, tileSize: this.tileSize })) return;
         const isPlaceholder = stages === 0;
         if (building.constructing && isPlaceholder) {
             spriteComponent.alpha = PLACEHOLDER_ALPHA + (1 - PLACEHOLDER_ALPHA) * Math.max(0, constructionProgress);

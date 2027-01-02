@@ -98,13 +98,28 @@ export class BucketQueue {
     }
 }
 
+/**
+ * Gates (B06) are open ground for some sides only. A side that may drive through one has layers of its own, named
+ * `<movement class>@<side>`; everyone else shares those of the plain class, where a gate is a wall like any other.
+ */
+export const gateClassFor = (movementClass, side) => `${movementClass}@${side}`;
+
+/** What to ask `NavMap.layer` for, for this unit: its movement class, or the one of its side where that has gates. */
+export const navClassOf = (movement) => movement.gateClass ?? movement.movementClass ?? "tracked";
+
+/** Everybody, in the sets of `NavMap.gates`: a gate that is locked open. */
+export const ANY_SIDE = "*";
+
 /** Cost, clearance and cliff edges for one movement class. */
 class ClassGrid {
-    constructor(nav, movementClass, { skipInitialBuild = false } = {}) {
+    /** @param {string} name - a movement class, or that of a side with gates (`gateClassFor`) */
+    constructor(nav, name, { skipInitialBuild = false, like = null } = {}) {
         const { map } = nav;
+        const [movementClass, side = null] = name.split("@");
         const size = map.width * map.height;
         this.nav = nav;
         this.movementClass = movementClass;
+        this.side = side;
         this.air = movementClass === "air";
         this.naval = movementClass === "naval" || movementClass === "naval-capital";
         this.capitalNaval = movementClass === "naval-capital";
@@ -124,9 +139,18 @@ class ClassGrid {
         }
         this.cost = new Uint8Array(size);
         this.clear = new Uint8Array(size);
-        if (!skipInitialBuild) {
+        if (like) {
+            this.cost.set(like.cost);
+            this.clear.set(like.clear);
+        } else if (!skipInitialBuild) {
             this.refresh(0, 0, map.width - 1, map.height - 1);
         }
+    }
+
+    /** Whether this building is a gate that the units of this grid may drive through. */
+    passes(buildingId) {
+        const sides = this.nav.gates?.get(buildingId);
+        return sides !== undefined && (sides.has(ANY_SIDE) || (this.side !== null && sides.has(this.side)));
     }
 
     refreshCostRows(x0, y0, x1, y1, map = this.nav.map) {
@@ -141,7 +165,7 @@ class ClassGrid {
                 const wreckLevel = this.naval && map.shipWreckMask ? map.shipWreckMask[i] : 0;
                 const wreckBlocked = this.capitalNaval ? wreckLevel >= 1 : wreckLevel === 1;
                 const blocked = !this.air && ((map.flags[i] & TILE_FLAGS.IMPASSABLE) !== 0
-                    || (map.buildingGrid[i] !== 0 && !isDeck)
+                    || (map.buildingGrid[i] !== 0 && !isDeck && !this.passes(map.buildingGrid[i]))
                     || wreckBlocked
                     || (hasReserved && map.isReserved(tx, y)));
                 if (blocked) {
@@ -224,7 +248,7 @@ class ClassGrid {
 
 /** Sectors, portals and connectivity for vehicles of one class and width. */
 export class NavLayer {
-    constructor(nav, grid, width, { skipInitialBuild = false } = {}) {
+    constructor(nav, grid, width, { skipInitialBuild = false, like = null } = {}) {
         const { map } = nav;
         this.nav = nav;
         this.width = width;
@@ -255,10 +279,25 @@ export class NavLayer {
         this.localQueue = new BucketQueue(256);
         this.stack = new Int32Array(SECTOR * SECTOR);
 
-        if (!skipInitialBuild) {
+        if (like) {
+            this.copy(like);
+        } else if (!skipInitialBuild) {
             const all = Array.from({ length: count }, (_, s) => s);
             this.rebuild(all, all, all);
         }
+    }
+
+    /** Take over everything worked out for a layer of the same width over the same ground. */
+    copy(other) {
+        this.labels.set(other.labels);
+        this.regionCount.set(other.regionCount);
+        this.regionBase.set(other.regionBase);
+        this.component = other.component.slice();
+        // A sector that changes gets new lists, so the old ones can be shared
+        this.right = other.right.slice();
+        this.below = other.below.slice();
+        this.sectors = other.sectors.slice();
+        this.steps.set(other.steps);
     }
 
     sectorOf(tile) {
@@ -717,6 +756,7 @@ export class NavMap {
         this.version = 0; // goes up whenever ground opens or closes
         this.grids = new Map();
         this.layers = new Map();
+        this.gates = new Map(); // building id -> Set of the sides that may drive through it (see GateSystem)
         this.edges = new Uint8Array(map.width * map.height);
         this.refreshEdges(0, 0, map.width - 1, map.height - 1);
     }
@@ -724,11 +764,72 @@ export class NavMap {
     layer(movementClass, width = 1) {
         const size = Math.max(1, Math.min(MAX_WIDTH, Math.ceil(width)));
         const key = `${movementClass}:${size}`;
-        if (!this.layers.has(key)) {
+        if (!this.layers.has(key) && movementClass.includes("@")) {
+            this.addSideLayer(key, movementClass, size);
+        } else if (!this.layers.has(key)) {
             if (!this.grids.has(movementClass)) this.grids.set(movementClass, new ClassGrid(this, movementClass));
             this.layers.set(key, new NavLayer(this, this.grids.get(movementClass), size));
         }
         return this.layers.get(key);
+    }
+
+    /** The layer of a side with gates differs from the plain one only where its gates are, so it starts as a copy. */
+    addSideLayer(key, name, size) {
+        const plain = name.split("@")[0];
+        const like = this.layer(plain, size);
+        const isNew = !this.grids.has(name);
+        if (isNew) this.grids.set(name, new ClassGrid(this, name, { like: this.grids.get(plain) }));
+        const grid = this.grids.get(name);
+        const layer = new NavLayer(this, grid, size, { like });
+        this.layers.set(key, layer);
+        for (const { x0, y0, x1, y1 } of this.gateTiles()) {
+            const { left, top } = isNew ? grid.refresh(x0, y0, x1, y1)
+                : { left: Math.max(0, x0 - MAX_WIDTH + 1), top: Math.max(0, y0 - MAX_WIDTH + 1) };
+            layer.refresh(left, top, x1, y1);
+        }
+    }
+
+    /** Forget the layers of sides that have no gates any more. */
+    keepSides(sides) {
+        for (const kept of [this.grids, this.layers]) {
+            for (const key of [...kept.keys()]) {
+                const side = key.split(":")[0].split("@")[1];
+                if (side !== undefined && !sides.has(side)) kept.delete(key);
+            }
+        }
+    }
+
+    /** Whether `side` may drive through some gate that others can't. */
+    hasGatesFor(side) {
+        for (const sides of this.gates.values()) if (sides.has(side)) return true;
+        return false;
+    }
+
+    /** Is this building a gate that the unit may drive through? */
+    mayPass(movement, buildingId) {
+        const sides = this.gates.get(buildingId);
+        if (sides === undefined) return false;
+        return sides.has(ANY_SIDE) || (Boolean(movement.gateClass) && sides.has(movement.gateClass.split("@")[1]));
+    }
+
+    /** The ground under each of the gates, as tile rectangles. */
+    gateTiles() {
+        const { buildingGrid, width } = this.map;
+        const rects = new Map();
+        if (this.gates.size === 0) return [];
+        for (let i = 0; i < buildingGrid.length; i++) {
+            if (buildingGrid[i] === 0 || !this.gates.has(buildingGrid[i])) continue;
+            const x = i % width;
+            const y = (i - x) / width;
+            const rect = rects.get(buildingGrid[i]);
+            if (!rect) rects.set(buildingGrid[i], { x0: x, y0: y, x1: x, y1: y });
+            else {
+                rect.x0 = Math.min(rect.x0, x);
+                rect.x1 = Math.max(rect.x1, x);
+                rect.y1 = y;
+            }
+        }
+        return [...rects.values()];
     }
 
     refreshEdges(x0, y0, x1, y1) {
@@ -845,7 +946,7 @@ export class NavMap {
         ])];
 
         const nextEdges = new Uint8Array(width * height);
-        const navStub = { map: newMap, edges: nextEdges };
+        const navStub = { map: newMap, edges: nextEdges, gates: this.gates };
         const nextGrids = new Map();
         for (const mc of classNames) {
             nextGrids.set(mc, new ClassGrid(navStub, mc, { skipInitialBuild: true }));

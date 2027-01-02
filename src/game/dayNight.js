@@ -23,6 +23,7 @@ import { DEFAULT_SIM_TICK_HZ } from "../core/GameLoop.js";
 import { FACTION_IDS, NEUTRAL_FACTION } from "../data/gameData.js";
 import { isAerialObserver, ownSightTiles } from "../ecs/combat/artillerySpotting.js";
 import { effectiveCliffElevation, tileTerrainOf, traceGridRay } from "../ecs/combat/lineOfFire.js";
+import { shapeOfPits } from "../map/pitRecovery.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
 
 export const TIME_OF_DAY_MODES = Object.freeze(["cycle", "day", "night"]);
@@ -358,13 +359,14 @@ function isFlatLightMap(tileMap) {
 function getStripMineDepthMap(stripMines) {
     if (!Array.isArray(stripMines) || stripMines.length === 0) return null;
     const cached = stripMineDepthCache.get(stripMines);
-    if (cached && cached.length === stripMines.length) return cached.map;
+    const shape = shapeOfPits(stripMines);
+    if (cached && cached.length === stripMines.length && cached.shape === shape) return cached.map;
 
     const map = new Map();
     const rampSet = new Set();
     for (let i = 0; i < stripMines.length; i++) {
         const site = stripMines[i];
-        if (!site) continue;
+        if (!site || site.filled) continue;
         if (Array.isArray(site.rampTiles)) {
             for (let j = 0; j < site.rampTiles.length; j++) {
                 const rt = site.rampTiles[j];
@@ -400,7 +402,7 @@ function getStripMineDepthMap(stripMines) {
             }
         }
     }
-    stripMineDepthCache.set(stripMines, { length: stripMines.length, map });
+    stripMineDepthCache.set(stripMines, { length: stripMines.length, shape, map });
     return map;
 }
 

@@ -1855,6 +1855,36 @@
             }
           }
         },
+        "closing": {
+          "type": "object",
+          "required": ["seconds", "refundShare", "worksShare"],
+          "additionalProperties": false,
+          "description": "A mine that is taken down (EC91): how long the crew needs, and the shares of the machine's price and of its deeper levels' prices that come back.",
+          "properties": {
+            "seconds": { "type": "number", "minimum": 0 },
+            "refundShare": { "type": "number", "minimum": 0, "maximum": 1 },
+            "worksShare": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "recovery": {
+          "type": "object",
+          "required": ["seconds", "holdSeconds", "trustTiles", "trust", "smogClearing", "smogPits"],
+          "additionalProperties": false,
+          "description": "How a closed pit goes back to nature (EC91).",
+          "properties": {
+            "seconds": {
+              "type": "object",
+              "required": ["edge", "soil", "grass", "meadow", "bushes", "saplings", "wood"],
+              "additionalProperties": { "type": "number", "exclusiveMinimum": 0 },
+              "description": "How long each step takes."
+            },
+            "holdSeconds": { "type": "number", "minimum": 0, "description": "So long does young ground stand still after wheels or shells." },
+            "trustTiles": { "type": "number", "minimum": 0, "description": "Towns this near trust the side that closed the mine a little more." },
+            "trust": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 }, "description": "Trust at the end of a step." },
+            "smogClearing": { "type": "number", "minimum": 0, "description": "Each green pit lets smog fall by this share faster." },
+            "smogPits": { "type": "integer", "minimum": 0, "description": "So many pits count at most." }
+          }
+        },
         "widenSpeed": {
           "type": "number",
           "minimum": 0,

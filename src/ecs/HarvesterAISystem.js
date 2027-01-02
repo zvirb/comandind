@@ -36,6 +36,7 @@ import { sideOf } from "./combat/targeting.js";
 import { roadWays } from "../pathfinding/roadWays.js";
 import { SpatialHashGrid } from "../utils/QuadTree.js";
 import { log } from "../utils/logger.js";
+import { navClassOf } from "../pathfinding/NavMap.js";
 
 /** A crystal it got stuck on the way to: the ones this near, in tiles, are no better. */
 const SAME_FIELD = 6;
@@ -349,7 +350,9 @@ export class HarvesterAISystem extends System {
         this.searchesLeft--;
         const harvester = entity.getComponent(HarvesterComponent);
         const { x, y } = entity.getComponent(TransformComponent);
-        const { movementClass, navWidth } = entity.getComponent(MovementComponent);
+        const movement = entity.getComponent(MovementComponent);
+        const { navWidth } = movement;
+        const movementClass = navClassOf(movement);
         const side = sideOf(entity);
         const square = FIELD_SQUARE * this.tileSize;
         const isKnown = (node, distance) => distance <= harvester.searchRadius
@@ -438,9 +441,10 @@ export class HarvesterAISystem extends System {
         const now = this.world?.simTimeMs ?? 0;
         const side = sideOf(entity);
         const { x, y } = entity.getComponent(TransformComponent);
-        const { movementClass, navWidth, speed } = entity.getComponent(MovementComponent);
+        const movement = entity.getComponent(MovementComponent);
+        const { navWidth, speed } = movement;
         const docks = candidates.map((candidate) => this.findDock(entity, candidate.entity)?.dockPoint ?? candidate);
-        const ways = roadWays({ x, y, movementClass, navWidth }, docks, this.pathfinding?.nav);
+        const ways = roadWays({ x, y, movementClass: navClassOf(movement), navWidth }, docks, this.pathfinding?.nav);
         const onTheirWay = [];
         for (const other of this.entities) {
             if (other === entity || !other.active || other.destroyed || sideOf(other) !== side) continue;

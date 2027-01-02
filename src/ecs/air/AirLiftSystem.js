@@ -27,6 +27,7 @@ import { OUT_OF_FUEL_RANGE } from "./AircraftFuel.js";
 import { FuelComponent } from "../supply/fuel.js";
 import { TransportComponent, boardPassenger, canCarryUnit, isSlungLoad, setDown } from "../transport/UnitTransportSystem.js";
 import { LAND_COMMAND, LIFT_PHASES, PAD_LANDING } from "./fieldLanding.js";
+import { navClassOf } from "../../pathfinding/NavMap.js";
 
 /** The helicopter's own order while it fetches somebody; who waits for it has the order "load_transport". */
 export const FETCH_COMMAND = "fetch_load";
@@ -158,7 +159,7 @@ export class AirLiftSystem extends System {
     placeToFetch(entity, soldiers, here = null) {
         const nav = this.getNav();
         const [first] = soldiers;
-        const layer = nav.layer(first.getComponent(MovementComponent).movementClass, 1);
+        const layer = nav.layer(navClassOf(first.getComponent(MovementComponent)), 1);
         const areaAt = (tx, ty) => layer.componentOf(ty * layer.mapWidth + tx);
         const areaOf = (soldier) => {
             const { x, y } = spotOf(soldier);

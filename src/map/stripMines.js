@@ -783,7 +783,21 @@ export function shiftStripMineSite(site, shift) {
         pitBounds: shift.tile(site.pitBounds),
         coreBounds: shift.tile(site.coreBounds),
         seamPockets: shiftedPockets,
-        seamTiles: shiftedSeamTiles
+        seamTiles: shiftedSeamTiles,
+        ...(site.firstBounds && { firstBounds: { ...shift.tile(site.firstBounds), pitBounds: shift.tile(site.firstBounds.pitBounds) } }),
+        ...(site.filled && {
+            filled: {
+                pitTiles: site.filled.pitTiles.map((tile) => shift.tile(tile)),
+                rampTiles: site.filled.rampTiles.map((tile) => shift.tile(tile)),
+                ramps: site.filled.ramps?.map((ramp) => ({ ...ramp, tiles: ramp.tiles.map((tile) => shift.tile(tile)) }))
+            }
+        }),
+        ...(site.recovery && {
+            recovery: {
+                ...site.recovery,
+                ...Object.fromEntries(["lake", "shore", "plants"].map((key) => [key, site.recovery[key].map((tile) => shift.tile(tile))]))
+            }
+        })
     };
 }
 

@@ -26,6 +26,7 @@ import { teamKeyOf } from "../ecs/combat/targeting.js";
 import { canCrushInfantry } from "../ecs/combat/infantryCrush.js";
 import { Detour } from "./Detour.js";
 import { hasHandling, lookAlong } from "./Handling.js";
+import { navClassOf } from "./NavMap.js";
 
 const PLAIN_TILE = 48; // size of a tile where there is no map
 const INFANTRY_RADIUS = 9;
@@ -582,7 +583,7 @@ export class Crowd {
 
     groundIsClear(body, x, y) {
         if (!this.nav || body.air) return true;
-        const layer = this.nav.layer(body.movement.movementClass, body.movement.navWidth);
+        const layer = this.nav.layer(navClassOf(body.movement), body.movement.navWidth);
         const half = layer.width / 2;
         const at = (pixels, hair) => onTile(pixels / this.tileSize - half, hair);
         const clear = (fromX, fromY, hair) => layer.lineCost(at(fromX, hair), at(fromY, hair), at(x, hair), at(y, hair)) > 0;
@@ -621,7 +622,7 @@ export class Crowd {
 
     /** Does the unit stand well inside something, such as a building that went up over it? */
     isBuiltOver({ x, y, movement }) {
-        const layer = this.nav.layer(movement.movementClass, movement.navWidth);
+        const layer = this.nav.layer(navClassOf(movement), movement.navWidth);
         const at = (pixels) => onTile(pixels / this.tileSize - layer.width / 2, LOOSE_HAIR);
         return !this.standsClear(layer, at(x), at(y));
     }

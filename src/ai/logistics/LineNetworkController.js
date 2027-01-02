@@ -118,6 +118,8 @@ const RIG_ROOM = 3;
 
 /** What a spot without power costs a building that needs it: one in reach wins, but a dark one beats none. */
 const DARK_SPOT = 40;
+/** A refinery goes by its crystals: only a little further from them to stand in the light. */
+const DARK_REFINERY_SPOT = 8;
 
 /**
  * Find a valid tile near `targetBase` (or an explicit `anchorPoint` in pixels)
@@ -125,7 +127,14 @@ const DARK_SPOT = 40;
  * Prefers tiles facing `towardPoint` while staying slightly off the direct line
  * axis so pipes and railways have a clear corridor.
  */
-export function findBuildingPlacementNearBase(baseSystem, faction, buildingType, targetBase, {
+export function findBuildingPlacementNearBase(baseSystem, faction, buildingType, targetBase, options = {}) {
+    if (!baseSystem?.tileMap || !baseSystem.buildingDefs) return null;
+    const best = streetPlan(baseSystem, faction, buildingType).choose(rateBuildingPlaces(baseSystem, faction, buildingType, targetBase, options));
+    return best && { tx: best.tx, ty: best.ty, x: best.x, y: best.y };
+}
+
+/** Every place that the search above weighs, as `{ tx, ty, x, y, score }`: the lower the score the better. */
+export function rateBuildingPlaces(baseSystem, faction, buildingType, targetBase, {
     towardPoint = null,
     anchorPoint = null,
     maxRadius = 10,
@@ -133,9 +142,9 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
     yardId = null, // the headquarters that built it
     seeps = [] // oil seeps to leave free, so that a rig can still drive onto them
 } = {}) {
-    if (!baseSystem || !baseSystem.tileMap || !baseSystem.buildingDefs) return null;
+    if (!baseSystem || !baseSystem.tileMap || !baseSystem.buildingDefs) return [];
     const def = baseSystem.buildingDefs.get(buildingType);
-    if (!def) return null;
+    if (!def) return [];
     const tileSize = baseSystem.tileMap.tileSize || DEFAULT_TILE_SIZE;
     const w = Math.max(1, Math.trunc(Number(def.width) || 1));
     const h = Math.max(1, Math.trunc(Number(def.height) || 1));
@@ -178,8 +187,8 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
         else aprons.push({ x0: rtx - 1, y0: rty + rh, x1: rtx + rw + 1, y1: rty + rh + 6 });
     }
     const wells = seeps.map((seep) => seep.seepTile ?? seep);
-    // A barracks beyond the last power plant's reach trains nobody. Refineries go by their crystal field.
-    const power = !directFacing && effectiveBuildingPowerRequired(def, buildingType) > 0 ? baseSystem.power?.powerOf?.(faction) : null;
+    // A barracks beyond the last power plant's reach trains nobody
+    const power = effectiveBuildingPowerRequired(def, buildingType) > 0 ? baseSystem.power?.powerOf?.(faction) : null;
     const searchRadius = Math.max(maxRadius, (w >= 5 && h >= 5) ? 18 : ((w >= 3 || h >= 3) ? 14 : maxRadius));
 
     for (const center of centers) {
@@ -238,7 +247,7 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
                     if (wells.some((s) => tx <= s.x + RIG_ROOM && tx + w > s.x - RIG_ROOM && ty <= s.y + RIG_ROOM && ty + h > s.y - RIG_ROOM)) {
                         score += 60;
                     }
-                    if (power?.sources.length > 0 && !networkAt(power, px, py, tileSize)) score += DARK_SPOT;
+                    if (power?.sources.length > 0 && !networkAt(power, px, py, tileSize)) score += directFacing ? DARK_REFINERY_SPOT : DARK_SPOT;
                     score += streets.costOf(tx, ty, center);
                     places.push({ tx, ty, x: px, y: py, score });
                 }
@@ -246,8 +255,7 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
         }
     }
 
-    const best = streets.choose(places);
-    return best && { tx: best.tx, ty: best.ty, x: best.x, y: best.y };
+    return places;
 }
 
 function canBaseAfford(match, faction, base, costs) {

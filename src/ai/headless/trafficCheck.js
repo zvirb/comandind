@@ -78,6 +78,7 @@ import { createCompetitiveGenerator, getMapSizeForPlayers } from "../../mapgen/i
 import { bodyRadius, onTile } from "../../pathfinding/Crowd.js";
 import { mapDataToTileGrid } from "../../rendering/terrainChunkMath.js";
 import { SkirmishMatchAI } from "../SkirmishMatchAI.js";
+import { navClassOf } from "../../pathfinding/NavMap.js";
 
 const SIM_DT_SEC = 1 / DEFAULT_SIM_TICK_HZ;
 const SAMPLE_INTERVAL_TICKS = DEFAULT_SIM_TICK_HZ; // 1.0 s deterministic sample step
@@ -345,7 +346,7 @@ export class TrafficMonitor {
 
         const nav = this.pathfindingSystem?.nav;
         if (!nav || !this.tileMap) return null;
-        const layer = nav.layer(move.movementClass, move.navWidth);
+        const layer = nav.layer(navClassOf(move), move.navWidth);
         if (!layer) return null;
 
         const half = move.navWidth / 2;
@@ -368,7 +369,7 @@ export class TrafficMonitor {
 
         const nav = this.pathfindingSystem?.nav;
         if (!nav || !this.tileMap) return null;
-        const layer = nav.layer(move.movementClass, move.navWidth);
+        const layer = nav.layer(navClassOf(move), move.navWidth);
         if (!layer) return null;
 
         const half = move.navWidth / 2;

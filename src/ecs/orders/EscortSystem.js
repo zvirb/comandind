@@ -371,7 +371,7 @@ export class EscortSystem extends System {
         const movement = guard.getComponent(MovementComponent);
         const { movementClass, navWidth } = movement;
         const paths = this.world.pathfindingSystem;
-        const isClear = (from, to) => movementClass === "air" || !paths?.nav || paths.canDrive({ movementClass, navWidth }, from, to);
+        const isClear = (from, to) => movementClass === "air" || !paths?.nav || paths.canDrive(movement, from, to);
         const wide = (navWidth + (ward.getComponent(MovementComponent)?.navWidth ?? 1)) / 2 + 0.5;
         const here = at(guard);
         const mine = track.place(here);
@@ -435,14 +435,14 @@ export class EscortSystem extends System {
         }
     }
 
-    isFreeGround({ movementClass, navWidth }, centre, place) {
+    isFreeGround(movement, centre, place) {
         const paths = this.world.pathfindingSystem;
         const { tileMap } = this;
-        if (!tileMap || movementClass === "air" || !paths?.nav) return true;
+        if (!tileMap || movement.movementClass === "air" || !paths?.nav) return true;
         const [tx, ty] = [Math.floor(place.x / tileMap.tileSize), Math.floor(place.y / tileMap.tileSize)];
         return tileMap.inBounds(tx, ty)
-            && paths.canDrive({ movementClass, navWidth }, place, place)
-            && paths.canDrive({ movementClass, navWidth }, centre, place);
+            && paths.canDrive(movement, place, place)
+            && paths.canDrive(movement, centre, place);
     }
 
     /** Towards the nearest enemy in sight, else the way it goes or looks. */

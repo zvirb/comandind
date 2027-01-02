@@ -1,7 +1,7 @@
 import * as PIXI from "pixi.js";
 import { System } from "./System.js";
 import { CombatComponent, CommandComponent, MovementComponent, TransformComponent, UnitComponent, BuildingComponent, VelocityComponent } from "./Component.js";
-import { NavMap } from "../pathfinding/NavMap.js";
+import { NavMap, navClassOf } from "../pathfinding/NavMap.js";
 import { RoutePlanner, STEPS_PER_TICK } from "../pathfinding/RoutePlanner.js";
 import { Crowd, onTile } from "../pathfinding/Crowd.js";
 import { Knots } from "../pathfinding/Knots.js";
@@ -211,7 +211,7 @@ export class PathfindingSystem extends System {
         const map = this.tileMap;
         const ts = map.tileSize || 48;
         const w = Math.max(1, movement.navWidth || 1);
-        const layer = this.nav.layer(movement.movementClass, w);
+        const layer = this.nav.layer(navClassOf(movement), w);
         const ax = Math.round(transform.x / ts - w / 2);
         const ay = Math.round(transform.y / ts - w / 2);
         if (w === 1 || layer.fits(ax, ay) || !map.straddlesCliff?.(ax, ay, w)) return false;
@@ -304,7 +304,7 @@ export class PathfindingSystem extends System {
             if (!plan || !plan.path || plan.path.length === 0) continue;
             const movement = entity.getComponent(MovementComponent);
             if (movement.path !== plan.path || movement.movementClass === "air") continue;
-            const navClass = movement.movementClass === "naval" ? navalClassFor(entity, movement, this.unitDefs ?? null) : movement.movementClass;
+            const navClass = movement.movementClass === "naval" ? navalClassFor(entity, movement, this.unitDefs ?? null) : navClassOf(movement);
             let from = entity.getComponent(TransformComponent);
             for (let i = movement.pathIndex; i < plan.path.length; i++) {
                 if (!this.planner.legIsClear(navClass, movement.navWidth, from, plan.path[i])) {
@@ -417,7 +417,7 @@ export class PathfindingSystem extends System {
             const owner = this.world.getEntityById(id);
             const wheels = owner?.getComponent(MovementComponent);
             if (!wheels || wheels.path !== other.path) continue;
-            if (wheels.movementClass !== movement.movementClass || wheels.navWidth !== movement.navWidth) continue;
+            if (navClassOf(wheels) !== navClassOf(movement) || wheels.navWidth !== movement.navWidth) continue;
             const before = wheels.pathIndex < other.path.length - 1
                 ? other.path[other.path.length - 2] : owner.getComponent(TransformComponent);
             if (!this.canDrive(movement, before, end)) continue;
@@ -441,10 +441,11 @@ export class PathfindingSystem extends System {
     }
 
     /** Is the straight way clear of terrain and buildings? */
-    canDrive({ movementClass, navWidth }, from, to) {
+    canDrive(movement, from, to) {
+        const { navWidth } = movement;
         const { tileSize } = this.tileMap;
         const at = (pixels) => onTile(pixels / tileSize - navWidth / 2);
-        return this.nav.layer(movementClass, navWidth).lineCost(at(from.x), at(from.y), at(to.x), at(to.y)) > 0;
+        return this.nav.layer(navClassOf(movement), navWidth).lineCost(at(from.x), at(from.y), at(to.x), at(to.y)) > 0;
     }
 
     update(deltaTime) {
@@ -622,7 +623,7 @@ export class PathfindingSystem extends System {
         const goalX = group ? group.x : movement.targetX;
         const goalY = group ? group.y : movement.targetY;
         const { movementClass: rawClass, navWidth } = movement;
-        const movementClass = rawClass === "naval" ? navalClassFor(entity, movement, this.unitDefs ?? null) : rawClass;
+        const movementClass = rawClass === "naval" ? navalClassFor(entity, movement, this.unitDefs ?? null) : navClassOf(movement);
         const { tileSize } = this.tileMap;
         const goal = group ? `g${group.id}` : `${Math.floor(goalX / tileSize)},${Math.floor(goalY / tileSize)}`;
         const now = this.world.simTimeMs ?? 0;
@@ -759,7 +760,8 @@ export class PathfindingSystem extends System {
         }
     }
 
-    canCutCorner(entity, { path, pathIndex, movementClass, navWidth }, distance) {
+    canCutCorner(entity, movement, distance) {
+        const { path, pathIndex, movementClass } = movement;
         if (!this.nav || movementClass === "air" || pathIndex >= path.length - 1) return false;
         if (distance > CORNER_TILES * this.tileMap.tileSize) return false;
         const next = path[pathIndex + 1];
@@ -769,7 +771,7 @@ export class PathfindingSystem extends System {
         if (body && this.narrows.cutsIn(body, next)) return false;
         const mineAvoid = this.world?.mineSystem?.getAvoidZonesForEntity?.(entity) ?? [];
         if (mineAvoid.length > 0 && this.planner?.crossesAvoided?.({ avoid: mineAvoid }, from, next)) return false;
-        return this.canDrive({ movementClass, navWidth }, from, next);
+        return this.canDrive(movement, from, next);
     }
 
     /** The place of each unit of a group around a target, without sending anybody there. */

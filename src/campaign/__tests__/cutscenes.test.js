@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import { CAMPAIGNS_1950 } from "../campaignCatalog.js";
 import { aimCamera, chooseCutsceneForm, cueAt, frameFor, planShot } from "../cutsceneTiming.js";
-import { SIDE_PANELS, SIDE_VIEWS, campaignCutscenes, cutscenesAfter, cutscenesBefore, getCutscene } from "../cutscenes.js";
+import { SIDE_PANELS, SIDE_VIEWS, campaignCutscenes, cutscenesAfter, cutscenesBefore, getCutscene, portraitOf } from "../cutscenes.js";
 import { loadSeenCutscenes, markCutsceneSeen } from "../seenCutscenes.js";
 
 const PUBLIC = path.resolve(__dirname, "../../../public");
@@ -87,6 +87,18 @@ describe("the scenes of the first war", () => {
             expect({ id: scene.id, short: seconds <= 45, seconds }).toMatchObject({ short: true });
         }
     });
+});
+
+test("speakers have the portrait of their age, and nameless ones have none", () => {
+    expect(portraitOf("Child", 1947)).toMatch(/child-age9\.png$/);
+    expect(portraitOf("Child from the Roof", 1951)).toMatch(/child-age12\.png$/);
+    expect(portraitOf("Child from the Roof, now 18", 1956)).toMatch(/child-age18\.png$/);
+    expect(portraitOf("Dr. Viktor Senn", 1950)).toMatch(/senn-commissioner\.png$/);
+    expect(portraitOf("Colonel Hollis", 1950)).toMatch(/hollis\.png$/);
+    expect(portraitOf("UN Delegate", 1948)).toBeNull();
+    expect(portraitOf(null, 1948)).toBeNull();
+    const faces = everyScene.flatMap(({ shots }) => shots.flatMap(({ lines }) => lines.flatMap(({ turns }) => turns.map(({ portrait }) => portrait))));
+    for (const src of new Set(faces.filter(Boolean))) expect(fs.existsSync(path.join(PUBLIC, src))).toBe(true);
 });
 
 describe("timing", () => {

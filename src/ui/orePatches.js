@@ -108,5 +108,6 @@ export function patchHint({ stripMines, entities, tx, ty, isSeen = () => true, r
     const isEmpty = isFiniteStripMineSite(site, seam) && (seam.depleted || seam.amount <= 0);
     const state = isEmpty ? "dug out"
         : takenPatches(entities, isSeen).has(`${site.id}:${seam.pocketId}`) ? "taken by a mine" : "free for a mobile mine";
-    return `${ORE_NAMES[resourceType] ?? resourceType}, deep below. ${isEmpty ? "" : `${richness[0].toUpperCase()}${richness.slice(1)}: ${perMinute} a minute. `}This patch is ${state}.`;
+    const nature = site.recovery?.step > 0 ? " Nature is coming back here; a new mine would dig the pit out again." : "";
+    return `${ORE_NAMES[resourceType] ?? resourceType}, deep below. ${isEmpty ? "" : `${richness[0].toUpperCase()}${richness.slice(1)}: ${perMinute} a minute. `}This patch is ${state}.${nature}`;
 }

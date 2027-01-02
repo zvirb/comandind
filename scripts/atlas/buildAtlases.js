@@ -28,12 +28,45 @@ function imageFiles(dir, prefix = "") {
 }
 
 /**
+ * Legacy shadow edge fade fallback (GV138): until a unit or building has its
+ * own separate `sheet.shadow.png`, fade dark semi-transparent shadow pixels
+ * smoothly over the last `fadePx` pixels at the frame border so no hard
+ * straight cut appears. Solid hulls, outlines (alpha >= 180) and bright pixels
+ * are untouched.
+ */
+export function fadeEdgeShadows(data, width, height, fadePx = 8) {
+    if (!fadePx || fadePx <= 0 || width <= 0 || height <= 0) return data;
+    let out = null;
+    for (let y = 0; y < height; y++) {
+        const dy = Math.min(y, height - 1 - y);
+        const inY = dy < fadePx;
+        for (let x = 0; x < width; x++) {
+            const dx = Math.min(x, width - 1 - x);
+            const dist = inY ? Math.min(dx, dy) : dx;
+            if (dist >= fadePx) continue;
+            const i = (y * width + x) * 4;
+            const a = data[i + 3];
+            if (a === 0 || a >= 180) continue;
+            if (data[i] > 24 || data[i + 1] > 24 || data[i + 2] > 24) continue;
+            if (!out) out = new Uint8ClampedArray(data);
+            const t = dist / fadePx;
+            const smooth = t * t * (3 - 2 * t);
+            out[i + 3] = Math.round(a * smooth);
+        }
+    }
+    return out || data;
+}
+
+/**
  * Returns `render(frame, layer) -> canvas` for a sprite folder, backed by its
  * draw.js or by its PNG/SVG frames. Problems are added to `errors`.
  */
 async function frameRenderer(dir, config, importModule, errors) {
     const [width, height] = config.size;
-    const layers = config.team ? ["base", "team"] : ["base"];
+    const layers = ["base"];
+    if (config.team) layers.push("team");
+    if (config.shadow) layers.push("shadow");
+    const sizeOf = (layer) => (layer === "shadow" ? config.shadowSize : [width, height]);
     const drawFile = path.join(dir, "draw.js");
 
     if (fs.existsSync(drawFile)) {
@@ -43,9 +76,10 @@ async function frameRenderer(dir, config, importModule, errors) {
             return null;
         }
         return async ({ animation, facing, frame }, layer) => {
-            const canvas = createCanvas(width, height);
+            const [lw, lh] = sizeOf(layer);
+            const canvas = createCanvas(lw, lh);
             drawFrame(canvas.getContext("2d"), {
-                layer, animation, facing, frame, width, height,
+                layer, animation, facing, frame, width: lw, height: lh,
                 facings: config.facings,
                 frames: config.animations[animation].frames,
                 angle: (facing / config.facings) * Math.PI * 2
@@ -58,7 +92,8 @@ async function frameRenderer(dir, config, importModule, errors) {
     const sources = new Map();
     for (const { animation, facing, frame } of expectedFrames(config)) {
         for (const layer of layers) {
-            const stem = framePath(animation, facing, frame) + (layer === "team" ? ".team" : "");
+            const suffix = layer === "team" ? ".team" : layer === "shadow" ? ".shadow" : "";
+            const stem = framePath(animation, facing, frame) + suffix;
             const file = FRAME_EXTENSIONS.map((ext) => stem + ext).find((name) => files.has(name));
             if (!file) errors.push(`missing frame ${stem}.png (or .svg)`);
             else {
@@ -70,12 +105,14 @@ async function frameRenderer(dir, config, importModule, errors) {
     for (const extra of files) errors.push(`unexpected image ${extra} (not a frame named in sprite.json)`);
 
     return async ({ animation, facing, frame }, layer) => {
-        const file = sources.get(framePath(animation, facing, frame) + (layer === "team" ? ".team" : ""));
+        const [lw, lh] = sizeOf(layer);
+        const suffix = layer === "team" ? ".team" : layer === "shadow" ? ".shadow" : "";
+        const file = sources.get(framePath(animation, facing, frame) + suffix);
         const image = await loadImage(path.join(dir, file));
-        if (image.width !== width || image.height !== height) {
-            throw new Error(`${file} is ${image.width}x${image.height}, sprite.json says ${width}x${height}`);
+        if (image.width !== lw || image.height !== lh) {
+            throw new Error(`${file} is ${image.width}x${image.height}, sprite.json says ${lw}x${lh}`);
         }
-        const canvas = createCanvas(width, height);
+        const canvas = createCanvas(lw, lh);
         canvas.getContext("2d").drawImage(image, 0, 0);
         image.src = Buffer.alloc(0);
         return canvas;
@@ -121,22 +158,22 @@ class FrameStore {
      * @param {Uint8ClampedArray} data RGBA, `width` x `height` of them at `x`, `y` in the frame (a smaller copy gives a part)
      * @returns {number} index into the manifest's frames
      */
-    addPixels(data, width, height, x = 0, y = 0) {
+    addPixels(data, width, height, x = 0, y = 0, kind = "") {
         const inBlock = trimBounds(data, width, height);
         // Only the part with a drawing is kept: whole frames of all the art together don't fit in 16 GB of memory.
         // Kept as plain pixels, not canvases, whose memory the garbage collector can't see and the system doesn't get back
         const pixels = cutPixels(data, width, inBlock);
-        return this.place({ ...inBlock, x: inBlock.x + x, y: inBlock.y + y }, pixels);
+        return this.place({ ...inBlock, x: inBlock.x + x, y: inBlock.y + y }, pixels, kind);
     }
 
-    place(trim, pixels) {
+    place(trim, pixels, kind = "") {
         const hash = sha(`${trim.width}x${trim.height}:`, pixels);
         if (!this.rectByHash.has(hash)) {
             this.rectByHash.set(hash, this.rects.length);
             this.rects.push({ width: trim.width, height: trim.height, pixels });
         }
         const rect = this.rectByHash.get(hash);
-        const key = `${rect}:${trim.x}:${trim.y}`;
+        const key = `${kind}:${rect}:${trim.x}:${trim.y}`;
         if (!this.frameByKey.has(key)) {
             const index = this.manifestFrames.push(null) - 1;
             this.frameByKey.set(key, index);
@@ -159,6 +196,7 @@ function spriteEntry(group, config, scale, stepFor) {
         // Fewer pictures of a run take as long: each is shown longer
         animations[name] = { fps: fps / step, loop, frames: perFacing() };
         if (config.team) animations[name].team = perFacing();
+        if (config.shadow) animations[name].shadow = perFacing();
     }
     const density = config.density !== undefined || scale !== 1 ? (config.density ?? 1) * scale : undefined;
     return {
@@ -166,6 +204,11 @@ function spriteEntry(group, config, scale, stepFor) {
         size: config.size,
         anchor: config.anchor,
         facings: config.facings,
+        ...(config.shadow ? {
+            shadowSize: config.shadowSize,
+            shadowAnchor: config.shadowAnchor,
+            shadowScale: config.shadowScale
+        } : {}),
         ...(config.facingIds !== undefined ? { facingIds: config.facingIds } : {}),
         ...(config.doors !== undefined ? { doors: config.doors } : {}),
         ...(density !== undefined ? { density } : {}),
@@ -260,7 +303,10 @@ export async function buildAtlases({
         for (const tasks of work.values()) {
             for (const { group, id, render, config, frame } of tasks) {
                 try {
-                    for (const layer of config.team ? ["base", "team"] : ["base"]) {
+                    const layers = ["base"];
+                    if (config.team) layers.push("team");
+                    if (config.shadow) layers.push("shadow");
+                    for (const layer of layers) {
                         const canvas = await render(frame, layer);
                         canvas.width = 0;
                         canvas.height = 0;
@@ -283,28 +329,37 @@ export async function buildAtlases({
             const stores = outputs.map(({ manifest }) => new FrameStore(manifest.frames));
             for (const { group, id, render, config, frame, scales, entries } of tasks) {
                 try {
-                    for (const layer of config.team ? ["base", "team"] : ["base"]) {
+                    const layers = ["base"];
+                    if (config.team) layers.push("team");
+                    if (config.shadow) layers.push("shadow");
+                    for (const layer of layers) {
                         const canvas = await render(frame, layer);
                         const { width, height } = canvas;
-                        const data = canvas.getContext("2d").getImageData(0, 0, width, height).data;
-                        const drawn = trimBounds(data, width, height);
-                        const place = (i, index) => {
-                            const animation = entries[i].animations[frame.animation];
-                            const step = outputs[i].set.stepFor(group, frame.animation, config.animations[frame.animation].frames);
-                            animation[layer === "team" ? "team" : "frames"][frame.facing][frame.frame / step] = index;
-                        };
+                        let data = canvas.getContext("2d").getImageData(0, 0, width, height).data;
                         // Gives the pixels back at once; the garbage collector sees too little of them to hurry
                         canvas.width = 0;
                         canvas.height = 0;
+                        // GV138 fallback: fade legacy in-sheet shadows smoothly over the last 8 px at the frame edge
+                        if (layer === "base" && !config.shadow && (group === "units" || group === "buildings")) {
+                            data = fadeEdgeShadows(data, width, height, 8);
+                        }
+                        const drawn = trimBounds(data, width, height);
+                        const layerKey = layer === "team" ? "team" : layer === "shadow" ? "shadow" : "frames";
+                        const kind = layer === "shadow" ? "shadow" : "";
+                        const place = (i, index) => {
+                            const animation = entries[i].animations[frame.animation];
+                            const step = outputs[i].set.stepFor(group, frame.animation, config.animations[frame.animation].frames);
+                            animation[layerKey][frame.facing][frame.frame / step] = index;
+                        };
                         outputs.forEach(({ set }, i) => {
                             const step = set.stepFor(group, frame.animation, config.animations[frame.animation].frames);
                             if (frame.frame % step !== 0) return;
                             if (scales[i] === 1) {
-                                place(i, stores[i].addPixels(data, width, height));
+                                place(i, stores[i].addPixels(data, width, height, 0, 0, kind));
                                 return;
                             }
                             const copy = downscaleRGBA(data, width, height, scales[i], drawn);
-                            place(i, stores[i].addPixels(copy.data, copy.width, copy.height, copy.x, copy.y));
+                            place(i, stores[i].addPixels(copy.data, copy.width, copy.height, copy.x, copy.y, kind));
                         });
                     }
                 } catch (error) {

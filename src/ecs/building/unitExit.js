@@ -5,7 +5,7 @@
 
 import { HealthComponent, MovementComponent, TransformComponent } from "../Component.js";
 import { bodyRadius } from "../../pathfinding/Crowd.js";
-import { DIR_X, DIR_Y } from "../../pathfinding/NavMap.js";
+import { DIR_X, DIR_Y, navClassOf } from "../../pathfinding/NavMap.js";
 
 /** A spot counts as open country once the unit can reach this many places from it; less is a pocket between walls. */
 const WAY_OUT_PLACES = 400;
@@ -28,6 +28,15 @@ export function hasWayOut(layer, x, y) {
     return false;
 }
 
+/** Would a unit that fits there stand in a gate? It may drive through, but not stop in it. */
+function inGate(map, movement, ax, ay, size) {
+    if (!movement.gateClass) return false;
+    for (let y = ay; y < ay + size; y++) {
+        for (let x = ax; x < ax + size; x++) if (map.getBuildingAt(x, y) !== 0) return true;
+    }
+    return false;
+}
+
 /** How far away, in tiles, a unit looks for free ground. */
 const FREE_GROUND_TILES = 24;
 
@@ -44,7 +53,7 @@ const FREE_GROUND_TILES = 24;
 export function findFreeGround({ nav, movement, x, y, taken = [] }) {
     const { tileSize } = nav.map;
     const size = Math.ceil(movement.navWidth);
-    const layer = nav.layer(movement.movementClass, size);
+    const layer = nav.layer(navClassOf(movement), size);
     const radius = bodyRadius(movement, tileSize);
     const cx = Math.round(x / tileSize - size / 2);
     const cy = Math.round(y / tileSize - size / 2);
@@ -58,7 +67,7 @@ export function findFreeGround({ nav, movement, x, y, taken = [] }) {
         for (let ay = cy - r; ay <= cy + r; ay++) {
             const wholeRow = ay === cy - r || ay === cy + r;
             for (let ax = cx - r; ax <= cx + r; ax += wholeRow || r === 0 ? 1 : 2 * r) {
-                if (ax < 0 || ay < 0 || ax >= layer.mapWidth || ay >= layer.mapHeight || !layer.fits(ax, ay)) continue;
+                if (ax < 0 || ay < 0 || ax >= layer.mapWidth || ay >= layer.mapHeight || !layer.fits(ax, ay) || inGate(nav.map, movement, ax, ay, size)) continue;
                 const spot = { x: (ax + size / 2) * tileSize, y: (ay + size / 2) * tileSize };
                 const distance = (spot.x - x) * (spot.x - x) + (spot.y - y) * (spot.y - y);
                 if (distance >= nearest) continue;
@@ -150,7 +159,7 @@ export function findUnitExit({ nav, building, movement, entities = [], avoidZone
     const { movementClass } = movement;
     if (movementClass === "air") return findAirfieldSpot({ building, tileSize, entities });
     const size = Math.ceil(movement.navWidth);
-    const layer = nav.layer(movementClass, size);
+    const layer = nav.layer(navClassOf(movement), size);
     const radius = bodyRadius(movement, tileSize);
     const others = [];
     for (const entity of entities) {
@@ -161,7 +170,7 @@ export function findUnitExit({ nav, building, movement, entities = [], avoidZone
     }
     const zones = Array.isArray(avoidZones) ? avoidZones : [];
     for (const { ax, ay } of placesAround(building, size)) {
-        if (!layer.fits(ax, ay)) continue;
+        if (!layer.fits(ax, ay) || inGate(nav.map, movement, ax, ay, size)) continue;
         const x = (ax + size / 2) * tileSize;
         const y = (ay + size / 2) * tileSize;
         const inKnot = zones.some((z) => (x - z.x) * (x - z.x) + (y - z.y) * (y - z.y) < (z.r + radius) * (z.r + radius));

@@ -49,6 +49,18 @@ Select an unpacked mine and press "Dig deeper" (`EC46`, in the game since 2 Janu
 | A mine is lost | The patch keeps its level. Whoever unpacks there next starts at level 1 and pays half the price and time for each level that was dug before |
 | Computer players | On maps from 96 tiles they dig deeper where their stock is shortest, one mine at a time, once they have the mines they want |
 
+### Closing a mine
+
+Select an unpacked mine and press "Close the mine" twice (`EC91`). It closes only on that order.
+
+1. **The crew takes it down** in a minute. Half of the machine's price, a quarter of the price of its deeper levels and what is in its store go to the nearest base.
+2. **The pit goes back to nature** once no other mine digs in it: the edge is made gentle, soil is spread, grass comes in from the edge, then bushes, then small trees that grow. That takes seven minutes. In a wet climate a lake stays at the bottom.
+3. **Young ground is easily hurt.** Vehicles that drive over it and fresh craters stop it from growing for ten seconds.
+4. **What it is good for:** towns within 30 tiles trust the side a little more, smog falls a little faster, and a herd comes to live there.
+5. **The ore stays below.** Anybody may unpack a mine there again. The pit is then dug out as it was on the first day, and the mine starts at its first level. Until then vehicles drive over the ground, but nobody can build on it.
+
+The numbers are in `rules.json` under `mining.closing` and `mining.recovery`.
+
 ## What the real world does, and what the game takes from it
 
 | Real | In the game |

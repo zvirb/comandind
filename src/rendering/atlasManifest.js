@@ -28,6 +28,22 @@ export function frameGeometry([page, x, y, width, height, offsetX, offsetY], [fu
 }
 
 /**
+ * Geometry for a separate shadow frame (GV138 / B33).
+ * Shadow sheets are stored at `shadowScale` (typically 0.5) of the main sprite's
+ * `size` space; `orig` and `trim` are projected back into full main-sprite pixels
+ * so `shadowLayer` aligns pixel-for-pixel using the same `displayScale` as the unit.
+ *
+ * @param {number[]} frame manifest frame `[page, x, y, width, height, offsetX, offsetY]`
+ * @param {object} sprite manifest sprite entry containing `shadowSize`, `shadowScale`, `pictureScale`
+ */
+export function shadowFrameGeometry(frame, sprite) {
+    const shadowScale = sprite.shadowScale ?? 0.5;
+    const [sw, sh] = sprite.shadowSize;
+    const effScale = (sprite.pictureScale ?? 1) * shadowScale;
+    return frameGeometry(frame, [sw / shadowScale, sh / shadowScale], effScale);
+}
+
+/**
  * Nearest drawn facing for a heading.
  * @param {number} rotation radians as used by TransformComponent: 0 is right, clockwise on screen
  * @param {number} facings how many directions the sprite has (0 is up, clockwise)
@@ -50,11 +66,11 @@ export function resolveAnimation(sprite, name) {
     return Object.hasOwn(animations, "idle") ? "idle" : Object.keys(animations)[0];
 }
 
-/** Every frame index a sprite uses, base and team mask, without repeats. */
+/** Every frame index a sprite uses, base, team mask and shadow layer, without repeats. */
 export function spriteFrameIndexes(sprite) {
     const used = new Set();
-    for (const { frames, team = [] } of Object.values(sprite.animations)) {
-        for (const list of [...frames, ...team]) list.forEach((index) => used.add(index));
+    for (const { frames, team = [], shadow = [] } of Object.values(sprite.animations)) {
+        for (const list of [...frames, ...team, ...shadow]) list.forEach((index) => used.add(index));
     }
     return [...used];
 }
@@ -72,10 +88,11 @@ export function spritePagesForFacings(manifest, sprite, facings) {
     if (!facings || facings.length === 0) return spritePages(manifest, sprite);
     const wanted = new Set(facings);
     const used = new Set();
-    for (const { frames, team = [] } of Object.values(sprite.animations)) {
+    for (const { frames, team = [], shadow = [] } of Object.values(sprite.animations)) {
         for (const f of wanted) {
             if (frames[f]) frames[f].forEach((index) => used.add(index));
             if (team[f]) team[f].forEach((index) => used.add(index));
+            if (shadow[f]) shadow[f].forEach((index) => used.add(index));
         }
     }
     return [...new Set([...used].map((index) => manifest.frames[index][0]))];
