@@ -414,6 +414,24 @@ export class SettingsScreen {
                     }
                 })
             ));
+            this.bodyEl.appendChild(el(
+                "div",
+                { class: "settings-fields" },
+                el("span", {}, "Talk in towns"),
+                dropdown({
+                    label: "Talk in towns",
+                    options: [
+                        { id: "often", label: "Often" },
+                        { id: "seldom", label: "Seldom" },
+                        { id: "off", label: "Off" }
+                    ],
+                    selected: this.settings.sound.talk,
+                    onSelect: (id) => {
+                        this.settings.sound.talk = id;
+                        this.persistAndNotify();
+                    }
+                })
+            ));
             for (const bus of AUDIO_BUSES) {
                 this.bodyEl.appendChild(slider({
                     label: BUS_LABELS[bus],
