@@ -66,6 +66,7 @@ import {
     serializeFloatingCrates,
     serializeSeaRoutes
 } from "../ecs/economy/SeaRouteSystem.js";
+import { restoreProductionQueues } from "../ecs/building/ProductionQueue.js";
 import { TileMap, stampStripMineOnTileMap } from "../map/TileMap.js";
 import { GroundState } from "../map/GroundState.js";
 import {
@@ -508,6 +509,7 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
     // Restore optional match state, TileMap, and sparse GroundState (M19)
     const match = data.match ? clonePlain(data.match) : null;
     if (match) {
+        restoreProductionQueues(match);
         restoreNeutralTowns(match, data.match?.neutralTowns);
         restoreCivilianSide(match, data.match?.civilianSide);
         restoreWaveLandings(match, data.match?.waveLandings);

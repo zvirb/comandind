@@ -517,7 +517,7 @@ export function collectShortageStops({
         const inspectQueue = (queue, kind, producers = []) => {
             if (!queue?.items?.length) return;
             const producerIds = producers.map((p) => p.id);
-            const lines = producerIds.length > 0 && typeof queue.linesOf === "function"
+            const lines = producerIds.length > 0
                 ? [...queue.linesOf(producerIds).entries()]
                 : [[queue.items[0]?.payer ?? null, [queue.items[0]]]];
             for (const [payerId, line] of lines) {
