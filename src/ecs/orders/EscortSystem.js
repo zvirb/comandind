@@ -15,6 +15,7 @@ import { TrainComponent } from "../economy/TransportSystem.js";
 import { isUnitPanicking } from "../emotion/panic.js";
 import { classifyMarchRole } from "../formationMath.js";
 import { collectKeepClearZones, zoneAtWorldPoint } from "../keepClearZones.js";
+import { isStepping } from "../teams/teamSteps.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 
 /** Distances in tiles. `rules.json` has the same numbers under `escort`. */
@@ -310,7 +311,7 @@ export class EscortSystem extends System {
             ai.escortWay = null;
             return;
         }
-        if (movement.isMoving && (ai.escortWay !== null || (combat?.target?.active && !combat.repositioning && isInRange(guard, combat.target, this.tileMap)))) movement.stop();
+        if (movement.isMoving && !isStepping(guard) && (ai.escortWay !== null || (combat?.target?.active && !combat.repositioning && isInRange(guard, combat.target, this.tileMap)))) movement.stop();
         ai.escortWay = null;
     }
 

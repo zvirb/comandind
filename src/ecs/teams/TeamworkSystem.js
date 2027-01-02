@@ -10,19 +10,21 @@
  *     {
  *         id,                       // one of TEAM_BEHAVIOURS, which has its place in the order
  *         look(group),              // null, or what there is to act on: { enemies: [ids] } and, where there is no
- *                                   // enemy, { about: "what and where" }
+ *                                   // enemy, { about: "what and where" }; more fields are for act()
  *         act(group, situation),    // each time that it is thought about; may return how much it slows a move, 0 to 1
  *         end(entities, group)      // for those who stop: put back what was changed. They may be dead or away
  *     }
  *
- * `group` is `{ key, side, team, members, movers, teamwork, now, world }`. `movers` don't hold position. A behaviour
- * never changes where somebody was sent or whom to attack, and keeps its own state on components or in the match.
+ * `group` is `{ key, side, team, members, movers, teamwork, now, world, notes }`. `movers` don't hold position. `notes`
+ * is the behaviour's own plain object for as long as it acts, which saves keep. A behaviour never changes where somebody
+ * was sent or whom to attack.
  */
 
 import { AIComponent, CombatComponent, CommandComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { System } from "../System.js";
 import { sideOf } from "../combat/targeting.js";
 import { teamById } from "./teams.js";
+import { isStepping } from "./teamSteps.js";
 import {
     TEAM_BEHAVIOURS, TEAMWORK_DEFAULTS, addTeamwork, averageTeamwork, canAct, groupKeyOf, holdsPosition, levelOf, settingsOf, teamworkStateOf
 } from "./teamwork.js";
@@ -106,7 +108,7 @@ export class TeamworkSystem extends System {
             teamwork: averageTeamwork(group.members), now, world
         });
         const settings = settingsOf(match, group.side, group.team);
-        const state = match.teamwork?.groups[group.key] ?? { slot: group.slot % THINK_STEPS, rolls: {}, acting: {}, move: null };
+        const state = match.teamwork?.groups[group.key] ?? { slot: group.slot % THINK_STEPS, rolls: {}, acting: {}, notes: {}, move: null };
         const spare = this.spareTime(group, state);
         const next = new Map();
         let hasMain = false;
@@ -128,10 +130,14 @@ export class TeamworkSystem extends System {
         for (const id of Object.keys(state.acting).sort()) {
             const gone = next.has(id) ? state.acting[id].filter((member) => !ids.includes(member)) : state.acting[id];
             if (gone.length > 0) this.stop(id, gone, group);
-            if (!next.has(id)) delete state.acting[id];
+            if (!next.has(id)) {
+                delete state.acting[id];
+                delete state.notes[id];
+            }
         }
         for (const [id, [behaviour, situation]] of next) {
             state.acting[id] = ids;
+            group.notes = state.notes[id] ??= {};
             const share = behaviour.act(group, situation);
             if (TEAM_BEHAVIOURS[id].place !== null) slows = Math.min(1, Math.max(0, share ?? 1));
         }
@@ -180,7 +186,7 @@ export class TeamworkSystem extends System {
         let leftMs = null;
         for (const entity of group.members) {
             const movement = entity.getComponent(MovementComponent);
-            if (!movement?.isMoving || !(movement.speed > 0)) continue;
+            if (!movement?.isMoving || !(movement.speed > 0) || isStepping(entity) || !entity.getComponent(CommandComponent)?.currentCommand) continue;
             let last = at(entity);
             let way = 0;
             const points = movement.path.length > 0 ? movement.path.slice(movement.pathIndex) : [{ x: movement.targetX, y: movement.targetY }];
@@ -222,6 +228,7 @@ export class TeamworkSystem extends System {
     stopAll(state, group) {
         for (const id of Object.keys(state.acting).sort()) this.stop(id, state.acting[id], group);
         state.acting = {};
+        state.notes = {};
     }
 
     /** The player's order wins: whatever they are doing by themselves ends before it is carried out. */
@@ -232,6 +239,12 @@ export class TeamworkSystem extends System {
         if (!state) return;
         this.stopAll(state, null);
         state.move = null;
+    }
+
+    /** The map has grown: whoever is on a step for its team begins anew. */
+    shiftPosition() {
+        const groups = this.match.teamwork?.groups ?? {};
+        for (const key of Object.keys(groups).sort()) this.stopAll(groups[key], null);
     }
 
     /** What a unit does by itself as part of a team now, for the small icon over it (UI57). */
@@ -251,9 +264,9 @@ export class TeamworkSystem extends System {
         const { groups, sides } = this.match.teamwork;
         const list = (object, of) => Object.keys(object).sort().map((key) => `${key}=${of(object[key])}`).join("+");
         return [
-            list(groups, ({ rolls, acting, move }) => [
+            list(groups, ({ rolls, acting, notes, move }) => [
                 list(rolls, ({ about, enemies, isHit, fromMs, untilMs }) => [about ?? "", enemies.join("."), isHit ? 1 : 0, Math.trunc(fromMs), Math.trunc(untilMs)].join(",")),
-                list(acting, (ids) => ids.join(".")), move ? `${move.goneMs},${move.lateMs},${move.leftMs}` : ""
+                list(acting, (ids) => ids.join(".")), list(notes, JSON.stringify), move ? `${move.goneMs},${move.lateMs},${move.leftMs}` : ""
             ].join("/")),
             list(sides, ({ pace, off }) => `${pace}.${off.join(".")}`)
         ].join("|");
