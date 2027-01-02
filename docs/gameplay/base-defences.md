@@ -94,7 +94,7 @@ Computer players of the UN and Geneva set walls in rows, never piece by piece (`
 - A row has 4 to 10 pieces that join. It stands in front of a gun, on the side where the last attack came from, or else towards the middle of the map.
 - Both ends meet a building, rock or water. On open ground the ends turn back to the gun. One end may stop beside a way instead, and a gun that itself stands beside the way out gets its row next to that way.
 - Roads stay open, with a tile to each side. So do ways seven tiles wide, two lanes for the widest trucks: from headquarters, refinery and factory to the crystals, the mines, the rigs and towards the enemy.
-- No piece stands within two tiles of a refinery, in a wheat field, or behind another gun. New guns go behind a row, not in front of it.
+- No piece stands within two tiles of a refinery, in a wheat field, behind another gun or behind the buildings of its own base. New guns go behind a row, not in front of it.
 - A row that has begun is finished first, and mended when pieces are shot away. Where no row fits, the concrete goes into other buildings.
 
 ## The Front's one-shot defences

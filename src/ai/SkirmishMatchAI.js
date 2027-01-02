@@ -1345,7 +1345,7 @@ export class SkirmishMatchAI {
         });
         const allGuns = gunsOf(ground.buildings, baseSystem.buildingDefs);
         const row = planWallRow({
-            ground, dir, room, allGuns,
+            ground, dir, room, allGuns, buildings: ground.buildings,
             guns: gunsWithoutRow(allGuns, ctrl.wallRows),
             home: { tx: homePos.x / tileSize, ty: homePos.y / tileSize }
         });

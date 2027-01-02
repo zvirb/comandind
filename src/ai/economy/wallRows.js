@@ -35,8 +35,8 @@ const REFINERY_ROOM_TILES = 2;
 
 /** Wheat grows this far around a farm: a wall there would stand in the crop. */
 const FIELD_TILES = 2;
-/** A row with another gun this close in front of it stands in the wrong place. */
-const GUN_AHEAD_TILES = 8;
+/** A row with another gun this close in front of it, or buildings in front of half of it, stands in the wrong place. */
+const FRONT_TILES = 8;
 
 const keyOf = (tx, ty) => `${tx},${ty}`;
 
@@ -75,22 +75,22 @@ function endsFrom(ground, start, along, back, room) {
     return ends;
 }
 
-/** Whether a gun stands on the enemy's side of a row, where the row would only be in its way back. */
-function hasGunInFront(tiles, guns, front) {
-    return guns.some((gun) => tiles.some(({ tx, ty }) => {
-        const forward = front.x ? (gun.tx - tx) * front.x : (gun.ty - ty) * front.y;
-        const inLine = front.x ? ty >= gun.ty && ty < gun.ty + gun.height : tx >= gun.tx && tx < gun.tx + gun.width;
-        return inLine && forward > 0 && forward <= GUN_AHEAD_TILES;
-    }));
+/** How many tiles of a row have one of these footprints straight in front of them, close by on the enemy's side. */
+function tilesBehind(tiles, footprints, front) {
+    return tiles.filter(({ tx, ty }) => footprints.some((other) => {
+        const forward = front.x ? (other.tx - tx) * front.x : (other.ty - ty) * front.y;
+        const inLine = front.x ? ty >= other.ty && ty < other.ty + other.height : tx >= other.tx && tx < other.tx + other.width;
+        return inLine && forward > 0 && forward <= FRONT_TILES;
+    })).length;
 }
 
 /**
  * The best row of walls as tiles in the order to build them, from a shut end on, or null where none makes sense.
  * `ground` answers `canStand(tx, ty)`, `isWay(tx, ty)` and `isClosed(tx, ty, nx, ny)`: whether the step to the
  * tile beside it is shut by a building, rock or water. `guns` are the footprints that want a row, `allGuns` those
- * that must not end up in front of one, `dir` points at the enemy and `room` is the number of pieces the base may still have.
+ * that must not end up in front of one, `buildings` the whole base, `dir` points at the enemy and `room` is the number of pieces the base may still have.
  */
-export function planWallRow({ ground, guns, allGuns = guns, dir, home, room = MAX_ROW_TILES }) {
+export function planWallRow({ ground, guns, allGuns = guns, buildings = [], dir, home, room = MAX_ROW_TILES }) {
     const most = Math.min(MAX_ROW_TILES, Math.max(MIN_ROW_TILES, room));
     const facesX = Math.abs(dir.x) > Math.abs(dir.y);
     const front = facesX ? { x: Math.sign(dir.x), y: 0 } : { x: 0, y: Math.sign(dir.y) || 1 };
@@ -121,7 +121,7 @@ export function planWallRow({ ground, guns, allGuns = guns, dir, home, room = MA
                         if (best && score >= best.score - 1e-6) continue;
                         const [from, to] = a.isShut ? [a, b] : [b, a];
                         const tiles = [...from.tiles].reverse().concat(start, to.tiles);
-                        if (!hasGunInFront(tiles, allGuns, front)) best = { score, tiles };
+                        if (tilesBehind(tiles, allGuns, front) === 0 && tilesBehind(tiles, buildings, front) < tiles.length / 2) best = { score, tiles };
                     }
                 }
             }

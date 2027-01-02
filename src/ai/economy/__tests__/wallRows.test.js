@@ -80,6 +80,12 @@ test("no row stands behind one of the guns: it goes in front of the foremost", (
     expect(plan(lines).every(({ ty }) => ty < 3)).toBe(true);
 });
 
+test("no row in the middle of the base, behind a building", () => {
+    const lines = ["~BBBBBB~", "~......~", "~......~", "~...G..~", "~......~"];
+    expect(plan(lines)).not.toBeNull();
+    expect(plan(lines, { buildings: [{ tx: 1, ty: 0, width: 6, height: 1 }] })).toBeNull();
+});
+
 test("a gun beside the way out gets its row next to the way", () => {
     const lines = ["~....wwwww....", "~....wwwww....", "~....wwwww....", "~....wGwww....", "~....wwwww...."];
     const row = plan(lines, { home: { tx: 6, ty: 9 } });
