@@ -97,6 +97,7 @@ test("J sends the selected guns hunting, a right click shoots one animal, and an
     expect(document.querySelector("#match-notice").textContent).toContain("with guns");
     const scout = scene.entityFactory.createPlayerUnit("rifle", x - 4 * T, y, "factionA");
     const truck = scene.entityFactory.createPlayerUnit("harvester", x - 6 * T, y, "factionA");
+    run(0.1); // only an animal in sight can be clicked (FW06)
     const { selectionSystem, services: { camera } } = scene;
     camera.centerOn(x, y);
     camera.setPosition(camera.targetX, camera.targetY);
@@ -134,4 +135,19 @@ test("a building put on young crystals takes them off the map for good", () => {
     expect(drawn()).toBe(ground);
     economy.drawCrystals();
     expect(drawn()).toBe(ground);
+});
+
+test("a vehicle that is held up is told by what stands near it, and a press goes there (UI98)", () => {
+    start();
+    const at = mapData.startingPositions[0];
+    const refinery = scene.base.putUp("refinery", "factionA", { tx: at.x, ty: at.y, width: 3, height: 3 });
+    const { x, y } = place(refinery);
+    scene.economy.clearanceSystem.emitBlockedNotice(scene.playerId, null, { x: x + 3 * T, y }, T, 0);
+    const notice = document.querySelector("#match-notice");
+    expect(notice.textContent).toMatch(/^A vehicle near your .+ is held up by a traffic jam\.$/);
+    scene.shortcuts.goTo({ x: 0, y: 0 });
+    notice.click();
+    expect(scene.shortcuts.jump).toMatchObject({ x: scene.services.camera.targetX });
+    expect(scene.services.camera.targetX).toBeGreaterThan(0);
+    expect(document.querySelector("#match-notice")).toBeNull();
 });

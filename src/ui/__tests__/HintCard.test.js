@@ -2,16 +2,17 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { HintCard, HINT_OPEN_MS, placeHintCard } from "../HintCard.js";
 import { AlertFeed } from "../AlertFeed.js";
-import { ACROSS_WATER_HINTS, createAcrossWaterHintTracker, homeLand, nearestAcrossWater } from "../../game/acrossTheWaterMode.js";
+import { acrossWaterHintFacts, acrossWaterHintsFor, createAcrossWaterHintTracker, homeLand } from "../../game/acrossTheWaterMode.js";
 import { TERRAIN, TileMap } from "../../map/TileMap.js";
 
 const memory = () => {
     const values = new Map();
     return { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
 };
+const HINTS = acrossWaterHintsFor("islands", { island: { x: 1, y: 1, holds: ["crystals"] } });
 const make = (options = {}) => {
-    const tracker = createAcrossWaterHintTracker({ storage: memory() });
-    return { tracker, card: new HintCard({ hints: ACROSS_WATER_HINTS, tracker, ...options }) };
+    const tracker = createAcrossWaterHintTracker({ hints: HINTS, storage: memory() });
+    return { tracker, card: new HintCard({ hints: HINTS, tracker, ...options }) };
 };
 const find = (selector) => document.querySelector(selector);
 const press = (label) => [...document.querySelectorAll("#hint-card button")].find((b) => b.textContent.includes(label) || b.getAttribute("aria-label") === label).click();
@@ -47,9 +48,9 @@ describe("the hint card (UI91)", () => {
         const onShowPlace = jest.fn();
         const { card, tracker } = make({ onShowPlace, getPlace: () => ({ x: 10, y: 10 }) });
         card.showNext();
-        expect(find("#hint-card").textContent).toContain("Middle islands");
-        press("Show the nearest");
-        expect(onShowPlace).toHaveBeenCalledWith(ACROSS_WATER_HINTS[0]);
+        expect(find("#hint-card").textContent).toContain("Island in the middle");
+        press("Show the island");
+        expect(onShowPlace).toHaveBeenCalledWith(HINTS[0]);
         press("Next hint");
         expect(find("#hint-card").textContent).toContain("First landing");
         expect(tracker.getState().seen).toEqual(["middle-islands"]);
@@ -93,16 +94,22 @@ describe("the hint card (UI91)", () => {
         feed.destroy();
     });
 
-    test("the first hint speaks of the nearest oil or crystals across the water", () => {
+    test("speaks only of what lies across the water, and of the nearest", () => {
         const map = new TileMap({ width: 20, height: 8, tileSize: 48, defaultTerrain: TERRAIN.GROUND });
         for (let y = 0; y < 8; y++) map.setTerrain(6, y, TERRAIN.WATER);
-        map.setTerrain(2, 2, TERRAIN.CRYSTAL);
-        map.setTerrain(12, 3, TERRAIN.CRYSTAL);
         const start = { x: 1, y: 1 };
         const home = homeLand(map, start);
         expect([home[1 * 20 + 5], home[1 * 20 + 7]]).toEqual([1, 0]);
-        expect(nearestAcrossWater(map, start, home)).toEqual({ x: 12, y: 3 });
-        expect(nearestAcrossWater(map, start, home, [{ x: 3, y: 3 }, { x: 15, y: 3 }])).toEqual({ x: 15, y: 3 });
+        const mapData = {
+            terrain: Array.from({ length: 8 }, () => new Array(20).fill(0)),
+            middleIslands: [{ x: 8, y: 3, radius: 1 }, { x: 12, y: 3, radius: 1 }, { x: 17, y: 3, radius: 1 }],
+            resources: [[{ x: 2, y: 2 }, { x: 12, y: 3 }]],
+            dieselSeeps: [{ x: 3, y: 3 }, { x: 17, y: 3 }]
+        };
+        const facts = acrossWaterHintFacts(mapData, start, home);
+        expect(facts).toEqual({ island: { x: 12, y: 3, holds: ["crystals"] }, bridge: null, narrows: null });
+        expect(acrossWaterHintsFor("great-river", facts)).toEqual([]);
+        expect(acrossWaterHintsFor("two-shores", facts, { hasCraft: false }).map(({ id }) => id)).toEqual(["strait-islands"]);
     });
 });
 

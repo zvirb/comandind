@@ -763,6 +763,37 @@ export function addGroundVisualPiece(tileMap, piece) {
 }
 
 /**
+ * Marks behind a vehicle that stands ready when a match begins, as if it had just driven in (M105).
+ * Only for the eye: no tile is worn by them. They end where the ground takes no marks.
+ */
+export function addArrivalTracks(tileMap, entity, { tiles = 4, rules = DEFAULT_TRACKS_AND_TRAILS_RULES } = {}) {
+    const mover = classifyGroundMover(entity);
+    const transform = entity?.getComponent?.("TransformComponent");
+    if (!tileMap?.ground || !mover || !transform || mover.weightClass === "infantry") return 0;
+    const ts = tileMap.tileSize || 48;
+    const cfg = mergeRules(rules);
+    const step = ts * cfg.pieceStepTiles;
+    const heading = Number(transform.rotation) || 0;
+    const count = mRound(tiles * ts / step);
+    let x = transform.x, y = transform.y;
+    let added = 0;
+    for (let i = 0; i < count; i++) {
+        const bend = heading + (i / count) * 0.35; // it came round a slight curve
+        x -= Math.cos(bend) * step;
+        y -= Math.sin(bend) * step;
+        const surface = resolveTrackSurface(tileMap, mFloor(x / ts), mFloor(y / ts));
+        if (!surface) break;
+        addGroundVisualPiece(tileMap, {
+            x, y, direction: bend, kind: mover.pieceKind, surface: surface === "wet" ? "mud" : surface,
+            width: mover.widthPx, timeMs: -i * 150, fadeMs: cfg.trackFadeSeconds * 1000 * (1 - 0.6 * i / count),
+            maxPiecesPerBlock: cfg.maxPiecesPerBlock
+        });
+        added++;
+    }
+    return added;
+}
+
+/**
  * Record one unit crossing tile `(tx, ty)` along heading `angleRad`.
  * Called once per tile entered (never per simulation step).
  */

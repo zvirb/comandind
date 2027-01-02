@@ -43,6 +43,8 @@ The open sea is as wide as a landing craft sails in **2 to 3 minutes**, about 12
 
 **What lies where (`M68`).** Home has all that tier 1 needs and enough of the rest to reach tier 2. The rich ground lies on the islands or river islands in the middle: copper, oil and large crystal fields. Who sits at home is not starved, but falls behind.
 
+*What the maps really hold on 2 January 2027:* the middle islands hold crystals, and on two shores a few have a copper pit near them. The oil and copper of `M68` stand in the data of the map (`middleDeposits`), but nothing puts them on the ground. The bridge and the narrows in the middle of the great river are in the data only, too. The hints (`UI100`) therefore check the ground and speak of crystals alone.
+
 ## From home to the far shore
 
 ```mermaid
@@ -62,6 +64,8 @@ flowchart LR
 
 One order for the whole operation: choose a beach, sort the ships into waves, press go. Ships gather, sail at the pace of the slowest, warships shell first, waves arrive one after the other. A landing can be called off until the ramps drop, and an army can be taken home again.
 
+**In a match (`UI88`).** Select landing craft together with the units that go, and warships if you have them, and choose *Land here…* on their card. The coast where craft can land lights up: whole squares for a wide beach, smaller ones for a narrow beach, dots for a small cove. Only coast you have seen counts. The plan then shows who goes in which wave, and two ticks: *bring supplies* (the first craft takes 12 diesel, 6 food and 6 steel, at most half of what the base has) and *keep it supplied* (the craft become a sea route afterwards). Soldiers and vehicles go to the water by themselves and wait at most two minutes for each other. Anybody who gets another order leaves the plan.
+
 ### 2. The supply dump (`EC73`)
 
 The first craft that lands with goods sets up a dump: crates, drums and nets, 3 x 3 tiles, no builder needed. It is a small base with its own stock (60 of all goods together). Vehicles refuel and are repaired there. Engineers build field works within 8 tiles: sandbags, light poles, small guns. Everything else needs a headquarters. A dump burns, and enemy engineers can take it with all that lies there.
@@ -78,6 +82,8 @@ Landing craft with nothing else to do carry goods by the same orders as a railwa
 | There and back over 120 tiles | About 6 minutes | Slower ship, far bigger load |
 
 That makes **about 4 goods a minute for each craft**. Fourteen tanks in a hard fight burn some 5 to 6 diesel a minute (guess), so two craft keep them going, and two sunk craft stop them. There is no extra penalty for being cut off: vehicles that run dry stand still, and that is enough.
+
+**In a match (`UI88`).** *Bring supplies to…* on the card of landing craft starts such a route to any dump or base of your own across the water. The craft keep 30 diesel, 12 food and 12 steel ready there. The card of the dump shows what is in store, how long it lasts at the present rate, and when the next craft comes; a warning comes once when less than three minutes are left. Routes show as dotted lines with a mark for each craft on the radar and the big map.
 
 ### 4. The towed harbour (`NV20`)
 

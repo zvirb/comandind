@@ -48,6 +48,11 @@ Since 2 January 2027 (`UI92`, `UI94`, `UI95`, `UI96`, `UI91`):
 - **Shortages** come up in a box once. Then the mark on the good in the top bar is enough; a press on it brings the box back. What is short again within three minutes only gets the mark.
 - **The hint card** (`HintCard.js`) is a card like the alerts. It looks for a place where it covers no panel, no alert and not the thing it speaks of, goes after 20 seconds, with Esc or when the step is done, and the `Hints` button below the alerts opens it again. Hints can be switched off on the card.
 
+- **Warnings say the reason and the place** (`UI98`). `Out of reach of the power`, `Not linked to the power`, `The network is full`, `Needs clean power` and `Too little power` are five different things with five different ways out (`POWER_REASONS` in `shortageWarnings.js`). One dark building is named. A farm without animals gets the distance and direction of the nearest herd. A notice about a place says what stands near it (`placeWords.js`) and a press goes there.
+- **Hints for water maps** (`UI100`) differ for two shores, islands and the great river, and speak only of what lies on the map of this match. `Show` uncovers the ground round the place, so that the view never ends on black.
+- **The small map before a match** (`UI99`) is painted from the map of the match, with starts and towns. `MapPreviewMaker.js` makes it on a worker in one to two seconds; `mapRequestOf` is the one place that turns settings into a request, and the match takes the map that is already made.
+- **On a phone** the build panel has no frame, so whatever must keep clear of panels asks `PanelManager.coveredRects()`. The power has no mark in a phone's bar, so its warning stays as an icon until it is over.
+
 ## 4. Layouts and auto-hide
 
 | Layout | Map | Build | Selection |

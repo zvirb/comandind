@@ -4,7 +4,8 @@
  */
 
 import { COMMAND_TYPES } from "../../src/core/CommandSystem.js";
-import { BuildingComponent, TransformComponent, UnitComponent } from "../../src/ecs/index.js";
+import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../../src/ecs/index.js";
+import { ResourceNodeComponent } from "../../src/ecs/ResourceComponents.js";
 import { getFactionResources } from "../../src/game/matchState.js";
 
 const STEP = 1 / 15;
@@ -84,6 +85,21 @@ export class MissionHands {
         return { tx: x / 48 - 0.5, ty: y / 48 - 0.5 };
     }
 
+    /** How many crystals grow within so many tiles. */
+    crystalsNear(tx, ty, tiles) {
+        return [...this.scene.world.entities].filter((entity) => {
+            const node = entity.active && entity.getComponent(ResourceNodeComponent);
+            if (node?.resourceType !== "crystal" || !(node.currentAmount > 0)) return false;
+            const at = this.placeOf(entity);
+            return Math.hypot(at.tx - tx, at.ty - ty) <= tiles;
+        }).length;
+    }
+
+    isWorn(entity) {
+        const { currentHealth, maxHealth } = entity.getComponent(HealthComponent);
+        return currentHealth < maxHealth * 0.8;
+    }
+
     send(kind, entities, tx, ty) {
         if (entities.length === 0) return;
         this.order(kind === "attack" ? COMMAND_TYPES.ATTACK : COMMAND_TYPES.MOVE, {
@@ -92,8 +108,8 @@ export class MissionHands {
     }
 
     /** Everybody near a raid goes there, and stays there when it is over. */
-    chase(fighters, accept = () => true) {
-        const raiders = this.units(null, "player2").map((unit) => this.placeOf(unit)).filter(accept);
+    chase(fighters, { accept = () => true, sides = ["player2"] } = {}) {
+        const raiders = sides.flatMap((side) => this.units(null, side)).map((unit) => this.placeOf(unit)).filter(accept);
         for (const fighter of fighters) {
             const at = this.placeOf(fighter);
             const near = raiders
@@ -123,17 +139,18 @@ export class MissionHands {
     }
 
     /** Order a building, and put it on the tile (its top left corner) once it is ready. True when it was placed. */
-    build(type, tx, ty) {
+    build(type, tx, ty, yardId = undefined) {
         const yard = this.base.yardOf(this.scene.playerId);
+        const from = yardId === undefined ? {} : { buildingId: yardId }; // the headquarters that builds it, where there are two
         if (yard.ready.includes(type)) {
-            this.lastCheck = this.base.evaluate(this.scene.playerId, type, tx, ty);
-            this.order(COMMAND_TYPES.PLACE_BUILDING, { buildingType: type, tileX: tx, tileY: ty, x: tx * 48, y: ty * 48 });
+            this.lastCheck = this.base.evaluate(this.scene.playerId, type, tx, ty, yardId);
+            this.order(COMMAND_TYPES.PLACE_BUILDING, { buildingType: type, tileX: tx, tileY: ty, x: tx * 48, y: ty * 48, ...from });
             return this.lastCheck.valid !== false;
         }
         if (yard.ready.length === 0 && yard.queue.items?.length !== 0 && yard.queue.entries?.length) return false;
         if (!this.asked || this.seconds - this.asked.at > 25 || this.asked.type !== type) {
             this.asked = { type, at: this.seconds };
-            this.order(COMMAND_TYPES.BUILD, { itemId: type, category: "building" });
+            this.order(COMMAND_TYPES.BUILD, { itemId: type, category: "building", ...from });
         }
         return false;
     }

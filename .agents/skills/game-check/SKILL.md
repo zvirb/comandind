@@ -24,6 +24,7 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 | Unfinished ground | `game --check-ground` prints how long ground on the screen stays plain or without roads and edges after a jump, when zooming out and while scrolling, at full speed and with the CPU 4 times slower (M109). Nothing is drawn, so its picture is empty. |
 | Phone touch | `game --size 863x360 --touch --check-phone-still` uses real touch events and asserts the camera stands still on the base for 10 seconds after `Start match`. |
 | Phone HUD layout | `node .agents/skills/game-check/scripts/check-phone-hud.mjs --out <folder>` checks `863x360`, `740x360`, `412x839`, `360x640`, tablet `1024x768`, and desktop `1280x720` for overlap, off-screen elements, `>= 48 px` (`44 px` tablet) buttons, `>= 13 px` text, `<= 20%` idle / `<= 45%` open coverage, drawer, actions popover, and 500 ms touch-hold hints. |
+| Phone menus | `node .agents/skills/game-check/scripts/check-phone-menus.mjs --out <folder>` checks `863x360` and `412x839` with real touch through Main Menu, Map Editor notice, Settings (bottom sheet & slider drag without scrolling), Campaign, 3-page Skirmish Setup (Preset + changing side/AI/map), Loading, Trade, Talks, In-game menu, Saves, confirm dialog, and Results (`>= 48 px` targets, `>= 16 px` inputs, nothing cut off). |
 | Wild animals | `game --climate wetland --wildlife n-jungle-parrot --zoom 3` reveals and centres a naturally spawned sprite. Kinds `bird`, `hunter`, `shy` and `swimmer` also work. |
 | A part of the map | `game` with `--look 128,90` (a tile) and optional `--zoom 0.5` (`0.25` to `4`) |
 | Articulated trains | `game --train a --climate temperate --clean-hud --out <folder> --name a-rail`. Repeat for `b` and `c`, desert and winter. Four pictures show the bend and a staged load at the selected station at 1× and 4×. Only this check raises the camera limit. Use `"roster?faction=factionA&role=train&view=facings&anim=loaded"` to inspect all directions and clipping. |
@@ -38,6 +39,8 @@ For a full training play-through, use `node .agents/skills/game-check/scripts/re
 For an animated match GIF (for jobs that ask for a GIF), use `node .agents/skills/game-check/scripts/record-gif.mjs --out <file.gif> --frames 20 --step-ms 250 --climate temperate --zoom 1 --clean-hud --setup <setup.js>`.
 
 For base progression screenshots over match minutes (e.g. 5, 10, 20m), use `node .agents/skills/game-check/scripts/base-shots.mjs --seed 5 --minutes 5,10,20 --out <folder>`.
+
+To look for faults that staged pictures hide, use `node .agents/skills/game-check/scripts/real-match.mjs <folder> '{"seed":51,"climate":"winter","minutes":[5,10]}'` after a build. It starts a match through the menus, lets computer players drive every side and pictures the base, a mine and the fight, without cheats. All options stand at its top.
 
 For the EC59 economy gate, run `node .agents/skills/game-check/scripts/check-balance.mjs` from the repo root. Add `--seed 101 --faction factionA --trace` to inspect truck deliveries, positions, navigation components and buildings at five-minute intervals in one simulation. The script prints all failing metrics. Use `npx jest --runInBand tests/balance/resourceBalance.test.js` for the crystal audit and the other balance tests too.
 

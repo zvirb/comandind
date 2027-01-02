@@ -37,7 +37,7 @@ module.exports = {
         // This is a JS project with TS type-checking, so some TS rules are not applicable
         "@typescript-eslint/no-var-requires": "off",
         "@typescript-eslint/no-explicit-any": "warn",
-        "no-undef": "warn",
+        "no-undef": "error", // a missing import would only show as a crash in a match
         // Unused variables are reported but do not fail CI: there are 130+ in
         // code that is not wired in yet; dead-code jobs clear them (F06).
         "@typescript-eslint/no-unused-vars": ["warn", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
