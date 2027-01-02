@@ -2310,7 +2310,7 @@ export function executeCommand(command, context = {}) {
     }
     case COMMAND_TYPES.TOWN_REQUEST_ACTION: {
         const simSec = (world?.simTimeMs || 0) / 1000;
-        const res = applyTownRequestCommand(match, payload, { playerId, simSec });
+        const res = applyTownRequestCommand(match, payload, { playerId, simSec, rules: context.rules });
         if (!res.ok) {
             return { ...base, ok: false, affectedIds: [], reason: res.reason, details: res };
         }
@@ -2642,9 +2642,15 @@ export class CommandSystem {
         this.queue = new CommandQueue();
         this.history = [];
         this.onOrder = null; // told of every order given on this computer, for its sound
+        this.onDue = null; // told of the orders of a step before they are carried out, for the replay (E15)
+        this.onRefused = null; // while a replay plays: told of every order that the one watching tries to give
     }
 
     enqueue(type, payload, { tick = 0, playerId = this.defaultPlayerId, seq } = {}) {
+        if (this.onRefused && playerId === this.defaultPlayerId) {
+            this.onRefused();
+            return createCommand(type, payload, { tick, playerId, seq });
+        }
         const command = this.queue.enqueue(type, payload, { tick, playerId, seq });
         this.onOrder?.(command);
         return command;
@@ -2660,6 +2666,7 @@ export class CommandSystem {
 
     processTick(tick, context = {}) {
         const due = this.queue.drainForTick(tick);
+        this.onDue?.(tick, due);
         const results = [];
         const execContext = {
             enforceOwnership: this.enforceOwnership,

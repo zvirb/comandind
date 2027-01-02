@@ -1527,6 +1527,25 @@ J("EC47", "What holds a big mine back: water, waste rock and slides", "Economy",
       "A shaft mine keeps its tunnels when bombed: only the winding tower has to be rebuilt. Buildings right above old tunnels may crack slowly, and a town nearby gets angry about it.",
       "Dust and dirty water count as pollution (PL01) if that is built. All of it can be read on the mine's panel, and the computer player protects its pumps and repairs them first."],
   gate="Tests: flood and pump out, rain, desert, heaps and sight, warning always before a slide, blocked ramp with a second one free, trucks caught below, tower rebuilt, cracks, computer player, saves and replays. GIF of a flood and of a slide.")
+# Markus, 2 Jan 2027, on PR 1054: "the mobile mine should unpack to look more permenent, and each upgrade should alter it to look
+# more permenent.  Also add other upgrades that reflect what a real mine might have that improve efficiency or capacity.  Also,
+# allow us to shut the mine down after (i.e. re-wild the area)"
+J("EC90", "Works a mine can add: power shovel, blasting, sorting, lamps, workshop", "Economy", "src/ecs/economy, src/ui, src/ai, public/assets/data", "M", ["EC46", "GV150"],
+  read=[LASTING, "docs/gameplay/buildings-from-parts.md"],
+  goal="Besides its four depths (EC46) a mine gets works of its own, each from a real mine, that make it faster or let it hold more. The player chooses which ones a mine is worth.",
+  do=["Works bought on the mine's own panel, each once per mine, data in rules.json: power shovel (digs faster, needs a power line), blasting crew (digs faster, a warning horn and then a short halt with every blast), sorting plant (throws stone out, so a truckload brings more), bigger bunker (holds more and fills a truck faster), truck workshop (trucks that load there are repaired a little), lamps (full output at night, and seen from far away).",
+      "Each has a price, a building time, the depth from which it can be bought and one drawback. First guesses go in the data; the PR measures the income of each and of all together for 5 seeds, and no single one may always be the best buy.",
+      "Works stand on the rim and never in the way of the trucks. Where there is no room, the panel says so before the player pays. A work that is hit stops alone while the mine digs on, and can be repaired.",
+      "The panel lists what the mine has, what each work brings in numbers a minute and what stops it. The computer player buys them for its best mine when it runs short of that metal."],
+  gate="Tests: each work's effect, price, needed depth and drawback, no power, no room, broken and repaired, taken over, computer player, saves and replays. Income table for 5 seeds in the PR. Screenshot of a mine with all works and of its panel.")
+J("EC91", "Close a mine and give the land back to nature", "Economy", "src/ecs/economy, src/map, src/ui, src/ai", "M", ["EC46"],
+  read=[LASTING, "docs/gameplay/pollution.md"],
+  goal="A player who no longer needs a mine can shut it down for good, and the ground around it turns green again.",
+  do=["\"Close the mine\" on the mine's panel, with what it costs and brings written beside it and a second press to confirm. The crew takes the machines down over about a minute and a part of their price comes back. A mine closes only on that order, never by itself.",
+      "Then the land recovers in steps over several minutes: the pit's edge is made gentle, soil is spread, grass comes, then bushes and young trees of that climate, and in a wet climate a lake at the bottom. Steps show on the map, and the same seed gives the same plants.",
+      "It is worth doing: smog and dirty ground near by fall faster (PL01, where it is built), towns near by trust the side a little more, and animals come back. Fighting or driving over young ground holds it up.",
+      "The metal stays below (EC23). Any side may unpack a mine there again, which ends the recovery, and it starts from the first level. Ground that has recovered can be driven over, and a lake can not."],
+  gate="Tests: close and confirm, refund, each step of the recovery in every climate, lake and dry pit, units inside the pit, opened again by the same side and by a rival, trust and smog, saves and replays. GIF of a pit from closing to young wood.")
 J("EC48", "Oil wells that settle, and fields that grow", "Economy", "src/ecs/economy, src/ui, src/ai, public/assets/data", "M", ["EC51", "EC23", "GV67"],
   read=[LASTING, "docs/design-system/resources-economy.md"],
   goal="Oil behaves like oil: it gushes at first, settles, and then goes on for ever. A rig becomes an oil field by upgrades and never runs dry in a match.",
@@ -5144,7 +5163,7 @@ J("P08", "No stutter when the view moves over new ground", "Performance", "src/r
 J("P09", "Smaller pictures to download and to keep in memory", "Performance", "scripts/atlas, src/rendering, vite.config.prod.js", "M", ["P02"],
   read=["scripts/atlas/cli.js", "scripts/atlas/buildAtlases.js", "src/rendering/TextureAtlasManager.js"],
   goal="A match of two sides downloads 85 to 88 MB of PNG pictures and keeps 428 to 449 MB of them in the graphics card. P06 makes them smaller by size; this job saves without losing size.",
-  do=["Pack the atlas pages as WebP. A test on 27 Dec 2026 with the 33 pages of one match: 94 MB as PNG, 73 MB as lossless WebP, 39 MB at quality 90. Take lossless for team colour masks, and quality 90 only where nobody sees a difference beside the PNG at four times the size. The files in `art/` stay PNG.",
+  do=["Done on 2 Jan 2027 for what friends download: `npm run build:web` packs every page as lossless WebP (`scripts/atlas/webpPages.js`), and no visible pixel may change: Markus turned down quality 90 because he wants AAA quality. The local build and the files in `art/` stay PNG. Do not pack the pages a second time.",
       "WebP saves download, not memory. Keep team colour masks in one channel or a quarter of the size: they hold 243 of the 1406 MB of all pages, in full colour.",
       "Try textures that stay packed in the graphics card (KTX2, which PixiJS 8 can load) on one tank, one building and one ground page. They need a quarter of the memory or less, but fine 2D drawing can turn noisy, so put the pictures side by side and use them only for what passes, shadows and smoke first. Write the result down either way.",
       "Do not publish pages no match can load: 119 of 242 MB on 27 Dec 2026. Keep a list of what was left out and why."],
@@ -5281,7 +5300,7 @@ J("R06", "SDLC release pipeline: staging/canary preview deploys, build-stamp pro
   goal="Separate staging verification from live player traffic with immutable build artifacts, visible build-version provenance and instant tag rollback on GitHub Pages.",
   read=[".github/workflows/ci.yml", "vite.config.prod.js"],
   do=["The main menu already shows the day and commit (src/utils/buildInfo.js). Stamp the same with `semver` into the `?debug=1` overlay, `R05` local diagnostics bundle and `E10` save/replay headers.",
-      "Configure GitHub Actions release promotion (`Q40`, `Q85`): PRs build isolated preview artifacts verified by Playwright smoke check (`QA01`), merges to `master` publish nothing: only an entry in RELEASES.md does, when Markus says \"publish\" (`.github/workflows/publish-web.yml`). Keep that. Semver git tags (`v1.0.0`, `v2.0.0`) archive immutable Gold Master release artifacts, and a documented `rollback` workflow Dispatch redeploys any prior semver tag to GitHub Pages in under 2 minutes."],
+      "Configure GitHub Actions release promotion (`Q40`, `Q85`): PRs build isolated preview artifacts verified by Playwright smoke check (`QA01`), merges to `master` publish nothing: only an entry in RELEASES.md does, when Markus says \"publish\" (`.github/workflows/publish-game.yml`). Keep that. Semver git tags (`v1.0.0`, `v2.0.0`) archive immutable Gold Master release artifacts, and a documented `rollback` workflow Dispatch redeploys any prior semver tag to GitHub Pages in under 2 minutes."],
   gate="Workflow dry-run produces stamped build artifact, runs post-build smoke check and verifies rollback script.")
 J("R07", "SDLC delivery: immutable asset caching, Service Worker offline play and safe mid-match update prompt", "Release",
   "public, src, vite.config.prod.js", "M", ["R01", "P05", "UI20"], decisions=["Q36", "Q40"],
@@ -6001,6 +6020,7 @@ GSH = [
     ("GV64", "Sharks, dolphins, orcas and seals", "For M47 and M48: shark as a fin, a shadow and a rush; dolphins that leap, circle and tow a swimmer; orcas as tall fins, breathing out, and one that slides up a beach on a wave and back; seals on rocks. In the manner of the other animals (`scripts/art/hd/animals/`), 16 directions, with splashes. No blood.", []),
     ("GV65", "Drop bears, boxing kangaroos and kookaburras", "For M49: a drop bear (like a koala, twice the size, with small fangs and a hurt look) that sits in a gum tree, falls, holds on, is shaken off and climbs; the kangaroo of `n-animal-kangaroo` standing up to box, kick and be knocked back, alone and as a pair; a kookaburra sitting, laughing with its head thrown back, flying, and stealing a sausage. Gum trees with a fork to sit in come from RA11.", []),
     ("GV66", "Mines that grow: benches, deep pit, shaft mine, pumps and waste heaps", "For EC46 and EC47, by docs/gameplay/where-resources-come-from.md. Pit pieces that fit round what is already drawn: a new ring of benches in steel, copper and stone colours, a longer ramp, the edge being cleared, for all climates. Works for the three sides at levels 2, 3 and 4: second shovel, drill rig, crusher and conveyor at the rim, pump raft with hoses, winding tower with a turning wheel, second quarry face. Water that rises in the pit, waste heaps in four sizes, cracks and a slide on a ramp, pumps and tower broken. 1950s machines first, with 2050 versions named but not drawn. The mobile mine itself stays as it is.", []),
+    ("GV150", "The mine that settles in: a lasting look from unpacking to level 4, and its works", "Markus, 2 Jan 2027, on PR 1054: \"the mobile mine should unpack to look more permenent, and each upgrade should alter it to look more permenent\". For the mobile mine of the three sides, 1950s, beside the pit pieces of GV66. Unpacked it no longer looks like a parked vehicle: wheels off or behind a skirt, a laid foundation, a fixed shovel and a site hut. Level 2 adds a fence, a timber or brick office and a loading bunker; level 3 a concrete crusher house, a conveyor on posts and a fuel tank; level 4 the winding tower with an engine house, a paved yard and a sign. Each level built up in three steps, whole, damaged, broken, and stopped without power. The works of EC90 as pieces on the rim: power shovel, blasting store, sorting plant, bunker, workshop, lamps. For EC91 the same mine being taken down in three steps.", []),
     ("GV67", "Oil fields that grow, resting fields and crystal roots", "For EC48 and EC49. Oil: extra pump beams beside the rig, pipes between them, pump house for water, deep well tower, gas flare by day and night, the same at sea, each running, stopped and on fire, for the three sides. Farm: a resting brown field, a sown one, a tired thin one, a muck heap. Crystal: low glowing roots for common fields, clearly different from an empty field.", []),
     ("GV68", "Cliff pieces: rock faces several tiles large", "For M52, by docs/gameplay/cliffs-and-slopes.md. One rock face over several tiles, not one lump per tile: straight pieces 2, 3 and 4 tiles long, slanted ones in both directions, outer and inner corners, two ends, a gap and a ramp with shoulders, plus stackable terrace/ledge transitions so multi-step cliffs across the up-to-10-level height scale stack cleanly without 1x1 pipe lumps, each in at least three versions, for sides that face the viewer, the left, the right and away. Light turf or sand edge on top, broken upright rock with ledges and cracks, dark foot with fallen stones and a shadow on the ground, light from the upper left. Sheets for grass, sand and snow, and for pit walls with shovel marks at two depths. Our own drawings: learn the method of the original games, copy no picture.", []),
     ("GV69", "Signs of ore below the ground", "For M53 and M54, by docs/gameplay/where-ore-lies.md. Stained and bleached ground for iron, copper and limestone, survey stakes with ribbons, a small drill rig, open boxes of round stone cores, an old test shaft with a wooden frame, plain rock floor over a patch, rock on top being cleared, broken ore bands for the lowest pit wall. Rocks and soil for ironstone country, copper mountain and oil basin in three climates. Nothing may look like a crystal field. It replaces the coloured seam tiles of `n-quarry-*` in matches; the old files stay.", []),
@@ -8138,6 +8158,54 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-02", "job": "E15", "question": 'What does a replay hold?',
+        "chose": "The setup and the player's orders only; the computer players, towns and weather run again. The last five stay, `Save replay` keeps one until it is deleted. Not recorded: the tutorial, online matches and matches shorter than 30 seconds",
+        "instead_of": ['Record every order of every side', 'Store a saved match every minute'],
+        "why": 'A few kilobytes instead of megabytes, and the check every minute says from when on a replay differs, as after an update of the game.',
+    },
+    {
+        "date": "2027-01-02", "job": "EC84", "question": 'What does a player see of a power contract?',
+        "chose": "A click on a town's building opens the town's panel: free time left, trust, and the switch",
+        "instead_of": ['A separate contracts window'],
+        "why": 'Markus asked for options on the thing itself (28 Dec 2026).',
+    },
+    {
+        "date": "2027-01-02", "job": "CM20", "question": 'What if a mission is won without a headquarters and without a builder?',
+        "chose": 'The next mission brings one builder',
+        "instead_of": ['Count the mission as lost', 'Refuse to start the next one, as until now'],
+        "why": 'The player met every goal, so the campaign should go on.',
+    },
+    {
+        "date": "2027-01-02", "job": "CM17", "question": 'Do phones play videos when the setting says Videos?',
+        "chose": 'No, phones and tablets always get pictures',
+        "instead_of": ['Follow the setting everywhere'],
+        "why": 'Markus asked for pictures there (2 Jan 2027). PR 1110.',
+    },
+    {
+        "date": "2027-01-02", "job": "CM17", "question": 'What plays in the opening before its own films exist?',
+        "chose": 'The crater film of the menu in the first shot, until GV140 and GV141',
+        "instead_of": ['Pictures only'],
+        "why": 'It is there and shows the right place. PR 1110.',
+    },
+    {
+        "date": "2027-01-02", "job": "CM17", "question": 'Who speaks the 118 new lines?',
+        "chose": 'Kokoro, the free tool already in the repository; clips can be replaced one by one',
+        "instead_of": ['Gemini, which needs a key'],
+        "why": 'No new paid tool. PR 1110.',
+    },
+    {
+        "date": "2027-01-02", "job": "CM18", "question": 'Which pictures show a lost mission?',
+        "chose": 'The painted panels again, with words of their own',
+        "instead_of": ['New pictures first'],
+        "why": 'Nothing waits for art. PR 1110.',
+    },
+    {
+        "date": "2027-01-02", "job": "CM18", "question": 'Which newspaper does each side see at the end?',
+        "chose": 'The UN and the Front see only their own, drawn over the picture of 5.3, and only their own part of 4.8 and 5.2',
+        "instead_of": ['The painted 5.4 for all'],
+        "why": "The painted 5.4 shows Geneva's vault. PR 1110.",
+    },
+    {
         "date": "2027-01-02", "job": "U67", "question": "How fast and how far ahead do aircraft climb over high ground?",
         "chose": "Look 4 tiles ahead; keep 64 px (planes), 80 px (bombers) or 96 px (airships) over the highest ground; climb faster the faster the aircraft flies (80 px/s plus 0.6 of its speed), sink back at the old 80 px/s",
         "instead_of": ["A fixed climb rate for all", "Raise every cruise height to clear the tallest mountain"],
@@ -8675,9 +8743,9 @@ RUN_CHOICES = [
     },
     {
         "date": "2026-12-27", "job": "P09", "question": "Which picture format do matches load?",
-        "chose": "WebP, without loss where a difference shows; packed graphics card formats only for what passes a test",
+        "chose": "WebP without loss; packed graphics card formats only for what passes a test. Markus turned down quality 90 on 2 Jan 2027",
         "instead_of": ["Stay with PNG", "Packed formats for everything"],
-        "why": "WebP cuts the download by more than half at quality 90, but packed formats can make fine 2D drawing noisy.",
+        "why": "Lossless WebP cuts the download by a fifth and changes nothing you can see; packed formats can make fine 2D drawing noisy.",
     },
     {
         "date": "2026-12-27", "job": "FW04", "question": "Which enemies does the radar map show?",
@@ -12335,7 +12403,7 @@ RV("CM24", "Special mission goals work in a real mission", "Campaign",
   do=["The mission file names them, the match steps them, and the goal list and the map show them. They are saved, loaded and part of the state hash."],
   gate="A test through the real GameScene for each of the five that fails without the connection; a picture of each in a mission.")
 RV("GM47", "Win by the towns and by the cure can be played", "Game modes",
-  "src/scenes, src/game, src/ui", "M", ["GM06", "GM34", "GM27", "TW61"],
+  "src/scenes, src/game, src/ui", "M", ["GM06", "GM34", "GM27"],
   goal="GM06, GM34 and GM27 are done and tested, but no match loads `winTheTowns.js`, `winByTheCure.js` or `winScaling.js`, and setup doesn't offer them.",
   read=["docs/gameplay/ways-to-win.md", "src/game/winConditions.js", "src/game/winTheTowns.js", "src/game/winByTheCure.js", "src/game/winScaling.js"],
   do=["The match steps both with the real towns, trust, supply, laboratory, doctors and deliveries. Numbers for 2 to 8 sides come from winScaling everywhere.",
@@ -12358,7 +12426,7 @@ RV("U85", "Guards really get tired at night", "Unit behaviour", "src/scenes, src
   read=["src/ecs/guardFatigue.js", "docs/gameplay/unit-emotions.md", "src/ecs/combat"],
   do=["Step it for guards and crews with the real day and night. Sight, hidden units and the first shot ask it; rest at the base or in a friendly town lowers it; the selection panel and the watch circle show it. Saved, loaded and hashed."],
   gate="Through the real GameScene: a recruit who stands guard all night sees less far and shoots later than a veteran, and is fresh after a rest. Cost per step with 300 units in the PR.")
-RV("EC84", "Geneva's power contracts run in a match", "Economy", "src/scenes, src/ecs/economy, src/ui", "S", ["EC24", "TW61"],
+RV("EC84", "Geneva's power contracts run in a match", "Economy", "src/scenes, src/ecs/economy, src/ui", "S", ["EC24"],
   goal="EC24 is done and tested, but nothing loads `powerContracts.js`: Geneva can't light a town, send the bill or switch it off.",
   read=["src/ecs/economy/powerContracts.js", "docs/gameplay/power-and-transport.md", "docs/design-system/click-for-options.md"],
   do=["Step it with the real towns and the real clean power. A click on the town shows light, free time left, bill and the switch. Trust follows."],
@@ -12373,7 +12441,7 @@ RV("UI88", "Landing plan and sea supply cards open in a match", "Interface", "sr
   read=["src/ui/landingPlanCard.js", "src/ui/seaSupplyHud.js", "docs/gameplay/across-the-water.md"],
   do=["`Land here` on a beach opens the plan and its waves carry it out. A dump or base over the water shows its supplies and warns. Sea routes show on the radar and the big map."],
   gate="Through the real GameScene on a Two shores map: plan a landing, carry it out, run low, be warned. Pictures.")
-RV("VO12", "Townspeople say what they think, in a match", "Audio", "src/scenes, src/game, src/ui", "S", ["VO01", "VO03", "TW61"],
+RV("VO12", "Townspeople say what they think, in a match", "Audio", "src/scenes, src/game, src/ui", "S", ["VO01", "VO03"],
   goal="Opinions (VO01) and overheard talk (VO03) are done, but nothing loads `opinions.js` or `townOverhear.js`.",
   read=["src/game/opinions.js", "src/game/townOverhear.js", "docs/gameplay/what-people-say.md"],
   do=["Feed opinions from the real match. At close zoom one talk at a time near the middle of the view, with a caption; a click names the speaker and the one thing the town needs. The setting `talk` works. Voices follow with VO06; text comes first."],
@@ -12779,6 +12847,55 @@ RUN_CHOICES.append({
     "why": "Nobody should join the leader in the last minute.",
 })
 
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U37", "question": "How long does a start or landing take up the runway?",
+    "chose": "1.5 seconds and an eighth of a second for each tile the plane needs: 2.3 for light planes, 3.8 for jets, 4.5 for big bombers",
+    "instead_of": ["The same for every plane"],
+    "why": "A line of bombers then takes a while to get up, as the design says, and light planes hardly wait.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U37", "question": "What does a plane do whose fuel runs out while it waits to land?",
+    "chose": "It comes down at once, beside the one before it",
+    "instead_of": ["It falls", "Every plane keeps more fuel for waiting"],
+    "why": "Nobody should lose planes to a queue, and a bigger reserve would shorten the reach of every aircraft.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U37", "question": "What does a plane do on the ground when its runway has become too short?",
+    "chose": "It waits there with its order and its owner is told once",
+    "instead_of": ["It starts all the same"],
+    "why": "Otherwise a hole would stop nothing.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U37", "question": "What does an emergency landing on too short a strip cost?",
+    "chose": "15% of its health and up to 45% more, and it ends behind the strip, never by chance",
+    "instead_of": ["A chance to lose the plane"],
+    "why": "The player can see beforehand what it costs, and the same match always plays the same.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U37", "question": "When is the Front's strip mud?",
+    "chose": "While the ground is wet after rain, for as long as the map's own wet ground lasts",
+    "instead_of": ["A timer of its own"],
+    "why": "What the player sees on the ground and what the planes can do are then the same.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U37", "question": "What does Geneva get back for mats it picks up?",
+    "chose": "All that they cost while they are whole, half when they are torn",
+    "instead_of": ["Half, as for all buildings"],
+    "why": "The row says that they can be picked up again.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U37", "question": "When does a town let a side land?",
+    "chose": "Unless it trusts it less than 20, or trusts another side with 60 or more; a town that never met it lets it land",
+    "instead_of": ["Only after the side has earned trust"],
+    "why": "These are the numbers of U29, and a jet with a hole in its runway has no time to earn trust.",
+})
+
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
@@ -12808,8 +12925,8 @@ _HOLD_CLAUDE_STATS = {
 }
 HOLDS = {
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
-    **dict.fromkeys(["F25", "E15", "GM47", "NV22", "U85", "EC84", "M102", "UI88", "VO12"], _HOLD_REVIEW),
-    **dict.fromkeys(["CM17", "CM18", "CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
+    **dict.fromkeys(["GM47", "M102", "UI88", "VO12"], _HOLD_REVIEW),
+    **dict.fromkeys(["CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
     **dict.fromkeys([
         "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
         "SC-V03", "SC-V04", "SC-V05", "SC-V07", "SC-V08", "SC-V09", "SC-V10", "SC-V11", "SC-V12", "SC-V14", "SC-V16",
@@ -12817,7 +12934,7 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["U37", "M41", "AU27"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["M41", "AU27", "B21", "B22", "UI42"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -12830,6 +12947,13 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
+    "NV22": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
+    "U85": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
+    "EC84": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
+    "E15": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
+    "CM17": "PR 1110",
+    "CM18": "PR 1110",
     **dict.fromkeys([
         "SB-W14", "SB-W15", "SB-W16", "SB-W17", "SB-W18", "SB-W23", "SB-W25", "SB-W26", "SB-W27", "SB-W28", "SB-W29",
         "SB-W30", "SB-W31", "SB-W32",
@@ -12845,6 +12969,8 @@ CLOSED = {
     "U66": "the PR \"U66: Groups keep to their right in a narrow pass, or wait outside it\"",
     "B19": "the PR \"B19: Streets between the buildings of a base\"",
     "GM35": "the PR \"GM35: A match with a set end, won by points\"",
+    "U37": "the PR \"U37: The length of a runway decides which planes can use it\"",
+    "E14": "the PR \"E14: No picture is lost after loading a match\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",

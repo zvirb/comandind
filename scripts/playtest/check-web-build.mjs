@@ -21,7 +21,7 @@ const { values } = parseArgs({ options: { out: { type: "string" }, browser: { ty
 const out = values.out || fs.mkdtempSync(path.join(os.tmpdir(), "web-build-"));
 fs.mkdirSync(out, { recursive: true });
 const FOLDER = "/some/folder/";
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".css": "text/css", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".m4a": "audio/mp4", ".webm": "video/webm", ".mp4": "video/mp4", ".woff2": "font/woff2" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".css": "text/css", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".m4a": "audio/mp4", ".webm": "video/webm", ".mp4": "video/mp4", ".woff2": "font/woff2" };
 const TEXT = "Test report: </script> the tank stopped at the bridge.";
 
 if (!fs.existsSync(path.join(site, "index.html"))) {
@@ -29,7 +29,7 @@ if (!fs.existsSync(path.join(site, "index.html"))) {
     process.exit(2);
 }
 const problems = [];
-const refuse = [/\/atlases\/manifest\.json$/, /\/atlases\/units-a-[^/]+\.png$/, /\/data\/units\.json$/]; // each once
+const refuse = [/\/atlases\/manifest\.json$/, /\/atlases\/units-a-[^/]+\.webp$/, /\/data\/units\.json$/]; // each once
 const server = http.createServer((request, response) => {
     const asked = decodeURIComponent(new URL(request.url, "http://x").pathname);
     const file = path.join(site, asked.slice(FOLDER.length) || "index.html");

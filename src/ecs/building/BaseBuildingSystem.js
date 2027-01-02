@@ -199,9 +199,6 @@ export class BaseBuildingSystem extends System {
         if (!all[side]) {
             const producerType = headquartersIdForFaction(this.buildingDefs, this.factionOf(side));
             all[side] = { queue: new ProductionQueue({ faction: side, producerType }), ready: [], readyEntries: [] };
-        } else if (!(all[side].queue instanceof ProductionQueue)) { // from a saved match
-            const producerType = headquartersIdForFaction(this.buildingDefs, this.factionOf(side));
-            all[side].queue = Object.assign(new ProductionQueue({ faction: side, producerType }), all[side].queue);
         }
         this.syncReadyEntries(side, all[side]);
         return all[side];
@@ -234,11 +231,6 @@ export class BaseBuildingSystem extends System {
         yard.unitQueues ??= {};
         if (!yard.unitQueues[capability]) {
             yard.unitQueues[capability] = new ProductionQueue({ faction, producerType: capability });
-        } else if (!(yard.unitQueues[capability] instanceof ProductionQueue)) {
-            yard.unitQueues[capability] = Object.assign(
-                new ProductionQueue({ faction, producerType: capability }),
-                yard.unitQueues[capability]
-            );
         }
         return yard.unitQueues[capability];
     }
@@ -485,14 +477,14 @@ export class BaseBuildingSystem extends System {
         if (this.match.construction[side]) {
             const yard = this.yardOf(side);
             const yardIds = this.yardsOf(side).map(({ id }) => id);
-            if (yardIds.length > 0 && typeof yard.queue?.linesOf === "function") {
+            if (yardIds.length > 0) {
                 for (const line of yard.queue.linesOf(yardIds).values()) addEntries(line.slice(0, 2));
             } else {
                 addEntries((yard.queue?.items || []).filter((entry) => this.payingBase(side, entry) === base).slice(0, 2));
             }
             for (const [capability, uq] of Object.entries(yard.unitQueues || {})) {
                 const producerIds = this.producersOf(side, capability).map(({ id }) => id);
-                if (producerIds.length > 0 && typeof uq?.linesOf === "function") {
+                if (producerIds.length > 0) {
                     for (const line of uq.linesOf(producerIds).values()) addEntries(line.slice(0, 2));
                 } else {
                     addEntries((uq?.items || []).filter((entry) => this.payingBase(side, entry) === base).slice(0, 2));
@@ -578,7 +570,7 @@ export class BaseBuildingSystem extends System {
         const yard = this.yardOf(side);
         if (hasQueueWork) {
             const yardIds = this.yardsOf(side).map(({ id }) => id);
-            if (yardIds.length > 0 && typeof yard.queue?.linesOf === "function") {
+            if (yardIds.length > 0) {
                 for (const line of yard.queue.linesOf(yardIds).values()) {
                     if (line[0]) updateEntry(line[0], line[0].category === "building" && this.joinsBases(line[0].itemId));
                 }
@@ -588,7 +580,7 @@ export class BaseBuildingSystem extends System {
             for (const [capability, uq] of Object.entries(yard.unitQueues || {})) {
                 if (!uq?.items?.some(needsCheck)) continue;
                 const producerIds = this.producersOf(side, capability).map(({ id }) => id);
-                if (producerIds.length > 0 && typeof uq?.linesOf === "function") {
+                if (producerIds.length > 0) {
                     for (const line of uq.linesOf(producerIds).values()) {
                         if (line[0]) updateEntry(line[0], false);
                     }
