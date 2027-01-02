@@ -124,8 +124,10 @@ import {
     placeCivilianPlayerBuilding,
     placeRuralCivilianAssets,
     spawnCivilianPlayerStart,
-    spawnSkirmishCivilianAssets
+    spawnSkirmishCivilianAssets,
+    syncTownBuildingDamage
 } from "./skirmishCivilians.js";
+import { resolveCivilianBuildingSpec } from "../game/civilianBuildRules.js";
 import { CIVILIAN_BUILDING_CATALOG } from "../mapgen/civilianBuildingCatalog.js";
 import { MEMORY_CHECKPOINT_INTERVAL_MS } from "../core/crashRecovery.js";
 import {
@@ -873,7 +875,10 @@ export class GameScene {
             match: this.match, tileMap: this.tileMap, projectiles: this.projectileSystem, unitDefs: gameData.units, tileSize: gameData.getTileSize()
         });
         this.world.addSystem(this.smallThings);
-        this.buildingDamageSystem = new BuildingDamageSystem(this.world);
+        this.buildingDamageSystem = new BuildingDamageSystem(this.world, {
+            onStateChange: (ev) => syncTownBuildingDamage(this.match, this.tileMap, ev),
+            onDestroy: (fall) => syncTownBuildingDamage(this.match, this.tileMap, { ...fall, destroyed: true })
+        });
         this.world.addSystem(this.buildingDamageSystem);
         this.buildingFireSystem = new BuildingFireSystem(this.world, {
             tileMap: this.tileMap,
@@ -1835,6 +1840,7 @@ export class GameScene {
             };
         }
         this.buildingDamageSystem.onDestroy = (fall) => {
+            syncTownBuildingDamage(this.match, this.tileMap, { ...fall, destroyed: true });
             effects.buildingFell(fall);
             this.sounds?.buildingFell(fall);
             const side = fall.playerId ?? fall.faction;
@@ -2208,19 +2214,13 @@ export class GameScene {
         if (!this.world || !this.tileMap || !built) return null;
         const climate = this.tileMap?.biome || this.mapBiome || town?.climate || "temperate";
         let buildingType = built.buildingType;
-        if (built.housingTier === "flats" || built.housingTier === "high-block") {
-            const denserId = climate === "desert"
-                ? "n-1950-desert-house-2"
-                : (climate === "winter" ? "n-1950-alpine-terrace-2-snow" : "n-1950-alpine-terrace-2");
-            if (CIVILIAN_BUILDING_CATALOG[denserId]) buildingType = denserId;
-        }
-        if (!CIVILIAN_BUILDING_CATALOG[buildingType]) {
-            const role = built.role || "home";
-            const matchEntry = Object.values(CIVILIAN_BUILDING_CATALOG).find(
-                (d) => d.role === role && (d.climate === climate || d.climate === "shared")
-            ) || Object.values(CIVILIAN_BUILDING_CATALOG).find((d) => d.role === role)
-                || CIVILIAN_BUILDING_CATALOG[climate === "desert" ? "n-1950-desert-house-1" : climate === "winter" ? "n-1950-chalet-snow" : "n-1950-chalet"];
-            buildingType = matchEntry?.id;
+        if (built.housingTier === "high-block") {
+            buildingType = resolveCivilianBuildingSpec("apartment-tower", { climate }).spriteId || buildingType;
+        } else if (built.housingTier === "flats") {
+            buildingType = resolveCivilianBuildingSpec("flats", { climate }).spriteId || buildingType;
+        } else {
+            const spec = resolveCivilianBuildingSpec(buildingType || built.role || "home", { climate });
+            buildingType = spec.spriteId;
         }
         if (!buildingType || !CIVILIAN_BUILDING_CATALOG[buildingType]) return null;
         const def = CIVILIAN_BUILDING_CATALOG[buildingType];
@@ -2280,6 +2280,9 @@ export class GameScene {
             },
             townId: town?.id ?? null
         });
+        built.buildingType = buildingType;
+        built.w = w;
+        built.h = h;
         built.entityId = entity.id;
         if (town) {
             if (!Array.isArray(town.buildingIds)) town.buildingIds = [];

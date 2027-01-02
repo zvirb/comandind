@@ -50,10 +50,17 @@ const FIRE_SPREAD = 0.7;
 /** Match steps between two looks at how the walls join; one that is added or falls is seen at once. */
 const WALL_LOOK_TICKS = 8;
 const FLAG_BUILDINGS = new Set(["hq", "barracks", "airfield", "radar"]);
+const CIVILIAN_FLAG_BUILDINGS = new Set([
+    "n-1950-town-hall",
+    "n-1950-village-hall",
+    "n-1950-village-hall-snow",
+    "n-1950-parliament"
+]);
 
-function hasRoofFlag(buildingType) {
+export function hasRoofFlag(buildingType) {
     if (typeof buildingType !== "string") return false;
     return FLAG_BUILDINGS.has(buildingType)
+        || CIVILIAN_FLAG_BUILDINGS.has(buildingType)
         || buildingType.startsWith("town-")
         || buildingType.startsWith("civilian-");
 }
@@ -621,14 +628,16 @@ export class BuildingLookSystem extends System {
         }
     }
 
-    /** The building's own ruin, or the shared heap when it has none. */
+    /** The building's own ruin (or ruined civilian picture), or the shared heap when it has none. */
     ruinOf({ buildingType, faction, playerId, footprintWidth }) {
         const def = wallPieceOf(buildingType, faction, this.buildingDefs) ? this.buildingDefs.get(buildingType) : null;
-        const own = matchSpriteIds(faction, buildingType, def)
-            .find((id) => this.textures?.getSpriteConfig(id)?.animations.destroyed);
-        if (own) {
-            const ruin = this.textures.createAnimatedSprite(own, "destroyed", { teamColor: this.teamColor(playerId ?? faction) });
-            ruin.stop();
+        const candidates = [...new Set([...matchSpriteIds(faction, buildingType, def), buildingType].filter(Boolean))];
+        for (const id of candidates) {
+            const anims = this.textures?.getSpriteConfig?.(id)?.animations;
+            const animName = anims?.destroyed ? "destroyed" : (anims?.ruined ? "ruined" : null);
+            if (!animName) continue;
+            const ruin = this.textures.createAnimatedSprite(id, animName, { teamColor: this.teamColor(playerId ?? faction) });
+            ruin?.stop?.();
             return ruin;
         }
         const texture = this.textures?.getFrameTexture("fx-building-damage", "rubble");

@@ -126,9 +126,9 @@ describe("towns that stand whole (TW51)", () => {
             if (Math.hypot(x - 48, y - 48) > radius) t.setFlag(x, y, TILE_FLAGS.UNBUILDABLE);
         }));
         const sizes = new Set();
-        for (const radius of [7, 6]) {
+        for (const radius of [5, 4.5]) {
             const map = clearing(radius);
-            const { layouts } = settleTowns({ tileMap: map, startPositions: STARTS, seed: 3, check });
+            const { layouts } = settleTowns({ tileMap: map, startPositions: STARTS, seed: 4, check });
             for (const l of layouts) {
                 sizes.add(l.size);
                 const { missing, tooMuch, placementViolations } = check(layoutForCheck(l));

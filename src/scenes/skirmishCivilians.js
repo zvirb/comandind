@@ -26,6 +26,7 @@ import {
     resolveCivilianBuildingSpec
 } from "../game/civilianBuildRules.js";
 import { isTownPlotBuildable } from "../game/townPlotRules.js";
+import { initTownBuilder } from "../game/townBuilder.js";
 import { initTownResidents } from "../game/townspeople.js";
 
 const RURAL_SETS = Object.freeze({
@@ -126,27 +127,88 @@ export function createCivilianBuildingEntity({
     building.lit = entry.lit !== false;
     building.tileX = entry.x;
     building.tileY = entry.y;
+    const def = CIVILIAN_BUILDING_CATALOG[entry.buildingType] || null;
     building.isCivilian = true;
-    building.civilianRole = entry.role || "home";
+    building.civilianRole = entry.role || def?.role || "home";
     building.townId = townId;
+    building.garrisonCapacity = entry.garrisonCapacity ?? def?.garrisonCapacity ?? 0;
+    building.roofCapable = entry.roofCapable ?? def?.roofCapable ?? false;
+    building.flammability = entry.flammability ?? def?.flammability ?? "low";
     entity.addComponent(building);
     entity.addComponent(new SelectableComponent(Math.max(w, h) * tileSize * 0.45));
 
-    if (entityFactory && !entityFactory.headless && typeof document !== "undefined") {
-        const sprite = typeof entityFactory.createDisplayObject === "function"
-            ? entityFactory.createDisplayObject("building", entry.buildingType, faction)
-            : (entityFactory.textureAtlasManager?.createAnimatedSprite?.(entry.buildingType, "lit")
-                ?? (entityFactory.gameData?.getPlaceholderTexture
-                    ? new PIXI.Sprite({ texture: entityFactory.gameData.getPlaceholderTexture("building", entry.buildingType, faction), roundPixels: true })
-                    : null));
-        if (sprite) {
-            const anchor = entityFactory.anchorFor?.(sprite) ?? { x: 0.5, y: 0.5 };
-            const spriteComp = new SpriteComponent(sprite, anchor, STANDING_LAYER);
+    const attachSprite = (sprite) => {
+        if (!sprite || !entity.active || entity.destroyed) return null;
+        const anchor = entityFactory.anchorFor?.(sprite) ?? { x: 0.5, y: 0.5 };
+        if (entity.hasComponent(SpriteComponent)) {
+            const spriteComp = entity.getComponent(SpriteComponent);
+            const oldSprite = spriteComp.sprite;
+            const parent = oldSprite?.parent || null;
+            const idx = parent ? parent.children.indexOf(oldSprite) : -1;
+            if (oldSprite) {
+                sprite.x = oldSprite.x;
+                sprite.y = oldSprite.y;
+                sprite.rotation = oldSprite.rotation;
+                sprite.scale?.set?.(oldSprite.scale?.x ?? 1, oldSprite.scale?.y ?? 1);
+                sprite.visible = oldSprite.visible;
+                sprite.alpha = oldSprite.alpha;
+                if (parent) {
+                    parent.removeChild(oldSprite);
+                    if (idx >= 0) parent.addChildAt(sprite, idx);
+                    else parent.addChild(sprite);
+                }
+                oldSprite.destroy?.({ children: true, texture: false });
+                spriteComp.sprite = sprite;
+            }
+            spriteComp.texture = sprite;
+            spriteComp.anchor = anchor;
             if (sprite instanceof AtlasSprite && sprite.spriteDef?.facings > 1) {
                 spriteComp.heading = headingOfFacing(0, sprite.spriteDef.facings);
                 sprite.setFacingIndex?.(0);
             }
-            entity.addComponent(spriteComp);
+            return spriteComp;
+        }
+        const spriteComp = new SpriteComponent(sprite, anchor, STANDING_LAYER);
+        if (sprite instanceof AtlasSprite && sprite.spriteDef?.facings > 1) {
+            spriteComp.heading = headingOfFacing(0, sprite.spriteDef.facings);
+            sprite.setFacingIndex?.(0);
+        }
+        entity.addComponent(spriteComp);
+        world.refreshEntity?.(entity);
+        return spriteComp;
+    };
+
+    const createBuildingSprite = () => (
+        typeof entityFactory.createDisplayObject === "function"
+            ? entityFactory.createDisplayObject("building", entry.buildingType, faction)
+            : (entityFactory.textureAtlasManager?.createAnimatedSprite?.(entry.buildingType, "lit")
+                ?? (entityFactory.gameData?.getPlaceholderTexture
+                    ? new PIXI.Sprite({ texture: entityFactory.gameData.getPlaceholderTexture("building", entry.buildingType, faction), roundPixels: true })
+                    : null))
+    );
+
+    const tam = entityFactory?.textureAtlasManager ?? null;
+    const canRenderSprite = Boolean(
+        entityFactory && !entityFactory.headless && (typeof document !== "undefined" || tam)
+    );
+    if (canRenderSprite) {
+        const needsOnDemandLoad = Boolean(
+            tam
+            && tam.manifest?.sprites?.[entry.buildingType]
+            && !tam.getSpriteConfig?.(entry.buildingType)
+            && typeof tam.loadSprite === "function"
+        );
+        if (needsOnDemandLoad) {
+            entity._spriteLoadPromise = Promise.resolve(tam.loadSprite(entry.buildingType))
+                .then(() => {
+                    if (!entity.active || entity.destroyed) return null;
+                    if (!tam.getSpriteConfig?.(entry.buildingType)) return null;
+                    const loadedSprite = createBuildingSprite();
+                    return attachSprite(loadedSprite);
+                })
+                .catch(() => null);
+        } else {
+            attachSprite(createBuildingSprite());
         }
     }
 
@@ -155,6 +217,92 @@ export function createCivilianBuildingEntity({
         tileMap.setBuildingOccupancy(entity.id, entry.x, entry.y, w, h);
     }
     return entity;
+}
+
+/**
+ * Sync BuildingDamageSystem state transitions and destruction on civilian town
+ * buildings back into `town.layout.buildings`, `town.buildingIds`,
+ * `town.homeless`, `tileMap` occupancy, and `town.builderState.ruins`.
+ */
+export function syncTownBuildingDamage(match, tileMap, event = null) {
+    const entity = event?.entity;
+    if (!entity) return null;
+    const building = entity.getComponent?.(BuildingComponent);
+    if (!building) return null;
+
+    const healthComp = entity.getComponent?.(HealthComponent);
+    const isDestroyed = Boolean(
+        event?.destroyed
+        || event?.nextState === "destroyed"
+        || healthComp?.isDead
+        || building.damageState === "destroyed"
+    );
+
+    if (isDestroyed && building.isCivilian && tileMap && typeof tileMap.clearBuildingOccupancy === "function") {
+        tileMap.clearBuildingOccupancy(entity.id);
+    }
+
+    if (!building.townId || !Array.isArray(match?.neutralTowns)) return null;
+    const town = match.neutralTowns.find((t) => t && t.id === building.townId);
+    if (!town) return null;
+
+    const list = Array.isArray(town.layout?.buildings) ? town.layout.buildings : [];
+    const entry = list.find((b) => b && b.entityId === entity.id)
+        || list.find((b) => b && Number.isFinite(building.tileX) && b.x === building.tileX && b.y === building.tileY)
+        || null;
+
+    if (!isDestroyed) {
+        if (entry) {
+            entry.maxHealth = entry.maxHealth || healthComp?.maxHealth || entry.health || 250;
+            entry.health = Math.max(1, Math.round(healthComp?.currentHealth ?? entry.health ?? 1));
+            entry.damageState = event?.nextState || building.damageState || "damaged";
+        }
+        if (town.serviceState) town.serviceState.dirty = true;
+        return { town, entry, destroyed: false };
+    }
+
+    if (building._townDestructionSynced) {
+        return { town, entry, destroyed: true };
+    }
+    building._townDestructionSynced = true;
+
+    if (Array.isArray(town.buildingIds)) {
+        town.buildingIds = town.buildingIds.filter((id) => id !== entity.id && id !== entry?.id);
+    }
+
+    const ruinEntry = {
+        id: entry?.id || `${town.id}-ruin-${entity.id}`,
+        buildingType: entry?.buildingType || building.buildingType,
+        role: entry?.role || building.civilianRole || "home",
+        category: entry?.category || "homes",
+        x: entry?.x ?? building.tileX,
+        y: entry?.y ?? building.tileY,
+        w: entry?.w ?? building.width ?? 2,
+        h: entry?.h ?? building.height ?? 2,
+        replacedEntityId: entity.id
+    };
+
+    if (entry) {
+        entry.health = 0;
+        entry.damageState = "destroyed";
+    }
+    if (ruinEntry.category === "homes" || ruinEntry.role === "home" || ruinEntry.role === "tent") {
+        town.homeless = (Number(town.homeless) || 0) + 1;
+    }
+
+    if (!town.builderState) initTownBuilder(town);
+    town.builderState.noRoomLeft = false;
+    town.builderState._noRoomStamp = null;
+    if (!Array.isArray(town.builderState.ruins)) town.builderState.ruins = [];
+    const alreadyQueued = town.builderState.ruins.some(
+        (r) => r && (r.id === ruinEntry.id || (r.x === ruinEntry.x && r.y === ruinEntry.y))
+    );
+    if (!alreadyQueued) {
+        town.builderState.ruins.push(ruinEntry);
+    }
+
+    if (town.serviceState) town.serviceState.dirty = true;
+    return { town, entry, destroyed: true };
 }
 
 const createCivilianEntity = createCivilianBuildingEntity;
@@ -183,8 +331,10 @@ export function spawnSkirmishCivilianAssets({
         const squarePos = town.squarePos || town.layout?.center || { x: town.x, y: town.y };
         const kept = [];
         let pruned = false;
+        const climate = tileMap?.biome || town?.climate || town?.layout?.climate || "temperate";
         for (const entry of entries) {
-            const def = CIVILIAN_BUILDING_CATALOG[entry.buildingType];
+            const spec = resolveCivilianBuildingSpec(entry.buildingType || entry.role, { climate });
+            const def = spec.spriteId ? CIVILIAN_BUILDING_CATALOG[spec.spriteId] : null;
             if (!def) {
                 pruned = true;
                 continue;
@@ -200,11 +350,12 @@ export function spawnSkirmishCivilianAssets({
                 pruned = true;
                 continue;
             }
+            entry.buildingType = def.id;
             const entity = createCivilianEntity({
                 world,
                 tileMap,
                 entityFactory,
-                entry: { ...entry, w, h, health: entry.health || def.health || 250 },
+                entry: { ...entry, buildingType: def.id, w, h, health: entry.health || def.health || 250 },
                 townId: town.id
             });
             entry.entityId = entity.id;
@@ -281,7 +432,7 @@ export function placeCivilianPlayerBuilding({
 } = {}) {
     const tileSize = tileMap.tileSize || DEFAULT_TILE_SIZE;
     const record = match?.civilianPlayers?.[playerId] || null;
-    const spec = resolveCivilianBuildingSpec(buildingType);
+    const spec = resolveCivilianBuildingSpec(buildingType, { climate: tileMap?.biome || "temperate" });
     if (!spec.spriteId) return { ok: false, reason: "unknown-building", message: "Unknown building." };
     const check = evaluateCivilianBuildingPlacement({
         tileMap,
@@ -334,7 +485,7 @@ export function spawnCivilianPlayerStart({
         };
     }
     const hall = climate === "winter" ? "n-1950-village-hall-snow" : "n-1950-village-hall";
-    const spec = resolveCivilianBuildingSpec(CIVILIAN_BUILDING_CATALOG[hall] ? hall : "town-hall");
+    const spec = resolveCivilianBuildingSpec(CIVILIAN_BUILDING_CATALOG[hall] ? hall : "town-hall", { climate });
     let tx = Math.floor(spawnPoint.x - spec.width / 2);
     let ty = Math.floor(spawnPoint.y - spec.height / 2);
     if (!isTownPlotBuildable(tileMap, tx, ty, spec.width, spec.height, { role: spec.role })) {

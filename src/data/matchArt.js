@@ -2,8 +2,9 @@
 import { animalSpriteId, wildSpeciesForBiome } from "../game/livestock.js";
 import { ROSTER_1950 } from "./roster1950.js";
 import { FACTION_IDS, matchSpriteIds, otherSideSpriteIds, rosterForFaction, spriteIdFor } from "./gameData.js";
-import { CIVILIAN_BUILDING_CATALOG } from "../mapgen/civilianBuildingCatalog.js";
+import { CIVILIAN_BUILDING_CATALOG, INITIAL_SKIRMISH_CIVILIAN_IDS } from "../mapgen/civilianBuildingCatalog.js";
 import { TOWN_TECH_TREE } from "../game/townTechData.js";
+import { TECH_BUILDING_FALLBACK_ART } from "../game/civilianBuildRules.js";
 import { BIOMES, TERRAIN } from "../map/TileMap.js";
 import { normalizeBiome } from "../rendering/terrainChunkMath.js";
 
@@ -247,8 +248,9 @@ export function civilianMatchArtIds(spriteIds, { climate = null, sea = true, fac
     if (drawn.has("n-civilian")) out.add("n-civilian");
 
     const normalizedClimate = normalizeCivilianClimate(climate);
-    for (const [id, def] of Object.entries(CIVILIAN_BUILDING_CATALOG)) {
-        if (!drawn.has(id)) continue;
+    for (const id of INITIAL_SKIRMISH_CIVILIAN_IDS) {
+        const def = CIVILIAN_BUILDING_CATALOG[id];
+        if (!def || !drawn.has(id)) continue;
         if (!sea && needsSea(id)) continue;
         if (!normalizedClimate || def.climate === "shared" || CROSS_CLIMATE_TOWN_BUILDINGS.has(id) || def.climate === normalizedClimate) {
             out.add(id);
@@ -272,8 +274,14 @@ export function civilianMatchArtIds(spriteIds, { climate = null, sea = true, fac
                     ...Object.values(entry.climateArt || {}).flat()
                 ];
             }
+            if (candidates.length === 0 && TECH_BUILDING_FALLBACK_ART[entry.id]) {
+                const fb = TECH_BUILDING_FALLBACK_ART[entry.id];
+                candidates = normalizedClimate
+                    ? [fb[normalizedClimate] || fb.temperate]
+                    : Object.values(fb);
+            }
             for (const rawId of candidates) {
-                const artId = rawId.startsWith("n-1950-") ? rawId : `n-1950-${rawId}`;
+                const artId = (rawId.startsWith("n-1950-") || rawId.startsWith("n-2050-")) ? rawId : `n-1950-${rawId}`;
                 if (!drawn.has(artId)) continue;
                 if (!sea && needsSea(artId)) continue;
                 out.add(artId);

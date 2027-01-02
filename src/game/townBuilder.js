@@ -185,8 +185,13 @@ export function chooseNextBuildingNeed(town, options = {}) {
         const ruin = bs.ruins[0];
         return {
             role: ruin.role || "home",
+            buildingType: ruin.buildingType || null,
             reason: "rebuild-ruin",
             ruinId: ruin.id ?? null,
+            replaceId: ruin.id ?? null,
+            replaceEntityId: ruin.replacedEntityId ?? null,
+            w: ruin.w || BUILDING_SIZE,
+            h: ruin.h || BUILDING_SIZE,
             x: ruin.x,
             y: ruin.y
         };
@@ -421,8 +426,10 @@ export function findValidBuildSite(town, role, context = {}, preferred = null) {
     const ignoreEntityIds = preferred?.replaceEntityId != null ? [preferred.replaceEntityId] : null;
 
     if (preferred && Number.isFinite(preferred.x) && Number.isFinite(preferred.y)) {
-        if (isPlacementAllowed(town, role, preferred.x, preferred.y, context, ignoreId, ignoreEntityIds)) {
-            return { x: preferred.x, y: preferred.y, w: BUILDING_SIZE, h: BUILDING_SIZE };
+        const pw = Number(preferred.w) || BUILDING_SIZE;
+        const ph = Number(preferred.h) || BUILDING_SIZE;
+        if (isPlacementAllowed(town, role, preferred.x, preferred.y, context, ignoreId, ignoreEntityIds, pw, ph)) {
+            return { x: preferred.x, y: preferred.y, w: pw, h: ph };
         }
     }
 
@@ -563,7 +570,7 @@ function completeActiveSite(town, bs, context = {}) {
         id,
         buildingType: isDensify
             ? (existing?.buildingType || "terrace-house")
-            : (role === "home" ? "terrace-house" : role),
+            : (site.buildingType || (role === "home" ? "terrace-house" : role)),
         role,
         category: ROLE_TO_CATEGORY[role] || "publicAndFaith",
         x: site.x,
@@ -571,8 +578,9 @@ function completeActiveSite(town, bs, context = {}) {
         w,
         h,
         health,
+        maxHealth: health,
+        damageState: "intact",
         ...(isDensify ? {
-            maxHealth: health,
             housingTier: site.nextHousingTier,
             storeys: site.nextStoreys || 2,
             replacedEntityId: site.replaceEntityId ?? existing?.entityId ?? null
@@ -720,10 +728,11 @@ export function stepTownBuilder(town, dtSec, context = {}) {
     spendStock(stock, cost);
     bs.activeSite = {
         role: pos.nextHousingTier ? "home" : need.role,
+        buildingType: pos.nextHousingTier ? null : (need.buildingType || null),
         reason: pos.nextHousingTier ? "densify-home" : need.reason,
         ruinId: need.ruinId ?? null,
         replaceId: pos.replaceId ?? need.replaceId ?? null,
-        replaceEntityId: pos.replaceEntityId ?? null,
+        replaceEntityId: pos.replaceEntityId ?? need.replaceEntityId ?? null,
         nextHousingTier: pos.nextHousingTier ?? null,
         nextStoreys: pos.nextStoreys ?? null,
         x: pos.x,
