@@ -6059,7 +6059,7 @@ for gid, title, goal, dec in GSH:
     J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"] + (["HM07"] if gid == "HM02" else []) + (["HM08"] if gid == "GT08" else []), decisions=dec,
       goal=goal + " Graphics only, following the design system.",
       gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
-GFX_IDS += ["GV10", "GV127", "GV11", "GV12", "GV13", "GT12", "BR04", "GV30", "GV31", "GV110", "GV111", "GV113"]
+GFX_IDS += ["GV10", "GV127", "GV131", "GV11", "GV12", "GV13", "GT12", "BR04", "GV30", "GV31", "GV110", "GV111", "GV113"]
 J("GV110", "Modular workshop attack-kit layers and conversion animations for Front cars, vans and pickups", "Graphics: shared",
   "art/units, art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GB-V31", "GB-V32", "GB-V33"],
   read=[SOLDIERS_VEH, "docs/gameplay/working-animations.md", "docs/design-system/unit-art-spec.md"],
@@ -6190,6 +6190,15 @@ J("GV10", "Storyboards: 1950s War Chronicle panels, theater maps and newsreel ov
   do=["Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for all 28 panels across Acts I-V in canonical order: Act I (1.1 Marsa Zarqa rooftop bolides & spinning compass, 1.2 Geneva floating magnet, two reports & crystal sprouting from broken dust, 1.3 UN health tent blue sickness & Council quarantine map, 1.4 multi-faith Cairo walkout & *TERRORISTS*/*HEROES* front pages, 1.5 split-level Geneva *CAUTION* press hall above a lab of smoking hand-built prototypes); Act II (2.1 Cyrenaica concrete belt, village walkout & the fisherman's tea with the UN commander, 2.2 dusk wadi harvester raid, 2.3 rainy-season Blueglass cracking Wall Sector Four, 2.4 rainy clean-up signing & wet blue UN turret bands on Geneva tanks); Act III (3.1 outside the shutting gate & multi-faith camp, 3.2 ambush shocked by blue-banded white Geneva tanks, 3.3 night camera viewfinder on cold smokeless furnaces & quay trucks marked as ash, 3.4 spinning *The Cairo Lantern* *WHERE DOES IT GO?* front page & Geneva's empty UN seat); Act IV (4.1 wiping off UN bands on Cyrenaica crater rim & propellant cook-off, 4.2 stalemate map & one-day truce tent with three occupied chairs and overlaid maps, plus its second picture *The Compass Changes Hands*, 4.3 Zurich hotel split corridor & lapel-pin salesman, 4.4 *RESTRICTED* teletype energy manifest showing Geneva at `400 t`, 4.5 Splinter Missile dart split & crystal-choked street tap, 4.5b patchwork NALF gas rocket raised in full view & blue mist drifting back over the village, 4.5c silver four-propeller UN bomber over leaflets, herders & a salt flat turned to glass, 4.6 Valais Crystal Power Towers marching to Station One past a chained coal plant, 4.7 marble European switchboard with a child's thank-you card, darkening an unpaid capital, 4.8 `04:00` triple command desks & 18-year-old saboteur in snow); Act V (5.1 twelve lit Alpine valleys & `RING LOAD ABOVE LIMIT` tape, 5.2 cooling-station blast, Station One's dome opening & the railway-gun hit through it, 5.3 silent stratospheric cyan anvil plume, 5.4 three front pages, `1956-B` vault & Basel loose-brick powder tin, 5.5 1956-2049 global spore time-lapse with Basel brick inset -> `2050`).",
       "Preserve the recurring **empty chair** visual motif in panels 1.3, 1.4, 2.4, 3.4, 4.6 and 4.8 (contrasted with all three chairs occupied in 4.2), the recurring **white coat** (`1.2` chief chemist's coat over burned sleeve -> Basel/2050) and the **UN commander's Marsa Zarqa tea glass** (`2.1`, `2.4`, `4.5c`, `4.8`); keep download weight lean (vector/procedural map overlays + compressed keyframe plates) and previewable in `?debug=ui`."],
   gate="All 28 panels render cleanly in `?debug=ui` at 1280x720 and 1920x1080 with zero old faction names or green crystal leftovers; screenshots in PR.")
+J("GV131", "Small scenes and flood pieces in 3D, seen from the game's camera", "Graphics: shared",
+  "art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GV27", "GV28", "GV73"],
+  goal="The sheets of GV27 (`n-wl-*`), GV28 (`n-poll-*`) and the objects of GV73 (`n-flood-*`) are flat cartoon drawings seen from the front: figures with thick outlines, a window and a waiting room face on, trees like lollipops, a dam like a fence. Beside the 3D tanks, trees and soldiers of a match they look like another game. Found in the review of 2 Jan 2027.",
+  read=["scripts/art/hd/nature", "docs/design-system/unit-art-spec.md", "docs/design-system/terrain-art-spec.md", "docs/work-queue/house-rules.md"],
+  do=["Render them from 3D models like the boulders, ruins and trees of RA02: same camera, same sun, same shadow, no outline. People use the soldier and townspeople models of the game, in the sizes of the game.",
+      "Inside scenes (waiting room) and things seen only face on (shutters, washing line) become what one sees from above: a queue at the door, shutters on a house wall, a line between two posts.",
+      "Flood water, ripples, oil slick and other soft overlays stay as they are where they already fit the ground.",
+      "Keep sheet names, animations, frame counts and anchors, so that nothing that reads them breaks. Remove nothing."],
+  gate="Each sheet before and after, standing in a match beside a tank, a soldier and an RA02 tree in all three climates; a test that names, animations and frame counts are the same as before; the published game stays below 1 GB.")
 J("GV127", "Story pictures painted like the menu picture", "Graphics: shared",
   "art/story, scripts/art", "L", ["DS-OK", "F09", "GV10"],
   goal="All 28 pictures of the first war's story look like the painted picture behind the main menu (`public/assets/title-crater.webp`): real light, depth, weather and people with faces. The pictures of GV10 tell the right story, but they are flat shapes with faceless figures.",
@@ -12753,6 +12762,13 @@ RUN_CHOICES.append({
     "chose": "Yes, as a queue row of its own. Chosen for Markus by Claude; he has not answered yet",
     "instead_of": ["Keep the flat drawings of GV10"],
     "why": "The flat pictures with faceless figures look much plainer than the menu picture Markus picked, and a queue row is easy to take out again.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GV131", "question": "Should the flat drawings of GV27, GV28 and GV73 be made again in 3D?",
+    "chose": "Yes, as a queue row of its own. Chosen for Markus by Claude",
+    "instead_of": ["Keep the flat drawings"],
+    "why": "They are seen from the front and have thick outlines, so they don't fit the 3D units and trees beside them; nothing is removed and the row is easy to take out again.",
 })
 
 RUN_CHOICES.append({
