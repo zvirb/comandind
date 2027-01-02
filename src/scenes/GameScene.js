@@ -1434,6 +1434,7 @@ export class GameScene {
                 onTrade: () => this.resourceBar?.openDrawer(),
                 onOpenBigMap: () => this.openBigMap(),
                 onOpenTechTree: (id) => this.openTechTree(id),
+                onAdviser: () => this.groupCommands?.toggleAdviser(),
                 onOrder: (orderId) => {
                     if (orderId === "unpack") this.orderUnpack();
                     else if (orderId === "refuel") this.orderRefuel();
@@ -2722,8 +2723,8 @@ export class GameScene {
                     this.hintCard.finish();
                     return;
                 }
-                if (this.groupCommands?.panel?.visible && !busy && !this.settingsOverlay && !this.inGameMenu?.isOpen() && !this.surrenderDialog && !hasOpenDialog()) {
-                    this.groupCommands.panel.close();
+                if (this.groupCommands?.isOpen && !busy && !this.settingsOverlay && !this.inGameMenu?.isOpen() && !this.surrenderDialog && !hasOpenDialog()) {
+                    this.groupCommands.close();
                     return;
                 }
                 const action = resolveEscapeAction({

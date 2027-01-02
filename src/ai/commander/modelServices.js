@@ -20,7 +20,12 @@ export class ModelError extends Error {
 }
 
 const messagesOf = ({ system, user }) => [{ role: "system", content: system }, { role: "user", content: user }];
-const withShortTexts = (schema) => ({ ...schema, properties: Object.fromEntries(Object.entries(schema.properties).map(([name, of]) => [name, of.type === "string" && !of.enum ? { ...of, maxLength: 140 } : of])) });
+const withShortTexts = (schema, longest = {}, name = "") => {
+    if (schema.type === "string" && !schema.enum) return { ...schema, maxLength: longest[name] ?? 140 };
+    if (schema.type === "array") return { ...schema, items: withShortTexts(schema.items, longest) };
+    if (schema.type !== "object") return schema;
+    return { ...schema, properties: Object.fromEntries(Object.entries(schema.properties).map(([key, of]) => [key, withShortTexts(of, longest, key)])) };
+};
 const bearer = (key) => ({ authorization: `Bearer ${key}` });
 const chatFormat = (schema) => ({ type: "json_schema", json_schema: { name: "group_command", strict: true, schema } });
 
@@ -39,7 +44,7 @@ export const MODEL_SERVICES = Object.freeze({
         ask: ({ endpoint, model, schema, ...question }) => ({
             url: `${endpoint}/api/chat`, // only Ollama holds texts to a length
             // No thinking aloud, and the model stays loaded between two questions of a match
-            body: { model, messages: messagesOf(question), stream: false, think: false, format: withShortTexts(schema), keep_alive: "30m", options: { temperature: 0, num_ctx: 8192, num_predict: 400 } }
+            body: { model, messages: messagesOf(question), stream: false, think: false, format: withShortTexts(schema, question.longest), keep_alive: "30m", options: { temperature: 0, num_ctx: 8192, num_predict: 400 } }
         }),
         read: (data) => data?.message?.content,
         list: ({ endpoint }) => ({ url: `${endpoint}/api/tags` }),

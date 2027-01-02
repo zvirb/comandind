@@ -14,6 +14,7 @@ import { AiCommandPanel } from "../ui/AiCommandPanel.js";
 import { GROUP_COPY, refusalOf, resultOf, sayOf, taskName, troubleOf } from "../ui/groupTaskWords.js";
 import { formatTaskCopy } from "../ui/matchTask.js";
 import { loadSettings } from "../ui/settingsStore.js";
+import { BaseAdviser } from "./baseAdviser.js";
 
 const PICK = "aiCommandPlace";
 /** The window and the commander look at the match this often, in real time. */
@@ -36,11 +37,13 @@ export class GroupCommands {
             },
             tell: (plan, event) => this.told(plan, event)
         });
+        this.adviser = new BaseAdviser(scene, { models: this.commander, onSettings: () => this.openSettings() });
         this.seenReports = new Set(groupTasksOf(match).reports.map(({ id }) => id));
     }
 
     destroy() {
         this.commander.destroy();
+        this.adviser.destroy();
         this.panel?.destroy();
         this.panel = null;
     }
@@ -60,11 +63,37 @@ export class GroupCommands {
         return of(gameData?.units) ?? of(gameData?.buildings) ?? String(type);
     }
 
+    get isOpen() {
+        return Boolean(this.panel?.visible) || this.adviser.isOpen;
+    }
+
+    close() {
+        this.panel?.close();
+        this.adviser.close();
+    }
+
+    openSettings() {
+        this.scene.openInGameMenu(); // a match against the computer waits meanwhile
+        this.scene.openSettings("advisor");
+    }
+
+    /** The base adviser, with the same key when no fighters are picked. */
+    toggleAdviser() {
+        const wasOpen = this.adviser.isOpen;
+        this.close();
+        if (!wasOpen) this.adviser.open();
+    }
+
     toggle() {
         if (this.panel?.visible) {
             this.panel.close();
             return;
         }
+        if (this.units().length === 0) {
+            this.toggleAdviser();
+            return;
+        }
+        this.adviser.close();
         this.panel ??= new AiCommandPanel({
             faction: this.scene.playerFaction,
             onWords: (words) => this.say(words),
@@ -77,10 +106,7 @@ export class GroupCommands {
                 }, GROUP_COPY.point);
             },
             onGiveBack: () => this.giveBack(),
-            onSettings: () => {
-                this.scene.openInGameMenu(); // a match against the computer waits meanwhile
-                this.scene.openSettings("advisor");
-            }
+            onSettings: () => this.openSettings()
         });
         this.panel.open({ focus: getActiveControls() !== "touch" }); // on a phone the keyboard would cover it
         this.look();

@@ -69,7 +69,7 @@ export const KEY_ACTIONS = Object.freeze([
     { id: "takeBack", group: "orders", label: "Take back the last order in line", keys: ["Shift+Escape"] },
     { id: "convoy", group: "orders", label: "Convoy: drive in a column along places", key: "Shift+KeyL" },
     { id: "scout", group: "orders", label: "Scout: look at all the ground of an area", key: "Shift+KeyJ" },
-    { id: "aiCommand", group: "orders", label: "AI command: a general order that the group carries out by itself", key: "F7" },
+    { id: "aiCommand", group: "orders", label: "AI command for picked units; base adviser when none are picked", key: "F7" },
     { id: "scatter", group: "orders", label: "Scatter", key: "KeyX" },
     { id: "whiteFlare", group: "orders", label: "White flare", key: "KeyI", later: "U28" },
     { id: "greenFlare", group: "orders", label: "Green flare", key: "Shift+KeyI", later: "U28" },

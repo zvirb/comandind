@@ -5,12 +5,13 @@
  * headquarters one line says how to start (UI94).
  */
 
+import copy from "../../public/locales/en/adviser.json";
 import { TAB_ICONS } from "../theme/tabIcons.js";
 import { button, el, icon } from "./kit/controls.js";
 
 export class CardStrip {
-    /** @param {{ kinds: object[], onOpen: (id: string) => void, onStart?: () => void, onArmy?: () => void, onBox?: () => void, onTree?: () => void }} options */
-    constructor({ kinds, onOpen, onStart = () => {}, onArmy = null, onBox = null, onTree = null }) {
+    /** @param {{ kinds: object[], onOpen: (id: string) => void, onStart?: () => void, onArmy?: () => void, onBox?: () => void, onTree?: () => void, onAdviser?: () => void }} options */
+    constructor({ kinds, onOpen, onStart = () => {}, onArmy = null, onBox = null, onTree = null, onAdviser = null }) {
         this.shown = "";
         this.buttons = Object.fromEntries(kinds.map(({ id }) => {
             const picture = el("span", { class: "card-strip__icon", "aria-hidden": "true" });
@@ -70,10 +71,13 @@ export class CardStrip {
                 type: "button", id: "strip-tree-btn", class: "card-strip__btn", "data-hint": "Technology tree: how to get everything", onclick: () => onTree()
             }, picture);
         }
+        this.adviserBtn = typeof onAdviser === "function" ? el("button", {
+            type: "button", id: "strip-adviser-btn", class: "card-strip__btn", title: copy.button, "aria-label": copy.button, "data-hint": copy.button, onclick: () => onAdviser()
+        }, el("span", { class: "card-strip__icon", "aria-hidden": "true" }, icon("radio"))) : null;
         this.node = el("div", { class: "ui card-strip", id: "card-strip", role: "toolbar", "aria-label": "Open a building" },
             this.startButton, this.startNote,
             ...touchButtons,
-            ...Object.values(this.buttons).map(({ node }) => node), this.treeBtn);
+            ...Object.values(this.buttons).map(({ node }) => node), this.treeBtn, this.adviserBtn);
     }
 
     setArmyState({ count = 0, active = false } = {}) {
