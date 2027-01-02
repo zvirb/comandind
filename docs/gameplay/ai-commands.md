@@ -6,7 +6,7 @@ Markus, 3 January 2027: "I want to be able to give the ai model control of a gro
 
 **The model is the commander, not the driver.** It reads what the player typed and what the side can see, and picks one of 24 commands, a place or a target, and how bold to be. The game carries the command out: routes, targets, pulling back, coming again. Every few seconds, and when something important happens, the model looks again and may change the plan.
 
-1. The player picks units and opens **AI command** (the wide button on the unit card, or `F6`). They click one of the 24 commands, or type what they want: "keep their trucks busy in the north, but don't lose the tanks".
+1. The player picks units and opens **AI command** (the wide button on the unit card, or `F7`). They click one of the 24 commands, or type what they want: "keep their trucks busy in the north, but don't lose the tanks".
 2. Typed words go to the chosen model with a short report of the situation. The answer is a command from the list, never free code. Without a model, the game looks for known words itself.
 3. The order goes through the same command system as a click. So saves, replays and matches online work, although two answers of a model are never the same.
 4. The group says what it is doing and why, in one line. Any order of the player's own takes those units back at once.
