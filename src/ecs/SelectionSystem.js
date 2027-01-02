@@ -1051,18 +1051,18 @@ export class SelectionSystem extends System {
                     )
                 );
                 if (isDirectTargetOrder) {
-                    this._executeImmediateOrder(order, worldPos);
+                    SelectionSystem.prototype._executeImmediateOrder.call(this, order, worldPos);
                     return;
                 }
                 if (order?.kind === "harvest" && (!ownHit || this.selectedEntities.has(ownHit))) {
-                    this._executeImmediateOrder(order, worldPos);
+                    SelectionSystem.prototype._executeImmediateOrder.call(this, order, worldPos);
                     return;
                 }
                 if (ownHit) {
                     this.selectOnly([ownHit]);
                     return;
                 }
-                this._executeImmediateOrder(order, worldPos);
+                SelectionSystem.prototype._executeImmediateOrder.call(this, order, worldPos);
                 return;
             }
 
@@ -1071,7 +1071,7 @@ export class SelectionSystem extends System {
                 return;
             }
             if (order?.kind === "rally") {
-                this._executeImmediateOrder(order, worldPos);
+                SelectionSystem.prototype._executeImmediateOrder.call(this, order, worldPos);
             }
         }
     }
@@ -1116,7 +1116,7 @@ export class SelectionSystem extends System {
             || order.kind === "attack"
             || order.kind === "harvest"
         ) {
-            this._executeImmediateOrder(order, worldPos, { shiftKey: Boolean(event.shiftKey) });
+            SelectionSystem.prototype._executeImmediateOrder.call(this, order, worldPos, { shiftKey: Boolean(event.shiftKey) });
             return;
         }
 
@@ -1124,7 +1124,7 @@ export class SelectionSystem extends System {
             const fast = typeof this.checkDoubleRightClick === "function"
                 ? this.checkDoubleRightClick(event.clientX, event.clientY, worldPos)
                 : false;
-            this._executeImmediateOrder(order, worldPos, { shiftKey: Boolean(event.shiftKey), fast });
+            SelectionSystem.prototype._executeImmediateOrder.call(this, order, worldPos, { shiftKey: Boolean(event.shiftKey), fast });
             return;
         }
 
