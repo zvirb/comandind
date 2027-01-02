@@ -31,6 +31,7 @@ import { FoodHarvesterComponent } from "../economy/FoodHarvesterSystem.js";
 import { MobileMineComponent } from "../economy/MobileMineSystem.js";
 import { driveTo } from "../economy/haulage.js";
 import { FuelComponent, LOW_FUEL, REFUEL_COMMAND, RESTART_FUEL, SupplySourceComponent } from "./fuel.js";
+import { canShipRefuelAt, isShip, limitShipSpeeds } from "./navalFuel.js";
 import { isFleeing, isTooDangerous } from "../economy/WorkDangerSystem.js";
 
 /** A supply truck stays this far outside the reach of known guns. */
@@ -134,6 +135,7 @@ export class SupplySystem extends System {
             this.standOrGo(entity, fuel);
             vehicles.push([entity, fuel]);
         }
+        limitShipSpeeds(vehicles.filter(([entity]) => isShip(entity)), this.tileSize);
         this.fillSupplyTrucks(deltaTime);
         for (const [entity, fuel] of vehicles) this.steer(entity, fuel, now);
 
@@ -345,6 +347,10 @@ export class SupplySystem extends System {
             }
             return;
         }
+        if (isShip(entity)) {
+            this.driftOrSail(entity, fuel, unit);
+            return;
+        }
         if (!fuel.stranded && fuel.amount <= 0) {
             fuel.stranded = fuel.warned = true; // no "low" after "empty", while it fills up again
             unit.canMove = false; // others drive round it instead of asking it aside (Crowd)
@@ -365,6 +371,20 @@ export class SupplySystem extends System {
         }
         const velocity = entity.getComponent(VelocityComponent);
         velocity.vx = velocity.vy = 0;
+    }
+
+    /** An empty ship drifts and can still shoot; see navalFuel.js for how fast. */
+    driftOrSail(entity, fuel, unit) {
+        if (fuel.stranded) { // from a save before 2 Jan 2027
+            fuel.stranded = false;
+            unit.canMove = true;
+        }
+        if (!fuel.drifting && fuel.amount <= 0) {
+            fuel.drifting = fuel.warned = true;
+            this.report("fuel:empty", entity);
+        } else if (fuel.drifting && fuel.amount > 0 && (!fuel.supplied || fuel.level() >= RESTART_FUEL)) {
+            fuel.drifting = false;
+        }
     }
 
     /**
@@ -463,7 +483,8 @@ export class SupplySystem extends System {
             || entity.hasComponent(FoodHarvesterComponent);
         const mayGo = works ? !orders.currentCommand : this.isIdle(entity, orders) && fuel.level() < LOW_FUEL;
         if (!mayGo || orders.commandQueue.length > 0) return;
-        const supply = this.nearestSource(entity, ({ entity: other }) => !other.hasComponent(UnitComponent));
+        const sails = isShip(entity);
+        const supply = this.nearestSource(entity, ({ entity: other }) => !other.hasComponent(UnitComponent) && (!sails || canShipRefuelAt(other)));
         if (!supply || supply.distance === 0) return;
         if (works && fuel.amount > (supply.distance / this.tileSize) * DETOUR + LOW_FUEL * 0.5 * fuel.capacity) return;
         this.startTrip(entity, fuel, orders, works ? null : this.placeOf(entity));
@@ -497,7 +518,8 @@ export class SupplySystem extends System {
             fuel.returnTo = fuel.driveOrder = null;
             return;
         }
-        const supply = this.nearestSource(entity, load ? ({ supply: { fromStockpile } }) => fromStockpile : undefined);
+        const sails = isShip(entity);
+        const supply = this.nearestSource(entity, ({ entity: other, supply: { fromStockpile } }) => (!load || fromStockpile) && (!sails || canShipRefuelAt(other)));
         if (!supply) {
             orders.clearCommands();
             movement.stop();
@@ -561,7 +583,7 @@ export class SupplySystem extends System {
             const fuel = entity.getComponent(FuelComponent);
             if (!fuel || entity === truck || !entity.active || taken.has(entity.id) || fuel.level() >= SERVE_BELOW) continue;
             if (sideOf(entity) !== side || fuel.supplied || entity.hasComponent(SupplySourceComponent) && !fuel.stranded) continue;
-            if (entity.getComponent(MobileMineComponent)?.unpacked) continue;
+            if (entity.getComponent(MobileMineComponent)?.unpacked || (isShip(entity) && !isShip(truck))) continue;
             if (entity.getComponent(CommandComponent)?.currentCommand === REFUEL_COMMAND && !fuel.stranded) continue;
             const at = entity.getComponent(TransformComponent);
             const tiles = Math.hypot(at.x - x, at.y - y) / this.tileSize;

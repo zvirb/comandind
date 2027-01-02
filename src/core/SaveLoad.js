@@ -48,6 +48,7 @@ import { AircraftComponent, HelipadComponent } from "../ecs/air/AirUnits.js";
 import { CarrierDeckComponent } from "../ecs/air/CarrierSystem.js";
 import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
+import { GuardFatigueComponent } from "../ecs/GuardFatigueSystem.js";
 import { TransportComponent } from "../ecs/transport/UnitTransportSystem.js";
 import { CarrierDismountSystem } from "../ecs/transport/CarrierDismountSystem.js";
 import { ShipTurretComponent, SinkingShipComponent } from "../ecs/combat/navalCombat.js";
@@ -66,6 +67,7 @@ import {
     serializeFloatingCrates,
     serializeSeaRoutes
 } from "../ecs/economy/SeaRouteSystem.js";
+import { restoreProductionQueues } from "../ecs/building/ProductionQueue.js";
 import { TileMap, stampStripMineOnTileMap } from "../map/TileMap.js";
 import { GroundState } from "../map/GroundState.js";
 import {
@@ -205,6 +207,7 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     MinefieldComponent,
     OilFireComponent,
     EmotionComponent,
+    GuardFatigueComponent,
     TransportComponent,
     ShipTurretComponent,
     SinkingShipComponent,
@@ -508,6 +511,7 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
     // Restore optional match state, TileMap, and sparse GroundState (M19)
     const match = data.match ? clonePlain(data.match) : null;
     if (match) {
+        restoreProductionQueues(match);
         restoreNeutralTowns(match, data.match?.neutralTowns);
         restoreCivilianSide(match, data.match?.civilianSide);
         restoreWaveLandings(match, data.match?.waveLandings);

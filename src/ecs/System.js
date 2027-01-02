@@ -772,7 +772,9 @@ export class CombatSystem extends System {
             // In a very large battle it goes on with what it does until its turn comes, unless its target is gone
             const goesOn = !hasTurn(entity, this.world, round) && (!combat.target || (combat.target.active && areEnemies(entity, combat.target)));
             if (!ordered && !goesOn) {
+                const before = combat.target;
                 combat.target = this.chooseTarget(entity, combat, speedThresholdPx);
+                if (combat.target && !before) combat.takeAim(combat.simNow(), entity.getComponent("GuardFatigueComponent")?.firstShotDelayMs);
                 if (combat.target) {
                     if (combat.repositioning) {
                         entity.getComponent(MovementComponent)?.stop();
@@ -833,7 +835,7 @@ export class CombatSystem extends System {
                     const onBearing = inRange
                         && isAngleWithinArc(aimRad, restCenter, mount.fireArcDeg ?? 360)
                         && isAngleWithinArc(aimRad, nextRad, aimToleranceDeg * 2);
-                    if (onBearing && canLaunchWire && (now - (mount.lastAttackTime || 0)) >= cooldownMs && combat.ammo !== 0) {
+                    if (onBearing && canLaunchWire && now >= combat.holdUntil && (now - (mount.lastAttackTime || 0)) >= cooldownMs && combat.ammo !== 0) {
                         mount.lastAttackTime = now;
                         this.performAttack(entity, combat.target, {
                             mount,
