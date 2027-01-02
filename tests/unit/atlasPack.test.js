@@ -25,6 +25,28 @@ describe("normalizeSpriteConfig", () => {
         expect(normalizeSpriteConfig(null).errors).toHaveLength(2);
     });
 
+    test("validates and preserves train bogie and coupler metadata", () => {
+        const { config, errors } = normalizeSpriteConfig({
+            size: [112, 112],
+            facings: 32,
+            bogieSpacingPx: 32,
+            couplerPx: { front: { x: 0, y: -35 }, rear: { x: 0, y: 35 } },
+            animations: { idle: {} }
+        });
+        expect(errors).toEqual([]);
+        expect(config.bogieSpacingPx).toBe(32);
+        expect(config.couplerPx).toEqual({ front: { x: 0, y: -35 }, rear: { x: 0, y: 35 } });
+        expect(normalizeSpriteConfig({
+            size: [112, 112],
+            bogieSpacingPx: 0,
+            couplerPx: { front: { x: 0, y: 1 } },
+            animations: { idle: {} }
+        }).errors).toEqual([
+            "bogieSpacingPx must be a positive finite number",
+            "couplerPx must contain finite front and rear {x, y} offsets"
+        ]);
+    });
+
     test("expectedFrames covers facings x frames for each animation", () => {
         const { config } = normalizeSpriteConfig({ size: [8, 8], facings: 8, animations: { idle: {}, move: { frames: 4 } } });
         expect(expectedFrames(config)).toHaveLength(8 + 32);
@@ -130,6 +152,24 @@ describe("buildAtlases", () => {
         const written = fs.readdirSync(outDir);
         expect(written.sort()).toEqual([manifest.pages[0].image, "manifest.json"].sort());
         expect(report.totalBytes).toBe(written.reduce((sum, f) => sum + fs.statSync(path.join(outDir, f)).size, 0));
+    });
+
+    test("keeps train bogie and coupler metadata in the atlas manifest", async () => {
+        const metadata = {
+            bogieSpacingPx: 40,
+            couplerPx: { front: { x: 0, y: -34 }, rear: { x: 0, y: 34 } }
+        };
+        write("units/a-train-wagon/sprite.json", {
+            size: [10, 10],
+            facings: 1,
+            team: false,
+            animations: { idle: {} },
+            ...metadata
+        });
+        write("units/a-train-wagon/idle/0-0.png", png("#ff0000", 2, 3, 4, 5));
+
+        const { manifest } = await buildAtlases({ artDir, outDir, importModule });
+        expect(manifest.sprites["a-train-wagon"]).toMatchObject(metadata);
     });
 
     test("sprites of different bundles never share a page", async () => {

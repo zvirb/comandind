@@ -1,3 +1,5 @@
+import { trainCar } from "../trainCar.mjs";
+
 /**
  * Faction A 1950s UNCC Supply Train (GA-U32, sprite id `a-train`, role `train`).
  * Period look (1947-1956 heavy black steam locomotive + coupled steel boxcar; ~3x1 tiles):
@@ -13,7 +15,7 @@
  *   - `armoured` (2): Tier 3 UNCC bolted steel armour skirts over boiler, cab shutters & boxcar.
  * Facing North (-Z), +Y up, +X East.
  */
-export function buildUnit(THREE, materials) {
+export function buildUnit(THREE, materials, { trainPart } = {}) {
     const { markTeam } = materials;
 
     const locoBlack = materials.createArmorMaterial("#3E454C", { seed: 3201, seamCount: 3, rivetDensity: 0.72, wear: 0.48 });
@@ -32,6 +34,8 @@ export function buildUnit(THREE, materials) {
     const steamMat = new THREE.MeshBasicMaterial({ color: "#E8EEF2", transparent: true, opacity: 0.34, depthWrite: false });
 
     const root = new THREE.Group();
+    const wagon = new THREE.Group();
+    if (!trainPart) root.add(wagon);
 
     // --- Track-Gauge Rail Wheels (centered tightly around narrow gauge) ---
     const wheelSets = [];
@@ -39,7 +43,7 @@ export function buildUnit(THREE, materials) {
     const addAxle = (z, r, hasRod) => {
         const ax = new THREE.Group();
         ax.position.set(0, r, z);
-        root.add(ax);
+        (z < 0 ? root : wagon).add(ax);
         for (const side of [-1, 1]) {
             const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.14, 12), ironSteel);
             w.rotation.z = Math.PI / 2;
@@ -158,51 +162,51 @@ export function buildUnit(THREE, materials) {
     // Steel coupling bar linking locomotive & boxcar
     const coupler = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.56), ironSteel);
     coupler.position.set(0, 0.54, 0.18);
-    root.add(coupler);
+    if (!trainPart) root.add(coupler);
 
     // --- 2. Coupled Riveted Steel Boxcar (+Z South: z = +0.42 .. +3.18) ---
     const carFrame = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.22, 2.74), locoDark);
     carFrame.position.set(0, 0.52, 1.80);
-    root.add(carFrame);
+    wagon.add(carFrame);
 
     const boxcar = new THREE.Mesh(new THREE.BoxGeometry(1.34, 1.18, 2.68), oliveBox);
     boxcar.position.set(0, 1.22, 1.80);
-    root.add(boxcar);
+    wagon.add(boxcar);
     const boxRoof = new THREE.Mesh(new THREE.BoxGeometry(1.40, 0.14, 2.74), oliveDark);
     boxRoof.position.set(0, 1.86, 1.80);
-    root.add(boxRoof);
+    wagon.add(boxRoof);
     const catwalk = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 2.66), ironSteel);
     catwalk.position.set(0, 1.96, 1.80);
-    root.add(catwalk);
+    wagon.add(catwalk);
 
     // Sliding side cargo doors, white stencilled numeral block & UN blue team stripes
     const closedDoors = [];
     for (const side of [-1, 1]) {
         const door = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.96, 0.84), oliveDark);
         door.position.set(side * 0.69, 1.18, 1.80);
-        root.add(door);
+        wagon.add(door);
         closedDoors.push(door);
 
         // White stencilled identification numeral block
         const numBlock = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.44), stencilWhite);
         numBlock.position.set(side * 0.69, 1.38, 0.92);
-        root.add(numBlock);
+        wagon.add(numBlock);
 
         // UN pale-blue boxcar upper flank team stripe
         const carTeam = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 1.88), unBlue);
         carTeam.position.set(side * 0.69, 1.64, 1.80);
         markTeam(carTeam);
-        root.add(carTeam);
+        wagon.add(carTeam);
     }
     for (const sx of [-0.46, 0.46]) {
         const tail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.10, 0.08), taillightMat);
         tail.position.set(sx, 0.68, 3.18);
-        root.add(tail);
+        wagon.add(tail);
     }
 
     // --- 3. Loaded Cargo Crates/Drums (visible in `loaded` animation) ---
     const cargoGroup = new THREE.Group();
-    root.add(cargoGroup);
+    wagon.add(cargoGroup);
     for (const side of [-1, 1]) {
         const crate = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.46, 0.56), woodCrate);
         crate.position.set(side * 0.62, 0.96, 1.78);
@@ -215,6 +219,8 @@ export function buildUnit(THREE, materials) {
     // --- 4. Tier-3 Armoured Plating Overlay (visible in `armoured` animation) ---
     const armourGroup = new THREE.Group();
     root.add(armourGroup);
+    const wagonArmour = new THREE.Group();
+    wagon.add(wagonArmour);
     for (const side of [-1, 1]) {
         // Sloped bolted armour shrouds over locomotive boiler & running gear
         const boilerShield = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.92, 1.96), armourPlate);
@@ -224,7 +230,7 @@ export function buildUnit(THREE, materials) {
         // Boxcar armoured skirt plates
         const carSkirt = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.48, 2.66), armourPlate);
         carSkirt.position.set(side * 0.74, 0.56, 1.80);
-        armourGroup.add(carSkirt);
+        wagonArmour.add(carSkirt);
         // Reinforced cab window shutters
         const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.38, 0.54), armourPlate);
         shutter.position.set(side * 0.72, 1.56, -0.52);
@@ -246,7 +252,7 @@ export function buildUnit(THREE, materials) {
 
     function applyPose(anim, frameIdx) {
         cargoGroup.visible = false;
-        armourGroup.visible = false;
+        wagonArmour.visible = armourGroup.visible = false;
         steamGroup.visible = false;
         for (const d of closedDoors) d.position.z = 1.80;
 
@@ -266,7 +272,7 @@ export function buildUnit(THREE, materials) {
             steamGroup.visible = true;
             steamGroup.position.z = frameIdx % 2 === 1 ? 0.18 : 0.0;
         } else if (anim === "armoured") {
-            armourGroup.visible = true;
+            wagonArmour.visible = armourGroup.visible = true;
             steamGroup.visible = frameIdx % 2 === 1;
         }
     }
@@ -274,7 +280,9 @@ export function buildUnit(THREE, materials) {
     applyPose("idle", 0);
 
     return {
-        root,
+        root: trainPart === "engine" ? trainCar(THREE, materials, root, -1.6, 3.23, trainPart)
+            : trainPart === "wagon" ? trainCar(THREE, materials, wagon, 1.8, 2.76, trainPart)
+                : root,
         turret: null,
         muzzles: [],
         applyPose

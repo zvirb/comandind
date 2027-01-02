@@ -168,7 +168,7 @@ function readEntityWorkState(entity, sprite, now, unpackUntilMs, world) {
         cargoType = mine.resourceType || null;
         workStep = mine.state || "mobile";
     } else if (train) {
-        workStep = train.moving ? "moving" : "station";
+        workStep = train.cargoAmount > 0 ? "loaded" : train.moving ? "moving" : "station";
     } else if (deploying) {
         workStep = "deploying";
     } else if (explicitMoving) {
@@ -544,19 +544,26 @@ export class VehicleLookSystem extends System {
                 const chord = Number.isFinite(pos.rotation) ? pos.rotation : (meta.travelAngle ?? 0);
                 const ux = Math.cos(chord);
                 const uy = Math.sin(chord);
+                const sprite = cEnt.getComponent(SpriteComponent)?.sprite;
+                const coupler = sprite?.spriteDef?.couplerPx;
                 const halfLenPx = (lengthTiles * tileSize) / 2;
+                // Offsets are in game pixels in the north-facing cell, relative to the axle midpoint.
+                const anchor = (point, fallback) => {
+                    const along = point ? -point.y : fallback;
+                    const right = point?.x ?? 0;
+                    return { x: pos.x + ux * along - uy * right, y: pos.y + uy * along + ux * right };
+                };
                 const z = footOf(cEnt);
                 if (z > maxZ) maxZ = z;
                 if (!isEngine) {
-                    const sprite = cEnt.getComponent(SpriteComponent)?.sprite;
                     const usesFallback = !sprite || Boolean(sprite._trainCarHalf);
                     if (usesFallback) {
                         drawWagonBody(pos, chord, meta.wagonKind, lengthTiles);
                     }
                 }
                 return {
-                    front: { x: pos.x + ux * halfLenPx, y: pos.y + uy * halfLenPx },
-                    rear: { x: pos.x - ux * halfLenPx, y: pos.y - uy * halfLenPx }
+                    front: anchor(coupler?.front, halfLenPx),
+                    rear: anchor(coupler?.rear, -halfLenPx)
                 };
             });
 
