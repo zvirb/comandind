@@ -116,7 +116,8 @@ describe("TW58 growing towns never build in the sea, on cliffs, or on roads", ()
     const MAP_CASES = [];
     for (const seed of [11, 22, 33, 44, 55]) {
         MAP_CASES.push({ kind: "coast", seed, waterMode: "coast", acrossWaterKind: null });
-        MAP_CASES.push({ kind: "islands", seed, waterMode: "islands", acrossWaterKind: null });
+        // Islands need room for a town on land (TW50): an 80x80 island map has none
+        MAP_CASES.push({ kind: "islands", seed, waterMode: "islands", acrossWaterKind: null, size: 128 });
         MAP_CASES.push({ kind: "river", seed, waterMode: "land", acrossWaterKind: "great-river" });
     }
 
@@ -127,8 +128,8 @@ describe("TW58 growing towns never build in the sea, on cliffs, or on roads", ()
         for (const spec of MAP_CASES) {
             const gen = new AdvancedMapGenerator();
             const data = await gen.generateMap({
-                width: 80,
-                height: 80,
+                width: spec.size || 80,
+                height: spec.size || 80,
                 algorithm: "skirmish",
                 climate: "temperate",
                 playerCount: 2,

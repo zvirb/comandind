@@ -13328,3 +13328,17 @@ RUN_CHOICES.append({
     "instead_of": ["Let them fire again and again for the price of one shot", "Show them, though they do nothing"],
     "why": "150 for 1,600 damage is only fair once. AB25 and AB29 take the `buildMenu: false` away.",
 })
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "TW50", "question": "From where are the 6 tiles to crystal, pits and water measured?",
+    "chose": "From the town square (the town's centre), and towns stand at least 28 tiles apart so their streets never meet",
+    "instead_of": ["From every building of the town, 18 tiles from the centre"],
+    "why": "Measured from every building almost no place on a 128 or 192 tile map is left; the buildings themselves are checked one by one when the town is laid out (TW58).",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "TW50", "question": "How much land does a town need?",
+    "chose": "One town per 800 tiles a vehicle can reach, and an island without a start only from 500 tiles",
+    "instead_of": ["Always 5 to 11 towns by player count"],
+    "why": "An 80 tile islands map has no room for a town that is clear of the pits and the sea; the real skirmish maps (256 to 512) still get the full count.",
+})

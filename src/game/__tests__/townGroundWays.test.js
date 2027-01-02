@@ -172,9 +172,11 @@ describe("TW54: town people, vehicles, traders, refugees, patients, animals, and
                 for (const playerCount of playerCounts) {
                     for (const seed of seeds) {
                         const gen = new AdvancedMapGenerator();
+                        // Towns need land clear of pits, crystal and sea (TW50): a 64x64 map has little
+                        const size = playerCount === 2 ? 128 : 192;
                         const data = await gen.generateMap({
-                            width: 64,
-                            height: 64,
+                            width: size,
+                            height: size,
                             algorithm: "skirmish",
                             climate,
                             playerCount,
