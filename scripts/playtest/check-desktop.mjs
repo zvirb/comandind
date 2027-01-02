@@ -45,6 +45,20 @@ async function play(name, steps) {
     } catch (error) {
         problems.push(`${name}: ${error.message.split("\n")[0]}`);
         const state = await program.evaluate(({ app }) => ({ gone: globalThis.gone, memory: app.getAppMetrics().map(({ type, memory }) => `${type} ${Math.round(memory.workingSetSize / 1024)} MB`), system: process.getSystemMemoryInfo() }));
+        // DEBUG
+        console.log(error.message);
+        const limit = (promise) => Promise.race([promise, new Promise((r) => setTimeout(r, 15000, "no answer"))]).catch((e) => e.message);
+        console.log("frames", await limit(page.evaluate(() => new Promise((done) => {
+            let n = 0;
+            const count = () => { n++; requestAnimationFrame(count); };
+            requestAnimationFrame(count);
+            setTimeout(() => done(`${n} in 4 s, ${document.visibilityState}, focus ${document.hasFocus()}, screen ${innerWidth}x${innerHeight}`), 4000);
+        }))));
+        console.log("text", await limit(page.evaluate(() => document.body.innerText.slice(0, 1500))));
+        console.log("fetch", await limit(page.evaluate(async () => { const t = performance.now(); const m = await (await fetch("assets/atlases/manifest.json")).json(); const b = await (await fetch("assets/atlases/" + m.pages[0].image)).blob(); const t2 = performance.now(); const i = await createImageBitmap(b); return `${m.pages[0].image} ${b.size} fetched ${t2 - t | 0} ms, decoded ${i.width} ${performance.now() - t2 | 0} ms`; })));
+        console.log("windows", JSON.stringify(await limit(program.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => [w.isVisible(), w.isFocused(), w.isMinimized(), w.getBounds()])))));
+        const shot = await limit(page.screenshot({ type: "jpeg", quality: 35, scale: "css" }));
+        console.log("PICTURE", typeof shot === "string" ? shot : shot.toString("base64"));
         console.log(name, JSON.stringify(state), `${received} files received, waiting for`, [...waiting].map(([request, since]) => `${request.url()} (${Math.round((Date.now() - since) / 1000)} s)`));
     }
     await page.screenshot({ path: path.join(out, `${name}.png`), timeout: 60000 }).catch((error) => problems.push(`${name}: no picture, ${error.message.split("\n")[0]}`));
