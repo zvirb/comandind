@@ -278,19 +278,8 @@ export function computeMovementDispersion({
  * hull strikes thinner side/rear armour even after its turret slews around.
  */
 export function directionalArmourMultiplier(shotOrOrigin, target, combatRules = null) {
-    const unit = target?.getComponent?.(UnitComponent);
-    const health = target?.getComponent?.(HealthComponent);
-    if (!unit || !health) return { zone: "front", multiplier: 1 };
-
-    const baseFlank = {
-        ...DEFAULT_COMBAT_RULES.flankArmour,
-        ...(combatRules?.flankArmour || {})
-    };
-    const unitOverride = unit.flankArmour || null;
-    if (!unitOverride && !baseFlank.armourTypes.includes(health.armorType)) {
-        return { zone: "front", multiplier: 1 };
-    }
-    const cfg = unitOverride ? { ...baseFlank, ...unitOverride } : baseFlank;
+    const cfg = flankArmourOf(target, combatRules);
+    if (!cfg) return { zone: "front", multiplier: 1 };
 
     let ox = null;
     let oy = null;
@@ -316,8 +305,21 @@ export function directionalArmourMultiplier(shotOrOrigin, target, combatRules = 
 
     const hull = quantizeUnitVector(targetTr.rotation);
     const hullLen = Math.sqrt(hull.x * hull.x + hull.y * hull.y) || 1;
-    const cosAngle = ((hull.x / hullLen) * incX + (hull.y / hullLen) * incY) / dist;
+    return armourZone(cfg, ((hull.x / hullLen) * incX + (hull.y / hullLen) * incY) / dist);
+}
 
+/** What a unit's front, sides and rear take of a hit, or null for one that is the same all round. */
+export function flankArmourOf(target, combatRules = null) {
+    const unit = target?.getComponent?.(UnitComponent);
+    const health = target?.getComponent?.(HealthComponent);
+    if (!unit || !health) return null;
+    const base = { ...DEFAULT_COMBAT_RULES.flankArmour, ...(combatRules?.flankArmour || {}) };
+    if (unit.flankArmour) return { ...base, ...unit.flankArmour };
+    return base.armourTypes.includes(health.armorType) ? base : null;
+}
+
+/** The side that a shot hits, from the cosine between the hull and the way to the gun. */
+export function armourZone(cfg, cosAngle) {
     const frontCos = Math.cos(((cfg.frontArcDeg ?? 120) * 0.5 * PI) / 180);
     const sideCos = Math.cos(((cfg.sideArcDeg ?? 270) * 0.5 * PI) / 180);
     if (cosAngle >= frontCos - 1e-9) {

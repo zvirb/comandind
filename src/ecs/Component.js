@@ -478,6 +478,7 @@ export class MovementComponent extends Component {
         this.accelTime = 0;
         this.brakeTime = 0;
         this.pace = 0; // px a second it has now, below 0 when it backs up
+        this.backShare = 0; // above 0 it drives backwards, at this share of its speed (U54)
         this.braking = false; // slowing to a stop after a Stop order (U36)
         this.makingWay = false; // on a way of its own to let others pass, or waiting there (see Knots)
         this.arrivalHeading = null; // heading to align to once a group move finishes (U36)

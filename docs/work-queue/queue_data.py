@@ -11795,7 +11795,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U54", "U55"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U55", "U56", "U57", "U60", "U62"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11809,6 +11809,7 @@ HOLDS = {
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
     "EC46": "the PR \"EC46: Dig deeper, a mine grows into a large operation\"",
+    "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
     "U49": "the PR \"U49: Teams that stay together, fill up and have a name\"",
     "U50": "the PR \"U50: Two more orders for groups, convoy and scout\"",
@@ -12391,4 +12392,25 @@ RUN_CHOICES.append({
     "chose": "On maps from 96 tiles, where its stock is shortest, one mine at a time, once it has the mines it wants; it saves up for at most three minutes at a time",
     "instead_of": ["As soon as the tier is there", "On small maps too"],
     "why": "Another mine costs less than a deeper one, and small maps keep their own slower plan.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U54", "question": "How fast does a tank drive backwards?",
+    "chose": "0.7 of its speed, the same for every tank",
+    "instead_of": ["A number of its own for each tank"],
+    "why": "The units have no reverse speed in their data, and one number is easy to tune.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U54", "question": "Which guns does a tank turn to?",
+    "chose": "Those in reach, or at most one tile short of it, whose hit costs at least 2% of its health",
+    "instead_of": ["Every enemy gun", "Only the one that it shoots at"],
+    "why": "Rifles would keep tanks turning for nothing, and the worst gun is often not the target.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U54", "question": "When does a tank go back forwards instead?",
+    "chose": "When the shots it will take cost less that way, worked out for each gun from its loading time, its aim at that distance and the cover on the way",
+    "instead_of": ["Always backwards within 8 tiles"],
+    "why": "The queue row asks for the safer of the two; always backwards lost 40% more health against a heavy gun with a long reload.",
 })

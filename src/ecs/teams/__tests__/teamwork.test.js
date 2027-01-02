@@ -334,7 +334,7 @@ describe("one behaviour at a time", () => {
         g.world.canSeeEntity = () => false;
         g.run(3);
         expect([g.log, g.stateOf()?.rolls ?? {}]).toEqual([[], {}]);
-        Object.assign(g.units[0].getComponent(AIComponent), { lastAttackerId: id, lastAttackedAtMs: g.world.simTimeMs });
+        Object.assign(g.units[0].getComponent(CombatComponent), { lastAttackerId: id, lastAttackedAtMs: g.world.simTimeMs });
         g.run(2);
         expect(g.last()).toBe("shield");
         g.run(6);
