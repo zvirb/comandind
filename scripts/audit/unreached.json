@@ -81,7 +81,6 @@
   "src/game/townWarEvents.js": "old",
   "src/map/index.js": "old",
   "src/map/smallThings.js": "M102",
-  "src/mapgen/MapPatternAnalyzer.js": "old",
   "src/mapgen/WFCTrainingDataGenerator.js": "old",
   "src/mapgen/amusementParks.js": "old",
   "src/mapgen/cityDistrictLayout.js": "old",
