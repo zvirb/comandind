@@ -67,7 +67,8 @@ export class DayNightSystem extends System {
         this.visibilityGrid = tileMap
             ? new VisibilityGrid(tileMap.width, tileMap.height, {
                 tileMap,
-                highGroundBonusTiles: this.rules?.highGroundBonusTiles ?? 1
+                highGroundBonusTiles: this.rules?.highGroundBonusTiles ?? 1,
+                highGroundMaxLevels: this.rules?.highGroundMaxLevels ?? undefined
             })
             : null;
         this.lightBytes = null;

@@ -497,6 +497,7 @@
     "maxUphillLightRiseLevels": 2,
     "highGroundNightSightPerLevel": 1,
     "maxHighGroundNightSightBonus": 5,
+    "highGroundMaxLevels": 3,
     "elevatedBeaconViewPerLevel": 2
   },
   "lines": {

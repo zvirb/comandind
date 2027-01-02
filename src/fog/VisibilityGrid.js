@@ -193,12 +193,15 @@ export class PlayerVisibilityLayer {
     }
 }
 
+/** Levels of drop that still add sight from high ground (B39, `rules.dayNight.highGroundMaxLevels`). */
+export const DEFAULT_HIGH_GROUND_MAX_LEVELS = 3;
+
 /**
  * Multi-player visibility grid managing sight sources and updating only when
  * units cross tile boundaries or change sight radius.
  */
 export class VisibilityGrid {
-    constructor(width, height, { tileMap = null, highGroundBonusTiles = 1 } = {}) {
+    constructor(width, height, { tileMap = null, highGroundBonusTiles = 1, highGroundMaxLevels = DEFAULT_HIGH_GROUND_MAX_LEVELS } = {}) {
         if (!Number.isInteger(width) || width <= 0 || !Number.isInteger(height) || height <= 0) {
             throw new Error(`Invalid VisibilityGrid dimensions: ${String(width)}x${String(height)}`);
         }
@@ -206,6 +209,8 @@ export class VisibilityGrid {
         this.height = height;
         this.tileMap = tileMap;
         this.highGroundBonusTiles = Math.max(0, Math.floor(Number(highGroundBonusTiles) || 0));
+        /** The sight bonus grows by `highGroundBonusTiles` for each level the ground drops away, up to this many levels (B39). */
+        this.highGroundMaxLevels = Math.max(1, Math.floor(Number(highGroundMaxLevels) || 1));
         this.layers = new Map(); // playerId -> PlayerVisibilityLayer
         this.sources = new Map(); // entityId -> { playerId, tx, ty, radius, aerial, offsets }
         this._sightGround = null;
@@ -238,8 +243,8 @@ export class VisibilityGrid {
     /** The tiles in sight from (cx, cy), as offsets from it. */
     _findOffsets(cx, cy, r) {
         const obsElev = tileElevationOf(this.tileMap, cx, cy);
-        const bonus = (r > 0 && obsElev > -3) ? this.highGroundBonusTiles : 0;
-        const maxR = r + bonus;
+        const perLevel = (r > 0 && obsElev > -3) ? this.highGroundBonusTiles : 0;
+        const maxR = r + perLevel * this.highGroundMaxLevels;
         const baseRSq = r * r;
         const maxRSq = maxR * maxR;
         const raw = circleOffsets(maxR);
@@ -256,7 +261,12 @@ export class VisibilityGrid {
             if (tx < 0 || tx >= this.width || ty < 0 || ty >= this.height) continue;
             const distSq = dx * dx + dy * dy;
             if (distSq > baseRSq) {
-                if (distSq > maxRSq || obsElev <= effectiveCliffElevation(this.tileMap, tx, ty)) continue;
+                if (distSq > maxRSq) continue;
+                // Further the lower the ground lies below the observer (B39): one bonus per level, capped
+                const drop = obsElev - effectiveCliffElevation(this.tileMap, tx, ty);
+                if (drop <= 0) continue;
+                const reach = r + perLevel * Math.min(drop, this.highGroundMaxLevels);
+                if (distSq > reach * reach) continue;
             }
             if (hasCliffs && !hasSightLineToTile(this.tileMap, cx, cy, obsElev, tx, ty)) continue;
             coords.push(dx, dy);
@@ -476,6 +486,7 @@ export class VisibilityGrid {
             width: this.width,
             height: this.height,
             highGroundBonusTiles: this.highGroundBonusTiles,
+            highGroundMaxLevels: this.highGroundMaxLevels,
             layers,
             sources
         };
@@ -483,7 +494,8 @@ export class VisibilityGrid {
 
     static deserialize(data) {
         const grid = new VisibilityGrid(data.width, data.height, {
-            highGroundBonusTiles: data.highGroundBonusTiles ?? 1
+            highGroundBonusTiles: data.highGroundBonusTiles ?? 1,
+            highGroundMaxLevels: data.highGroundMaxLevels ?? DEFAULT_HIGH_GROUND_MAX_LEVELS
         });
         for (const [playerId, layerData] of Object.entries(data.layers || {})) {
             grid.layers.set(playerId, PlayerVisibilityLayer.deserialize(layerData));
