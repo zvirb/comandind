@@ -28,6 +28,8 @@ Both are mended since (FW06, UI97). Left before, right after: the drop beside th
 | Walls in loose pairs against refinery and guns | They are placed beside guns without regard to the enemy's side or to each other | AI62 |
 | Whole squads are sick | The meeting place keeps away from crystals, but the way there leads through them | U87 |
 
+The marching is mended since (U87). In four matches of ten minutes (seeds 101, 202, 303, 404) the crystals did 14 points of damage to soldiers instead of 326, and nobody stood in them at the end. The share of sick soldiers went from 51, 78, 17 and 11% to 7, 3, 0 and 16%.
+
 ## The screen
 
 ![A sick squad in crystals, and a phone at nine minutes](own-sick-soldiers-and-phone-2027-01-02.jpg)

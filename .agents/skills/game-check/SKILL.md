@@ -37,6 +37,8 @@ For an animated match GIF (for jobs that ask for a GIF), use `node .agents/skill
 
 For base progression screenshots over match minutes (e.g. 5, 10, 20m), use `node .agents/skills/game-check/scripts/base-shots.mjs --seed 5 --minutes 5,10,20 --out <folder>`.
 
+To look for faults that staged pictures hide, use `node .agents/skills/game-check/scripts/real-match.mjs <folder> '{"seed":51,"climate":"winter","minutes":[5,10]}'` after a build. It starts a match through the menus, lets computer players drive every side and pictures the base, a mine and the fight, without cheats. All options stand at its top.
+
 For the EC59 economy gate, run `node .agents/skills/game-check/scripts/check-balance.mjs` from the repo root. Add `--seed 101 --faction factionA --trace` to inspect truck deliveries, positions, navigation components and buildings at five-minute intervals in one simulation. The script prints all failing metrics. Use `npx jest --runInBand tests/balance/resourceBalance.test.js` for the crystal audit and the other balance tests too.
 
 To locate slow game code in a Jest match, run `node --cpu-prof --cpu-prof-interval=3000 --cpu-prof-dir=<folder-outside-repo> --cpu-prof-name=match.cpuprofile node_modules/jest/bin/jest.js --runInBand src/scenes/__tests__/GameSceneAIMatch.test.js`. Run `node .agents/skills/game-check/scripts/profile-summary.mjs <folder-outside-repo>/match.cpuprofile` for the share of samples in each function and its callees. The optional second argument filters paths and defaults to `/src/`.

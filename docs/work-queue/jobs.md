@@ -5714,7 +5714,7 @@ _Queue position 213 · size M · area src/pathfinding, src/ecs_
 **Read first:** `docs/gameplay/own-screenshot-review.md`; `src/ecs/economy/CrystalSicknessSystem.js`; `src/ecs/PathfindingSystem.js`; `src/ai/tactics/rallyPoint.js`
 
 **Do:**
-1. For soldiers without a sealed suit, crystal ground costs about as much as a walk of 8 tiles round it, so they go round if they can and through if that is the only way. Vehicles and sealed suits drive as now.
+1. For soldiers on foot, crystal ground costs about as much as a walk of 8 tiles round it, so they go round if they can and through if that is the only way. Vehicles drive as now.
 2. Nobody stops in crystals by themselves: the places of a formation and the meeting place of a computer player's army lie outside.
 3. An order of the player that ends in crystals is carried out.
 

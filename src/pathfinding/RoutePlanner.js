@@ -438,6 +438,10 @@ export class RoutePlanner {
             }
         }
 
+        // Nobody takes a place among crystals unless the whole group was sent there (U87)
+        const crystals = job.request.movementClass === "infantry" ? this.nav.map.crystalMask : null;
+        const isInCrystals = (tile) => crystals?.[tile + layer.centre] === 1;
+        const isGoalInCrystals = isInCrystals(goal);
         const taken = new Set();
         const homeless = [];
         for (const entry of units) {
@@ -449,7 +453,7 @@ export class RoutePlanner {
             const sx = Math.round(slotX / tileSize - half);
             const sy = Math.round(slotY / tileSize - half);
             const tile = sy * w + sx;
-            if (layer.fits(sx, sy) && parking.has(tile)) {
+            if (layer.fits(sx, sy) && parking.has(tile) && (isGoalInCrystals || !isInCrystals(tile))) {
                 entry.end = tile;
                 entry.exact = { x: slotX / tileSize - half, y: slotY / tileSize - half };
                 taken.add(tile);
