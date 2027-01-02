@@ -185,6 +185,7 @@ import { HaulageCrateLookSystem } from "../rendering/HaulageCrateLookSystem.js";
 import { StandingLayerSystem } from "../rendering/StandingLayerSystem.js";
 import { MineWorksLookSystem } from "../rendering/MineWorksLookSystem.js";
 import { NightLookSystem } from "../rendering/NightLookSystem.js";
+import { buildingHeightTiles } from "../rendering/lightRays.js";
 import { DayNightSystem } from "../ecs/DayNightSystem.js";
 import { StealthSystem } from "../ecs/StealthSystem.js";
 import { GroundSystem } from "../ecs/GroundSystem.js";
@@ -1663,7 +1664,8 @@ export class GameScene {
                 terrainRenderer: this.terrainRenderer,
                 tileSize,
                 reducedMotion,
-                lookOf: (entity) => this.knownLookOf(entity)
+                lookOf: (entity) => this.knownLookOf(entity),
+                heightOf: (building) => buildingHeightTiles(building.buildingType, gameData.getBuildingInfo(building.buildingType))
             });
             this.world.addSystem(this.nightLook);
         }

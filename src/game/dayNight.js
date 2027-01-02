@@ -316,9 +316,12 @@ export function isTownBuildingType(buildingType) {
 
 function isSearchlightEntity(entity, building, unit) {
     if (entity.searchlight === true) return true;
-    const type = building?.buildingType ?? unit?.unitType ?? "";
-    if (type === "guard-tower" || type === "alpine-guard-tower") return true;
-    return typeof type === "string" && type.includes("searchlight");
+    return isSearchlightType(building?.buildingType ?? unit?.unitType);
+}
+
+/** Whether a building or unit of this type carries a searchlight. */
+export function isSearchlightType(type) {
+    return type === "guard-tower" || type === "alpine-guard-tower" || (typeof type === "string" && type.includes("searchlight"));
 }
 
 const stripMineDepthCache = new WeakMap();
@@ -1317,15 +1320,28 @@ export function terrainTintAt(clock) {
     return lerpColor(twilightTint, 0xffffff, (clock.sunlight - 0.5) / 0.5);
 }
 
+/** What lamps give back of the day's colours, on the ground and on all that stands on it (M98). */
+export const LAMP_LIGHT = 0xfff0dc;
+
+/** How much of a tile's light comes from lamps, 0 to 1. */
+export function lampShareAt(clock, tileLight) {
+    return clamp01((tileLight - clock.ambientLight) / Math.max(0.05, 0.7 - clock.ambientLight));
+}
+
+/** Colour of the ground, and of buildings and trees on it: the same night for all, and nearly day where a lamp shines. */
+export function groundTintAt(clock, tileLight = 0) {
+    if (!clock || clock.sunlight >= 1) return 0xffffff;
+    return lerpColor(terrainTintAt(clock), LAMP_LIGHT, lampShareAt(clock, tileLight) * (1 - clock.sunlight));
+}
+
 /**
- * Gentler tint for units and buildings so silhouettes, team colours, and
- * health bars remain as easy to read at night as by day.
+ * Gentler tint for units, so that silhouettes, team colours, and health bars
+ * remain as easy to read at night as by day.
  */
 export function entityTintAt(clock, tileLight = 1) {
     if (!clock || clock.sunlight >= 1) return 0xffffff;
     const unlitNightTint = lerpColor(0xb8cce8, 0xc6d8f0, clock.clearMoon);
     const litNightTint = 0xfff4e2;
-    const litFactor = clamp01((tileLight - clock.ambientLight) / Math.max(0.05, 0.7 - clock.ambientLight));
-    const atDark = lerpColor(unlitNightTint, litNightTint, litFactor);
+    const atDark = lerpColor(unlitNightTint, litNightTint, lampShareAt(clock, tileLight));
     return lerpColor(atDark, 0xffffff, clock.sunlight);
 }
