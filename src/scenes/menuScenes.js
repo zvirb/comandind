@@ -36,6 +36,7 @@ import {
     PLAYER_COUNTS,
     SKIRMISH_BIOMES,
     getMapSizeForPlayers,
+    normalizeMapLayout,
     normalizeSeed,
     normalizeWaterMode,
     randomSeed
@@ -389,6 +390,7 @@ export class SkirmishSetupScene extends ScreenScene {
                 seed: this.services.mapSeed,
                 biome: this.services.mapBiome,
                 waterMode: this.services.waterMode ?? DEFAULT_WATER_MODE,
+                mapLayout: this.services.mapLayout,
                 speedId: this.services.speedId,
                 christmas: Boolean(this.services.christmas)
             });
@@ -402,6 +404,7 @@ export class SkirmishSetupScene extends ScreenScene {
         this.services.mapSeed = setup.seed;
         this.services.mapBiome = setup.biome;
         this.services.waterMode = normalizeWaterMode(setup.waterMode);
+        this.services.mapLayout = normalizeMapLayout(setup.mapLayout);
         this.services.speedId = setup.speedId;
         this.services.christmas = Boolean(setup.christmas);
         this.services.playerCount = setup.slots.filter((s) => s.type !== "open").length;
@@ -616,6 +619,11 @@ export class LoadingScene extends ScreenScene {
                 nextParams.seed = seed;
                 nextParams.biome = biome;
                 nextParams.waterMode = waterMode;
+                // Missions and the tutorial are written for the mirrored land
+                const mapLayout = nextParams.tutorial || nextParams.campaign
+                    ? "mirrored"
+                    : normalizeMapLayout(nextParams.mapLayout ?? this.services.mapLayout);
+                nextParams.mapLayout = mapLayout;
                 nextParams.playerCount = playerCount;
                 nextParams.mapPlayerCount = mapPlayerCount;
                 const isAcrossWater = normalizeSkirmishMode(nextParams.skirmishMode) === "across-the-water";
@@ -631,7 +639,7 @@ export class LoadingScene extends ScreenScene {
                     const size = nextParams.campaign
                         ? { width: FIRST_CAMPAIGN_MAP_SIZE, height: FIRST_CAMPAIGN_MAP_SIZE }
                         : getMapSizeForPlayers(mapPlayerCount, sizeTable, nextParams.mapSize?.width);
-                    const genOptions = { ...size, seed, biome, waterMode };
+                    const genOptions = { ...size, seed, biome, waterMode, layout: mapLayout };
                     if (isAcrossWater) {
                         genOptions.acrossWaterKind = acrossWaterKind;
                         if (Array.isArray(nextParams.alliances)) {

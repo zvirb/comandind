@@ -1,8 +1,3 @@
-/**
- * GV28 (PL09) — Tall Chimney.
- */
-import { drawPollutionFrame } from "../../../scripts/art/pollutionArt.js";
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-export function drawFrame(ctx, info) {
-    drawPollutionFrame(ctx, "n-poll-tall-chimney", info);
-}
+export const drawFrame = createRowDrawer("n-poll-tall-chimney");

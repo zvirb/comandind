@@ -1,8 +1,3 @@
-/**
- * GV27 (WL05) — Hedge Row (4 Stages).
- */
-import { drawTwentyIdeasFrame } from "../../../scripts/art/twentyIdeasArt.js";
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-export function drawFrame(ctx, info) {
-    drawTwentyIdeasFrame(ctx, "n-wl-hedge", info);
-}
+export const drawFrame = createRowDrawer("n-wl-hedge");

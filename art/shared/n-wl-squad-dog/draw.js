@@ -1,8 +1,3 @@
-/**
- * GV27 (WL01) — Squad War Dog.
- */
-import { drawTwentyIdeasFrame } from "../../../scripts/art/twentyIdeasArt.js";
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-export function drawFrame(ctx, info) {
-    drawTwentyIdeasFrame(ctx, "n-wl-squad-dog", info);
-}
+export const drawFrame = createRowDrawer("n-wl-squad-dog");

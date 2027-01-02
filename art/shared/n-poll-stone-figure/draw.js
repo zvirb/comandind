@@ -1,8 +1,3 @@
-/**
- * GV28 (PL06) — Stone Figure.
- */
-import { drawPollutionFrame } from "../../../scripts/art/pollutionArt.js";
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-export function drawFrame(ctx, info) {
-    drawPollutionFrame(ctx, "n-poll-stone-figure", info);
-}
+export const drawFrame = createRowDrawer("n-poll-stone-figure");
