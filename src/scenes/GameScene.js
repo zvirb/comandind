@@ -168,6 +168,7 @@ import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
 import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
 import { SuperweaponLookSystem } from "../rendering/SuperweaponLookSystem.js";
 import { SuperweaponSystem } from "../ecs/combat/SuperweaponSystem.js";
+import { SlabEdgeLookSystem } from "../rendering/SlabEdgeLookSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
 import { SmallThingsLookSystem } from "../rendering/SmallThingsLookSystem.js";
 import { CivilianLookSystem } from "../rendering/CivilianLookSystem.js";
@@ -1507,6 +1508,15 @@ export class GameScene {
         }
         this.focusGame();
         this.setPerformanceMonitorVisible(this.services.debug);
+        if (this.terrainRenderer && camera) {
+            // Still behind the loading picture, so the first picture of the match has no unfinished ground (M109)
+            this.terrainRenderer.finishView({
+                x: camera.x,
+                y: camera.y,
+                width: camera.screenWidth / camera.scale,
+                height: camera.screenHeight / camera.scale
+            }, { ringMs: 400 });
+        }
     }
 
     /** The whole match as JSON, to go on with later through `enter({ savedMatch })`. */
@@ -1516,6 +1526,15 @@ export class GameScene {
         const tileSize = gameData.getTileSize();
         const reducedMotion = loadSettings().accessibility.reducedMotion || prefersReducedMotion();
         const getWind = () => this.getWind();
+        if (this.terrainRenderer) {
+            this.world.addSystem(new SlabEdgeLookSystem(this.world, {
+                layer: application.layers.terrain,
+                camera,
+                getTerrain: () => this.terrainRenderer,
+                lookOf: (entity) => this.knownLookOf(entity),
+                isTileSeen: (tx, ty) => this.isTileSeen(tx, ty)
+            }));
+        }
         this.world.addSystem(new BuildingLookSystem(this.world, {
             application,
             textures,

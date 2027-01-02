@@ -1,7 +1,7 @@
 import * as PIXI from "pixi.js";
 import { AtlasSprite } from "./AtlasSprite.js";
 import { fetchWithRetries, withRetries } from "../utils/retry.js";
-import { civilianMatchArtIds, matchArtIds, missionArtIds, suitsShared } from "../data/matchArt.js";
+import { borrowedLandIds, civilianMatchArtIds, matchArtIds, missionArtIds, suitsShared } from "../data/matchArt.js";
 import { ATLAS_BASE_PATH, ATLAS_MANIFEST_VERSION, frameGeometry, spriteFrameIndexes, spritePages, spritePagesForFacings } from "./atlasManifest.js";
 import { FULL_PICTURE_SET, pictureSetFallbacks, pictureSetFolder, resolvePictureSet } from "./pictureSets.js";
 
@@ -81,7 +81,7 @@ export class TextureAtlasManager {
         const faction = matchArtIds(ids, match);
         const civilian = civilianMatchArtIds(ids, match);
         const ofMission = missionArtIds(match.mission).filter((id) => this.manifest.sprites[id]);
-        return [...new Set([...shared, ...faction, ...civilian, ...ofMission])];
+        return [...new Set([...shared, ...borrowedLandIds(ids, match.climate), ...faction, ...civilian, ...ofMission])];
     }
 
     _neededPagesForSprite(id, sprite) {
