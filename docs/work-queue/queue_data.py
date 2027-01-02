@@ -6445,6 +6445,7 @@ RA("RA07", "Player colour that keeps light, wear and detail", "M", ["F09"],
    ["In `render-hd-buildings.mjs`, light the mask like `render-hd-units.mjs` does (its white material keeps bumps and shadow) instead of using a plain white one, so seams and shade stay visible under the colour.",
     "Keep the coloured area under about 15% of what is visible: a stripe, a band, a flag, a door. The UN's construction crawler, the ore works and the blast wall are the worst now.",
     "In `autoTagLegacyTeamMeshes`, stop picking whole roof plates on older vehicles; choose narrow parts.",
+    "The Front's command trailer: the red lies under its net and shines through, so it looks like a mistake. Put it on the door and a flag (docs/gameplay/own-screenshot-review.md).",
     "Render the masks again for everything still in use. Models and base pictures don't change."],
    area="scripts/art/hd, art/buildings, art/units", read=("docs/design-system/building-art-spec.md", "docs/design-system/unit-art-spec.md"),
    gate="One base of each side in a match in blue, red and yellow, before and after; owner still clear at 50% zoom; the mask of every sprite covers 5% to 15% of its opaque pixels, checked by a test; screenshots in the PR.")
@@ -12061,7 +12062,8 @@ J("UI90", "Health bars and rings that are easy to read and stay slim", "Interfac
   do=["A dark outline of 1 px at about 70% round bar, ring and side mark, and a brighter filling. Sizes at 100% zoom stay.",
       "Below 100% zoom a bar never gets lower than 3 px on the screen, or shorter than 16 px; for groups of soldiers standing close only the weakest shows its bar.",
       "Selected units get a slightly brighter ring with the same outline. Friend and foe differ by shape as well as colour, as now.",
-      "Bars stay above smoke and fire, and out of the way of the next unit's."],
+      "Bars stay above smoke and fire, and out of the way of the next unit's.",
+      "The bar sits just above what is drawn, not above the length in the data: today a landing craft's bar floats about 125 px over it (docs/gameplay/own-screenshot-review.md)."],
   gate="Contrast of at least 3:1 against grass, sand, snow, smoke and night. Pictures at 50, 75 and 100% zoom, with no bar larger than before at 100%. The page of the design system is updated.")
 J("UI91", "The card with a hint looks like the rest and covers nothing", "Interface", "src/scenes/GameScene.js, src/ui", "S", ["DS-OK"],
   read=[NINE, "src/scenes/GameScene.js", "docs/design-system/hud-layout.md"],
@@ -12105,7 +12107,8 @@ J("UI95", "Alerts that take less room and count attacks, not hits", "Interface",
   do=["Count places and units, not hits: one fight is one alert, however long it lasts. A number appears only if more than one unit is hit: `3 harvesters under attack`.",
       "Width follows the text, at most 320 px. An alert shrinks to its icon after 4 seconds and goes when the fight is over. Losses and the base stay longer.",
       "A press jumps to the place, a second one to the next place. Close works for all of one kind.",
-      "Voice and sound follow the same count, so that they don't repeat either (Markus, 28 Dec 2026, on warnings)."],
+      "Voice and sound follow the same count, so that they don't repeat either (Markus, 28 Dec 2026, on warnings).",
+      "Shortages too: in eight matches up to four `Low on` boxes stood there nearly all the time and filled a phone from top to bottom (docs/gameplay/own-screenshot-review.md). Each shows once, then the mark on the good in the top bar is enough; a press there brings the box back."],
   gate="Test: 100 hits on one truck give one alert without a number; three trucks in two places give two. Pictures with one, three and eight things happening, on computer and phone.")
 J("QA45", "Test cheats that build what a player would get", "Quality", "src/dev/cheatCommands.js, docs", "S", [],
   read=[NINE, "src/dev/cheatCommands.js"],
@@ -12839,6 +12842,87 @@ J("CM25", "The places, cars and ships of the panels in the missions", "Campaign"
       "Show the painted picture of the panel and the portraits of GV31 that exist. Never draw them again and never replace them with simpler pictures."],
   gate="For each mission the painted panel and a screenshot of the map side by side. All missions can still be won and lost (QA11 runner where it exists).")
 
+# Claude's own look at eight real matches, 2 Jan 2027 (Markus: "Please do your own screenshot analysis to find anything additional").
+# Point by point: docs/gameplay/own-screenshot-review.md. What was only an extra case for an older row stands there, not here.
+OWN_LOOK = "docs/gameplay/own-screenshot-review.md"
+J("FW06", "Fault: nothing shows through the fog, neither rings nor bars nor marks", "Fog of war", "src/rendering/BattleEffectsSystem.js, src/ecs/SelectionSystem.js, src/scenes/GameScene.js", "S", [],
+  read=[OWN_LOOK, "src/rendering/BattleEffectsSystem.js", "src/ecs/SelectionSystem.js", "src/scenes/GameScene.js"],
+  goal="Enemy soldiers in the dark can be followed by the green rings of their crystal sickness: in one match all four sick soldiers were hidden enemies, and each had its ring. Over black ground nobody has seen hang empty health bars with the player's blue mark. They belong to wild animals, and to those already shot.",
+  do=["Everything drawn over the map for a unit or a building asks the same question as its picture: may this player see it now? `drawMedicalAndSicknessOverlays` and `drawGenevaFieldOverlays` ask only whether it is on the screen.",
+      "Go through the other layers over the map: bars, ranks, order lines, silent batteries, computing trucks, doctors, field hospitals, sounds with a place.",
+      "`isInSight` says yes for everything that is neither unit nor building. Animals, props and wrecks count as seen only on ground in sight.",
+      "Nothing dead has a bar. A wild animal never carries a player's mark, and has a bar only when it is hurt or picked.",
+      "What the map shows after `reveal`, to watchers and to allies stays as it is."],
+  gate="Test: a list of all layers over the map, each with a hidden enemy, a wild animal outside sight and a dead one: nothing is drawn. It fails today for three of them. Pictures of the same spots before and after.")
+J("UI97", "Crystal sickness as a small sign beside the health bar, not a ring", "Interface", "src/rendering/BattleEffectsSystem.js, src/ecs/SelectionSystem.js, docs/design-system/selection-health.md", "S", ["FW06"],
+  read=[OWN_LOOK, "docs/design-system/selection-health.md", "src/rendering/BattleEffectsSystem.js"],
+  goal="Each sick soldier has a green ring that looks like a picked unit. A squad in a crystal field is a tangle of rings, and nobody can see who is picked.",
+  do=["A small sign stands beside the health bar: a drop in the crystal's colour that fills as the sickness grows. The soldier gets a faint tint. The ring goes.",
+      "At 50% zoom and less one sign stands for a squad.",
+      "The card of the soldier says what it is and where it heals: a doctor, a field hospital.",
+      "Silent batteries and field hospitals keep a ring only while they are picked or about to be placed."],
+  gate="Pictures of eight sick soldiers, three of them picked, at 50 and 100% zoom on grass, sand and snow: one sees at once which three. For colour-blind players the sign's shape is enough.")
+J("U87", "Soldiers go round crystal fields instead of through them", "Unit behaviour", "src/ecs/PathfindingSystem.js, src/ai/tactics", "M", [],
+  read=[OWN_LOOK, "src/ecs/economy/CrystalSicknessSystem.js", "src/ecs/PathfindingSystem.js", "src/ai/tactics/rallyPoint.js"],
+  goal="Whole armies of computer players are sick, since soldiers march straight through crystals and often stop in them. The meeting place keeps six tiles away from crystals (`rallyPoint.js`), but the way there doesn't know them.",
+  do=["For soldiers without a sealed suit, crystal ground costs about as much as a walk of 8 tiles round it, so they go round if they can and through if that is the only way. Vehicles and sealed suits drive as now.",
+      "Nobody stops in crystals by themselves: the places of a formation, guards and escorts of harvesters move to the edge.",
+      "An order of the player that ends in crystals is carried out, and the pointer shows the sign of the sickness before the press.",
+      "When a field grows over soldiers who stand still, they step back, unless they were told to hold."],
+  gate="Test: 12 soldiers ordered across a field with a way round arrive without sickness; with no way round they arrive. In five matches of 10 minutes sick soldiers fall to less than a third of today's count (write both down). The movement and lane trials pass, and a step takes no longer.")
+J("AI61", "Computer players bring power to their refinery", "AI opponent", "src/ai/economy, src/ai/logistics/LineNetworkController.js", "S", [],
+  read=[OWN_LOOK, "src/ai/logistics/LineNetworkController.js", "src/ai/economy/BaseEconomist.js"],
+  goal="In six of eight matches the computer player's crystal refinery stood without power to the end, with a third to half of its power to spare. It is placed by its crystals, out of reach, and nothing brings power there later. A dark refinery also trades at a worse rate.",
+  do=["When a building has no power although the base has some to spare, the computer player closes the gap next: a pylon or substation, or its next power plant within reach.",
+      "The order is refinery, then factories, then the rest. It builds no second refinery while the first is dark.",
+      "Full networks are avoided, as since PR 1113."],
+  gate="Ten headless matches of 12 minutes with all three sides: from minute 5 on no refinery is without power for more than 60 seconds while there is power to spare. Steel use and the balance tests stay within their limits.")
+J("UI98", "Warnings that say the real reason and the place", "Interface", "src/game/shortageWarnings.js, src/ecs/VehicleClearanceSystem.js, src/scenes/GameScene.js, public/locales", "S", [],
+  read=[OWN_LOOK, "src/game/shortageWarnings.js", "src/ecs/VehicleClearanceSystem.js"],
+  goal="`Low on power` came up with 110 of 200 in use: the building was only out of reach. `2 farms empty` stood beside two golden fields: they had no animals. `Vehicle blocked by a traffic jam at (196, 320)` names a place that nobody can find.",
+  do=["Three reasons for a building without power, each with its own words and help: too little made; out of reach (build a pylon or substation near it); network full.",
+      "Farms: say `no animals` and where the nearest herd is, or that the farm needs its next step.",
+      "No coordinates in any message. A press goes to the place, and the words name what is close: `near your refinery`.",
+      "Look through all notices and alerts for the same faults: a wrong reason, a number without meaning, a sentence without a capital. All languages."],
+  gate="Test for each reason with its text. A test finds no message with coordinates. Pictures of each, on computer and phone.")
+J("UI99", "The small map before a match shows the map one gets", "Interface", "src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js, src/mapgen", "M", [],
+  read=[OWN_LOOK, "src/ui/skirmishSetupModel.js", "src/ui/SkirmishSetupScreen.js"],
+  goal="For a random map the picture is made up: starts at the top left and bottom right, two blue dots and a violet one, the same for every seed. In the match the starts lie left and right, and water, towns and mines are elsewhere. Who picks start 1 there picks something else.",
+  do=["The picture comes from the real generator with the seed and settings on the screen, run beside the page so that nothing stops.",
+      "It shows land, water, rock, roads, crystals, mines, towns and the real starts. Reroll and every setting that changes the map draw it again; the old one stays, paler, until then.",
+      "A number on the picture is the start one gets.",
+      "The map is kept and used for the match, if nothing changes, so that loading gets shorter."],
+  gate="Test: for 10 seeds of each kind of map the starts in the picture are those in the match. The picture is there within 2 seconds on a common laptop, and the page answers meanwhile. Pictures of four kinds of map beside the radar of the same match.")
+J("UI100", "Hints that fit the map one plays", "Interface", "src/game/acrossTheWaterMode.js, public/locales", "S", [],
+  read=[OWN_LOOK, "src/game/acrossTheWaterMode.js", "docs/gameplay/across-the-water.md"],
+  goal="`Seize the middle islands for copper, oil and large crystal fields` also comes up on a great river and between two shores, where there are no such islands.",
+  do=["Each kind of water map has its own hints: islands, two shores, great river. A hint comes up only if what it names is on this map, and a press shows it on the radar.",
+      "On a phone the hint stands where neither BUILD nor the alerts are (UI91 does its look and its place)."],
+  gate="Test: for each kind of map no hint names something that isn't there, on 5 seeds. Pictures of all hints on computer and phone.")
+J("AI62", "Walls of computer players that close something off", "AI opponent", "src/ai/economy/BaseEconomist.js", "S", [],
+  read=[OWN_LOOK, "src/ai/economy/BaseEconomist.js", "docs/gameplay/base-defences.md"],
+  goal="The UN and Geneva put up walls in loose pairs against their own refinery and guns. They stop nobody and narrow the way for their own trucks.",
+  do=["Walls go in front of guns, on the side the enemy comes from, in rows of at least four pieces that join, with their ends at a building, rock or water.",
+      "A gap of two lanes stays where a road or a truck's way runs.",
+      "If no place makes sense, it builds no wall and spends the concrete elsewhere."],
+  gate="Ten headless matches with the UN and Geneva: no wall piece stands alone or against a refinery, trucks are stuck no longer than before, and the levels keep their order. Pictures of three bases.")
+J("M111", "Fault: bridges over dry ground, and along a pond instead of across", "Map", "src/mapgen, src/rendering", "S", [],
+  read=[OWN_LOOK, "docs/gameplay/map-quality.md"],
+  goal="On a wetland map a bridge of 3 by 4 tiles ends in a crystal field with no water under it, and crystals grow on its deck. On a temperate one a wooden deck lies lengthwise in a small pond right beside the road, and the road goes past it.",
+  do=["A bridge stands only where a road or railway meets water, from bank to bank, with land and the same road at both ends. Otherwise it isn't built.",
+      "Ponds that roads have to go round get no bridge, or the pond moves.",
+      "No crystals, trees or stones on a deck or on the two tiles before it.",
+      "The map check (M73) gets a rule for it."],
+  gate="Test on 10 seeds of each kind of map: each bridge has water below it and a road at both ends, and nothing grows on it. It fails today. Pictures of the two places before and after (wetland seed 12 with four players, temperate seed 51).")
+J("GV161", "Farm fields in winter: stubble and furrows under snow", "Graphics: shared", "art/shared, scripts/art, src/rendering/FarmLookSystem.js", "S", ["RA13"],
+  read=[OWN_LOOK, "docs/design-system/terrain-art-spec.md", "src/rendering/FarmLookSystem.js", "src/rendering/farmFieldArt.js"],
+  goal="In winter ripe golden wheat stands in sharp squares on the snow. The earth, fences and troughs have winter colours since RA13; the crop has none.",
+  do=["Winter pictures for each crop: short stubble in rows, furrows with snow in them, a few stooks with a white cap. Snow drifts in from the edge.",
+      "Farms make as much food as before; a full field shows by the stooks and the barn instead of golden wheat.",
+      "Deserts: the thin blue-green line round the field goes.",
+      "Goes together with EC87 (uneven edges), if that is free."],
+  gate="Pictures of four farms in winter and in the desert at 50 and 100% zoom, before and after, by day and at night.")
+
 # The first sixteen are the shortest way to a match that can be played to the end. Markus, 28 Dec 2026, on a card: "Yes, all sixteen first".
 FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "AI42", "AI41", "U07", "U63",  # a match can be won or lost
@@ -12852,6 +12936,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "M105", "M104", "M106", "UI95", "UI92", "UI96", "B51",  # faults in nine pictures of matches (2 Jan 2027)
          "M100", "B49", "M96", "M98", "M99", "GV138", "B33",  # a base at the coast by night: stray lines, water, light and shadow (2 Jan 2027)
          "UI81", "UI80", "UI79", "U84",  # orders that are hard to finish or cancel (2 Jan 2027); before them: no button for patrol, helicopters that can't land; his problem reports of the same day: superweapons without their own building
+         "FW06", "AI61", "UI98", "U87", "M111", "UI97", "UI99", "UI100", "AI62", "GV161",  # Claude's own look at eight real matches (2 Jan 2027)
          # the review of the whole game, 2 Jan 2027: "please fix all of the issues identified"
          "F25", "CM24", "E15", "GM47", "NV22", "U85", "EC84", "M102", "UI88", "VO12",  # finished work that no match used
          "CM17", "CM20", "CM18", "GV127", "GV160", "GV140", "CM19", "CM21", "CM22", "CM23",  # cutscenes and the first campaign
@@ -13123,7 +13208,9 @@ _HOLD_CLAUDE_STATS = {
     "reason": "Being built since 2 Jan 2027 in the Claude project thread \"Fill in missing unit and building numbers\"",
     "until": None,
 }
+_HOLD_OWN_LOOK = {"reason": "Being built since 2 Jan 2027 in the Claude project thread of Claude's own screenshot review", "until": None}
 HOLDS = {
+    "FW06": _HOLD_OWN_LOOK,
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
     **dict.fromkeys(["UI88", "VO12"], _HOLD_REVIEW),
     **dict.fromkeys(["CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
@@ -14253,4 +14340,11 @@ RUN_CHOICES.append({
     "chose": "No row for what only the staging caused (the beige square, planes on top of each other, stand-in units), and sizes stay",
     "instead_of": ["A row for every point of the review", "Draw soldiers larger beside tanks"],
     "why": "No player meets those things in a match; QA45 stops them in later pictures. The sizes were chosen with care in the SZ rows.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "FW06", "question": "Which faults of Claude's own look at eight matches get a row?",
+    "chose": "Ten that no row covers. Further cases of known faults go into the older rows or stand on the page",
+    "instead_of": ["A row for every point", "Only the faults that change how a match plays"],
+    "why": "Many points were new sights of faults that other threads are mending already, and a second row would be built twice.",
 })
