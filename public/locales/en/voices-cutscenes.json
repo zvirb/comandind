@@ -745,7 +745,7 @@
       "topic": "storyboard-1",
       "speaker": "Child from the Roof, now 18",
       "filter": "nalf_headset",
-      "kokoroVoice": "af_sky",
+      "kokoroVoice": "am_puck",
       "kokoroSpeed": 1.0,
       "text": "We are in place. Tell them at home that they will sleep in their own beds."
     },
@@ -810,7 +810,7 @@
       "topic": "storyboard-1",
       "speaker": "Child from the Roof, now 18",
       "filter": "nalf_headset",
-      "kokoroVoice": "af_sky",
+      "kokoroVoice": "am_puck",
       "kokoroSpeed": 1.0,
       "text": "We can hear the bands, down in the valley. There is one more way up."
     },
