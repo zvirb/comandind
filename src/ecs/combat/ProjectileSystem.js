@@ -331,8 +331,8 @@ export class ProjectileSystem extends System {
             ? tileElevationOf(this.tileMap, Math.floor(sx / this.tileSize), Math.floor(sy / this.tileSize))
             : 0;
         const { damagePermille } = getUnitCombatModifiers(attacker, this.veterancyRules);
-        const isSmokeRound = supportsSoldierAmmoModes(attacker)
-            && attacker.getComponent?.(UnitComponent)?.ammoMode === "smoke";
+        const isSmokeRound = attacker.getComponent(BuildingComponent)?.shellMode === "smoke"
+            || (supportsSoldierAmmoModes(attacker) && attacker.getComponent?.(UnitComponent)?.ammoMode === "smoke");
         const damageScale = (options.damageScale ?? 1) * (damagePermille / 1000) * (isSmokeRound ? 0.15 : 1);
 
         this.onFire?.({ type: PROJECTILES.BALLISTIC, weapon, trajectory, attacker, target: null, x: sx, y: sy, targetX, targetY });
@@ -1116,7 +1116,9 @@ export class ProjectileSystem extends System {
         const nowMs = this.world?.simTimeMs ?? 0;
         const attackerAbilities = getSoldierAbilities(shot.attacker);
         if (shot.smokeRound) {
+            const isMortar = Boolean(shot.attacker?.getComponent?.(BuildingComponent)); // thick smoke, as from a Smoke Truck (AB04)
             addTacticalSmokePatch(this.world, shot.x, shot.y, {
+                ...(isMortar ? { thick: true, durationMs: 10000 } : {}),
                 tileSize: this.tileSize,
                 nowMs
             });

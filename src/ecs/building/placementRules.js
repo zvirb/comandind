@@ -29,8 +29,74 @@ export const PLACEMENT_REASONS = Object.freeze({
     OCCUPIED_SITE: "occupied-site",
     TOO_FAR_FROM_BASE: "too-far-from-base",
     NO_WAY_FROM_BASE: "no-way-from-base",
-    OTHER_BASE: "other-base"
+    OTHER_BASE: "other-base",
+    PIT_FLOOR: "pit-floor",
+    CLIFF_RIM: "cliff-rim"
 });
+
+/** Tiles of flat ground a building keeps between itself and a sheer drop (B39, Q90). */
+export const CLIFF_SETBACK_TILES = 1;
+
+/**
+ * Whether a building may stand right on a plateau rim: walls, fences and
+ * defences (towers, turrets, pillboxes, anti-aircraft sites) guard the edge.
+ */
+export function guardsRim(buildingType, def = null) {
+    if (def?.weapon || ["wall", "turret", "aa-site"].includes(def?.role)) return true;
+    return /(^|-)(wall|fence|pillbox|bunker|turret)$|guard-tower$|searchlight-tower$/.test(String(buildingType || ""));
+}
+
+/**
+ * What the height of the ground says about a footprint that is level and free
+ * (B39, Q90): base buildings stand on level 0 or a plateau, never on a pit
+ * floor (those are for mobile mines); all but rim guards keep
+ * `setbackTiles` of the same level between them and a sheer drop. A drop is a
+ * lower tile that is no ramp. Returns `{ reason, cells }`: `reason` OK when
+ * nothing is wrong, `cells` false where a footprint tile is at fault.
+ */
+export function evaluateHeightRules({ tileMap, footprint, guardsRim: isGuard = false, setbackTiles = CLIFF_SETBACK_TILES }) {
+    const { tx, ty, width, height } = footprint;
+    const cells = Array.from({ length: height }, () => Array(width).fill(true));
+    if (!tileMap) return { reason: PLACEMENT_REASONS.OK, cells };
+    const level = tileMap.getElevation(tx, ty);
+    if (level < 0) {
+        return { reason: PLACEMENT_REASONS.PIT_FLOOR, cells: cells.map((row) => row.map(() => false)) };
+    }
+    if (isGuard || setbackTiles <= 0) return { reason: PLACEMENT_REASONS.OK, cells };
+    // A tile of the footprint is at fault when a drop lies within `setbackTiles` of it (the setback stays level)
+    const reach = setbackTiles;
+    const isDrop = (x, y) => tileMap.inBounds(x, y)
+        && tileMap.getElevation(x, y) < level
+        && !tileMap.hasFlag(x, y, TILE_FLAGS.RAMP);
+    let bad = false;
+    for (let dy = 0; dy < height; dy++) {
+        for (let dx = 0; dx < width; dx++) {
+            const cx = tx + dx;
+            const cy = ty + dy;
+            let near = false;
+            for (let oy = -reach; oy <= reach && !near; oy++) {
+                for (let ox = -reach; ox <= reach; ox++) {
+                    const x = cx + ox;
+                    const y = cy + oy;
+                    if (x >= tx && x < tx + width && y >= ty && y < ty + height) continue;
+                    // Only the drop seen across the setback ring counts: Chebyshev distance to the footprint
+                    const gap = Math.max(Math.max(tx - x, x - (tx + width - 1), 0), Math.max(ty - y, y - (ty + height - 1), 0));
+                    if (gap > setbackTiles) continue;
+                    if (Math.max(Math.abs(ox), Math.abs(oy)) > reach) continue;
+                    if (isDrop(x, y)) {
+                        near = true;
+                        break;
+                    }
+                }
+            }
+            if (near) {
+                cells[dy][dx] = false;
+                bad = true;
+            }
+        }
+    }
+    return { reason: bad ? PLACEMENT_REASONS.CLIFF_RIM : PLACEMENT_REASONS.OK, cells };
+}
 
 /**
  * Evaluate a single tile `(tx, ty)` for building placement.

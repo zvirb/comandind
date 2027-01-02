@@ -14,6 +14,7 @@ import { InfantrySuppressionSystem } from "../ecs/combat/InfantrySuppressionSyst
 import { ProjectileSystem } from "../ecs/combat/ProjectileSystem.js";
 import { resolveWarheads } from "../ecs/combat/damage.js";
 import { resolveWeapons } from "../ecs/combat/weapons.js";
+import { Leapfrog } from "../ecs/teams/Leapfrog.js";
 import { ShareTargets } from "../ecs/teams/ShareTargets.js";
 import { ShieldEachOther } from "../ecs/teams/ShieldEachOther.js";
 import { TakeTurns } from "../ecs/teams/TakeTurns.js";
@@ -21,6 +22,7 @@ import { ThickSide } from "../ecs/teams/ThickSide.js";
 import { Umbrella } from "../ecs/teams/Umbrella.js";
 import { TeamSystem } from "../ecs/teams/TeamSystem.js";
 import { TeamworkSystem } from "../ecs/teams/TeamworkSystem.js";
+import { SmokeSystem } from "../ecs/combat/SmokeSystem.js";
 import { createMatchState } from "../game/matchState.js";
 import { mapFrom } from "./testMaps.js";
 
@@ -47,8 +49,8 @@ export function realData() {
 
 /** A small battlefield. `acts` are the sides whose teams shield each other, `turns` those whose tanks turn
  * their thick side, `swaps` those who take turns at the front, `covers` those whose anti-aircraft guns
- * spread out, `shares` those who share their targets. */
-export function field({ rows = null, width = 50, height = 30, seed = 1, acts = [A], turns = [], swaps = [], covers = [], shares = [] } = {}) {
+ * spread out, `shares` those who share their targets, `leaps` those who move by halves. */
+export function field({ rows = null, width = 50, height = 30, seed = 1, acts = [A], turns = [], swaps = [], covers = [], shares = [], leaps = [] } = {}) {
     Entity.nextId = 1;
     const gameData = realData();
     const map = mapFrom(rows ?? Array.from({ length: height }, () => ".".repeat(width)));
@@ -66,13 +68,14 @@ export function field({ rows = null, width = 50, height = 30, seed = 1, acts = [
     const change = new TakeTurns(world, { eyes: shield, tileMap: map, pathfinding, rules: gameData.rules.takeTurns, repair: gameData.rules.repair });
     const umbrella = new Umbrella(world, { tileMap: map, pathfinding, rules: gameData.rules.umbrella });
     const sharing = new ShareTargets(world, { eyes: shield, tileMap: map, combatRules: gameData.rules.combat, rules: gameData.rules.shareTargets });
-    for (const [behaviour, sides] of [[shield, acts], [thick, turns], [change, swaps], [umbrella, covers], [sharing, shares]]) {
+    const leapfrog = new Leapfrog(world, { eyes: shield, tileMap: map, match, rules: gameData.rules.leapfrog });
+    for (const [behaviour, sides] of [[shield, acts], [thick, turns], [change, swaps], [umbrella, covers], [sharing, shares], [leapfrog, leaps]]) {
         const { look } = behaviour;
         behaviour.look = (group) => (sides.includes(group.side) ? look.call(behaviour, group) : null);
         teamwork.register(behaviour);
     }
     for (const system of [stealth, new MovementSystem(world), new TeamSystem(world, { match, pathfinding, tileMap: map }), teamwork, pathfinding, new UnitMovementSystem(world),
-        new CombatSystem(world, projectiles, { tileMap: map, combatRules: gameData.rules.combat }), projectiles, lying, new AISystem(world)]) world.addSystem(system);
+        new CombatSystem(world, projectiles, { tileMap: map, combatRules: gameData.rules.combat }), projectiles, lying, new AISystem(world), new SmokeSystem(world, { match, tileSize: T })]) world.addSystem(system);
     const commands = new CommandSystem();
     const factory = new EntityFactory(world, gameData, null, { headless: true });
     const unit = (type, tx, ty, side = A) => factory.createPlayerUnit(type, (tx + 0.5) * T, (ty + 0.5) * T, side);
@@ -90,7 +93,7 @@ export function field({ rows = null, width = 50, height = 30, seed = 1, acts = [
         run(1 / 15);
         for (const entity of units) entity.getComponent(UnitComponent).teamwork = level;
     };
-    return { world, map, match, commands, pathfinding, teamwork, shield, thick, change, umbrella, sharing, projectiles, unit, order, run, team };
+    return { world, map, match, commands, pathfinding, teamwork, shield, thick, change, umbrella, sharing, leapfrog, projectiles, unit, order, run, team };
 }
 
 export const at = (entity) => entity.getComponent(TransformComponent);

@@ -55,6 +55,8 @@ import { EscortSystem } from "../ecs/orders/EscortSystem.js";
 import { SCOUT_REASONS, ScoutSystem } from "../ecs/orders/ScoutSystem.js";
 import { TeamSystem } from "../ecs/teams/TeamSystem.js";
 import { TeamworkSystem } from "../ecs/teams/TeamworkSystem.js";
+import { SmokeSystem } from "../ecs/combat/SmokeSystem.js";
+import { Leapfrog } from "../ecs/teams/Leapfrog.js";
 import { ShareTargets } from "../ecs/teams/ShareTargets.js";
 import { ShieldEachOther } from "../ecs/teams/ShieldEachOther.js";
 import { TakeTurns } from "../ecs/teams/TakeTurns.js";
@@ -140,6 +142,7 @@ import { OrderQueueSystem } from "../ecs/orders/OrderQueueSystem.js";
 import { AirLiftSystem, NO_LANDING_PLACE } from "../ecs/air/AirLiftSystem.js";
 import { AircraftLookSystem } from "../rendering/AircraftLookSystem.js";
 import { FallingAircraftLookSystem } from "../rendering/FallingAircraftLookSystem.js";
+import { SmokeLookSystem } from "../rendering/SmokeLookSystem.js";
 import { VehicleLookSystem } from "../rendering/VehicleLookSystem.js";
 import { WildlifeSystem } from "../ecs/economy/WildlifeSystem.js";
 import { WildlifeLook } from "../rendering/WildlifeLook.js";
@@ -614,6 +617,7 @@ export class GameScene {
             .register(new Umbrella(this.world, { tileMap: this.tileMap, pathfinding: this.pathfindingSystem, rules: gameData.rules.umbrella }))
             .register(new TakeTurns(this.world, { eyes: shield, tileMap: this.tileMap, pathfinding: this.pathfindingSystem, rules: gameData.rules.takeTurns, repair: gameData.rules.repair }))
             .register(new ShareTargets(this.world, { eyes: shield, tileMap: this.tileMap, combatRules, rules: gameData.rules.shareTargets }))
+            .register(new Leapfrog(this.world, { eyes: shield, tileMap: this.tileMap, match: this.match, rules: gameData.rules.leapfrog }))
             .register(new ThickSide(this.world, { eyes: shield, tileMap: this.tileMap, rules: gameData.rules.thickSide, combatRules, hitSeconds: teamworkRules?.hitSeconds })));
         this.world.addSystem(new ConvoySystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.convoy }));
         this.world.addSystem(new ScoutSystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.scouting }));
@@ -636,6 +640,7 @@ export class GameScene {
             rimRangeBonusTiles: gameData.rules.bolideAnomaly?.rimRangeBonusTiles ?? 1,
             combatRules: gameData.rules.combat
         }));
+        this.world.addSystem(new SmokeSystem(this.world, { match: this.match, tileSize: gameData.getTileSize() }));
         this.projectileSystem = new ProjectileSystem(this.world, {
             tileSize: gameData.getTileSize(),
             friendlyFire: gameData.rules.friendlyFire,
@@ -1456,6 +1461,7 @@ export class GameScene {
         if (this.superweaponSystem) {
             this.superweaponSystem.visibilityGrid = this.dayNight?.visibilityGrid || this.contacts?.grid || null;
         }
+        this.world.addSystem(new SmokeLookSystem(this.world, { application, reducedMotion }));
         this.superweaponLook = new SuperweaponLookSystem(this.world, {
             application,
             camera,

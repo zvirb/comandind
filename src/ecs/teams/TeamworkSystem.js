@@ -245,9 +245,10 @@ export class TeamworkSystem extends System {
     }
 
     /** The map has grown: whoever is on a step for its team begins anew. */
-    shiftPosition() {
+    shiftPosition(shift = null) {
         const groups = this.match.teamwork?.groups ?? {};
         for (const key of Object.keys(groups).sort()) this.stopAll(groups[key], null);
+        for (const places of Object.values(this.match.teamwork?.dangers ?? {})) for (const place of Object.values(places)) if (shift) Object.assign(place, shift.point(place));
     }
 
     /** What a unit does by itself as part of a team now, for the small icon over it (UI57). */
@@ -259,19 +260,20 @@ export class TeamworkSystem extends System {
 
     // ------------------------------------------------------------ for the state hash
     hasActiveState() {
-        const { groups = {}, sides = {} } = this.match.teamwork ?? {};
-        return Object.keys(groups).length > 0 || Object.keys(sides).length > 0;
+        const { groups = {}, sides = {}, dangers = {} } = this.match.teamwork ?? {};
+        return [groups, sides, dangers].some((one) => Object.keys(one).length > 0);
     }
 
     hash() {
-        const { groups, sides } = this.match.teamwork;
+        const { groups, sides, dangers = {} } = this.match.teamwork;
         const list = (object, of) => Object.keys(object).sort().map((key) => `${key}=${of(object[key])}`).join("+");
         return [
             list(groups, ({ rolls, acting, notes, move }) => [
                 list(rolls, ({ about, enemies, isHit, fromMs, untilMs }) => [about ?? "", enemies.join("."), isHit ? 1 : 0, Math.trunc(fromMs), Math.trunc(untilMs)].join(",")),
                 list(acting, (ids) => ids.join(".")), list(notes, JSON.stringify), move ? `${move.goneMs},${move.lateMs},${move.leftMs}` : ""
             ].join("/")),
-            list(sides, ({ pace, off }) => `${pace}.${off.join(".")}`)
+            list(sides, ({ pace, off }) => `${pace}.${off.join(".")}`),
+            ...(Object.keys(dangers).length > 0 ? [list(dangers, (places) => list(places, ({ x, y, reach, ms }) => `${x},${y},${reach},${Math.trunc(ms)}`))] : [])
         ].join("|");
     }
 }
