@@ -13,6 +13,8 @@ import {
     PLAYER_REQUEST_KINDS,
     TOWN_REQUEST_STRINGS
 } from "../game/townRequests.js";
+import { totalPopulation } from "../game/townPopulation.js";
+import { formatContractPanelStatus } from "../ecs/economy/powerContracts.js";
 
 const TEMPER_META = Object.freeze({
     cautious: { label: "Cautious", symbol: "◇", thresholdDelta: 5, tone: "warn" },
@@ -63,7 +65,7 @@ function readTrust(town, side) {
 
 function readPopulation(town) {
     if (Number.isFinite(town?.population)) return Math.max(0, Math.round(town.population));
-    if (Number.isFinite(town?.populationState?.total)) return Math.max(0, Math.round(town.populationState.total));
+    if (town?.populationState) return Math.round(town.populationState.total ?? totalPopulation(town.populationState));
     if (Array.isArray(town?.residents)) return town.residents.length;
     return 0;
 }
@@ -103,6 +105,12 @@ export function buildMayorPortraitSvg(seedInput = "mayor", temper = "pragmatic")
         + "</svg>";
 }
 
+/** "water-supply" as people write it: "Water supply". */
+const inWords = (id) => {
+    const words = String(id).replace(/-/g, " ");
+    return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
 function resolveBuildPlan(town) {
     const bs = town?.builderState || {};
     if (bs.noRoomLeft || bs.pausedReason === "no-room") {
@@ -131,9 +139,9 @@ function resolveBuildPlan(town) {
         else reason = "Growing steadily";
     }
     return {
-        current: String(current),
-        next: String(next),
-        reason: String(reason)
+        current: inWords(current),
+        next: inWords(next),
+        reason: inWords(reason)
     };
 }
 
@@ -195,8 +203,22 @@ export function buildTownRequestAlert(town, request) {
     };
 }
 
+/** Geneva's power contract with this town (EC24): for its own side always, for others once it runs. */
+function describePowerContract(town, viewerSide, isGeneva) {
+    const c = town.powerContract;
+    const isMine = c && (c.switchedOff ? c.switchedOffBy : c.delivering && c.providerSide) === viewerSide;
+    if (!c || (!isGeneva && !c.delivering && !c.switchedOff)) return null;
+    const { state, label } = formatContractPanelStatus(town);
+    return {
+        state,
+        label: state === "no-power" ? "None. Bring a line with clean power to the town." : label,
+        canSwitch: Boolean(isMine),
+        isOn: !c.switchedOff
+    };
+}
+
 /** Build the complete view-model consumed by `TownPanel`. */
-export function buildTownPanelViewModel(town, { viewerSide = "factionA", allTowns = [] } = {}) {
+export function buildTownPanelViewModel(town, { viewerSide = "factionA", isGeneva = viewerSide === "factionC", allTowns = [] } = {}) {
     if (!town) return null;
     const h = hashString(town.id || town.name);
     const rawTemper = town.requestState?.temper || town.mayorTemper || MAYOR_TEMPERS[h % MAYOR_TEMPERS.length];
@@ -289,6 +311,7 @@ export function buildTownPanelViewModel(town, { viewerSide = "factionA", allTown
         openRequest,
         playerRequests,
         askingTowns,
+        powerContract: describePowerContract(town, viewerSide, isGeneva),
         lights: {
             mode: town.lightsMode || "on",
             lit: town.lit !== false && town.lightsOn !== false,

@@ -29,6 +29,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: python3 -m unittest discover -s docs/work-queue
+      - run: npm run audit:unreached # finished code that no match or menu loads
       - run: npm ci
       - run: npm run lint
 
