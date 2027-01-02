@@ -63,6 +63,25 @@ Every vehicle also needs: starting up, idling with a shake, braking, backing up 
 | Ships | Bow ramp, turrets, crane, deck crew, anchor, list when hit | GV41 |
 | Trains | Couple, steam, load by crane, sand on the rails | GV41 |
 
+## Every vehicle that carries something, looked at one by one
+
+**Markus, 2 January 2027:** "queued rows for all resource carying vehicles to be assessed for: accuracy according to their jobs, ability to identify if their is a resource in each or not (i.e. open bed trucks with the resource in them vs empty) and animations of them being filled and animations of them being emptied."
+
+The pictures that exist on 2 January 2027. "Plain shape" means that a coloured rectangle stands in for the load (`src/rendering/cargoOverlay.js`).
+
+| Vehicle | Right for its job | Full or empty | Filling | Emptying | Row |
+|---|---|---|---|---|---|
+| Crystal harvesters | To assess | Plain shape | Harvest | None | QA32 |
+| Food harvesters | To assess: one machine for grain and animals | One `full` picture | Harvest | None | QA33 |
+| Metal trucks | To assess | Plain shape | Load | Unload | QA34 |
+| Oil tankers | **No picture at all:** the data asks for `a-oil-tanker`, which does not exist, so a stand-in is shown | None | None | None | QA35 |
+| Goods trucks | **No picture at all**, same reason | None | None | None | QA36 |
+| Supply trucks, scrap trucks | To assess | Supply truck `empty`; scrap truck none | None | Supply; scrap none | QA37 |
+| Trains | To assess | One `loaded` picture for the whole train | None | None | QA38 |
+| Tanker barges, container ships, landing craft | To assess | Container ship `deep` | Load | Barge and craft unload, ship none | QA39 |
+
+Each job looks at the three sides in a running match, by day and night, at 100% and 50% zoom, and answers four questions: would somebody who knows the job believe the vehicle; can one tell at half zoom whether it is full, half full or empty, and of what; does filling look like filling; does emptying look like emptying. What can be mended in code is mended there. What needs drawing goes as an exact order into the art row that is named.
+
 ## Rules for pictures
 
 - **Load as a layer of its own.** The empty vehicle is drawn once, the load on top in four steps for 16 directions. A full second set of pictures for each step would multiply the memory.
