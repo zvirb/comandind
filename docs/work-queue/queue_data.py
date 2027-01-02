@@ -13116,7 +13116,7 @@ _HOLD_CLAUDE_STATS = {
 }
 HOLDS = {
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
-    **dict.fromkeys(["M102", "UI88", "VO12"], _HOLD_REVIEW),
+    **dict.fromkeys(["UI88", "VO12"], _HOLD_REVIEW),
     **dict.fromkeys(["CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
     **dict.fromkeys([
         "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
@@ -13139,6 +13139,7 @@ HOLDS = {
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
+    "M102": "the PR \"M102: Tanks flatten fences, stalls and lamp posts in a match\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "NV22": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "U85": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
@@ -14118,6 +14119,20 @@ RUN_CHOICES.append({
     "chose": "The same share of them, at least two; with fewer than three towns neither way can be ticked. Chosen for Markus by Claude",
     "instead_of": ["Always the number in the table"],
     "why": "Island maps have four towns where the table says seven, so four of four would have been needed.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M102", "question": "Which small things does a town get, as no map had any?",
+    "chose": "Fenced gardens in front of most homes, lamps and signposts along the streets, stalls, benches and bins on the square. No low walls or monuments. Chosen for Markus by Claude",
+    "instead_of": ["Only what the plots of TW27 will bring"],
+    "why": "The drawings were there, but the generator placed none of them. Low walls would stop cars, which needs other routes.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M102", "question": "How long until townspeople mend a fence or a lamp post?",
+    "chose": "Half a day to two days of 14 minutes, by thing. Chosen for Markus by Claude",
+    "instead_of": ["An hour or two of play"],
+    "why": "small-things.md says a day or two, and the first numbers were longer than most matches.",
 })
 
 RUN_CHOICES.append({

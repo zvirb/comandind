@@ -49,6 +49,7 @@ import { ShortageTracker, playShortageAudio } from "../game/shortageWarnings.js"
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { SetEndSystem } from "../ecs/SetEndSystem.js";
+import { SmallThingsSystem } from "../ecs/SmallThingsSystem.js";
 import { WinWaysSystem } from "../ecs/WinWaysSystem.js";
 import { TownRunSystem } from "../ecs/supply/TownRunSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
@@ -89,6 +90,8 @@ import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { packInBackground } from "../core/packInBackground.js";
 import { captureFastCheckpoint, deserializeMatch, materializeCheckpoint } from "../core/SaveLoad.js";
+import { createSmallThings } from "../map/smallThings.js";
+import { placeSmallThings } from "../mapgen/smallThingPlaces.js";
 import { placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
 import { initTownResidents, stepTownspeople } from "../game/townspeople.js";
 import { initTownReaction, stepTownReactions } from "../game/townReactions.js";
@@ -164,6 +167,7 @@ import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
 import { SuperweaponLookSystem } from "../rendering/SuperweaponLookSystem.js";
 import { SuperweaponSystem } from "../ecs/combat/SuperweaponSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
+import { SmallThingsLookSystem } from "../rendering/SmallThingsLookSystem.js";
 import { CivilianLookSystem } from "../rendering/CivilianLookSystem.js";
 import { WreckLookSystem } from "../rendering/WreckLookSystem.js";
 import { ShipWreckLookSystem } from "../rendering/ShipWreckLookSystem.js";
@@ -793,6 +797,10 @@ export class GameScene {
             rules: gameData.rules.winWays,
             onNews: (news) => this.tellWinWays(news)
         }));
+        this.smallThings = new SmallThingsSystem(this.world, {
+            match: this.match, tileMap: this.tileMap, projectiles: this.projectileSystem, unitDefs: gameData.units, tileSize: gameData.getTileSize()
+        });
+        this.world.addSystem(this.smallThings);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
         this.world.addSystem(this.buildingDamageSystem);
         this.buildingFireSystem = new BuildingFireSystem(this.world, {
@@ -1156,6 +1164,7 @@ export class GameScene {
                 }
                 initTownResidents(t, { seed, tileMap: this.tileMap, allTowns: towns });
             });
+            this.match.smallThings = createSmallThings(placeSmallThings({ towns, seed, isFree: (tx, ty) => this.isFreeForSmallThings(tx, ty) }));
             this.match.civilianSide = createCivilianSide({
                 mode: this.match.civilianMode,
                 towns,
@@ -1534,6 +1543,11 @@ export class GameScene {
             isTileSeen: (tx, ty) => this.isTileSeen(tx, ty)
         });
         this.world.addSystem(this.civilianLooks);
+        this.world.addSystem(new SmallThingsLookSystem(this.world, {
+            application, things: this.smallThings, textures, camera, dayNight: this.dayNight, audio: this.services.audio, tileSize, reducedMotion,
+            getClimate: () => this.mapBiome || this.tileMap?.biome || "temperate",
+            isTileSeen: (tx, ty) => this.isTileSeen(tx, ty)
+        }));
         if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion }));
         const effects = new BattleEffectsSystem(this.world, {
             application, textures, camera, tileSize, projectiles: this.projectileSystem, reducedMotion, getWind
@@ -2723,6 +2737,13 @@ export class GameScene {
             reducedMotion: loadSettings().accessibility.reducedMotion || prefersReducedMotion()
         });
         stage.addChildAt(this.fog.container, stage.getChildIndex(layers.ui));
+    }
+
+    /** Dry, open ground where a fence or a bench can stand. */
+    isFreeForSmallThings(tx, ty) {
+        const { tileMap } = this;
+        return [TERRAIN.GROUND, TERRAIN.EARTH, TERRAIN.ROAD].includes(tileMap?.getTerrain(tx, ty)) && !tileMap.getBuildingAt(tx, ty)
+            && tileMap.isPassable(tx, ty, "wheeled", { ignoreOccupancy: true });
     }
 
     isTileSeen(tx, ty) {
