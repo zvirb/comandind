@@ -238,7 +238,7 @@ export class LoadingScreen {
     }
 
     build() {
-        const backdrop = sceneBackdrop("crater", this.doc);
+        this.backdrop = sceneBackdrop("crater", this.doc);
 
         const mapName = this.params.mapName || this.params.mapData?.metadata?.name || "Random Battlefield";
         const rules = el("p", { class: "loading-rules" }, buildRulesSummary(this.params));
@@ -285,7 +285,7 @@ export class LoadingScreen {
             el("span", { class: "loading-hint" }, hintText)
         );
 
-        const card = panel(
+        this.card = panel(
             null,
             headerEl,
             rules,
@@ -295,7 +295,7 @@ export class LoadingScreen {
             this.errorEl,
             footer
         );
-        card.classList.add("loading-panel");
+        this.card.classList.add("loading-panel");
 
         this.root = el(
             "div",
@@ -307,8 +307,8 @@ export class LoadingScreen {
                 "aria-label": "Loading match",
                 hidden: true
             },
-            backdrop,
-            card
+            this.backdrop,
+            this.card
         );
         this.doc.body.appendChild(this.root);
     }
@@ -363,6 +363,11 @@ export class LoadingScreen {
         if (this.barEl) this.barEl.hidden = false;
         if (this.tipEl) this.tipEl.hidden = false;
         this.setProgress(0, "Preparing battlefield...");
+    }
+
+    /** One heavy plate, whose lines lock one after the other. */
+    getArrivalParts() {
+        return [[this.card, "plate"], ...[...this.card.children].filter((part) => !part.hidden).map((part) => [part, "bolt"])];
     }
 
     show() {

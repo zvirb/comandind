@@ -59,7 +59,7 @@ Move and rally take 450 ms, attack 600 ms and a refusal 300 ms. See `DS12`.
 
 ## 6. Rules
 
-- **Never wait for motion.** A click works from the first frame of an animation.
+- **Never wait for motion.** A click works from the first frame of an animation. The moment of video before a menu comes in (section 9) ends at once with a click or a key.
 - **Move one thing at a time** in the interface.
 - **Animate position and opacity.** Animating size or layout makes the page slow.
 - **Building progress glides.** The bar on a build button moves in every picture, and a rising building fades from each of its stages to the next. Both read the match between two steps, so nothing waits for the next refresh.
@@ -79,3 +79,23 @@ It follows the operating system until the player sets it in Settings. All interf
 import { buildingMotion, duration } from "../theme/index.js";
 const { raise, sell } = buildingMotion(3, 3, gameSpeed);
 ```
+
+## 9. Menus that lock into place
+
+Asked for by Markus on 2 January 2027: the video shows first, then the menu comes onto the screen with the sounds of metal. The code is `src/ui/kit/menuArrival.js`.
+
+| Part | Time | Moves | Sound |
+|---|---|---|---|
+| Plate (the name of the game, the loading panel) | 460 ms | Drops from above and bounces once | `ui-menu-slam` when it lands |
+| Panel | 380 ms | Runs up on rails to its stop | `ui-menu-rail`, then `ui-menu-clamp` |
+| Bolt (buttons, columns, bars) | 150 ms, 65 ms apart | Slides in from the left | `ui-menu-bolt` when it locks |
+
+| Screen | Video | Alone on the screen first |
+|---|---|---|
+| Main menu | Crater at Marsa Zarqa | 0.9 s. While the browser keeps the page silent, until a click or a key, at most 6 s |
+| Campaign | Crater | 0.25 s |
+| Skirmish setup | Convoy above the harbour | 0.25 s |
+| Loading | Crater | Not at all |
+
+- The painted picture takes the place of a video that fails, or that hasn't started after 3 seconds. It also shows with reduced motion and when the browser saves data.
+- With reduced motion the menu is simply there, without these sounds.

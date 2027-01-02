@@ -60,6 +60,8 @@ export class GameAudio {
         this.listeners = [];
         this.duckTimer = null;
         this.muteKeyTaken = () => false;
+        /** Kept once the sounds of the menus are there, at once where there is no sound. */
+        this.buttonsMade = Promise.resolve();
     }
 
     /** Have all effects made and listen for the first click, before which browsers allow no sound. */
@@ -77,17 +79,30 @@ export class GameAudio {
         this.animals = new AnimalSoundBank({ context: this.context, destination: this.output, engine: this.engine });
         this.engine.syncAllGains();
         this.music = new MusicPlayer({ context: this.context, destination: bus, make, seed: this.seed });
-        return this.makeEffects(make).catch((error) => log.error("Sound effects could not be made:", error));
+        let made;
+        this.buttonsMade = new Promise((resolve) => { made = resolve; });
+        return this.makeEffects(make, made).catch((error) => log.error("Sound effects could not be made:", error));
     }
 
-    /** In small orders, buttons first, so the music of the menu doesn't wait for every explosion. */
-    async makeEffects(make) {
-        const all = Object.entries(SOUND_EFFECTS).sort(([, a], [, b]) => (b.bus === "ui") - (a.bus === "ui"));
-        for (const [id, { bus, volume, versions }] of all) {
-            const jobs = Array.from({ length: versions }, (_, version) => ({ key: version, effect: id, version }));
+    /**
+     * What menus need comes first, in one order, so it is there when the first
+     * menu comes in. The rest follows in small orders, so the music of the menu
+     * doesn't wait for every explosion.
+     */
+    async makeEffects(make, onButtonsMade) {
+        const ids = Object.keys(SOUND_EFFECTS);
+        const isMenu = (id) => /^ui-(click|menu)-/.test(id);
+        const rest = ids.filter((id) => !isMenu(id)).sort((a, b) => (SOUND_EFFECTS[b].bus === "ui") - (SOUND_EFFECTS[a].bus === "ui"));
+        for (const order of [ids.filter(isMenu), ...rest.map((id) => [id])]) {
+            const jobs = order.flatMap((id) => Array.from({ length: SOUND_EFFECTS[id].versions }, (_, version) => ({ key: `${id} ${version}`, effect: id, version })));
             const takes = await make(jobs);
             if (this.destroyed) return;
-            this.engine.register(id, { bus, volume, howl: new TakesSound(this.context, this.output, [...takes.values()]) });
+            for (const id of order) {
+                const { bus, volume, versions } = SOUND_EFFECTS[id];
+                const sounds = Array.from({ length: versions }, (_, version) => takes.get(`${id} ${version}`));
+                this.engine.register(id, { bus, volume, howl: new TakesSound(this.context, this.output, sounds) });
+            }
+            onButtonsMade();
         }
     }
 
@@ -190,6 +205,15 @@ export class GameAudio {
             pitch,
             priority
         });
+    }
+
+    /** Whether the browser keeps the game silent until the player clicks or presses a key. */
+    isWaitingForPlayer() {
+        return this.context?.state === "suspended" && !this.engine.unlocked && !this.engine.isMuted();
+    }
+
+    unlock() {
+        this.engine.unlock();
     }
 
     /** Sounds that start while the output stands still would all be heard at once later. */

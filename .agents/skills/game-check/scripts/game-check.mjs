@@ -62,7 +62,8 @@ Exit codes: 0 pass, 1 a page failed, 2 the check could not run.`;
 const PAGES = ["boot", "credits", "settings", "menu", "campaign", "setup", "tutorial", "game", "roster", "ui"];
 const GL_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png",
-    ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".ogg": "audio/ogg" };
+    ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".webp": "image/webp", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".ogg": "audio/ogg",
+    ".webm": "video/webm", ".mp4": "video/mp4" };
 const SOURCES = ["src", "public", "art", "scripts/art", "scripts/atlas", "scripts/docs-site", "docs/design-system", "index.html", "package.json", "vite.config.js"];
 
 class CannotRun extends Error {}
@@ -197,6 +198,13 @@ async function waitForScene(page, name, timeout) {
     if (value !== "ready") throw new Error(`The game failed to start: ${value}`);
 }
 
+/** Calls the menu in with a click beside it, as a player does, and waits until its parts stand still. */
+async function menuHasArrived(page, timeout) {
+    if (await page.locator('[data-arrival="waiting"]').count()) await page.mouse.click(8, 8);
+    await page.waitForFunction(() => !document.querySelector("[data-arrival]")
+        && document.getAnimations().every((a) => a.playState !== "running" || a.effect.getTiming().iterations === Infinity), null, { timeout });
+}
+
 /** A real mouse click on a menu button, found by the words on it. */
 async function clickButton(page, label) {
     await page.getByRole("button", { name: label, exact: true }).click()
@@ -268,6 +276,7 @@ async function openPage(page, target, o) {
             .catch(() => { throw new Error("Timed out waiting for the unit roster to be ready"); });
     } else {
         await waitForScene(page, "menu", o.ms);
+        await menuHasArrived(page, o.ms);
         await page.evaluate(() => Promise.all(document.body.getAnimations().map(a => a.finished)));
         if (target.page === "credits" || target.page === "settings") {
             await clickButton(page, target.page === "credits" ? "Credits and licences" : "Settings");
