@@ -37,13 +37,15 @@ import { VisibilityGrid } from "../fog/VisibilityGrid.js";
 import { sightOf } from "../fog/RadarContacts.js";
 import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
 import { addFactionResource, getFactionResources } from "../game/matchState.js";
-import { hasBuildingCapability, roleOf } from "../data/capabilities.js";
+import { hasBuildingCapability, resolveForFaction, roleOf } from "../data/capabilities.js";
 import { ScoutIntel } from "./army/ArmyComposer.js";
-import { BaseEconomist, chooseSeam, chooseSeep, darkFactoryOf } from "./economy/BaseEconomist.js";
+import { BaseEconomist, chooseSeam, chooseSeep, darkBuildingOf } from "./economy/BaseEconomist.js";
 import { findFarmSpot } from "./economy/farmSpot.js";
+import { MIN_ROW_TILES, gunsOf, gunsWithoutRow, planWallRow, wallGround } from "./economy/wallRows.js";
+import { chooseFirstPlant } from "./economy/firstPlant.js";
 import { BuildOrderExecutor, selectBuildOrder, withEarlyFarm } from "./buildOrders/buildOrders.js";
 import { applyDifficultyStartingBonus, getDifficultyProfile } from "./difficulty/AIDifficulty.js";
-import { LineNetworkController, findBuildingPlacementNearBase } from "./logistics/LineNetworkController.js";
+import { LineNetworkController, findBuildingPlacementNearBase, rateBuildingPlaces } from "./logistics/LineNetworkController.js";
 import { FuelSupplyController } from "./supply/FuelSupplyController.js";
 import { chooseEscorts, wardIdOf } from "./tactics/escorts.js";
 import { AttackWavePlanner, WAVE_STATES } from "./tactics/AttackWavePlanner.js";
@@ -65,6 +67,15 @@ const FIGHT_TILES = 11;
 const PULL_BACK_TILES = 9;
 /** The order to go home stands until that place has moved this far. */
 const HOME_MOVED_TILES = 3;
+/** Crystals this near the nearest one belong to the same field. */
+const CRYSTAL_FIELD_TILES = 6;
+/** How often a computer player looks for a place for a new row of walls, and how far from the headquarters an attack shows where the enemy comes from. */
+const WALL_SEARCH_MS = 30000;
+const WALL_THREAT_TILES = 6;
+/** A gun closer than this to a row of walls stands behind it. */
+const WALL_GUARD_TILES = 5;
+/** The way out towards the enemy stays open this far from the headquarters. */
+const WALL_WAY_OUT_TILES = 28;
 /** With this share of its strength against it a wave still shoots at the building only. Else every other one does. */
 const EASY_FIGHT = 0.7;
 /** Honest non-cheating reaction cadence and wave scaling per Q25 difficulty level. */
@@ -517,13 +528,14 @@ export function findExpansionBaseSpot(entity, tileMap, {
 }
 
 /**
- * Place turrets, AA sites, and walls according to faction taste (`defenceSpacingTiles`,
- * ring radii, `wallsBesideGuns`) facing `threatPoint` or the map centre (AI41).
+ * Place turrets and AA sites according to faction taste (`defenceSpacingTiles`, ring radii)
+ * facing `threatPoint` or the map centre (AI41). Walls go in rows (see economy/wallRows.js).
  */
 export function findDefencePlacement(baseSystem, playerId, buildingType, homeBase, homePos, {
     threatPoint = null,
     taste = null,
-    yardId = null
+    yardId = null,
+    wallTiles = []
 } = {}) {
     if (!baseSystem?.tileMap || !baseSystem?.buildingDefs || !homePos) return null;
     const def = baseSystem.buildingDefs.get(buildingType);
@@ -531,8 +543,6 @@ export function findDefencePlacement(baseSystem, playerId, buildingType, homeBas
     const { tileSize, aprons, farmBuffers, unitTiles, guns } = collectBaseFootprintHints(baseSystem, playerId);
     const w = Math.max(1, Math.trunc(Number(def.width) || 1));
     const h = Math.max(1, Math.trunc(Number(def.height) || 1));
-    const bRole = roleOf(buildingType, baseSystem.buildingDefs, null, "buildings") ?? buildingType;
-    const isWall = bRole === "wall";
     const minR = taste?.defenceRingMinTiles ?? 5;
     const maxR = (taste?.defenceRingMaxTiles ?? 10) + 4;
     const spacing = taste?.defenceSpacingTiles ?? 4;
@@ -551,7 +561,7 @@ export function findDefencePlacement(baseSystem, playerId, buildingType, homeBas
     let best = null;
     let bestScore = Infinity;
 
-    const consider = (tx, ty, bonus = 0) => {
+    const consider = (tx, ty) => {
         const key = `${tx},${ty}`;
         if (checked.has(key)) return;
         checked.add(key);
@@ -564,39 +574,22 @@ export function findDefencePlacement(baseSystem, playerId, buildingType, homeBas
         const relX = (px - homePos.x) / (Math.hypot(px - homePos.x, py - homePos.y) || 1);
         const relY = (py - homePos.y) / (Math.hypot(px - homePos.x, py - homePos.y) || 1);
         const facingDot = relX * dirX + relY * dirY;
-        let score = Math.abs(dTiles - idealR) * 0.9 - facingDot * (threatPoint ? 6 : 2.5) + bonus;
+        let score = Math.abs(dTiles - idealR) * 0.9 - facingDot * (threatPoint ? 6 : 2.5);
         if (aprons.some((a) => tx < a.x1 && tx + w > a.x0 && ty < a.y1 && ty + h > a.y0)) score += 80;
         if (unitTiles.some((u) => u.tx >= tx && u.tx < tx + w && u.ty >= ty && u.ty < ty + h)) score += 120;
         if (farmBuffers.some((fb) => tx < fb.x1 && tx + w > fb.x0 && ty < fb.y1 && ty + h > fb.y0)) score += 35;
-        if (!isWall) {
-            for (const gun of guns) {
-                const gd = dist(px, py, gun.x, gun.y) / tileSize;
-                if (gd < spacing) score += (spacing - gd) * 18;
-            }
+        for (const gun of guns) {
+            const gd = dist(px, py, gun.x, gun.y) / tileSize;
+            if (gd < spacing) score += (spacing - gd) * 18;
         }
+        // Behind a row of walls rather than in front of it
+        if (wallTiles.some((wall) => dist(wall.tx, wall.ty, tx, ty) < WALL_GUARD_TILES
+            && (tx + w / 2 - wall.tx - 0.5) * dirX + (ty + h / 2 - wall.ty - 0.5) * dirY > 0)) score += 20;
         if (!best || score < bestScore - 1e-6 || (Math.abs(score - bestScore) <= 1e-6 && (ty < best.ty || (ty === best.ty && tx < best.tx)))) {
             best = { tx, ty, x: px, y: py };
             bestScore = score;
         }
     };
-
-    if (isWall && taste?.wallsBesideGuns && guns.length > 0) {
-        for (const gun of guns) {
-            for (let dy = -2; dy <= 2; dy++) {
-                for (let dx = -2; dx <= 2; dx++) {
-                    if (dx === 0 && dy === 0) continue;
-                    const gx = gun.tx + dx;
-                    const gy = gun.ty + dy;
-                    const wx = (gx + 0.5) * tileSize - gun.x;
-                    const wy = (gy + 0.5) * tileSize - gun.y;
-                    const wLen = Math.hypot(wx, wy) || 1;
-                    const front = (wx / wLen) * dirX + (wy / wLen) * dirY;
-                    consider(gx, gy, -8 - front * 3);
-                }
-            }
-        }
-        if (best) return best;
-    }
 
     const cx = Math.floor(homePos.x / tileSize);
     const cy = Math.floor(homePos.y / tileSize);
@@ -799,6 +792,8 @@ export class SkirmishMatchAI {
                 placementCancelCounts: new Map(), // payer:buildingType -> cancel count for exponential cooldown
                 placementCooldowns: new Map(), // payer:buildingType -> retry-after simTimeMs (AI41)
                 lastAttackPoint: null,
+                wallRows: [], // rows of wall tiles, begun and finished (AI62)
+                noWallRowUntilMs: -Infinity,
                 lastAttackMs: -Infinity,
                 expansionCheck: { hasSite: false, homeResourcesTaken: false, checkedAtMs: -Infinity },
                 expansionBuilderId: null,
@@ -871,6 +866,7 @@ export class SkirmishMatchAI {
             ctrl.siteAvailCache.clear();
             ctrl.expansionCheck = { hasSite: false, homeResourcesTaken: false, checkedAtMs: -Infinity };
             ctrl.expansionTarget = null;
+            ctrl.wallRows = ctrl.wallRows.map((row) => row.map(({ tx, ty }) => ({ tx: tx + (shift.dx || 0), ty: ty + (shift.dy || 0) })));
             if (ctrl.lastAttackPoint) {
                 ctrl.lastAttackPoint = {
                     x: ctrl.lastAttackPoint.x + shift.dx * this.tileMap.tileSize,
@@ -1306,6 +1302,88 @@ export class SkirmishMatchAI {
         }
     }
 
+    /** Where a piece of wall of this kind may stand now. */
+    _wallCheck(ctrl, wallId, yardId) {
+        const { baseSystem, tileMap } = this;
+        return (tx, ty) => isFootprintClearOnMap(tileMap, tx, ty, 1, 1)
+            && Boolean(baseSystem.evaluate(ctrl.playerId, wallId, tx, ty, yardId)?.valid);
+    }
+
+    /** The next missing piece of a row of walls that has begun, as a place to build, or null (AI62). */
+    _nextWallPiece(ctrl, wallId, yardId) {
+        const isFree = this._wallCheck(ctrl, wallId, yardId);
+        const { tileSize } = this.tileMap;
+        for (const row of ctrl.wallRows) {
+            const piece = row.find(({ tx, ty }) => isFree(tx, ty));
+            if (piece) return { ...piece, x: (piece.tx + 0.5) * tileSize, y: (piece.ty + 0.5) * tileSize };
+        }
+        return null;
+    }
+
+    /**
+     * Whether a wall may be built now: a row that has begun is finished and mended first; a new one starts in front
+     * of a gun while the base still wants `room` pieces. Without a place that makes sense the concrete goes elsewhere.
+     */
+    _wantsWall(ctrl, yardId, homePos, wallId, room, simTimeMs) {
+        if (this._nextWallPiece(ctrl, wallId, yardId)) return true;
+        if (room < MIN_ROW_TILES || simTimeMs < ctrl.noWallRowUntilMs) return false;
+        ctrl.noWallRowUntilMs = simTimeMs + WALL_SEARCH_MS;
+        const { baseSystem, tileMap } = this;
+        const { tileSize } = tileMap;
+        const threat = ctrl.lastAttackPoint && dist(ctrl.lastAttackPoint.x, ctrl.lastAttackPoint.y, homePos.x, homePos.y) > WALL_THREAT_TILES * tileSize
+            ? ctrl.lastAttackPoint
+            : { x: tileMap.width * tileSize / 2, y: tileMap.height * tileSize / 2 };
+        const length = Math.hypot(threat.x - homePos.x, threat.y - homePos.y) || 1;
+        const dir = { x: (threat.x - homePos.x) / length, y: (threat.y - homePos.y) / length };
+        const wayOut = WALL_WAY_OUT_TILES * tileSize;
+        const mines = [...this.world.entities]
+            .filter((entity) => isAlive(entity) && sideOf(entity) === ctrl.playerId && entity.getComponent(MobileMineComponent)?.unpacked)
+            .map((entity) => entity.getComponent(TransformComponent));
+        const places = [this._crystalFieldNear(homePos), ...mines, { x: homePos.x + dir.x * wayOut, y: homePos.y + dir.y * wayOut }].filter(Boolean);
+        const ground = wallGround({
+            baseSystem, side: ctrl.playerId, nav: this._getNav(), places, isFree: this._wallCheck(ctrl, wallId, yardId)
+        });
+        const allGuns = gunsOf(ground.buildings, baseSystem.buildingDefs);
+        const row = planWallRow({
+            ground, dir, room, allGuns, buildings: ground.buildings,
+            guns: gunsWithoutRow(allGuns, ctrl.wallRows),
+            home: { tx: homePos.x / tileSize, ty: homePos.y / tileSize }
+        });
+        if (row) ctrl.wallRows.push(row);
+        return Boolean(row);
+    }
+
+    /** The middle of the crystal field nearest to a place, or null. */
+    _crystalFieldNear(place) {
+        const fields = [...this.world.entities].filter((entity) => {
+            const node = entity?.active && !entity.destroyed && entity.getComponent(ResourceNodeComponent);
+            return node && node.resourceType === "crystal" && !node.depleted && entity.getComponent(TransformComponent);
+        }).map((entity) => entity.getComponent(TransformComponent));
+        if (fields.length === 0) return null;
+        const nearest = fields.reduce((best, pos) => (dist(pos.x, pos.y, place.x, place.y) < dist(best.x, best.y, place.x, place.y) ? pos : best));
+        const cluster = fields.filter(({ x, y }) => dist(x, y, nearest.x, nearest.y) <= CRYSTAL_FIELD_TILES * this.tileMap.tileSize);
+        return { x: cluster.reduce((sum, { x }) => sum + x, 0) / cluster.length, y: cluster.reduce((sum, { y }) => sum + y, 0) / cluster.length };
+    }
+
+    /** Where the first power plant goes, so that it reaches the refinery and the factory still to come (AI61), or null later on. */
+    _firstPlantPlace(ctrl, plantId, homeBase, homePos, yardId) {
+        const { baseSystem } = this;
+        const hasMore = [...this.world.entities].some((entity) => {
+            const building = isAlive(entity) && entity.getComponent(BuildingComponent);
+            return building && (building.playerId ?? building.faction) === ctrl.playerId && !building.isHeadquarters
+                && (building.isDropoff || baseSystem.buildingDefs.get(building.buildingType)?.powerRange > 0);
+        });
+        const field = this._crystalFieldNear(homePos);
+        if (hasMore || !field) return null;
+        const [refineryId, factoryId] = ["refinery", "factory"].map((role) => resolveForFaction(role, "buildings", ctrl.faction, baseSystem.buildingDefs));
+        const [plantDef, refineryDef, factoryDef] = [plantId, refineryId, factoryId].map((id) => baseSystem.buildingDefs.get(id));
+        const options = { yardId, seeps: this.dieselSeeps };
+        const refinery = refineryDef && findBuildingPlacementNearBase(baseSystem, ctrl.playerId, refineryId, homeBase, { ...options, towardPoint: field, directFacing: true });
+        if (!refinery || !factoryDef) return null;
+        const placesOf = (id) => rateBuildingPlaces(baseSystem, ctrl.playerId, id, homeBase, options);
+        return chooseFirstPlant({ plants: placesOf(plantId), factories: placesOf(factoryId), refinery, field, plantDef, refineryDef, factoryDef, tileSize: this.tileMap.tileSize });
+    }
+
     _stepBaseBuilding(ctrl, simTimeMs, tick) {
         const yards = this.baseSystem.yardsOf(ctrl.playerId).filter(isAlive);
         if (yards.length === 0) return;
@@ -1323,52 +1401,26 @@ export class SkirmishMatchAI {
             const isRefinery = hasBuildingCapability(buildingType, "dropoff", this.baseSystem.buildingDefs)
                 && !hasBuildingCapability(buildingType, "headquarters", this.baseSystem.buildingDefs);
             const bRole = roleOf(buildingType, this.baseSystem.buildingDefs, null, "buildings") ?? buildingType;
-            const isDefence = bRole === "turret" || bRole === "aa-site" || bRole === "wall";
+            const isDefence = bRole === "turret" || bRole === "aa-site";
             let refineryOpts = null;
             if (isRefinery) {
-                let nearestCrystal = null;
-                let nearestDist = Infinity;
-                for (const candidate of this.world.entities || []) {
-                    if (!candidate?.active || candidate.destroyed) continue;
-                    const node = candidate.getComponent(ResourceNodeComponent);
-                    if (!node || node.resourceType !== "crystal" || node.depleted) continue;
-                    const pos = candidate.getComponent(TransformComponent);
-                    if (!pos) continue;
-                    const d = dist(pos.x, pos.y, homePos.x, homePos.y);
-                    if (d < nearestDist) {
-                        nearestDist = d;
-                        nearestCrystal = pos;
-                    }
-                }
-                if (nearestCrystal) {
-                    const clusterRadius = 6 * this.tileMap.tileSize;
-                    let sx = 0;
-                    let sy = 0;
-                    let count = 0;
-                    for (const candidate of this.world.entities || []) {
-                        if (!candidate?.active || candidate.destroyed) continue;
-                        const node = candidate.getComponent(ResourceNodeComponent);
-                        if (!node || node.resourceType !== "crystal" || node.depleted) continue;
-                        const pos = candidate.getComponent(TransformComponent);
-                        if (!pos || dist(pos.x, pos.y, nearestCrystal.x, nearestCrystal.y) > clusterRadius) continue;
-                        sx += pos.x;
-                        sy += pos.y;
-                        count++;
-                    }
-                    refineryOpts = { towardPoint: { x: sx / count, y: sy / count }, directFacing: true };
-                }
+                const towardPoint = this._crystalFieldNear(homePos);
+                if (towardPoint) refineryOpts = { towardPoint, directFacing: true };
             }
-            // A new power plant goes beside the factory that no other one reaches
-            const darkAt = this.baseSystem.buildingDefs.get(buildingType)?.powerRange > 0
-                ? darkFactoryOf(this.world, ctrl.playerId, this.powerSystem?.powerOf(ctrl.playerId), this.baseSystem.buildingDefs)?.getComponent(TransformComponent)
+            // A new power plant goes beside the factory or refinery that no other one reaches
+            const isPlant = this.baseSystem.buildingDefs.get(buildingType)?.powerRange > 0;
+            const darkAt = isPlant
+                ? darkBuildingOf(this.world, ctrl.playerId, this.powerSystem?.powerOf(ctrl.playerId), this.baseSystem.buildingDefs)?.getComponent(TransformComponent)
                 : null;
-            const spot = (isFarm && findFarmSpot(this.baseSystem, ctrl.playerId, buildingType, homePos, payer, { isEarly: !ctrl.economist.openingDone }))
+            const spot = bRole === "wall" ? this._nextWallPiece(ctrl, buildingType, payer) : (isFarm && findFarmSpot(this.baseSystem, ctrl.playerId, buildingType, homePos, payer, { isEarly: !ctrl.economist.openingDone }))
                 || (refineryOpts && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { ...refineryOpts, yardId: payer, seeps: this.dieselSeeps }))
                 || (isDefence && findDefencePlacement(this.baseSystem, ctrl.playerId, buildingType, homeBase, homePos, {
                     threatPoint: ctrl.lastAttackPoint,
                     taste: ctrl.economist.growthPlan,
-                    yardId: payer
+                    yardId: payer,
+                    wallTiles: ctrl.wallRows.flat()
                 }))
+                || (isPlant && !darkAt && this._firstPlantPlace(ctrl, buildingType, homeBase, homePos, payer))
                 || (darkAt && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { anchorPoint: darkAt, yardId: payer, seeps: this.dieselSeeps }))
                 || findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { yardId: payer, seeps: this.dieselSeeps })
                 || findExpandedBasePlacement(this.baseSystem, ctrl.playerId, buildingType, homeBase, {
@@ -1531,6 +1583,7 @@ export class SkirmishMatchAI {
                 homeResourcesTaken: ctrl.expansionCheck.homeResourcesTaken,
                 underAttack,
                 placementCooldowns: ctrl.placementCooldowns,
+                wantsWall: (wallId, room) => this._wantsWall(ctrl, activeYard.id, activePos, wallId, room, simTimeMs),
                 localCounts,
                 compactMap
             });

@@ -25,6 +25,7 @@ import { atBase, baseAt, basesOf } from "../../game/baseStocks.js";
 import { getFactionResources } from "../../game/matchState.js";
 import { FARM_TIERS } from "../../game/resources.js";
 import { MAX_SCOUTS, chooseNextCounterUnit } from "../army/ArmyComposer.js";
+import { MIN_ROW_TILES } from "./wallRows.js";
 import { arePrerequisitesMet } from "../buildOrders/buildOrders.js";
 
 /** A step that can't be paid for this long is left out until it can. */
@@ -188,7 +189,9 @@ export function resolveGrowthPlan(faction, difficultyId = "normal", styleId = "d
     if (levelKey !== "easy" && wantedTurrets + wantedAa < 4) {
         wantedTurrets = 4 - wantedAa;
     }
-    const wantedWalls = Math.round(level.wallBase * taste.wallMult * defScale);
+    // One whole row at least: fewer pieces close nothing off (AI62)
+    const wallShare = Math.round(level.wallBase * taste.wallMult * defScale);
+    const wantedWalls = wallShare > 0 ? Math.max(MIN_ROW_TILES, wallShare) : 0;
     const maxMines = Math.max(level.maxMines, Math.round(level.maxMines * econScale));
     return Object.freeze({
         ...level,
@@ -469,18 +472,30 @@ export function chooseSeep(world, dieselSeeps, fromX, fromY, tileSize, { side, t
 /** No more power plants than this, also where some building stays in the dark. */
 const MAX_PLANTS = 8;
 
+const sideOfBuilding = (building) => building.playerId ?? building.faction;
+const isRefineryType = (type, buildingDefs) => hasBuildingCapability(type, "dropoff", buildingDefs) && !hasBuildingCapability(type, "headquarters", buildingDefs);
+
+/** The refinery of a side that no power plant reaches, or undefined. */
+const darkRefineryOf = (power, buildingDefs) => power?.dark?.find(({ entity, range }) => range === 0
+    && isRefineryType(entity.getComponent(BuildingComponent).buildingType, buildingDefs));
+
 /**
- * The oldest factory of a side that stands beyond the reach of its power plants, or null. Null too while a
- * plant or substation is going up, which may be the one that reaches it. Other buildings in the dark can wait:
- * a plant for a refinery came before the first factory and cost the whole opening.
+ * The building of a side beyond the reach of its power plants that gets one next, or null: a factory first, then a
+ * refinery once a factory runs (AI61). Null too while a plant or substation is going up, which may be the one that
+ * reaches it. Before the first factory a refinery in the dark can wait: a plant for it cost the whole opening.
  */
-export function darkFactoryOf(world, side, power, buildingDefs) {
-    const dark = power?.dark?.find(({ entity, range }) => range === 0
-        && hasBuildingCapability(entity.getComponent(BuildingComponent).buildingType, "build-vehicles", buildingDefs));
+export function darkBuildingOf(world, side, power, buildingDefs) {
+    const isFactory = ({ buildingType }) => hasBuildingCapability(buildingType, "build-vehicles", buildingDefs);
+    const darkFactory = power?.dark?.find(({ entity, range }) => range === 0 && isFactory(entity.getComponent(BuildingComponent)));
+    const hasFactory = () => [...world.entities].some((entity) => {
+        const building = isAlive(entity) && entity.getComponent(BuildingComponent);
+        return building && !building.constructing && sideOfBuilding(building) === side && isFactory(building);
+    });
+    const dark = darkFactory ?? (hasFactory() ? darkRefineryOf(power, buildingDefs) : null);
     if (!dark) return null;
     for (const entity of world.entities) {
         const building = isAlive(entity) && entity.getComponent(BuildingComponent);
-        if (building?.constructing && (building.playerId ?? building.faction) === side && buildingDefs.get(building.buildingType)?.powerRange > 0) return null;
+        if (building?.constructing && sideOfBuilding(building) === side && buildingDefs.get(building.buildingType)?.powerRange > 0) return null;
     }
     return dark.entity;
 }
@@ -1085,6 +1100,7 @@ export class BaseEconomist {
         yardId = null,
         underAttack = false,
         placementCooldowns = null,
+        wantsWall = null,
         localCounts = null,
         compactMap = false,
         rawStock = stock
@@ -1109,7 +1125,7 @@ export class BaseEconomist {
             if (order) return order;
         }
 
-        const light = compactMap ? null : this.lightOrder(census, rawStock, placementCooldowns);
+        const light = this.lightOrder(census, rawStock, placementCooldowns);
         if (light) return light;
 
         const step = this.openingStep(census, stock, simTimeMs);
@@ -1205,7 +1221,7 @@ export class BaseEconomist {
             if (order) return order;
         }
         return this.expansionOrder(census, stock, keep, simTimeMs, { hasExpansionSite, homeResourcesTaken, compactMap })
-            ?? this.buildingOrder(census, stock, keep, simTimeMs, { seen, underAttack, yardId, placementCooldowns, localCounts })
+            ?? this.buildingOrder(census, stock, keep, simTimeMs, { seen, underAttack, yardId, placementCooldowns, localCounts, wantsWall })
             ?? this.foodHarvesterOrder(census, stock, keep, simTimeMs, { compactMap: false })
             ?? this.supplyOrder(census, stock, keep)
             ?? this.harvesterOrder(census, stock, keep, simTimeMs)
@@ -1213,12 +1229,12 @@ export class BaseEconomist {
     }
 
     /**
-     * A power plant for a factory that no other one reaches. A factory in the dark builds nothing, so this goes before all
+     * A power plant for a factory or refinery that no other one reaches. In the dark they do nothing, so this goes before all
      * savings, and `stock` counts what is put aside for the units that wait in it.
      */
     lightOrder({ owned, queued }, stock, placementCooldowns) {
         const { baseSystem, playerId } = this;
-        if (!darkFactoryOf(this.world, playerId, this.powerSystem?.powerOf(playerId), baseSystem.buildingDefs)) return null;
+        if (!darkBuildingOf(this.world, playerId, this.powerSystem?.powerOf(playerId), baseSystem.buildingDefs)) return null;
         const itemId = resolveForFaction("power", "buildings", this.faction, baseSystem.buildingDefs);
         const def = baseSystem.buildingDefs.get(itemId);
         const isComing = [...baseSystem.buildingDefs.values()].some(({ id, powerRange }) => powerRange > 0 && (queued[id] || 0) > 0);
@@ -1385,7 +1401,7 @@ export class BaseEconomist {
         stock,
         keep,
         simTimeMs = 0,
-        { seen = null, underAttack = false, yardId = null, placementCooldowns = null, localCounts = null } = {}
+        { seen = null, underAttack = false, yardId = null, placementCooldowns = null, localCounts = null, wantsWall = null } = {}
     ) {
         const { baseSystem, faction, playerId } = this;
         const plan = this.growthPlan;
@@ -1448,7 +1464,7 @@ export class BaseEconomist {
         const localOverrides = new Set();
         if (!isMainYard && localCounts) {
             if (lowPower) wanted.push("power");
-            if ((localCounts[refineryId] || 0) === 0) {
+            if ((localCounts[refineryId] || 0) === 0 && !darkRefineryOf(this.powerSystem?.powerOf(playerId), baseSystem.buildingDefs)) {
                 wanted.push("refinery");
                 localOverrides.add("refinery");
             }
@@ -1529,14 +1545,16 @@ export class BaseEconomist {
             if (role === "factory" && (owned[itemId] || 0) >= maxFactories) continue;
             if (role === "turret" && turrets >= (isDrain ? drainTurretCap : coreTurretCap)) continue;
             if (role === "aa-site" && aaSites >= (isDrain ? drainAaCap : coreAaCap)) continue;
-            if (role === "wall" && walls >= (isDrain ? drainWallCap : coreWallCap)) continue;
             if (!baseSystem.optionsOf(playerId).some(({ id, unlocked }) => id === itemId && unlocked)) continue;
 
             const roleKeep = ((role === "farm" || role === "power-adv") && (owned[itemId] || 0) === 0) || isLocal ? {} : keep;
             const buildKeep = hasRadar && (def.costs?.["clean-energy"] || 0) > 0
                 ? { ...roleKeep, "clean-energy": Math.max(roleKeep?.["clean-energy"] || 0, 1) }
                 : roleKeep;
-            if (this.canPay(stock, def.costs, buildKeep)) return { itemId, category: "building" };
+            if (!this.canPay(stock, def.costs, buildKeep)) continue;
+            // Asked last: looking for a place for a whole row takes a while
+            if (role === "wall" && !wantsWall?.(itemId, (isDrain ? drainWallCap : coreWallCap) - walls)) continue;
+            return { itemId, category: "building" };
         }
         if (techReady) {
             const upgradeOpts = baseSystem.upgradeOptionsOf?.(playerId) || [];

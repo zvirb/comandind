@@ -7,7 +7,8 @@
  *   Brutal-only cheat bonuses.
  * - Win-rate ladder test across deterministic side-swapped headless matches
  *   verifies Normal > Easy, Brutal > Hard, and Brutal > Easy.
- * - Hard > Normal plays twelve matches, since four of them passed or failed by luck (AI53).
+ * - Hard > Normal and Normal > Easy play twelve matches each, since two or four passed or failed by luck:
+ *   Easy wins about one match of twenty against Normal (AI53, AI62).
  */
 
 import { createMatchState, getFactionResources } from "../../../game/matchState.js";
@@ -93,9 +94,8 @@ describe("AI difficulty profiles (AI07 / Q25)", () => {
         expect(getFactionResources(match, "factionB").concrete).toBe(55);
     });
 
-    test("win-rate ladder: Normal > Easy, Brutal > Hard, Brutal > Easy", async () => {
+    test("win-rate ladder: Brutal > Hard, Brutal > Easy", async () => {
         const specs = [
-            ["easy", "normal", [37]],
             ["hard", "brutal", [37]],
             ["easy", "brutal", [41]]
         ];
@@ -108,20 +108,18 @@ describe("AI difficulty profiles (AI07 / Q25)", () => {
         }
 
         const results = await runHeadlessMatchesParallel(jobs);
-        const easyVsNormal = tallyPair(results.slice(slices[0].start, slices[0].end));
-        const hardVsBrutal = tallyPair(results.slice(slices[1].start, slices[1].end));
-        const easyVsBrutal = tallyPair(results.slice(slices[2].start, slices[2].end));
+        const hardVsBrutal = tallyPair(results.slice(slices[0].start, slices[0].end));
+        const easyVsBrutal = tallyPair(results.slice(slices[1].start, slices[1].end));
 
-        expect(easyVsNormal.higherWins).toBeGreaterThan(easyVsNormal.lowerWins);
         expect(hardVsBrutal.higherWins).toBeGreaterThan(hardVsBrutal.lowerWins);
         expect(easyVsBrutal.total).toBeGreaterThan(0);
         expect(easyVsBrutal.higherWins).toBe(easyVsBrutal.total);
     }, 360000);
 
     // Two equal levels would share the wins: one of them takes three of every four in fewer than one run of ten
-    test("win-rate ladder: Hard > Normal, by at least three to one over twelve matches", async () => {
-        const normalVsHard = tallyPair(await runHeadlessMatchesParallel(buildPairJobs("normal", "hard", [23, 37, 41, 53, 61, 79])));
-        expect(normalVsHard.total).toBeGreaterThanOrEqual(6);
-        expect(normalVsHard.higherWins).toBeGreaterThanOrEqual(normalVsHard.lowerWins * 3);
+    test.each([["easy", "normal"], ["normal", "hard"]])("win-rate ladder: %s loses to %s, by at least three to one over twelve matches", async (lower, higher) => {
+        const tally = tallyPair(await runHeadlessMatchesParallel(buildPairJobs(lower, higher, [23, 37, 41, 53, 61, 79])));
+        expect(tally.total).toBeGreaterThanOrEqual(6);
+        expect(tally.higherWins).toBeGreaterThanOrEqual(tally.lowerWins * 3);
     }, 480000);
 });
