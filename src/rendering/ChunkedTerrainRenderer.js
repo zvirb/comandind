@@ -62,8 +62,9 @@ import {
     sporeTreeVariantAt
 } from "./sporeTreeRendering.js";
 import { WaterSurface, getWaterCutoutTextures } from "./WaterSurface.js";
-import { isWaterAnimated } from "./waterMath.js";
-import { renderRoadChunk } from "./roadSurface.js";
+import { BANK_MASKS, isWaterAnimated } from "./waterMath.js";
+import { renderRoadChunk, ROAD_CLIMATE_PALETTES } from "./roadSurface.js";
+import { paintWornPatch, planTracks, TRACK_MARGIN_PX, TRACK_REACH_PX } from "./wornTracks.js";
 import { renderStripMineChunk, stripMinePaintSize } from "./stripMineSurface.js";
 import { GROUND_BORDER_PALETTES, prepareGroundBorderStaticChunk, groundBorderChunkSteps } from "./groundBorderSurface.js";
 
@@ -346,6 +347,8 @@ export class ChunkedTerrainRenderer {
      */
     restoreAfterContextLoss() {
         if (this.destroyed) return this.stats;
+        for (const texture of this._wornPatches?.values() ?? []) texture?.destroy(true);
+        this._wornPatches = null;
         this.patches?.texture.destroy(true);
         this.patches = null;
         this.waterSurface?.restoreAfterContextLoss();
@@ -712,11 +715,32 @@ export class ChunkedTerrainRenderer {
         }
     }
 
+    /** Whether water or beach touches the tile, also at a corner. */
+    _isBesideWater(tx, ty) {
+        const { tiles, width, height } = this.grid;
+        for (let y = Math.max(0, ty - 1); y <= Math.min(height - 1, ty + 1); y++) {
+            for (let x = Math.max(0, tx - 1); x <= Math.min(width - 1, tx + 1); x++) {
+                const t = tiles[y * width + x];
+                if (t === TERRAIN.WATER || t === TERRAIN.SHORE) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the tile meets water at one corner only, across two tiles of rock that hide it. */
+    _isBehindRock(tx, ty, mask) {
+        const way = { 14: [-1, -1], 13: [1, -1], 11: [1, 1], 7: [-1, 1] }[mask];
+        if (!way) return false;
+        const { tiles, width, height } = this.grid;
+        const isRock = (x, y) => x >= 0 && y >= 0 && x < width && y < height && tiles[y * width + x] === TERRAIN.CLIFF;
+        return isRock(tx + way[0], ty) && isRock(tx, ty + way[1]);
+    }
+
     /** Resolve drawn tile metadata and sprite at (tx, ty), or null where the biome has no art. */
-    _resolveTileEntry(tx, ty) {
+    _resolveTileEntry(tx, ty, { underRock = false } = {}) {
         if (!this.tileAtlas?.hasBiome?.(this.biome)) return null;
         const autotileGrid = this._ensureAutotileGrid();
-        const tile = resolveAutotileTileAt(autotileGrid, tx, ty);
+        const tile = resolveAutotileTileAt(autotileGrid, tx, ty, { underRock });
         const seed = this.grid.seed ?? 0;
         if (tile.animation === "cliff" && this.tileAtlas.hasSprite("n-cliffs", this.biome)) {
             let animName = tile.cliffAnim;
@@ -752,6 +776,11 @@ export class ChunkedTerrainRenderer {
         const versions = this.tileAtlas.frameCount(this.biome, animation);
         if (tile.kind === "transition") frame = edgeVersion(tx, ty, tile.mask, versions, seed);
         else if (tile.kind === "plain" && animation !== "water") frame = plainVersion(tx, ty, versions, seed);
+        if (animation === "water-shore") {
+            const bank = underRock && this.waterAnimated && BANK_MASKS.includes(tile.mask);
+            const shoreTex = bank || this._isBehindRock(tx, ty, tile.mask) ? this.tileAtlas.getTexture(this.biome, "shore", 0) : null;
+            if (shoreTex) return { tile, sprite: new PIXI.Sprite({ texture: shoreTex }), waterCutout: bank ? { kind: "bank", mask: tile.mask } : null };
+        }
         const waterCutout = (this.waterAnimated && animation === "water-shore")
             ? { kind: "shore", frame, versions: Math.max(1, Math.floor(versions / 16)) }
             : null;
@@ -768,7 +797,9 @@ export class ChunkedTerrainRenderer {
     _createPatches(rect, width, height) {
         const seed = this.grid.seed ?? 0;
         if (this.patches?.biome !== this.biome || this.patches?.seed !== seed) {
-            this.patches?.texture.destroy(true);
+            for (const texture of this._wornPatches?.values() ?? []) texture?.destroy(true);
+        this._wornPatches = null;
+        this.patches?.texture.destroy(true);
             const resource = document.createElement("canvas");
             resource.width = resource.height = PATCH_PX;
             const context = resource.getContext("2d");
@@ -1333,6 +1364,19 @@ export class ChunkedTerrainRenderer {
             : null;
     }
 
+    /** One of a few soft patches of worn ground in the colours of this climate (M105). */
+    _wornPatchTexture({ x, y, snow }) {
+        const variant = Math.abs(Math.floor(x * 0.37 + y * 0.53)) % 3;
+        const key = `${this.biome}:${snow}:${variant}`;
+        this._wornPatches ??= new Map();
+        if (!this._wornPatches.has(key)) {
+            const size = 72;
+            const land = ROAD_CLIMATE_PALETTES[this.biome] || ROAD_CLIMATE_PALETTES.temperate;
+            this._wornPatches.set(key, this._pixelsToTexture(paintWornPatch(snow ? [150, 156, 164] : land.dirtEdge, size, variant), size, size, "linear"));
+        }
+        return this._wornPatches.get(key);
+    }
+
     /**
      * Render M23 tracks, footprints, hard dried ruts, and worn bare trail accents
      * into this chunk texture (below roads, craters, and trees).
@@ -1409,36 +1453,34 @@ export class ChunkedTerrainRenderer {
         if (trackStore && trackStore.pieceBlocks.size > 0) {
             const gridAdapter = { width: mapW, height: mapH, tileSize };
             const pieces = trackStore.getPiecesForTileRect(gridAdapter, rect.x0, rect.y0, rect.width, rect.height, {
-                marginPx: 36,
+                marginPx: TRACK_MARGIN_PX * tileSize / 48,
                 nowMs,
                 sightMemory: this.sightMemory,
                 skipKinds: SKIP_PIECE_KINDS
             });
-            const keepGrass = new Uint8Array(pieces.length);
-            const grassBuckets = new Map();
-            for (let i = pieces.length - 1; i >= 0; i--) {
-                const p = pieces[i];
-                if (p.surface !== "grass") {
-                    keepGrass[i] = 1;
-                    continue;
-                }
-                const bk = (Math.floor(p.x / 16) * 65536) + Math.floor(p.y / 16);
-                const cnt = grassBuckets.get(bk) || 0;
-                if (cnt < 2) {
-                    grassBuckets.set(bk, cnt + 1);
-                    keepGrass[i] = 1;
-                }
+            const { marks, patches } = planTracks(pieces);
+            const reach = TRACK_REACH_PX * scale;
+            const near = ({ x, y }) => x > originX - reach && x < originX + rect.width * tileSize + reach
+                && y > originY - reach && y < originY + rect.height * tileSize + reach;
+            for (const patch of patches) {
+                const texture = near(patch) ? this._wornPatchTexture(patch) : null;
+                if (!texture) continue;
+                const s = new PIXI.Sprite({ texture });
+                s.anchor.set(0.5, 0.5);
+                s.position.set(patch.x - originX, patch.y - originY);
+                s.scale.set(scale);
+                s.alpha = patch.wear * 0.55;
+                sprites.push(s);
             }
-            for (let i = 0; i < pieces.length; i++) {
-                if (!keepGrass[i]) continue;
-                const p = pieces[i];
+            for (const { piece: p, strength } of marks) {
+                if (!near(p)) continue;
                 const lx = p.x - originX;
                 const ly = p.y - originY;
                 const isFoot = p.kind === "footprints";
                 const isGrass = p.surface === "grass";
                 const trackSurface = p.surface === "snow" ? "snow" : ((p.surface === "sand" || isGrass) ? "sand" : "mud");
-                const alphaBase = isGrass ? 0.24 : (trackSurface === "sand" ? 0.72 : (trackSurface === "snow" ? 0.90 : 0.86));
-                const alpha = alphaBase * p.alphaFactor;
+                const alphaBase = isGrass ? 0.24 : (trackSurface === "sand" ? 0.72 : (trackSurface === "snow" ? 0.85 : 0.68));
+                const alpha = alphaBase * p.alphaFactor * strength;
 
                 if (hasTracksArt) {
                     const anim = isFoot
@@ -1777,7 +1819,10 @@ export class ChunkedTerrainRenderer {
                 const isCliffRamp = Boolean(flags && (flags[idx] & TILE_FLAGS.RAMP) !== 0
                     && (hasAdjCliff(tx, ty) || (rampDirections && rampDirections.has(idx))));
 
-                if ((t === TERRAIN.CLIFF || isCliffRamp) && has3dCliffs) {
+                // Rock at the sea stands on the shore: whole tiles of plain ground there made square steps in the water (M96)
+                const isRock = (t === TERRAIN.CLIFF || isCliffRamp) && has3dCliffs;
+                const shoreBelow = isRock && this._isBesideWater(tx, ty);
+                if (isRock && !shoreBelow) {
                     const versions = this.tileAtlas.frameCount(this.biome, "ground");
                     const seed = this.grid.seed ?? 0;
                     const groundTex = this.tileAtlas.getTexture(this.biome, "ground", plainVersion(tx, ty, Math.max(1, versions), seed));
@@ -1790,7 +1835,7 @@ export class ChunkedTerrainRenderer {
                     }
                 }
 
-                const tileEntry = this._resolveTileEntry(tx, ty);
+                const tileEntry = this._resolveTileEntry(tx, ty, { underRock: shoreBelow });
                 if (tileEntry) {
                     if (tileEntry.sprite) {
                         tileEntry.sprite.position.set(px, py);
@@ -2040,6 +2085,7 @@ export class ChunkedTerrainRenderer {
                     for (const c of waterCutouts) {
                         const tex = c.kind === "solid"
                             ? cutouts.solid
+                            : c.kind === "bank" ? cutouts.banks.get(c.mask)
                             : cutouts.shoreFrames[c.frame % cutouts.shoreFrames.length];
                         if (!tex) continue;
                         const s = new PIXI.Sprite({ texture: tex });
@@ -3491,6 +3537,8 @@ export class ChunkedTerrainRenderer {
         this.surfacePool = null;
         this.waterSurface?.destroy();
         this.waterSurface = null;
+        for (const texture of this._wornPatches?.values() ?? []) texture?.destroy(true);
+        this._wornPatches = null;
         this.patches?.texture.destroy(true);
         this.patches = null;
         this.scratch.destroy();

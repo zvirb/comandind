@@ -13295,7 +13295,6 @@ _HOLD_CLAUDE_THREAD = {
 }
 # The first part (a whole stretch of wall in one go, and the shapes) is on master; gates that open and turn come next.
 _HOLD_WALLS = {"reason": "Being built since 2 Jan 2027 in the Claude project thread \"Fix how walls look and build\"", "until": None}
-_HOLD_REVIEW = {"reason": "Built in the project thread of the review of 2 Jan 2027, which puts them into CLOSED"}
 _HOLD_REVIEW_THREADS = {"reason": "Built in a project thread of its own, which puts it into CLOSED"}
 # Markus, 2 Jan 2027, on a card: "Park them until 1.0 is out". The plans stay; nobody works on 2050 until the 1950s game is finished.
 _HOLD_2050 = {
@@ -13312,7 +13311,6 @@ _HOLD_MAP_SHAPES = {"reason": "Being built since 2 Jan 2027 in the Claude projec
 HOLDS = {
     "M74": _HOLD_MAP_SHAPES,
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
-    **dict.fromkeys(["UI88", "VO12"], _HOLD_REVIEW),
     **dict.fromkeys(["CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
     **dict.fromkeys([
         "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
@@ -13345,6 +13343,8 @@ CLOSED = {
     "U38": "the PR \"U38 and U83: Helicopters work by themselves, and land on order\"",
     "U83": "the PR \"U38 and U83: Helicopters work by themselves, and land on order\"",
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
+    "UI88": "the PR \"UI88, VO12: Plan a landing and supply it, and overhear people in towns\"",
+    "VO12": "the PR \"UI88, VO12: Plan a landing and supply it, and overhear people in towns\"",
     "M102": "the PR \"M102: Tanks flatten fences, stalls and lamp posts in a match\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "NV22": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
@@ -14368,6 +14368,20 @@ RUN_CHOICES.append({
     "chose": "The same share of them, at least two; with fewer than three towns neither way can be ticked. Chosen for Markus by Claude",
     "instead_of": ["Always the number in the table"],
     "why": "Island maps have four towns where the table says seven, so four of four would have been needed.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI88", "question": "What does the first craft bring for a supply dump?",
+    "chose": "12 diesel, 6 food and 6 steel, at most half of what the base has of each, and only if the player leaves the tick on. Chosen for Markus by Claude",
+    "instead_of": ["A full load of 24 diesel", "Nothing until a sea route runs"],
+    "why": "It keeps a first wave going for a few minutes without emptying a base that has just begun.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI88", "question": "May a player land on coast that nobody has seen?",
+    "chose": "No, only explored coast lights up, with a hint to scout. Chosen for Markus by Claude",
+    "instead_of": ["The whole coast lights up"],
+    "why": "Otherwise choosing a beach would show the far shore through the fog.",
 })
 
 RUN_CHOICES.append({

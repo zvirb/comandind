@@ -147,7 +147,7 @@ describe("waterMath (M29)", () => {
         const inlandRiver = at(21, 13);
         const dryLand = at(28, 28);
 
-        expect(deepSea.a).toBe(255);
+        expect(deepSea.a).toBeGreaterThan(220);
         expect(deepSea.g).toBe(Math.round(SEA_FOAM_CADENCE * 255));
         expect(deepSea.r).toBeLessThan(shoreSea.r); // shore proximity fades offshore
         expect(shoreSea.r).toBeGreaterThan(180);
@@ -162,6 +162,34 @@ describe("waterMath (M29)", () => {
         // Neighbouring shore corners carry varied phase offsets so they don't pulse in lockstep
         const phases = new Set([at(11, 4).b, at(11, 10).b, at(11, 16).b, at(11, 22).b]);
         expect(phases.size).toBeGreaterThan(1);
+    });
+
+    test("depth is one even slope from the shore out, without the three steps of the rules (M96)", () => {
+        const [width, height] = [60, 40];
+        const tiles = new Uint8Array(width * height);
+        const waterDepth = new Uint8Array(width * height);
+        for (let i = 0; i < tiles.length; i++) {
+            const out = (i % width) - 20 - Math.floor(Math.floor(i / width) / 4); // a coast in steps
+            tiles[i] = out >= 0 ? TERRAIN.WATER : TERRAIN.GROUND;
+            waterDepth[i] = out < 0 ? 0 : out < 4 ? 1 : out < 8 ? 2 : 3;
+        }
+        const before = waterDepth.slice();
+        const { data, width: corners } = classifyWaterBodiesAndShoreField({ width, height, tiles, waterDepth });
+        const row = Array.from({ length: 24 }, (_, i) => data[(20 * corners + 27 + i) * 4 + 3]);
+        for (let i = 1; i < row.length; i++) {
+            expect(row[i]).toBeGreaterThanOrEqual(row[i - 1]);
+            expect(row[i] - row[i - 1]).toBeLessThanOrEqual(22); // 85 a tile before
+        }
+        expect(row[0]).toBeLessThan(125);
+        expect(row.at(-1)).toBe(255);
+        expect(waterDepth).toEqual(before);
+
+        // Shallow to deep is at most 100 steps of brightness, so that two neighbouring pixels differ by less than one
+        for (const biome of ["temperate", "desert", "winter", "wetland"]) {
+            const { shallow, mid, deep } = getWaterPaletteRgb(biome);
+            const steepest = Math.max(...shallow.map((v, c) => Math.max(Math.abs(v - mid[c]), Math.abs(mid[c] - deep[c])))) * 255;
+            expect((steepest * 22) / 85 / 48).toBeLessThan(2);
+        }
     });
 
     test("shore cutout curve matches terrainTiles.js water-shore edge pixels across masks", () => {

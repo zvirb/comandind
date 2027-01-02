@@ -13,6 +13,7 @@ import {
     clampBombardSeconds,
     proposeLandingWaves
 } from "../ecs/transport/WaveLandingSystem.js";
+import { button, el } from "./kit/controls.js";
 
 export const BEACH_HIGHLIGHTS = Object.freeze({
     wide: Object.freeze({
@@ -42,12 +43,13 @@ export const BEACH_HIGHLIGHTS = Object.freeze({
 });
 
 const WAVE_LABELS = Object.freeze({
-    assault: "Wave 1 · Soldiers & engineers",
-    armour: "Wave 2 · Tanks",
-    support: "Wave 3 · Guns & repair",
-    logistics: "Wave 4 · Supplies & builder",
-    air_assault: "Air wave · Helicopters"
+    assault: "soldiers and engineers",
+    armour: "tanks and cars",
+    support: "guns and repair",
+    logistics: "trucks and builders",
+    air_assault: "helicopters"
 });
+const labelOf = (role, idx) => WAVE_LABELS[role] ? `Wave ${idx + 1}: ${WAVE_LABELS[role]}` : `Wave ${idx + 1}`;
 
 /**
  * Non-colour-only highlight descriptor for a beach once explored.
@@ -88,19 +90,21 @@ export function createLandingPlanState({
     helicopterIds = [],
     unitDefs = null,
     bombardSeconds = 15,
-    underFirePolicy = UNDER_FIRE_POLICIES.LAND_ANYWAY
+    underFirePolicy = UNDER_FIRE_POLICIES.LAND_ANYWAY,
+    supplies = false,
+    keepSupplied = false
 } = {}) {
     const proposal = proposeLandingWaves(world, unitIds, craftIds, { unitDefs, helicopterIds });
     const waves = proposal.waves.map((w, idx) => ({
         index: idx,
         role: w.role,
-        label: WAVE_LABELS[w.role] || `Wave ${idx + 1}`,
+        label: labelOf(w.role, idx),
         isAir: Boolean(w.isAir),
         unitIds: [...w.unitIds]
     }));
     // Ensure at least 4 editable wave slots exist for dragging units around.
     if (waves.length === 0 && unitIds.length > 0) {
-        waves.push({ index: 0, role: "assault", label: WAVE_LABELS.assault, isAir: false, unitIds: [...unitIds] });
+        waves.push({ index: 0, role: "assault", label: labelOf("assault", 0), isAir: false, unitIds: [...unitIds] });
     }
     return {
         beach: beach ? { x: beach.x, y: beach.y } : null,
@@ -115,6 +119,8 @@ export function createLandingPlanState({
         craftAvailable: proposal.craftAvailable,
         missingCraft: proposal.missingCraft,
         overflowUnitIds: [...proposal.overflowUnitIds],
+        supplies: Boolean(supplies),
+        keepSupplied: Boolean(supplies && keepSupplied),
         bombardSeconds: clampBombardSeconds(bombardSeconds),
         underFirePolicy: Object.values(UNDER_FIRE_POLICIES).includes(underFirePolicy)
             ? underFirePolicy
@@ -157,6 +163,11 @@ export function setLandingUnderFirePolicy(state, policy) {
     return { ...state, underFirePolicy: valid };
 }
 
+/** The first craft brings goods for a dump; only then can the craft go on supplying it. */
+export function setLandingSupplies(state, { supplies = state.supplies, keepSupplied = state.keepSupplied }) {
+    return { ...state, supplies, keepSupplied: supplies && keepSupplied };
+}
+
 /**
  * Build the exact `COMMAND_TYPES.WAVE_LANDING` payload reflecting manual edits.
  */
@@ -182,135 +193,96 @@ export function buildLandingCommandPayload(state) {
             escortIds: [...(state.escortIds || [])],
             helicopterIds: [...(state.helicopterIds || [])],
             waves: nonEmptyWaves,
+            ...(state.supplies ? { supplies: true, keepSupplied: Boolean(state.keepSupplied) } : {}),
             bombardSeconds: clampBombardSeconds(state.bombardSeconds),
             underFirePolicy: state.underFirePolicy
         }
     };
 }
 
+const POLICY_WORDS = Object.freeze([
+    [UNDER_FIRE_POLICIES.LAND_ANYWAY, "Land anyway"],
+    [UNDER_FIRE_POLICIES.SECOND_BEACH, "Go to another beach"],
+    [UNDER_FIRE_POLICIES.TURN_BACK, "Turn back"]
+]);
+
+function craftWords({ craftNeeded, craftAvailable, missingCraft }) {
+    const craft = `${craftAvailable} landing craft`;
+    if (craftNeeded === 0) return craft;
+    return missingCraft > 0
+        ? `${craft}. All at once would take ${craftNeeded}, so they go more than once.`
+        : `${craft}, room for everybody at once.`;
+}
+
 /**
- * Render an accessible, mouse- and touch-friendly DOM card for `Land here`.
- * Only instantiated on demand — never stays open automatically.
+ * The card for `Land here`, for mouse and touch: who goes in which wave, and what to do on the way.
+ * `nameOf` turns a unit's id into what the player calls it.
  */
-export function renderLandingPlanCard(initialState, {
-    doc = globalThis.document,
-    onConfirm = null,
-    onCancel = null
-} = {}) {
-    if (!doc) return null;
+export function renderLandingPlanCard(initialState, { onConfirm = null, onCancel = null, nameOf = (id) => `#${id}`, beachLabel = "" } = {}) {
+    if (!globalThis.document) return null;
     let state = initialState;
-
-    const root = doc.createElement("div");
-    root.className = "landing-plan-card";
-    root.setAttribute("role", "dialog");
-    root.setAttribute("aria-label", "Landing plan");
-
-    const draw = () => {
-        root.innerHTML = "";
-
-        const heading = doc.createElement("div");
-        heading.className = "landing-plan-heading";
-        heading.textContent = "Land here · Wave plan";
-        root.appendChild(heading);
-
-        const craftSummary = doc.createElement("div");
-        craftSummary.className = "landing-plan-craft";
-        craftSummary.textContent = state.missingCraft > 0
-            ? `Craft: ${state.craftAvailable}/${state.craftNeeded} (${state.missingCraft} missing)`
-            : `Craft: ${state.craftAvailable}/${state.craftNeeded} ready`;
-        root.appendChild(craftSummary);
-
-        for (const wave of state.waves) {
-            const row = doc.createElement("div");
-            row.className = "landing-plan-wave";
-            row.dataset.waveIndex = String(wave.index);
-
-            const title = doc.createElement("span");
-            title.textContent = `${wave.label} (${wave.unitIds.length})`;
-            row.appendChild(title);
-
-            row.addEventListener("dragover", (e) => e.preventDefault());
-            row.addEventListener("drop", (e) => {
-                e.preventDefault();
-                const uid = Number(e.dataTransfer?.getData("text/plain"));
-                if (Number.isInteger(uid) && uid > 0) {
-                    state = moveUnitToWave(state, uid, wave.index);
-                    draw();
-                }
-            });
-
-            const list = doc.createElement("div");
-            list.className = "landing-plan-units";
-            for (const uid of wave.unitIds) {
-                const chip = doc.createElement("button");
-                chip.type = "button";
-                chip.draggable = true;
-                chip.className = "landing-plan-unit";
-                chip.textContent = `#${uid}`;
-                chip.addEventListener("dragstart", (e) => {
-                    e.dataTransfer?.setData("text/plain", String(uid));
-                });
-                // Touch-friendly tap cycles unit to next wave (UI61).
-                chip.addEventListener("click", () => {
-                    const nextIdx = (wave.index + 1) % Math.max(1, state.waves.length);
-                    state = moveUnitToWave(state, uid, nextIdx);
-                    draw();
-                });
-                list.appendChild(chip);
-            }
-            row.appendChild(list);
-            root.appendChild(row);
-        }
-
-        const bombardRow = doc.createElement("label");
-        bombardRow.textContent = `Shelling: ${state.bombardSeconds}s `;
-        const slider = doc.createElement("input");
-        slider.type = "range";
-        slider.min = "0";
-        slider.max = "60";
-        slider.value = String(state.bombardSeconds);
-        slider.addEventListener("input", () => {
-            state = setLandingBombardSeconds(state, Number(slider.value));
-            bombardRow.firstChild.textContent = `Shelling: ${state.bombardSeconds}s `;
-        });
-        bombardRow.appendChild(slider);
-        root.appendChild(bombardRow);
-
-        const policyRow = doc.createElement("label");
-        policyRow.textContent = "Under fire: ";
-        const select = doc.createElement("select");
-        for (const [val, label] of [
-            [UNDER_FIRE_POLICIES.LAND_ANYWAY, "Land anyway"],
-            [UNDER_FIRE_POLICIES.SECOND_BEACH, "Second beach"],
-            [UNDER_FIRE_POLICIES.TURN_BACK, "Turn back (>1/3 lost)"]
-        ]) {
-            const opt = doc.createElement("option");
-            opt.value = val;
-            opt.textContent = label;
-            if (val === state.underFirePolicy) opt.selected = true;
-            select.appendChild(opt);
-        }
-        select.addEventListener("change", () => {
-            state = setLandingUnderFirePolicy(state, select.value);
-        });
-        policyRow.appendChild(select);
-        root.appendChild(policyRow);
-
-        const actions = doc.createElement("div");
-        actions.className = "landing-plan-actions";
-        const go = doc.createElement("button");
-        go.type = "button";
-        go.textContent = "Launch landing";
-        go.addEventListener("click", () => onConfirm?.(buildLandingCommandPayload(state)));
-        const cancel = doc.createElement("button");
-        cancel.type = "button";
-        cancel.textContent = "Cancel";
-        cancel.addEventListener("click", () => onCancel?.());
-        actions.appendChild(go);
-        actions.appendChild(cancel);
-        root.appendChild(actions);
+    const root = el("section", { class: "ui landing-plan-card", id: "landing-plan", role: "dialog", "aria-label": "Landing plan" });
+    const change = (next) => {
+        state = next;
+        draw();
     };
 
+    const unitChip = (wave, id) => {
+        const chip = el("button", {
+            type: "button", class: "ui-button landing-plan-unit", draggable: "true",
+            title: "Click to move it to the next wave, or drag it to another one.",
+            ondragstart: (event) => event.dataTransfer?.setData("text/plain", String(id)),
+            // Behind the last wave begins a new one, as long as that doesn't only leave an empty one behind
+            onclick: () => {
+                const last = state.waves.length - 1;
+                const next = wave.index < last || wave.unitIds.length > 1 ? wave.index + 1 : 0;
+                change(moveUnitToWave(state, id, next));
+            }
+        }, nameOf(id));
+        return chip;
+    };
+    const waveRow = (wave) => el("div", {
+        class: "landing-plan-wave", "data-wave-index": String(wave.index),
+        ondragover: (event) => event.preventDefault(),
+        ondrop: (event) => {
+            event.preventDefault();
+            const id = Number(event.dataTransfer?.getData("text/plain"));
+            if (Number.isInteger(id) && id > 0) change(moveUnitToWave(state, id, wave.index));
+        }
+    }, el("h3", {}, `${wave.label} (${wave.unitIds.length})`), el("div", { class: "landing-plan-units" }, ...wave.unitIds.map((id) => unitChip(wave, id))));
+    const tick = (id, label, isOn, isPossible, onChange) => {
+        const box = el("input", { type: "checkbox", id, onchange: () => onChange(box.checked) });
+        box.checked = isOn;
+        box.disabled = !isPossible;
+        return el("label", { class: "landing-plan-row" }, box, label);
+    };
+
+    const draw = () => {
+        const shelling = el("span", {}, `${state.bombardSeconds} s`);
+        const slider = el("input", {
+            type: "range", min: "0", max: "60", step: "5", "aria-label": "Seconds of shelling",
+            oninput: () => {
+                state = setLandingBombardSeconds(state, Number(slider.value));
+                shelling.textContent = `${state.bombardSeconds} s`;
+            }
+        });
+        slider.value = String(state.bombardSeconds);
+        const policies = POLICY_WORDS.filter(([policy]) => policy !== UNDER_FIRE_POLICIES.SECOND_BEACH || state.backupBeach);
+        const policy = el("select", {
+            "aria-label": "When more than a third of the craft are lost", onchange: () => { state = setLandingUnderFirePolicy(state, policy.value); }
+        }, ...policies.map(([value, label]) => el("option", { value, selected: value === state.underFirePolicy }, label)));
+        root.replaceChildren(el("div", { class: "ui-panel" },
+            el("h2", { class: "landing-plan-heading" }, beachLabel ? `Land here: ${beachLabel}` : "Land here"),
+            el("p", { class: "landing-plan-craft" }, craftWords(state)),
+            ...state.waves.filter(({ unitIds }) => unitIds.length > 0).map(waveRow),
+            tick("landing-supplies", "Bring goods and set up a supply dump", state.supplies, true, (on) => change(setLandingSupplies(state, { supplies: on }))),
+            tick("landing-keep", "Afterwards the craft keep it supplied", state.keepSupplied, state.supplies, (on) => change(setLandingSupplies(state, { keepSupplied: on }))),
+            state.escortIds.length > 0 ? el("label", { class: "landing-plan-row" }, "Warships shell first: ", slider, shelling) : null,
+            el("label", { class: "landing-plan-row" }, "If a third of the craft are lost: ", policy),
+            el("div", { class: "landing-plan-actions" },
+                button({ label: "Cancel", onClick: () => onCancel?.() }),
+                button({ label: "Launch landing", kind: "primary", onClick: () => onConfirm?.(buildLandingCommandPayload(state)) }))));
+    };
     draw();
     return root;
 }
