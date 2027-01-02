@@ -11,6 +11,15 @@
  */
 
 import { ROSTER_1950 } from "../data/roster1950.js";
+import {
+    MINE_GROWTH_2050_PLANNED,
+    MINE_GROWTH_CLIMATES,
+    MINE_GROWTH_FACTIONS,
+    MINE_GROWTH_MOBILE_MINE_UNCHANGED,
+    MINE_GROWTH_PIT_ANIMS,
+    MINE_GROWTH_WATER_ANIMS,
+    MINE_GROWTH_WORKS_ANIMS
+} from "../data/mineGrowthCatalog.js";
 import { turretScreenOffset } from "../ecs/combat/turretAndFlank.js";
 import { REGIONAL_CLOTH_PALETTES, applyClothTintPixels } from "../rendering/clothTint.js";
 import { TEAM_COLORS } from "../theme/colors.js";
@@ -204,6 +213,11 @@ export async function openRosterViewer() {
             .sort(([a], [b]) => a.localeCompare(b));
         const hasCivilians = civEntries.length > 0;
         const hasShared = Object.values(manifest.sprites).some((s) => s.group === "shared");
+        const hasMines = Boolean(
+            manifest.sprites["n-mine-growth-pit-temperate"]
+            || manifest.sprites["n-mine-growth-works-a"]
+            || manifest.sprites["n-mine-growth-water"]
+        );
         const viewItems = [
             ["overview", "Overview"],
             ["facings", "16 Facings"],
@@ -211,6 +225,7 @@ export async function openRosterViewer() {
             ...(hasBuildings ? [["buildings", "Buildings"]] : []),
             ...(hasAnimals ? [["animals", "Animals"]] : []),
             ...(hasCivilians ? [["civilians", "Civilians"]] : []),
+            ...(hasMines ? [["mines", "Mines (GV66)"]] : []),
             ...(hasShared ? [["shared", "Shared Art"]] : [])
         ];
         const animalAnims = [["graze", "Graze"], ["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["death", "Death"]];
@@ -416,6 +431,210 @@ export async function openRosterViewer() {
                 grid.appendChild(card);
             }
             root.appendChild(grid);
+            return;
+        }
+
+        if (state.view === "mines" && hasMines) {
+            const urlParams = new URLSearchParams(window.location.search);
+            const mineTab = state.mineTab || (["works", "pit", "water", "all"].includes(urlParams.get("tab")) ? urlParams.get("tab") : "works");
+            const mineClimate = state.mineClimate || (MINE_GROWTH_CLIMATES.includes(urlParams.get("climate")) ? urlParams.get("climate") : "temperate");
+            const ctrlBar = document.createElement("div");
+            ctrlBar.className = "rv-bar";
+            ctrlBar.style.marginTop = "-6px";
+            ctrlBar.appendChild(mkGroup(
+                "Section",
+                [["works", "Works (Lv 2-4)"], ["pit", "Pit Rings & Ramps"], ["water", "Water & Heaps"], ["all", "Compact All"]],
+                mineTab,
+                (k) => { state.mineTab = k; render(); }
+            ));
+            ctrlBar.appendChild(mkGroup(
+                "Climate",
+                MINE_GROWTH_CLIMATES.map((c) => [c, c[0].toUpperCase() + c.slice(1)]),
+                mineClimate,
+                (k) => { state.mineClimate = k; render(); }
+            ));
+            root.appendChild(ctrlBar);
+
+            const CLIMATE_BG = {
+                temperate: "#5a6648",
+                desert: "#9a8562",
+                winter: "#9fa8b0"
+            };
+            const wrap = document.createElement("div");
+            wrap.style.cssText = "display:flex;flex-direction:column;gap:12px;";
+
+            const addSectionTitle = (text, sub = "") => {
+                const h = document.createElement("div");
+                h.style.cssText = "display:flex;align-items:baseline;gap:10px;border-bottom:1px solid #394238;padding-bottom:3px;";
+                const s1 = document.createElement("span");
+                s1.style.cssText = "font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#f5b447;";
+                s1.textContent = text;
+                h.appendChild(s1);
+                if (sub) {
+                    const s2 = document.createElement("span");
+                    s2.style.cssText = "font-family:'IBM Plex Mono',monospace;font-size:11px;color:#b7b8aa;";
+                    s2.textContent = sub;
+                    h.appendChild(s2);
+                }
+                wrap.appendChild(h);
+            };
+
+            const drawCell = (sprite, animName, frameIdx, sizePx, bgHex) => {
+                const c = document.createElement("canvas");
+                c.width = sizePx;
+                c.height = sizePx;
+                c.style.cssText = `background:${bgHex};border:1px solid #3b443c;border-radius:2px;flex-shrink:0;`;
+                if (sprite?.animations?.[animName]) {
+                    drawCompositeFrame(c.getContext("2d"), manifest, pages, sprite, animName, 0, frameIdx, tintHex, { scale: sizePx / sprite.size[0] });
+                }
+                return c;
+            };
+
+            if (mineTab === "works" || mineTab === "all") {
+                addSectionTitle(
+                    "1950s Mine Works — Levels 2, 3 & 4 (All 3 Factions)",
+                    `Mobile mines unchanged: ${MINE_GROWTH_MOBILE_MINE_UNCHANGED.join(", ")}`
+                );
+                const cellPx = mineTab === "all" ? 72 : 96;
+                const grid = document.createElement("div");
+                grid.style.cssText = `display:grid;grid-template-columns:168px repeat(${MINE_GROWTH_FACTIONS.length}, minmax(0, 1fr));gap:6px;align-items:center;`;
+                const head0 = document.createElement("div");
+                grid.appendChild(head0);
+                for (const f of MINE_GROWTH_FACTIONS) {
+                    const fh = document.createElement("div");
+                    fh.className = "rv-compare-head";
+                    fh.style.cssText = "font-size:14px;padding:2px 4px;";
+                    fh.textContent = `${f.era1950} (${f.id})`;
+                    grid.appendChild(fh);
+                }
+                for (const spec of MINE_GROWTH_WORKS_ANIMS) {
+                    const lbl = document.createElement("div");
+                    lbl.className = "rv-facing-label";
+                    lbl.textContent = spec.label;
+                    grid.appendChild(lbl);
+                    for (const f of MINE_GROWTH_FACTIONS) {
+                        const sp = manifest.sprites[`n-mine-growth-works-${f.prefix}`];
+                        const box = document.createElement("div");
+                        box.style.cssText = "display:flex;align-items:center;gap:4px;background:#1e2421;border:1px solid #3b443c;border-radius:2px;padding:4px;overflow:hidden;";
+                        if (spec.name === "winding-tower" && mineTab === "works") {
+                            for (let fi = 0; fi < spec.frames; fi++) {
+                                box.appendChild(drawCell(sp, spec.name, fi, 52, CLIMATE_BG[mineClimate]));
+                            }
+                        } else {
+                            box.appendChild(drawCell(sp, spec.name, 0, cellPx, CLIMATE_BG[mineClimate]));
+                            if (spec.frames > 1 && mineTab === "works") {
+                                box.appendChild(drawCell(sp, spec.name, Math.min(2, spec.frames - 1), cellPx, CLIMATE_BG[mineClimate]));
+                            }
+                        }
+                        grid.appendChild(box);
+                    }
+                }
+                wrap.appendChild(grid);
+            }
+
+            if (mineTab === "pit" || mineTab === "all") {
+                addSectionTitle(
+                    "Pit Expansion Pieces — Steel, Copper & Stone Bench Rings, Long Ramps & Edge Clearing",
+                    "All 3 climates on matching DS15 ground swatches"
+                );
+                const cellPx = mineTab === "all" ? 64 : 80;
+                const pitNames = mineTab === "all"
+                    ? [
+                        "bench-ring-steel-south", "bench-ring-copper-south", "bench-ring-stone-south",
+                        "long-ramp-south", "edge-clearing-south",
+                        "waste-heap-1", "waste-heap-2", "waste-heap-3", "waste-heap-4",
+                        "ramp-cracks-1", "ramp-cracks-2", "ramp-slide-1", "ramp-slide-2"
+                    ]
+                    : MINE_GROWTH_PIT_ANIMS.map((a) => a.name);
+                const pGrid = document.createElement("div");
+                pGrid.style.cssText = `display:grid;grid-template-columns:repeat(${mineTab === "all" ? 7 : 4}, minmax(0, 1fr));gap:6px;`;
+                for (const name of pitNames) {
+                    const card = document.createElement("div");
+                    card.className = "rv-card";
+                    card.style.padding = "4px 6px";
+                    const head = document.createElement("div");
+                    head.className = "rv-card-head";
+                    head.style.fontSize = "10px";
+                    head.textContent = name;
+                    card.appendChild(head);
+                    const row = document.createElement("div");
+                    row.style.cssText = "display:flex;gap:4px;justify-content:center;";
+                    for (const clim of (mineTab === "all" ? [mineClimate] : MINE_GROWTH_CLIMATES)) {
+                        const sp = manifest.sprites[`n-mine-growth-pit-${clim}`];
+                        row.appendChild(drawCell(sp, name, 0, cellPx, CLIMATE_BG[clim]));
+                    }
+                    card.appendChild(row);
+                    pGrid.appendChild(card);
+                }
+                wrap.appendChild(pGrid);
+            }
+
+            if (mineTab === "water" || mineTab === "all") {
+                addSectionTitle(
+                    "Rising Pit Water (4 Levels × 4 Frames), Waste Heaps (4 Sizes) & Ramp Damage",
+                    "Animated water ripples, escalating spoil dumps, cracks & rockslides"
+                );
+                const wGrid = document.createElement("div");
+                wGrid.style.cssText = "display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:6px;";
+                const wSp = manifest.sprites["n-mine-growth-water"];
+                for (const spec of MINE_GROWTH_WATER_ANIMS) {
+                    const card = document.createElement("div");
+                    card.className = "rv-card";
+                    card.style.padding = "4px 6px";
+                    const head = document.createElement("div");
+                    head.className = "rv-card-head";
+                    head.textContent = spec.label;
+                    card.appendChild(head);
+                    const row = document.createElement("div");
+                    row.style.cssText = "display:flex;gap:4px;justify-content:center;";
+                    for (let fi = 0; fi < (mineTab === "all" ? 2 : spec.frames); fi++) {
+                        row.appendChild(drawCell(wSp, spec.name, fi, 64, "#3b362f"));
+                    }
+                    card.appendChild(row);
+                    wGrid.appendChild(card);
+                }
+                wrap.appendChild(wGrid);
+
+                if (mineTab === "water") {
+                    const hGrid = document.createElement("div");
+                    hGrid.style.cssText = "display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:6px;";
+                    const pSp = manifest.sprites[`n-mine-growth-pit-${mineClimate}`];
+                    for (const name of ["waste-heap-1", "waste-heap-2", "waste-heap-3", "waste-heap-4", "ramp-cracks-1", "ramp-cracks-2", "ramp-slide-1", "ramp-slide-2"]) {
+                        const card = document.createElement("div");
+                        card.className = "rv-card";
+                        card.style.padding = "4px 6px";
+                        const head = document.createElement("div");
+                        head.className = "rv-card-head";
+                        head.textContent = name;
+                        card.appendChild(head);
+                        const row = document.createElement("div");
+                        row.style.cssText = "display:flex;gap:4px;justify-content:center;";
+                        row.appendChild(drawCell(pSp, name, 0, 88, CLIMATE_BG[mineClimate]));
+                        row.appendChild(drawCell(pSp, name, 1, 88, CLIMATE_BG[mineClimate]));
+                        card.appendChild(row);
+                        hGrid.appendChild(card);
+                    }
+                    wrap.appendChild(hGrid);
+                }
+            }
+
+            if (mineTab === "works" || mineTab === "all") {
+                addSectionTitle(
+                    `2050 Versions — Named, Not Drawn (${MINE_GROWTH_2050_PLANNED.length} entries)`,
+                    "Planned names only; zero 2050 art sheets generated in GV66"
+                );
+                const tbl = document.createElement("div");
+                tbl.style.cssText = "display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:4px;font-family:'IBM Plex Mono',monospace;font-size:10px;";
+                for (const item of MINE_GROWTH_2050_PLANNED) {
+                    const row = document.createElement("div");
+                    row.style.cssText = "background:#1e2421;border:1px solid #3b443c;border-radius:2px;padding:4px 6px;color:#d8d9ce;";
+                    row.textContent = `[Lv${item.level} ${item.faction2050}] ${item.id} — ${item.name} (not drawn)`;
+                    tbl.appendChild(row);
+                }
+                wrap.appendChild(tbl);
+            }
+
+            root.appendChild(wrap);
             return;
         }
 
