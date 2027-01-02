@@ -1,10 +1,11 @@
-// The build that friends open from a web link: `npm run build:web` writes it to dist-web/.
+// The build that friends play: `npm run build:web` writes it to dist-web/, and desktop/ makes it an installed program.
 // Every address in it is relative, so it works in any folder of any web server.
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { defineConfig, mergeConfig } from 'vite';
 import production from './vite.config.prod.js';
+import { convertPagesToWebp } from './scripts/atlas/webpPages.js';
 import { FULL_PICTURE_SET, PICTURE_SETS, pictureSetFolder, pictureSetsThatFit } from './src/rendering/pictureSets.js';
 
 /** No web build size cap by default for AAA asset expansion; set SITE_LIMIT_MB (e.g. 1000) to enforce a finite cap. */
@@ -15,20 +16,32 @@ const git = (...args) => execFileSync('git', args, { cwd: import.meta.dirname, e
 const edited = git('status', '--porcelain', '--untracked-files=no') !== '';
 const version = `${git('log', '-1', '--format=%cs %h')}${edited ? ' (edited)' : ''}`;
 
-/** Leaves out the drawings that no match shows yet (more than a third of the size) and writes version.json. */
+/** Leaves out the drawings that no match shows yet, packs the rest smaller, and writes version.json. */
 const finishSite = {
   name: 'finish-site',
-  closeBundle() {
+  async closeBundle() {
     const root = path.resolve(import.meta.dirname, outDir);
     const atlases = path.join(root, 'assets/atlases');
     // The same in each of the five picture sets (P06): the full-size one here, the others in folders below
     for (const name of fs.readdirSync(atlases, { recursive: true })) {
       if (/-unused-\d+-[0-9a-f]+\.png$/.test(name)) fs.rmSync(path.join(atlases, name));
     }
+    await packPictures(atlases);
     keepSetsThatFit(root, atlases);
     fs.writeFileSync(path.join(root, 'version.json'), JSON.stringify({ version, commit: git('rev-parse', 'HEAD') }));
   }
 };
+
+/** Packs the drawings of every set as WebP, without changing a visible pixel (P09). */
+async function packPictures(atlases) {
+  for (const { id } of PICTURE_SETS) {
+    const folder = path.join(atlases, pictureSetFolder(id));
+    if (!fs.existsSync(path.join(folder, 'manifest.json'))) continue;
+    const started = Date.now();
+    const { pages, before, after } = await convertPagesToWebp(folder);
+    console.log(`${id}: ${pages} pages, ${Math.round(before / 1e6)} MB as PNG, ${Math.round(after / 1e6)} MB as WebP, ${Math.round((Date.now() - started) / 1000)} s`);
+  }
+}
 
 /** Bytes of the files in a folder, below it too unless `shallow`. */
 const folderBytes = (folder, shallow = false) => fs.readdirSync(folder, { withFileTypes: true, recursive: !shallow })
