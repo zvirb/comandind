@@ -448,6 +448,8 @@ export class BuildingComponent extends Component {
         this.blocksGround = true; // false for tracks and pipes, which vehicles drive over
         this.buried = false; // no enemy sees or hits it // set by PowerSystem; false while it needs power and gets none
         this.unitToBring = null; // the free unit it still owes its owner, see BaseBuildingSystem
+        this.padWork = null; // U38: { work, toId } that the player chose for a helipad, null = by itself
+        this.squadWaits = null; // U38: { id, sinceMs } of new soldiers who wait beside this pad for a flight
         this.dirtyEnergyCarryMs = 0; // saved trickle progress toward next dirty-energy unit (EC39)
         this.cleanEnergyCarryMs = 0; // the same for a clean plant and its next clean energy
         this.dirtyTrickleSimMs = null; // last simTimeMs at which PowerSystem looked at this plant, dirty or clean (EC39)

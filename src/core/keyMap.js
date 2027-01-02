@@ -61,6 +61,7 @@ export const KEY_ACTIONS = Object.freeze([
     { id: "stanceReturnFire", group: "orders", label: "Return fire: shoot only after being shot at", key: "Shift+KeyR" },
     { id: "unpack", group: "orders", label: "Unpack or pack up", key: "KeyU" },
     { id: "refuel", group: "orders", label: "Refuel", key: "KeyF" },
+    { id: "land", group: "orders", label: "Land a helicopter", key: "Shift+KeyF" },
     { id: "hunt", group: "orders", label: "Hunt", key: "KeyJ" },
     { id: "airDrop", group: "orders", label: "Air drop of fuel", key: "KeyK" },
     { id: "holdFire", group: "orders", label: "Hold fire", key: "KeyY" },

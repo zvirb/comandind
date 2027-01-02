@@ -12,6 +12,7 @@
 
 import { CombatComponent, MovementComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { areEnemies } from "../ecs/combat/targeting.js";
+import { isLandedInField } from "../ecs/air/fieldLanding.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
 import { TERRAIN } from "../map/TileMap.js";
 
@@ -298,7 +299,7 @@ export function updateMarchGroups(groups, plans, world, tileMap, knots = null) {
             if (!movement || !transform) continue;
             if (!movement.isMoving) continue;
             movingCount++;
-            const isOnAirfield = entity.getComponent(FuelComponent)?.flight?.isHeld === true; // it waits for the runway
+            const isOnAirfield = entity.getComponent(FuelComponent)?.flight?.isHeld === true || isLandedInField(entity); // it waits for the runway, or for its rotors
             if (movement.teamHold || movement.teamFree || plan.pass || isOnAirfield) { // nobody waits for those who stand, nor they for the others
                 plan.speedCap = null;
                 continue;
