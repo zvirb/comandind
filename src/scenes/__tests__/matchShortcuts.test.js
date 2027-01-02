@@ -4,7 +4,7 @@ import fs from "fs";
 import * as PIXI from "pixi.js";
 import { GameDataLoader } from "../../rendering/GameDataLoader.js";
 import { Camera } from "../../core/Camera.js";
-import { CommandComponent, MovementComponent, TransformComponent, UnitComponent } from "../../ecs/index.js";
+import { AIComponent, CommandComponent, MovementComponent, TransformComponent, UnitComponent } from "../../ecs/index.js";
 import { HarvesterComponent } from "../../ecs/ResourceComponents.js";
 import { createCompetitiveGenerator } from "../../mapgen/index.js";
 import { saveSettings, loadSettings, rebindHotkey } from "../../ui/settingsStore.js";
@@ -393,18 +393,19 @@ describe("convoy and scout (U50)", () => {
         expect(scene.selectionSystem.pointPickMode).toBe("convoy");
         click(600, 200, { shiftKey });
         run(2);
+        // Nothing is ordered before the last place (U84)
+        expect(scene.match.convoys?.list ?? []).toHaveLength(0);
         click(600, 450);
         run(2);
         const [convoy] = scene.match.convoys.list;
-        // The second click came without Shift: a new convoy, along that place only
         expect(scene.match.convoys.list).toHaveLength(1);
-        expect(convoy.places).toHaveLength(2);
+        expect(convoy.places).toHaveLength(3);
         expect(scene.selectionSystem.onPointPicked).toBeNull();
         const rightClick = { button: 2, shiftKey };
         mouse("mousedown", 200, 450, rightClick);
         mouse("mouseup", 200, 450, rightClick);
         run(2);
-        expect(convoy.places).toHaveLength(3);
+        expect(convoy.places).toHaveLength(4);
         expect(units.every((entity) => orderOf(entity) === "convoy")).toBe(true);
         scene.groupOrders.render(1, 1);
         scene.render?.(1);
@@ -412,6 +413,128 @@ describe("convoy and scout (U50)", () => {
         run(3);
         expect(units.every((entity) => orderOf(entity) === null)).toBe(true);
         expect(scene.match.convoys.list).toEqual([]);
+    });
+
+    describe("several places for one order (U84)", () => {
+        const spots = [[500, 200], [800, 200], [800, 450], [500, 450]];
+        const task = () => scene.matchTask.active;
+        let tank;
+        const ai = () => tank.getComponent(AIComponent);
+        const flags = () => {
+            scene.groupOrders.render(1, 1);
+            return scene.shortcuts.placeTool.flags;
+        };
+        beforeEach(() => {
+            [tank] = scene.spawnUnits("main-tank", 1, "factionA");
+            scene.selectionSystem.selectOnly([tank]);
+        });
+        afterEach(() => {
+            scene.matchTask.cancel();
+            scene.world.removeEntity(tank);
+        });
+
+        test("a patrol with four places: Shift adds, the click without it is the last", () => {
+            key("l");
+            for (const [i, [x, y]] of spots.slice(0, 3).entries()) {
+                click(x, y, { shiftKey });
+                expect(task()).toMatchObject({ id: "patrol", placesCount: i + 1, showDone: true, showUndo: true });
+            }
+            run(2);
+            expect(orderOf(tank)).toBeNull();
+            scene.groupOrders.render(1, 1);
+            click(...spots[3]);
+            run(2);
+            expect(task()).toBeNull();
+            expect(ai()).toMatchObject({ behaviorType: "patrol", patrolIsOpen: true });
+            expect(ai().patrolLegs).toHaveLength(4);
+            expect(flags()).toHaveLength(4);
+        });
+
+        test("Done finishes, and the first place again closes the round", () => {
+            key("l");
+            for (const [x, y] of spots.slice(0, 2)) click(x, y, { shiftKey });
+            scene.matchTask.done();
+            run(2);
+            expect(ai().patrolLegs).toHaveLength(2);
+            key("l");
+            for (const [x, y] of [...spots.slice(0, 3), spots[0]]) click(x, y, { shiftKey });
+            expect(task()).toBeNull();
+            run(2);
+            expect(ai()).toMatchObject({ patrolIsOpen: false });
+            expect(ai().patrolLegs).toHaveLength(3);
+        });
+
+        test("undo goes back place by place, then ends the task, and the old order stays", () => {
+            key("l");
+            click(...spots[0]);
+            run(2);
+            const legs = JSON.stringify(ai().patrolLegs);
+            key("a", { code: "KeyA" });
+            click(...spots[1], { shiftKey });
+            click(...spots[2], { shiftKey });
+            mouse("mousedown", 300, 300, { button: 2 });
+            expect(task()).toMatchObject({ id: "attackMove", placesCount: 1 });
+            key("Escape");
+            expect(task()).toMatchObject({ id: "attackMove", placesCount: 0, showDone: false, showUndo: false });
+            key("Escape");
+            expect(task()).toBeNull();
+            expect(scene.shortcuts.placeTool.laying).toBeNull();
+            run(2);
+            expect(orderOf(tank)).toBe("patrol");
+            expect(JSON.stringify(ai().patrolLegs)).toBe(legs);
+        });
+
+        test("units that are gone when it is finished: no order, no error", () => {
+            key("l");
+            click(...spots[0], { shiftKey });
+            scene.world.removeEntity(tank);
+            click(...spots[1]);
+            run(2);
+            expect(task()).toBeNull();
+        });
+
+        test("a flag can be dragged, and a click on one is a click", () => {
+            key("a", { code: "KeyA" });
+            click(...spots[0], { shiftKey });
+            click(...spots[1]);
+            run(2);
+            expect(flags().map(({ fromEnd }) => fromEnd)).toEqual([1, 0]);
+            const before = flags()[1];
+            click(spots[1][0], spots[1][1] - 14);
+            expect(scene.shortcuts.placeTool.held).toBeNull();
+            scene.selectionSystem.selectOnly([tank]);
+            flags();
+            mouse("mousedown", spots[1][0], spots[1][1] - 14);
+            mouse("mousemove", spots[1][0] + 60, spots[1][1] + 46);
+            scene.groupOrders.render(1, 1);
+            mouse("mouseup", spots[1][0] + 60, spots[1][1] + 46);
+            run(2);
+            expect(flags()[1].x - before.x).toBeCloseTo(60);
+            expect(flags()[1].y - before.y).toBeCloseTo(60);
+            expect(scene.selectionSystem.selectedEntities.has(tank)).toBe(true);
+        });
+
+        test("Shift+Esc takes back the last order in line; behind a patrol the player is told", () => {
+            const queue = () => tank.getComponent(CommandComponent).commandQueue;
+            key("a", { code: "KeyA" });
+            click(...spots[0], { shiftKey });
+            click(...spots[1]);
+            run(2);
+            expect(queue()).toHaveLength(1);
+            key("Escape", { shiftKey });
+            run(2);
+            expect(queue()).toHaveLength(0);
+            expect(scene.selectionSystem.selectedEntities.has(tank)).toBe(true);
+            key("l");
+            click(...spots[0]);
+            run(2);
+            const right = { button: 2, shiftKey };
+            mouse("mousedown", ...spots[2], right);
+            mouse("mouseup", ...spots[2], right);
+            run(2);
+            expect(notice()).toBe("Patrol goes on until you stop it, so the new order starts now.");
+            expect(orderOf(tank)).toBe("move");
+        });
     });
 
     test("Shift+J and a drag: scouts for that area; a click scouts round it; trucks can't", () => {

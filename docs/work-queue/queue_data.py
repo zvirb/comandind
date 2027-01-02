@@ -2987,10 +2987,11 @@ J("WL09", "Messenger pigeons", "Unit behaviour", "src/ecs, src/game", "S", ["TW1
       "Until it arrives the player gets no report from that squad. A marksman, a hawk or a storm can stop it, so the second one follows after a minute.",
       "Its message is short: where, what and how many."],
   gate="Tests: flight, loss, second pigeon, what the player knows before and after, saves and replays. GIF.")
-J("WL10", "Radio broadcasts that you hear when you look at a town", "Audio", "src/audio, src/game", "M", ["AU14", "TW10", "M15", "GM07", "VO01"], read=[WAR, "docs/design-system/audio-language.md"],
+J("WL10", "Radio broadcasts that you hear when you look at a town", "Audio", "src/audio, src/game", "M", ["AU14", "TW10", "M15", "GM07", "VO01"], read=[WAR, "docs/gameplay/local-radio.md", "docs/design-system/audio-language.md"],
   goal="When the view is over a town you hear its radios: news of this very match, the weather and a bit of the time (Markus chose broadcasts in place of music).",
-  do=["Sound comes from cafes, open windows and the loudspeaker on the square, thin and crackling. It fades in when a town comes into view, is loudest at close zoom, and stops when the town is dark, in a fight or abandoned. The soundtrack goes a little quieter meanwhile.",
-      "What is said follows the match and only tells what everybody may know: a lost town, a big battle, the weather to come (M15), bread prices, a missing cat, football, a radio play, a time signal. Nothing a player could use to spy.",
+  do=["Local stations, not announcements (Markus, 2 Jan 2027): the sixteen stations and hosts of the page, which AU44 brings in with the weather, get the rest of their programme here. Every kind of item has at least eight versions.",
+      "Sound comes from cafes, open windows and the loudspeaker on the square, thin and crackling. It fades in when a town comes into view, is loudest at close zoom, and stops when the town is dark, in a fight or abandoned. The soundtrack goes a little quieter meanwhile.",
+      "What is said follows the match and only tells what everybody may know: a lost town, a big battle, the weather to come (the report of AU44), bread prices, a missing cat, football, a radio play, a time signal. Nothing a player could use to spy.",
       "Each side colours it: a town that trusts the UN hears its careful announcements, the Front's hidden station talks fast and moves its place on the dial, Geneva pays for programmes with advertising between (TW11). The side that holds the radio station of GM07 is heard in towns that trust nobody.",
       "Write at least 120 short items per side and 60 neutral ones, with gaps for names and places, all from the language files. VO02 and VO06 write and voice them; until then a murmuring radio voice without words and the caption do. A caption shows the text; a setting turns broadcasts off.",
       "Opinions too (Markus: \"you should be able to hear sentiment for all sorts of things from the radio\"): callers, letters read aloud, a street poll and a sour commentator say what the town thinks, by VO01. A town that is angry with a side sounds like it."],
@@ -6091,13 +6092,15 @@ J("GV110", "Modular workshop attack-kit layers and conversion animations for Fro
   gate="All 9 modified combinations and refit frames preview cleanly in `?debug=roster` at 16 facings with 0 clipped cells and clear silhouettes at 100% and 50% zoom; screenshots in PR.")
 J("GV111", "Directional 1950s wall sections, corner posts, 3-tile gates and gun-placement joins", "Graphics: shared",
   "scripts/art/hd/buildings, art/buildings, art/cameos", "M", ["DS-OK", "F09", "GA-W14", "GA-W33", "GB-W14", "GC-W12"],
-  read=[WALLS, "docs/gameplay/buildings-1950.md", "docs/design-system/building-art-spec.md", ".agents/skills/terrain-tile-fitting/SKILL.md"],
-  goal="Draw real 3D directional in-between wall sections (`E-W`, `N-S`, `NE-SW`, `NW-SE`), corner/junction posts, dedicated 3-tile vehicle gates and gun-placement abutment collars for the 1950s walls of all three factions (`B06`, `B36`).",
-  do=["Render pure in-between wall sections (removing the per-tile embedded gate leaves and lifting booms from middle spans) in all four straight 3D axes (`E-W`, `N-S`, `NE-SW`, `NW-SE`) under the fixed upper-left sun `(-10, 14, -8)` — never by 2D mirroring or rotating PNGs — with skirted diagonal miter overlap so 45° spans join corner-to-corner without step-gaps or ladder-rung bars: UNCC Concrete Blast Wall, UNCC Dragon's Teeth belt, NALF Rubble Barricade and GEC Reinforced Perimeter dragon-tooth & I-beam wall.",
-      "Render dedicated `1x1` corner and junction posts (end post, four 90° L-corners, 135° cardinal-to-diagonal bends, T-junctions and 4-way crosses): UNCC bolted concrete bastion pier, NALF stone-timber-and-drum barricade bastion, and GEC chamfered Alpine granite-and-ivory pylon.",
-      "Render dedicated `3x1` and `1x3` road gates clearing a 3-tile pass for trucks, tanks and `3x` builders (`idle` closed, `active` opening/open, `damaged`, `critical`, `destroyed`, `build`, team mask and DS10 cameo): UNCC twin-leaf riveted sliding steel blast gate and chain-link perimeter gate (`RA08`), NALF swung scrap-iron and timber checkpoint gate, and GEC hinged Swiss red-and-ivory barrier boom with retracting dragon-tooth road sill.",
-      "Render short directional abutment collars so wall spans meet `1x1` and `2x2` gun placements flush with their slab or earth berm without covering firing slits, turret rings or doors. Keep existing `a-1950-blast-wall`, `a-1950-dragons-teeth`, `b-1950-rubble-barricade` and `c-1950-perimeter-fence` files intact."],
-  gate="`?debug=roster` shows all directional spans, corners, junctions, gates and gun-placement collars with 0 clipped cells, consistent upper-left sun shadows and seamless joins; `npm run atlas` stays within texture budget; screenshots in PR.")
+  read=[WALLS, "src/data/wallShapes.js", "docs/gameplay/buildings-1950.md", "docs/design-system/building-art-spec.md"],
+  goal="Draw the walls of all three 1950s sides so that they join up: straight pieces in all four directions, and corners, bends, T-pieces, crosses and ends that look different from the straight pieces, plus gates of 3 tiles. Markus, 2 Jan 2027: \"I want them to join up and I want corners to look different to straight bits\".",
+  do=["The game picks the picture by itself from what stands beside a piece (`src/data/wallShapes.js`, 47 shapes). Each wall gets a new sheet with one row for each shape: `a-1950-blast-wall-joined`, `a-1950-dragons-teeth-joined`, `b-1950-rubble-barricade-joined` and `c-1950-perimeter-fence-joined`. Size, rows and animations stand in `WALL_SPECS_1950` (`scripts/art/buildingCatalog.js`). No change to game code is needed: a sheet shows in matches as soon as it is in `art/buildings`.",
+      "One model per wall, `scripts/art/hd/buildings/<id>.mjs`, built as `The drawing contract` in `docs/gameplay/walls-and-gates.md` says: one arm for each of the eight directions that runs on past the edge of the tile, and a post that hides in straight pieces. The script cuts neighbours to fit, so outlines and shadows meet without a seam. Real 3D for every direction, never a turned or mirrored picture.",
+      "Straight pieces are plain wall: no gate leaf, no barrier boom, no bollards, no post. Posts are a bolted concrete pier (UNCC), a pile of stone, timber and oil drums (NALF) and a chamfered granite pylon (GEC), only a little taller than the wall.",
+      "Render with `node scripts/art/hd/render-hd-buildings.mjs <id>`, then look at all 47 shapes and a sample fort with `node scripts/art/hd/preview-wall.mjs <id without -joined> <out.png> [idle|damaged|critical|destroyed]`. Put that picture into the PR for every wall.",
+      "Gates of 3 tiles: `a-1950-blast-gate` (two riveted steel leaves that slide), `b-1950-barricade-gate` (scrap iron and timber that swings) and `c-1950-perimeter-gate` (red and ivory barrier boom, dragon's teeth that sink into the road). Row 0 stands in a wall that runs east to west, row 1 in one that runs north to south. `idle` is shut, `opening` runs to fully open, and then the whole middle is free for a wide lorry. Their two ends meet the wall of that side.",
+      "Keep the old `a-1950-blast-wall`, `a-1950-dragons-teeth`, `b-1950-rubble-barricade` and `c-1950-perimeter-fence` files as they are."],
+  gate="`preview-wall.mjs` pictures of all four walls, in all four states, without a gap, seam or doubled shadow; the renderer reports 0 clipped cells; a closed fort in a match on grass, sand and snow; `npm run atlas` stays within the texture budget; screenshots in PR.")
 J("GV112", "Directional 2050 wall sections, corner posts, gates and gun-placement joins", "Graphics: shared",
   "scripts/art/hd/buildings, art/buildings, art/cameos", "M", ["GV111", "QA11", "GA-B12", "GA-B16", "GB-B12", "GC-B12", "GC-Y12"],
   read=[WALLS, "docs/expansion-2050/units-buildings-and-naval-2050.md", "docs/design-system/building-art-spec.md"],
@@ -6454,10 +6457,10 @@ RA("RA08", "Barbed Wire as a chain-link fence", "S", ["F09"],
    ["Redraw `a-1950-wire-fence`: a grey galvanised chain-link fence, a mesh of diamonds you can see through, stretched tight between thin round steel posts with a rail or tension wire at top and bottom. Three thin strands of barbed wire run along the top on short angled arms.",
     "Make the mesh a cut-out texture with see-through holes, coarse enough that the diamonds still read at game size and don't flicker when you zoom. Its shadow shows the mesh too.",
     "Take away the hoops, the thick slab and the striped bollards. The posts stand in small concrete feet on the bare ground. The owner's colour is a small sign on the mesh.",
-    "Keep the id, the 1x1 tile and the height of 0.6 tiles. Render all four straight 3D axes (`E-W`, `N-S`, `NE-SW`, `NW-SE`) under the fixed upper-left sun without 2D mirroring, plus corner, 135° bend, T, cross, end and single post pieces so neighbours join into one unbroken fence (`docs/gameplay/walls-and-gates.md`).",
+    "Draw it as the new sheet `a-1950-wire-fence-joined` with all 47 shapes, as `The drawing contract` in `docs/gameplay/walls-and-gates.md` says, 1x1 tile and 0.6 tiles high, so neighbours join into one unbroken fence. Look at it with `node scripts/art/hd/preview-wall.mjs a-1950-wire-fence <out.png>`. No change to game code is needed. Also draw its gate of 3 tiles, `a-1950-wire-gate`.",
     "Damaged: mesh torn and sagging, a post bent. Crushed by a tank: mesh and posts flat on the ground. Draw a new build menu picture.",
-    "Keep the old model file, renamed, as with the other redraws."],
-   area="scripts/art/hd/buildings, art/buildings/a-1950-wire-fence", read=("docs/gameplay/buildings-1950.md", "docs/design-system/building-art-spec.md"))
+    "Keep the old files of `a-1950-wire-fence` as they are."],
+   area="scripts/art/hd/buildings, art/buildings/a-1950-wire-fence-joined, art/buildings/a-1950-wire-gate", read=("docs/gameplay/buildings-1950.md", "docs/design-system/building-art-spec.md"))
 RA("RA09", "Chain-link mesh on the two 2050 walls", "S", ["RA08", "QA11"],
    "The 2050 sandbag wall carries the same wire hoops, and the Front's chain-link wall has thick bars instead of mesh.",
    ["Use the mesh of RA08 on both. `a-wall`: a low chain-link panel on the sandbags instead of the wire hoops. `b-wall`: real diamond mesh between its posts instead of the bars.",
@@ -10986,6 +10989,12 @@ RUN_CHOICES = [
         "instead_of": ["Uneven round patches", "Only new pictures on the same tiles"],
         "why": "Markus named seams as the example. New pictures alone would still stand in a diamond.",
     },
+    {
+        "date": "2027-01-02", "job": "AU44", "question": "How many local stations and versions, and which one does a player hear?",
+        "chose": "Sixteen stations, four for each climate, with 32 weather reports each (512). The town nearest to the middle of the view decides",
+        "instead_of": ["One station for each side", "A dial that the player turns", "Three versions of each report"],
+        "why": "Markus wants local stations and many versions. 128 reports for each climate are enough for a match of two hours without a repeat, and nobody has to manage a radio in a fight.",
+    },
 ]
 
 # ---------------------------------------------------------------- What queue_tool.py offers
@@ -12152,6 +12161,28 @@ J("UI96", "Panel buttons with signs in place of letters", "Interface", "src/ui/k
       "Look for other bare letters in the HUD that stand for an action and replace them. Letters that name a key stay and look like a key."],
   gate="Pictures pinned, not pinned, pointed at and on a phone, for the skins of three sides. A test finds no frame button whose content is a single letter.")
 
+# Markus, 2 Jan 2027: "can we also add weather report radios about wether upcoming?"
+J('AU44', 'Weather on local radio stations, before the weather comes', 'Audio', 'src/audio, src/ui, src/scenes, public/locales', 'M', ['M15', 'AU05'],
+  read=['docs/gameplay/local-radio.md', 'docs/gameplay/weather.md', 'src/map/weather.js', 'src/audio/AnnouncerVoice.js', 'docs/design-system/audio-language.md'],
+  goal='Markus, 2 Jan 2027: "The radio should be less of an announcement and more like local radio stations. And I want to see a whole bunch of versions, not just 3 or 4". The game knows its weather in advance, but tells it only by a small yellow word in the top bar. Now a host on a local station mentions it, in the middle of something else.',
+  do=['Sixteen stations, four for each climate, as on the page. Each town of the map gets one from the seed and keeps it. The player hears the station of the town nearest to the middle of the view; with no town near the last one goes on, fainter. A town that is dark, in a fight or destroyed is off the air, and the next nearest takes over.',
+      'A report comes about three minutes before each spell, half a minute before, and when it clears. It starts in the programme: the dial turns, the end of a song or the sound of the place, then the host, then the programme again, which fades out. Not through the announcer of AU05 and not in its voice.',
+      'The facts come from the plan in `src/map/weather.js`, the same that the top bar reads. A caption with the name of the station shows them in plain words, whatever the host makes of them. A click on it or on the weather in the top bar says the latest report again.',
+      'Lower than every alert: while one speaks the report waits, at most 20 seconds, and then gives up; the sandstorm one is tried once more. No report twice in a match, and not the same station more than three times in a row where the map has others.',
+      'The settings have `Local radio: voice and text, text only, off`, with its own loudness.',
+      'One function takes reports from others too: disasters in their three stages (PL13, PL15, PL31), acid rain, smog and the steps of a warmer world, each in the row that builds it. WL10 builds the rest of the programme on the same stations.',
+      'While a recording is missing (AU45) the sound of the station and the caption come alone. It lives outside the state of the match, so that a muted player stays in step with the others.'],
+  gate='Tests: three reports at the right second for 20 seeds in each climate, none with weather off, none twice in two hours, station follows view, power, fights and ruins, lower than an alert, settings, loading a save, two players with different settings in step, memory. Played in a match over three towns: a recording with sound, and a screenshot of the caption.')
+J('AU45', 'Write and record 512 weather reports for sixteen local stations', 'Audio', 'public/locales, public/assets/audio, scripts/audio', 'L', ['VO05'],
+  read=['docs/gameplay/local-radio.md', 'docs/gameplay/weather.md', 'docs/gameplay/what-people-say.md', 'docs/design-system/audio-language.md', 'scripts/audio/voices.mjs'],
+  goal='Markus, 2 Jan 2027: "The radio should be less of an announcement and more like local radio stations. And I want to see a whole bunch of versions, not just 3 or 4". The words and voices for AU44: sixteen hosts whom a player knows after one match.',
+  do=['For each station and each of the two kinds of weather of its climate: 8 reports for `coming` (8 to 20 seconds), 4 for `any moment now` (under 5) and 4 for `clearing` (under 10). That is 32 a station and 512 in all. The page has the stations, their hosts and examples of the tone.',
+      'Each of the 8 starts from something else: a letter, a song, a quarrel, a recipe, a football result, a lost dog, an advertisement, a story. No two with the same opening or the same joke, and no host who could be swapped for another. What comes and when is in the first half.',
+      'The advice is true to the table of the weather page: wheels, tracks, aircraft, sight, crystal. Warm and funny, never at the cost of a people or faith. No real people, stations or songs.',
+      'Times are spoken whole (`in three minutes`), nothing glued together. Under each host its place: kettle, goods yard, coffee house, fire, river. These beds are files of their own, so that they repeat without the words.',
+      'Add the sixteen hosts to the cast, each with a voice and accent of its own, and make the files with the tool of VO05, by its rules for key, cost and terms. This part is for Antigravity. Record one station first and let Markus hear it, but go on meanwhile. Listen to at least one in four, and to every odd length.',
+      'Text in the language files, English first. The id of a line is the name of its file. Files are loaded by climate, inside the 15 MB of VO06.'],
+  gate='Test: every station, kind and stage has its number of lines, each line a file, no two lines alike (shared word count), what and when in the first half, lengths, loudness, sizes. A page to listen to all of them, by station.')
 J('U69', 'Animation: the builder unfolds into the headquarters, and packs up again', 'Unit behaviour', 'src/ecs/building, src/rendering', 'M', ['U34'],
   read=['docs/gameplay/things-that-appear.md', 'src/ecs/building/BaseBuildingSystem.js', 'src/rendering/VehicleLookSystem.js'],
   goal='Markus, 2 Jan 2027: "if a vehicle or unit or building just "appears" it instead needs an animation that adds continuity". `deployMcvToYard` takes the truck away and puts the finished building of 5x5 tiles there in one step. Packing up shows nothing at all.',
@@ -13201,6 +13232,8 @@ _HOLD_CLAUDE_THREAD = {
     "reason": "Being built since 1 Jan 2027 in the Claude project thread \"Build gameplay and engine queue rows\"",
     "until": None,
 }
+# The first part (a whole stretch of wall in one go, and the shapes) is on master; gates that open and turn come next.
+_HOLD_WALLS = {"reason": "Being built since 2 Jan 2027 in the Claude project thread \"Fix how walls look and build\"", "until": None}
 _HOLD_REVIEW = {"reason": "Built in the project thread of the review of 2 Jan 2027, which puts them into CLOSED"}
 _HOLD_REVIEW_THREADS = {"reason": "Built in a project thread of its own, which puts it into CLOSED"}
 # Markus, 2 Jan 2027, on a card: "Park them until 1.0 is out". The plans stay; nobody works on 2050 until the 1950s game is finished.
@@ -13225,7 +13258,8 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["AI42", "AU27", "U38"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AU27", "TW51", "EC91"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["B06", "B35"], _HOLD_WALLS),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -13238,8 +13272,11 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "U84": "the PR \"U84: Lay several places for one order\"",
     "CM20": "the PR \"CM20, CM21: The first two UN missions\"",
     "CM21": "the PR \"CM20, CM21: The first two UN missions\"",
+    "U38": "the PR \"U38 and U83: Helicopters work by themselves, and land on order\"",
+    "U83": "the PR \"U38 and U83: Helicopters work by themselves, and land on order\"",
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
     "M102": "the PR \"M102: Tanks flatten fences, stalls and lamp posts in a match\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
@@ -13362,6 +13399,9 @@ CLOSED = {
     "B03": "PR \"C17, B03, EC06: Shots, explosions, building stages, damage and selling in a match\"",
     "EC06": "PR \"C17, B03, EC06: Shots, explosions, building stages, damage and selling in a match\"",
     "C08": "PR \"C08: Repair buildings and vehicles\"",
+    **dict.fromkeys([
+        "UI92", "UI95", "UI96", "UI93", "UI91", "UI94", "UI90", "B49", "QA45", "C34",
+    ], "the PR \"UI92, UI95, UI96, UI93, UI91, UI94, UI90, B49, QA45, C34: Top bar, alerts and panels that say what they mean\""),
     "EC14": "Farms with herds that walk, breed and are hunted",
     "GV12": "PR \"GV12: Realistic explosions, fire and smoke, in many versions\"",
     "GV13": "PR \"GV13: Realistic gun flashes, shells and rockets\"",
@@ -14354,6 +14394,76 @@ RUN_CHOICES.append({
 })
 
 RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI93", "question": "The ground on the radar: how can marks reach a contrast of 3:1 on every kind of it?",
+    "chose": "The ground is drawn dark and muted, whatever the climate",
+    "instead_of": ["Keep the colours of the map and put a dark edge round each mark"],
+    "why": "On pale sand and snow no side colour reaches 3:1, and dark ground also calms the picture.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI92", "question": "How large are the figures in the top bar on a small window?",
+    "chose": "18 px, stepping down to 15 and 13 until the bar fits on one line; only then two rows",
+    "instead_of": ["18 px always, on two rows when needed", "13 px always"],
+    "why": "Two rows cover the battlefield, and most windows have room for the large figures.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI94", "question": "How does a kind of building or unit show that can't be built yet?",
+    "chose": "A quiet tile with a lock and the building it needs",
+    "instead_of": ["A dashed empty frame", "Leave it out"],
+    "why": "The player sees what is to come and what to build for it.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI95", "question": "What does closing an alert do when the same thing goes on?",
+    "chose": "Its kind stays away until that fight or shortage is over",
+    "instead_of": ["It comes back with the next hit", "It stays away for the whole match"],
+    "why": "Markus wants warnings not to repeat, and a new fight is still news.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI95", "question": "When does the box of a shortage come back by itself?",
+    "chose": "Only if the good was not short for three minutes; until then the mark in the top bar shows it",
+    "instead_of": ["Each time it is short again", "Never again in the match"],
+    "why": "Stocks swing round zero in every long match, which is what filled the screen.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI90", "question": "Is the contrast of 3:1 measured against the ground or against the dark edge?",
+    "chose": "Against the edge, which goes round every bar, ring and side mark",
+    "instead_of": ["Brighter colours for each kind of ground"],
+    "why": "One set of colours then works on grass, sand, snow, smoke and at night.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI91", "question": "Where does a hint go to be found again?",
+    "chose": "A button \"Hints\" below the alerts, and the switch to turn hints off on the card itself",
+    "instead_of": ["A page in the match menu"],
+    "why": "It is next to where the hint was, one press away.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "C34", "question": "Does every shot get a trail?",
+    "chose": "Every shot of a vehicle and every third of a soldier; none for lobbed shells, bombs, torpedoes and flames",
+    "instead_of": ["Every shot"],
+    "why": "A squad would fill the picture with lines, and lobbed shells show their path by flying high.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B49", "question": "Do power lines follow the gantry of a substation when it turns?",
+    "chose": "No, the gantry never turns; the wires end at its outer insulators, on the side where they don't cross",
+    "instead_of": ["Turn the drawing to the line"],
+    "why": "Drawings are left to the other agents, and the ends now fit for all three sides.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "QA45", "question": "May test commands still break the rules for building?",
+    "chose": "Yes, with the word force; raw gives a general building or unit. Without them they do what a player could",
+    "instead_of": ["Rules always count", "Rules never count"],
+    "why": "Pictures for a review are right by default, and whoever draws or tests can still do anything.",
+})
+
+RUN_CHOICES.append({
     "date": "2027-01-02", "job": "AI60", "question": "When does a computer player break off a losing attack?",
     "chose": "Easy below a fifth of the enemy's strength, Normal below half, Hard below two thirds and Brutal below four fifths. Lost units count too: Easy after losing 85%, Normal 50%, Hard 40%, Brutal 35%",
     "instead_of": ["The same for every level", "Only the number of lost units"],
@@ -14442,4 +14552,74 @@ RUN_CHOICES.append({
     "chose": "No. Easy is played to the end on every pull request, and the parts one at a time. Hard is played by hand with UN2_LEVELS and UN2_CAREFUL",
     "instead_of": ["All levels on every pull request"],
     "why": "Each play-through takes one to two minutes, and a small change anywhere in the match can tip a close one.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B35", "question": "What does the preview show when the pointer is not in line with the wall, or too far away?",
+    "chose": "It snaps to the nearest straight or slanted way and stops at the longest stretch, so a click always builds something",
+    "instead_of": ["Turn red and refuse the click"],
+    "why": "Hitting one of eight directions to the tile is fiddly, and a player who points far away wants the wall to go that way.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B35", "question": "Does a player have to order every post of a wall?",
+    "chose": "No. The first piece comes from the build list. From there on every click builds the next stretch, and the base pays for it at once",
+    "instead_of": ["Order one post for every corner"],
+    "why": "Going back to the build list for each corner would break the line that the player is drawing.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GV111", "question": "How many pictures does a wall need to join in every direction?",
+    "chose": "One for each of the 47 ways its neighbours can stand, drawn in real 3D and cut where two pieces meet",
+    "instead_of": ["Only the 4 straight directions, with a post on top of every join"],
+    "why": "A post of its own on a join hides the seam but not the shadow, and corners would look like straight pieces with a lump.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U38", "question": "How much does a helicopter bring, and what does a side without a hospital do with its wounded?",
+    "chose": "Crates of 2 or 4, so a tenth to a sixth of what a train brings. Medics at the pad treat the wounded of a side without a hospital",
+    "instead_of": ["Larger crates", "Fetching wounded only for sides with a hospital"],
+    "why": "The row asks for a tenth of a train's load. Without medics at the pad one side could not use that work at all.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U38", "question": "Which works can a pad do, and which vehicles get a mechanic?",
+    "chose": "Any work at any pad; by itself what the building beside it is for. A mechanic comes to vehicles under half of their health",
+    "instead_of": ["Only the work of the building beside the pad", "Also pulling out vehicles that are stuck"],
+    "why": "The player is asked to choose, and a helicopter with a mechanic has nothing to pull a tank with.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U83", "question": "Which key lands a helicopter, and what does one do whose fuel reaches no airfield?",
+    "chose": "Shift+F, beside F for refuel. With less than 15% fuel it lands where it is, and a fuel truck can fill it there",
+    "instead_of": ["A plain letter", "Flying on until it falls"],
+    "why": "All plain letters are taken. A landed helicopter can be saved, a fallen one can't.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U84", "question": "What does guarding several places mean, when a guard never ends by itself?",
+    "chose": "They clear one place after the other like an attack-move, and stay at the last",
+    "instead_of": ["Going round between the places", "One group at each place"],
+    "why": "The row asks for one place after the other. Going round is what a patrol is for.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U84", "question": "When is a round closed, and what happens then?",
+    "chose": "With a place within 3 tiles of the first, as for a convoy. That click finishes the order",
+    "instead_of": ["Done is needed after it too"],
+    "why": "Nothing can come after a closed round, so waiting for one more click would only hold the units up.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U84", "question": "What happens to an order with Shift behind a patrol, a guard or harvesting?",
+    "chose": "It starts at once and ends them, as before, and the game says so. Behind one that waits in line nothing is added, and the game says that too",
+    "instead_of": ["It waits for ever", "It is refused both times"],
+    "why": "The first is how players send a resting guard off. The second would never start.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U84", "question": "How far does a patrol follow an enemy?",
+    "chose": "As far from its way as a guard from its post. Aggressive units follow without a limit",
+    "instead_of": ["As far as the enemy drives, as before"],
+    "why": "In a real match one scout led three tanks 40 tiles away from their patrol.",
 })
