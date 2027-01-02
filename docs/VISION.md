@@ -19,7 +19,7 @@ Command & Independent Thought is a classic base-building RTS in the browser, whe
 
 ## When
 
-Version 1.0 is the 1950s game: V1, V2, V4, V6, V7, V8 and the skirmish part of V5. V3, online play and the war of 2050 come after it. Markus put unit learning and multiplayer last on 23 December 2026, and on 2 January 2027 parked 2050 "until 1.0 is out". On 3 January 2027 he moved AI models that command groups of units into 1.0, with at least 24 commands: "This was the original point of the game" ([design](gameplay/ai-commands.md)). The same day: "i want this to end up being a AAA quality game".
+Version 1.0 is the 1950s game: V1, V2, V4, V6, V7, V8 and the skirmish part of V5. V3, online play and the war of 2050 come after it. Markus put unit learning and multiplayer last on 23 December 2026, and on 2 January 2027 parked 2050 "until 1.0 is out". On 3 January 2027 he moved AI models that command groups of units into 1.0, with at least 24 commands: "This was the original point of the game" ([design](gameplay/ai-commands.md)). He also took in the adviser, a model that plays a computer opponent, and opponents that learn how you play; units that learn (V3) come right after 1.0. The same day: "i want this to end up being a AAA quality game".
 
 ## What it must never become
 

@@ -47076,7 +47076,7 @@ _Queue position 2513 · size S · area docs, site, scripts_
 
 **Gate:** `npm run release:verify` exits 0 on the release candidate commit and produces a complete green certification report.
 
-**Starts after:** R05, R06, R07, R09, CM18, NV11, P04, P05, P07, LC02, LC03, LC05, LC06, LC07, LC08, LC09, LC11
+**Starts after:** R05, R06, R07, R09, CM18, NV11, P04, P05, P07, LC02, LC03, LC05, LC06, LC07, LC08, LC09, LC11, LL03, LL04, LL05, LL06, LC10
 
 **Decisions made:**
 - Q84 How should the QA05 playtest round gate R10 (v1.0-rc Gold Master)? → Have agents build the in-game feedback/replay export & playtest checklist in QA05, and move human playtest sign-off to Markus's manual v1.0.0 release approval alongside R10

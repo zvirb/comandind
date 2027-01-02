@@ -5392,7 +5392,8 @@ J("R09", "SDLC documentation & community launch kit: generated faction encyclope
 J("R10", "SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist", "Release",
   "scripts/release, docs", "M",
   ["R05", "R06", "R07", "R09", "QA03", "QA04", "QA05", "QA06", "QA07", "QA08", "QA09", "QA10", "QA11", "QA12", "QA15", "QA16", "QA18", "QA26", "CM18", "QA43", "NV11", "P04", "P05", "P07",
-   "LC02", "LC03", "LC05", "LC06", "LC07", "LC08", "LC09", "LC11"],  # Markus, 3 Jan 2027: AI models that command groups are part of 1.0
+   "LC02", "LC03", "LC05", "LC06", "LC07", "LC08", "LC09", "LC11",
+   "LL03", "LL04", "LL05", "LL06", "LC10"],  # Markus, 3 Jan 2027: AI models that command groups, the adviser and rivals that learn are part of 1.0
   decisions=["Q84", "Q85"],
   goal="Final automated Gold Master certification gate tying every build, determinism, balance, 4-hour soak, UI/a11y, 12-mission campaign, security, config-audit, duplicate-concept, cross-browser, playtest-export kit and multiplayer ops gate into one repeatable v1.0.0 release sign-off.",
   read=["docs/VISION.md", "docs/work-queue/house-rules.md", "docs/expansion-2050/storyboard-1950-first-war.md"],
@@ -12958,7 +12959,8 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "GB-V34", "GC-V32", "SB-V34", "SC-V32", "GV143", "GV144", "GV145", "GV146", "GV147", "CV43", "CV44", "CV45", "CV46",  # seen on the painted story panels (2 Jan 2027)
          "EC85", "B50", "TW62", "EC86", "TW63", "M103", "CM25",
          # Markus, 3 Jan 2027: part of version 1.0, "This was the original point of the game"
-         "LL01", "LL02", "LC01", "LC02", "LC03", "LC04", "LC05", "LC06", "LC07", "LC08", "LC09", "LC11"]
+         "LL01", "LL02", "LC01", "LC02", "LC03", "LC04", "LC05", "LC06", "LC07", "LC08", "LC09", "LC11",
+         "LL03", "LL04", "LL05", "LL06", "LC10"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
 SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
@@ -14697,4 +14699,11 @@ RUN_CHOICES.append({
     "chose": "It picks one of 24 commands for the group, and the game carries it out",
     "instead_of": ["It steers every unit", "It writes a script for each order"],
     "why": "An answer takes up to several seconds and a fight needs several decisions a second. So commands also work without a model, in saves, replays and online, and each can be tested.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-03", "job": "LC10", "question": "Which other AI features of the original plan join version 1.0?",
+    "chose": "The adviser, a model that plays a computer opponent, and opponents that learn how you play (LL03 to LL06, LC10)",
+    "instead_of": ["Units that learn too", "Only the group commands"],
+    "why": "Markus picked this on 3 January 2027. Units that learn (ML01 to ML08) come right after 1.0.",
 })

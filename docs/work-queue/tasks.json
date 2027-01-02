@@ -45950,6 +45950,10 @@
     "Q84",
     "Q85",
     "NV11",
+    "LL03",
+    "LL04",
+    "LL05",
+    "LL06",
     "LC02",
     "LC03",
     "LC05",
@@ -45957,6 +45961,7 @@
     "LC07",
     "LC08",
     "LC09",
+    "LC10",
     "LC11",
     "P04",
     "P07",
@@ -45982,7 +45987,7 @@
     "CM18",
     "QA43"
    ],
-   "prompt": "## R10 | SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist\n\n**Goal:** Final automated Gold Master certification gate tying every build, determinism, balance, 4-hour soak, UI/a11y, 12-mission campaign, security, config-audit, duplicate-concept, cross-browser, playtest-export kit and multiplayer ops gate into one repeatable v1.0.0 release sign-off.\n\n**Decisions this job follows:** Q84, Q85 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/VISION.md`; `docs/work-queue/house-rules.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. Create `scripts/release/verify-gold-master.mjs` (`npm run release:verify`) executing and aggregating pass/fail evidence across: lint/typecheck (`F20`), unit/sim/fuzz suites (`QA02`, `QA07`), 1950s role-size sprite & `NV11` carrier `sprite.json` certification (`unitSizes1950`), single-source-of-truth config audit (`QA15`: `npm run test:config-audit`), duplicate-concept SARIF baseline ratchet & metamorphic UI-to-sink propagation (`QA16`: `npm run test:concept-audit && npm run test:propagation`), strict performance & bundle/VRAM budgets (`P05`), 45%-55% faction balance & 2-hour pacing (`QA03`, `QA06`), 4-hour soak (`QA08`), viewport/skin visual matrix (`QA09`), `DS22` accessibility (`QA10`), Tutorial + 12-mission campaign (`QA11`), 1950s canon/no-coil/no-red-cross verification, `GT12` open-dome set-pieces and 28-panel Storyboard I Chronicle (`CM08`/`GV10`/`AU09`) completeness, security/CSP/SBOM (`QA12`), `QA05` local playtest-export kit, offline Service Worker (`R07`) and multiplayer server load/drain (`MP12`, `R08`).\n2. Fail closed on QA17 player isolation, QA18 campaign continuity and missing classic evidence per docs/work-queue/certification.md. Require zero open P0/P1 issues, verify `VISION.md` goals `V1`-`V8` in a clean-room production build across Chrome, Firefox, Safari and Edge (`QA04`), and output a signed `release-manifest.json` ready for Markus's manual human playtest sign-off and `v1.0.0` semver tag approval (`Q84`, `Q85`).\n\n**Gate:** `npm run release:verify` exits 0 on the release candidate commit and produces a complete green certification report.\n\n**Starts after:** R05, R06, R07, R09, CM18, NV11, P04, P05, P07, LC02, LC03, LC05, LC06, LC07, LC08, LC09, LC11",
+   "prompt": "## R10 | SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist\n\n**Goal:** Final automated Gold Master certification gate tying every build, determinism, balance, 4-hour soak, UI/a11y, 12-mission campaign, security, config-audit, duplicate-concept, cross-browser, playtest-export kit and multiplayer ops gate into one repeatable v1.0.0 release sign-off.\n\n**Decisions this job follows:** Q84, Q85 (answers are listed under 'Decisions made' above when copied from the tracker; if one is unanswered, the job is not free: pick another).\n\n**Read first:** `docs/VISION.md`; `docs/work-queue/house-rules.md`; `docs/expansion-2050/storyboard-1950-first-war.md`\n\n**Do:**\n1. Create `scripts/release/verify-gold-master.mjs` (`npm run release:verify`) executing and aggregating pass/fail evidence across: lint/typecheck (`F20`), unit/sim/fuzz suites (`QA02`, `QA07`), 1950s role-size sprite & `NV11` carrier `sprite.json` certification (`unitSizes1950`), single-source-of-truth config audit (`QA15`: `npm run test:config-audit`), duplicate-concept SARIF baseline ratchet & metamorphic UI-to-sink propagation (`QA16`: `npm run test:concept-audit && npm run test:propagation`), strict performance & bundle/VRAM budgets (`P05`), 45%-55% faction balance & 2-hour pacing (`QA03`, `QA06`), 4-hour soak (`QA08`), viewport/skin visual matrix (`QA09`), `DS22` accessibility (`QA10`), Tutorial + 12-mission campaign (`QA11`), 1950s canon/no-coil/no-red-cross verification, `GT12` open-dome set-pieces and 28-panel Storyboard I Chronicle (`CM08`/`GV10`/`AU09`) completeness, security/CSP/SBOM (`QA12`), `QA05` local playtest-export kit, offline Service Worker (`R07`) and multiplayer server load/drain (`MP12`, `R08`).\n2. Fail closed on QA17 player isolation, QA18 campaign continuity and missing classic evidence per docs/work-queue/certification.md. Require zero open P0/P1 issues, verify `VISION.md` goals `V1`-`V8` in a clean-room production build across Chrome, Firefox, Safari and Edge (`QA04`), and output a signed `release-manifest.json` ready for Markus's manual human playtest sign-off and `v1.0.0` semver tag approval (`Q84`, `Q85`).\n\n**Gate:** `npm run release:verify` exits 0 on the release candidate commit and produces a complete green certification report.\n\n**Starts after:** R05, R06, R07, R09, CM18, NV11, P04, P05, P07, LC02, LC03, LC05, LC06, LC07, LC08, LC09, LC11, LL03, LL04, LL05, LL06, LC10",
    "decisions": [
     "Q84",
     "Q85"
