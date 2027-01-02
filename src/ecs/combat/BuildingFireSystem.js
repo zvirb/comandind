@@ -12,7 +12,7 @@ import { System } from "../System.js";
 import { RubbleComponent } from "./BuildingDamageSystem.js";
 import { OilFireComponent } from "./OilFireSystem.js";
 import { splashShare } from "./splash.js";
-import { distanceToEdge, halfSize } from "./targeting.js";
+import { distanceToEdge, halfSize, isInHangar } from "./targeting.js";
 import { applyExplosionGroundMark, applyFireGroundMark } from "../../map/shelledAndBurntGround.js";
 
 export const FLAMMABILITY = Object.freeze({
@@ -58,6 +58,7 @@ export const DEFAULT_FIRE_RULES = Object.freeze({
         "wooden-bridge": "high",
         wreck: "low",
         "parked-vehicle": "low",
+        "parked-aircraft": "fuel",
         "fuel-depot": "fuel",
         "petrol-station": "fuel",
         ammunition: "fuel"
@@ -118,6 +119,15 @@ export class BuildingFireComponent extends Component {
     }
 }
 
+const PARKED_AIRCRAFT = "parked-aircraft";
+/** A parked plane with less than this share of its health after a hit catches fire, whatever hit it. */
+const PLANE_BURNS_BELOW = 0.5;
+
+const flightOf = (entity) => entity?.components?.get?.("FuelComponent")?.flight ?? null;
+const isAircraftWithTank = (entity) => flightOf(entity) !== null;
+/** In the open on the ground of an airfield, where its tank can burn (B21). Not in the air, and not in a hangar. */
+const isExposedAircraft = (entity) => flightOf(entity)?.isDown === true && !isInHangar(entity);
+
 /**
  * Deterministic keyword fallback when neither component nor buildings.json
  * specifies `flammability`.
@@ -165,6 +175,7 @@ export function flammabilityOf(entity, { buildingDefs = null, rules = DEFAULT_FI
         }
     }
 
+    if (isAircraftWithTank(entity)) return objMap[PARKED_AIRCRAFT] ?? FLAMMABILITY.FUEL;
     if (fire?.objectKind) return inferFlammabilityFromKey(fire.objectKind);
     return FLAMMABILITY.LOW;
 }
@@ -351,7 +362,7 @@ export function igniteFromGroundFire(world, x, y, radiusTiles, {
     const ignited = [];
     for (const entity of world.entities) {
         if (!entity || !entity.active || entity.destroyed) continue;
-        if (!entity.hasComponent?.(BuildingComponent) && !entity.hasComponent?.(BuildingFireComponent)) continue;
+        if (isAircraftWithTank(entity) ? !isExposedAircraft(entity) : !entity.hasComponent?.(BuildingComponent) && !entity.hasComponent?.(BuildingFireComponent)) continue;
         const tr = entity.getComponent?.(TransformComponent);
         if (!tr) continue;
         const dist = distanceToEdge(x, y, { x: tr.x, y: tr.y, ...halfSize(entity) });
@@ -442,6 +453,7 @@ export class BuildingFireSystem extends System {
         return super.matchesEntity(entity)
             && (entity.hasComponent(BuildingComponent)
                 || entity.hasComponent(BuildingFireComponent)
+                || isAircraftWithTank(entity)
                 || entity.hasComponent(RubbleComponent)
                 || entity.hasComponent(OilFireComponent));
     }
@@ -452,9 +464,12 @@ export class BuildingFireSystem extends System {
         const isFire = shot?.damageType === "fire"
             || shot?.weapon?.warhead === "fire"
             || Boolean(shot?.weapon?.napalm);
-        if (!isFire) return false;
+        const isPlane = isAircraftWithTank(target);
+        if (isPlane && !isExposedAircraft(target)) return false;
+        const isHitHard = isPlane && target.getComponent(HealthComponent)?.getHealthPercentage() < PLANE_BURNS_BELOW;
+        if (!isFire && !isHitHard) return false;
         const isNapalm = Boolean(shot?.weapon?.napalm);
-        if (!target.hasComponent?.(BuildingComponent) && !target.hasComponent?.(BuildingFireComponent)) {
+        if (!isPlane && !target.hasComponent?.(BuildingComponent) && !target.hasComponent?.(BuildingFireComponent)) {
             return false;
         }
         return igniteEntity(target, {
@@ -492,7 +507,9 @@ export class BuildingFireSystem extends System {
             const tr = entity.getComponent(TransformComponent);
             if (!tr) continue;
 
-            const isBurnable = entity.hasComponent(BuildingComponent) || entity.hasComponent(BuildingFireComponent);
+            const isPlane = isAircraftWithTank(entity);
+            if (isPlane && !isExposedAircraft(entity)) continue;
+            const isBurnable = isPlane || entity.hasComponent(BuildingComponent) || entity.hasComponent(BuildingFireComponent);
             if (isBurnable) {
                 const hs = halfSize(entity);
                 const fire = entity.getComponent(BuildingFireComponent);

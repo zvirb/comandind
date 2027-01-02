@@ -32,7 +32,7 @@ import {
     formatUnitPanicStatus,
     HealthComponent
 } from "../ecs/index.js";
-import { sideOf } from "../ecs/combat/targeting.js";
+import { isInHangar, sideOf } from "../ecs/combat/targeting.js";
 import { AnimalComponent, HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
@@ -2774,6 +2774,7 @@ export class GameScene {
     /** Whether the player sees this now. An animal shows only on ground in sight (FW06); what else nobody owns has no place to hide. */
     isInSight(entity) {
         if (this.contacts && entity.hasComponent(AnimalComponent)) return this.isPlaceSeen(entity);
+        if (isInHangar(entity)) return false; // the card of the hangar lists it (B21)
         return !this.contacts || !(entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent)) || this.contacts.shows(entity);
     }
 

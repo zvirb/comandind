@@ -6574,7 +6574,10 @@
     ],
     "partKind": "adjacent",
     "partEffects": {
-      "openPads": 1
+      "openPads": 1,
+      "netsOf": [
+        "factionB"
+      ]
     },
     "cost": 260,
     "costs": {
@@ -6643,8 +6646,8 @@
     "volatility": {
       "deathDamage": 180,
       "deathRadius": 3.0,
-      "cookOffThreshold": 0.25,
-      "cookOffChance": 0
+      "cookOffThreshold": 0.5,
+      "cookOffChance": 0.25
     },
     "cost": 480,
     "costs": {
@@ -6763,7 +6766,7 @@
   },
   "helipad": {
     "name": "Helipad",
-    "description": "2x2 helicopter landing pad with fuel hose and windsock. Attaches to airfields, HQs, barracks, repair bays, piers, radar and supply depots.",
+    "description": "2x2 helicopter landing pad with fuel hose and windsock. Attaches to airfields, HQs, barracks, field hospitals, repair bays, piers, radar and supply depots. Needs one side free of tall buildings.",
     "width": 2,
     "height": 2,
     "flat": true,
@@ -6775,6 +6778,7 @@
       "airfield",
       "hq",
       "barracks",
+      "field-hospital",
       "repair",
       "pier",
       "radar",
@@ -6782,7 +6786,18 @@
     ],
     "partKind": "adjacent",
     "partEffects": {
-      "heliPads": 1
+      "heliPads": 1,
+      "beside": {
+        "airfield": {
+          "fuelRate": 1
+        },
+        "supply-depot": {
+          "fuelRate": 1
+        },
+        "repair": {
+          "mends": true
+        }
+      }
     },
     "cost": 380,
     "costs": {

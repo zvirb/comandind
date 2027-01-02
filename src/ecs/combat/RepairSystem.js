@@ -87,6 +87,17 @@ export class RepairSystem extends System {
                 if (this.runEngineerCapture(entity)) continue;
             }
             if (damaged.length === 0) continue;
+            if (building?.buildingType === "airfield-hangar" && !building.constructing && building.powered !== false) {
+                // One plane at a time, the oldest that stands in it, and nothing for free (B21)
+                const plane = damaged.find((other) => other.getComponent(UnitComponent)?.shelteredInId === entity.id && this.isDamaged(other));
+                if (plane) this.mend(plane, deltaTime / this.rules.vehicleSeconds, true);
+                continue;
+            }
+            const guest = building && !building.constructing && building.powered !== false && this.world.aircraftFuel?.toMendOn(entity, damaged);
+            if (guest) {
+                this.mend(guest, deltaTime / this.rules.vehicleSeconds, true);
+                continue;
+            }
             if (building && (building.isRepairBay ?? bays.includes(building.buildingType)) && !building.constructing && building.powered !== false) {
                 this.runBay(entity, sideOf(entity) ?? building.faction, damaged, deltaTime);
             } else if (entityIsEngineer) {
