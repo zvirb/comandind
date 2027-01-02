@@ -119,34 +119,33 @@ export class ShieldEachOther {
         if (this.armed.tick !== tick) {
             const list = [];
             for (const entity of this.world.entities) {
-                if (!entity.active || !entity.hasComponent(CombatComponent) || !entity.hasComponent(TransformComponent) || sideOf(entity) === null) continue;
+                let side;
+                if (!entity.active || !entity.hasComponent(CombatComponent) || !entity.hasComponent(TransformComponent) || (side = sideOf(entity)) === null) continue;
                 const building = entity.getComponent(BuildingComponent);
                 if (building && (building.constructing || building.powered === false || building.holdFire || building.crewEmpty)) continue;
-                list.push(entity);
+                const { x, y } = at(entity);
+                list.push({ enemy: entity, side, x, y, range: entity.getComponent(CombatComponent).range });
             }
             this.armed = { tick, list };
         }
         return this.armed.list;
     }
 
-    /** Enemies in sight that reach the team soon, the nearest first. */
-    enemiesNear(group, members) {
+    /** Enemies in sight that reach the team soon, or that it reaches from `reach` pixels, the nearest first. */
+    enemiesNear(group, members, { reach = 0, most = MOST_ENEMIES } = {}) {
         const near = [];
         const sides = new Map();
         const centre = middle(members.map(at));
         const wide = Math.max(...members.map((entity) => length(at(entity).x - centre.x, at(entity).y - centre.y)));
-        for (const enemy of this.armedNow()) {
-            const side = sideOf(enemy);
+        for (const { enemy, side, x, y, range } of this.armedNow()) {
             if (!sides.has(side)) sides.set(side, areSidesEnemies(side, group.side, this.world));
             if (!sides.get(side)) continue;
-            const { x, y } = at(enemy);
-            const { range } = enemy.getComponent(CombatComponent);
             const far = length(x - centre.x, y - centre.y) - wide;
-            if (far > range + this.rules.noticeTiles * this.tileSize) continue;
+            if (far > Math.max(range + this.rules.noticeTiles * this.tileSize, reach)) continue;
             if (this.world.canSeeEntity && !this.world.canSeeEntity(group.side, enemy)) continue;
             near.push({ enemy, far });
         }
-        return near.sort((a, b) => a.far - b.far || a.enemy.id - b.enemy.id).slice(0, MOST_ENEMIES).map(({ enemy }) => enemy);
+        return near.sort((a, b) => a.far - b.far || a.enemy.id - b.enemy.id).slice(0, most).map(({ enemy }) => enemy);
     }
 
     look(group) {

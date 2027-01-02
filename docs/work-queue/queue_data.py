@@ -6059,7 +6059,7 @@ for gid, title, goal, dec in GSH:
     J(gid, title, "Graphics: shared", "art/shared", "M", ["DS-OK", "F09"] + (["HM07"] if gid == "HM02" else []) + (["HM08"] if gid == "GT08" else []), decisions=dec,
       goal=goal + " Graphics only, following the design system.",
       gate="Shown in `?debug=roster` or `?debug=ui`; screenshot in PR.")
-GFX_IDS += ["GV10", "GV11", "GV12", "GV13", "GT12", "BR04", "GV30", "GV31", "GV110", "GV111", "GV113"]
+GFX_IDS += ["GV10", "GV127", "GV11", "GV12", "GV13", "GT12", "BR04", "GV30", "GV31", "GV110", "GV111", "GV113"]
 J("GV110", "Modular workshop attack-kit layers and conversion animations for Front cars, vans and pickups", "Graphics: shared",
   "art/units, art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GB-V31", "GB-V32", "GB-V33"],
   read=[SOLDIERS_VEH, "docs/gameplay/working-animations.md", "docs/design-system/unit-art-spec.md"],
@@ -6190,6 +6190,16 @@ J("GV10", "Storyboards: 1950s War Chronicle panels, theater maps and newsreel ov
   do=["Build reproducible scripted/SVG-and-canvas generators in `scripts/art/` producing crisp 16:9 keyframe plates and animated theater-map layers for all 28 panels across Acts I-V in canonical order: Act I (1.1 Marsa Zarqa rooftop bolides & spinning compass, 1.2 Geneva floating magnet, two reports & crystal sprouting from broken dust, 1.3 UN health tent blue sickness & Council quarantine map, 1.4 multi-faith Cairo walkout & *TERRORISTS*/*HEROES* front pages, 1.5 split-level Geneva *CAUTION* press hall above a lab of smoking hand-built prototypes); Act II (2.1 Cyrenaica concrete belt, village walkout & the fisherman's tea with the UN commander, 2.2 dusk wadi harvester raid, 2.3 rainy-season Blueglass cracking Wall Sector Four, 2.4 rainy clean-up signing & wet blue UN turret bands on Geneva tanks); Act III (3.1 outside the shutting gate & multi-faith camp, 3.2 ambush shocked by blue-banded white Geneva tanks, 3.3 night camera viewfinder on cold smokeless furnaces & quay trucks marked as ash, 3.4 spinning *The Cairo Lantern* *WHERE DOES IT GO?* front page & Geneva's empty UN seat); Act IV (4.1 wiping off UN bands on Cyrenaica crater rim & propellant cook-off, 4.2 stalemate map & one-day truce tent with three occupied chairs and overlaid maps, plus its second picture *The Compass Changes Hands*, 4.3 Zurich hotel split corridor & lapel-pin salesman, 4.4 *RESTRICTED* teletype energy manifest showing Geneva at `400 t`, 4.5 Splinter Missile dart split & crystal-choked street tap, 4.5b patchwork NALF gas rocket raised in full view & blue mist drifting back over the village, 4.5c silver four-propeller UN bomber over leaflets, herders & a salt flat turned to glass, 4.6 Valais Crystal Power Towers marching to Station One past a chained coal plant, 4.7 marble European switchboard with a child's thank-you card, darkening an unpaid capital, 4.8 `04:00` triple command desks & 18-year-old saboteur in snow); Act V (5.1 twelve lit Alpine valleys & `RING LOAD ABOVE LIMIT` tape, 5.2 cooling-station blast, Station One's dome opening & the railway-gun hit through it, 5.3 silent stratospheric cyan anvil plume, 5.4 three front pages, `1956-B` vault & Basel loose-brick powder tin, 5.5 1956-2049 global spore time-lapse with Basel brick inset -> `2050`).",
       "Preserve the recurring **empty chair** visual motif in panels 1.3, 1.4, 2.4, 3.4, 4.6 and 4.8 (contrasted with all three chairs occupied in 4.2), the recurring **white coat** (`1.2` chief chemist's coat over burned sleeve -> Basel/2050) and the **UN commander's Marsa Zarqa tea glass** (`2.1`, `2.4`, `4.5c`, `4.8`); keep download weight lean (vector/procedural map overlays + compressed keyframe plates) and previewable in `?debug=ui`."],
   gate="All 28 panels render cleanly in `?debug=ui` at 1280x720 and 1920x1080 with zero old faction names or green crystal leftovers; screenshots in PR.")
+J("GV127", "Story pictures painted like the menu picture", "Graphics: shared",
+  "art/story, scripts/art", "L", ["DS-OK", "F09", "GV10"],
+  goal="All 28 pictures of the first war's story look like the painted picture behind the main menu (`public/assets/title-crater.webp`): real light, depth, weather and people with faces. The pictures of GV10 tell the right story, but they are flat shapes with faceless figures.",
+  read=["public/assets/title-crater.webp", "art/story/storyboard-1", "docs/expansion-2050/storyboard-1950-first-war.md", "docs/design-system/mood-board.md"],
+  do=["Start with three pictures, one in daylight (2.1), one indoors with people (4.2) and one at night (4.8), and put them beside the menu picture. Go on to the other 25 only when the four look as if one hand made them.",
+      "Keep what each panel of GV10 shows, its composition, and its signs that come back: the empty chair, all three chairs taken in 4.2, the white coat, the tea glass and the compass. The same person looks the same in every panel. Vehicles and buildings look like the game's own 1950s models.",
+      "1950s only: no walking machines, no monsters, no beams, coils or lightning weapons, no real flags, emblems or living or historical people.",
+      "Words, clocks, map lines and everything that moves stay separate layers over the picture, as GV10 made them, so that they are spelled right and can be translated. Keep the names of files and panels, so that CM08 needs no change.",
+      "Write down in the PR how each picture was made and with which tool, so that one of them can be made again. No tool that costs money without asking Markus."],
+  gate="All 28 in `?debug=ui` at 1280x720 and 1920x1080, before and after side by side in the PR, with the menu picture beside them; a check that no panel is missing; all 28 together at most 8 MB, and the published game stays below 1 GB.")
 J("GV11", "Show changed ground in matches: mud, burns, craters, crystal, tracks and trails", "Graphics: shared",
   "src/rendering", "M", ["DS-OK", "F09", "M14", "GV03", "M19", "GT13"],
   goal="Matches draw what M19 stores about each tile, with the pictures of GT13, below units and buildings. Also the subtle blue spore shimmer over crystal craters. Rain and snow in the air are GV08.",
@@ -8112,6 +8122,12 @@ RUN_CHOICES = [
         "chose": "Bend the existing pictures: every point of the picture is drawn as high as the ground under it (a skew along the slope and a squeeze across it), eased in and out over a third of a second",
         "instead_of": ["Extra rendered pictures for uphill, downhill and the two sideways leans"],
         "why": "The job says to use bending if it looks right at game size, because it costs no memory. On the one- and two-level ramps of the generated maps, bending is already clear. Extra pictures would quadruple every vehicle sheet and need the art pipeline, which is not for Claude sessions.",
+    },
+    {
+        "date": "2027-01-02", "job": "U67", "question": "How fast and how far ahead do aircraft climb over high ground?",
+        "chose": "Look 4 tiles ahead; keep 64 px (planes), 80 px (bombers) or 96 px (airships) over the highest ground; climb faster the faster the aircraft flies (80 px/s plus 0.6 of its speed), sink back at the old 80 px/s",
+        "instead_of": ["A fixed climb rate for all", "Raise every cruise height to clear the tallest mountain"],
+        "why": "A fixed 80 px/s lets a 280 px/s jet reach a +10 cliff before it has climbed over it. Higher cruise heights everywhere would move every aircraft and shadow on flat maps, where most matches are played.",
     },
     {
         "date": "2027-01-02", "job": "UR103", "question": "What should selection show for automatic trains?",
@@ -11801,7 +11817,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U57", "U60", "U62"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U57", "U62"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11816,6 +11832,7 @@ HOLDS = {
 CLOSED = {
     "EC46": "the PR \"EC46: Dig deeper, a mine grows into a large operation\"",
     "U56": "the PR \"U56: Anti-aircraft guns spread out over the whole team\"",
+    "U60": "the PR \"U60: Teams share out their targets\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
@@ -12459,6 +12476,13 @@ RUN_CHOICES.append({
 })
 
 RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GV127", "question": "Should the 28 story pictures be drawn again in the painted style of the menu picture?",
+    "chose": "Yes, as a queue row of its own. Chosen for Markus by Claude; he has not answered yet",
+    "instead_of": ["Keep the flat drawings of GV10"],
+    "why": "The flat pictures with faceless figures look much plainer than the menu picture Markus picked, and a queue row is easy to take out again.",
+})
+
+RUN_CHOICES.append({
     "date": "2027-01-02", "job": "U56", "question": "When does an anti-aircraft gun cover somebody?",
     "chose": "When it reaches an aircraft that attacks them: its range less the range of the aircraft, and never less than four tiles",
     "instead_of": ["When they are within the gun's range"],
@@ -12491,4 +12515,39 @@ RUN_CHOICES.append({
     "chose": "No, it only keeps distances, so it runs beside the others until aircraft come",
     "instead_of": ["Only one behaviour at a time, as in the plan"],
     "why": "Otherwise no team with an anti-aircraft gun would ever shield each other on the way.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U60", "question": "Which enemy does a team shoot at first?",
+    "chose": "The one whose end costs the enemy most for the damage that it still takes: danger times price over the health left",
+    "instead_of": ["The most dangerous one", "The nearest one, as before"],
+    "why": "By danger alone the whole team shot at cheap soldiers with rockets, and equal teams won no more often.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U60", "question": "When does a gun shoot at something that it is not best against?",
+    "chose": "When it does at least half of what it would do to its best target, or when nothing else needs shots",
+    "instead_of": ["At three tenths or more, as first built", "Never"],
+    "why": "At three tenths teams of tanks and rocket soldiers won 29 of 40 equal fights, at half 40 of 40.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U60", "question": "What counts as the great danger that everybody shoots at?",
+    "chose": "An enemy with more than 60% of all the danger to the team",
+    "instead_of": ["Only heavy tanks and siege guns"],
+    "why": "It follows from what the enemy does to this team, so new units need no list.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U60", "question": "Do computer players count shells in the air as well?",
+    "chose": "Not yet: they share out by the same rules, with the health that they see",
+    "instead_of": ["Hand the shells over to their controller as well"],
+    "why": "Their controller works on a snapshot of what the computer player may know, without shells.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U60", "question": "In which staged fights must wasted damage fall by a third?",
+    "chose": "Where ten tanks meet many small enemies, and for shots at somebody whom the shells in the air destroy in all fights",
+    "instead_of": ["All damage beyond what was needed in every kind of fight"],
+    "why": "Between equal teams most of it is the rest of the last shot, which nobody can save: over all four kinds together it fell by 18%.",
 })
