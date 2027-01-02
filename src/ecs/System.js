@@ -464,6 +464,7 @@ export class RenderingSystem extends System {
                     spriteComp.sprite.alpha = spriteComp.alpha;
                     spriteComp.sprite.tint = spriteComp.tint;
                     spriteComp.sprite.visible = this.isShown(entity);
+                    spriteComp.sprite.syncShadowLayer?.();
                 } catch (error) {
                     log.error(`Error rendering entity ${entity.id}:`, error);
                     // Remove broken sprite to prevent further errors

@@ -5,7 +5,7 @@
  */
 import * as PIXI from "pixi.js";
 import { System } from "../ecs/System.js";
-import { entityTintAt } from "../game/dayNight.js";
+import { groundTintAt } from "../game/dayNight.js";
 import { getSmallThingDef } from "../map/smallThings.js";
 import { STANDING_LAYER } from "./StandingLayerSystem.js";
 import { cameraViewBounds } from "./vehicleMotion.js";
@@ -87,6 +87,13 @@ export class SmallThingsLookSystem extends System {
         return sprite;
     }
 
+    /** As dark as the ground that it stands on (M98). What lies flat is under the night of the ground already. */
+    tintOf(x, y, layer) {
+        const clock = this.dayNight?.lighting?.clock;
+        if (!clock || (layer === FLAT_LAYER && this.dayNight.isGroundLit)) return 0xffffff;
+        return groundTintAt(clock, this.dayNight.getTileLight?.(Math.floor(x), Math.floor(y)) ?? 0);
+    }
+
     put(id, animation, frame, facing, x, y, layer) {
         const facings = this.textures?.getSpriteConfig(id)?.facings ?? 1;
         const texture = this.textures?.getFrameTexture(id, animation, frame, facing % facings);
@@ -98,7 +105,7 @@ export class SmallThingsLookSystem extends System {
         sprite.scale.set(displayScale);
         sprite.position.set(x * this.tileSize, y * this.tileSize);
         sprite.zIndex = Math.round(y * this.tileSize);
-        sprite.tint = this.tint;
+        sprite.tint = this.tintOf(x, y, layer);
         return sprite;
     }
 
@@ -132,12 +139,12 @@ export class SmallThingsLookSystem extends System {
             ? [view.left, view.top, view.right, view.bottom].map((edge) => Math.floor(edge / tileSize))
             : [0, 0, 4095, 4095];
         const clock = this.dayNight?.lighting?.clock ?? null;
-        const tint = clock ? entityTintAt(clock) : 0xffffff;
+        const tint = `${clock ? groundTintAt(clock) : 0xffffff}:${this.dayNight?.lastLightSig ?? ""}`;
         const isFlying = this.debris.length > 0;
         this.things.index();
         const key = `${box}:${this.things.version}:${tint}`;
         if (key !== this.drawn || nowMs >= this.untilMs || isFlying) {
-            Object.assign(this, { drawn: key, tint, moving: [], untilMs: Infinity });
+            Object.assign(this, { drawn: key, moving: [], untilMs: Infinity });
             this.used[STANDING_LAYER] = this.used[FLAT_LAYER] = 0;
             const climate = climateKey(this.getClimate());
             this.things.placesIn(...box, (place) => this.drawThing(place, climate));

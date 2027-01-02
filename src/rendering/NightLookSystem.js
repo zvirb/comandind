@@ -22,14 +22,21 @@ import {
 } from "../ecs/Component.js";
 import {
     LIGHT_KIND_IDS,
+    LAMP_LIGHT,
+    computeSourceLightAtTile,
     entityTintAt,
+    groundTintAt,
     isBlockingLightCliffStep,
     isShadedLampVehicle,
+    lampShareAt,
+    lerpColor,
     multiplyTint,
     terrainHeightLevelAt,
     terrainTintAt
 } from "../game/dayNight.js";
 import { sicknessOf } from "../ecs/selectionMath.js";
+import { GroundLight } from "./GroundLight.js";
+import { castFan, searchLamp, standingOnTiles } from "./lightRays.js";
 import { traceGridRay } from "../ecs/combat/lineOfFire.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
 import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSystem.js";
@@ -56,6 +63,27 @@ const KIND_ID_COLORS = Object.freeze({
     [LIGHT_KIND_IDS.searchlight]: LIGHT_COLORS.searchlight,
     [LIGHT_KIND_IDS.flare]: LIGHT_COLORS.flare
 });
+
+/** The same lamps as the light that the ground is multiplied with (M98): nearly white, or grass would not be green. */
+const LAMP_LIGHTS = Object.freeze({
+    [LIGHT_KIND_IDS.base]: LAMP_LIGHT,
+    [LIGHT_KIND_IDS.town]: 0xffecd0,
+    [LIGHT_KIND_IDS.fire]: 0xffcf9a,
+    [LIGHT_KIND_IDS.searchlight]: LAMP_LIGHT,
+    [LIGHT_KIND_IDS.flare]: 0xfff0cc
+});
+/** The ring that a searchlight watches is lit this much; the beam in it is brighter. */
+const WATCHED_RING = 0.3;
+/** How much of a beam shows in the air itself, where the ground is lit too. */
+const HEADLAMP_SHAFT = 0.1;
+const SEARCH_SHAFT = 0.2;
+const SEARCH_SPREAD = 0.52;
+const SEARCH_RAYS = 24;
+const HEADLAMP_SPREAD = 0.62;
+const HEADLAMP_RAYS = 9;
+/** Height of headlamps, and of a building without a height of its own, in tiles. */
+const HEADLAMP_HEIGHT = 0.45;
+const PLAIN_HEIGHT = 1.4;
 
 /**
  * Compute top-of-tower lamp coordinates and slanting beam geometry targeting
@@ -161,13 +189,14 @@ export class NightLookSystem extends System {
         terrainRenderer = null,
         tileSize = 48,
         reducedMotion = false,
-        lookOf = (entity) => entity.getComponent(BuildingComponent)
+        lookOf = (entity) => entity.getComponent(BuildingComponent),
+        heightOf = () => PLAIN_HEIGHT
     }) {
         super(world);
         // Before BuildingLookSystem (9.5) and RenderingSystem (10).
         this.priority = 9.2;
         this.requiredComponents = [TransformComponent, SpriteComponent];
-        Object.assign(this, { camera, dayNight, terrainRenderer, tileSize, reducedMotion, lookOf });
+        Object.assign(this, { camera, dayNight, terrainRenderer, tileSize, reducedMotion, lookOf, heightOf });
 
         this.container = new PIXI.Container();
         this.container.label = "night-lights";
@@ -178,6 +207,13 @@ export class NightLookSystem extends System {
         this.glowTexture = created.glowTexture;
         this.coneTexture = created.coneTexture;
         this.ownedSource = created.ownedSource;
+
+        // Draws the night over the ground; without a graphics card the terrain takes one tint as before
+        this.groundLight = camera && GroundLight.canRun(application)
+            ? new GroundLight({ application, camera, tileSize, beamColors: [0xf4f8ff, 0xfff0cf] })
+            : null;
+        this.standing = new Map(); // tile -> height of the building on it
+        this.standingSig = null;
 
         this.sprites = [];
         this.used = 0;
@@ -236,9 +272,13 @@ export class NightLookSystem extends System {
             this.lightMapSource = new PIXI.CanvasSource({ resource: canvas, scaleMode: "linear" });
             this.lightMapTexture = new PIXI.Texture({ source: this.lightMapSource });
             this.lightMapSprite = new PIXI.Sprite(this.lightMapTexture);
-            this.lightMapSprite.blendMode = "add";
             this.lightMapSprite.eventMode = "none";
-            this.container.addChildAt(this.lightMapSprite, 0);
+            if (this.groundLight) {
+                this.groundLight.scene.addChildAt(this.lightMapSprite, 0);
+            } else {
+                this.lightMapSprite.blendMode = "add";
+                this.container.addChildAt(this.lightMapSprite, 0);
+            }
         } else if (this.lightMapRawCanvas.width !== width || this.lightMapRawCanvas.height !== height) {
             this.lightMapRawCanvas.width = width;
             this.lightMapRawCanvas.height = height;
@@ -258,7 +298,10 @@ export class NightLookSystem extends System {
             const rawExcess = new Float32Array(total);
             for (let i = 0; i < total; i++) {
                 const raw = lightBytes[i];
-                if (raw > ambientByte) rawExcess[i] = (raw - ambientByte) / denom;
+                if (raw <= ambientByte) continue;
+                rawExcess[i] = this.groundLight && lightKindBytes?.[i] === LIGHT_KIND_IDS.searchlight
+                    ? Math.max(0, (this.lightForPicture(i % width, Math.floor(i / width)) * 255 - ambientByte) / denom)
+                    : (raw - ambientByte) / denom;
             }
             for (let y = 0; y < height; y++) {
                 const rowBase = y * width;
@@ -299,11 +342,16 @@ export class NightLookSystem extends System {
                         data[o + 3] = 0;
                         continue;
                     }
-                    const color = KIND_ID_COLORS[kindId] ?? LIGHT_COLORS.base;
+                    const color = (this.groundLight ? LAMP_LIGHTS[kindId] : KIND_ID_COLORS[kindId]) ?? LIGHT_COLORS.base;
                     data[o] = (color >> 16) & 255;
                     data[o + 1] = (color >> 8) & 255;
                     data[o + 2] = color & 255;
-                    data[o + 3] = Math.min(255, Math.round(Math.pow(smooth, 1.15) * 86));
+                    if (this.groundLight) {
+                        const share = lampShareAt(clock, clock.ambientLight + smooth * (1 - clock.ambientLight));
+                        data[o + 3] = Math.round(share * 255);
+                    } else {
+                        data[o + 3] = Math.min(255, Math.round(Math.pow(smooth, 1.15) * 86));
+                    }
                 }
             }
             this.lightMapRawCtx.putImageData(this.lightMapImageData, 0, 0);
@@ -351,12 +399,70 @@ export class NightLookSystem extends System {
             && (entity.hasComponent(UnitComponent) || entity.hasComponent(BuildingComponent) || entity.hasComponent(AnimalComponent));
     }
 
-    /** The colour that something takes on from the time of day and the lamps around it. */
     /** A soldier with crystal sickness looks a little green (UI97). */
     healthyTint(entity, baseTint) {
         return sicknessOf(entity.getComponent(HealthComponent)) > 0 ? multiplyTint(baseTint, SICK_TINT) : baseTint;
     }
 
+    /**
+     * Light on a tile for the picture, 0 to 1. The rules light the whole ring that a searchlight watches; the picture shows
+     * it faintly, with the lamps of the base in it as bright as elsewhere and the beam brighter.
+     */
+    lightForPicture(tx, ty) {
+        const { lighting } = this.dayNight;
+        const light = this.dayNight.getTileLight(tx, ty);
+        const { width, height, lightKindBytes, sources, clock, tileMap, rules } = lighting;
+        if (!this.groundLight || !lightKindBytes || tx < 0 || ty < 0 || tx >= width || ty >= height
+            || lightKindBytes[ty * width + tx] !== LIGHT_KIND_IDS.searchlight) return light;
+        let best = clock.ambientLight + (light - clock.ambientLight) * WATCHED_RING;
+        for (const source of sources) {
+            if (source.kind !== "searchlight") best = Math.max(best, computeSourceLightAtTile(source, tx, ty, tileMap, rules));
+        }
+        return best;
+    }
+
+    /** What stands on the ground, like a building or a tree, is as dark as the ground around it (M98). */
+    groundTintAt({ x, y }, baseTint = 0xffffff) {
+        const clock = this.dayNight.lighting?.clock;
+        if (!clock || clock.sunlight >= 1) return baseTint;
+        return multiplyTint(baseTint, groundTintAt(clock, this.lightForPicture(Math.floor(x / this.tileSize), Math.floor(y / this.tileSize))));
+    }
+
+    /** A building takes the light in its middle and near its corners, so a lamp at one side does not light all of it. */
+    buildingTintAt({ x, y }, building, baseTint) {
+        const clock = this.dayNight.lighting?.clock;
+        if (!clock || clock.sunlight >= 1) return baseTint;
+        const [w, h] = [(building.footprintWidth || this.tileSize) * 0.4, (building.footprintHeight || this.tileSize) * 0.4];
+        let light = 0;
+        for (const [dx, dy] of [[0, 0], [-w, -h], [w, -h], [-w, h], [w, h]]) {
+            light += this.lightForPicture(Math.floor((x + dx) / this.tileSize), Math.floor((y + dy) / this.tileSize)) / 5;
+        }
+        // The picture of a building without power is dark already: both together would make a black shape
+        const own = baseTint === UNPOWERED_TINT ? lerpColor(UNPOWERED_TINT, 0xffffff, (1 - clock.sunlight) * 0.75) : baseTint;
+        return multiplyTint(own, groundTintAt(clock, light));
+    }
+
+    /** Which tiles buildings stand on and how tall they are, for the shadows of beams. Hidden ones throw none (FW03). */
+    lookAtBuildings() {
+        const tick = Math.floor((this.world?.simTimeMs ?? 0) / 500);
+        if (tick === this.standingSig) return;
+        this.standingSig = tick;
+        standingOnTiles(this.entities, this.tileSize, this.heightOf, this.standing);
+    }
+
+    /** Lay a beam on the ground. Returns how far it gets on average, in tiles, for the shaft in the air. */
+    addBeam({ x, y, angle, reach, lamp, spread, rays, kind, near, id, tileMap }) {
+        const { standing, tileSize } = this;
+        const heightAt = (tx, ty) => {
+            const found = standing.get(ty * 65536 + tx);
+            return found && found.id !== id ? found.height : 0;
+        };
+        const fan = castFan({ tileMap, heightAt, x: x / tileSize, y: y / tileSize, lamp, reach }, angle, spread, rays);
+        this.groundLight.addBeam(x, y, fan, reach, kind, near);
+        return fan.reduce((sum, { lit, isStopped }) => sum + (isStopped ? lit.at(-1)?.[1] ?? 0 : reach), 0) / rays;
+    }
+
+    /** The colour that a unit takes on from the time of day and the lamps around it. */
     tintAt({ x, y }, baseTint = 0xffffff) {
         const clock = this.dayNight.lighting?.clock;
         if (!clock || clock.sunlight >= 1) return baseTint;
@@ -366,7 +472,7 @@ export class NightLookSystem extends System {
 
     /** What stood somewhere and is gone, as it would look now (FW03). */
     tintOfRemembered(seen, baseTint) {
-        return this.tintAt(seen, seen.look.powered === false ? UNPOWERED_TINT : baseTint);
+        return this.buildingTintAt(seen, seen, seen.look.powered === false ? UNPOWERED_TINT : baseTint);
     }
 
     isOnScreen(x, y, extraMargin = 0) {
@@ -412,8 +518,9 @@ export class NightLookSystem extends System {
         const terrainTint = terrainTintAt(clock);
         if (terrainTint !== this.lastTerrainTint) {
             this.lastTerrainTint = terrainTint;
-            this.terrainRenderer?.setTint?.(terrainTint);
+            if (!this.groundLight) this.terrainRenderer?.setTint?.(terrainTint);
         }
+        this.groundTint = terrainTint;
 
         const isDark = clock.sunlight < 1;
         const darkness = 1 - clock.sunlight;
@@ -423,6 +530,16 @@ export class NightLookSystem extends System {
             ? this.updateLightMapTexture({ ...lighting, tileMap }, darkness)
             : false;
         if (!isDark && this.lightMapSprite) this.lightMapSprite.visible = false;
+        const { groundLight } = this;
+        this.dayNight.isGroundLit = Boolean(groundLight);
+        if (this.terrainRenderer && groundLight) {
+            this.terrainRenderer.lightAt = isDark ? (x, y) => this.groundTintAt({ x, y }) : null;
+            this.terrainRenderer.lightKey = isDark ? `${terrainTint}:${this.dayNight.lastLightSig}` : "";
+        }
+        if (isDark && groundLight) {
+            groundLight.startBeams();
+            this.lookAtBuildings();
+        }
         this.used = 0;
 
         for (const entity of this.entities) {
@@ -437,7 +554,9 @@ export class NightLookSystem extends System {
                 continue;
             }
 
-            spriteComp.tint = this.tintAt(transform, baseTint);
+            if (!building) spriteComp.tint = this.tintAt(transform, baseTint);
+            else if (groundLight && spriteComp.layer === "buildings") spriteComp.tint = baseTint; // lies under the night of the ground
+            else spriteComp.tint = this.buildingTintAt(transform, building, baseTint);
             if (spriteComp.sprite?.visible === false) continue; // its lamps would give away what the fog hides (FW03)
 
             // Warm homestead hearth/lantern glow tightly around active finished farmsteads (RA13)
@@ -508,7 +627,13 @@ export class NightLookSystem extends System {
                     const lx = pos.x + Math.cos(travelAngle) * carHalfPx;
                     const ly = pos.y + Math.sin(travelAngle) * carHalfPx;
                     const originElev = tileMap ? terrainHeightLevelAt(tileMap, Math.floor(pos.x / this.tileSize), Math.floor(pos.y / this.tileSize)) : 0;
-                    const coneTiles = computeClippedConeReachTiles(tileMap, lx, ly, originElev, travelAngle, 2.1, this.tileSize);
+                    const coneTiles = computeClippedConeReachTiles(tileMap, lx, ly, originElev, travelAngle, groundLight ? 3.2 : 2.1, this.tileSize);
+                    if (groundLight) {
+                        this.addBeam({
+                            x: lx, y: ly, angle: travelAngle, reach: 5, lamp: HEADLAMP_HEIGHT * 2, spread: 0.42, rays: HEADLAMP_RAYS,
+                            kind: 1, near: this.tileSize * 0.4, id: entity.id, tileMap
+                        });
+                    }
                     // Warm white locomotive headlamp cone ahead in direction of travel
                     this.nextSprite(
                         this.coneTexture,
@@ -519,7 +644,7 @@ export class NightLookSystem extends System {
                         {
                             rotation: travelAngle,
                             tint: LIGHT_COLORS.headlamp,
-                            alpha: 0.42 * darkness,
+                            alpha: (groundLight ? HEADLAMP_SHAFT : 0.42) * darkness,
                             anchorX: 0.05,
                             anchorY: 0.5
                         }
@@ -549,6 +674,12 @@ export class NightLookSystem extends System {
                 const ly = pos.y + Math.sin(heading) * noseDist;
                 const originElev = tileMap ? terrainHeightLevelAt(tileMap, Math.floor(pos.x / this.tileSize), Math.floor(pos.y / this.tileSize)) : 0;
                 const maxConeTiles = 1.25 + navWidth * 0.25;
+                if (groundLight) {
+                    this.addBeam({
+                        x: lx, y: ly, angle: heading, reach: 3 + navWidth * 0.5, lamp: HEADLAMP_HEIGHT, spread: HEADLAMP_SPREAD, rays: HEADLAMP_RAYS,
+                        kind: 1, near: navWidth * this.tileSize * 0.45, id: entity.id, tileMap
+                    });
+                }
                 const coneTiles = computeClippedConeReachTiles(tileMap, lx, ly, originElev, heading, maxConeTiles, this.tileSize);
                 this.nextSprite(
                     this.coneTexture,
@@ -559,7 +690,7 @@ export class NightLookSystem extends System {
                     {
                         rotation: heading,
                         tint: LIGHT_COLORS.headlamp,
-                        alpha: 0.34 * darkness,
+                        alpha: (groundLight ? HEADLAMP_SHAFT : 0.34) * darkness,
                         anchorX: 0.05,
                         anchorY: 0.5
                     }
@@ -592,8 +723,14 @@ export class NightLookSystem extends System {
                     const srcElev = Number.isFinite(src.elevation)
                         ? src.elevation
                         : (tileMap ? terrainHeightLevelAt(tileMap, src.tx, src.ty) : 0);
-                    const coneMaxTiles = src.radius * 1.15;
-                    const coneTiles = computeClippedConeReachTiles(tileMap, src.x, src.y, srcElev, angle, coneMaxTiles, this.tileSize);
+                    const { lamp, reach: coneMaxTiles } = searchLamp(src.radius, null, (src.y - lampY) / this.tileSize);
+                    let coneTiles = computeClippedConeReachTiles(tileMap, src.x, src.y, srcElev, angle, coneMaxTiles, this.tileSize);
+                    if (groundLight) {
+                        coneTiles = Math.min(coneTiles, this.addBeam({
+                            x: src.x, y: src.y, angle, reach: coneMaxTiles, lamp,
+                            spread: SEARCH_SPREAD, rays: SEARCH_RAYS, kind: 0, near: this.tileSize * 0.5, id: src.entityId, tileMap
+                        }));
+                    }
                     const geom = resolveSourceLampGeometry(src, angle, coneTiles * this.tileSize, this.tileSize);
                     this.nextSprite(
                         this.coneTexture,
@@ -604,12 +741,12 @@ export class NightLookSystem extends System {
                         {
                             rotation: geom.beamAngle,
                             tint,
-                            alpha: 0.34 * darkness,
+                            alpha: (groundLight ? SEARCH_SHAFT : 0.34) * darkness,
                             anchorX: 0.03,
                             anchorY: 0.5
                         }
                     );
-                    if (geom.isElevatedLamp && coneTiles >= 1.4) {
+                    if (!groundLight && geom.isElevatedLamp && coneTiles >= 1.4) {
                         const poolDist = coneTiles * this.tileSize * 0.62;
                         this.nextSprite(
                             this.glowTexture,
@@ -641,7 +778,7 @@ export class NightLookSystem extends System {
                             src.y,
                             hotspotPx,
                             hotspotPx * 0.85,
-                            { tint, alpha: alpha * 0.65 }
+                            { tint, alpha: alpha * (groundLight && src.kind !== "fire" ? 0.3 : 0.65) }
                         );
                     }
                 } else {
@@ -671,11 +808,14 @@ export class NightLookSystem extends System {
         for (let i = this.used; i < this.sprites.length; i++) {
             this.sprites[i].visible = false;
         }
+        if (isDark) groundLight?.show(terrainTint, darkness);
+        else groundLight?.hide();
     }
 
     destroy() {
         this.terrainRenderer?.setTint?.(0xffffff);
         this.terrainRenderer?.setNightDarkness?.(0);
+        if (this.terrainRenderer && this.groundLight) this.terrainRenderer.lightAt = null;
         this.sprites.length = 0;
         if (this.container) {
             if (this.container.parent) this.container.parent.removeChild(this.container);
@@ -706,6 +846,8 @@ export class NightLookSystem extends System {
         this.lightMapCtx = null;
         this.lightMapImageData = null;
         this.lastLightMapKey = null;
+        this.groundLight?.destroy();
+        this.groundLight = null;
         super.destroy();
     }
 }
