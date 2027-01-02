@@ -34938,7 +34938,7 @@ _Queue position 1900 · size S · area src/rendering_
 **Read first:** `scripts/atlas/cli.js`; `scripts/atlas/buildAtlases.js`; `src/rendering/TextureAtlasManager.js`
 
 **Do:**
-1. Pack the atlas pages as WebP. A test on 27 Dec 2026 with the 33 pages of one match: 94 MB as PNG, 73 MB as lossless WebP, 39 MB at quality 90. Take lossless for team colour masks, and quality 90 only where nobody sees a difference beside the PNG at four times the size. The files in `art/` stay PNG.
+1. Done on 2 Jan 2027 for what friends download: `npm run build:web` packs every page as lossless WebP (`scripts/atlas/webpPages.js`), and no visible pixel may change: Markus turned down quality 90 because he wants AAA quality. The local build and the files in `art/` stay PNG. Do not pack the pages a second time.
 2. WebP saves download, not memory. Keep team colour masks in one channel or a quarter of the size: they hold 243 of the 1406 MB of all pages, in full colour.
 3. Try textures that stay packed in the graphics card (KTX2, which PixiJS 8 can load) on one tank, one building and one ground page. They need a quarter of the memory or less, but fine 2D drawing can turn noisy, so put the pictures side by side and use them only for what passes, shadows and smoke first. Write the result down either way.
 4. Do not publish pages no match can load: 119 of 242 MB on 27 Dec 2026. Keep a list of what was left out and why.
@@ -46344,7 +46344,7 @@ _Queue position 2473 · size S · area src_
 
 **Do:**
 1. The main menu already shows the day and commit (src/utils/buildInfo.js). Stamp the same with `semver` into the `?debug=1` overlay, `R05` local diagnostics bundle and `E10` save/replay headers.
-2. Configure GitHub Actions release promotion (`Q40`, `Q85`): PRs build isolated preview artifacts verified by Playwright smoke check (`QA01`), merges to `master` publish nothing: only an entry in RELEASES.md does, when Markus says "publish" (`.github/workflows/publish-web.yml`). Keep that. Semver git tags (`v1.0.0`, `v2.0.0`) archive immutable Gold Master release artifacts, and a documented `rollback` workflow Dispatch redeploys any prior semver tag to GitHub Pages in under 2 minutes.
+2. Configure GitHub Actions release promotion (`Q40`, `Q85`): PRs build isolated preview artifacts verified by Playwright smoke check (`QA01`), merges to `master` publish nothing: only an entry in RELEASES.md does, when Markus says "publish" (`.github/workflows/publish-game.yml`). Keep that. Semver git tags (`v1.0.0`, `v2.0.0`) archive immutable Gold Master release artifacts, and a documented `rollback` workflow Dispatch redeploys any prior semver tag to GitHub Pages in under 2 minutes.
 
 **Gate:** Workflow dry-run produces stamped build artifact, runs post-build smoke check and verifies rollback script.
 
