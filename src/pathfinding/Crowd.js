@@ -56,6 +56,14 @@ const POST_CLEAR_TIME = 0.5;
 /** Seconds without room to step aside, after which a unit on its way stops trying to. */
 const BOXED_TIME = 3;
 const SIDE_TIME = 0.6;
+/**
+ * A truck or harvester that has been on its way for so many seconds without leaving a place of this many tiles is
+ * wedged, for instance between a pit wall and an unpacked mine. It then squeezes past units of its side that can't move.
+ */
+const WEDGED_TIME = 20;
+const WEDGED_TILES = 1.5;
+/** How near the middles may come then, as a share of the room that both take. */
+const SQUEEZE = 0.75;
 const DETOURS_PER_TICK = 3;
 
 /** Directions to try, as [cos, sin] of 30, 60 and 90 degrees off the way. */
@@ -111,6 +119,7 @@ export class Crowd {
     shiftPosition(shift) {
         for (const body of this.bodies.values()) {
             body.post = shift.point(body.post);
+            if (body.wedge) body.wedge = { ...shift.point(body.wedge), time: body.wedge.time };
             if (body.goalX === null) continue;
             body.goalX += shift.x;
             body.goalY += shift.y;
@@ -169,7 +178,7 @@ export class Crowd {
                         entity, id: entity.id, side: 0, sideTime: 0, slow: 0, tries: 0, calm: 0, closest: Infinity, circling: 0, spot: null, mark: Infinity, path: null, index: 0,
                         yieldTime: 0, yieldHoldTime: 0, backingLane: false, yieldX: 0, yieldY: 0, yieldFor: null, yieldFrom: null, yieldSide: 1, boxed: 0, held: false, strayed: false, stopped: true, goalX: null, goalY: null,
                         isWreck: true, isHauler: false, cargoLoad: 0, knotShift: 0, groupId: null,
-                        post: null, postClear: 0
+                        post: null, postClear: 0, wedge: null
                     };
                     this.bodies.set(entity.id, wBody);
                 }
@@ -206,7 +215,7 @@ export class Crowd {
                     entity, id: entity.id, side: 0, sideTime: 0, slow: 0, tries: 0, calm: 0, closest: Infinity, circling: 0, spot: null, mark: Infinity, path: null, index: 0,
                     yieldTime: 0, yieldHoldTime: 0, backingLane: false, yieldX: 0, yieldY: 0, yieldFor: null, yieldFrom: null, yieldSide: 1, boxed: 0, held: false, strayed: false, stopped: true, goalX: null, goalY: null,
                     isWreck: false, isHauler: false, cargoLoad: 0, knotShift: 0, groupId: null,
-                    post: null, postClear: 0
+                    post: null, postClear: 0, wedge: null
                 };
                 this.bodies.set(entity.id, body);
             }
@@ -258,10 +267,29 @@ export class Crowd {
                 body.goalX = movement.targetX;
                 body.goalY = movement.targetY;
             }
+            if (body.moving && body.isHauler) this.watchWedge(body);
             this.largest = Math.max(this.largest, body.r);
             this.list.push(body);
             this.insert(body);
         }
+    }
+
+    /** A short stop, as when a truck gives up and asks for a new route, doesn't start the time again. */
+    watchWedge(body) {
+        const { wedge } = body;
+        const reach = WEDGED_TILES * this.tileSize;
+        if (wedge && squareTo(wedge.x, wedge.y, body.x, body.y) <= reach * reach) wedge.time += this.deltaTime;
+        else body.wedge = { x: body.x, y: body.y, time: 0 };
+    }
+
+    /** Does a wedged truck squeeze past this one, which can't make way? */
+    squeezesPast(body, other) {
+        return body.moving && body.wedge?.time >= WEDGED_TIME && !other.free && !other.isWreck && this.isFriend(body, other);
+    }
+
+    /** How far apart the middles of two bodies stay. */
+    roomOf(body, other) {
+        return (body.r + other.r) * (this.squeezesPast(body, other) ? SQUEEZE : 1);
     }
 
     insert(body) {
@@ -460,7 +488,7 @@ export class Crowd {
         for (const other of others) {
             const dx = body.x - other.x;
             const dy = body.y - other.y;
-            const room = body.r + other.r;
+            const room = this.roomOf(body, other);
             const distance = Math.sqrt(dx * dx + dy * dy);
             if (distance >= room - 0.5) continue;
             if (body.moving && this.canDriveOver(body, other)) continue;
@@ -494,7 +522,7 @@ export class Crowd {
         let overlapNow = 0;
         let overlapThen = 0;
         for (const other of body.around) {
-            const room = body.r + other.r;
+            const room = this.roomOf(body, other);
             const now = squareTo(other.x, other.y, body.x, body.y);
             const then = squareTo(other.x, other.y, x, y);
             if (now >= room * room && then >= room * room) continue;
@@ -873,7 +901,8 @@ export class Crowd {
             this.onReroute(body.entity, null);
             return;
         }
-        const obstacles = this.list.filter((other) => other !== body && !(isPassing && other.moving) && !other.air && inTheWay(other) && !this.canDriveOver(body, other));
+        const obstacles = this.list.filter((other) => other !== body && !(isPassing && other.moving) && !other.air && inTheWay(other)
+            && !this.canDriveOver(body, other) && !this.squeezesPast(body, other));
         if (!lost && obstacles.length === 0) return;
         const points = this.detour.find({
             movement, x: body.x, y: body.y, r: body.r, obstacles, wide: body.tries > 2
@@ -929,7 +958,8 @@ export class Crowd {
                 goalX: b.goalX ?? null,
                 goalY: b.goalY ?? null,
                 post: b.post ? { ...b.post } : null,
-                postClear: b.postClear
+                postClear: b.postClear,
+                wedge: b.wedge ? { ...b.wedge } : null
             }))
         };
     }
@@ -987,6 +1017,7 @@ export class Crowd {
                     groupId: null,
                     post: null,
                     postClear: 0,
+                    wedge: null,
                     movement: { isMoving: false, path: [], pathIndex: 0, movementClass: "tracked", navWidth: navW },
                     velocity: null,
                     unit: null,
@@ -1044,6 +1075,7 @@ export class Crowd {
                 goalY: entry.goalY ?? null,
                 post: entry.post ? { x: entry.post.x, y: entry.post.y } : null,
                 postClear: entry.postClear ?? 0,
+                wedge: entry.wedge ? { x: entry.wedge.x, y: entry.wedge.y, time: entry.wedge.time } : null,
                 movement,
                 transform,
                 unit,

@@ -66,6 +66,9 @@ describe("AI difficulty profiles (AI07 / Q25)", () => {
             expect(curr.productionSpeedMultiplier).toBeGreaterThan(prev.productionSpeedMultiplier);
             expect(curr.incomeMultiplier).toBeGreaterThan(prev.incomeMultiplier);
             expect(curr.attackThreshold).toBeGreaterThan(prev.attackThreshold);
+            // Easy breaks off a losing attack late, Brutal early (AI60)
+            expect(curr.retreatOddsRatio).toBeGreaterThan(prev.retreatOddsRatio);
+            expect(curr.retreatLossRatio).toBeLessThan(prev.retreatLossRatio);
         }
 
         expect(AI_DIFFICULTIES.easy.cheats).toBe(false);

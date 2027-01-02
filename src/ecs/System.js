@@ -18,7 +18,7 @@ import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { groundLiftAt } from "../map/groundLift.js";
 import { setGroundLift } from "./air/flightHeight.js";
 import { areHatchesClosed, CLOSED_HATCHES, closeHatches } from "./combat/closedHatches.js";
-import { THREAT, areEnemies, canAffect, distanceToEdge, elevationRangeBonus, halfSize, hasDirectLineOfFire, hitOn, isInRange, sideOf, targetCost, teamKeyForSide, threatOf } from "./combat/targeting.js";
+import { THREAT, areEnemies, canAffect, distanceToEdge, elevationRangeBonus, halfSize, hasDirectLineOfFire, hitOn, isInHangar, isInRange, sideOf, targetCost, teamKeyForSide, threatOf } from "./combat/targeting.js";
 import {
     buildWallLookup,
     getWorldObstacleLookup,
@@ -708,7 +708,7 @@ export class CombatSystem extends System {
                 updateSoldierBraceState(entity, isEntityMoving(entity, speedThresholdPx), combat.simNow());
             }
             // Out of fuel, or a gun without power (see PowerSystem) or still going up, or held/empty pit (C29)
-            if (!hasPower(entity) || building?.powered === false || building?.constructing || building?.holdFire || building?.crewEmpty) {
+            if (!hasPower(entity) || isInHangar(entity) || building?.powered === false || building?.constructing || building?.holdFire || building?.crewEmpty) {
                 combat.target = null; // an attack order stays, for when it has fuel again
                 combat.repositioning = false;
                 if (building && (building.holdFire || building.crewEmpty)) building.salvoRemaining = 0;

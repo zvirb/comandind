@@ -28,7 +28,7 @@ Causes marked "most likely" come from reading the code. Nobody has made the case
 
 | Point | What is behind it | Row |
 |---|---|---|
-| Road runs below a slab | The road stays painted on both sides of a building on it | B51 |
+| Road runs below a slab | The road stays painted on both sides of a building on it. Mended with B51, see below | B51 |
 | Runway with seams, 09 and 27 in the middle | One picture for each piece | B42, GV123 |
 | Helipad and shed against the runway | Placed by a cheat that skips the rules; whether a match allows it is the first step of the row | B43 |
 | Docks lie on the water | The same drawing and shadow as on land, no wet line | NV23, GV149 |
@@ -79,3 +79,13 @@ QA45 makes the cheats place what a player would get, so that later pictures don'
 A road is now drawn along smoothed lines worked out from its tiles (`roadLines.js`), no longer tile by tile. So its steps turn into curves, both roads run through at a crossing, and a side road joins the one it meets. Each lane has two soft wheel tracks (`roadGround.js`), the edge runs out into the ground, and a ditch shows only here and there. The deck of a bridge now lies a little way on the bank; before, a strip of water showed between road and bridge.
 
 What a road does for speed has not changed, as its tiles are the same. Painting a piece of 16 by 16 tiles took 21 to 31 ms in the middle, against 27 to 33 ms before (two maps, three rounds each). Bridges that run at a slant still have a stepped edge.
+
+### Roads at a start and at buildings (M106, B51)
+
+![Before, left, and after, right: a start in snow, a start in wetland, and two buildings beside roads](roads-into-bases-before-after-2027-01-02.jpg)
+
+The map maker clears a round place at each start and so cuts the road there. In the picture the cut roads now run on into a worn yard, and a road that passes close by gets a short way in. Nothing changes on the map itself: the ground stays free to build on.
+
+Around a building that stands on or beside a road lies worn ground which covers the wheel tracks. It goes when the building goes. Computer players now rather build beside a road than on it; in 10 matches of 10 minutes they built exactly as many buildings as before (272).
+
+On wetland maps pits, cliffs, rocks and ruins had no pictures of their own and were drawn as flat squares with orange dashes. They now use the temperate ones (part of M87).

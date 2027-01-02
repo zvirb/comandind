@@ -11482,7 +11482,7 @@ J('M87', 'Wetland: water one can see, and pits in the new look', 'Map', 'src/ren
   read=['docs/gameplay/map-quality.md', 'src/rendering/terrainChunkMath.js'],
   goal='On wetland maps water and wet earth have nearly the same brown, and pits are drawn with old flat tiles and orange squares, where other climates have the new pit walls.',
   do=['Open water is darker and shines, reeds and duckweed stand at its edge, mud is matt. The difference must hold in black and white and for colour-blind players.',
-      'Wetland gets the pit walls, floors, ramps and ore signs of the other climates in its own colours (GV121 draws what is missing). Search all climates for other old stand-ins and list them in the PR.'],
+      'Pits, cliffs, rocks and ruins of a wetland map borrow the temperate pictures since 2 January 2027 (`borrowedLandIds`), so the old flat tiles are gone. Give them colours of their own (GV121 draws what is missing). Search all climates for other old stand-ins and list them in the PR.'],
   gate="Somebody who hasn't seen it before marks water and land rightly on a picture at 50% zoom. The check of M73 finds none of it on 5 seeds in each climate, on land, coast and island maps. Pictures before and after in the PR.")
 J('M88', 'Herds and animals start where they can live', 'Map', 'src/mapgen, src/map', 'S', ['M73'],
   read=['docs/gameplay/map-quality.md', 'src/mapgen/ResourcePlacer.js'],
@@ -13165,6 +13165,48 @@ RUN_CHOICES.append({
     "why": "600 of 600 measured maps were fair within a few tries, so this is a last resort.",
 })
 
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B21", "question": "When does a parked plane catch fire?",
+    "chose": "Any hit by a fire weapon, and any hit that leaves it below half its health. It burns 10 seconds and explodes",
+    "instead_of": ["Every hit sets it on fire"],
+    "why": "The same rule as other things with fuel (C20), and one stray bullet does not cost a whole row.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B21", "question": "What happens to planes when only the airfield falls, or a hangar is sold?",
+    "chose": "They stay where they stand. Only a hangar that is destroyed takes its planes with it",
+    "instead_of": ["All planes of the airfield are lost"],
+    "why": "The row says safe until the hangar falls, and nobody expects to lose planes by selling a building.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B21", "question": "Does a damaged plane wait for a free place in the hangar?",
+    "chose": "It changes places with a sound one that stands still",
+    "instead_of": ["It waits outside"],
+    "why": "The row sends damaged ones to a hangar first, and the sound one loses nothing.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B21", "question": "How do the Front's nets work?",
+    "chose": "The stand and its plane are hidden until a soldier is beside them, a lookout is near, or they are hit or on fire",
+    "instead_of": ["Nets only make shots miss"],
+    "why": "The same rule as its dug-in guns, so a player learns it once.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B22", "question": "How slowly does a helipad without a fuel store fill a helicopter?",
+    "chose": "At half speed. Beside an airfield or a fuel depot at full speed",
+    "instead_of": ["No fuel at all without a store"],
+    "why": "The row asks for slow fuel, and half speed is easy to see and to remember.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B22", "question": "What happens to a pad that is built in on all sides later?",
+    "chose": "It takes no more helicopters until a side is free. The one that stands there can still leave",
+    "instead_of": ["Forbid buildings that close a pad"],
+    "why": "Closing a base is the player's choice, and the card of the pad says what is wrong.",
+})
+
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
@@ -13204,9 +13246,9 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["AU27", "B21", "B22", "UI42"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AI42", "AU27", "UI42"], _HOLD_CLAUDE_THREAD),
     **dict.fromkeys([
-        "M105", "M104", "M106", "B51", "M96", "M110", "M107", "M98", "M99", "M101",  # ground, water and light
+        "M105", "M96", "M110", "M107", "M98", "M99", "M101",  # ground, water and light
         "M73", "M75", "M78", "M80", "M82", "M85", "M52", "M83", "M93", "M94", "EC83",  # shapes of maps, crystals
         "UI90", "UI91", "UI92", "UI93", "UI94", "UI95", "UI96", "B49", "QA45", "C34",  # the screen in a match
     ], _HOLD_PICTURES),
@@ -13222,9 +13264,12 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
-    "M109": "the PR \"M100, M108, M109: Rock on every step in height, pits without grey squares, no unpainted ground\"",
-    "M100": "the PR \"M100, M108, M109: Rock on every step in height, pits without grey squares, no unpainted ground\"",
-    "M108": "the PR \"M100, M108, M109: Rock on every step in height, pits without grey squares, no unpainted ground\"",
+    "M104": "the PR \"M100, M104, M106, M108, M109, B51: Rock on every step in height, pits without grey squares, no unpainted ground, and roads in curves that reach the bases\"",
+    "M106": "the PR \"M100, M104, M106, M108, M109, B51: Rock on every step in height, pits without grey squares, no unpainted ground, and roads in curves that reach the bases\"",
+    "B51": "the PR \"M100, M104, M106, M108, M109, B51: Rock on every step in height, pits without grey squares, no unpainted ground, and roads in curves that reach the bases\"",
+    "M109": "the PR \"M100, M104, M106, M108, M109, B51: Rock on every step in height, pits without grey squares, no unpainted ground, and roads in curves that reach the bases\"",
+    "M100": "the PR \"M100, M104, M106, M108, M109, B51: Rock on every step in height, pits without grey squares, no unpainted ground, and roads in curves that reach the bases\"",
+    "M108": "the PR \"M100, M104, M106, M108, M109, B51: Rock on every step in height, pits without grey squares, no unpainted ground, and roads in curves that reach the bases\"",
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
     "M102": "the PR \"M102: Tanks flatten fences, stalls and lamp posts in a match\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
@@ -13264,6 +13309,8 @@ CLOSED = {
     "U37": "the PR \"U37: The length of a runway decides which planes can use it\"",
     "E14": "the PR \"E14: No picture is lost after loading a match\"",
     "M41": "the PR \"M41: Fair maps without mirrors\"",
+    "B21": "the PR \"B21 and B22: Hangars, and helipads on other buildings\"",
+    "B22": "the PR \"B21 and B22: Hangars, and helipads on other buildings\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
@@ -13351,6 +13398,7 @@ CLOSED = {
     "M28": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "U27": "the PR \"U27: Vehicles turn, speed up and brake\"",
     "AI53": "the PR \"AI53: The Hard computer player beats Normal\"",
+    "AI60": "the PR \"AI60: Computer players pull back, gather and come again\"",
     "UI02": "the PR \"UI02: Click a building to build from it, and build only in your own base\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }
@@ -14339,4 +14387,39 @@ RUN_CHOICES.append({
     "chose": "Rock along every step that vehicles can't cross, and a soft shade on the others",
     "instead_of": ["Only take the shadow away", "Wait for the new slopes (M83) and cliff pieces (M52)"],
     "why": "The lines mark real walls. Without the shadow vehicles would stop at nothing, and M83 and M52 are large.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI60", "question": "When does a computer player break off a losing attack?",
+    "chose": "Easy below a fifth of the enemy's strength, Normal below half, Hard below two thirds and Brutal below four fifths. Lost units count too: Easy after losing 85%, Normal 50%, Hard 40%, Brutal 35%",
+    "instead_of": ["The same for every level", "Only the number of lost units"],
+    "why": "The row asks for Easy late and Brutal early. Normal keeps what it had.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI60", "question": "How does an army remember that it was beaten?",
+    "chose": "For four minutes it knows how strong the enemy was there, a little less each second. It goes there, or past there, only with 1.3 times that strength, or else for something elsewhere",
+    "instead_of": ["Avoid the place for the whole match", "Wait for a fixed number of units"],
+    "why": "An enemy that has moved on must not keep an army at home for ever.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI60", "question": "Where does a wounded unit go?",
+    "chose": "Behind its comrades, where two or more are near, and it stays there. Alone it goes behind the headquarters. Between attacks hurt vehicles go to the repair bay, four at a time",
+    "instead_of": ["Always home across the map", "Outnumbered defenders gather first too"],
+    "why": "Most units that fell alone were wounded ones on their way home. Gathering the defenders first saved nobody in 16 matches.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M106", "question": "Do the roads at a start become road tiles again, or only a picture?",
+    "chose": "Only a picture: cut roads are drawn on into a worn yard, and a road that passes close by gets a short way in",
+    "instead_of": ["Put road tiles back around the start"],
+    "why": "Building places, ways and speed stay equal for all players, and saved matches show it too.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B51", "question": "How does a road end at a building?",
+    "chose": "Worn ground lies over the road around the slab, and comes and goes with the building",
+    "instead_of": ["Paint the road again with an end each time a building comes or goes"],
+    "why": "The ground need not be painted again, and the road on a place out of sight doesn't tell that an enemy has built or lost something there.",
 })

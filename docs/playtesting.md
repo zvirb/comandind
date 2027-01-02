@@ -39,4 +39,4 @@ To verify that units do not stall, spawn inside buildings, or claim to be moving
 
 ## Computer player levels
 
-To see whether each computer player level beats the one below it, run `node scripts/ai/level-ladder.mjs`. It plays every pair on twelve maps, each twice with the sides swapped, prints the wins as a table and fails when a level wins less than twice as often as the one below. Four matches of a pair say nothing: two equal levels can end 4 to 0 by luck.
+To see whether each computer player level beats the one below it, run `node scripts/ai/level-ladder.mjs`. It plays every pair on twelve maps, each twice with the sides swapped, prints the wins as a table and fails when a level wins less than twice as often as the one below. The last column counts armed units that fell with fewer than two armed comrades within eight tiles, so how often a level feeds its units into a fight one by one. Four matches of a pair say nothing: two equal levels can end 4 to 0 by luck.

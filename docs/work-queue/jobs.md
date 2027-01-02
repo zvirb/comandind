@@ -3060,7 +3060,7 @@ _Queue position 261 · size S · area src/mapgen, src/map_
 
 **Do:**
 1. Open water is darker and shines, reeds and duckweed stand at its edge, mud is matt. The difference must hold in black and white and for colour-blind players.
-2. Wetland gets the pit walls, floors, ramps and ore signs of the other climates in its own colours (GV121 draws what is missing). Search all climates for other old stand-ins and list them in the PR.
+2. Pits, cliffs, rocks and ruins of a wetland map borrow the temperate pictures since 2 January 2027 (`borrowedLandIds`), so the old flat tiles are gone. Give them colours of their own (GV121 draws what is missing). Search all climates for other old stand-ins and list them in the PR.
 
 **Gate:** Somebody who hasn't seen it before marks water and land rightly on a picture at 50% zoom. The check of M73 finds none of it on 5 seeds in each climate, on land, coast and island maps. Pictures before and after in the PR.
 

@@ -52,7 +52,8 @@ import {
     areSidesEnemies,
     isAirTarget,
     sideOf,
-    teamKeyForSide
+    teamKeyForSide,
+    isInHangar
 } from "./targeting.js";
 
 export const SUPERWEAPON_KINDS = Object.freeze({
@@ -405,6 +406,7 @@ export function computeSplinterDartAssignments({
         if (b?.buried) continue;
         if (u) {
             if (u.embarkedInId !== null && u.embarkedInId !== undefined) continue;
+            if (isInHangar(entity)) continue;
             if (u.inTunnel === true) continue;
             if (u.tunnelNetworkId !== null && u.tunnelNetworkId !== undefined) continue;
             if (u.garrisonedBuildingId !== null && u.garrisonedBuildingId !== undefined) continue;
@@ -1483,6 +1485,7 @@ export class SuperweaponSystem extends System {
                 if (!isOpenCrewDefence(lookupDef(this.buildingDefs, b.buildingType), b.buildingType) || b.crewEmpty) continue;
             } else if (u) {
                 if (u.embarkedInId !== null && u.embarkedInId !== undefined) continue;
+                if (isInHangar(entity)) continue;
                 if (u.inTunnel === true) continue;
                 if (u.crystalImmune === true || SEALED_HAZMAT_UNIT_IDS.has(u.unitType)) continue;
                 if (CLOSED_VEHICLE_ARMOURS.has(hp.armorType) && u.openTop !== true) continue;
