@@ -2981,7 +2981,7 @@ export class BaseControls {
         const key = JSON.stringify([
             activeTaskId,
             hasWaiting,
-            infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.fuelNote, i.rank, i.feeling]),
+            infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.fuelNote, i.rank, i.feeling, i.sickNote]),
             orders.map((o) => [o.id, o.supported, o.label, o.opacity, o.disabled]),
             stance,
             escort,
@@ -3019,6 +3019,7 @@ export class BaseControls {
                 ));
             }
             if (info.fuelNote) stats.push(el("p", { class: "unit-card__fuel-note", role: "status" }, `⚠ ${info.fuelNote}`));
+            if (info.sickNote) stats.push(el("p", { class: "unit-card__fuel-note", role: "status" }, info.sickNote));
             if (info.rank > 0) {
                 stats.push(el(
                     "div",
@@ -3048,7 +3049,7 @@ export class BaseControls {
                     {
                         type: "button",
                         class: "unit-card__cell",
-                        title: `${info.name}${rankLabel} — ${info.hpPct}% HP${info.fuelNote ? `, ${info.fuelNote.toLowerCase()}` : ""} (click to select, Shift+click to remove)`,
+                        title: `${info.name}${rankLabel} — ${info.hpPct}% HP${info.fuelNote ? `, ${info.fuelNote.toLowerCase()}` : ""}${info.sickNote ? ", crystal sickness" : ""} (click to select, Shift+click to remove)`,
                         "aria-label": `${info.name}${rankLabel}, ${info.hpPct}% health`,
                         onclick: (event) => {
                             if (event.shiftKey) {
