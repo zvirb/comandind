@@ -76,4 +76,4 @@ Three choices behind it:
 
 ## 6. Not solved by controls
 
-A match between two sides needed 782 MB of graphics memory on 28 December 2026. That is too much for many phones, whose browsers then reload the page. `P06` makes the smaller pictures, and `P11` picks them for phones and measures it.
+A match between two sides needed 782 MB of graphics memory on 28 December 2026. That is too much for many phones, whose browsers then reload the page. `P06` makes the smaller pictures, and `P11` picks them for phones and measures it. When a phone stays under 28 pictures a second, the match changes to the next smaller set while it runs: the old pictures stay until every new one is loaded, and textures that are still held then show the new picture (`TextureAtlasManager.setPictureSet`).

@@ -66,6 +66,7 @@ export const KEY_ACTIONS = Object.freeze([
     { id: "airDrop", group: "orders", label: "Air drop of fuel", key: "KeyK" },
     { id: "holdFire", group: "orders", label: "Hold fire", key: "KeyY" },
     { id: "patrol", group: "orders", label: "Patrol", key: "KeyL" },
+    { id: "takeBack", group: "orders", label: "Take back the last order in line", keys: ["Shift+Escape"] },
     { id: "convoy", group: "orders", label: "Convoy: drive in a column along places", key: "Shift+KeyL" },
     { id: "scout", group: "orders", label: "Scout: look at all the ground of an area", key: "Shift+KeyJ" },
     { id: "scatter", group: "orders", label: "Scatter", key: "KeyX" },
@@ -94,6 +95,7 @@ export const KEY_ACTIONS = Object.freeze([
     { id: "keyList", group: "match", label: "This list of keys", key: "Shift+Slash" },
     { id: "mapMark", group: "match", label: "Mark the map for an ally, after a defeat", key: "KeyX", when: "helping" },
     { id: "bigMap", group: "match", label: "Big map", key: "KeyM" },
+    { id: "techTree", group: "match", label: "Technology tree: how to get everything", key: "F6" },
     { id: "panels", group: "match", label: "More panels", key: "KeyN", later: "UI24" },
     { id: "talks", group: "match", label: "Talk to other sides", key: "KeyD", later: "UI44" }
 ].map((action) => Object.freeze({ when: "match", ...action })));

@@ -103,6 +103,9 @@ export class SelectionSystem extends System {
         this.typeCycle = null; // the group that selectNextType goes through
         this.isPickingArea = false; // the box that is drawn is an area for an order, not a selection (U50)
         this.onPointPicked = null; // set while the player chooses a place on the map
+        this.pointPickLasts = false; // every click is a place of one order, until the task is done (U84)
+        this.placeTool = null; // PlaceTool, which GameScene makes
+        this.placeDown = null; // the press that took hold of a flag
         this.pointPickMode = null; // DS07 cursor mode ("attack-move", "guard", "target") while picking a point
         this.matchTask = options.matchTask ?? new MatchTaskController();
         this.commandsDisabled = false; // set when local player is beaten (watching / helping allies)
@@ -511,6 +514,10 @@ export class SelectionSystem extends System {
             return;
         }
         if (this.commandsDisabled) return;
+        if (!this.placeDown && !event.shiftKey && this.placeTool?.grab(worldPos)) {
+            this.placeDown = event; // a flag of the way of picked units, or what stands under it (U84)
+            return;
+        }
 
         this.isBoxSelecting = true;
         this.boxSelectStart = { x: event.clientX, y: event.clientY };
@@ -555,8 +562,9 @@ export class SelectionSystem extends System {
     /**
      * The next left click calls `callback({ x, y }, { shiftKey })` instead of selecting. Right click or Escape cancels.
      * With `isArea` the player can also drag a rectangle, which adds `endX` and `endY` (U50).
+     * With `isLasting` every click calls it, until `finishPick` or a cancel (U84).
      */
-    pickPoint(callback, mode = null, { isArea = false, task = null } = {}) {
+    pickPoint(callback, mode = null, { isArea = false, isLasting = false, task = null } = {}) {
         const defaults = defaultTaskCopyForMode(mode);
         const taskSpec = task || {};
         const token = this.matchTask.start({
@@ -588,23 +596,30 @@ export class SelectionSystem extends System {
         this.pointPickMode = mode;
         this.pointPickIsArea = Boolean(isArea);
         this.onPointPicked = (place, meta = {}) => {
-            if (this._activePickToken === token) {
-                this._activePickToken = null;
-                this.onPointPicked = null;
-                this.pointPickMode = null;
-                this.pointPickIsArea = false;
-                this.matchTask.complete(token);
-            }
+            if (this._activePickToken === token && !isLasting) this.finishPick();
             callback(place, meta);
         };
+        this.pointPickLasts = isLasting;
+    }
+
+    /** The task of `pickPoint` is done: clicks select again. */
+    finishPick() {
+        const token = this._activePickToken;
+        this._activePickToken = null;
+        this.onPointPicked = null;
+        this.pointPickMode = null;
+        this.pointPickIsArea = false;
+        if (token) this.matchTask.complete(token);
     }
 
     /** The place was chosen: hand it over. Whoever asked can ask for another one. */
     pointPicked(place, { shiftKey = false } = {}) {
         const picked = this.onPointPicked;
-        this.onPointPicked = null;
-        this.pointPickMode = null;
-        this.pointPickIsArea = false;
+        if (!this.pointPickLasts) {
+            this.onPointPicked = null;
+            this.pointPickMode = null;
+            this.pointPickIsArea = false;
+        }
         picked?.(place, { shiftKey: Boolean(shiftKey) });
     }
 
@@ -621,6 +636,12 @@ export class SelectionSystem extends System {
      * Handle left mouse button up: commit box selection when drag exceeds threshold.
      */
     handleLeftMouseUp(event) {
+        if (this.placeDown) {
+            const wasDragged = this.placeTool.drop();
+            if (!wasDragged) this.handleLeftMouseDown(this.placeDown); // a click: it picks what stands there
+            this.placeDown = null;
+            if (wasDragged) return;
+        }
         if (!this.isBoxSelecting) return;
         if (this.isPickingArea) {
             this.areaPicked(event);
@@ -910,6 +931,8 @@ export class SelectionSystem extends System {
 
     /** Drop a selection box or a formation being drawn, without selecting or ordering anything. */
     cancelDrags() {
+        this.placeTool?.letGo();
+        this.placeDown = null;
         this.isBoxSelecting = this.isPickingArea = false;
         if (this.selectionBoxGraphic) this.selectionBoxGraphic.visible = false;
         this.cancelFormationDrag();
@@ -1006,7 +1029,8 @@ export class SelectionSystem extends System {
         const worldPos = this.camera.screenToWorld(event.clientX, event.clientY, this.canvasElement);
         
         // Update box selection or right-drag formation preview
-        if (this.isBoxSelecting) {
+        if (this.placeDown) this.placeTool.drag(worldPos);
+        else if (this.isBoxSelecting) {
             this.boxSelectEnd = { x: event.clientX, y: event.clientY };
             this.updateSelectionBox();
         } else if (this.isFormationDragging) {
@@ -1031,6 +1055,10 @@ export class SelectionSystem extends System {
     
     /** Cancel any active formation drag or point pick; returns true if one was active. */
     cancelActiveOperation() {
+        if (this.placeTool?.letGo()) {
+            this.placeDown = null;
+            return true;
+        }
         if (this.isFormationDragging) {
             this.cancelFormationDrag();
             return true;
