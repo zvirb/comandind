@@ -29,6 +29,8 @@ import { arePrerequisitesMet } from "../buildOrders/buildOrders.js";
 
 /** A step that can't be paid for this long is left out until it can. */
 export const SKIP_AFTER_MS = 60000;
+/** A building of the opening that it still can't pay after this long is worth a trade. */
+export const TRADE_AFTER_MS = 600000;
 /** How much of each a base likes to have, one against the other: what it has least of for this is dug first. */
 const LIKED_STOCK = Object.freeze({ steel: 3.0, concrete: 1.8, copper: 1.4 });
 /** How many tiles further a mine drives for something the base needs one rank more. */
@@ -213,6 +215,8 @@ export const ECONOMY_BY_DIFFICULTY = Object.freeze({
     brutal: Object.freeze({ maxMines: 3, maxTrucks: 6, wantedHarvesters: 2, maxFactories: 2, laysPipes: true, unitsInLine: 3, allowTechTrade: true, proactiveTechTrade: true })
 });
 const TECH_TRADE_LEVEL = Object.freeze({ diesel: 4, copper: 3 });
+/** How many batches one trade for a missing material gives at most. */
+const MAX_TRADE_BATCHES = 4;
 const SURPLUS_GOODS = Object.freeze(["food", "steel", "concrete", "diesel", "copper", "crystal"]);
 
 const add = (counts, id, n = 1) => { counts[id] = (counts[id] || 0) + n; };
@@ -998,7 +1002,13 @@ export class BaseEconomist {
             .filter((type) => type !== "diesel" || (stock.diesel || 0) - ratio >= 24)
             .sort((a, b) => (stock[b] || 0) / floorFor(b) - (stock[a] || 0) / floorFor(a));
         if (!giveType) return null;
-        return { type: COMMAND_TYPES.TRADE_RESOURCES, payload: { giveType, receiveType: energy ? "diesel" : receiveType, baseId: yard.id } };
+        // One batch each time can't keep up with what lies far above the liked stock
+        const surplus = stock[giveType] - this.capOf(giveType);
+        const count = energy ? 1 : Math.min(MAX_TRADE_BATCHES, Math.ceil(surplus / ratio));
+        return {
+            type: COMMAND_TYPES.TRADE_RESOURCES,
+            payload: { giveType, receiveType: energy ? "diesel" : receiveType, baseId: yard.id, ...(count > 1 ? { count } : {}) }
+        };
     }
 
     /** Once floors are met, trade overflowing stock (~3-4m income) into the scarcest active material. */
@@ -1296,7 +1306,13 @@ export class BaseEconomist {
             return { order: isUnit ? this.unitOrder(step.itemId, stock) : { itemId: step.itemId, category: "building" }, wait: true };
         }
         if (this.waiting?.itemId !== step.itemId) this.waiting = { itemId: step.itemId, sinceMs: simTimeMs };
-        return { wait: simTimeMs - this.waiting.sinceMs < SKIP_AFTER_MS };
+        const waitedMs = simTimeMs - this.waiting.sinceMs;
+        // Nothing digs up what it lacks: an army first, but then it saves up and trades for the building
+        if (!isUnit && this.profile.allowTechTrade && waitedMs >= TRADE_AFTER_MS && waitedMs < TRADE_AFTER_MS + SKIP_AFTER_MS * 2) {
+            this.lastWantedUnitCosts = costs;
+            return { wait: true };
+        }
+        return { wait: waitedMs < SKIP_AFTER_MS };
     }
 
     /** Pre-AI41 build order, kept for compact (<96 tile) maps where a bigger base jams the arena. */

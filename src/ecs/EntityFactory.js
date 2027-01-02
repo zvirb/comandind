@@ -164,7 +164,8 @@ export class EntityFactory {
                     }
                 }
                 if (kind === "unit" && animated instanceof AtlasSprite && !usingVariantSheet) {
-                    const mounts = Array.isArray(def?.turrets) && def.turrets.length > 0 ? def.turrets : null;
+                    const factionDef = def ? definitionForFaction(def, faction) : null;
+                    const mounts = Array.isArray(factionDef?.turrets) && factionDef.turrets.length > 0 ? factionDef.turrets : null;
                     if (mounts) {
                         const turretSprites = [];
                         for (const mount of mounts) {

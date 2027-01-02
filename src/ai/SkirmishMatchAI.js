@@ -41,7 +41,7 @@ import { hasBuildingCapability, roleOf } from "../data/capabilities.js";
 import { ScoutIntel } from "./army/ArmyComposer.js";
 import { BaseEconomist, chooseSeam, chooseSeep, darkFactoryOf } from "./economy/BaseEconomist.js";
 import { findFarmSpot } from "./economy/farmSpot.js";
-import { BuildOrderExecutor, selectBuildOrder } from "./buildOrders/buildOrders.js";
+import { BuildOrderExecutor, selectBuildOrder, withEarlyFarm } from "./buildOrders/buildOrders.js";
 import { applyDifficultyStartingBonus, getDifficultyProfile } from "./difficulty/AIDifficulty.js";
 import { LineNetworkController, findBuildingPlacementNearBase } from "./logistics/LineNetworkController.js";
 import { FuelSupplyController } from "./supply/FuelSupplyController.js";
@@ -75,8 +75,8 @@ const CADENCE_BY_DIFFICULTY = Object.freeze({
         microOverrides: Object.freeze({ enableFocusFire: false, enableRetreat: false, enableKiting: false })
     }),
     normal: Object.freeze({ buildMs: 2200, placeMs: 1200, minWave: 7, waveGrowth: 1, maxWave: 14, microOverrides: Object.freeze({}) }),
-    hard: Object.freeze({ buildMs: 400, placeMs: 350, minWave: 10, waveGrowth: 2, maxWave: 24, microOverrides: Object.freeze({}) }),
-    brutal: Object.freeze({ buildMs: 150, placeMs: 200, minWave: 12, waveGrowth: 2, maxWave: 30, microOverrides: Object.freeze({}) })
+    hard: Object.freeze({ buildMs: 400, placeMs: 350, farmsEarly: true, minWave: 10, waveGrowth: 2, maxWave: 24, microOverrides: Object.freeze({}) }),
+    brutal: Object.freeze({ buildMs: 150, placeMs: 200, farmsEarly: true, minWave: 12, waveGrowth: 2, maxWave: 30, microOverrides: Object.freeze({}) })
 });
 
 function dist(ax, ay, bx, by) {
@@ -729,11 +729,12 @@ export class SkirmishMatchAI {
                 applyDifficultyStartingBonus(match, playerId, difficulty.id);
             }
 
-            const opening = selectBuildOrder(faction, {
+            const chosen = selectBuildOrder(faction, {
                 seed: Math.trunc(Number(seed) || 1) + idx * 31,
                 ...(buildOrders ? { buildOrders } : {}),
                 ...(slot.openingId ? { openingId: slot.openingId } : {})
             });
+            const opening = cadence.farmsEarly ? withEarlyFarm(chosen) : chosen;
             const executor = new BuildOrderExecutor({
                 faction,
                 opening,
@@ -1345,7 +1346,7 @@ export class SkirmishMatchAI {
             const darkAt = this.baseSystem.buildingDefs.get(buildingType)?.powerRange > 0
                 ? darkFactoryOf(this.world, ctrl.playerId, this.powerSystem?.powerOf(ctrl.playerId), this.baseSystem.buildingDefs)?.getComponent(TransformComponent)
                 : null;
-            const spot = (isFarm && findFarmSpot(this.baseSystem, ctrl.playerId, buildingType, homePos, payer))
+            const spot = (isFarm && findFarmSpot(this.baseSystem, ctrl.playerId, buildingType, homePos, payer, { isEarly: !ctrl.economist.openingDone }))
                 || (refineryOpts && findBuildingPlacementNearBase(this.baseSystem, ctrl.playerId, buildingType, homeBase, { ...refineryOpts, yardId: payer, seeps: this.dieselSeeps }))
                 || (isDefence && findDefencePlacement(this.baseSystem, ctrl.playerId, buildingType, homeBase, homePos, {
                     threatPoint: ctrl.lastAttackPoint,

@@ -5,7 +5,8 @@
  * and every order slot rule are unit-tested directly in Node.
  */
 
-import { BuildingComponent, CommandComponent, HealthComponent, UnitComponent } from "../ecs/Component.js";
+import { BuildingComponent, CommandComponent, HealthComponent, MovementComponent, UnitComponent } from "../ecs/Component.js";
+import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { describeTownPanel } from "../game/neutralTowns.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
@@ -16,11 +17,12 @@ import { canScout } from "../ecs/orders/ScoutSystem.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
 import { FuelComponent, REFUEL_COMMAND, isLowOnFuel } from "../ecs/supply/fuel.js";
 
-/** Fixed 8-slot order layout on the unit card (DS29 / UI03). */
+/** Fixed order layout on the unit card (DS29 / UI03 / UI79). */
 export const UNIT_ORDER_SLOTS = Object.freeze([
     Object.freeze({ id: "attackMove", elementId: "order-attack-move-btn", label: "Attack", iconId: "attack", action: "attackMove", title: "Attack-move to a point" }),
     Object.freeze({ id: "stop", elementId: "order-stop-btn", label: "Stop", iconId: "stop", action: "stop", title: "Stop current orders" }),
     Object.freeze({ id: "guard", elementId: "order-guard-btn", label: "Guard", iconId: "guard", action: "guard", title: "Guard a spot or unit" }),
+    Object.freeze({ id: "patrol", elementId: "order-patrol-btn", label: "Patrol", iconId: "move", action: "patrol", title: "Patrol back and forth to a point" }),
     Object.freeze({ id: "hold", elementId: "order-hold-btn", label: "Hold", iconId: "stop", action: "hold", title: "Hold position" }),
     Object.freeze({ id: "unpack", elementId: "unpack-btn", label: "Unpack", iconId: "deploy", action: "unpack", title: "Unpack builder or mobile mine, or pack HQ" }),
     Object.freeze({ id: "refuel", elementId: "refuel-btn", label: "Refuel", iconId: "res-diesel", action: "refuel", title: "Send selected vehicles to the nearest fuel" }),
@@ -100,7 +102,7 @@ export function describeSelectedUnit(entity, { unitDefs = null, simTimeMs = 0 } 
 }
 
 /**
- * Evaluate the 10 fixed order slots for the current unit selection.
+ * Evaluate the 11 fixed order slots for the current unit selection.
  * Unsupported orders return `supported: false` so their grid slot stays empty.
  */
 export function evaluateUnitOrders(units = [], { supply = null, playerId = null, keyMap = null } = {}) {
@@ -129,6 +131,9 @@ export function evaluateUnitOrders(units = [], { supply = null, playerId = null,
         case "hold":
         case "hunt":
             supported = hasArmed;
+            break;
+        case "patrol":
+            supported = hasAny && list.some((e) => !e?.getComponent?.(MobileMineComponent)?.unpacked && (e?.hasComponent?.(MovementComponent) || !e?.hasComponent?.(BuildingComponent)));
             break;
         case "stop":
             supported = hasAny;
