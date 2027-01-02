@@ -1,0 +1,24 @@
+{
+  "size": [
+    96,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "polluted": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "clean": {
+      "frames": 4,
+      "fps": 2,
+      "loop": true
+    }
+  }
+}
