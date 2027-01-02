@@ -28,6 +28,7 @@ import {
 } from "../../ecs/Component.js";
 import { effectiveBuildingPowerRequired } from "../../ecs/building/baseDefences.js";
 import { streetPlan } from "../../ecs/building/streets.js";
+import { buildingRequiresCleanEnergy } from "../../ecs/economy/PowerGrid.js";
 import { networkAt } from "../../ecs/economy/PowerNetwork.js";
 import { LinePostComponent, linesOf, standingLinks } from "../../ecs/economy/NetworkLines.js";
 import { TrainComponent } from "../../ecs/economy/TransportSystem.js";
@@ -118,6 +119,18 @@ const RIG_ROOM = 3;
 
 /** What a spot without power costs a building that needs it: one in reach wins, but a dark one beats none. */
 const DARK_SPOT = 40;
+/** A spot whose own power network can't carry the building counts as this many tiles further away. */
+const WEAK_SPOT = 30;
+
+/**
+ * Whether a power network can carry one more building. A base often has two networks that don't meet: the plants
+ * of the one do nothing for the other, and a network that is short slows every factory on it to a quarter.
+ */
+function hasPowerFor(network, def, buildingType) {
+    const { netPower, cleanProduced, cleanConsumed } = network.grid;
+    const need = effectiveBuildingPowerRequired(def, buildingType);
+    return netPower >= need && (!buildingRequiresCleanEnergy(def, buildingType) || cleanProduced - cleanConsumed >= need);
+}
 
 /**
  * Find a valid tile near `targetBase` (or an explicit `anchorPoint` in pixels)
@@ -180,6 +193,7 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
     const wells = seeps.map((seep) => seep.seepTile ?? seep);
     // A barracks beyond the last power plant's reach trains nobody. Refineries go by their crystal field.
     const power = !directFacing && effectiveBuildingPowerRequired(def, buildingType) > 0 ? baseSystem.power?.powerOf?.(faction) : null;
+    const size = { halfWidth: w * tileSize / 2, halfHeight: h * tileSize / 2 };
     const searchRadius = Math.max(maxRadius, (w >= 5 && h >= 5) ? 18 : ((w >= 3 || h >= 3) ? 14 : maxRadius));
 
     for (const center of centers) {
@@ -238,7 +252,11 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
                     if (wells.some((s) => tx <= s.x + RIG_ROOM && tx + w > s.x - RIG_ROOM && ty <= s.y + RIG_ROOM && ty + h > s.y - RIG_ROOM)) {
                         score += 60;
                     }
-                    if (power?.sources.length > 0 && !networkAt(power, px, py, tileSize)) score += DARK_SPOT;
+                    if (power?.sources.length > 0) {
+                        const network = networkAt(power, px, py, tileSize, size);
+                        if (!network) score += DARK_SPOT;
+                        else if (!hasPowerFor(network, def, buildingType)) score += WEAK_SPOT;
+                    }
                     score += streets.costOf(tx, ty, center);
                     places.push({ tx, ty, x: px, y: py, score });
                 }

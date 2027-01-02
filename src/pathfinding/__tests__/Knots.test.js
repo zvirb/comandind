@@ -252,4 +252,48 @@ describe("the same on every computer, and after a save", () => {
         expect(JSON.parse(JSON.stringify(match.pathfinding.toJSON())).knots).toEqual(saved.knots);
         expect(match.run(90, match.isThrough)).not.toBeNull();
     });
+
+    test("a match saved while a knot is being looked at goes on with the same look", () => {
+        const match = swap(2, tanks(8), tanks(8));
+        const { pathfinding, world, units } = match;
+        pathfinding.narrows.update = () => {};
+        for (let step = 0; step < 60 * 15 && !pathfinding.knots.tangle; step++) world.update(DT);
+        const saved = JSON.parse(JSON.stringify(pathfinding.knots.toJSON()));
+        expect(saved.tangle.streams.flat().length).toBeGreaterThan(1);
+
+        const { knots } = pathfinding;
+        knots.restoreFromJSON(saved);
+        expect(JSON.parse(JSON.stringify(knots.toJSON()))).toEqual(saved);
+        // One who is gone by the next step is left out, and the others still get through
+        const gone = units.find((unit) => unit.id === saved.tangle.streams[0][0]);
+        world.removeEntity(gone);
+        units.splice(units.indexOf(gone), 1);
+        [match.a, match.b].filter((side) => side.includes(gone)).forEach((side) => side.splice(side.indexOf(gone), 1));
+        expect(match.run(90, match.isThrough)).not.toBeNull();
+    });
+});
+
+test("a knot of a hundred units is looked at one stream a step, each with a limited search", () => {
+    const match = game(lane(4));
+    const crowd = (x, step) => Array.from({ length: 50 }, (_, i) => match.unit(x + step * Math.floor(i / 10), 10 + (i % 10)));
+    const [a, b] = [crowd(14, -1), crowd(30, 1)];
+    const { knots, crowd: { bodies }, narrows } = match.pathfinding;
+    narrows.update = () => {};
+    match.world.update(DT);
+    match.send(a, 37, 15);
+    match.send(b, 7, 15);
+    match.run(5, () => false);
+
+    const streams = [a, b].flatMap((side) => [side.slice(0, 25), side.slice(25)]).map((side) => side.map(({ id }) => bodies.get(id)));
+    knots.consider(streams);
+    const searched = [];
+    while (knots.tangle && searched.length < 10) {
+        match.world.update(DT);
+        searched.push(knots.searched);
+    }
+    expect(searched.length).toBeGreaterThan(0);
+    expect(searched.length).toBeLessThanOrEqual(4);
+    expect(Math.max(...searched)).toBeGreaterThan(0);
+    expect(Math.max(...searched)).toBeLessThanOrEqual(12000 + 6000); // TILES_PER_KNOT, and the last search
+    expect(match.run(250, () => a.every((unit) => at(unit).x > 29 * TILE) && b.every((unit) => at(unit).x < 16 * TILE))).not.toBeNull();
 });

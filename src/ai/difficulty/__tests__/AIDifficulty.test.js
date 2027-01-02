@@ -95,7 +95,7 @@ describe("AI difficulty profiles (AI07 / Q25)", () => {
 
     test("win-rate ladder: Normal > Easy, Brutal > Hard, Brutal > Easy", async () => {
         const specs = [
-            ["easy", "normal", [37]],
+            ["easy", "normal", [1, 2, 3, 37, 41, 53]], // Easy wins about one match in twenty, so a few more of them
             ["hard", "brutal", [37]],
             ["easy", "brutal", [41]]
         ];
@@ -112,11 +112,11 @@ describe("AI difficulty profiles (AI07 / Q25)", () => {
         const hardVsBrutal = tallyPair(results.slice(slices[1].start, slices[1].end));
         const easyVsBrutal = tallyPair(results.slice(slices[2].start, slices[2].end));
 
-        expect(easyVsNormal.higherWins).toBeGreaterThan(easyVsNormal.lowerWins);
+        expect(easyVsNormal.higherWins).toBeGreaterThanOrEqual(Math.max(6, easyVsNormal.lowerWins * 3));
         expect(hardVsBrutal.higherWins).toBeGreaterThan(hardVsBrutal.lowerWins);
         expect(easyVsBrutal.total).toBeGreaterThan(0);
         expect(easyVsBrutal.higherWins).toBe(easyVsBrutal.total);
-    }, 360000);
+    }, 480000);
 
     // Two equal levels would share the wins: one of them takes three of every four in fewer than one run of ten
     test("win-rate ladder: Hard > Normal, by at least three to one over twelve matches", async () => {

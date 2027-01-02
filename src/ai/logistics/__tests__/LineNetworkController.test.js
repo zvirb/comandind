@@ -118,6 +118,21 @@ describe("LineNetworkController (AI10)", () => {
         expect(spot).toMatchObject({ tx: 21, ty: 16 });
     });
 
+    test("a new building goes to the network that can carry it, not to a nearer one that is full", () => {
+        const { power, base, put, step } = setupDirectLineArena();
+        for (const tx of [20, 45]) put("factionA", "power", tx, 30);
+        for (const ty of [24, 27, 33, 36]) put("factionA", "barracks", 46, ty);
+        step(10);
+        expect(power.powerOf("factionA").networks.map(({ grid }) => grid.netPower)).toEqual([100, 20]);
+
+        const anywhere = Object.create(base, { evaluate: { value: () => ({ valid: true }) } });
+        const options = { anchorPoint: { x: 34 * T, y: 31 * T } }; // the eastern network is nearer
+        expect(findBuildingPlacementNearBase(anywhere, "factionA", "barracks", null, options).tx).toBeGreaterThan(33);
+        put("factionA", "barracks", 49, 30);
+        step(10);
+        expect(findBuildingPlacementNearBase(anywhere, "factionA", "barracks", null, options).tx).toBeLessThan(33);
+    });
+
     test("3-seed headless matches: every AI links power -> diesel -> rail, guards long lines, and mends cuts within 3 minutes", () => {
         const batch = runHeadlessLogisticsBatch([11, 29, 47], {
             ...DATA_OPTS,

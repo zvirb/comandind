@@ -18,10 +18,13 @@
  * Only plain arithmetic and square roots, and units in order of their ids, so
  * every computer in a match gets the same answer.
  */
-import { BucketQueue, DIR_X, DIR_Y, OPPOSITE } from "./NavMap.js";
+import { BucketQueue, OPPOSITE } from "./NavMap.js";
 
 /** Seconds between two looks at the traffic. */
 const LOOK_EVERY = 0.5;
+/** It waits this long for a step in which few routes are planned, so that the two don't make one long step together. */
+const LOOK_LATER = 0.3;
+const MANY_STEPS = 1500;
 /** Seconds without getting on, within ROAM tiles of the same place, before a unit counts as stuck. */
 const STUCK_TIME = 3;
 const ROAM = 2.5;
@@ -44,11 +47,149 @@ const AHEAD = 24;
 /** How far ahead a route is looked at, and how many tiles are searched for a place to wait. */
 const ROUTE_TILES = 70;
 const MOST_TILES = 6000;
+/**
+ * Tiles searched for one knot: after the first number no further stream is tried for going first, and at the second the
+ * knot is left for later. Counted in tiles, never in time, so that every computer stops at the same point.
+ */
+const ENOUGH_TILES = 3000;
+const TILES_PER_KNOT = 12000;
 /** Units pull the same way if the cosine between their directions is above this. */
 const SAME_WAY = 0.35;
 /** In front of units that wait or stand, as an order given first would be. */
 const FIRST = -2e6;
 const SECOND = -1e6;
+
+/** What the other units are to those who look for a place to wait: how many of each kind cover a tile, in one number. */
+const COUNT = 1023;
+const STANDS = 1;
+const FIXED = 1 << 10; // stands, and can't step aside either
+const FELLOW = 1 << 20; // looks for a place too
+/** Side of the squares into which places already taken are sorted, in tiles. */
+const PLACE_CELL = 4;
+
+/** Places that were given away, to ask quickly whether a unit would stand on one of them. */
+class Places {
+    constructor(tileSize) {
+        this.size = PLACE_CELL * tileSize;
+        this.cells = new Map();
+        this.widest = 0;
+    }
+
+    add(x, y, r) {
+        if (r > this.widest) this.widest = r;
+        const key = Math.floor(x / this.size) * 65536 + Math.floor(y / this.size);
+        const cell = this.cells.get(key);
+        if (cell) cell.push({ x, y, r });
+        else this.cells.set(key, [{ x, y, r }]);
+    }
+
+    isTaken(x, y, r, gap) {
+        if (this.cells.size === 0) return false;
+        const reach = r + this.widest + gap;
+        const x1 = Math.floor((x + reach) / this.size);
+        const y1 = Math.floor((y + reach) / this.size);
+        for (let cx = Math.floor((x - reach) / this.size); cx <= x1; cx++) {
+            for (let cy = Math.floor((y - reach) / this.size); cy <= y1; cy++) {
+                const cell = this.cells.get(cx * 65536 + cy);
+                if (!cell) continue;
+                for (const place of cell) {
+                    const room = r + place.r + gap;
+                    if (squareTo(place.x, place.y, x, y) < room * room) return true;
+                }
+            }
+        }
+        return false;
+    }
+}
+
+/** Who stands or drives where, as those see it who look for a place to wait. */
+class Surroundings {
+    constructor(knots, stream, fellows) {
+        this.size = knots.tileSize;
+        this.roles = new Map();
+        for (const body of knots.crowd.list) {
+            if (!body.air && (!body.moving || !body.free) && !knots.members.has(body.id)) this.roles.set(body, body.free ? STANDS : STANDS + FIXED);
+        }
+        for (const body of fellows) this.roles.set(body, (this.roles.get(body) ?? 0) + FELLOW);
+        this.ways = new Map(stream.map((body) => [body, knots.wayOf(body)]));
+        this.maps = new Map();
+    }
+
+    /** For units of this size: tile -> the roles of all who would touch a unit there, and tile -> who of the stream would. */
+    for(r, layer) {
+        const key = r * 16 + layer.width;
+        let maps = this.maps.get(key);
+        if (maps) return maps;
+        maps = { roles: new Map(), coming: new Map() };
+        this.maps.set(key, maps);
+        for (const [body, role] of this.roles) {
+            this.cover(body, r, layer, (tile) => maps.roles.set(tile, (maps.roles.get(tile) ?? 0) + role));
+        }
+        for (const body of this.ways.keys()) {
+            this.cover(body, r, layer, (tile) => {
+                const there = maps.coming.get(tile);
+                if (there) there.push(body);
+                else maps.coming.set(tile, [body]);
+            });
+        }
+        return maps;
+    }
+
+    cover(body, r, layer, visit) {
+        const { size } = this;
+        const half = layer.width / 2;
+        const room = r + body.r;
+        const x1 = Math.min(layer.mapWidth - 1, Math.floor((body.x + room) / size - half));
+        const y1 = Math.min(layer.mapHeight - 1, Math.floor((body.y + room) / size - half));
+        for (let ty = Math.max(0, Math.ceil((body.y - room) / size - half)); ty <= y1; ty++) {
+            for (let tx = Math.max(0, Math.ceil((body.x - room) / size - half)); tx <= x1; tx++) {
+                if (squareTo(body.x, body.y, (tx + half) * size, (ty + half) * size) < room * room) visit(ty * layer.mapWidth + tx);
+            }
+        }
+    }
+
+    /** Does one of them drive towards `body` at this point? Those of the stream who come this way are in the way, those who drive off are not. */
+    isMet(stream, body, x, y) {
+        for (const other of stream) {
+            if (squareTo(other.x, other.y, x, y) >= squareTo(other.x, other.y, body.x, body.y)) continue;
+            const way = this.ways.get(other);
+            if (way.x * (body.x - other.x) + way.y * (body.y - other.y) > 0) return true;
+        }
+        return false;
+    }
+}
+
+/** Results of a search over the tiles of the map that are forgotten in one step. */
+class Reached {
+    constructor(size) {
+        this.cost = new Int32Array(size);
+        this.dir = new Uint8Array(size);
+        this.round = new Uint32Array(size);
+        this.now = 0;
+        this.size = 0;
+    }
+
+    begin() {
+        if (++this.now > 0xffffffff) {
+            this.round.fill(0);
+            this.now = 1;
+        }
+        this.size = 0;
+    }
+
+    has(tile) {
+        return this.round[tile] === this.now;
+    }
+
+    set(tile, cost, dir) {
+        if (this.round[tile] !== this.now) {
+            this.round[tile] = this.now;
+            this.size++;
+        }
+        this.cost[tile] = cost;
+        this.dir[tile] = dir;
+    }
+}
 
 export class Knots {
     /** `plans`: the routes of PathfindingSystem by entity id. */
@@ -61,6 +202,8 @@ export class Knots {
         this.lost = new Map(); // entity id -> clock until which its stream doesn't go first again
         this.clock = 0;
         this.nextLook = LOOK_EVERY;
+        this.tangle = null; // the knot that is being looked at, see `consider`
+        this.searched = 0; // tiles, since the last search for places began
         this.stats = { knots: 0, madeWay: 0 };
         this.setNav(nav);
     }
@@ -68,12 +211,14 @@ export class Knots {
     setNav(nav) {
         this.nav = nav;
         this.tileSize = nav ? nav.map.tileSize : 48;
-        this.queue = new BucketQueue(64);
+        this.queue = new BucketQueue(128); // more than the dearest step, 14 + 20 + 30
+        this.reached = null; // made when the first knot needs it
     }
 
     /** The map grew. Whoever makes way plans its own route again. */
     shiftPosition() {
         for (const knot of [...this.knots]) this.end(knot);
+        this.tangle = null;
         this.anchors.clear();
     }
 
@@ -140,15 +285,20 @@ export class Knots {
     }
 
     // ------------------------------------------------------------ looking
-    update(deltaTime) {
+    /** `planned`: search steps that went into routes in this step. */
+    update(deltaTime, planned = 0) {
         if (!this.nav) return;
         this.clock += deltaTime;
-        if (this.clock < this.nextLook) return;
+        if (this.tangle) {
+            this.goOnUntying();
+            return;
+        }
+        if (this.clock < this.nextLook || (planned > MANY_STEPS && this.clock < this.nextLook + LOOK_LATER)) return;
         this.nextLook = this.clock + LOOK_EVERY;
         const stuck = this.findStuck();
         for (const knot of [...this.knots]) this.check(knot);
         const knot = this.findKnot(new Set(stuck.filter((body) => !this.members.has(body.id) && this.anchors.has(body.id))));
-        if (knot) this.untie(knot);
+        if (knot) this.consider(knot);
     }
 
     findStuck() {
@@ -236,8 +386,8 @@ export class Knots {
                 for (let i = 0; i < left.length; i++) {
                     const other = left[i];
                     const room = body.r + other.r + this.tileSize;
-                    if ((!this.isTogether(body, other) && dot(ways.get(body.id), ways.get(other.id)) <= SAME_WAY)
-                        || squareTo(body.x, body.y, other.x, other.y) >= room * room) continue;
+                    if (squareTo(body.x, body.y, other.x, other.y) >= room * room
+                        || (!this.isTogether(body, other) && dot(ways.get(body.id), ways.get(other.id)) <= SAME_WAY)) continue;
                     stream.push(other);
                     left.splice(i--, 1);
                 }
@@ -304,24 +454,65 @@ export class Knots {
     }
 
     // ------------------------------------------------------------ untying
-    untie(streams) {
-        const all = streams.flat();
-        let best = null;
-        for (const core of streams.slice(0, streams.isWedge ? 1 : 4)) {
-            const stream = streams.isWedge ? core : all.filter((body) => core.includes(body) || this.goesAlong(body, core));
-            const others = all.filter((body) => !stream.includes(body));
-            if (others.length === 0) continue;
-            const lane = this.laneOf(stream);
-            const places = this.findPlaces(others, lane, stream);
-            if (!places) continue;
-            let cost = places.reduce((sum, place) => sum + place.cost, 0);
-            if (stream.some((body) => (this.lost.get(body.id) ?? 0) > this.clock)) cost += 1e6;
-            const rank = Math.min(...stream.map((body) => body.rank));
-            if (!best || cost < best.cost || (cost === best.cost && rank < best.rank)) best = { stream, places, cost, rank };
-        }
-        if (!best) {
-            for (const body of all) {
-                const anchor = this.anchors.get(body.id);
+    /** Look for the best way to untie a knot: one stream in each step, since a knot of a hundred units takes a while. */
+    consider(streams) {
+        this.tangle = { // plain data, as it may get into a save
+            streams: streams.map((stream) => stream.map(({ id }) => id)),
+            isWedge: Boolean(streams.isWedge),
+            next: 0,
+            searched: 0,
+            best: null
+        };
+    }
+
+    /** Those of these units that are still stuck in the knot that is being looked at. */
+    stillThere(ids) {
+        return ids.map((id) => this.crowd.bodies.get(id))
+            .filter((body) => body && !this.members.has(body.id) && this.wantsOn(body));
+    }
+
+    goOnUntying() {
+        const { tangle } = this;
+        const core = this.stillThere(tangle.streams[tangle.next++]);
+        this.searched = 0;
+        if (core.length > 0) this.tryStream(core, this.stillThere(tangle.streams.flat()));
+        tangle.searched += this.searched;
+        const most = tangle.isWedge ? 1 : Math.min(4, tangle.streams.length);
+        if (tangle.next < most && !(tangle.best && tangle.searched >= ENOUGH_TILES)) return;
+        this.tangle = null;
+        this.untie(tangle);
+    }
+
+    /** What would it take if this stream went first? */
+    tryStream(core, all) {
+        const { tangle } = this;
+        const inCore = new Set(core);
+        const sent = this.groupsOf(core);
+        const stream = tangle.isWedge ? core : all.filter((body) => inCore.has(body) || this.goesAlong(body, core, sent));
+        const going = new Set(stream);
+        const others = all.filter((body) => !going.has(body));
+        if (others.length === 0) return;
+        const places = this.findPlaces(others, this.laneOf(stream), stream);
+        if (!places) return;
+        let cost = places.reduce((sum, place) => sum + place.cost, 0);
+        if (stream.some((body) => (this.lost.get(body.id) ?? 0) > this.clock)) cost += 1e6;
+        const rank = Math.min(...stream.map((body) => body.rank));
+        const { best } = tangle;
+        if (best && (cost > best.cost || (cost === best.cost && rank >= best.rank))) return;
+        tangle.best = {
+            stream: stream.map(({ id }) => id),
+            places: places.map(({ body, points, gate }) => ({ id: body.id, points, gate })),
+            cost,
+            rank
+        };
+    }
+
+    untie({ streams, best }) {
+        const stream = best ? this.stillThere(best.stream) : [];
+        const places = best ? best.places.filter(({ id }) => this.stillThere([id]).length > 0) : [];
+        if (stream.length === 0 || places.length === 0) {
+            for (const id of streams.flat()) {
+                const anchor = this.anchors.get(id);
                 if (anchor) anchor.time = this.clock + RETRY - STUCK_TIME;
             }
             return;
@@ -329,12 +520,13 @@ export class Knots {
         const knot = { start: this.clock, moved: this.clock };
         this.knots.push(knot);
         this.stats.knots++;
-        for (const body of best.stream) this.goFirst(knot, body);
-        for (const place of best.places) this.makeWay(knot, place);
+        for (const body of stream) this.goFirst(knot, body);
+        for (const { id, points, gate } of places) this.makeWay(knot, { body: this.crowd.bodies.get(id), points, gate });
     }
 
     /** One group lets another one pass before they meet (U66). False if somebody finds no place to wait. */
     letPass(stream, others) {
+        this.searched = 0;
         const places = this.findPlaces(others, this.laneOf(stream), stream);
         if (!places) return false;
         const knot = { start: this.clock, moved: this.clock };
@@ -375,6 +567,7 @@ export class Knots {
     laneOf(stream, tiles = ROUTE_TILES) {
         const lane = new Map();
         lane.widest = 0;
+        lane.known = new Map(); // see isOnLane
         lane.box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
         const add = (x, y, r) => {
             const { box } = lane;
@@ -415,8 +608,20 @@ export class Knots {
         return false;
     }
 
+    /** `onLane` for the tiles that a vehicle of this width is steered by: many units ask for the same ones. */
+    isOnLane(lane, node, x, y, r, width) {
+        const size = r * 16 + width;
+        let known = lane.known.get(size);
+        if (!known) lane.known.set(size, known = new Map());
+        let is = known.get(node);
+        if (is === undefined) known.set(node, is = this.onLane(lane, x, y, r));
+        return is;
+    }
+
     /** A place to wait for each of these units, or null if one of them finds none. */
-    findPlaces(bodies, lane, stream, taken = []) {
+    findPlaces(bodies, lane, stream) {
+        const taken = new Places(this.tileSize);
+        const around = new Surroundings(this, stream, bodies);
         let x = 0;
         let y = 0;
         for (const body of stream) {
@@ -428,9 +633,9 @@ export class Knots {
             .sort((a, b) => b.far - a.far || a.body.id - b.body.id);
         const places = [];
         for (const { body } of order) {
-            const place = this.findPlace(body, lane, taken, stream, bodies);
-            if (!place) return null;
-            taken.push({ x: place.x, y: place.y, r: body.r });
+            const place = this.findPlace(body, lane, taken, around);
+            if (!place || this.searched > TILES_PER_KNOT) return null;
+            taken.add(place.x, place.y, body.r);
             places.push(place);
         }
         return places;
@@ -440,62 +645,58 @@ export class Knots {
      * The nearest place beside the lane where nobody stands. The way there may
      * lead past other units, but not through the `stream` that goes first.
      */
-    findPlace(body, lane, taken, stream, fellows) {
+    findPlace(body, lane, taken, around) {
         const { movement } = body;
         const layer = this.nav.layer(movement.movementClass, movement.navWidth);
         const half = layer.width / 2;
         const size = this.tileSize;
         const start = this.tileOf(layer, body);
         if (!start) return null;
-        // Those of the stream who come this way are in the way, those who drive off are not
-        const coming = stream.filter((other) => {
-            const way = this.wayOf(other);
-            return way.x * (body.x - other.x) + way.y * (body.y - other.y) > 0;
-        });
-        const { members } = this;
-        const standing = this.crowd.list.filter((other) => other !== body && !other.air
-            && (!other.moving || !other.free) && !members.has(other.id));
         const { mapWidth } = layer;
         const first = start.y * mapWidth + start.x; // it stands there already, whoever is next to it
-        const dist = new Map([[first, 0]]);
-        const dir = new Map();
         const { queue } = this;
+        const reached = this.reached ??= new Reached(mapWidth * layer.mapHeight);
+        reached.begin();
+        reached.set(first, 0, 0);
         queue.reset();
         queue.push(0, first);
-        while (queue.size > 0 && dist.size < MOST_TILES) {
+
+        const { roles, coming } = around.for(body.r, layer);
+        const own = around.roles.get(body) ?? 0;
+
+        while (queue.size > 0 && reached.size < MOST_TILES) {
             const node = queue.pop();
-            const cost = dist.get(node);
+            const cost = reached.cost[node];
             if (cost !== queue.key) continue;
             const nx = node % mapWidth;
             const ny = (node - nx) / mapWidth;
             const x = (nx + half) * size;
             const y = (ny + half) * size;
-            const blocked = (list, gap) => list.some((other) => {
-                const room = body.r + other.r + gap;
-                return squareTo(other.x, other.y, x, y) < room * room;
-            });
-            const parked = blocked(standing, 0);
-            if (!parked && !blocked(taken, 4) && !this.onLane(lane, x, y, body.r)) {
-                return this.wayTo(body, node, { layer, half, dir, start, cost, lane });
+            let met = roles.get(node) ?? 0;
+            if (own !== 0 && squareTo(body.x, body.y, x, y) < (2 * body.r) ** 2) met -= own; // it is not in its own way
+            const parked = (met & COUNT) !== 0;
+            if (!parked && !taken.isTaken(x, y, body.r, 4) && !this.isOnLane(lane, node, x, y, body.r, layer.width)) {
+                this.searched += reached.size;
+                return this.wayTo(body, node, { layer, half, dir: reached.dir, start, cost, lane });
             }
-            if (node !== first && coming.some((other) => {
-                const far = squareTo(other.x, other.y, x, y);
-                return far < (body.r + other.r) ** 2 && far < squareTo(other.x, other.y, body.x, body.y);
-            })) continue;
-            if (node !== first && parked && standing.some((other) => !other.free && squareTo(other.x, other.y, x, y) < (body.r + other.r) ** 2)) continue;
-            const meets = fellows.some((other) => other !== body
-                && squareTo(other.x, other.y, x, y) < (body.r + other.r) ** 2);
-            for (let d = 0; d < 8; d++) {
-                if (!layer.canStep(nx, ny, d)) continue;
-                const next = node + DIR_Y[d] * mapWidth + DIR_X[d];
-                // Those who stand there have to step aside first, and the others look for a place too
-                const total = cost + (d < 4 ? 10 : 14) + (parked ? 20 : 0) + (meets ? 30 : 0);
-                if (dist.has(next) && dist.get(next) <= total) continue;
-                dist.set(next, total);
-                dir.set(next, OPPOSITE[d]);
+            if (node !== first) {
+                if ((met & (COUNT * FIXED)) !== 0) continue;
+                const stream = coming.get(node);
+                if (stream && around.isMet(stream, body, x, y)) continue;
+            }
+            // Those who stand there have to step aside first, and the others look for a place too
+            const extra = (parked ? 20 : 0) + (met >= FELLOW ? 30 : 0);
+            let steps = layer.stepsFrom(nx, ny);
+            for (let d = 0; steps !== 0; d++, steps >>= 1) {
+                if ((steps & 1) === 0) continue;
+                const next = node + layer.delta[d];
+                const total = cost + (d < 4 ? 10 : 14) + extra;
+                if (reached.has(next) && reached.cost[next] <= total) continue;
+                reached.set(next, total, OPPOSITE[d]);
                 queue.push(total, next);
             }
         }
+        this.searched += reached.size;
         return null;
     }
 
@@ -526,10 +727,10 @@ export class Knots {
         for (let node = end; node !== from;) {
             const point = toPixels(node);
             if (!gate && this.onLane(lane, point.x, point.y, body.r)) gate = point;
-            const d = dir.get(node);
+            const d = dir[node];
             if (d !== last) points.push(point);
             last = d;
-            node += DIR_Y[d] * mapWidth + DIR_X[d];
+            node += layer.delta[d];
         }
         points.reverse();
         if (points.length === 0) points.push(toPixels(from));
@@ -598,6 +799,7 @@ export class Knots {
     letJoin(knot, first, others) {
         const lane = this.laneOf(first, AHEAD);
         const [leader] = first;
+        const sent = this.groupsOf(first);
         const comers = [];
         for (const body of this.crowd.list) {
             if (!isNear(lane.box, body.x, body.y, 8 * this.tileSize + lane.widest + body.r)) continue;
@@ -611,25 +813,25 @@ export class Knots {
                 });
             }
             if (!meets) continue;
-            if (this.goesAlong(body, first)) {
+            if (this.goesAlong(body, first, sent)) {
                 if (this.clock - knot.start < JOIN_TIME) this.goFirst(knot, body);
             } else {
                 comers.push(body);
             }
         }
-        const taken = [];
+        const taken = new Places(this.tileSize);
         for (const body of others) {
             const { path } = body.movement;
             const end = path[path.length - 1];
             // Its place turned out to be in the way of someone who joined later
             if (this.onLane(lane, end.x, end.y, body.r, MARGIN / 2)) comers.push(body);
-            else taken.push({ x: end.x, y: end.y, r: body.r });
+            else taken.add(end.x, end.y, body.r);
         }
         comers.sort((a, b) => a.id - b.id);
         for (const body of comers) {
-            const place = this.findPlace(body, lane, taken, first, others);
+            const place = this.findPlace(body, lane, taken, new Surroundings(this, first, others));
             if (!place) continue;
-            taken.push({ x: place.x, y: place.y, r: body.r });
+            taken.add(place.x, place.y, body.r);
             this.makeWay(knot, place);
         }
     }
@@ -641,9 +843,20 @@ export class Knots {
         return Math.min(this.stuckFor(a.id), this.stuckFor(b.id)) < WEDGED;
     }
 
-    /** Does this unit pull the same way as the stream does where it stands? */
-    goesAlong(body, stream) {
-        if (stream.some((other) => this.isTogether(body, other))) return true;
+    /** The groups in which units of a stream were sent: group -> whether one of them has got on lately (see isTogether). */
+    groupsOf(stream) {
+        const groups = new Map();
+        for (const { id } of stream) {
+            const group = this.plans.get(id)?.group;
+            if (group) groups.set(group, groups.get(group) || this.stuckFor(id) < WEDGED);
+        }
+        return groups;
+    }
+
+    /** Does this unit pull the same way as the stream does where it stands? `sent`: groupsOf(stream) */
+    goesAlong(body, stream, sent) {
+        const group = this.plans.get(body.id)?.group;
+        if (group && sent.has(group) && (sent.get(group) || this.stuckFor(body.id) < WEDGED)) return true;
         const nearest = stream.reduce((a, b) => (
             squareTo(b.x, b.y, body.x, body.y) < squareTo(a.x, a.y, body.x, body.y) ? b : a));
         return dot(this.wayOf(body), this.wayAt(nearest, body)) > SAME_WAY;
@@ -706,7 +919,8 @@ export class Knots {
                 knot: this.knots.indexOf(knot), id, first, waiting, gate: gate ? { x: gate.x, y: gate.y } : null
             })),
             anchors: [...this.anchors].map(([id, { x, y, left, time }]) => ({ id, x, y, left, time })),
-            lost: [...this.lost].map(([id, until]) => ({ id, until }))
+            lost: [...this.lost].map(([id, until]) => ({ id, until })),
+            tangle: this.tangle ? JSON.parse(JSON.stringify(this.tangle)) : null
         };
     }
 
@@ -717,6 +931,7 @@ export class Knots {
         this.lost.clear();
         this.clock = snapshot?.clock ?? 0;
         this.nextLook = snapshot?.nextLook ?? LOOK_EVERY;
+        this.tangle = snapshot?.tangle ? JSON.parse(JSON.stringify(snapshot.tangle)) : null;
         if (!snapshot) return;
         Object.assign(this.stats, snapshot.stats);
         this.knots = (snapshot.knots ?? []).map(({ start, moved }) => ({ start, moved }));

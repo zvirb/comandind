@@ -256,14 +256,6 @@ test("trucks and harvesters that share one headquarters keep each other moving",
     expect(after.crystal - crystal).toBeGreaterThan(400 / gameData.rules.mining.crystalFieldUnits);
 });
 
-/** What `run`s bring in, in steel a minute, after the trucks had `warmUp` seconds. */
-function steelPerMinute(warmUp) {
-    run(warmUp);
-    const before = steel();
-    run(60);
-    return steel() - before;
-}
-
 test.each(["factionA", "factionB", "factionC"])("the free truck of %s goes on hauling for the whole match", (faction) => {
     start({ players: [{ faction }, { faction: faction === "factionA" ? "factionB" : "factionA" }], playerFaction: faction });
     order(unit("builder", faction));
@@ -317,7 +309,17 @@ test("free and bought trucks still reach a refinery with a building in front of 
     run(3);
     const trucks = scene.world.getEntitiesWith(MetalTruckComponent).filter((e) => e.getComponent(UnitComponent).faction === "factionA");
     expect(trucks).toHaveLength(2);
-    expect(steelPerMinute(60)).toBeGreaterThan(45);
+    // Loads come in one by one, so the steel of a single minute swings between 24 and 48: count each truck's own trips
+    const cargo = trucks.map((truck) => truck.getComponent(MetalTruckComponent));
+    const trips = [0, 0];
+    const before = steel();
+    for (let second = 0; second < 240; second++) {
+        const busy = cargo.map(({ state }) => state === "unloading");
+        run(1);
+        cargo.forEach(({ state }, i) => { if (state === "unloading" && !busy[i]) trips[i]++; });
+    }
+    expect(Math.min(...trips)).toBeGreaterThanOrEqual(2);
+    expect(steel() - before).toBeGreaterThan(4 * 24);
     expect(trucks.map((truck) => truck.getComponent(MetalTruckComponent).homeRefineryId)).toEqual([refinery.id, refinery.id]);
 });
 

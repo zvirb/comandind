@@ -56,7 +56,8 @@ if (scene !== "fight") SkirmishMatchAI.prototype.update = () => {};
 let checkpoint = null;
 let captureMs = 0;
 const samples = [];
-const perSystem = new Map();
+const names = []; // of the systems, in the order in which they run
+const perStep = []; // per step: ms of each system
 const state = createHash("sha1");
 const army = [];
 
@@ -86,10 +87,11 @@ function begin(world) {
     for (const system of world.systems) {
         const { update } = system;
         const { name } = system.constructor;
+        const place = names.push(name) - 1;
         system.update = function (deltaTime) {
             const start = performance.now();
             update.call(this, deltaTime);
-            perSystem.set(name, (perSystem.get(name) ?? 0) + performance.now() - start);
+            perStep[samples.length][place] = performance.now() - start;
         };
     }
 }
@@ -101,6 +103,7 @@ World.prototype.update = function (deltaTime) {
         const health = unit.getComponent(HealthComponent);
         if (health && !health.isDead) health.currentHealth = health.maxHealth;
     }
+    perStep.push(new Float64Array(names.length));
     const start = performance.now();
     update.call(this, deltaTime);
     samples.push(performance.now() - start);
@@ -122,8 +125,17 @@ runHeadlessMatch({ seed: 101, maxGameMinutes: ticks / 15 / 60, winCondition: "no
 const { avg, p95, max } = summarizeSamples(samples.slice(WARM_UP));
 console.log(`${army.length} units, ${samples.length} steps: ${avg.toFixed(2)} ms average, ${p95.toFixed(2)} ms p95, ${max.toFixed(2)} ms at most`);
 console.log(`Hash of the match: ${state.digest("hex").slice(0, 10)}\n`);
+const perSystem = new Map();
+for (const step of perStep) step.forEach((ms, place) => perSystem.set(names[place], (perSystem.get(names[place]) ?? 0) + ms));
 for (const [name, ms] of [...perSystem].sort((a, b) => b[1] - a[1]).slice(0, 15)) {
     console.log(`${(ms / samples.length).toFixed(3).padStart(8)} ms  ${name}`);
+}
+
+console.log("\nThe longest steps");
+const longest = samples.map((ms, step) => ({ ms, step })).slice(WARM_UP).sort((a, b) => b.ms - a.ms).slice(0, 8);
+for (const { ms, step } of longest) {
+    const parts = [...perStep[step]].map((part, place) => [names[place], part]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    console.log(`${ms.toFixed(1).padStart(8)} ms  step ${step}: ${parts.map(([name, part]) => `${name} ${part.toFixed(1)}`).join(", ")}`);
 }
 
 // Only the copy above stops a match, the rest is the work of another thread (see packInBackground.js)
