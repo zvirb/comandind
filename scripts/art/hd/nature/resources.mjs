@@ -9,7 +9,7 @@
  * Pure Three.js + Canvas2D procedural textures (no external assets, deterministic).
  */
 
-function makeRng(seed) {
+export function makeRng(seed) {
     let s = (seed >>> 0) || 1;
     return () => {
         s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
@@ -28,7 +28,7 @@ function makeCanvas(w, h) {
  * Create a sharp-faceted, slightly irregular hexagonal/pentagonal crystal prism
  * with a beveled shoulder and asymmetric pyramidal termination.
  */
-function createCrystalPrismGeometry(THREE, {
+export function createCrystalPrismGeometry(THREE, {
     sides = 6,
     baseR = 0.24,
     topR = 0.20,
@@ -102,7 +102,7 @@ function createCrystalPrismGeometry(THREE, {
  * Procedural crystal surface texture: subtle horizontal mineral growth
  * striations, tiny internal frost fractures, and slight root grit/dust wear.
  */
-function createCrystalSurfaceMaps(THREE, { isRich, seed = 101 }) {
+export function createCrystalSurfaceMaps(THREE, { isRich, seed = 101 }) {
     const size = 256;
     const rng = makeRng(seed);
     const bumpCanvas = makeCanvas(size, size);
@@ -193,7 +193,7 @@ function createCrystalSurfaceMaps(THREE, { isRich, seed = 101 }) {
  * Procedural cracked mineral ground disk with glowing fissures radiating from
  * beneath the erupting crystals (transparent ragged border so no square/circle seam!).
  */
-function createCrackedGroundMesh(THREE, { isRich, stage, seed = 7 }) {
+export function createCrackedGroundMesh(THREE, { isRich, stage, seed = 7 }) {
     const size = 256;
     const rng = makeRng(seed + stage * 13);
     const frac = stage / 11; // 0..1
@@ -317,7 +317,7 @@ function createCrackedGroundMesh(THREE, { isRich, stage, seed = 7 }) {
  * Add small beveled mineral-dusted earth/rock shards pushed up around the
  * roots where the crystals break through the crust.
  */
-function addHeavedRockChips(THREE, group, { count, radius, scaleBase, isRich, seed }) {
+export function addHeavedRockChips(THREE, group, { count, radius, scaleBase, isRich, seed }) {
     const rng = makeRng(seed);
     const rockMat = new THREE.MeshStandardMaterial({
         color: isRich ? 0x4c475a : 0x565952,
