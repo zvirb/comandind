@@ -2,6 +2,7 @@ import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent }
 import { AnimalComponent } from "../ResourceComponents.js";
 import { distanceToEdge, isInHangar, sideOf, teamKeyOf } from "./targeting.js";
 import { getPoolsForEntitiesSet } from "../worldPools.js";
+import { getDiplomacyRelation } from "../../game/players.js";
 
 const CELL = 256; // pixels; a little over five tiles
 
@@ -20,6 +21,8 @@ export class TargetGrid {
     constructor(entities) {
         this.sides = new Map(); // side id or null -> squares of the map -> targets
         this.teamOfSide = new Map(); // side id -> team key ("team:<n>" | "side:<id>")
+        this.foes = new Map(); // side -> the sides it fights
+        this.world = null;
         this.quiet = new Map(); // side -> what `isQuiet` found out
         this.size = 0;
         this.largestHalf = 0; // a building's edge can be in range when its centre is not
@@ -41,6 +44,7 @@ export class TargetGrid {
             if (!this.sides.has(side)) this.sides.set(side, new Map());
             if (side !== null && !this.teamOfSide.has(side)) {
                 this.teamOfSide.set(side, teamKeyOf(entity));
+                this.world ??= entity.world ?? null;
             }
             const cells = this.sides.get(side);
             const key = keyOf(cellOf(x), cellOf(y));
@@ -48,6 +52,21 @@ export class TargetGrid {
             if (cell) cell.push(target);
             else cells.set(key, [target]);
         }
+    }
+
+    /** The sides that `side` fights: another team, unless the two have agreed otherwise (a truce, a broken pact). */
+    foesOf(side) {
+        let foes = this.foes.get(side);
+        if (foes) return foes;
+        foes = [];
+        const myTeam = this.teamOfSide.get(side) ?? `side:${side}`;
+        for (const other of this.sides.keys()) {
+            if (side === null || other === null || other === side) continue;
+            const relation = getDiplomacyRelation(this.world, side, other);
+            if (relation ? relation === "hostile" : (this.teamOfSide.get(other) ?? `side:${other}`) !== myTeam) foes.push(other);
+        }
+        this.foes.set(side, foes);
+        return foes;
     }
 
     /**
@@ -75,12 +94,7 @@ export class TargetGrid {
         };
 
         if (this.isQuiet(side, x, y, range)) return null;
-        const myTeam = side === null ? null : (this.teamOfSide.get(side) ?? `side:${side}`);
-        for (const [other, cells] of this.sides) {
-            if (side === null || other === null || other === side) continue;
-            if ((this.teamOfSide.get(other) ?? `side:${other}`) === myTeam) continue;
-            this.lookAround(cells, x, y, range, look);
-        }
+        for (const other of this.foesOf(side)) this.lookAround(this.sides.get(other), x, y, range, look);
         return best ? best.entity : null;
     }
 
@@ -106,9 +120,8 @@ export class TargetGrid {
     }
 
     hasEnemyInSquares(side, cx, cy, squares) {
-        const myTeam = this.teamOfSide.get(side) ?? `side:${side}`;
-        for (const [other, cells] of this.sides) {
-            if (other === null || other === side || (this.teamOfSide.get(other) ?? `side:${other}`) === myTeam) continue;
+        for (const other of this.foesOf(side)) {
+            const cells = this.sides.get(other);
             for (let y = cy - squares; y <= cy + squares; y++) {
                 for (let x = cx - squares; x <= cx + squares; x++) {
                     if (cells.has(keyOf(x, y))) return true;
@@ -158,11 +171,8 @@ export class TargetGrid {
      */
     forEachEnemy(side, x, y, range, visit) {
         if (this.isQuiet(side, x, y, range)) return;
-        const myTeam = this.teamOfSide.get(side) ?? `side:${side}`;
-        for (const [other, cells] of this.sides) {
-            if (other === null || other === side) continue;
-            if ((this.teamOfSide.get(other) ?? `side:${other}`) === myTeam) continue;
-            this.lookAround(cells, x, y, range, (cell) => {
+        for (const other of this.foesOf(side)) {
+            this.lookAround(this.sides.get(other), x, y, range, (cell) => {
                 for (let i = 0; i < cell.length; i++) {
                     const target = cell[i];
                     if (!target.entity.active) continue;

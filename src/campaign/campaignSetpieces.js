@@ -24,10 +24,12 @@ import {
 import { canArtillerySpotTarget, intrinsicSightTiles, observerSightTiles } from "../ecs/combat/artillerySpotting.js";
 import { effectiveStratosphericMaxRangeTiles, getStratosphericGunSpec } from "../ecs/combat/stratosphericGun.js";
 import { areSidesAllied, areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
+import { ResourceNodeComponent } from "../ecs/ResourceComponents.js";
+import { atBase, baseAt } from "../game/baseStocks.js";
 import { addCredits, addFactionResource } from "../game/matchState.js";
 import { getDiplomacyRelation, normalizeMatchPlayers, setDiplomacyRelation } from "../game/players.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
-import { orderUnitTo } from "./missionOrders.js";
+import { haltUnit, orderUnitTo } from "./missionOrders.js";
 
 /** Paint variant worn by Geneva tanks operating under the UN flag (Panels 2.4, 3.2). */
 export const UN_BAND_PAINT_VARIANT = "un-band";
@@ -409,6 +411,8 @@ export function createConvoyTracker(convoysSpec = []) {
             tag: spec.tag ? String(spec.tag) : null,
             despawnOnArrival: spec.despawnOnArrival !== false,
             arrivalResources: spec.arrivalResources ? { ...spec.arrivalResources } : null,
+            speedShare: Number(spec.speedShare) > 0 ? Number(spec.speedShare) : 1,
+            stopsAtCrystal: Boolean(spec.stopsAtCrystal), // a train: it waits until its track is burnt free
             waitsForEvent: Boolean(spec.waitsForEvent), // drives off when the action "start-convoy" says so
             spawnedCount: 0,
             arrived: 0,
@@ -487,6 +491,8 @@ function hasLiveMovementSystem(world) {
     return systems.some((s) => s && !s.destroyed && s.constructor?.name === "MovementSystem");
 }
 
+const TRAIN_LOOK_TILES = 6;
+
 function issueTruckMove(entity, wp, tileSize) {
     const gx = (wp.tx + 0.5) * tileSize;
     const gy = (wp.ty + 0.5) * tileSize;
@@ -498,8 +504,8 @@ function issueTruckMove(entity, wp, tileSize) {
  * their tile waypoints, detect arrivals and deaths, drop salvage crates, and
  * handle hostile pickups.
  *
- * @returns {{convoyId: string, stage: "over" | "lost"}[]} what happened in this step: a convoy whose
- *     last truck is in or gone, or its first truck lost
+ * @returns {{convoyId: string, stage: "over" | "lost" | "arrived" | "blocked"}[]} what happened in this step: a convoy
+ *     whose last truck is in or gone, its first truck lost, one truck in, or a train that stopped at crystals
  */
 export function stepConvoys(tracker, {
     world,
@@ -554,6 +560,8 @@ export function stepConvoys(tracker, {
                 u.convoyId = convoy.id;
                 u.convoyTruckIndex = idx;
             }
+            const engine = truck.getComponent?.(MovementComponent);
+            if (engine) engine.speed *= convoy.speedShare;
             const firstPos = truck.getComponent?.(TransformComponent);
             const record = {
                 entityId: truck.id,
@@ -607,6 +615,19 @@ export function stepConvoys(tracker, {
 
             if (convoy.waypoints.length === 0) continue;
             const wp = convoy.waypoints[Math.min(rec.waypointIndex, convoy.waypoints.length - 1)];
+            if (convoy.stopsAtCrystal) {
+                const isBlocked = isCrystalAhead(livingEntities, tr, wp, tileSize);
+                if (isBlocked && !rec.blocked) happened.push({ convoyId: convoy.id, stage: "blocked" });
+                if (isBlocked !== Boolean(rec.blocked)) {
+                    if (isBlocked) haltUnit(entity);
+                    else issueTruckMove(entity, wp, tileSize);
+                }
+                rec.blocked = isBlocked;
+                if (isBlocked) {
+                    rec.idleSeconds = 0;
+                    continue;
+                }
+            }
             const wx = (wp.tx + 0.5) * tileSize;
             const wy = (wp.ty + 0.5) * tileSize;
             let dx = wx - tr.x;
@@ -633,8 +654,12 @@ export function stepConvoys(tracker, {
                 } else {
                     rec.status = "arrived";
                     convoy.arrived++;
+                    happened.push({ convoyId: convoy.id, stage: "arrived" });
                     if (match && playerSide) {
-                        for (const [resource, amount] of Object.entries(convoy.arrivalResources || {})) addFactionResource(match, playerSide, resource, amount);
+                        // The goods go to the base that the convoy came to
+                        atBase(match, playerSide, baseAt(match, playerSide, tr.x, tr.y), (stock) => {
+                            for (const [resource, amount] of Object.entries(convoy.arrivalResources || {})) addFactionResource(stock, playerSide, resource, amount);
+                        });
                     }
                     if (convoy.despawnOnArrival) {
                         if (removeFn) removeFn(entity);
@@ -674,6 +699,20 @@ export function stepConvoys(tracker, {
         }
     }
     return happened;
+}
+
+/** Crystals on the next few tiles of the way, no wider than the track. */
+function isCrystalAhead(entities, at, wp, tileSize) {
+    const [dx, dy] = [(wp.tx + 0.5) * tileSize - at.x, (wp.ty + 0.5) * tileSize - at.y];
+    const away = Math.hypot(dx, dy) || 1;
+    return entities.some((entity) => {
+        const node = entity.getComponent?.(ResourceNodeComponent);
+        if (node?.resourceType !== "crystal" || node.depleted || !(node.currentAmount > 0)) return false;
+        const { x, y } = entity.getComponent(TransformComponent);
+        const along = ((x - at.x) * dx + (y - at.y) * dy) / away;
+        const aside = Math.abs((x - at.x) * dy - (y - at.y) * dx) / away;
+        return along > -tileSize && along < TRAIN_LOOK_TILES * tileSize && aside < tileSize * 1.2;
+    });
 }
 
 /** Every truck of it is in or gone. */
@@ -772,6 +811,11 @@ export function createPowerRingFinaleState(spec = {}) {
         holdWarningAtSeconds,
         valleysLightOffsetSeconds: Math.max(1, Number(spec.valleysLightOffsetSeconds) || 12),
         detonationOffsetSeconds: Math.max(2, Number(spec.detonationOffsetSeconds) || 65),
+        // The UN's view: the minutes that the story's clock has left at the start, and how long the dome stays open
+        clockStartsMinutesBefore: Math.max(1, Number(spec.clockStartsMinutesBefore) || 30),
+        domeOpenSeconds: Math.max(10, Number(spec.domeOpenSeconds) || 90),
+        domeSeconds: 0,
+        gunShots: {},
         domeVentDelaySeconds: Math.max(0.5, Number(spec.domeVentDelaySeconds) || 4),
         shellFlightSeconds: Math.max(0.5, Number(spec.shellFlightSeconds) || 5),
         wreckDelaySeconds: 1.5,
@@ -919,6 +963,47 @@ function findUnRailwayGunInRange(world, state, stationOne, tileMap = null, tileS
     return null;
 }
 
+/** Shots that fall on closed shutters, or from anything smaller than a railway gun, do nothing. */
+const SHUTTERS = 1e9;
+const AIM_TILES = 4;
+
+/** A railway gun of the UN that has just fired at Station One: how long its shell flies. */
+function newShotAtStationOne(world, state, stationOne, tileSize) {
+    const at = stationOne?.getComponent(TransformComponent);
+    let shot = null;
+    for (const entity of at ? world.entities : []) {
+        if (!isEntityAlive(entity) || entity.getComponent(BuildingComponent)?.buildingType !== "railway-siege-gun" || ownerOfEntity(entity) !== state.unSide) continue;
+        const combat = entity.getComponent(CombatComponent);
+        const firedAt = combat?.lastAttackTime ?? 0;
+        const isNew = state.gunShots[entity.id] !== undefined && state.gunShots[entity.id] !== firedAt;
+        state.gunShots[entity.id] = firedAt;
+        const aim = entity.getComponent(BuildingComponent).bombardSpot ?? combat?.target?.getComponent?.(TransformComponent);
+        if (!isNew || !aim || Math.hypot(aim.x - at.x, aim.y - at.y) > AIM_TILES * tileSize) continue;
+        const from = entity.getComponent(TransformComponent);
+        shot ??= { flightSeconds: Math.hypot(from.x - at.x, from.y - at.y) / tileSize / (getStratosphericGunSpec(entity)?.projectileSpeedTiles ?? 9) };
+    }
+    return shot;
+}
+
+/** What the clock of the story shows, such as "03:42" or "04:01:05". */
+function storyClock(state) {
+    const two = (n) => String(Math.floor(n)).padStart(2, "0");
+    if (state.fullLoadReached) return `04:${two(state.postFullLoadSeconds / 60)}:${two(state.postFullLoadSeconds % 60)}`;
+    const left = state.clockStartsMinutesBefore * (1 - state.chargeSeconds / state.fullLoadAtSeconds);
+    const minutes = Math.min(239, 240 - Math.ceil(left));
+    return `${two(minutes / 60)}:${two(minutes % 60)}`;
+}
+
+/** The UN's shot in a few words, for the goal list. */
+export function describeUnFinale(state) {
+    const clock = storyClock(state);
+    if (state.unObjectiveResolved) return `${clock}, hit`;
+    if (state.winningShotInFlight) return `${clock}, shell in the air`;
+    const ready = !state.unRailwayGunInRange ? "no gun in place" : !state.unHasSpotterOnStationOne ? "nobody sees the dome" : null;
+    if (state.domeOpen) return `${clock}, dome open ${Math.ceil(state.domeOpenSeconds - state.domeSeconds)} s: ${ready ?? "fire!"}`;
+    return `${clock}, ${ready ?? "gun ready, dome shut"}`;
+}
+
 function hasUnSpotterOnStationOne(world, state, stationOne, railwayGun = null, tileMap = null, tileSize = DEFAULT_TILE_SIZE) {
     if (!world?.entities || !stationOne) return false;
     if (railwayGun?.hasComponent?.(CombatComponent)) {
@@ -1040,7 +1125,8 @@ export function stepPowerRingFinale(state, {
     tileSize = DEFAULT_TILE_SIZE,
     deltaSeconds = 0,
     elapsedSeconds = 0,
-    emitIntercept = null
+    emitIntercept = null,
+    onBreach = null
 } = {}) {
     if (!state || !world) return state;
     const dt = Math.max(0, Number(deltaSeconds) || 0);
@@ -1051,11 +1137,14 @@ export function stepPowerRingFinale(state, {
     state.frontHoldsBothCoolingStations = coolStatus.allHeld;
     const gun = findUnRailwayGunInRange(world, state, stationOne, tileMap, tileSize);
     state.unRailwayGunInRange = Boolean(gun);
+    if (state.perspective === "un" && stationOne) stationOne.getComponent(HealthComponent).armor = SHUTTERS; // only the shell through the open dome counts
     state.unHasSpotterOnStationOne = Boolean(stationOne && hasUnSpotterOnStationOne(world, state, stationOne, gun, tileMap, tileSize));
+
+    if (state.perspective === "un" && !state.domeOpen) newShotAtStationOne(world, state, stationOne, tileSize);
 
     // Before 04:00:00: losing Station One or critical towers fails Geneva's defense.
     if (!state.fullLoadReached) {
-        if (!stationOne || operationalTowers < state.minOperationalTowers) {
+        if (!stationOne || (state.perspective !== "un" && operationalTowers < state.minOperationalTowers)) {
             if (!state.failedReason) {
                 state.failedReason = !stationOne ? "station-one-destroyed" : "power-towers-lost";
                 if (state.perspective === "geneva") {
@@ -1160,6 +1249,15 @@ export function stepPowerRingFinale(state, {
             state.shellImpactRemainingSeconds = state.shellFlightSeconds;
             state.phase = "shells-inbound";
         }
+        if (state.perspective === "un" && !state.winningShotInFlight) {
+            const shot = newShotAtStationOne(world, state, stationOne, tileSize);
+            if (shot) {
+                state.shellFlightSeconds = shot.flightSeconds;
+                fireRailwayGunOnStationOne(state, { world, tileMap, tileSize, elapsedSeconds, emitIntercept });
+            }
+            state.domeSeconds += dt;
+            if (!state.winningShotInFlight && state.domeSeconds >= state.domeOpenSeconds) state.failedReason ??= "dome-closed";
+        }
         if (state.winningShotInFlight) {
             state.shellImpactRemainingSeconds -= dt;
             if (state.shellImpactRemainingSeconds <= 0) {
@@ -1171,6 +1269,15 @@ export function stepPowerRingFinale(state, {
                     state.coreFlashCount = 1;
                 }
                 if (stationOneBldg) stationOneBldg.setpieceAnimation = "breached";
+                onBreach?.(stationOne);
+                if (state.perspective === "un") {
+                    emitIntercept?.({
+                        channel: "radio",
+                        speaker: "Forward Spotter",
+                        text: "Impact confirmed on Station One! My God, the ground isn't burning, it's ringing! All instruments dead, compasses spinning. Pull back!",
+                        timeSeconds: elapsedSeconds
+                    });
+                }
                 appendBeat(
                     state,
                     "station-one-core-breached",

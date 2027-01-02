@@ -282,6 +282,19 @@ export class PathfindingSystem extends System {
         return moved;
     }
 
+    /** Whether no way at all leads a ground unit from where it stands to a place (world pixels), such as behind a closed wall. */
+    isShutOff(entity, { x, y }) {
+        const movement = entity.getComponent(MovementComponent);
+        const at = entity.getComponent(TransformComponent);
+        if (!this.tileMap || !movement || !at || movement.movementClass === "air") return false;
+        const navClass = movement.movementClass === "naval" ? navalClassFor(entity, movement, this.unitDefs ?? null) : movement.movementClass;
+        const layer = this.nav.layer(navClass, movement.navWidth);
+        const [from, to] = [at, { x, y }].map((place) => layer.nearestFit(
+            Math.floor(place.x / this.tileMap.tileSize), Math.floor(place.y / this.tileMap.tileSize), -1, 6
+        ));
+        return from >= 0 && to >= 0 && layer.componentOf(from) !== layer.componentOf(to);
+    }
+
     /** Tiles opened or closed: units whose way is now blocked get a new route. */
     groundChanged({ x0, y0, x1, y1 }) {
         this.nav.refresh(x0, y0, x1, y1);

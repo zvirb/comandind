@@ -13,7 +13,9 @@ import {
     TransformComponent,
     UnitComponent
 } from "../Component.js";
+import { leadThem } from "../orders/groupOrders.js";
 import { System } from "../System.js";
+import { driveTo } from "./haulage.js";
 import { lineKey, lineOrder } from "../../game/lineOrders.js";
 import { workLightSpeedMultiplier } from "../../game/baseLights.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
@@ -46,6 +48,8 @@ const DEFAULT_SHIP_SPEED_TILES_PER_SEC = 0.82;
 const DEFAULT_DOCK_RADIUS_PX = 72;
 const DEFAULT_CRATE_PICKUP_RADIUS_PX = 96;
 const DEFAULT_HOLD_OFF_RANGE_PX = 240;
+/** So long ships go round the place where one was sunk. */
+const DANGER_MS = 300000;
 
 function cloneJson(value) {
     return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
@@ -302,6 +306,8 @@ export class SeaRouteSystem extends System {
         removeStock = null,
         getBuildShortages = null,
         isDestinationAlive = null,
+        isUnderFire = null,
+        isReleased = null,
         onWarning = null,
         dockRadiusPx = DEFAULT_DOCK_RADIUS_PX,
         cratePickupRadiusPx = DEFAULT_CRATE_PICKUP_RADIUS_PX,
@@ -309,6 +315,7 @@ export class SeaRouteSystem extends System {
     } = {}) {
         super(world);
         this.priority = 2.9;
+        this.led = new Set();
         this.match = match;
         this.rules = resolveSeaRouteRules(rules);
         this.tileSize = tileSize;
@@ -317,10 +324,13 @@ export class SeaRouteSystem extends System {
         this.removeStock = typeof removeStock === "function" ? removeStock : null;
         this.getBuildShortages = typeof getBuildShortages === "function" ? getBuildShortages : null;
         this.isDestinationAlive = typeof isDestinationAlive === "function" ? isDestinationAlive : null;
+        this.isUnderFire = isUnderFire; // (route) whether enemies can fire at who unloads
+        this.isReleased = isReleased; // (ship) whether the player has given it another order
         this.onWarning = typeof onWarning === "function" ? onWarning : null;
         this.dockRadiusPx = dockRadiusPx;
         this.cratePickupRadiusPx = cratePickupRadiusPx;
         this.holdOffRangePx = holdOffRangePx;
+        if (world) world.seaRouteSystem = this;
     }
 
     get routes() {
@@ -333,6 +343,24 @@ export class SeaRouteSystem extends System {
         if (!this.match) return [];
         if (!Array.isArray(this.match.floatingCrates)) this.match.floatingCrates = [];
         return this.match.floatingCrates;
+    }
+
+    /** The map has grown to the north or west. */
+    shiftPosition(shift) {
+        for (const route of this.match?.seaRoutes ?? []) {
+            route.fromPos = shift.point(route.fromPos);
+            route.toPos = shift.point(route.toPos);
+            route.dangerZones = route.dangerZones.map((zone) => shift.point(zone));
+        }
+        if (this.match?.floatingCrates) this.match.floatingCrates = this.match.floatingCrates.map((crate) => shift.point(crate));
+    }
+
+    hasActiveState() {
+        return Boolean(this.match?.seaRoutes?.length || this.match?.floatingCrates?.length);
+    }
+
+    hash() {
+        return JSON.stringify([this.match.seaRoutes ?? [], this.match.floatingCrates ?? []]);
     }
 
     addRoute(route) {
@@ -365,6 +393,28 @@ export class SeaRouteSystem extends System {
         return crate;
     }
 
+    /** Asks for a route only when it goes somewhere else than before. */
+    sail(ship, movement, { x, y }) {
+        if (!movement) return;
+        // The way round a danger shifts a little with every step, so it counts in whole squares of 2 tiles
+        const grid = 2 * this.tileSize;
+        const isEnd = this.routes.some(({ craftIds, fromPos, toPos }) => craftIds.includes(ship.id)
+            && [fromPos, toPos].some((end) => end?.x === x && end.y === y));
+        const at = (value) => isEnd ? value : Math.round(value / grid) * grid;
+        driveTo(ship, movement, at(x), at(y), this.world.simTimeMs ?? 0);
+    }
+
+    /** It does something else now. What it carries goes overboard where it is, for whoever passes. */
+    letGo(route, ship) {
+        const state = route.craftState[ship.id];
+        const at = ship.getComponent(TransformComponent);
+        if (state?.cargoTotal > 0) this.spawnFloatingCrate(at.x, at.y, state.cargo);
+        route.craftIds = route.craftIds.filter((id) => id !== ship.id);
+        delete route.craftState[ship.id];
+        ship.ledBy = null;
+        if (route.craftIds.length === 0) this.match.seaRoutes = this.match.seaRoutes.filter((other) => other !== route);
+    }
+
     update(deltaTime = 1 / 15) {
         if (this.destroyed || !this.world || !this.match || deltaTime <= 0) return;
 
@@ -373,6 +423,9 @@ export class SeaRouteSystem extends System {
 
         const routes = [...this.routes].sort((a, b) => String(a.id).localeCompare(String(b.id)));
         const avoidRadiusPx = this.rules.dangerAvoidRadiusTiles * this.tileSize;
+
+        this.led = leadThem("sea-route", this.led, routes.flatMap(({ craftIds }) => craftIds)
+            .map((id) => this.world.getEntityById?.(id)).filter(isAliveActive));
 
         for (const route of routes) {
             const liveCraft = [];
@@ -402,6 +455,16 @@ export class SeaRouteSystem extends System {
                 route.craftIds = route.craftIds.filter((id) => id !== cid);
                 delete route.craftState[cid];
             }
+            if (this.isReleased) {
+                for (const ship of liveCraft.filter((each) => this.isReleased(each))) {
+                    liveCraft.splice(liveCraft.indexOf(ship), 1);
+                    this.letGo(route, ship);
+                }
+            }
+            if (this.isUnderFire) route.beachUnderFire = this.isUnderFire(route);
+            const now = Math.trunc(this.world.simTimeMs ?? 0);
+            route.dangerZones = route.dangerZones.filter(({ createdAtMs = now }) => now - createdAtMs < DANGER_MS);
+
             // Drop any dead empty craft from active list.
             route.craftIds = route.craftIds.filter((cid) => isAliveActive(this.world.getEntityById?.(cid)));
 
@@ -448,7 +511,7 @@ export class SeaRouteSystem extends System {
                     if (route.destinationLost || order.mode === "off") break;
                     const distHome = route.fromPos ? Math.hypot(route.fromPos.x - pos.x, route.fromPos.y - pos.y) : 0;
                     if (distHome > this.dockRadiusPx) {
-                        move?.setTarget(route.fromPos.x, route.fromPos.y);
+                        this.sail(ship, move, route.fromPos);
                         break;
                     }
                     const giverStocks = this.getStocks ? (this.getStocks(route.fromId, route.side) || {}) : {};
@@ -490,7 +553,7 @@ export class SeaRouteSystem extends System {
                         break;
                     }
                     const wp = computeSafeSeaWaypoint(pos, route.toPos, route.dangerZones, avoidRadiusPx);
-                    move?.setTarget(wp.x, wp.y);
+                    this.sail(ship, move, wp);
                     if (dist <= this.dockRadiusPx) {
                         st.state = CRAFT_STATES.UNLOADING;
                         st.unloadElapsed = 0;
@@ -533,7 +596,7 @@ export class SeaRouteSystem extends System {
                         break;
                     }
                     const wp = computeSafeSeaWaypoint(pos, route.fromPos, route.dangerZones, avoidRadiusPx);
-                    move?.setTarget(wp.x, wp.y);
+                    this.sail(ship, move, wp);
                     const dist = Math.hypot(route.fromPos.x - pos.x, route.fromPos.y - pos.y);
                     if (dist <= this.dockRadiusPx) {
                         if (st.returningWithCargo && st.cargoTotal > 0) {
