@@ -10,9 +10,21 @@ export const isAlive = (entity) => Boolean(entity) && !entity.destroyed && !enti
 
 /** Whether the unit carries out such an order, or that of one group. */
 export function isInGroupOrder(entity, command = null, groupId = null) {
+    if (command === null && groupId === null && entity?.ledBy) return true; // a landing or a sea route (UI88)
     const orders = entity?.getComponent(CommandComponent);
     if (!orders || !GROUP_COMMANDS.includes(orders.currentCommand) || (command !== null && orders.currentCommand !== command)) return false;
     return groupId === null || orders.commandTarget?.groupId === groupId;
+}
+
+/**
+ * A system says where these go, without an order on each: they shoot at what comes near and never turn aside for it.
+ * Said again in every step, so nothing of it is saved. Returns who is led now, for the next step.
+ */
+export function leadThem(by, before, entities) {
+    const now = new Set(entities);
+    for (const entity of before) if (!now.has(entity) && entity.ledBy === by) entity.ledBy = null;
+    for (const entity of now) entity.ledBy = by;
+    return now;
 }
 
 /** Drives, walks or swims by itself. Aircraft, trains and mines that are unpacked stay out. */

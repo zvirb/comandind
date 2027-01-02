@@ -152,6 +152,7 @@ export const COMMAND_TYPES = Object.freeze({
     LOAD_TRANSPORT: "load_transport",
     UNLOAD_TRANSPORT: "unload_transport",
     WAVE_LANDING: "wave_landing",
+    SEA_ROUTE: "sea_route",
     CIVILIAN_ORDER: "civilian_order",
     TOWN_RESEARCH: "town_research",
     TOWN_REQUEST_ACTION: "town_request_action",
@@ -515,11 +516,15 @@ function sanitizePayload(type, rawPayload = {}) {
             if (p.homeShore && isFiniteNum(p.homeShore.x) && isFiniteNum(p.homeShore.y)) out.homeShore = { x: p.homeShore.x, y: p.homeShore.y };
             if (p.inlandRally && isFiniteNum(p.inlandRally.x) && isFiniteNum(p.inlandRally.y)) out.inlandRally = { x: p.inlandRally.x, y: p.inlandRally.y };
             if (Array.isArray(p.waves)) out.waves = p.waves;
+            if (p.supplies === true) out.supplies = true;
+            if (p.keepSupplied === true) out.keepSupplied = true;
             if (p.bombardSeconds !== undefined) out.bombardSeconds = clampBombardSeconds(p.bombardSeconds);
             if (Object.values(UNDER_FIRE_POLICIES).includes(p.underFirePolicy)) out.underFirePolicy = p.underFirePolicy;
         }
         return out;
     }
+    case COMMAND_TYPES.SEA_ROUTE:
+        return { entityIds: normalizeEntityIds(p.entityIds), depotId: p.depotId };
     case COMMAND_TYPES.POST_DEFEAT_CHOICE:
         return { role: p.role };
     case COMMAND_TYPES.SET_MAP_MARK: {
@@ -830,6 +835,10 @@ export function validateCommand(cmd) {
                 errors.push("wave_landing requires a non-empty unitIds array");
             }
         }
+        break;
+    case COMMAND_TYPES.SEA_ROUTE:
+        validateEntityIds(p, errors);
+        if (!isPosInt(p.depotId)) errors.push("sea_route depotId must be a positive integer");
         break;
     case COMMAND_TYPES.POST_DEFEAT_CHOICE:
         if (!VALID_POST_DEFEAT_ROLES.includes(p.role)) {
@@ -2221,6 +2230,8 @@ export function executeCommand(command, context = {}) {
         const waveSystem = context.waveLandingSystem ?? null;
         if (payload.mode === WAVE_MODES.CANCEL) {
             if (waveSystem) {
+                const theirs = waveSystem.operations.find(({ id }) => id === payload.operationId);
+                if (theirs && theirs.side !== commandSide) return { ...base, ok: false, affectedIds: [], reason: "not_found" };
                 const res = waveSystem.cancelOperation(payload.operationId);
                 return { ...base, ok: res.ok, affectedIds: [], reason: res.reason };
             }
@@ -2229,6 +2240,11 @@ export function executeCommand(command, context = {}) {
                 : null;
             const res = cancelWaveLandingOperation(op);
             return { ...base, ok: res.ok, affectedIds: [], reason: res.reason };
+        }
+        if (enforceOwnership) {
+            const mine = (ids) => resolveEntities(world, ids, playerId, true).map(({ id }) => id);
+            for (const name of ["craftIds", "escortIds", "helicopterIds"]) if (payload[name]) payload[name] = mine(payload[name]);
+            if (payload.craftIds.length === 0) return { ...base, ok: false, affectedIds: [], reason: "no_craft" };
         }
         const op = createWaveLandingOperation(payload, {
             world,
@@ -2244,6 +2260,13 @@ export function executeCommand(command, context = {}) {
             match.waveLandings.push(op);
         }
         return { ...base, ok: true, affectedIds: [...op.craftIds, ...op.unitIds], operationId: op.id };
+    }
+
+    case COMMAND_TYPES.SEA_ROUTE: {
+        if (!context.startSeaRoute) return { ...base, ok: false, affectedIds: [], reason: "missing_context" };
+        const craftIds = resolveEntities(world, payload.entityIds, playerId, enforceOwnership).map(({ id }) => id);
+        const { ok, reason } = context.startSeaRoute({ side: commandSide, craftIds, depotId: payload.depotId });
+        return { ...base, ok, affectedIds: ok ? craftIds : [], ...(reason && { reason }) };
     }
 
     case COMMAND_TYPES.POST_DEFEAT_CHOICE: {

@@ -18,6 +18,7 @@ import { STRIP_MINE_DEFAULTS } from "../map/stripMines.js";
 import { button, el } from "./kit/controls.js";
 import { drawOreMark } from "./orePatches.js";
 import { drawLitGlow, drawMark, drawPing, drawRadioIntercept, drawSeep, marksFor, rivalLitGlowsFor } from "./minimapMarks.js";
+import { drawSeaRoutes } from "./seaSupplyHud.js";
 import { rasterizeTerrainToRGBA } from "./minimapMath.js";
 import {
     BIG_MAP_DRAG_THRESHOLD_PX,
@@ -55,7 +56,7 @@ export class BigMapOverlay {
         selectionSystem = null,
         contacts = null,
         fogMap = null,
-        getSeeps = () => [],
+        getSeeps = () => [], getSeaRoutes = () => [],
         getAlertPings = () => [],
         isRadarAvailable = () => true,
         onOpenView = null,
@@ -74,6 +75,7 @@ export class BigMapOverlay {
             contacts,
             fogMap,
             getSeeps,
+            getSeaRoutes,
             getAlertPings,
             isRadarAvailable,
             onOpenView,
@@ -352,6 +354,7 @@ export class BigMapOverlay {
             wx, wy, v, w, h, this.grid.width, this.grid.height, this.grid.tileSize
         );
 
+        drawSeaRoutes(ctx, this.getSeaRoutes(), place);
         // Optional transport / power lines
         if (this.layers.lines && this.world) {
             try {

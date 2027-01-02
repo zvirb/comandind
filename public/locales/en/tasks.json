@@ -46,6 +46,16 @@
       "mouse": "Left click where to land and unload. Right click: cancel.",
       "touch": "Tap where to land and unload."
     },
+    "landing": {
+      "name": "Landing",
+      "mouse": "Left click a lit beach. Right click: cancel.",
+      "touch": "Tap a lit beach."
+    },
+    "seaSupplies": {
+      "name": "Sea supplies",
+      "mouse": "Left click the supply dump or base that gets the goods. Right click: cancel.",
+      "touch": "Tap the supply dump or base that gets the goods."
+    },
     "rally": {
       "name": "Rally point",
       "mouse": "Left click where new units gather, or the building to clear. Right click: cancel.",

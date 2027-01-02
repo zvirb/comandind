@@ -21,7 +21,7 @@ export const ACROSS_WATER_HINTS = Object.freeze([
     Object.freeze({
         id: "first-landing",
         title: "First landing",
-        body: "Load units into your landing craft and order it to a beach on the far shore to unload."
+        body: "Select your landing craft together with the units that go, choose Land here, and click a lit beach on the far shore."
     }),
     Object.freeze({
         id: "sea-supply",
@@ -120,28 +120,50 @@ function isWaterTile(tileMap, tx, ty) {
     return tileMap.getTerrain(tx, ty) === TERRAIN.WATER;
 }
 
-function hasAdjacentWater(tileMap, tx, ty) {
-    return (
-        isWaterTile(tileMap, tx + 1, ty) ||
-        isWaterTile(tileMap, tx - 1, ty) ||
-        isWaterTile(tileMap, tx, ty + 1) ||
-        isWaterTile(tileMap, tx, ty - 1)
-    );
+/** Which stretch of water each tile belongs to, and how many tiles each has. Land is -1. */
+function watersOfMap(tileMap) {
+    const { width, height } = tileMap;
+    const waters = new Int32Array(width * height).fill(-1);
+    const sizes = [];
+    for (let start = 0; start < waters.length; start++) {
+        if (waters[start] !== -1 || !isWaterTile(tileMap, start % width, Math.floor(start / width))) continue;
+        const open = [start];
+        waters[start] = sizes.length;
+        let size = 0;
+        while (open.length > 0) {
+            const tile = open.pop();
+            size++;
+            const tx = tile % width;
+            const ty = Math.floor(tile / width);
+            for (const [nx, ny] of [[tx + 1, ty], [tx - 1, ty], [tx, ty + 1], [tx, ty - 1]]) {
+                const next = ny * width + nx;
+                if (!isWaterTile(tileMap, nx, ny) || waters[next] !== -1) continue;
+                waters[next] = sizes.length;
+                open.push(next);
+            }
+        }
+        sizes.push(size);
+    }
+    return { waters, sizes };
+}
+
+/** Water all around, so that a craft three tiles wide floats there. */
+function isOpenWater(tileMap, tx, ty) {
+    for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) if (!isWaterTile(tileMap, tx + dx, ty + dy)) return false;
+    }
+    return true;
 }
 
 /**
- * Find the nearest water tile beside a player's starting position for spawning
- * their starting landing craft. Prefers open water tiles with at least one
- * adjacent water tile so the craft cannot start trapped in a single-tile puddle.
+ * The water nearest to a player's start for the landing craft it begins with: on the sea and not on a pond behind the
+ * base, and where the craft has room. Only when there is no such place, any water.
  */
-export function findStartingLandingCraftSpot(tileMap, startPosition, { maxRadius = 28 } = {}) {
+export function findStartingLandingCraftSpot(tileMap, startPosition, { maxRadius = 64 } = {}) {
     if (!tileMap || !startPosition || typeof tileMap.getTerrain !== "function") return null;
-    const width = tileMap.width;
-    const height = tileMap.height;
+    const { width, height } = tileMap;
     const tileSize = tileMap.tileSize || 32;
-    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-        return null;
-    }
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
 
     const rawX = Number(startPosition.x);
     const rawY = Number(startPosition.y);
@@ -152,52 +174,20 @@ export function findStartingLandingCraftSpot(tileMap, startPosition, { maxRadius
     const originY = rawY >= height ? Math.floor(rawY / tileSize) : Math.floor(rawY);
     const limit = Math.max(1, Math.min(Math.floor(maxRadius), Math.max(width, height)));
 
-    let fallback = null;
-    let fallbackDistSq = Infinity;
-
-    for (let r = 0; r <= limit; r++) {
-        let bestOpen = null;
-        let bestOpenDistSq = Infinity;
-
-        for (let dy = -r; dy <= r; dy++) {
-            for (let dx = -r; dx <= r; dx++) {
-                if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-                const tx = originX + dx;
-                const ty = originY + dy;
-                if (!isWaterTile(tileMap, tx, ty)) continue;
-
-                const distSq = dx * dx + dy * dy;
-                if (hasAdjacentWater(tileMap, tx, ty)) {
-                    if (distSq < bestOpenDistSq) {
-                        bestOpenDistSq = distSq;
-                        bestOpen = { tileX: tx, tileY: ty };
-                    }
-                } else if (distSq < fallbackDistSq) {
-                    fallbackDistSq = distSq;
-                    fallback = { tileX: tx, tileY: ty };
-                }
-            }
-        }
-
-        if (bestOpen) {
-            return {
-                tileX: bestOpen.tileX,
-                tileY: bestOpen.tileY,
-                x: (bestOpen.tileX + 0.5) * tileSize,
-                y: (bestOpen.tileY + 0.5) * tileSize
-            };
+    const { waters, sizes } = watersOfMap(tileMap);
+    const isSea = sizes.map((size) => size >= Math.max(...sizes) / 4);
+    let best = null;
+    for (let ty = Math.max(0, originY - limit); ty <= Math.min(height - 1, originY + limit); ty++) {
+        for (let tx = Math.max(0, originX - limit); tx <= Math.min(width - 1, originX + limit); tx++) {
+            const water = waters[ty * width + tx];
+            if (water === -1) continue;
+            const far = (tx - originX) ** 2 + (ty - originY) ** 2;
+            const fits = Number(isSea[water]) * 2 + Number(isOpenWater(tileMap, tx, ty));
+            if (!best || fits > best.fits || (fits === best.fits && far < best.far)) best = { tx, ty, far, fits };
         }
     }
-
-    if (fallback) {
-        return {
-            tileX: fallback.tileX,
-            tileY: fallback.tileY,
-            x: (fallback.tileX + 0.5) * tileSize,
-            y: (fallback.tileY + 0.5) * tileSize
-        };
-    }
-    return null;
+    if (!best) return null;
+    return { tileX: best.tx, tileY: best.ty, x: (best.tx + 0.5) * tileSize, y: (best.ty + 0.5) * tileSize };
 }
 
 /**

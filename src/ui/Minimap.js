@@ -20,6 +20,7 @@ import {
 } from "./minimapMath.js";
 import { drawOreMark } from "./orePatches.js";
 import { drawLitGlow, drawMark, drawPing, drawRadioIntercept, drawSeep, drawSpottedLabel, marksFor, pingLabelFor, rivalLitGlowsFor } from "./minimapMarks.js";
+import { drawSeaRoutes } from "./seaSupplyHud.js";
 import { createPanelFrame } from "./kit/panelFrame.js";
 
 const EXPAND_LABEL = "Expand radar to full-screen map";
@@ -40,7 +41,7 @@ function createExpandIcon(doc = document) {
 }
 
 export class Minimap {
-    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, fogMap = null, getSeeps = () => [], reducedMotion = false, shapeCues = true, onOpenBigMap = null, onOpenView = null, panelManager = null, faction = "factionA", keyMap = null } = {}) {
+    constructor({ grid, world, camera, selectionSystem = null, parent = null, isVisible = () => true, contacts = null, fogMap = null, getSeeps = () => [], getSeaRoutes = () => [], reducedMotion = false, shapeCues = true, onOpenBigMap = null, onOpenView = null, panelManager = null, faction = "factionA", keyMap = null } = {}) {
         this.grid = grid;
         this.world = world;
         this.camera = camera;
@@ -50,6 +51,7 @@ export class Minimap {
         this.isVisible = isVisible;
         this.fogMap = fogMap;
         this.contacts = contacts; // RadarContacts: which enemies the player sees; without it all show
+        this.getSeaRoutes = getSeaRoutes; // the player's ways across the water (UI88)
         this.getSeeps = getSeeps; // oil seeps to light up while an oil rig is selected
         this.reducedMotion = Boolean(reducedMotion);
         this.shapeCues = shapeCues !== false;
@@ -373,6 +375,7 @@ export class Minimap {
         }
 
         const place = (x, y) => worldToMinimapPoint(x, y, this.fit, this.grid.width, this.grid.height, this.grid.tileSize);
+        drawSeaRoutes(ctx, this.getSeaRoutes(), place);
         if (this.world?.dayNight?.lighting) {
             const viewerSides = this.contacts?._activeViewerSides?.() ?? [this.contacts?.faction].filter(Boolean);
             const mapWorldW = Math.max(1, this.grid.width * this.grid.tileSize);

@@ -50,6 +50,10 @@ import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { SetEndSystem } from "../ecs/SetEndSystem.js";
 import { SmallThingsSystem } from "../ecs/SmallThingsSystem.js";
+import { SeaRouteSystem } from "../ecs/economy/SeaRouteSystem.js";
+import { SupplyDumpSystem } from "../ecs/economy/SupplyDumpSystem.js";
+import { MatchLandingSystem, hasOwnOrders, seaRouteStores, startSeaRoute } from "../ecs/transport/MatchLandingSystem.js";
+import { LandingControls, landingNews } from "../ui/LandingControls.js";
 import { WinWaysSystem } from "../ecs/WinWaysSystem.js";
 import { TownRunSystem } from "../ecs/supply/TownRunSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
@@ -892,6 +896,7 @@ export class GameScene {
             });
             if (this.superweaponSystem) this.superweaponSystem.powerSystem = this.power;
             this.world.addSystem(new BaseStockSystem(this.world, { match: this.match, tileSize: this.tileMap.tileSize, buildingDefs }));
+            this.addSeaLandings(gameData);
             this.world.addSystem(this.power);
             this.pollutionSystem = new PollutionSystem(this.world, {
                 match: this.match, buildingDefs, rules: rules.smog, getMap: () => this.tileMap
@@ -1082,6 +1087,7 @@ export class GameScene {
                 contacts: this.contacts,
                 fogMap: this.fogMap,
                 getSeeps: getMapDepositHighlights,
+                getSeaRoutes: () => this.landingControls?.shownRoutes() ?? [],
                 reducedMotion,
                 onOpenView: point => this.battleViews.open(point),
                 onOpenBigMap: () => this.openBigMap(),
@@ -1098,6 +1104,7 @@ export class GameScene {
                     contacts: this.contacts,
                     fogMap: this.fogMap,
                     getSeeps: getMapDepositHighlights,
+                    getSeaRoutes: () => this.landingControls?.shownRoutes() ?? [],
                     getAlertPings: () => this.minimap?.alertPings || [],
                     onOpenView: point => this.battleViews.open(point),
                     isRadarAvailable: hasRadar,
@@ -1381,6 +1388,15 @@ export class GameScene {
                 isRadarShown: () => Boolean(this.minimap?.isVisible()),
                 keyMap: this.keyMap
             });
+            if (this.landings) {
+                this.landingControls = new LandingControls({
+                    application, world: this.world, match: this.match, tileMap: this.tileMap, getNav: () => this.pathfindingSystem.nav,
+                    landings: this.landings, selectionSystem: this.selectionSystem, commandSystem: this.commandSystem, playerId: this.playerId,
+                    unitDefs: gameData.units, isExplored: (tx, ty) => this.isTileExplored(tx, ty),
+                    onNotice: (text) => this.showNotice(text), onAlert: (alert) => this.emitAlert(alert)
+                });
+                this.baseControls.landings = this.landingControls;
+            }
         }
         if (params.tutorial) {
             if (!saved) this.base.markTierResearched(this.playerId, 2);
@@ -2216,6 +2232,7 @@ export class GameScene {
         this.skirmishAI?.shiftPosition(shift);
         this.skirmishAI?.setSites(this.terrainRenderer.grid);
         if (hasSea(this.terrainRenderer.grid)) this.loadSeaArt();
+        this.landingControls?.shiftPosition();
         if (this.baseControls) this.baseControls.shiftPosition(shift);
         this.shortcuts?.shiftPosition(shift);
         this.missionRuntime?.shiftPosition?.(shift);
@@ -3394,6 +3411,33 @@ export class GameScene {
         this.pointsBoard.render(this.pointsModel());
     }
 
+    /** Landings in waves, supply dumps and the craft that supply them (UI88). */
+    addSeaLandings(gameData) {
+        const { rules } = gameData;
+        const tileSize = this.tileMap.tileSize;
+        const getNav = () => this.pathfindingSystem?.nav ?? null;
+        this.landings = new MatchLandingSystem(this.world, {
+            match: this.match, unitDefs: gameData.units, tileSize, getNav, tileMap: this.tileMap,
+            makeBuilding: (id, x, y, side) => this.entityFactory.createBuilding(id, x, y, side),
+            onNews: (news) => this.tellLanding(news)
+        });
+        this.world.addSystem(this.landings);
+        this.world.addSystem(new SupplyDumpSystem(this.world, { match: this.match, rules, tileSize, leavesRuins: true }));
+        this.world.addSystem(new SeaRouteSystem(this.world, {
+            match: this.match, rules, tileSize, dockRadiusPx: 4 * tileSize, isReleased: hasOwnOrders, ...seaRouteStores(this.world, this.match, tileSize)
+        }));
+    }
+
+    tellLanding(news) {
+        const words = news.op.side === this.playerId && landingNews(news);
+        if (!words) return;
+        const { x, y } = news.op.currentBeach;
+        this.emitAlert({
+            kind: "custom", key: `landing:${news.op.id}:${news.kind}:${news.op.activeWaveIndex}`, title: words.title, detail: words.detail,
+            severity: words.isBad ? "warn" : "info", priority: words.isBad ? 1 : 2, soundId: words.isBad ? "ui-alarm" : "ui-ready", x, y
+        });
+    }
+
     /** News about the towns and the cure (GM47): told in words, and heard. */
     tellWinWays(news) {
         const message = winWaysMessage(this.match, news, {
@@ -4534,6 +4578,7 @@ export class GameScene {
         this.refreshPointsBoard();
         this.refreshWinWaysBoard();
         this.tellWhereToDig();
+        this.landingControls?.update();
         if (this.baseControls) this.baseControls.update();
         if (stepCameraInUpdate) this.cursorController?.update();
         if (!this.match.paused) this.contacts?.update(deltaTime);
@@ -4598,6 +4643,10 @@ export class GameScene {
                 match: this.match,
                 buildingDefs: this.services.gameData?.buildings,
                 unitDefs: this.services.gameData?.units,
+                waveLandingSystem: this.landings,
+                startSeaRoute: this.landings && ((order) => startSeaRoute({
+                    world: this.world, match: this.match, tileMap: this.tileMap, nav: this.pathfindingSystem.nav, ...order
+                })),
                 pathfindingSystem: this.pathfindingSystem,
                 supplySystem: this.supply,
                 tileSize: this.tileMap?.tileSize,
@@ -4631,6 +4680,7 @@ export class GameScene {
                     this.services.audio?.play("ui-blocked");
                     this.showNotice(NO_LANDING_WORDS);
                 }
+                if (!res.ok && res.playerId === this.playerId && res.type === COMMAND_TYPES.SEA_ROUTE) this.showNotice("These craft can't get from your base to there.");
                 if (!res.ok && res.playerId === this.playerId && res.type === COMMAND_TYPES.SCOUT) {
                     if (res.reason === SCOUT_REASONS.IN_SIGHT) this.showNotice("You can see all of that already.");
                     else if (res.reason === SCOUT_REASONS.NO_WAY) this.showNotice("These units can't get there.");
@@ -5507,6 +5557,9 @@ export class GameScene {
         if (this.skirmishAI) this.skirmishAI.destroy();
         this.skirmishAI = null;
 
+        this.landingControls?.destroy();
+        this.landingControls = null;
+        this.landings = null;
         if (this.baseControls) this.baseControls.destroy();
         this.baseControls = null;
         this.sounds = null;

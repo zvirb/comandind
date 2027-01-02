@@ -144,10 +144,17 @@ describe("GM41 starting landing craft water lookup", () => {
         }
         const spot = findStartingLandingCraftSpot(map, { x: 10, y: 10 });
         expect(spot).not.toBeNull();
-        expect(spot.tileX).toBe(15);
+        expect(spot.tileX).toBe(16); // a craft three tiles wide has water all around
         expect(spot.tileY).toBe(10);
-        expect(spot.x).toBe((15 + 0.5) * 32);
+        expect(spot.x).toBe((16 + 0.5) * 32);
         expect(spot.y).toBe((10 + 0.5) * 32);
+    });
+
+    test("a pond behind the base is not the sea (UI88)", () => {
+        const map = new TileMap({ width: 60, height: 40, tileSize: 32, defaultTerrain: TERRAIN.GROUND });
+        for (let y = 0; y < 40; y++) for (let x = 0; x < 20; x++) map.setTerrain(x, y, TERRAIN.WATER);
+        for (let y = 17; y < 23; y++) for (let x = 44; x < 50; x++) map.setTerrain(x, y, TERRAIN.WATER);
+        expect(findStartingLandingCraftSpot(map, { x: 40, y: 20 })).toMatchObject({ tileX: 18, tileY: 20 });
     });
 
     test("returns null when no water exists within radius", () => {

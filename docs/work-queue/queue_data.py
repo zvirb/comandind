@@ -13125,7 +13125,7 @@ _HOLD_CLAUDE_STATS = {
 }
 HOLDS = {
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
-    **dict.fromkeys(["UI88", "VO12"], _HOLD_REVIEW),
+    **dict.fromkeys(["VO12"], _HOLD_REVIEW),
     **dict.fromkeys(["CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
     **dict.fromkeys([
         "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
@@ -13148,6 +13148,7 @@ HOLDS = {
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
+    "UI88": "the PR \"UI88: Plan a landing, supply it and see it on the maps in a match\"",
     "M102": "the PR \"M102: Tanks flatten fences, stalls and lamp posts in a match\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "NV22": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
@@ -14162,6 +14163,20 @@ RUN_CHOICES.append({
     "chose": "The same share of them, at least two; with fewer than three towns neither way can be ticked. Chosen for Markus by Claude",
     "instead_of": ["Always the number in the table"],
     "why": "Island maps have four towns where the table says seven, so four of four would have been needed.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI88", "question": "What does the first craft bring for a supply dump?",
+    "chose": "12 diesel, 6 food and 6 steel, at most half of what the base has of each, and only if the player leaves the tick on. Chosen for Markus by Claude",
+    "instead_of": ["A full load of 24 diesel", "Nothing until a sea route runs"],
+    "why": "It keeps a first wave going for a few minutes without emptying a base that has just begun.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI88", "question": "May a player land on coast that nobody has seen?",
+    "chose": "No, only explored coast lights up, with a hint to scout. Chosen for Markus by Claude",
+    "instead_of": ["The whole coast lights up"],
+    "why": "Otherwise choosing a beach would show the far shore through the fog.",
 })
 
 RUN_CHOICES.append({

@@ -2,8 +2,7 @@
  * Overseas supply dump readout, <3-minute shortage alert throttling, and
  * radar/big-map sea-route overlays (`UI67`, `UI05`, `EC52`).
  *
- * Pure module: zero DOM or PIXI imports so all numbers and alerts are tested
- * deterministically in Node.
+ * No DOM or PIXI imports, so all numbers and alerts are tested in Node.
  */
 
 import { CRAFT_STATES } from "../ecs/economy/SeaRouteSystem.js";
@@ -87,7 +86,9 @@ export class SeaSupplyAlertTracker {
         return {
             ruleId: "low-supply",
             severity: "warn",
-            title: `${readout.name}: low supply (${mins.toFixed(1)} min)`,
+            title: mins > 0
+                ? `${readout.name}: ${readout.criticalResource} for ${mins.toFixed(1)} more minutes`
+                : `${readout.name}: no ${readout.criticalResource} left`,
             resource: readout.criticalResource,
             minutesRemaining: mins,
             jumpTo: { x: readout.x, y: readout.y },
@@ -99,6 +100,82 @@ export class SeaSupplyAlertTracker {
         if (dumpId === null) this.warnedDumpIds.clear();
         else this.warnedDumpIds.delete(dumpId);
     }
+}
+
+const USE_WINDOW_MS = 180000;
+const SHORTEST_MS = 60000;
+
+/**
+ * How much a store uses in a minute, read from what goes missing between two looks at it. What has run out keeps the
+ * rate of before, so an empty store counts as empty and not as unused.
+ */
+export class SupplyUse {
+    constructor() {
+        this.stores = new Map();
+    }
+
+    look(id, goods, nowMs) {
+        const store = this.stores.get(id) ?? { since: nowMs, goods: null, taken: [], rates: {} };
+        this.stores.set(id, store);
+        for (const [res, before] of Object.entries(store.goods ?? {})) {
+            const used = before - (goods[res] ?? 0);
+            if (used > 0) store.taken.push({ atMs: nowMs, res, used });
+        }
+        store.goods = { ...goods };
+        store.taken = store.taken.filter(({ atMs }) => nowMs - atMs < USE_WINDOW_MS);
+        const minutes = Math.min(USE_WINDOW_MS, Math.max(SHORTEST_MS, nowMs - store.since)) / 60000;
+        const rates = {};
+        for (const { res, used } of store.taken) rates[res] = (rates[res] ?? 0) + used / minutes;
+        for (const [res, rate] of Object.entries(store.rates)) if (!rates[res] && !(goods[res] > 0)) rates[res] = rate;
+        store.rates = rates;
+        return rates;
+    }
+
+    forget(isThere) {
+        for (const id of [...this.stores.keys()]) if (!isThere(id)) this.stores.delete(id);
+    }
+}
+
+/** Draws sea routes on the radar or the big map: dots for the way, a mark for each craft, a cross where it is cut. */
+export function drawSeaRoutes(ctx, overlays, place) {
+    ctx.save();
+    for (const { fromPos, toPos, dashPattern, broken, cutPosition, craftMarks } of overlays) {
+        const from = place(fromPos.x, fromPos.y);
+        const to = place(toPos.x, toPos.y);
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = broken ? "#E8A33D" : "#8FD3E8";
+        ctx.setLineDash(dashPattern);
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        for (const { x, y, loaded } of craftMarks) {
+            const at = place(x, y);
+            ctx.beginPath();
+            ctx.moveTo(at.x, at.y - 4);
+            ctx.lineTo(at.x + 4, at.y);
+            ctx.lineTo(at.x, at.y + 4);
+            ctx.lineTo(at.x - 4, at.y);
+            ctx.closePath();
+            ctx.strokeStyle = "#F2EFE6";
+            ctx.stroke();
+            if (!loaded) continue;
+            ctx.fillStyle = "#F2EFE6";
+            ctx.fill();
+        }
+        if (!broken) continue;
+        const cut = place(cutPosition.x, cutPosition.y);
+        ctx.strokeStyle = "#E8A33D";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cut.x - 5, cut.y - 5);
+        ctx.lineTo(cut.x + 5, cut.y + 5);
+        ctx.moveTo(cut.x + 5, cut.y - 5);
+        ctx.lineTo(cut.x - 5, cut.y + 5);
+        ctx.stroke();
+    }
+    ctx.restore();
 }
 
 /**

@@ -1693,6 +1693,7 @@ export class BaseControls {
         const farm = this.farmStatus(entity);
         const plant = this.powerPlantStatus(entity);
         const expansion = this.expansionStatus(entity);
+        const supplies = this.landings?.depotLines(entity) ?? null;
         const canTrade = this.canTradeAt(entity);
         const canOpenBigMap = Boolean(entity && RADAR_BUILDINGS.has(buildingType) && this.onOpenBigMap && this.isRadarShown());
         const canRally = Boolean(entity && isUnitProducerBuilding(entity, this.base.buildingDefs));
@@ -1720,7 +1721,7 @@ export class BaseControls {
         const swRemainSec = swSlot ? Math.max(0, Math.ceil((swSlot.requiredMs - swSlot.chargeMs) / 1000)) : 0;
         const swAiming = Boolean(isSuperweaponBldg && swWeaponId && (this.matchTask?.is(`superweapon:${swWeaponId}`) || this.selectionSystem?.pointPickMode === "target"));
         const key = JSON.stringify([
-            entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, expansion?.text ?? "", expansion?.parts?.map((p) => p.id) ?? [], canTrade,
+            entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, supplies, expansion?.text ?? "", expansion?.parts?.map((p) => p.id) ?? [], canTrade,
             canOpenBigMap, canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally,
             isIndirectDef, bldgComp?.holdFire, bldgComp?.bombardSpot, bldgComp?.shellMode, bldgComp?.crewEmpty, Math.trunc(bldgComp?.crewHealth || 0), pickingBombard,
             canControlLights, lightBase?.id ?? null, lightState?.mode ?? null, lightState?.lit ?? null, goingDarkSec,
@@ -1728,12 +1729,13 @@ export class BaseControls {
         ]);
         if (key === this.boxKey) return;
         this.boxKey = key;
-        this.buildingBox.hidden = !expansion && !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally && !isIndirectDef && !canControlLights && !isSuperweaponBldg;
+        this.buildingBox.hidden = !supplies && !expansion && !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally && !isIndirectDef && !canControlLights && !isSuperweaponBldg;
         if (this.buildingBox.hidden) return;
         const refund = this.costText(refundOf(costs, refundShareOf(entity, this.base.buildingDefs)));
         const asked = this.sellAsked === entity.id;
         const nodes = [];
         const tools = [];
+        if (supplies) nodes.push(...supplies.map((line, i) => el("p", { id: `sea-supply-${i}` }, line)));
         if (expansion) {
             if (expansion.text) nodes.push(el("p", { id: "expansion-status" }, expansion.text));
             if (expansion.parts.length > 0) {
@@ -2468,6 +2470,7 @@ export class BaseControls {
         const escort = this.escortOfUnits(mode.units);
         const carriers = this.carriersOfUnits(mode.units);
         const helicopters = this.helicoptersOfUnits(mode.units);
+        const landing = this.landings?.craftOf(mode.units) ?? null;
         const smoke = this.smokeOfUnits(mode.units);
         const team = describeTeam(mode.units, { world: this.world, match: this.world?.teamSystem?.match });
         const mineSummary = mode.units.map((u) => {
@@ -2499,6 +2502,7 @@ export class BaseControls {
             escort,
             carriers,
             helicopters,
+            landing,
             smoke,
             team,
             mineSummary,
@@ -2611,7 +2615,7 @@ export class BaseControls {
         const batteryNodes = this._buildCrystalBatteryNodes(mode.units);
         const kitNodes = this._buildVehicleKitNodes(mode.units, convSystem, kitConverterOk);
 
-        this.unitCard.replaceChildren(...rosterNodes, ...teamPart, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ...carrierNodes, ...(smoke ? this.smokeNodes(smoke) : []), ...(helicopters ? this.helicopterNodes(helicopters) : []), ordersGrid);
+        this.unitCard.replaceChildren(...rosterNodes, ...(landing ? this.landings.craftNodes(landing) : []), ...teamPart, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ...carrierNodes, ...(smoke ? this.smokeNodes(smoke) : []), ...(helicopters ? this.helicopterNodes(helicopters) : []), ordersGrid);
         this.unitCard.hidden = false;
     }
 

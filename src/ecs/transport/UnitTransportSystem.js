@@ -311,7 +311,8 @@ export function unloadPassengers(world, transport, {
     targetY = null,
     nav = null,
     tileSize = DEFAULT_TILE_SIZE,
-    onUnload = null
+    onUnload = null,
+    most = Infinity
 } = {}) {
     const transportComp = transport?.getComponent?.(TransportComponent);
     const tPos = transport?.getComponent?.(TransformComponent);
@@ -331,6 +332,10 @@ export function unloadPassengers(world, transport, {
         const id = ids[i];
         const passenger = world.getEntityById(id);
         if (!passenger || passenger.destroyed) continue;
+        if (unloadedIds.length >= most) {
+            remainingIds.push(id);
+            continue;
+        }
         const pUnit = passenger.getComponent?.(UnitComponent);
         const pHealth = passenger.getComponent?.(HealthComponent);
         const pPos = passenger.getComponent?.(TransformComponent);
