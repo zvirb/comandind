@@ -5132,6 +5132,73 @@
         }
       },
       "description": "Aircraft that fall from the sky (C27)."
+    },
+    "padWork": {
+      "type": "object",
+      "description": "What helicopters do for their helipad by themselves (U38, docs/gameplay/helicopters-by-themselves.md).",
+      "additionalProperties": false,
+      "required": [
+        "smallCrate",
+        "heavyCrate",
+        "smallFuelCrate",
+        "heavyFuelCrate",
+        "badlyWounded",
+        "brokenBelow",
+        "mendUntil",
+        "mendHealthPerSecond",
+        "padHealPerSecond",
+        "squadWaitSeconds",
+        "unloadSeconds"
+      ],
+      "properties": {
+        "smallCrate": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "heavyCrate": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "smallFuelCrate": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "heavyFuelCrate": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "badlyWounded": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "brokenBelow": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "mendUntil": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "mendHealthPerSecond": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "padHealPerSecond": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "squadWaitSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unloadSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
     }
   }
 }

@@ -31,6 +31,7 @@ import { ContainerQuayComponent } from "../ecs/building/containerQuay.js";
 import { WATER_DEPTH } from "../map/TileMap.js";
 import { basesOf } from "../game/baseStocks.js";
 import { SinkingShipComponent } from "../ecs/combat/navalCombat.js";
+import { checkPlace, freeStands, nearestPlace, ownId, parkAt, putFinished, reasonOf, takeWords } from "./cheatPlacement.js";
 import { sinkDurationForShip } from "../ecs/combat/shipWrecks.js";
 
 /**
@@ -75,27 +76,161 @@ function parseSwitch(text, current) {
     throw new CheatError(`Expected "on" or "off", got "${text}"`);
 }
 
+/** The side's own version of a general name, or the name itself after the word `raw`. */
+function resolveOwn(scene, id, kind, side, raw) {
+    const defs = kind === "units" ? scene.base?.unitDefs : scene.base?.buildingDefs;
+    if (raw) return id;
+    const own = ownId(id, kind, side, scene.match, defs);
+    if (!own) throw new CheatError(`${side} has no ${id}. Add "raw" to get the general one all the same.`);
+    return own;
+}
+
+const named = (id, asked) => (id === asked ? id : `${id} (its own ${asked})`);
+
+/** The middle of the screen as a tile, moved by an offset such as `-3,2`. */
+function tileInView(scene, offsetArg, tileSize) {
+    const { camera } = scene.services;
+    const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
+    if (offsetArg === undefined || offsetArg === "") return { tx: Math.floor(centre.x / tileSize), ty: Math.floor(centre.y / tileSize), isChosen: false };
+    const match = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(offsetArg);
+    if (!match) throw new CheatError(`Offset must look like -3,2 or 4,0, got "${offsetArg}"`);
+    return { tx: Math.floor(centre.x / tileSize + Number(match[1])), ty: Math.floor(centre.y / tileSize + Number(match[2])), isChosen: true };
+}
+
+/** Bring a place on the map, in tiles, to the middle of the screen. */
+function showTile(scene, tx, ty) {
+    const camera = scene.services?.camera ?? scene.camera;
+    const tileSize = scene.tileMap?.tileSize ?? 48;
+    camera.centerOn(tx * tileSize, ty * tileSize);
+    camera.setPosition(camera.targetX, camera.targetY);
+    scene.terrainRenderer?.updateViewport?.({ x: camera.x, y: camera.y, width: camera.screenWidth / camera.scale, height: camera.screenHeight / camera.scale });
+}
+
+/** A finished building where nobody asks whether it may stand there. */
+function buildAnywhere(scene, buildingId, side, offsetArg) {
+    const { camera } = scene.services;
+    const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
+    const tileSize = scene.services.gameData.getTileSize?.() ?? scene.tileMap?.tileSize ?? 48;
+    let placeX = centre.x + 110;
+    let placeY = centre.y + 10;
+    if (offsetArg !== undefined && offsetArg !== "") {
+        const match = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(offsetArg);
+        if (!match) throw new CheatError(`Offset must look like -3,2 or 4,0, got "${offsetArg}"`);
+        placeX = centre.x + Number(match[1]) * tileSize;
+        placeY = centre.y + Number(match[2]) * tileSize;
+    }
+    const entity = scene.entityFactory.createBuilding(buildingId, placeX, placeY, side);
+    if (!entity) throw new CheatError(`Could not place building "${buildingId}"`);
+    const building = entity.getComponent(BuildingComponent);
+    if (building) {
+        building.constructing = false;
+        building.constructionProgress = 1;
+        if (scene.tileMap && building.blocksGround !== false) {
+            const width = Math.max(1, Math.round((building.footprintWidth || tileSize) / tileSize));
+            const height = Math.max(1, Math.round((building.footprintHeight || tileSize) / tileSize));
+            const tx = Math.round(placeX / tileSize - width / 2);
+            const ty = Math.round(placeY / tileSize - height / 2);
+            scene.tileMap.setBuildingOccupancy(entity.id, tx, ty, width, height);
+        }
+    }
+    return entity;
+}
+
+/** A finished building by the player's rules: at the place that was asked for, or else at the nearest good one. */
+function buildByRules(scene, id, side, offsetArg) {
+    const { base } = scene;
+    const { tx, ty, isChosen } = tileInView(scene, offsetArg, base.tileMap.tileSize);
+    const { width = 1, height = 1 } = base.buildingDefs.get(id) ?? {};
+    const [left, top] = [tx - Math.floor(width / 2), ty - Math.floor(height / 2)];
+    const check = isChosen ? checkPlace(base, side, id, left, top) : nearestPlace(base, side, id, left, top);
+    if (!check) throw new CheatError(`There is no good place for ${id} near the middle of the screen. Add "force" to skip the rules.`);
+    if (!check.valid) throw new CheatError(`${id} can't stand there: ${reasonOf(check)} Add "force" to skip the rules.`);
+    const entity = putFinished(base, side, id, check);
+    if (!entity) throw new CheatError(`Could not place building "${id}"`);
+    return { entity, at: `at tile ${check.footprint.tx},${check.footprint.ty}` };
+}
+
+/**
+ * What `expand` puts up, the main building first: [general id, its place from the main one's corner]. Parts that the
+ * side doesn't have are left out, and a part that can't stand at its place takes the nearest one where it may.
+ */
+const EXPANSIONS = Object.freeze({
+    airfield: { room: [-7, -4, 20, 11], parts: [["airfield", 0, 0], ["runway-piece", -3, 0], ["runway-piece", 5, 0], ["runway-piece", -6, 0], ["runway-piece", 8, 0], ["airfield-hangar", 0, -3], ["control-tower", 4, 3], ["bomb-store", -3, 3], ["open-stand", 4, -2], ["helipad", 0, 3]] },
+    station: { room: [-5, -4, 13, 9], parts: [["rail-station", 0, 0], ["platform-piece", -3, 0], ["platform-piece", 3, 0], ["rail-siding", 0, 2], ["rail-ramp", 3, -2]] },
+    yard: { parts: [["naval-yard", 0, 0], ["slipway-piece", 2, 4], ["slipway-piece", 2, 6], ["dry-dock", 6, 0], ["harbour-crane", -2, 0], ["torpedo-store", -2, 2]] },
+    pier: { parts: [["pier", 0, 0], ["pier-berth", 0, 6], ["harbour-crane", 2, 0]] },
+    harbour: { parts: [["naval-yard", 0, 0], ["slipway-piece", 2, 4], ["slipway-piece", 2, 6], ["dry-dock", 6, 0], ["harbour-crane", -2, 0], ["torpedo-store", -2, 2], ["pier", 10, 0], ["pier-berth", 10, 6]] }
+});
+/** How far from its place a part may move, in tiles. */
+const PART_REACH = 12;
+
+/** An airfield, station or harbour with its parts, where a player could have built it. */
+function expandByRules(scene, kind, side, offsetArg) {
+    const { base } = scene;
+    const { room = null, parts } = EXPANSIONS[kind];
+    const isCoast = offsetArg === "coast";
+    const view = tileInView(scene, isCoast ? undefined : offsetArg, base.tileMap.tileSize);
+    const own = (id) => ownId(id, "buildings", side, scene.match, base.buildingDefs);
+    const mainId = own(parts[0][0]);
+    if (!mainId) throw new CheatError(`${side} has no ${parts[0][0]}.`);
+    const isFree = (left, top, width, height) => {
+        for (let y = top; y < top + height; y++) {
+            for (let x = left; x < left + width; x++) {
+                if (base.tileMap.getTerrain(x, y) !== TERRAIN.GROUND || base.tileMap.getBuildingAt(x, y) !== 0 || base.tileMap.getElevation(x, y) !== 0) return false;
+            }
+        }
+        return true;
+    };
+    const suits = room ? ({ tx, ty }) => isFree(tx + room[0], ty + room[1], room[2], room[3]) : undefined;
+    const main = (suits && nearestPlace(base, side, mainId, view.tx, view.ty, { suits })) || nearestPlace(base, side, mainId, view.tx, view.ty);
+    if (!main) {
+        const check = checkPlace(base, side, mainId, view.tx, view.ty);
+        throw new CheatError(`There is no good place for ${mainId} near here: ${reasonOf(check)} Look at another place, or add "force" to skip the rules.`);
+    }
+    putFinished(base, side, mainId, main);
+    const placed = [mainId];
+    const missing = [];
+    for (const [id, dx, dy] of parts.slice(1)) {
+        const partId = own(id);
+        if (!partId) continue;
+        const place = nearestPlace(base, side, partId, main.footprint.tx + dx, main.footprint.ty + dy, { reach: PART_REACH });
+        if (place) {
+            putFinished(base, side, partId, place);
+            placed.push(partId);
+        } else missing.push(partId);
+    }
+    const { tx, ty, width, height } = main.footprint;
+    return { centre: { tx: tx + width / 2, ty: ty + height / 2 }, text: `${placed.join(", ")}${missing.length > 0 ? `; no room for ${missing.join(", ")}` : ""}` };
+}
+
 export const COMMANDS = {
     spawn: {
-        usage: "spawn <unit> [count] [a|b|c] [dx,dy]",
-        help: "Spawn units in the middle of the screen (optional tile offset dx,dy)",
-        run(scene, [unitId, count = "1", faction, offsetArg]) {
+        usage: "spawn <unit> [count] [a|b|c] [dx,dy] [raw]",
+        help: "Spawn units in the middle of the screen (optional tile offset dx,dy). A general name such as main-tank gives the side's own unit; raw keeps the general one",
+        run(scene, args) {
+            const { raw, rest: [asked, count = "1", faction, offsetArg] } = takeWords(args, "raw");
             const ids = scene.services.gameData.getAvailableUnits().map((unit) => unit.id);
-            if (!ids.includes(unitId)) {
-                throw new CheatError(`${unitId ? `Unknown unit "${unitId}"` : "Which unit?"}. Units: ${ids.join(", ")}`);
+            if (!ids.includes(asked)) {
+                throw new CheatError(`${asked ? `Unknown unit "${asked}"` : "Which unit?"}. Units: ${ids.join(", ")}`);
             }
             const n = parseNumber(count, { name: "count", min: 1, max: MAX_SPAWN, integer: true });
             const side = parseFaction(faction, scene.match);
+            const unitId = resolveOwn(scene, asked, "units", side, raw);
             let offset = null;
             if (offsetArg !== undefined && offsetArg !== "") {
                 const match = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(offsetArg);
                 if (!match) throw new CheatError(`Offset must look like -3,0 or 4.5,0, got "${offsetArg}"`);
                 offset = { x: Number(match[1]), y: Number(match[2]) };
             }
-            const spawned = offset
-                ? scene.spawnUnits(unitId, n, side, offset)
-                : scene.spawnUnits(unitId, n, side);
-            return `Spawned ${spawned.length} x ${unitId} for ${side}`;
+            // Aircraft take free stands at their airfield, unless a place was asked for; the others fly
+            const stands = offset ? [] : freeStands(scene, unitId, n, side);
+            for (const stand of stands) parkAt(scene.entityFactory.createPlayerUnit(unitId, stand.x, stand.y, side), stand);
+            const others = n - stands.length;
+            const spawned = others === 0 ? [] : offset
+                ? scene.spawnUnits(unitId, others, side, offset)
+                : scene.spawnUnits(unitId, others, side);
+            const parked = stands.length > 0 ? `, ${stands.length} on stands` : "";
+            return `Spawned ${stands.length + spawned.length} x ${named(unitId, asked)} for ${side}${parked}`;
         }
     },
     stance: {
@@ -348,46 +483,26 @@ export const COMMANDS = {
         }
     },
     build: {
-        usage: "build <building> [a|b|c] [healthPercent] [dx,dy]",
-        help: "Place a finished building near view centre (optionally damaged, optional tile offset dx,dy)",
-        run(scene, [buildingId, faction, healthPct = "100", offsetArg]) {
+        usage: "build <building> [a|b|c] [healthPercent] [dx,dy] [raw] [force]",
+        help: "Place a finished building at the nearest good place or at a tile offset dx,dy. A general name such as barracks gives the side's own building and the player's rules count; raw and force switch these off",
+        run(scene, args) {
+            const { raw, force, rest: [asked, faction, healthPct = "100", offsetArg] } = takeWords(args, "raw", "force");
             const ids = scene.services.gameData.getAvailableBuildings().map((b) => b.id);
-            if (!ids.includes(buildingId)) {
-                throw new CheatError(`${buildingId ? `Unknown building "${buildingId}"` : "Which building?"}. Buildings: ${ids.join(", ")}`);
+            if (!ids.includes(asked)) {
+                throw new CheatError(`${asked ? `Unknown building "${asked}"` : "Which building?"}. Buildings: ${ids.join(", ")}`);
             }
             const side = parseFaction(faction, scene.match);
             const pct = parseNumber(healthPct, { name: "healthPercent", min: 1, max: 100 });
-            const { camera } = scene.services;
-            const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
-            const tileSize = scene.services.gameData.getTileSize?.() ?? scene.tileMap?.tileSize ?? 48;
-            let placeX = centre.x + 110;
-            let placeY = centre.y + 10;
-            if (offsetArg !== undefined && offsetArg !== "") {
-                const match = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(offsetArg);
-                if (!match) throw new CheatError(`Offset must look like -3,2 or 4,0, got "${offsetArg}"`);
-                placeX = centre.x + Number(match[1]) * tileSize;
-                placeY = centre.y + Number(match[2]) * tileSize;
-            }
-            const entity = scene.entityFactory.createBuilding(buildingId, placeX, placeY, side);
-            if (!entity) throw new CheatError(`Could not place building "${buildingId}"`);
-            const building = entity.getComponent(BuildingComponent);
-            if (building) {
-                building.constructing = false;
-                building.constructionProgress = 1;
-                if (scene.tileMap && building.blocksGround !== false) {
-                    const width = Math.max(1, Math.round((building.footprintWidth || tileSize) / tileSize));
-                    const height = Math.max(1, Math.round((building.footprintHeight || tileSize) / tileSize));
-                    const tx = Math.round(placeX / tileSize - width / 2);
-                    const ty = Math.round(placeY / tileSize - height / 2);
-                    scene.tileMap.setBuildingOccupancy(entity.id, tx, ty, width, height);
-                }
-            }
+            const buildingId = resolveOwn(scene, asked, "buildings", side, raw);
+            const { entity, at } = scene.base && !force
+                ? buildByRules(scene, buildingId, side, offsetArg)
+                : { entity: buildAnywhere(scene, buildingId, side, offsetArg), at: "" };
             const health = entity.getComponent(HealthComponent);
             if (health && pct < 100) {
                 health.currentHealth = Math.max(1, Math.round((health.maxHealth * pct) / 100));
             }
             scene.buildingDamageSystem?.update?.();
-            return `Built ${buildingId} for ${side} at ${pct}% HP`;
+            return `Built ${named(buildingId, asked)} for ${side} at ${pct}% HP${at ? `, ${at}` : ""}`;
         }
     },
     queue: {
@@ -646,44 +761,30 @@ export const COMMANDS = {
                 const midY = Math.floor((pair[0].y + pair[1].y) / (2 * tileSize)) + Number(m[2]);
                 via = [[midX, midY]];
             }
+            let refusal = "";
+            const { onRefused } = scene.base;
+            scene.base.onRefused = (_side, reason) => { refusal = reason; };
             const ok = scene.base.buildLine(side, { kind, fromId: pair[0].entity.id, toId: pair[1].entity.id, via });
             scene.power?.update?.();
             scene.transport?.lines?.clear?.();
             scene.baseControls?.refresh?.();
-            if (!ok) throw new CheatError(`Could not build ${kind} between entities ${pair[0].entity.id} and ${pair[1].entity.id}.`);
+            scene.base.onRefused = onRefused;
+            if (!ok) throw new CheatError(`Could not build ${kind} between entities ${pair[0].entity.id} and ${pair[1].entity.id}${refusal ? `: ${refusal}` : "."}`);
             return `Built ${kind} for ${side} (${pair[0].entity.id} -> ${pair[1].entity.id})`;
         }
     },
 
     farm: {
-        usage: "farm <1|2|3> [a|b|c] [dx,dy]",
+        usage: "farm <1|2|3> [a|b|c] [dx,dy] [force]",
         help: "Place a finished farm upgraded to tier 1, 2, or 3 with stocked livestock (optional tile offset dx,dy)",
-        run(scene, [tierArg = "1", faction, offsetArg]) {
+        run(scene, args) {
+            const { force, rest: [tierArg = "1", faction, offsetArg] } = takeWords(args, "force");
             const tier = parseNumber(tierArg, { name: "tier", min: 1, max: 3, integer: true });
             const side = parseFaction(faction, scene.match);
-            const { camera } = scene.services;
-            const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
-            const tileSize = scene.services.gameData.getTileSize?.() ?? scene.tileMap?.tileSize ?? 48;
-            let placeX = centre.x;
-            let placeY = centre.y;
-            if (offsetArg !== undefined && offsetArg !== "") {
-                const match = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(offsetArg);
-                if (!match) throw new CheatError(`Offset must look like -5,0 or 4,2, got "${offsetArg}"`);
-                placeX = centre.x + Number(match[1]) * tileSize;
-                placeY = centre.y + Number(match[2]) * tileSize;
-            }
-            const entity = scene.entityFactory.createBuilding("farm", placeX, placeY, side);
-            if (!entity) throw new CheatError("Could not place farm.");
-            const b = entity.getComponent(BuildingComponent);
-            if (b) {
-                b.constructing = false;
-                b.constructionProgress = 1;
-                if (scene.tileMap && b.blocksGround !== false) {
-                    const width = Math.max(1, Math.round((b.footprintWidth || tileSize * 3) / tileSize));
-                    const height = Math.max(1, Math.round((b.footprintHeight || tileSize * 3) / tileSize));
-                    scene.tileMap.setBuildingOccupancy(entity.id, Math.round(placeX / tileSize - width / 2), Math.round(placeY / tileSize - height / 2), width, height);
-                }
-            }
+            const farmId = resolveOwn(scene, "farm", "buildings", side, false);
+            const entity = scene.base && !force
+                ? buildByRules(scene, farmId, side, offsetArg).entity
+                : buildAnywhere(scene, farmId, side, offsetArg ?? "0,0");
             const farmComp = entity.getComponent(FarmComponent);
             if (farmComp && tier > 1) {
                 const freePool = { food: 999, concrete: 999, steel: 999, copper: 999, "clean-energy": 999 };
@@ -699,10 +800,18 @@ export const COMMANDS = {
     },
 
     expand: {
-        usage: "expand <airfield|station|yard|pier|harbour> [dx,dy|coast] [a|b|c]",
+        usage: "expand <airfield|station|yard|pier|harbour> [dx,dy|coast] [a|b|c] [force]",
         help: "Spawn an expanded airfield, train station, naval yard, pier or full coastal harbour with modular parts (B20)",
-        run(scene, [kind = "airfield", offsetArg, faction]) {
+        run(scene, args) {
+            const { force, rest: [kind = "airfield", offsetArg, faction] } = takeWords(args, "force");
             const side = parseFaction(faction, scene.match);
+            if (scene.base && !force) {
+                const wanted = kind.toLowerCase();
+                if (!Object.hasOwn(EXPANSIONS, wanted)) throw new CheatError(`Unknown expansion preset "${kind}". Use airfield, station, yard, pier or harbour.`);
+                const { centre, text } = expandByRules(scene, wanted, side, offsetArg);
+                showTile(scene, centre.tx, centre.ty);
+                return `Built ${wanted} for ${side} at tile ${Math.floor(centre.tx)},${Math.floor(centre.ty)}: ${text}`;
+            }
             const ownerFaction = factionOfSide(scene.match, side);
             const defs = scene.base?.buildingDefs ?? scene.services.gameData.buildings;
             const camera = scene.services?.camera ?? scene.camera;
@@ -714,16 +823,7 @@ export const COMMANDS = {
             let baseTx = Math.floor(centre.x / tileSize);
             let baseTy = Math.floor(centre.y / tileSize);
 
-            const recenterCamera = (tx, ty) => {
-                camera.centerOn((tx + 0.5) * tileSize, (ty + 1) * tileSize);
-                camera.setPosition(camera.targetX, camera.targetY);
-                scene.terrainRenderer?.updateViewport?.({
-                    x: camera.x,
-                    y: camera.y,
-                    width: camera.screenWidth / camera.scale,
-                    height: camera.screenHeight / camera.scale
-                });
-            };
+            const recenterCamera = (tx, ty) => showTile(scene, tx + 0.5, ty + 1);
 
             const findOrCarveShore = () => {
                 if (!tileMap) return null;

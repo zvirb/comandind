@@ -40,7 +40,7 @@ describe("UI55 self-explanatory top bar", () => {
             expect(formatPowerCompact({ text: `${n} / ${n}`, state: "ok" })).toBe(`${n}/${n}`);
             expect(formatPowerCompact({ text: `${n} / ${n}`, state: "ok" })).not.toMatch(/\s/);
         }
-        expect(formatPowerCompact({ text: "none", state: "none" })).toBe("none");
+        expect(formatPowerCompact({ text: "none", state: "none" })).toBe("–");
     });
 
     test("replaces L/G with SVG icons using This base / All bases, supports keyboard explanations, and highlights shortages", () => {
