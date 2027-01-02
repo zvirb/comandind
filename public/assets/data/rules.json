@@ -1327,6 +1327,30 @@
     "safeTiles": 1.5,
     "furthestTiles": 14
   },
+  "shareTargets": {
+    "_note": "A team shares its targets out (U60, src/ecs/teams/ShareTargets.js), and computer players use the same rules. A unit stays on a target for keepSeconds at least. A target has enough guns when their next shots do enoughShare of the health that it has left after the shells in the air. An enemy with more than greatShare of all the danger comes first and may be shot at by everybody. A gun that would do less than poorShare of its best somewhere waits until the others have chosen.",
+    "keepSeconds": 2,
+    "enoughShare": 1.1,
+    "greatShare": 0.6,
+    "poorShare": 0.5
+  },
+  "umbrella": {
+    "_note": "A team's anti-aircraft guns spread out over the whole team (U56, src/ecs/teams/Umbrella.js). They begin when an enemy aircraft is seen within seenTiles or only heard within heardTiles. A gun covers as far as its range less that of the aircraft (usualReachTiles while nobody knows it), and never less than leastCoverTiles. Guns go at most mostGunTiles from their place, the others mostCloseTiles. The most valuable valuableShare of the team count secondShare more with a second gun, and an aircraft that attacks already and that no other gun reaches counts as attackerShare of the whole team. Places change every changeSeconds at most, and quietSeconds after the last aircraft all go back. A gun is taken to shoot for passSeconds at an aircraft that flies past. On the way those who are too far ahead drive at slowShare of their speed. Under bombs they stand spreadTiles apart.",
+    "seenTiles": 40,
+    "heardTiles": 20,
+    "leastCoverTiles": 4,
+    "usualReachTiles": 4.5,
+    "mostGunTiles": 30,
+    "mostCloseTiles": 6,
+    "spreadTiles": 2.5,
+    "changeSeconds": 4,
+    "quietSeconds": 15,
+    "valuableShare": 0.3,
+    "secondShare": 0.5,
+    "attackerShare": 0.5,
+    "passSeconds": 5,
+    "slowShare": 0.75
+  },
   "thickSide": {
     "_note": "Tanks in a team turn their front to the guns and back away from them (U54, src/ecs/teams/ThickSide.js). backShare is how fast they drive backwards, backTiles how far at most. A gun counts when a hit costs at least leastShare of the tank's health and it is at most noticeTiles out of reach. They turn for a place that saves at least gainShare, or to have the front less than squareDeg away from the gun.",
     "backShare": 0.7,

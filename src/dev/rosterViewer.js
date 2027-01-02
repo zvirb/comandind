@@ -44,6 +44,7 @@ import {
     GAS_WALL_FRAMES,
     GAS_WALL_SPECIALS
 } from "../data/gasCatalog.js";
+import { GV27_GROUPS, getGv27SpriteSpec } from "../data/twentyIdeasCatalog.js";
 import { turretScreenOffset } from "../ecs/combat/turretAndFlank.js";
 import { REGIONAL_CLOTH_PALETTES, applyClothTintPixels } from "../rendering/clothTint.js";
 import { BIOME_COLORS, TEAM_COLORS } from "../theme/colors.js";
@@ -170,7 +171,8 @@ export async function openRosterViewer() {
         turretOffset: ((Math.trunc(Number(params.get("turretOffset") ?? 0)) || 0) % 16 + 16) % 16,
         ground: ["temperate", "desert", "winter"].includes(params.get("ground")) ? params.get("ground") : "dark",
         smogTod: ["all", "day", "dusk", "night"].includes(params.get("tod")) ? params.get("tod") : "all",
-        gasTab: ["clouds", "walls", "soldiers"].includes(params.get("tab")) ? params.get("tab") : "clouds"
+        gasTab: ["clouds", "walls", "soldiers"].includes(params.get("tab")) ? params.get("tab") : "clouds",
+        ideasPage: ["all", "1", "2", "3"].includes(params.get("page")) ? params.get("page") : "all"
     };
     let activeRaf = null;
     const stopLoop = () => {
@@ -256,6 +258,7 @@ export async function openRosterViewer() {
         );
         const hasSmog = Boolean(manifest.sprites["n-smog-chimney"] && manifest.sprites["n-smog-bank-4"] && manifest.sprites["n-smog-glow"]);
         const hasGas = Boolean(manifest.sprites["n-gas-cloud-3"] && manifest.sprites["n-gas-wall-crystal"] && manifest.sprites["n-gas-soldier"]);
+        const hasIdeas = GV27_GROUPS.every((g) => g.sprites.every((id) => Boolean(manifest.sprites[id])));
         const viewItems = [
             ["overview", "Overview"],
             ["facings", "All Facings"],
@@ -266,6 +269,7 @@ export async function openRosterViewer() {
             ...(hasMines ? [["mines", "Mines (GV66)"]] : []),
             ...(hasSmog ? [["smog", "Smog (GV17)"]] : []),
             ...(hasGas ? [["gas", "Gas (GV16)"]] : []),
+            ...(hasIdeas ? [["ideas", "20 Ideas (GV27)"]] : []),
             ...(hasShared ? [["shared", "Shared Art"]] : [])
         ];
         const animalAnims = [["graze", "Graze"], ["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["death", "Death"]];
@@ -869,6 +873,130 @@ export async function openRosterViewer() {
                 dy: (opts?.dy ?? 0) + (sprite.anchor[1] * sprite.size[1] + off.y) * scale - turret.anchor[1] * turret.size[1] * tScale
             });
         };
+
+        if (state.view === "ideas" && hasIdeas) {
+            const ctrlBar = document.createElement("div");
+            ctrlBar.className = "rv-bar";
+            ctrlBar.style.marginTop = "-6px";
+            ctrlBar.appendChild(mkGroup(
+                "Page",
+                [
+                    ["all", "All (9)"],
+                    ["1", "1: C23 · WL01–09"],
+                    ["2", "2: WL06–14"],
+                    ["3", "3: WL15–20"]
+                ],
+                state.ideasPage,
+                (k) => { state.ideasPage = k; render(); }
+            ));
+            ctrlBar.appendChild(mkGroup(
+                "Ground",
+                [["dark", "Auto"], ["temperate", "Grass"], ["desert", "Sand"], ["winter", "Snow"]],
+                state.ground,
+                (k) => { state.ground = k; render(); }
+            ));
+            root.appendChild(ctrlBar);
+
+            const bgFor = (hint) => {
+                if (state.ground !== "dark") return BIOME_COLORS[state.ground].ground;
+                if (hint === "water") return "#1e4b68";
+                if (hint === "desert") return BIOME_COLORS.desert.ground;
+                return BIOME_COLORS.temperate.ground;
+            };
+
+            const shownGroups = state.ideasPage === "1"
+                ? GV27_GROUPS.slice(0, 3)
+                : state.ideasPage === "2"
+                    ? GV27_GROUPS.slice(3, 6)
+                    : state.ideasPage === "3"
+                        ? GV27_GROUPS.slice(6, 9)
+                        : GV27_GROUPS;
+
+            const wrap = document.createElement("div");
+            wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;";
+
+            for (const grp of shownGroups) {
+                const sec = document.createElement("div");
+                sec.style.cssText = "display:flex;flex-direction:column;gap:5px;";
+                const head = document.createElement("div");
+                head.style.cssText = "display:flex;align-items:baseline;justify-content:space-between;border-bottom:1px solid #394238;padding-bottom:2px;";
+                head.innerHTML = `<span style="font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#f5b447;">${grp.label}</span><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#b7b8aa;">${grp.summary}</span>`;
+                sec.appendChild(head);
+
+                const grid = document.createElement("div");
+                grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit, minmax(290px, 1fr));gap:8px;";
+
+                for (const id of grp.sprites) {
+                    const spec = getGv27SpriteSpec(id);
+                    const sp = manifest.sprites[id];
+                    if (!spec || !sp) continue;
+
+                    const card = document.createElement("div");
+                    card.className = "rv-card";
+                    card.style.padding = "6px 8px";
+
+                    // Check outer 1 px border clipping across every frame of every animation
+                    let clipped = 0;
+                    const tmp = document.createElement("canvas");
+                    tmp.width = sp.size[0];
+                    tmp.height = sp.size[1];
+                    const tctx = tmp.getContext("2d");
+                    for (const [, anim] of Object.entries(sp.animations)) {
+                        const flist = anim.frames[0] || [];
+                        for (let fi = 0; fi < flist.length; fi++) {
+                            const [bp, bx, by, bw, bh, box, boy] = manifest.frames[flist[fi]];
+                            tctx.clearRect(0, 0, tmp.width, tmp.height);
+                            tctx.drawImage(pages[bp], bx, by, bw, bh, box, boy, bw, bh);
+                            const d = tctx.getImageData(0, 0, tmp.width, tmp.height).data;
+                            let hit = false;
+                            for (let x = 0; x < tmp.width && !hit; x++) {
+                                if (d[x * 4 + 3] > 2 || d[((tmp.height - 1) * tmp.width + x) * 4 + 3] > 2) hit = true;
+                            }
+                            for (let y = 0; y < tmp.height && !hit; y++) {
+                                if (d[y * tmp.width * 4 + 3] > 2 || d[(y * tmp.width + tmp.width - 1) * 4 + 3] > 2) hit = true;
+                            }
+                            if (hit) clipped++;
+                        }
+                    }
+
+                    const ch = document.createElement("div");
+                    ch.className = "rv-card-head";
+                    ch.style.gap = "8px";
+                    ch.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${spec.label} <em style="color:#8a928a;">(${id})</em></span><span style="white-space:nowrap;flex-shrink:0;">${sp.size[0]}×${sp.size[1]} · ${clipped} clip</span>`;
+                    card.appendChild(ch);
+
+                    const row = document.createElement("div");
+                    row.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;";
+                    const bg = bgFor(spec.ground);
+                    const scale = Math.max(1, Math.min(2, 92 / Math.max(sp.size[0], sp.size[1])));
+
+                    for (const [animName, anim] of Object.entries(sp.animations)) {
+                        const box = document.createElement("div");
+                        box.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:2px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:#d8d9ce;";
+                        const c = document.createElement("canvas");
+                        c.width = Math.round(sp.size[0] * scale);
+                        c.height = Math.round(sp.size[1] * scale);
+                        c.style.cssText = `background:${bg};border:1px solid #3b443c;border-radius:2px;display:block;`;
+                        const keyFrame = Math.min(1, Math.max(0, (anim.frames[0]?.length || 1) - 1));
+                        drawCompositeFrame(c.getContext("2d"), manifest, pages, sp, animName, 0, keyFrame, tintHex, { scale });
+                        box.appendChild(c);
+                        const cap = document.createElement("span");
+                        cap.textContent = `${animName} (${anim.frames[0]?.length || 0}f)`;
+                        box.appendChild(cap);
+                        row.appendChild(box);
+                    }
+
+                    card.appendChild(row);
+                    grid.appendChild(card);
+                }
+
+                sec.appendChild(grid);
+                wrap.appendChild(sec);
+            }
+
+            root.appendChild(wrap);
+            return;
+        }
 
         if (state.view === "smog" && hasSmog) {
             const smogGround = state.ground === "dark" && !state.smogGroundChosen ? "temperate" : state.ground;

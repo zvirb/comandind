@@ -9,7 +9,8 @@
 import * as PIXI from "pixi.js";
 import { System } from "../ecs/System.js";
 import { FALL_CAUSES, FallingAircraftComponent } from "../ecs/air/FallingAircraft.js";
-import { FLIGHT_HEIGHTS, shadowOffset } from "../ecs/air/flightHeight.js";
+import { FLIGHT_HEIGHTS, shadowPlace } from "../ecs/air/flightHeight.js";
+import { groundLiftAt } from "../map/groundLift.js";
 import { AtlasSprite } from "./AtlasSprite.js";
 import { puffPicture } from "./effectLooks.js";
 import { FLYING, STANDING_LAYER } from "./StandingLayerSystem.js";
@@ -96,7 +97,9 @@ export class FallingAircraftLookSystem extends System {
     }
 
     liftAt(fall, now) {
-        return (FLIGHT_HEIGHTS[fall.kind] ?? FLIGHT_HEIGHTS.air).flying * fall.height(now);
+        // It comes down onto the ground where it falls, also on a plateau or in a pit (U67)
+        const { x, y } = fall.placeAt(now);
+        return groundLiftAt(this.world?.tileMap, x, y) + (FLIGHT_HEIGHTS[fall.kind] ?? FLIGHT_HEIGHTS.air).flying * fall.height(now);
     }
 
     drawAircraft(fall, { sprite, shadow }, now) {
@@ -114,12 +117,12 @@ export class FallingAircraftLookSystem extends System {
             sprite.rotation = heading + bank;
         }
         sprite.position.set(x, y - lift);
-        const offset = shadowOffset(lift);
+        const place = shadowPlace(this.world?.tileMap, x, y, lift);
         shadow.texture = sprite.texture;
         shadow.anchor.copyFrom(sprite.anchor);
         shadow.scale.copyFrom(sprite.scale);
         shadow.rotation = sprite.rotation;
-        shadow.position.set(x + offset.x, y + offset.y);
+        shadow.position.set(place.x, place.y);
         shadow.alpha = 0.36 * (0.4 + 0.6 * this.getSunlight());
     }
 

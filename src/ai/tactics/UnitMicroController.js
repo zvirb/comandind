@@ -25,6 +25,7 @@ import {
 } from "../../ecs/Component.js";
 import { areSidesEnemies, distanceToEdge, halfSize, hitOn, sideOf } from "../../ecs/combat/targeting.js";
 import { EmotionComponent } from "../../ecs/emotion/EmotionComponent.js";
+import { SHARE_DEFAULTS, shareOut } from "../../ecs/teams/ShareTargets.js";
 import { sightOf } from "../../fog/RadarContacts.js";
 import { NodeStatus, TreeNode } from "../behaviorTree/TreeNode.js";
 
@@ -45,6 +46,9 @@ const DEFAULT_KITE_STOP_LEAD_MS = 120;
 const DEFAULT_ENGAGE_SLACK = 1.35;
 const DEFAULT_OVERKILL_FACTOR = 1.15;
 const DEFAULT_REISSUE_MOVE_THRESHOLD_PX = 24;
+
+/** What a shot counts for that needs a drive first. */
+const OUT_OF_RANGE_SHARE = 0.5;
 
 /** The square root of a rifleman's damage per second times health. */
 const RIFLEMAN = 25;
@@ -518,9 +522,16 @@ function estimateShotDamage(unit, target) {
     return Math.max(0, Number(unit?.damage) || 10);
 }
 
+/** How dangerous a target is, for the share-out: armed units most, buildings least. */
+function dangerOfTarget(target) {
+    if (isArmedEnemy(target)) return Math.max(1, Number(target.damage) || 0);
+    return target.isBuilding ? 0.1 : 0.5;
+}
+
 /**
- * Assign non-retreating, non-kiting friendly units to focus-fire killable,
- * wounded, high-threat targets while splitting excess fire to avoid overkill.
+ * Share the targets out among the units that neither retreat nor kite, by the rules that the player's teams use (U60,
+ * src/ecs/teams/ShareTargets.js): what is worth most for the damage that it still takes comes first, each gun goes where
+ * it does well, and nobody gets more shells than it takes. A unit that has to drive up to shoot counts for less.
  *
  * Returns `{ commands, targetByUnitId }`.
  */
@@ -529,68 +540,26 @@ export function selectFocusFireAssignments(friendlyUnits = [], enemyTargets = []
     overkillFactor = DEFAULT_OVERKILL_FACTOR
 } = {}) {
     const commands = [];
-    const targetByUnitId = new Map();
-    if (!friendlyUnits.length || !enemyTargets.length) {
-        return { commands, targetByUnitId };
-    }
-
-    const sortedUnits = [...friendlyUnits].sort((a, b) => a.id - b.id);
-    const sortedTargets = [...enemyTargets].sort((a, b) => a.id - b.id);
-    const assignedDamage = new Map(); // targetId -> total damage assigned this pass
+    const isThere = (target) => target && target.id !== undefined && target.id !== null && !(target.health <= 0);
+    const units = [...friendlyUnits].sort((a, b) => a.id - b.id);
+    const targets = enemyTargets.filter(isThere).map((target) => ({
+        id: target.id, target, need: Math.max(1, Number(target.health ?? target.maxHealth ?? 100)), danger: dangerOfTarget(target)
+    }));
+    const shotOf = ({ unit }, { target }) => {
+        const range = Math.max(1, Number(unit.range) || 0);
+        const d = targetDistanceFor(unit, target);
+        if (d > range * engageSlack || d < Math.max(0, Number(unit.minRange) || 0)) return 0;
+        return estimateShotDamage(unit, target) * (d <= range ? 1 : OUT_OF_RANGE_SHARE);
+    };
+    // They go on with an armed enemy, but leave a building when one comes
+    const armed = new Set(targets.filter(({ target }) => isArmedEnemy(target)).map(({ id }) => id));
+    const guns = units.map((unit) => ({ id: unit.id, unit, keeps: unit.currentCommand === "attack" && armed.has(unit.currentTargetId) ? unit.currentTargetId : null }));
+    const targetByUnitId = targets.length > 0 ? shareOut(guns, targets, shotOf, { ...SHARE_DEFAULTS, enoughShare: overkillFactor }) : new Map();
     const unitsByTarget = new Map(); // targetId -> entityIds[] needing ATTACK order
 
-    for (const unit of sortedUnits) {
-        const range = Math.max(1, Number(unit.range) || 0);
-        const minRange = Math.max(0, Number(unit.minRange) || 0);
-        const maxEngage = range * engageSlack;
-
-        let bestTarget = null;
-        let bestScore = -Infinity;
-        let bestShot = 0;
-
-        for (const target of sortedTargets) {
-            if (!target || target.id === undefined || target.id === null) continue;
-            if (target.health !== undefined && target.health <= 0) continue;
-            const d = targetDistanceFor(unit, target);
-            if (d > maxEngage || d < minRange) continue;
-
-            const shot = estimateShotDamage(unit, target);
-            if (shot <= 0) continue;
-
-            const curHealth = Math.max(1, Number(target.health ?? target.maxHealth ?? 100));
-            const maxHealth = Math.max(curHealth, Number(target.maxHealth ?? curHealth));
-            const hpRatio = clamp(curHealth / maxHealth, 0, 1);
-            const alreadyAssigned = assignedDamage.get(target.id) || 0;
-            const remainingHp = curHealth - alreadyAssigned;
-
-            const inRangeBonus = d <= range ? 45 : 0;
-            const woundedBonus = (1 - hpRatio) * 80;
-            const finishBonus = remainingHp > 0 && remainingHp <= shot ? 35 : 0;
-            const threatBonus = isArmedEnemy(target)
-                ? 50 + Math.min(40, ((Number(target.damage) || 0) / Math.max(20, maxHealth)) * 120)
-                : (target.isBuilding ? 10 : 25);
-            const matchBonus = Math.min(45, shot * 0.9);
-            const overkillPenalty = alreadyAssigned >= curHealth * overkillFactor ? -120 : 0;
-            const distPenalty = d * 0.04;
-
-            const score = inRangeBonus + woundedBonus + finishBonus + threatBonus + matchBonus + overkillPenalty - distPenalty;
-
-            if (
-                !bestTarget ||
-                score > bestScore + 1e-9 ||
-                (Math.abs(score - bestScore) <= 1e-9 && String(target.id) < String(bestTarget.id))
-            ) {
-                bestTarget = target;
-                bestScore = score;
-                bestShot = shot;
-            }
-        }
-
+    for (const unit of units) {
+        const bestTarget = targets.find(({ id }) => id === targetByUnitId.get(unit.id));
         if (!bestTarget) continue;
-
-        assignedDamage.set(bestTarget.id, (assignedDamage.get(bestTarget.id) || 0) + bestShot);
-        targetByUnitId.set(unit.id, bestTarget.id);
-
         const alreadyOnTarget = unit.currentTargetId === bestTarget.id && unit.currentCommand === "attack";
         if (!alreadyOnTarget) {
             let group = unitsByTarget.get(bestTarget.id);

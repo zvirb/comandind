@@ -1,0 +1,19 @@
+{
+  "size": [
+    96,
+    48
+  ],
+  "anchor": [
+    0.5,
+    0.8
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "pass": {
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}
