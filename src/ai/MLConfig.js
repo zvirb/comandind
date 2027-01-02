@@ -3,6 +3,8 @@
  * Contains configuration for TensorFlow.js initialization and ML features
  */
 
+import { getDeviceLayout } from "../core/deviceProfile.js";
+
 export const MLConfig = {
     // Backend configuration
     backend: {
@@ -102,7 +104,7 @@ if (typeof window !== "undefined") {
     }
     
     // Mobile device detection and optimization
-    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    const isMobile = getDeviceLayout(window) !== "computer";
     if (isMobile) {
         // Reduce memory limits for mobile devices
         MLConfig.backend.webgl.textureMemoryLimit = 128;

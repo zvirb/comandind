@@ -25,7 +25,10 @@ import {
     keyConflict,
     resolveKeys
 } from "../core/keyMap.js";
+import { CONTROL_MODES, sanitizeControlMode } from "../core/deviceProfile.js";
 import { UI_SCALES } from "../theme/layout.js";
+
+export { CONTROL_MODES };
 
 export const SETTINGS_STORAGE_KEY = "cit.settings.v1";
 
@@ -49,7 +52,7 @@ export const DEFAULT_HOTKEYS = KEY_SETS[DEFAULT_KEY_SET].keys;
 export function defaultSection(section) {
     switch (section) {
     case "controls":
-        return { scrollSpeed: 1.0, edgeScroll: true, invertZoom: false, pauseWhenHidden: true };
+        return { mode: "auto", scrollSpeed: 1.0, edgeScroll: true, invertZoom: false, pauseWhenHidden: true };
     case "hotkeys":
         return { ...DEFAULT_HOTKEYS };
     case "sound":
@@ -71,6 +74,7 @@ export function createSettings(raw = {}) {
 
     const c = src.controls || {};
     const controls = {
+        mode: sanitizeControlMode(c.mode),
         scrollSpeed: Number(clampScrollMultiplier(Number(c.scrollSpeed ?? 1)).toFixed(2)),
         edgeScroll: c.edgeScroll !== false,
         invertZoom: Boolean(c.invertZoom),
@@ -230,6 +234,7 @@ export function effectiveShapeCues(settings) {
 
 /** Every live stored setting leaf path and the runtime consumer that reads it (UI29 gate). */
 export const SETTING_READERS = Object.freeze({
+    "controls.mode": "setControlModePreference + SettingsScreen + GameScene.applySettings -> deviceProfile",
     "controls.scrollSpeed": "GameScene.applySettings -> Camera.setScrollSpeedMultiplier",
     "controls.edgeScroll": "GameScene.applySettings -> Camera.setEdgeScrollEnabled",
     "controls.invertZoom": "GameScene.applySettings -> GameScene.invertZoom wheelzoom handler",
