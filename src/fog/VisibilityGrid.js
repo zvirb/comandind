@@ -248,7 +248,8 @@ export class VisibilityGrid {
         const baseRSq = r * r;
         const maxRSq = maxR * maxR;
         const raw = circleOffsets(maxR);
-        const coords = [];
+        const coords = new Int16Array(raw.length);
+        let used = 0;
         // On level ground nothing can stand in the way, so there is no line to follow to every tile
         const hasCliffs = anyHigherTile(this.tileMap, obsElev, Math.max(0, cx - maxR), Math.max(0, cy - maxR),
             Math.min(this.width - 1, cx + maxR), Math.min(this.height - 1, cy + maxR));
@@ -269,10 +270,11 @@ export class VisibilityGrid {
                 if (distSq > reach * reach) continue;
             }
             if (hasCliffs && !hasSightLineToTile(this.tileMap, cx, cy, obsElev, tx, ty)) continue;
-            coords.push(dx, dy);
+            coords[used++] = dx;
+            coords[used++] = dy;
         }
 
-        return new Int16Array(coords);
+        return coords.slice(0, used);
     }
 
     getPlayerLayer(playerId) {

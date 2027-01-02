@@ -291,7 +291,12 @@ export function isInRange(attacker, target, tileMap = null, rimRangeBonusTiles =
     const { x, y } = attacker.getComponent(TransformComponent);
     const at = target.getComponent(TransformComponent);
     const { range, minRange } = attacker.getComponent(CombatComponent);
-    const distance = distanceToEdge(x, y, { x: at.x, y: at.y, ...halfSize(target) });
+    const building = target.getComponent(BuildingComponent);
+    const dx = Math.max(0, Math.abs(at.x - x) - (building?.footprintWidth ?? 0) / 2);
+    const dy = Math.max(0, Math.abs(at.y - y) - (building?.footprintHeight ?? 0) / 2);
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    if (distance < minRange) return false;
+    if (distance <= range) return true; // the bonuses only ever add to it
     const tileSize = tileMap?.tileSize || 48;
     const bonus = elevationRangeBonus(attacker, target, tileMap, rimRangeBonusTiles)
         + rangefinderRangeBonusPx(attacker, target, {
@@ -305,7 +310,7 @@ export function isInRange(attacker, target, tileMap = null, rimRangeBonusTiles =
             tileMap,
             tileSize
         });
-    return distance <= range + bonus && distance >= minRange;
+    return distance <= range + bonus;
 }
 
 /** `THREAT` level of a target: things that can shoot back at the attacker come first. */

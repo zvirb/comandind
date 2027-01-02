@@ -748,16 +748,11 @@ export function notifyOutOfReachHit({
     const radiusPx = OUT_OF_REACH_ALLY_TILES * tileSize;
     const reactors = [];
     for (const entity of world.entities || []) {
-        if (!isAliveUnit(entity)) continue;
-        if (sideOf(entity) !== targetSide || isStepping(entity)) continue;
-        if (entity === target) {
-            reactors.push(entity);
-            continue;
-        }
-        const ePos = entity.getComponent(TransformComponent);
-        if (Math.hypot(ePos.x - tPos.x, ePos.y - tPos.y) <= radiusPx) {
-            reactors.push(entity);
-        }
+        // How far away it is comes first: that rules out nearly everybody
+        const ePos = entity?.getComponent?.(TransformComponent);
+        if (!ePos || Math.abs(ePos.x - tPos.x) > radiusPx || Math.abs(ePos.y - tPos.y) > radiusPx) continue;
+        if (!isAliveUnit(entity) || sideOf(entity) !== targetSide || isStepping(entity)) continue;
+        if (entity === target || Math.hypot(ePos.x - tPos.x, ePos.y - tPos.y) <= radiusPx) reactors.push(entity);
     }
     reactors.sort((a, b) => a.id - b.id);
 

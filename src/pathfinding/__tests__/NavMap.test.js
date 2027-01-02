@@ -93,6 +93,33 @@ describe("NavMap", () => {
         expect(joined(3)).toBe(false);
     });
 
+    test("a base that grows and is shot down again leaves the same sectors as a map built from scratch", () => {
+        const map = battlefield(96);
+        const nav = new NavMap(map);
+        const widths = [1, 2, 3];
+        widths.forEach((w) => nav.layer("tracked", w));
+        const dump = (n) => widths.map((w) => n.layer("tracked", w).sectors.map(({ nodes, links, dist }) => ({ nodes, links, dist })));
+        const rng = createSeededRng(7);
+        const pick = (most) => Math.floor(rng() * most);
+        const standing = [];
+        for (let i = 1; i <= 40; i++) {
+            if (standing.length > 8 && i % 3 === 0) {
+                const [id, x, y, size] = standing.splice(pick(standing.length), 1)[0];
+                map.clearBuildingOccupancy(id);
+                nav.refresh(x, y, x + size - 1, y + size - 1);
+                continue;
+            }
+            const size = 2 + pick(4);
+            const [x, y] = [pick(96 - size), pick(96 - size)];
+            if (standing.some(([, ox, oy, other]) => x < ox + other && ox < x + size && y < oy + other && oy < y + size)) continue;
+            map.setBuildingOccupancy(i, x, y, size, size);
+            nav.refresh(x, y, x + size - 1, y + size - 1);
+            standing.push([i, x, y, size]);
+        }
+        expect(standing.length).toBeGreaterThan(8);
+        expect(dump(nav)).toEqual(dump(new NavMap(map)));
+    });
+
     test("updating after a building gives the same result as building from scratch", () => {
         const map = battlefield(96);
         const nav = new NavMap(map);

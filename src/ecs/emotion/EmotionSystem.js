@@ -500,6 +500,7 @@ export class EmotionSystem extends System {
             if (emotion.panickingUntilMs > simNow) continue;
             if (simNow < emotion.panicCooldownUntilMs) continue;
             if (emotion.inTransport) continue;
+            if (emotion.fear <= computePanicLine(emotion.loyalty, r)) continue; // what is near it can only raise the line
             const nearCouncilTent = this._isNearCouncilTent(
                 sideOf(entity),
                 entity.getComponent(TransformComponent),

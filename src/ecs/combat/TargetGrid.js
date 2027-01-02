@@ -1,6 +1,6 @@
 import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { AnimalComponent } from "../ResourceComponents.js";
-import { distanceToEdge, halfSize, sideOf, teamKeyOf } from "./targeting.js";
+import { distanceToEdge, sideOf, teamKeyOf } from "./targeting.js";
 import { getPoolsForEntitiesSet } from "../worldPools.js";
 
 const CELL = 256; // pixels; a little over five tiles
@@ -30,9 +30,12 @@ export class TargetGrid {
             const side = sideOf(entity);
             if (!transform) continue;
             // Crystals and other resources have health too, but are not targets
-            if (side === null && ![UnitComponent, BuildingComponent, AnimalComponent].some((Kind) => entity.hasComponent(Kind))) continue;
+            const building = entity.getComponent(BuildingComponent);
+            if (side === null && !building && !entity.hasComponent(UnitComponent) && !entity.hasComponent(AnimalComponent)) continue;
             const { x, y } = transform;
-            const target = { entity, x, y, order: this.size++, ...halfSize(entity) };
+            const halfW = (building?.footprintWidth ?? 0) / 2;
+            const halfH = (building?.footprintHeight ?? 0) / 2;
+            const target = { entity, x, y, order: this.size++, halfW, halfH };
             this.largestHalf = Math.max(this.largestHalf, target.halfW, target.halfH);
             if (!this.sides.has(side)) this.sides.set(side, new Map());
             if (side !== null && !this.teamOfSide.has(side)) {

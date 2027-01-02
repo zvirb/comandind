@@ -21,6 +21,7 @@ import { BucketQueue, COST_SCALE, DIR_X, DIR_Y, OPPOSITE, octile } from "./NavMa
 export const STEPS_PER_TICK = 16000;
 
 const PORTAL_STEP = 8; // looking at one portal costs about this many tile steps
+const SECTOR_STEP = 100; // and following the ground of one sector this many
 /** What each tile of a place to avoid costs extra: a way round of about 250 tiles is still better. */
 const AVOID_COST = 1000;
 const AVOID_PASS = 5000; // the same for going through such a place from one sector border to the next
@@ -152,7 +153,7 @@ export class RoutePlanner {
         while (used < budget && this.busy) {
             // Ground opened or closed under a search: start that search again
             if (this.active && this.active.version !== this.nav.version) this.restart();
-            if (!this.active) this.startNext();
+            if (!this.active) used += this.startNext();
             if (this.active) used += this.advance(this.active, budget - used);
         }
         this.stats.steps = used;
@@ -166,6 +167,7 @@ export class RoutePlanner {
     }
 
     // ------------------------------------------------------------ 0. set up
+    /** Returns the steps used. */
     startNext() {
         const request = this.requests.shift();
         const layer = this.nav.layer(request.movementClass, request.width);
@@ -180,7 +182,7 @@ export class RoutePlanner {
             if (start < 0) unit.onRoute(null);
             else units.push({ unit, ax, ay, start, component: layer.componentOf(start) });
         }
-        if (units.length === 0) return;
+        if (units.length === 0) return 1;
 
         // Units on separate islands can't share a goal: the rest wait their turn
         const { component } = units[0];
@@ -197,7 +199,7 @@ export class RoutePlanner {
         });
         this.active = { request, layer, units: mine, goal, avoid, version: this.nav.version, phase: "sectors" };
         this.stats.requests++;
-        this.beginSectors(this.active);
+        return this.beginSectors(this.active);
     }
 
     advance(job, budget) {
@@ -260,12 +262,13 @@ export class RoutePlanner {
         const goalSector = layer.sectorOf(goal);
         this.openAround(job, goalSector);
         this.heap.clear();
-        if (job.best.size === 0) return;
+        if (job.best.size === 0) return 1;
         layer.flood(goalSector, goal);
         for (const tile of layer.sectors[goalSector].nodes) {
             const cost = layer.localDist[layer.localIndex(tile)];
             if (cost >= 0) this.reach(job, goal, tile, cost + this.avoidPass(job, goal, tile));
         }
+        return (job.best.size + 1) * SECTOR_STEP;
     }
 
     /** Extra cost between two tiles of a sector when the straight line leads through a place to avoid. */
@@ -383,9 +386,13 @@ export class RoutePlanner {
                 if ((steps >> d & 1) === 0) continue;
                 const next = tile + layer.delta[d];
                 let total = cost + layer.stepCost(tile, next, d);
-                if (avoid.length > 0) total += costInside(avoid, x + DIR_X[d], y + DIR_Y[d]);
-                if (field.has(next) && field.dist[next] <= total) continue;
+                const known = field.has(next);
+                if (known && field.dist[next] <= total) continue;
                 if (corridor[layer.sectorOf(next)] === 0) continue;
+                if (avoid.length > 0) {
+                    total += costInside(avoid, x + DIR_X[d], y + DIR_Y[d]);
+                    if (known && field.dist[next] <= total) continue;
+                }
                 field.stamp[next] = field.round;
                 field.dist[next] = total;
                 field.dir[next] = OPPOSITE[d];

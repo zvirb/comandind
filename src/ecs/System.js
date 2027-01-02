@@ -602,6 +602,8 @@ export class UnitMovementSystem extends System {
 /** More than height, rangefinders and spotters add to a weapon's range together. */
 const MOST_RANGE_BONUS_TILES = 12;
 const CHASE_INTERVAL_MS = 500;
+/** Steps between two looks at the target of an order while the gun reloads (see canLookLater). */
+const LOOKS_WHILE_RELOADING = 3;
 /** How often a blocked unit searches for a nearby firing position. */
 const REPOSITION_INTERVAL_MS = 400;
 
@@ -640,6 +642,8 @@ export class CombatSystem extends System {
         this.spottingEnabled = spottingEnabled;
         this.wallLookup = null;
         this.obstacleLookup = null;
+        this.reachesOrdered = null; // what `followAttackOrder` found out about the unit whose turn it is, or null
+        this.reloadMs = null; // the same for `reloadTimeOf`
     }
 
     getWallLookup() {
@@ -762,6 +766,8 @@ export class CombatSystem extends System {
                 }
                 continue;
             }
+            this.reachesOrdered = null;
+            this.reloadMs = null;
             const ordered = this.followAttackOrder(entity, combat, speedThresholdPx);
             // In a very large battle it goes on with what it does until its turn comes, unless its target is gone
             const goesOn = !hasTurn(entity, this.world, round) && (!combat.target || (combat.target.active && areEnemies(entity, combat.target)));
@@ -777,16 +783,16 @@ export class CombatSystem extends System {
                 }
             }
 
-            this.aimAndAttack(entity, combat, ordered, deltaTime);
+            this.aimAndAttack(entity, combat, ordered, deltaTime, this.reachesOrdered);
         }
     }
 
     /**
      * Slew turret(s) or turn a casemate hull toward `combat.target` (or return to
      * rest heading when idle) and fire only when bearing, range, ammo and cooldown
-     * conditions are satisfied.
+     * conditions are satisfied. `reaches`: what `followAttackOrder` found out in this step, or null.
      */
-    aimAndAttack(entity, combat, ordered, deltaTime) {
+    aimAndAttack(entity, combat, ordered, deltaTime, reaches = null) {
         const transform = entity.getComponent(TransformComponent);
         if (!transform) return;
         // Through the slits the crew takes longer to lay the gun (C26)
@@ -797,21 +803,11 @@ export class CombatSystem extends System {
         }
         const speedThresholdPx = this.combatRules?.movingSpeedThresholdPx ?? 2;
         const aimToleranceDeg = this.combatRules?.turretFireToleranceDeg ?? 8;
-        const inRange = Boolean(combat.target?.active) && (!ordered || (isInRange(entity, combat.target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx) && this.canFireAt(entity, combat.target)));
+        const inRange = !ordered || (reaches
+            ?? (isInRange(entity, combat.target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx) && this.canFireAt(entity, combat.target)));
         const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
-        const baseCooldownMs = effectiveCooldownMs(entity, combat, speedThresholdPx, {
-            world: this.world,
-            tileMap: this.tileMap,
-            tileSize,
-            target: combat.target
-        });
         const now = combat.simNow();
-        const cooldownMs = Math.round(baseCooldownMs
-            * soldierCooldownMultiplier(entity, now, {
-                world: this.world,
-                isMovingNow: isEntityMoving(entity, speedThresholdPx)
-            })
-            * getRaidLeaderReloadMultiplier(entity, this.world, tileSize));
+        const cooldownMs = inRange ? (this.reloadMs ?? this.reloadTimeOf(entity, combat, speedThresholdPx)) : Infinity;
         const projectileSystem = this.getProjectileSystem();
         const isWireGuided = isWireGuidedWeapon(combat.weapon, entity);
         if (isWireGuided && inRange && !hasActiveWireMissile(projectileSystem, entity.id)) {
@@ -894,6 +890,36 @@ export class CombatSystem extends System {
         }
     }
 
+    /** Milliseconds from one shot at `combat.target` to the next, as things stand in this step. */
+    reloadTimeOf(entity, combat, speedThresholdPx) {
+        const tileSize = this.tileMap?.tileSize ?? this.getProjectileSystem()?.tileSize ?? 48;
+        const baseCooldownMs = effectiveCooldownMs(entity, combat, speedThresholdPx, {
+            world: this.world,
+            tileMap: this.tileMap,
+            tileSize,
+            target: combat.target
+        });
+        return Math.round(baseCooldownMs
+            * soldierCooldownMultiplier(entity, combat.simNow(), {
+                world: this.world,
+                isMovingNow: isEntityMoving(entity, speedThresholdPx)
+            })
+            * getRaidLeaderReloadMultiplier(entity, this.world, tileSize));
+    }
+
+    /**
+     * Need this unit not look in this step whether its gun reaches the target of its order? While the gun reloads that
+     * only tells whether to drive on, so a look every LOOKS_WHILE_RELOADING steps will do.
+     */
+    canLookLater(entity, combat, speedThresholdPx) {
+        if (hasTurn(entity, this.world, LOOKS_WHILE_RELOADING)) return false;
+        // Several guns reload one by one, a fixed gun turns its vehicle, and a wire has to stay whole
+        if (combat.hasTurret === false || combat.turrets?.length > 0 || isWireGuidedWeapon(combat.weapon, entity)) return false;
+        if (!entity.hasComponent(MovementComponent) || isStepping(entity)) return false;
+        this.reloadMs = this.reloadTimeOf(entity, combat, speedThresholdPx);
+        return !combat.canAttack(combat.simNow(), this.reloadMs);
+    }
+
     /** Nothing to shoot at: turrets go back to where they point at rest. */
     restGuns(transform, combat, deltaTime) {
         if (Array.isArray(combat.turrets) && combat.turrets.length > 0) {
@@ -927,6 +953,10 @@ export class CombatSystem extends System {
             combat.target = null; // HerdSystem points the hunter at the next animal when this step ends
             return true;
         }
+        if (target?.id === targetId && target.active && this.canLookLater(entity, combat, speedThresholdPx)) {
+            this.reachesOrdered = false;
+            return true;
+        }
         const stratSpec = getStratosphericGunSpec(entity);
         if (target?.id !== targetId || !target.active || !canAffect(combat, target, entity)
             || (stratSpec?.buildingsOnly && !target.hasComponent?.(BuildingComponent))
@@ -936,8 +966,12 @@ export class CombatSystem extends System {
         }
 
         const inClearRange = isInRange(entity, target, this.tileMap, this.rimRangeBonusTiles, speedThresholdPx) && this.canFireAt(entity, target);
+        this.reachesOrdered = inClearRange;
         const movement = entity.getComponent(MovementComponent);
         if (!movement || isStepping(entity)) return inClearRange;
+        // A gun can reach further once its vehicle stands still, so only stopping out of reach changes the answer
+        if (!inClearRange && movement.isMoving) this.reachesOrdered = null;
+        if (movement.isMoving) this.reloadMs = null; // it may stop now, and some guns reload faster then
         if (inClearRange) {
             if (movement.isMoving) movement.stop();
         } else if (hasActiveWireMissile(this.getProjectileSystem(), entity.id)) {

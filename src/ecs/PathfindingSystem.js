@@ -477,7 +477,7 @@ export class PathfindingSystem extends System {
             this.followPath(entity, deltaTime);
         }
         this.crowd.update(this.entities, deltaTime, this.crowdRules);
-        this.knots.update(deltaTime);
+        this.knots.update(deltaTime, this.planner?.stats.steps);
         this.narrows.update(deltaTime);
         for (const entity of this.entities) {
             const movement = entity.getComponent(MovementComponent);

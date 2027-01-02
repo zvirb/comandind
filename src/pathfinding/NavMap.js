@@ -15,7 +15,8 @@
 import { TERRAIN, TERRAIN_COST, TILE_FLAGS } from "../map/TileMap.js";
 import { getJungleMovementCost } from "../map/wetlandRegion.js";
 
-export const SECTOR = 16;
+const SECTOR_BITS = 4;
+export const SECTOR = 1 << SECTOR_BITS;
 export const MAX_WIDTH = 8;
 
 export const COST_SCALE = 10;
@@ -26,6 +27,14 @@ const EDGE_S = 2;
 export const DIR_X = [0, 1, 0, -1, 1, 1, -1, -1];
 export const DIR_Y = [-1, 0, 1, 0, -1, 1, 1, -1];
 export const OPPOSITE = [2, 3, 0, 1, 6, 7, 4, 5];
+
+const SECTOR_MASK = SECTOR - 1;
+/** Steps (see `stepsFrom`) that lead out of a square over its west, east, north and south side. */
+const OVER_WEST = 1 << 3 | 1 << 6 | 1 << 7;
+const OVER_EAST = 1 << 1 | 1 << 4 | 1 << 5;
+const OVER_NORTH = 1 << 0 | 1 << 4 | 1 << 7;
+const OVER_SOUTH = 1 << 2 | 1 << 5 | 1 << 6;
+const LOCAL_DELTA = DIR_X.map((dx, d) => DIR_Y[d] * SECTOR + dx);
 
 /** Cost of a diagonal step whose straight step would cost `straight` (x 1.414, integer). */
 const diagonal = (straight) => (straight * 181) >> 7;
@@ -213,6 +222,8 @@ class ClassGrid {
     }
 }
 
+const sameTiles = (a, b) => a !== undefined && a.length === b.length && a.every((tile, i) => tile === b[i]);
+
 /** Sectors, portals and connectivity for vehicles of one class and width. */
 export class NavLayer {
     constructor(nav, grid, width, { skipInitialBuild = false } = {}) {
@@ -357,9 +368,10 @@ export class NavLayer {
 
     /** Rebuild internal portal distances only for sectors touching x0..x1, y0..y1 (soft-ground cost updates, M20). */
     refreshCosts(x0, y0, x1, y1) {
-        const sy0 = (y0 / SECTOR) | 0;
+        const ahead = (this.width - 1) >> 1; // a wide vehicle pays for the tile under its middle
+        const sy0 = (Math.max(0, y0 - ahead) / SECTOR) | 0;
         const sy1 = (y1 / SECTOR) | 0;
-        const sx0 = (x0 / SECTOR) | 0;
+        const sx0 = (Math.max(0, x0 - ahead) / SECTOR) | 0;
         const sx1 = (x1 / SECTOR) | 0;
         for (let sy = sy0; sy <= sy1; sy++) {
             for (let sx = sx0; sx <= sx1; sx++) {
@@ -370,8 +382,15 @@ export class NavLayer {
 
     rebuild(relabel, borders, nodes) {
         for (const s of relabel) this.labelSector(s);
-        for (const s of borders) this.findPortals(s);
-        for (const s of nodes) this.linkSector(s);
+        const changed = new Set(relabel);
+        for (const s of borders) {
+            const [right, below] = [this.right[s], this.below[s]];
+            this.findPortals(s);
+            if (!sameTiles(right, this.right[s])) changed.add(s).add(s + 1);
+            if (!sameTiles(below, this.below[s])) changed.add(s).add(s + this.cols);
+        }
+        // A neighbour with the same ground and the same portals as before keeps its distances
+        for (const s of nodes) if (changed.has(s)) this.linkSector(s);
         this.connect();
     }
 
@@ -520,30 +539,37 @@ export class NavLayer {
 
     /** Walking cost from `from` to every tile of sector `s` without leaving it, in `localDist` (-1 = none). */
     flood(s, from) {
-        const { x0, y0, x1, y1 } = this.bounds(s);
-        const { localDist: dist, localQueue: queue, mapWidth } = this;
+        const { localDist: dist, localQueue: queue, mapWidth, cost, centre } = this;
+        const x0 = (s % this.cols) * SECTOR;
+        const y0 = ((s / this.cols) | 0) * SECTOR;
+        const lastX = Math.min(SECTOR, this.mapWidth - x0) - 1;
+        const lastY = Math.min(SECTOR, this.mapHeight - y0) - 1;
         dist.fill(-1);
         queue.reset();
-        dist[this.localIndex(from)] = 0;
-        queue.push(0, from);
+        const first = this.localIndex(from);
+        dist[first] = 0;
+        queue.push(0, first);
         while (queue.size > 0) {
-            const tile = queue.pop();
-            const x = tile % mapWidth;
-            const y = (tile - x) / mapWidth;
-            const here = dist[(y - y0) * SECTOR + x - x0];
+            const local = queue.pop();
+            const here = dist[local];
             if (here !== queue.key) continue;
-            const steps = this.stepsFrom(x, y);
-            for (let d = 0; d < 8; d++) {
-                if ((steps >> d & 1) === 0) continue;
-                const nx = x + DIR_X[d];
-                const ny = y + DIR_Y[d];
-                if (nx < x0 || nx > x1 || ny < y0 || ny > y1) continue;
-                const next = tile + this.delta[d];
-                const cost = here + this.stepCost(tile, next, d);
-                const local = (ny - y0) * SECTOR + nx - x0;
-                if (dist[local] >= 0 && dist[local] <= cost) continue;
-                dist[local] = cost;
-                queue.push(cost, next);
+            const x = local & SECTOR_MASK;
+            const y = local >> SECTOR_BITS;
+            let steps = this.stepsFrom(x0 + x, y0 + y);
+            if (x === 0) steps &= ~OVER_WEST;
+            if (x === lastX) steps &= ~OVER_EAST;
+            if (y === 0) steps &= ~OVER_NORTH;
+            if (y === lastY) steps &= ~OVER_SOUTH;
+            const middle = (y0 + y) * mapWidth + x0 + x + centre;
+            const own = cost[middle];
+            for (let d = 0; steps !== 0; d++, steps >>= 1) {
+                if ((steps & 1) === 0) continue;
+                const straight = own + cost[middle + this.delta[d]];
+                const total = here + (d < 4 ? straight : diagonal(straight));
+                const next = local + LOCAL_DELTA[d];
+                if (dist[next] >= 0 && dist[next] <= total) continue;
+                dist[next] = total;
+                queue.push(total, next);
             }
         }
     }
