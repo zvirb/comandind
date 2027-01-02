@@ -62,33 +62,40 @@ function meanColorStats(data, w, h) {
 }
 
 describe("GT05 / GT09 resource & Blossom Tree art (DS15 / Q07 / Q08)", () => {
-    test("tiberium-field conforms to 48x48 contract with 28 frames and grows monotonically", () => {
+    const loadTiberiumConfig = () => {
         const raw = JSON.parse(fs.readFileSync(path.join(process.cwd(), "art/shared/tiberium-field/sprite.json"), "utf8"));
-        const { config, errors } = normalizeSpriteConfig(raw);
-        expect(errors).toEqual([]);
-        expect(config.size).toEqual([48, 48]);
-        expect(expectedFrames(config)).toHaveLength(28);
+        return normalizeSpriteConfig(raw);
+    };
 
+    test("tiberium-field conforms to 64x64 RA03 contract with 34 frames and grows monotonically", () => {
+        const { config, errors } = loadTiberiumConfig();
+        expect(errors).toEqual([]);
+        expect(config.size).toEqual([64, 64]);
+        expect(expectedFrames(config)).toHaveLength(34);
+
+        const [w, h] = config.size;
         for (const { animation, frame } of expectedFrames(config)) {
             const total = config.animations[animation].frames;
-            const first = render(drawCrystals, TIB_SIZE, TIB_SIZE, animation, frame, total);
-            const second = render(drawCrystals, TIB_SIZE, TIB_SIZE, animation, frame, total);
+            const first = render(drawCrystals, w, h, animation, frame, total);
+            const second = render(drawCrystals, w, h, animation, frame, total);
             expect(Buffer.from(first).equals(Buffer.from(second))).toBe(true);
             expect(opaqueCount(first)).toBeGreaterThan(40);
         }
 
         for (const color of ["green", "blue"]) {
-            const f0 = opaqueCount(render(drawCrystals, TIB_SIZE, TIB_SIZE, color, 0, 12));
-            const f5 = opaqueCount(render(drawCrystals, TIB_SIZE, TIB_SIZE, color, 5, 12));
-            const f11 = opaqueCount(render(drawCrystals, TIB_SIZE, TIB_SIZE, color, 11, 12));
+            const f0 = opaqueCount(render(drawCrystals, w, h, color, 0, 12));
+            const f5 = opaqueCount(render(drawCrystals, w, h, color, 5, 12));
+            const f11 = opaqueCount(render(drawCrystals, w, h, color, 11, 12));
             expect(f5).toBeGreaterThan(f0);
             expect(f11).toBeGreaterThan(f5);
         }
     });
 
     test("GT09 separates regrowing pale cyan-blue from rich deep violet-blue in luminance, hue, and spire height", () => {
-        const regrow = meanColorStats(render(drawCrystals, TIB_SIZE, TIB_SIZE, "green", 11, 12), TIB_SIZE, TIB_SIZE);
-        const rich = meanColorStats(render(drawCrystals, TIB_SIZE, TIB_SIZE, "blue", 11, 12), TIB_SIZE, TIB_SIZE);
+        const { config } = loadTiberiumConfig();
+        const [w, h] = config.size;
+        const regrow = meanColorStats(render(drawCrystals, w, h, "green", 11, 12), w, h);
+        const rich = meanColorStats(render(drawCrystals, w, h, "blue", 11, 12), w, h);
 
         // Pale cyan-blue is clearly brighter than deep violet-blue
         expect(regrow.lum).toBeGreaterThan(rich.lum + 25);

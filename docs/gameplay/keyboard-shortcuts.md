@@ -19,6 +19,7 @@ A row in brackets behind a key means that its action isn't built yet. The key is
 | **Buildings** | `Q` buildings, `W` defences, `E` infantry, `R` vehicles, `T` aircraft and, with a sea, `Z` ships: open the card of the building that makes them, wherever it stands; again for the next building of that kind; then `1` to `9` a tile · `V` sell, twice to confirm · `C` repair · `B` pin the card, so it stays open · `O` power range · `Shift` + `O` base lights: on, off or automatic (`B12`) · `Enter` build the line being laid · while placing, `R` turns (`B06`) |
 | **Panels** | `M` big map (`UI27`) · `N` more panels: `N`, then `1` map, `2` build, `3` selection, `4` alerts or `5` bases, shows or hides it (`UI24`) · `D` talks with other sides (`UI44`) |
 | **Going inside** | right click goes inside a building, `Ctrl` + right click goes to the roof (`U39`) |
+| **Orders in line** | `Shift` + right click adds an order behind the others: places to drive to, targets, mines, loading. Each unit starts the next one when it is done, and a line shows what is still ahead while it is selected. An order without `Shift`, or `S`, takes the place of them all (`U68`) |
 | **After a defeat** | `X` marks the map for an ally |
 | **Free** | `F6`, `F7`, `F10` |
 

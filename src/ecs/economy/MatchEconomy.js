@@ -122,6 +122,7 @@ export class MatchEconomy {
         const startClearRadiusTiles = minDim >= 96
             ? 10
             : Math.min(10, Math.max(4, Math.floor(minDim * 0.1)));
+        this.crystalNodesByTile = new Map();
         this.fieldSystem = new ResourceFieldSystem(world, {
             tileMap,
             tileSize,
@@ -133,7 +134,8 @@ export class MatchEconomy {
                 this.drawCrystal(tx, ty, false);
             },
             onClearCrystal: ({ x, y }) => this.clearCrystal(x, y),
-            onDepletedChange: ({ x, y }, depleted) => this.setCrystalDepleted(x, y, depleted)
+            onDepletedChange: ({ x, y }, depleted) => this.setCrystalDepleted(x, y, depleted),
+            onStageChange: () => this.terrain.invalidateCrystal?.()
         });
         this.crystalHazardSystem = new CrystalHazardSystem(world, {
             tileSize,
@@ -264,7 +266,16 @@ export class MatchEconomy {
         const entity = this.world.createEntity();
         entity.addComponent(new TransformComponent((tx + 0.5) * tileSize, (ty + 0.5) * tileSize));
         entity.addComponent(node);
+        this.crystalNodesByTile.set(ty * this.tileMap.width + tx, node);
         return this.world.refreshEntity(entity);
+    }
+
+    /** Current growth stage `0..11` for a crystal tile (or `-1` if depleted, `null` if unknown). */
+    getCrystalStage(tx, ty) {
+        const node = this.crystalNodesByTile.get(ty * this.tileMap.width + tx);
+        if (!node) return null;
+        if (node.depleted || node.stage <= 0) return -1;
+        return Math.max(0, Math.min(11, node.stage - 1));
     }
 
     /** Show every crystal in the world, including those that Blossom Trees seeded after the map was made. */
@@ -296,6 +307,7 @@ export class MatchEconomy {
         grid.tiles[index] = this.tileMap.getTerrain(tx, ty);
         if (grid.richMask) grid.richMask[index] = 0;
         grid.depletedCrystals?.delete(index);
+        this.crystalNodesByTile.delete(index);
         this.terrain.invalidateTile(tx, ty);
     }
 
@@ -315,6 +327,14 @@ export class MatchEconomy {
         const { stripMines, dieselSeeps } = this.terrain.grid;
         this.mineSystem.setSites(stripMines, dieselSeeps);
         this.haulageCrateSystem?.shiftPosition?.(shift);
+        this.crystalNodesByTile.clear();
+        for (const entity of this.world.getEntitiesWith(ResourceNodeComponent, TransformComponent)) {
+            const pos = entity.getComponent(TransformComponent);
+            const node = entity.getComponent(ResourceNodeComponent);
+            const tx = Math.floor(pos.x / this.tileMap.tileSize);
+            const ty = Math.floor(pos.y / this.tileMap.tileSize);
+            this.crystalNodesByTile.set(ty * this.tileMap.width + tx, node);
+        }
         this.drawCrystals();
         this.addCrystals(undefined, (tx, ty) => tx >= dx && tx < dx + oldWidth && ty >= dy && ty < dy + oldHeight);
         seedInitialCrystalGround(this.tileMap, this.world);

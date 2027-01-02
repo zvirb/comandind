@@ -9,6 +9,7 @@
 
 import * as PIXI from "pixi.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
+import { cliffShadowInto, pitShadeAlpha } from "../map/groundLift.js";
 import { planStripMineRampSteps } from "../map/stripMines.js";
 import { resolveAutotileTileAt } from "../mapgen/AutoTiler.js";
 import { buildSoftLandCornerGrid } from "../map/groundBorder.js";
@@ -94,15 +95,29 @@ export function resolveCliff8Animation(isSolidAt, isRampAt, x, y, width, height,
     return resolveCliffTileAt(isSolidAt, isRampAt, x, y, width, height, explicitVariant, explicitDir)?.animation ?? null;
 }
 
+/** Pure deterministic jitter (shift, slight turn, scale) for a crystal plant at `(tx, ty)`. */
+export function crystalTransformForTile(tx, ty, seed = 0, tileSize = 48) {
+    const dx = (tileRandom(tx, ty, 211, seed) - 0.5) * 0.24 * tileSize;
+    const dy = (tileRandom(tx, ty, 223, seed) - 0.5) * 0.16 * tileSize;
+    const rotation = (tileRandom(tx, ty, 227, seed) - 0.5) * 0.30;
+    const scale = 0.86 + tileRandom(tx, ty, 229, seed) * 0.26;
+    return { dx, dy, rotation, scale };
+}
+
 export class ChunkedTerrainRenderer {
     constructor(renderer, grid, options = {}) {
         this.renderer = renderer;
         this.grid = grid;
         this.ground = options.ground || null;
+        this.heights = options.heights || null; // the TileMap whose terrainHeight and ramps shade pits and throw cliff shadows (M69)
         this.debugGround = Boolean(options.debugGround);
         this.wind = options.wind || null;
         this.treesStand = Boolean(options.treesStand); // someone else draws the trees, between the units (M28)
         this.treeVersion = 0; // goes up when a tree may have changed
+        this.crystalsStand = options.crystalsStand !== undefined ? Boolean(options.crystalsStand) : this.treesStand; // M28 standing crystal sprites (RA03)
+        this.crystalVersion = 0; // goes up when a crystal grows, spawns, depletes, or changes stage
+        this.getCrystalStage = options.getCrystalStage || null; // optional (tx, ty) => 0..11 | null
+        this.nightDarkness = 0; // updated by NightLookSystem (GV09) so crystal ground glow lights up at night
         this.chunkTiles = options.chunkTiles || DEFAULT_CHUNK_TILES;
         this.maxCachedChunks = Math.max(1, options.maxCachedChunks ?? DEFAULT_MAX_CACHED_CHUNKS);
         this.maxDirtyRebuildsPerFrame = options.maxDirtyRebuildsPerFrame !== undefined
@@ -416,8 +431,25 @@ export class ChunkedTerrainRenderer {
         return this.autotileGrid;
     }
 
+    /** Notify the standing crystal layer that a crystal changed stage without redrawing any 16x16 chunk (RA03). */
+    invalidateCrystal() {
+        this.crystalVersion++;
+    }
+
+    /** Attach a `(tx, ty) => 0..11 | null` growth-stage lookup for standing crystals (RA03). */
+    setCrystalStageLookup(fn) {
+        this.getCrystalStage = typeof fn === "function" ? fn : null;
+        this.crystalVersion++;
+    }
+
+    /** Update night darkness (0..1) from GV09 NightLookSystem so crystal ground glows brighten at night. */
+    setNightDarkness(darkness = 0) {
+        this.nightDarkness = Math.max(0, Math.min(1, Number(darkness) || 0));
+    }
+
     setMap(grid) {
         this.treeVersion++;
+        this.crystalVersion++;
         this.clearChunks();
         this.autotileGrid = null;
         this._shoreFieldDirty = false;
@@ -444,6 +476,7 @@ export class ChunkedTerrainRenderer {
      */
     redrawAll(nextGrid = this.grid) {
         this.treeVersion++;
+        this.crystalVersion++;
         this.clearChunks();
         this.autotileGrid = null;
         this._shoreFieldDirty = false;
@@ -503,6 +536,11 @@ export class ChunkedTerrainRenderer {
         const reach = this.tileAtlas ? BLEND_REACH : 0;
         this.treeVersion++;
         if (this._onlyCrystalsChanged(tx, ty)) {
+            this.crystalVersion++;
+            if (this.crystalsStand && this.tileAtlas?.hasSharedSprite?.("tiberium-field")) {
+                // Crystals stand as their own sprites in the M28 layer: growth/mining/depletion never redraws a 16x16 chunk (RA03).
+                return;
+            }
             // Crystals grow and are mined all match long. The ground under them stays as it was, so this block is painted
             // again, but the edges of the whole map needn't be worked out again (P08)
             for (let cy = Math.floor((ty - reach) / this.chunkTiles); cy <= Math.floor((ty + reach) / this.chunkTiles); cy++) {
@@ -879,6 +917,50 @@ export class ChunkedTerrainRenderer {
             }
         }
         return out;
+    }
+
+    /**
+     * Standing Cherenkovite crystal descriptor for tile `(tx, ty)` in the M28 layer (RA03),
+     * or `null` when empty, depleted, or when the `tiberium-field` atlas sprite is missing.
+     */
+    crystalOnTile(tx, ty) {
+        if (!this.grid || !this.tileAtlas?.hasSharedSprite?.("tiberium-field")) return null;
+        const { tiles, width, height, tileSize } = this.grid;
+        if (tx < 0 || ty < 0 || tx >= width || ty >= height) return null;
+        const idx = ty * width + tx;
+        if (tiles[idx] !== TERRAIN.CRYSTAL || this.grid.depletedCrystals?.has(idx)) return null;
+        const isRich = this.grid.richMask?.[idx] === 1;
+        const anim = isRich ? "blue" : "green";
+        const count = this.tileAtlas.sharedFrameCount?.("tiberium-field", anim) || 12;
+        const seed = this.grid.seed ?? 0;
+        const rawStage = this.getCrystalStage ? this.getCrystalStage(tx, ty) : null;
+        if (rawStage === -1) return null;
+        const stage = Number.isFinite(rawStage)
+            ? Math.max(0, Math.min(count - 1, rawStage | 0))
+            : Math.min(count - 1, Math.floor(Math.max(0, count - 5) + tileRandom(tx, ty, 311, seed) * Math.min(5, count)));
+        const texture = this.tileAtlas.getSharedSpriteTexture("tiberium-field", anim, stage);
+        if (!texture) return null;
+        const meta = this.tileAtlas.getSharedSpriteMeta?.("tiberium-field") ?? { anchor: [0.5, 0.68] };
+        const { dx, dy, rotation, scale } = crystalTransformForTile(tx, ty, seed, tileSize);
+        const stageFrac = (stage + 1) / Math.max(1, count);
+        const glowTexture = this.tileAtlas.getSharedSpriteTexture("tiberium-field", isRich ? "glow-blue" : "glow-green", 0);
+        // Keep ground glow radius <= 30 px per DS15 §5 (diameter <= 58 px)
+        const glowSize = Math.min(58, tileSize * (0.62 + 0.56 * stageFrac));
+        return {
+            texture,
+            anchor: meta.anchor,
+            x: (tx + 0.5) * tileSize + dx,
+            y: (ty + 0.5) * tileSize + dy,
+            scale: (tileSize / 48) * scale,
+            rotation,
+            tint: this.tint,
+            isRich,
+            stage,
+            glowTexture,
+            glowColor: isRich ? 0x8b5cf6 : 0x22d3ee,
+            glowSize,
+            glowBaseAlpha: 0.14 + 0.12 * stageFrac
+        };
     }
 
     /** Draw these on top of a chunk's picture, and throw them away. */
@@ -1759,6 +1841,10 @@ export class ChunkedTerrainRenderer {
                 yield;
             }
         }
+        if (this._drawHeightShading(g, rect, tileSize)) {
+            this.renderer.render({ container: g, target, clear: false });
+            yield;
+        }
         if (this._drawMapFeaturesOverlay(g, rect, tileSize)) {
             this.renderer.render({ container: g, target, clear: false });
             yield;
@@ -1962,6 +2048,7 @@ export class ChunkedTerrainRenderer {
             g.circle(cx0 + leanX * 0.65, cy0 + leanY * 0.65, tileSize * 0.28).fill(entry.alt);
             g.circle(cx0 - 3 + leanX, cy0 - 3 + leanY, tileSize * 0.16).fill({ color: entry.accent, alpha: 0.85 });
         } else if (t === TERRAIN.CRYSTAL && !this.grid.depletedCrystals?.has(idx)) {
+            if (this.crystalsStand && this.tileAtlas?.hasSharedSprite?.("tiberium-field")) return;
             const isRich = this.grid.richMask?.[idx] === 1;
             const crystalColor = isRich ? entry.richAccent : entry.accent;
             const cx0 = px + tileSize * 0.5;
@@ -2371,6 +2458,43 @@ export class ChunkedTerrainRenderer {
      * Draw diesel seeps (+ 2x2 Mine pad) and green-field Blossom
      * Trees overlapping this chunk (HM05).
      */
+    /**
+     * Deeper pit floors darker, and cliffs throwing their shadow to the lower right, the sun being upper left (M69).
+     * Heights are read from the whole map, so a shadow reaches over the chunk's edge.
+     */
+    _drawHeightShading(g, rect, tileSize) {
+        const map = this.heights ?? (this.grid?.terrainHeight ? this.grid : null);
+        const heights = map?.terrainHeight;
+        if (!heights) return false;
+        g.clear();
+        let drew = false;
+        for (let ly = 0; ly < rect.height; ly++) {
+            const ty = rect.y0 + ly;
+            for (let lx = 0; lx < rect.width; lx++) {
+                const tx = rect.x0 + lx;
+                const px = lx * tileSize;
+                const py = ly * tileSize;
+                const level = heights[ty * map.width + tx] | 0;
+                const shade = pitShadeAlpha(level);
+                if (shade > 0) {
+                    g.rect(px, py, tileSize, tileSize).fill({ color: 0x000000, alpha: shade });
+                    drew = true;
+                }
+                const { west, north, alpha } = cliffShadowInto(map, tx, ty);
+                const scale = tileSize / (map.tileSize || tileSize);
+                if (west > 0) {
+                    g.rect(px, py, Math.min(tileSize, west * scale), tileSize).fill({ color: 0x000000, alpha });
+                    drew = true;
+                }
+                if (north > 0) {
+                    g.rect(px, py, tileSize, Math.min(tileSize, north * scale)).fill({ color: 0x000000, alpha });
+                    drew = true;
+                }
+            }
+        }
+        return drew;
+    }
+
     _drawMapFeaturesOverlay(g, rect, tileSize) {
         const seeps = this.grid.dieselSeeps || [];
         const marineSeeps = this.grid.marineOilSeeps || [];
@@ -2386,7 +2510,9 @@ export class ChunkedTerrainRenderer {
             y + h < rect.y0 || y >= rect.y0 + rect.height
         );
 
-        for (const seep of seeps) {
+        const skipLandSeeps = Boolean(this.crystalsStand && this.tileAtlas?.hasSharedSprite?.("tiberium-field"));
+        const skipMarineSeeps = Boolean(this.crystalsStand && this.tileAtlas?.hasSharedSprite?.("marine-oil-hazard"));
+        for (const seep of (skipLandSeeps ? [] : seeps)) {
             const area = seep.levelArea || { x: seep.x - 1, y: seep.y - 1, width: 3, height: 3 };
             if (!inRect(area.x, area.y, area.width, area.height)) continue;
             drew = true;
@@ -2402,7 +2528,7 @@ export class ChunkedTerrainRenderer {
         }
 
         // Offshore Marine Oil Seeps (~4x4): dark crude slick, iridescent sheen & bubbling plumes (HM08)
-        for (const seep of marineSeeps) {
+        for (const seep of (skipMarineSeeps ? [] : marineSeeps)) {
             const w = seep.width || 4;
             const h = seep.height || 4;
             if (!inRect(seep.x - 1, seep.y - 1, w + 2, h + 2)) continue;

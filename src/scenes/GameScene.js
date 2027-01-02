@@ -131,6 +131,7 @@ import { getSpeedPreset } from "../core/gameSpeed.js";
 import { StepPacer } from "../core/StepPacer.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
+import { OrderQueueSystem } from "../ecs/orders/OrderQueueSystem.js";
 import { AirLiftSystem, NO_LANDING_PLACE } from "../ecs/air/AirLiftSystem.js";
 import { AircraftLookSystem } from "../rendering/AircraftLookSystem.js";
 import { FallingAircraftLookSystem } from "../rendering/FallingAircraftLookSystem.js";
@@ -199,6 +200,7 @@ import { InGameMenu } from "../ui/InGameMenu.js";
 import { SaveLoadDialog } from "../ui/SaveLoadDialog.js";
 import { SettingsScreen } from "../ui/SettingsScreen.js";
 import { confirmDialog, hasOpenDialog } from "../ui/kit/dialog.js";
+import { configureGroundLift } from "../map/groundLift.js";
 import { FACTION_IDS, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
 import {
     createMatchState,
@@ -458,6 +460,8 @@ export class GameScene {
             getPlayer: (id) => resolvePlayer(this.match, id)
         });
 
+        // How high plateaus and how deep pits are shown, and their shading (M69)
+        configureGroundLift(gameData.rules?.terrainHeight);
         // Render generated terrain in cached chunks on the terrain layer (M02)
         if ((this.mapData || saved?.tileMap || carryData?.ground?.tileMap) && !params.christmas && !isSpriteTest() && application.layers?.terrain) {
             let tileGrid;
@@ -495,6 +499,7 @@ export class GameScene {
                 biome: this.mapBiome,
                 tileAtlas: new TerrainTileAtlas(textureAtlasManager),
                 ground: this.tileMap.ground,
+                heights: this.tileMap,
                 debugGround: isGroundDebug(),
                 treesStand: true,
                 repaintShare: 0.1,
@@ -587,6 +592,7 @@ export class GameScene {
             .register(new ShieldEachOther(this.world, { tileMap: this.tileMap, pathfinding: this.pathfindingSystem, rules: gameData.rules.shield })));
         this.world.addSystem(new ConvoySystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.convoy }));
         this.world.addSystem(new ScoutSystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.scouting }));
+        this.world.addSystem(new OrderQueueSystem(this.world, { tileSize: gameData.getTileSize() }));
         this.world.addSystem(this.pathfindingSystem);
         this.world.addSystem(new UnitMovementSystem(this.world));
         this.selectionSystem = new SelectionSystem(
@@ -829,6 +835,7 @@ export class GameScene {
                 }
             });
             this.base.onFarmUpgraded = (farm) => this.economy.herds.stock(farm);
+            this.terrainRenderer?.setCrystalStageLookup?.((tx, ty) => this.economy?.getCrystalStage(tx, ty) ?? null);
             if (!saved && !carryData) this.economy.populate(this.mapData.resources, this.mapBiome);
             if (!params.campaign && !params.tutorial && !params.christmas && !params.online && !isSpriteTest()) {
                 this.world.addSystem(new WildlifeSystem(this.world, this.match, this.tileMap, saved ? null : {

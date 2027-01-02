@@ -747,16 +747,8 @@ export class PathfindingSystem extends System {
         return this.canDrive({ movementClass, navWidth }, from, next);
     }
 
-    /**
-     * Send a group to one place (or stretched along a right-dragged line):
-     * units share a route, march without crossing, orient to the approach or
-     * drag line, clamp slots onto passable tiles, and settle inside DS19's
-     * expanded arrival radius with zero perpetual orbiting (U04, Q43).
-     */
-    calculateGroupMovement(entities, targetX, targetY, options = {}) {
-        const movers = entities.filter((entity) => entity.getComponent(MovementComponent));
-        if (movers.length === 0) return null;
-
+    /** The place of each unit of a group around a target, without sending anybody there. */
+    layoutGroup(movers, targetX, targetY, options = {}) {
         const units = movers.map((entity) => {
             const t = entity.getComponent(TransformComponent);
             const m = entity.getComponent(MovementComponent);
@@ -780,6 +772,19 @@ export class PathfindingSystem extends System {
             defaultSpacing: this.groupSpacing,
             tileMap: this.tileMap
         });
+        return { units, layout };
+    }
+
+    /**
+     * Send a group to one place (or stretched along a right-dragged line):
+     * units share a route, march without crossing, orient to the approach or
+     * drag line, clamp slots onto passable tiles, and settle inside DS19's
+     * expanded arrival radius with zero perpetual orbiting (U04, Q43).
+     */
+    calculateGroupMovement(entities, targetX, targetY, options = {}) {
+        const movers = entities.filter((entity) => entity.getComponent(MovementComponent));
+        if (movers.length === 0) return null;
+        const { units, layout } = this.layoutGroup(movers, targetX, targetY, options);
 
         const unitRadius = Math.max(
             12,

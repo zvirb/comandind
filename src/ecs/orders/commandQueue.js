@@ -159,3 +159,28 @@ export function getWaypointPolyline(entity) {
 
     return segments;
 }
+
+/**
+ * The lines to show for selected units that have orders lined up with Shift: one for all units with
+ * the same orders, through the middle of their places.
+ *
+ * @returns {Array<{points:Array<[number,number]>, kind:"move"|"attack"}>}
+ */
+export function linedUpWays(entities, world) {
+    const groups = new Map();
+    for (const entity of entities) {
+        const orders = entity?.active ? entity.getComponent(CommandComponent) : null;
+        if (!orders || orders.commandQueue.length === 0) continue;
+        const all = [{ command: orders.currentCommand, target: orders.commandTarget }, ...orders.commandQueue];
+        const places = all.map(({ target }) => resolveTargetPoint(target) ?? world?.getEntityById?.(target?.targetId)?.getComponent(TransformComponent)).filter(Boolean);
+        if (places.length === 0) continue;
+        const key = all.map(({ command }) => command).join();
+        if (!groups.has(key)) groups.set(key, { ways: [], isAttack: all.some(({ command }) => command === "attack") });
+        groups.get(key).ways.push([entity.getComponent(TransformComponent), ...places]);
+    }
+    return [...groups.values()].map(({ ways, isAttack }) => {
+        const length = Math.min(...ways.map((way) => way.length));
+        const points = Array.from({ length }, (_, i) => ["x", "y"].map((axis) => ways.reduce((sum, way) => sum + way[i][axis], 0) / ways.length));
+        return { points, kind: isAttack ? "attack" : "move" };
+    });
+}

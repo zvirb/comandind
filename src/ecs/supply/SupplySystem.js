@@ -462,7 +462,7 @@ export class SupplySystem extends System {
             || entity.hasComponent(MetalTruckComponent)
             || entity.hasComponent(FoodHarvesterComponent);
         const mayGo = works ? !orders.currentCommand : this.isIdle(entity, orders) && fuel.level() < LOW_FUEL;
-        if (!mayGo) return;
+        if (!mayGo || orders.commandQueue.length > 0) return;
         const supply = this.nearestSource(entity, ({ entity: other }) => !other.hasComponent(UnitComponent));
         if (!supply || supply.distance === 0) return;
         if (works && fuel.amount > (supply.distance / this.tileSize) * DETOUR + LOW_FUEL * 0.5 * fuel.capacity) return;

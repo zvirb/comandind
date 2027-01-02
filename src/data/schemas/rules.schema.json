@@ -1231,6 +1231,9 @@
           "minimum": 0,
           "maximum": 10
         },
+        "liftPxPerLevel": { "type": "number", "minimum": 0, "maximum": 48, "description": "Screen px a height level is shown higher (M69)." },
+        "pitShadePerLevel": { "type": "number", "minimum": 0, "maximum": 0.3, "description": "Black laid over a pit floor per level below 0 (M69)." },
+        "cliffShadowPxPerLevel": { "type": "number", "minimum": 0, "maximum": 48, "description": "Px of cliff shadow thrown lower right per level of drop (M69)." },
         "tiers": {
           "type": "array",
           "minItems": 1,
