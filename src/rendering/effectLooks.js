@@ -1,8 +1,54 @@
 /** Which picture belongs to which moment of a fight or a building (DS14, DS16). Plain logic, no PIXI. */
 
 import { EXPLOSIONS, WEAPON_EFFECTS } from "../theme/art.js";
+import { TERRAIN } from "../map/TileMap.js";
 
 const EXPLOSION = "fx-explosions";
+/** First frame of `ground-small-*` where fire/ember has completely cleared into pure dust/smoke (GV151). */
+export const SMOKE_START_FRAME = 4;
+/** Thin ground pressure ring lifetime in ms (GV151). Gone after 0.15 s. */
+export const PRESSURE_RING_MS = 150;
+const PRESSURE_RING_SIZES = new Set(["medium", "large", "huge"]);
+/** Local light pool alphas (GV151): faint by day, clear at night, capped for anti-flashing/reduced motion. */
+export const DAY_LIGHT_ALPHA = 0.22;
+export const NIGHT_LIGHT_ALPHA = 0.68;
+export const REDUCED_MOTION_MAX_LIGHT_ALPHA = 0.14;
+
+/** Surface debris/spark palettes by target material (GV151). */
+export const IMPACT_MATERIALS = Object.freeze({
+    metal: Object.freeze({
+        colors: Object.freeze([0xfff6cf, 0xffc052, 0xff8424]),
+        coolColors: Object.freeze([0x5a4c42, 0x3a322d]),
+        elongated: true,
+        puffTint: 0xd0d4dc,
+        puffAlpha: 0.52,
+        ringColor: 0xf4eee2
+    }),
+    earth: Object.freeze({
+        colors: Object.freeze([0x523c28, 0x3d2c1c, 0x695038]),
+        coolColors: Object.freeze([0x3b2c1e, 0x2b2117]),
+        elongated: false,
+        puffTint: 0xc2a88c,
+        puffAlpha: 0.78,
+        ringColor: 0xebe0cc
+    }),
+    water: Object.freeze({
+        colors: Object.freeze([0xf0f8fc, 0xcbe2ef, 0xa8c8dc]),
+        coolColors: Object.freeze([0xddeef7, 0xbcd7e7]),
+        elongated: false,
+        puffTint: 0xeaf5fb,
+        puffAlpha: 0.88,
+        ringColor: 0xe6f4fb
+    }),
+    snow: Object.freeze({
+        colors: Object.freeze([0xf7fbff, 0xdceaf7, 0xc3d8ec]),
+        coolColors: Object.freeze([0xeaf2fa, 0xcbdced]),
+        elongated: false,
+        puffTint: 0xf2f7fc,
+        puffAlpha: 0.9,
+        ringColor: 0xf2f7fc
+    })
+});
 /** Weapons that no design row names yet look like the common one of their kind. */
 const BY_PROJECTILE = Object.freeze({ instant: "machine-gun", ballistic: "main-cannon", homing: "rocket" });
 
@@ -95,7 +141,7 @@ const MIN_LARGE_FLASH = 14;
 export function muzzleDust(weapon, pick = 0) {
     if (isCherenkoviteSprayer(weapon) || weaponLook(weapon).flash < DUST_FROM) return null;
     const { burst: _none, clear: _clear, ...dust } = explosionPicture("small", { pick });
-    return { ...dust, scale: dust.scale * 0.7, ms: 420 };
+    return { ...dust, scale: dust.scale * 0.7, ms: 420, startFrame: SMOKE_START_FRAME, fireball: false };
 }
 
 /** How many times larger a flash is drawn while the camera is at `zoom`, so that it can still be seen. */
@@ -157,11 +203,69 @@ export function explosionPicture(size, { kind = "ground", pick = 0 } = {}) {
     const { versions, px } = BLASTS[name];
     return {
         id: EXPLOSION, animation: `${name}-${version(pick, versions)}`, scale: radius / px, clear,
-        burst: { radius, fire, pieces: kind === "air" ? 0 : debris }
+        burst: { radius, fire, pieces: kind === "air" ? 0 : debris, size, air: kind === "air" }
     };
 }
 
-/** What a hit looks like: shells and rockets burst on what they hit, lobbed shells and bombs in the soil. Bullets kick up a little dust. */
+/** True if this explosion burst gets a short expanding ground pressure ring (GV151: medium+ only). */
+export function hasPressureRing(burst) {
+    if (!burst || burst.air || burst.pieces === 0) return false;
+    return PRESSURE_RING_SIZES.has(burst.size);
+}
+
+/** Pressure ring state at `age` ms: `{ radius, alpha, width }`, or null once gone after 0.15 s (GV151). */
+export function pressureRingAt(age, burst, { reducedMotion = false } = {}) {
+    if (!hasPressureRing(burst) || age < 0 || age >= PRESSURE_RING_MS) return null;
+    const t = age / PRESSURE_RING_MS;
+    const eased = 1 - (1 - t) * (1 - t);
+    const radius = burst.radius * (0.45 + 1.95 * eased);
+    const baseAlpha = reducedMotion ? 0.16 : 0.42;
+    const alpha = baseAlpha * (1 - t) * (1 - t);
+    const width = Math.max(1, (burst.size === "huge" ? 2.6 : burst.size === "large" ? 2.1 : 1.5) * (1 - 0.45 * t));
+    return { radius, alpha, width };
+}
+
+/** Peak warm local light strength for an explosion given scene darkness (0..1) and anti-flashing cap (GV151). */
+export function explosionLightStrength({ darkness = 0, reducedMotion = false, maxLightAlpha = null, isMuzzle = false } = {}) {
+    const d = Math.max(0, Math.min(1, Number(darkness) || 0));
+    let peak = DAY_LIGHT_ALPHA + (NIGHT_LIGHT_ALPHA - DAY_LIGHT_ALPHA) * d;
+    if (isMuzzle) peak *= 0.72;
+    const cap = Number.isFinite(maxLightAlpha)
+        ? Math.max(0, Math.min(1, maxLightAlpha))
+        : (reducedMotion ? REDUCED_MOTION_MAX_LIGHT_ALPHA : 1);
+    return Math.min(peak, cap);
+}
+
+/** Determine surface impact material ("metal" | "earth" | "water" | "snow") from target and ground tile (GV151). */
+export function impactMaterial({
+    material = null,
+    target = null,
+    tileMap = null,
+    x = 0,
+    y = 0,
+    tileSize = 48,
+    isWater = false,
+    isInfantryTarget = false
+} = {}) {
+    if (material && Object.hasOwn(IMPACT_MATERIALS, material)) return material;
+    if (target && !isInfantryTarget) return "metal";
+    if (isWater) return "water";
+    if (tileMap && tileSize > 0) {
+        const tx = Math.floor(x / tileSize);
+        const ty = Math.floor(y / tileSize);
+        const terrain = tileMap.getTerrain?.(tx, ty);
+        if (terrain === TERRAIN.WATER || terrain === "water" || terrain === "deep_water" || terrain === "shallow") {
+            return "water";
+        }
+        const biome = tileMap.biome ?? tileMap.climate ?? "";
+        if (biome === "winter" || terrain === "snow" || terrain === "ice") {
+            return "snow";
+        }
+    }
+    return "earth";
+}
+
+/** What a hit looks like: shells and rockets burst on what they hit, lobbed shells and bombs in the soil. Bullets kick up a dust/spark puff with zero fireball. */
 export function impactPicture(weapon, pick = 0) {
     if (isCherenkoviteSprayer(weapon)) {
         return { id: "fx-cherenkovite-bloom", animation: "ground-seed", scale: 0.9, clear: 520, minor: true };
@@ -170,8 +274,8 @@ export function impactPicture(weapon, pick = 0) {
     if (impact === "burst") return explosionPicture("small", { kind: "air", pick });
     const kind = projectile === "lob" || projectile === "drop" ? "ground" : "fire";
     if (Object.hasOwn(EXPLOSIONS, impact)) return explosionPicture(impact, { kind, pick });
-    const { burst: _none, ...dust } = explosionPicture("small", { pick });
-    return { ...dust, scale: dust.scale * 0.45, clear: 250, minor: true };
+    const { burst: _none, ...dust } = explosionPicture("small", { kind: "ground", pick });
+    return { ...dust, scale: dust.scale * 0.48, clear: 250, minor: true, startFrame: SMOKE_START_FRAME, fireball: false };
 }
 
 /**
@@ -234,7 +338,51 @@ export function pieceAt(seed, i, age, { radius, clear }) {
         y: Math.sin(angle) * reach * part * Math.SQRT1_2 - height,
         size: 1.5 + hash(seed, i + 400) * Math.min(3, radius / 16),
         rotation: hash(seed, i + 500) * 6 + part * 14,
-        hot: part < 0.4 && hash(seed, i + 600) < 0.5
+        hot: part < 0.4 && hash(seed, i + 600) < 0.5,
+        part
+    };
+}
+
+/** Visual dimensions, tint and alpha of one flying spark, clod, spray droplet, or snow chunk by target material (GV151). */
+export function pieceAppearance(material, piece, seed, i) {
+    const mat = IMPACT_MATERIALS[material] ?? IMPACT_MATERIALS.earth;
+    const pickIdx = Math.floor(hash(seed, i + 700) * mat.colors.length) % mat.colors.length;
+    const coolIdx = Math.floor(hash(seed, i + 800) * mat.coolColors.length) % mat.coolColors.length;
+    const part = piece.part ?? 0;
+    if (material === "metal") {
+        const spark = piece.hot || part < 0.55;
+        return {
+            width: piece.size * (spark ? 2.6 : 1.4),
+            height: piece.size * (spark ? 0.65 : 0.9),
+            tint: spark ? mat.colors[pickIdx] : mat.coolColors[coolIdx],
+            alpha: spark ? Math.max(0.25, 1 - part * 0.9) : Math.max(0.2, 0.9 - part * 0.8),
+            blendMode: spark ? "add" : "normal"
+        };
+    }
+    if (material === "water") {
+        return {
+            width: piece.size * 1.35,
+            height: piece.size * 1.55,
+            tint: mat.colors[pickIdx],
+            alpha: Math.max(0.18, 0.85 * (1 - part * 0.78)),
+            blendMode: "normal"
+        };
+    }
+    if (material === "snow") {
+        return {
+            width: piece.size * 1.65,
+            height: piece.size * 1.3,
+            tint: mat.colors[pickIdx],
+            alpha: Math.max(0.2, 0.9 * (1 - part * 0.7)),
+            blendMode: "normal"
+        };
+    }
+    return {
+        width: piece.size * 1.5,
+        height: piece.size * 1.05,
+        tint: part < 0.65 ? mat.colors[pickIdx] : mat.coolColors[coolIdx],
+        alpha: Math.max(0.25, 0.95 * (1 - part * 0.45)),
+        blendMode: "normal"
     };
 }
 
