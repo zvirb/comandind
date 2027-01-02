@@ -22,6 +22,7 @@ import { ThickSide } from "../ecs/teams/ThickSide.js";
 import { Umbrella } from "../ecs/teams/Umbrella.js";
 import { TeamSystem } from "../ecs/teams/TeamSystem.js";
 import { TeamworkSystem } from "../ecs/teams/TeamworkSystem.js";
+import { SmokeSystem } from "../ecs/combat/SmokeSystem.js";
 import { createMatchState } from "../game/matchState.js";
 import { mapFrom } from "./testMaps.js";
 
@@ -74,7 +75,7 @@ export function field({ rows = null, width = 50, height = 30, seed = 1, acts = [
         teamwork.register(behaviour);
     }
     for (const system of [stealth, new MovementSystem(world), new TeamSystem(world, { match, pathfinding, tileMap: map }), teamwork, pathfinding, new UnitMovementSystem(world),
-        new CombatSystem(world, projectiles, { tileMap: map, combatRules: gameData.rules.combat }), projectiles, lying, new AISystem(world)]) world.addSystem(system);
+        new CombatSystem(world, projectiles, { tileMap: map, combatRules: gameData.rules.combat }), projectiles, lying, new AISystem(world), new SmokeSystem(world, { match, tileSize: T })]) world.addSystem(system);
     const commands = new CommandSystem();
     const factory = new EntityFactory(world, gameData, null, { headless: true });
     const unit = (type, tx, ty, side = A) => factory.createPlayerUnit(type, (tx + 0.5) * T, (ty + 0.5) * T, side);

@@ -11,9 +11,9 @@ import { isEntityMoving } from "./turretAndFlank.js";
 import { TRAJECTORIES, weaponTrajectory } from "./weapons.js";
 import {
     flashBlindAccuracyMultiplier,
-    smokeAccuracyMultiplier,
     soldierAccuracyBonus
 } from "./soldierTactics.js";
+import { smokeAccuracyMultiplier } from "./smoke.js";
 
 export const DEFAULT_ACCURACY_RULES = Object.freeze({
     accuracyEnabled: true,
