@@ -57,6 +57,54 @@ export function shotPicture(weapon) {
     }
 }
 
+/**
+ * The bright trail behind a shot, so that it can be seen at every zoom (C34). Lengths and widths are px:
+ * `long` and `wide` on the map, `minLong` and `minWide` on the screen. `hot` is the colour at the head, `tint`
+ * that of the tail. Bullets are thin and yellow, shells thick and orange with a white head, rockets a long pale
+ * tail behind a red flame, and a beam is one blue line from the gun to what it hits.
+ */
+export const TRAILS = Object.freeze({
+    bullet: Object.freeze({ long: 50, wide: 2, minLong: 26, minWide: 2, tint: 0xffb020, hot: 0xfff3b0 }),
+    shell: Object.freeze({ long: 44, wide: 4, minLong: 28, minWide: 3, tint: 0xff6a10, hot: 0xffffff }),
+    rocket: Object.freeze({ long: 64, wide: 4, minLong: 36, minWide: 2.5, tint: 0xf1ece2, hot: 0xff4a1c }),
+    beam: Object.freeze({ long: Infinity, wide: 3, minLong: 16, minWide: 2, tint: 0x35c8ff, hot: 0xe6fbff })
+});
+
+/** Which trail a weapon's shots have, or null for what is dropped, sprayed or runs under water. */
+export function trailOf(weapon) {
+    if (isCherenkoviteSprayer(weapon) || /flamethrower|torpedo|petrol|flask|bomb|grenade|charge|petard/.test(weapon?.id ?? "")) return null;
+    if (/rocket|bazooka/.test(weapon?.id ?? "")) return TRAILS.rocket;
+    switch (weaponLook(weapon).projectile) {
+    case "drop": return null;
+    case "shell": case "lob": return TRAILS.shell;
+    case "rocket": return TRAILS.rocket;
+    case "arc": case "beam": return TRAILS.beam;
+    default: return TRAILS.bullet;
+    }
+}
+
+/** Of a soldier's shots one in so many has a trail: twenty of them would cover the picture with lines. */
+export const TRAIL_EVERY = 3;
+/** From this length of flame on, in px, a gun blows up dust below it. */
+const DUST_FROM = 20;
+/** A gun's flame is at least so long on the screen, in px: a soldier's, and that of anything larger. */
+const MIN_FLASH = 8;
+const MIN_LARGE_FLASH = 14;
+
+/** The dust a large gun blows up below its muzzle, or null for a small one. */
+export function muzzleDust(weapon, pick = 0) {
+    if (isCherenkoviteSprayer(weapon) || weaponLook(weapon).flash < DUST_FROM) return null;
+    const { burst: _none, clear: _clear, ...dust } = explosionPicture("small", { pick });
+    return { ...dust, scale: dust.scale * 0.7, ms: 420 };
+}
+
+/** How many times larger a flash is drawn while the camera is at `zoom`, so that it can still be seen. */
+export function flashGrowth(weapon, zoom = 1) {
+    const { flash } = weaponLook(weapon);
+    if (flash <= 0 || !(zoom > 0)) return 1;
+    return Math.max(1, (flash >= 14 ? MIN_LARGE_FLASH : MIN_FLASH) / (flash * zoom));
+}
+
 /** One puff of the smoke that a rocket leaves behind. */
 export function puffPicture(pick = 0) {
     return { id: "fx-projectiles", animation: `puff-${version(pick, 4)}`, scale: 0.5 };

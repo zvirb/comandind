@@ -11,6 +11,7 @@ Weather comes and goes during a skirmish. It changes how far everyone sees, how 
 
 - **When.** At most one spell in each 8 minutes, two to four minutes long, and none in the first three minutes. Which spell comes and when follows from the map's seed alone, so the same map has the same weather every time.
 - **Forecast.** The top bar names the weather, and up to three minutes ahead also what comes next and when, in yellow. Point at it to read what it does.
+- **On the radio.** Planned (`AU44`): hosts of [local stations](local-radio.md) mention the weather before it comes, with a caption.
 - **On or off.** "Weather" at match setup, on at first. Campaign missions have none.
 - **For builders.** A system that wants to know asks `world.getWeather().effects` for one number: `speed` and `burn` by movement class, `sight`, `rain`, `snow`, `overcast`, `grounded`, `crystalGrowth`, `windMin`. It writes no weather rules of its own.
 - **To try it.** In the cheat console: `weather rain`, `weather auto`, `weather off`.

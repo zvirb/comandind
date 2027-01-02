@@ -4,6 +4,7 @@ import { BuildingComponent, CombatComponent, TransformComponent, UnitComponent }
 import { World } from "../../ecs/World.js";
 import { FORGET_SECONDS, PING_SECONDS, RadarContacts, sightOf } from "../RadarContacts.js";
 import { RADIO_INTERCEPT_SECONDS } from "../../ecs/building/radar.js";
+import { FuelComponent } from "../../ecs/supply/fuel.js";
 
 const T = 48;
 let world;
@@ -52,6 +53,15 @@ test("a large enemy building shows when its edge is in sight, a buried one never
     wait(1);
     expect(contacts.shows(hq)).toBe(true);
     expect(contacts.shows(buried)).toBe(false);
+});
+
+test("who sees the whole map is not told of each enemy on it", () => {
+    contacts.seeWholeMap = () => true;
+    unit("factionA", 10, 10);
+    wait(1);
+    unit("factionB", 13, 10);
+    wait(1);
+    expect(onSpotted).not.toHaveBeenCalled();
 });
 
 test("a unit sees as far as it shoots", () => {
@@ -150,6 +160,33 @@ test("UNCC radar-station gives early air warning beyond sight and shuts off with
     radar.getComponent(BuildingComponent).powered = false;
     wait(0.5);
     expect(contacts.shows(plane)).toBe(false);
+});
+
+test("the Front's listening post hears helicopters before they are seen, but no planes and none that stands on its pad (U38)", () => {
+    const nalfWorld = new World();
+    const ears = new RadarContacts({ world: nalfWorld, faction: "factionB", getMap: () => map, isOn: () => true, onSpotted: () => {} });
+    const put = (component, tx, more = null) => {
+        const entity = nalfWorld.createEntity();
+        entity.addComponent(component);
+        entity.addComponent(new TransformComponent((tx + 0.5) * T, 10.5 * T));
+        if (more) entity.addComponent(more);
+        return entity;
+    };
+    const post = put(new BuildingComponent("listening-post", "factionB"), 10);
+    const flyer = (type) => Object.assign(new UnitComponent(type, "factionA"), { unitClass: "air" });
+    const plane = put(flyer("fighter"), 31);
+    const fuel = new FuelComponent();
+    fuel.flight = { isDown: true };
+    const helicopter = put(flyer("transport-helicopter"), 32, fuel);
+    const shown = () => {
+        ears.update(0.5);
+        return [plane, helicopter].map((entity) => ears.shows(entity));
+    };
+    expect(shown()).toEqual([false, false]);
+    fuel.flight.isDown = false;
+    expect(shown()).toEqual([false, true]);
+    post.getComponent(BuildingComponent).powered = false;
+    expect(shown()).toEqual([false, false]);
 });
 
 test("NALF listening-post intercepts out-of-sight enemy radio orders, expires, shifts, and shuts off without power (B08)", () => {

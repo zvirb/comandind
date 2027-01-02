@@ -21,6 +21,7 @@ import { TransportComponent, canCarryUnit, isSlungLoad } from "./transport/UnitT
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { teamColorEntryOfSide } from "../game/players.js";
 import { barAlpha } from "../theme/art.js";
+import { EDGE_ALPHA, barBox, barZoom, brighter, hiddenInGroup, roomForBars } from "./healthBars.js";
 import { SIGNAL_COLORS, getStatusColors, toPixi } from "../theme/colors.js";
 import {
     DEFAULT_DOUBLE_CLICK_MS,
@@ -29,6 +30,8 @@ import {
     computeDragBox,
     getEntityTypeKey,
     getHealthBarColor,
+    barDropOf,
+    barLiftOf,
     getSelectionShapeSpec,
     hitTestBox,
     hitTestPoint,
@@ -107,6 +110,7 @@ export class SelectionSystem extends System {
         this.healthBarMode = options.healthBarMode || "smart";
         this.shapeCues = options.shapeCues !== false;
         this.trackedHealthBars = new Set();
+        this.shownZoom = 1; // the zoom that bars and rings were drawn for, 1 at most (UI90)
         this.holdSigns = new Map();
         this.rankBadges = new Map();
 
@@ -158,7 +162,7 @@ export class SelectionSystem extends System {
         this.refreshVisuals();
     }
 
-    _drawShapeBadge(gfx, shape, colorCss, x, y, r = 3) {
+    _drawShapeBadge(gfx, shape, colorCss, x, y, r = 3, edge = 1) {
         const { color } = toPixi(colorCss);
         gfx.clear();
         if (shape === "diamond") {
@@ -183,7 +187,7 @@ export class SelectionSystem extends System {
         } else {
             gfx.circle(x, y, r);
         }
-        gfx.fill({ color }).stroke({ width: 1, color: 0x0b0d10 });
+        gfx.fill({ color }).stroke({ width: edge, color: 0x0b0d10, alpha: EDGE_ALPHA });
     }
 
     _ensureHealthBar(entity, selectable, transform, spec, pct) {
@@ -199,39 +203,93 @@ export class SelectionSystem extends System {
             selectable.healthBar = healthBar;
             this.selectionGraphics.addChild(healthBar);
             this.trackedHealthBars.add(entity);
+            selectable.barDrop = barDropOf(entity);
         }
         const bar = selectable.healthBar;
-        const bw = spec.hp.width;
-        const bh = spec.hp.height;
-        const by = spec.hp.offsetY;
+        // It follows the picture as the vehicle turns, without a jump
+        selectable.barDrop += Math.max(-2, Math.min(2, barDropOf(entity) - selectable.barDrop));
+        bar.shownBelow = -barLiftOf(entity) - (bar.makesWay ?? 0);
+        bar.position.set(transform.x, transform.y + bar.shownBelow);
+        bar.alpha = barAlpha(pct);
+        bar.visible = true;
+        const fillColor = toPixi(getHealthBarColor(pct)).color;
+        const owner = this.shapeCues ? entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent) : null;
+        const entry = this.shapeCues
+            ? teamColorEntryOfSide(this.world, owner ? (owner.playerId ?? owner.faction) : this.playerFaction, owner?.colorIndex ?? null)
+            : null;
+        // Most bars look the same from step to step, so they are only moved
+        const look = `${pct}|${this.shownZoom}|${fillColor}|${entry?.shape}|${entry?.minimap}`;
+        if (bar.look === look) return;
+        bar.look = look;
+        const { width: bw, height: bh, y: by, edge } = barBox(spec.hp, this.shownZoom);
         const bgBar = bar.children[0];
         const fillBar = bar.children[1];
         const shapeBadge = bar.children[2];
         if (bgBar) {
             bgBar.clear();
-            bgBar.rect(-bw / 2, by, bw, bh).fill({ color: trackColor, alpha: 0.9 }).stroke({ width: 1, color: trackColor });
+            bgBar.rect(-bw / 2 - edge, by - edge, bw + 2 * edge, bh + 2 * edge).fill({ color: 0x0b0d10, alpha: EDGE_ALPHA });
+            bgBar.rect(-bw / 2, by, bw, bh).fill({ color: trackColor, alpha: 0.9 });
         }
         if (fillBar) {
-            const { color: fillColor } = toPixi(getHealthBarColor(pct));
             fillBar.clear();
-            fillBar.rect(-bw / 2, by, bw * pct, bh).fill(fillColor);
+            fillBar.rect(-bw / 2, by, bw * pct, bh).fill(brighter(fillColor));
         }
         if (shapeBadge) {
-            if (this.shapeCues) {
-                const owner = entity.getComponent(UnitComponent) ?? entity.getComponent(BuildingComponent);
-                const side = owner ? (owner.playerId ?? owner.faction) : this.playerFaction;
-                const entry = teamColorEntryOfSide(this.world, side, owner?.colorIndex ?? null);
-                this._drawShapeBadge(shapeBadge, entry.shape, entry.minimap, -bw / 2 - 5, by + bh / 2, 2.8);
+            if (entry) {
+                this._drawShapeBadge(shapeBadge, entry.shape, entry.minimap, -bw / 2 - 5 * edge, by + bh / 2, 2.8 * edge, edge);
                 shapeBadge.visible = true;
             } else {
                 shapeBadge.clear();
                 shapeBadge.visible = false;
             }
         }
-        bar.shownBelow = -liftOf(entity);
-        bar.position.set(transform.x, transform.y + bar.shownBelow);
-        bar.alpha = barAlpha(pct);
-        bar.visible = true;
+    }
+
+    /** Close soldiers show only the weakest's bar. Whom the player points at, and a player who wants all bars, get theirs. */
+    _barsLeftOut(candidates) {
+        if (this.healthBarMode === "always") return new Set();
+        const soldiers = [];
+        for (const { entity, transform, pct } of candidates) {
+            const unit = entity.getComponent(UnitComponent);
+            if (unit?.unitClass !== "infantry" || this.hoveredEntity === entity) continue;
+            soldiers.push({ id: entity.id, side: unit.playerId ?? unit.faction, x: transform.x, y: transform.y, pct });
+        }
+        return hiddenInGroup(soldiers);
+    }
+
+    /** Bars that would lie on each other move apart, a little at a time so that none jumps. */
+    _makeRoomForBars(shown) {
+        const up = roomForBars(shown.map(({ entity, transform, spec }) => {
+            const { width, height, y } = barBox(spec.hp, this.shownZoom);
+            return { id: entity.id, x: transform.x, y: transform.y - barLiftOf(entity) + y, width, height };
+        }));
+        for (const { entity, transform } of shown) {
+            const bar = entity.getComponent(SelectableComponent)?.healthBar;
+            if (!bar) continue;
+            const now = bar.makesWay ?? 0;
+            const aim = up.get(entity.id) ?? 0;
+            bar.makesWay = now + Math.max(-1, Math.min(1, aim - now));
+            bar.shownBelow = -barLiftOf(entity) - bar.makesWay;
+            bar.position.set(transform.x, transform.y + bar.shownBelow);
+        }
+    }
+
+    /** Draw bars and rings again when the zoom has changed, also while the match is paused. */
+    _followZoom() {
+        const zoom = barZoom(this.camera?.scale);
+        if (zoom === this.shownZoom) return;
+        this.shownZoom = zoom;
+        for (const entity of this.trackedHealthBars) {
+            const health = entity.getComponent(HealthComponent);
+            const selectable = entity.getComponent(SelectableComponent);
+            const transform = entity.getComponent(TransformComponent);
+            if (!health || !selectable || !transform) continue;
+            this._ensureHealthBar(entity, selectable, transform, getSelectionShapeSpec(entity), Math.max(0, Math.min(1, health.getHealthPercentage())));
+        }
+        for (const entity of this.selectedEntities) {
+            const ring = entity.getComponent(SelectableComponent)?.selectionBox;
+            if (ring) this._drawSelectionShape(ring, getSelectionShapeSpec(entity), liftOf(entity));
+        }
     }
 
     _removeHealthBar(entity) {
@@ -303,7 +361,7 @@ export class SelectionSystem extends System {
             this.selectionGraphics.addChild(sign);
         }
         const offsetY = (spec?.hp?.offsetY ?? -18) - 8;
-        sign.shownBelow = offsetY - liftOf(entity);
+        sign.shownBelow = offsetY - barLiftOf(entity);
         sign.position.set(transform.x, transform.y + sign.shownBelow);
         sign.visible = true;
     }
@@ -1176,25 +1234,8 @@ export class SelectionSystem extends System {
         if (!selectable || !transform) return;
 
         const spec = getSelectionShapeSpec(entity);
-        const { color: ringColor } = toPixi(spec.color);
         const selectionBox = new PIXI.Graphics();
-
-        if (spec.kind === "brackets") {
-            const hw = spec.width / 2;
-            const hh = spec.height / 2;
-            const a = spec.arm;
-            const drawBrackets = (lineW, col, alpha) => {
-                selectionBox.moveTo(-hw, -hh + a).lineTo(-hw, -hh).lineTo(-hw + a, -hh);
-                selectionBox.moveTo(hw - a, -hh).lineTo(hw, -hh).lineTo(hw, -hh + a);
-                selectionBox.moveTo(-hw, hh - a).lineTo(-hw, hh).lineTo(-hw + a, hh);
-                selectionBox.moveTo(hw - a, hh).lineTo(hw, hh).lineTo(hw, hh - a);
-                selectionBox.stroke({ width: lineW, color: col, alpha });
-            };
-            drawBrackets(spec.strokeWidth + 1.5, 0x0b0d10, spec.haloAlpha);
-            drawBrackets(spec.strokeWidth, ringColor, spec.alpha);
-        } else {
-            this.drawRing(selectionBox, spec, liftOf(entity));
-        }
+        this._drawSelectionShape(selectionBox, spec, liftOf(entity));
         selectionBox.position.set(transform.x, transform.y);
         selectable.selectionBox = selectionBox;
         (spec.kind === "ellipse" ? this.ringGraphics : this.selectionGraphics).addChild(selectionBox);
@@ -1209,11 +1250,35 @@ export class SelectionSystem extends System {
             }
         }
     }
-    
+
+    /** Ring on the ground or corner brackets, with an edge of 1 px. Zoomed out, lines keep their width on the screen. */
+    _drawSelectionShape(selectionBox, spec, lift = 0) {
+        selectionBox.clear();
+        const { color: ringColor } = toPixi(spec.color);
+        const edge = 1 / this.shownZoom;
+        if (spec.kind === "brackets") {
+            const hw = spec.width / 2;
+            const hh = spec.height / 2;
+            const a = spec.arm;
+            const drawBrackets = (lineW, col, alpha) => {
+                selectionBox.moveTo(-hw, -hh + a).lineTo(-hw, -hh).lineTo(-hw + a, -hh);
+                selectionBox.moveTo(hw - a, -hh).lineTo(hw, -hh).lineTo(hw, -hh + a);
+                selectionBox.moveTo(-hw, hh - a).lineTo(-hw, hh).lineTo(-hw + a, hh);
+                selectionBox.moveTo(hw - a, hh).lineTo(hw, hh).lineTo(hw, hh - a);
+                selectionBox.stroke({ width: lineW, color: col, alpha });
+            };
+            drawBrackets((spec.strokeWidth + 2) * edge, 0x0b0d10, EDGE_ALPHA);
+            drawBrackets(spec.strokeWidth * edge, ringColor, spec.alpha);
+        } else {
+            this.drawRing(selectionBox, spec, lift);
+        }
+    }
+
     /** The ring lies on the ground. A dashed line leads from it up to an aircraft that is `lift` px high (DS11). */
     drawRing(ring, spec, lift = 0) {
         const { color } = toPixi(spec.color);
-        for (const [width, tint, alpha] of [[spec.strokeWidth + 1.5, 0x0b0d10, spec.haloAlpha], [spec.strokeWidth, color, spec.alpha]]) {
+        const edge = 1 / this.shownZoom;
+        for (const [width, tint, alpha] of [[(spec.strokeWidth + 2) * edge, 0x0b0d10, EDGE_ALPHA], [spec.strokeWidth * edge, color, spec.alpha]]) {
             ring.ellipse(0, 0, spec.rx, spec.ry).stroke({ width, color: tint, alpha });
             if (lift < LINK_FROM_PX) continue;
             for (let y = 0; y < lift; y += LINK_DASH_PX * 2) ring.moveTo(0, -y).lineTo(0, -Math.min(lift, y + LINK_DASH_PX));
@@ -1516,6 +1581,7 @@ export class SelectionSystem extends System {
         const seen = new Set();
         const seenHold = new Set();
         const seenRanks = new Set();
+        const withBar = [];
         for (const entity of entities) {
             if (!entity || entity.destroyed || entity.active === false) continue;
             const health = entity.getComponent(HealthComponent);
@@ -1529,12 +1595,7 @@ export class SelectionSystem extends System {
                 hovered: this.hoveredEntity === entity,
                 pct
             });
-            if (show) {
-                seen.add(entity);
-                this._ensureHealthBar(entity, selectable, transform, spec, pct);
-            } else if (selectable.healthBar) {
-                this._removeHealthBar(entity);
-            }
+            if (show) withBar.push({ entity, selectable, transform, spec, pct });
             if (hasHoldSign(entity, simTimeMs)) {
                 seenHold.add(entity);
                 this._ensureHoldSign(entity, transform, spec);
@@ -1553,9 +1614,16 @@ export class SelectionSystem extends System {
                 }
             }
         }
+        const leftOut = this._barsLeftOut(withBar);
+        const shownBars = withBar.filter(({ entity }) => !leftOut.has(entity.id));
+        for (const { entity, selectable, transform, spec, pct } of shownBars) {
+            seen.add(entity);
+            this._ensureHealthBar(entity, selectable, transform, spec, pct);
+        }
         for (const entity of [...this.trackedHealthBars]) {
             if (!seen.has(entity)) this._removeHealthBar(entity);
         }
+        this._makeRoomForBars(shownBars);
         for (const entity of [...this.holdSigns.keys()]) {
             if (!seenHold.has(entity)) this._removeHoldSign(entity);
         }
@@ -1571,6 +1639,7 @@ export class SelectionSystem extends System {
     render(interpolation = 1) {
         super.render();
         if (this.isDestroyed) return;
+        this._followZoom();
         const move = (graphic, entity) => {
             const transform = entity.getComponent(TransformComponent);
             if (!graphic || !transform) return;
