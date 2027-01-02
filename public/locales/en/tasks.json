@@ -41,6 +41,16 @@
       "mouse": "Left click where the plane drops fuel. Right click: cancel.",
       "touch": "Tap where the plane drops fuel."
     },
+    "padRoute": {
+      "name": "Route of the helipad",
+      "mouse": "Left click the base that its crates always go to. Right click: cancel.",
+      "touch": "Tap the base that its crates always go to."
+    },
+    "land": {
+      "name": "Land",
+      "mouse": "Left click where the helicopters land. Right click: cancel.",
+      "touch": "Tap where the helicopters land."
+    },
     "unload": {
       "name": "Unload",
       "mouse": "Left click where to land and unload. Right click: cancel.",
