@@ -7,7 +7,7 @@ import { TileMap } from "../../../map/TileMap.js";
 import { GameDataLoader } from "../../../rendering/GameDataLoader.js";
 import { BuildOrderExecutor, selectBuildOrder } from "../../buildOrders/buildOrders.js";
 import { LinePostComponent } from "../../../ecs/economy/NetworkLines.js";
-import { BaseEconomist, ECONOMY_BY_DIFFICULTY, SKIP_AFTER_MS, chooseSeam, chooseSeep, takeCensus } from "../BaseEconomist.js";
+import { BaseEconomist, ECONOMY_BY_DIFFICULTY, SKIP_AFTER_MS, TRADE_AFTER_MS, chooseSeam, chooseSeep, takeCensus } from "../BaseEconomist.js";
 
 const readData = async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(`public${url}`, "utf8")) });
 const FACTION = "factionB";
@@ -213,6 +213,18 @@ test("goes on without a step it can't pay for within a minute", () => {
     const poor = { steel: 0, concrete: 0 };
     expect(economist.openingStep(takeCensus(world, economist.baseSystem, FACTION), poor, 0)).toEqual({ wait: true });
     expect(economist.openingStep(takeCensus(world, economist.baseSystem, FACTION), poor, SKIP_AFTER_MS)).toEqual({ wait: false });
+});
+
+test("saves up and trades for a building of the opening that it still can't pay after ten minutes", () => {
+    addBuilding("hq");
+    addMine("mining");
+    addUnit("mine-truck", new MetalTruckComponent());
+    const step = (simTimeMs) => economist.openingStep(takeCensus(world, economist.baseSystem, FACTION), { steel: 60, concrete: 0 }, simTimeMs);
+    step(0);
+    expect(step(TRADE_AFTER_MS - 1)).toEqual({ wait: false });
+    expect(step(TRADE_AFTER_MS)).toEqual({ wait: true });
+    expect(economist.lastWantedUnitCosts.concrete).toBeGreaterThan(0);
+    expect(step(TRADE_AFTER_MS + 2 * SKIP_AFTER_MS)).toEqual({ wait: false });
 });
 
 describe("trade", () => {
