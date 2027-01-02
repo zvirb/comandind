@@ -1,8 +1,3 @@
-/**
- * GV73 — Floating & Turning Debris.
- */
-import { drawFloodFrame } from "../../../scripts/art/floodArt.js";
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-export function drawFrame(ctx, info) {
-    drawFloodFrame(ctx, "n-flood-debris", info);
-}
+export const drawFrame = createRowDrawer("n-flood-debris");

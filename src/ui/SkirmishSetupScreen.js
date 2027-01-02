@@ -28,8 +28,14 @@ import {
     getTeamColors,
     installTheme
 } from "../theme/index.js";
+import { getDeviceLayout } from "../core/deviceProfile.js";
+import {
+    PHONE_RECOMMENDED_MAX_MAP_TILES,
+    PHONE_RECOMMENDED_MAX_SIDES,
+    checkPhoneMatchSizeWarning
+} from "../rendering/phoneBudget.js";
 import { effectiveShapeCues, loadSettings } from "./settingsStore.js";
-import { openDialog } from "./kit/dialog.js";
+import { confirmDialog, openDialog } from "./kit/dialog.js";
 import { button, dropdown, el, panel, toggle } from "./kit/controls.js";
 import { sceneBackdrop } from "./kit/sceneBackdrop.js";
 import {
@@ -387,6 +393,16 @@ const SETUP_CSS = `
     font-weight: 500;
     min-height: 1.25rem;
 }
+.skirmish-phone-warning {
+    margin: 0;
+    color: var(--status-power-warn);
+    font-size: 0.8125rem;
+    line-height: 1.3;
+}
+.skirmish-more-sides-row td {
+    padding-top: var(--space-2);
+    text-align: center;
+}
 .skirmish-footer .ui-button--primary {
     min-width: 9rem;
 }
@@ -676,6 +692,12 @@ export class SkirmishSetupScreen {
         this.factionCardEl = null;
         this.subtitleEl = null;
         this.errorEl = null;
+        this.phoneWarningEl = null;
+        this.phoneAllSidesUnlocked = (this.setup.slots || []).some(
+            (slot, idx) => idx >= PHONE_RECOMMENDED_MAX_SIDES && slot.type !== "open"
+        );
+        this.phoneSidesDialog = null;
+        this.phoneStartDialog = null;
         this.startBtn = null;
         this.playerRowsBody = null;
         this.seedInput = null;
@@ -1002,6 +1024,12 @@ export class SkirmishSetupScreen {
             role: "status",
             "aria-live": "polite"
         });
+        this.phoneWarningEl = el("p", {
+            class: "skirmish-phone-warning",
+            role: "status",
+            "aria-live": "polite",
+            hidden: true
+        });
         this.startBtn = button({
             label: "Start match",
             kind: "primary",
@@ -1011,10 +1039,31 @@ export class SkirmishSetupScreen {
                     this.refreshValidation();
                     return;
                 }
+                const warning = this.getPhoneSizeWarning();
+                if (warning.warn) {
+                    if (this.phoneStartDialog) return;
+                    this.phoneStartDialog = confirmDialog({
+                        id: "skirmish-phone-start-warning",
+                        title: "Large match on a phone",
+                        message: warning.message,
+                        confirmLabel: "Start anyway",
+                        cancelLabel: "Go back",
+                        doc: this.doc,
+                        onConfirm: () => {
+                            this.phoneStartDialog = null;
+                            this.onStart(this.setup);
+                        },
+                        onCancel: () => {
+                            this.phoneStartDialog = null;
+                        }
+                    });
+                    return;
+                }
                 this.onStart(this.setup);
             }
         });
-        const footer = el("footer", { class: "skirmish-footer" }, backBtn, this.errorEl, this.startBtn);
+        const statusWrap = el("div", { style: "flex:1 1 auto;text-align:center;" }, this.errorEl, this.phoneWarningEl);
+        const footer = el("footer", { class: "skirmish-footer" }, backBtn, statusWrap, this.startBtn);
 
         this.card = panel(null, header, body, footer);
         this.card.classList.add("skirmish-panel");
@@ -1131,6 +1180,22 @@ export class SkirmishSetupScreen {
         }
     }
 
+    isPhoneLayout() {
+        const win = this.doc?.defaultView || (typeof window !== "undefined" ? window : null);
+        return getDeviceLayout(win) === "phone";
+    }
+
+    getPhoneSizeWarning() {
+        const activeSides = getActiveSlots(this.setup).length;
+        const dims = getPreviewMapDimensions(this.setup, this.mapSizes, this.acrossTheWaterMapSizes);
+        return checkPhoneMatchSizeWarning({
+            layout: this.isPhoneLayout() ? "phone" : "computer",
+            activeSides,
+            mapWidth: dims.width,
+            mapHeight: dims.height
+        });
+    }
+
     renderPlayerRows() {
         keepPlace(this.root, () => this.drawPlayerRows());
     }
@@ -1141,7 +1206,11 @@ export class SkirmishSetupScreen {
 
         const palette = getTeamColors();
         const showShapes = effectiveShapeCues(loadSettings());
-        this.setup.slots.forEach((slot, index) => {
+        const limitPhoneSides = this.isPhoneLayout() && !this.phoneAllSidesUnlocked && this.setup.slots.length > PHONE_RECOMMENDED_MAX_SIDES;
+        const visibleSlots = limitPhoneSides
+            ? this.setup.slots.slice(0, PHONE_RECOMMENDED_MAX_SIDES)
+            : this.setup.slots;
+        visibleSlots.forEach((slot, index) => {
             const isOpen = slot.type === "open";
             const teamColor = palette[slot.colorIndex % palette.length];
 
@@ -1228,6 +1297,34 @@ export class SkirmishSetupScreen {
             );
             this.playerRowsBody.appendChild(row);
         });
+        if (limitPhoneSides) {
+            const moreBtn = button({
+                label: "More sides (5–8)…",
+                onClick: () => {
+                    if (this.phoneSidesDialog) return;
+                    this.phoneSidesDialog = confirmDialog({
+                        id: "skirmish-phone-sides-warning",
+                        title: "More than 4 sides on a phone",
+                        message: "More than 4 sides can use too much memory on a phone. Show slots 5 to 8?",
+                        confirmLabel: "Show 8 sides",
+                        cancelLabel: "Keep 4 sides",
+                        doc: this.doc,
+                        onConfirm: () => {
+                            this.phoneSidesDialog = null;
+                            this.phoneAllSidesUnlocked = true;
+                            this.renderPlayerRows();
+                            this.notifyChange();
+                        },
+                        onCancel: () => {
+                            this.phoneSidesDialog = null;
+                        }
+                    });
+                }
+            });
+            this.playerRowsBody.appendChild(
+                el("tr", { class: "skirmish-more-sides-row" }, el("td", { colspan: "4" }, moreBtn))
+            );
+        }
     }
 
     applyCurrentSkin() {
@@ -1275,6 +1372,7 @@ export class SkirmishSetupScreen {
         if (this.seedInput) this.seedInput.disabled = isHandmade;
         if (this.rerollBtn) this.rerollBtn.disabled = isHandmade;
 
+        const isPhone = this.isPhoneLayout();
         const effectiveSizes = getEffectiveMapSizes(this.setup, this.mapSizes, this.acrossTheWaterMapSizes);
         this.sizeLabel.hidden = this.sizeWrap.hidden = isHandmade || !effectiveSizes?.length;
         if (!this.sizeWrap.hidden) {
@@ -1283,7 +1381,12 @@ export class SkirmishSetupScreen {
                 label: "Map size",
                 options: [
                     { id: "auto", label: `Auto (${auto.width} × ${auto.height})` },
-                    ...effectiveSizes.map(({ tiles }) => ({ id: String(tiles), label: `${tiles} × ${tiles}` }))
+                    ...effectiveSizes.map(({ tiles }) => ({
+                        id: String(tiles),
+                        label: isPhone && tiles > PHONE_RECOMMENDED_MAX_MAP_TILES
+                            ? `${tiles} × ${tiles} (large)`
+                            : `${tiles} × ${tiles}`
+                    }))
                 ],
                 selected: String(this.setup.mapTiles ?? "auto"),
                 onSelect: (id) => {
@@ -1319,6 +1422,16 @@ export class SkirmishSetupScreen {
         this.subtitleEl.textContent = this.setup.christmas
             ? "Aussie Xmas  |  3-minute present rush"
             : `${titleLabel}  |  ${activeCount} / ${mapEntry.maxPlayers} players  |  ${biomeLabel}${sizeText ? `  |  ${sizeText}` : ""}`;
+        if (this.phoneWarningEl) {
+            const warning = checkPhoneMatchSizeWarning({
+                layout: isPhone ? "phone" : "computer",
+                activeSides: activeCount,
+                mapWidth: dims.width,
+                mapHeight: dims.height
+            });
+            this.phoneWarningEl.hidden = !warning.warn;
+            this.phoneWarningEl.textContent = warning.warn ? warning.message : "";
+        }
         drawSkirmishPreview(this.previewCanvas, this.setup, this.mapSizes, this.selectedSlotIndex, this.acrossTheWaterMapSizes);
         this.renderFactionCard();
         this.refreshStartHint();
@@ -1367,6 +1480,10 @@ export class SkirmishSetupScreen {
 
     destroy() {
         this.savePlace();
+        this.phoneSidesDialog?.close?.();
+        this.phoneSidesDialog = null;
+        this.phoneStartDialog?.close?.();
+        this.phoneStartDialog = null;
         this.releaseDialog?.();
         this.releaseDialog = null;
         if (this.root && this.root.parentNode) {
