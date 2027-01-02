@@ -754,7 +754,7 @@ J("M40", "Sun shadows that fade at night", "Map", "src/rendering, scripts/atlas"
       "All shadows of the ground lie in one layer below everything that stands up (M28). They are drawn as one flat mask, so two that overlap are no darker than one.",
       "Their strength follows the time of day in `dayNight.js`: full by day, thinner at dusk and dawn, none at night. The direction stays, since the pictures are lit from one side.",
       "At night a thin soft patch right under each thing keeps it on the ground. Shadows of lamps and searchlights belong to GV09.",
-      "Aircraft keep a shadow of their own, apart from them by their height."],
+      "Aircraft keep a shadow of their own, apart from them by their height. It is one more flat mask, so that three planes close together are no darker than one; the higher they fly, the softer and paler it is; over units and buildings it is at most half as strong as over bare ground, so that a tank under it can be told at once."],
   gate="Tests: the split loses no pixel of the unit itself, and the strength per hour. Atlas size before and after, frame time with 300 units no more than 0.5 ms above today's. Screenshots of one base at noon, dusk and midnight.")
 # Markus, 27 Dec 2026, "Yes" to adding the steel truss, pontoon and lifting bridges
 J("BR01", "Steel truss bridge: long, strong and lost one span at a time", "Map", "src/map, src/mapgen", "M", ["M18", "LM02"],
@@ -8006,7 +8006,7 @@ unit_field_job("UR96", "Surface wear that follows the terrain under each unit", 
     "Show the same vehicles and infantry crossing surfaces and stopping. Check effect cleanup, draw calls and texture use.")
 unit_field_job("UR97", "Ground contact, sky fill and cast shadows at match zoom", UNIT_REFS,
     "Seat units on the terrain under the same sun as nearby vegetation and buildings.",
-    ["Keep DS13 light direction and dark contact at boots and tracks. Soften far shadow edges, preserve detail on near-black sides with subtle surface bounce, and avoid double shadows.",
+    ["A soft dark patch lies tight under tracks, wheels and boots, also when a vehicle stands still: today all vehicles have only the crisp shadow to the lower right and seem to float. The far end of a shadow is softer than its start. Keep DS13 light direction and dark contact at boots and tracks. Soften far shadow edges, preserve detail on near-black sides with subtle surface bounce, and avoid double shadows.",
      "Shadows cut off at the edge of the picture are GV138's job. Separate airborne shadows from ground contact. Vary softness with altitude and limit rotor or jet wash to near-ground flight."],
     "Show parked, turning, landing and airborne examples with adjacent vegetation. Check for floating feet and shadow seams.")
 unit_field_job("UR98", "Readable team markings and production portraits", UNIT_REFS,
@@ -8023,9 +8023,9 @@ unit_field_job("UR99", "Infantry weight, stance and role recognition", UNIT_REFS
 # Existing first-drawing jobs own the models. Verify their in-game use and finish the missing details.
 for uid, role, original, detail in [
     ("UR100", "mobile-mine", ["GA-U23", "GB-U25", "GC-U23"],
-     "Make the stowed digging gear readable before deployment. Show the folded mast on a drill, jack pads and short conveyor where fitted. Keep the steam shovel and bucket excavator distinct. Show the transition into a working mine."),
+     "Seen close, nobody can tell the front of the UN mine from its back (docs/gameplay/start-of-a-match-close-up.md): give it one clear nose with the bucket, a closed rear, a boom lighter than the hull and without thin struts that flicker, and blue only on small parts in place of the whole roof. Draw it as long as the metal truck: both are set to twice the harvester, but the mine is drawn about a fifth shorter (96 to 116 px from the side). Make the stowed digging gear readable before deployment. Show the folded mast on a drill, jack pads and short conveyor where fitted. Keep the steam shovel and bucket excavator distinct. Show the transition into a working mine."),
     ("UR101", "mine-truck", ["GA-U22", "GB-U24", "GC-U22"],
-     "Show a deep tipping bed, dusty empty state and visible load below the rim. Match actual cargo, using blue only for Cherenkovite, never for steel or copper. Show tipping at the receiver."),
+     "The UN truck looks like a toy close up (docs/gameplay/start-of-a-match-close-up.md): narrow the blue stripes, give cab and sides bevelled edges, scratches and dust, lighten the inside of the bed, and fill it with a heap of many small pieces of the real ore in place of three grey blocks. Show a deep tipping bed, dusty empty state and visible load below the rim. Match actual cargo, using blue only for Cherenkovite, never for steel or copper. Show tipping at the receiver."),
     ("UR102", "supply-truck", ["GA-U31", "GB-U33", "GC-U31"],
      "Separate the supply silhouette from the mine tipper. Use a high canvas bow and strapped crates for dry stores, with hose reels, tanks or secured cans for the actual fuel variants."),
     ("UR103", "train", ["GA-U32", "GB-U34", "GC-U32"],
@@ -11419,7 +11419,7 @@ J('M80', 'Roads lead from somewhere to somewhere', 'Map', 'src/mapgen, src/rende
   goal='Roads stop in a field with a cut edge, lie about as single slabs, miss the pit that they were meant for, and break into up to 18 pieces on coast maps. Drawn, they look like layers of rock, because thin dark lines run along them.',
   do=['One network: starts, pits, towns, bridges and map edges are its points. No end without a point. A road that loses its goal is taken away as a whole.',
       'Roads go round water, woods and hills, climb steps by a ramp, bend softly, and have proper junctions. A few paths thin out into the grass, as tracks do.',
-      'Draw wheel ruts, stones and worn edges instead of the dark layer lines (GV121). A road looks different from a cliff and a pit floor at 25% zoom.',
+      'The plain version without layer lines comes with M104. Add the stones and worn edges of GV121 here. A road looks different from a cliff and a pit floor at 25% zoom.',
       'TW42 builds its roads by the same rules.'],
   gate='One network on land maps, one for each island on others; no end without a goal; no scrap below 30 tiles. The check of M73 finds none of it on 5 seeds in each climate, on land, coast and island maps. Pictures before and after in the PR.')
 J('M81', 'Bridges stand where a road needs them, in one piece', 'Map', 'src/mapgen, src/rendering', 'S', ['M79', 'M80'],
@@ -11456,6 +11456,8 @@ J('M85', "No wallpaper: plants, stones and marks that don't stand in rows", 'Map
   goal='Desert scrub stands in straight rows and columns over the whole screen at half zoom. The eye sees the grid at once.',
   do=['Small plants and stones are placed freely, not one in the middle of each tile: uneven distances, clumps and empty places, turned and sized differently.',
       'The same picture never comes twice within 4 tiles, and light and dark change slowly over 10 to 20 tiles.',
+      'The patches of cracked dry ground and of wet ground are the worst case (docs/gameplay/desert-road-and-marks-2027-01-02.jpg): one picture in the middle of each marked tile, moved by at most 8% of a tile. Draw neighbouring marked tiles as one patch with a soft, uneven edge, and only now and then a single one. The rules for what dry and wet ground does stay per tile.',
+      'Oil seeps get a soft, uneven edge that darkens the ground round them. Today they look like a brown puddle laid on top.',
       'Check all four climates black and white at 25 and 50% zoom, as the page says. Mend every kind of ground that repeats, not only the scrub.'],
   gate='The repeat check of M73 is quiet in every climate. 60 pictures a second as before. The check of M73 finds none of it on 5 seeds in each climate, on land, coast and island maps. Pictures before and after in the PR.')
 J('M86', 'Crystal craters that differ and belong to their ground', 'Map', 'src/mapgen, src/map, src/rendering', 'S', ['M17', 'M77', 'M95'],
@@ -11833,7 +11835,8 @@ J("M96", "Water and fog without lines, bands and smears", "Map", "src/rendering/
   goal="Bundles of thin lines with corners run through the sea, and the change from dark to light goes in steps. In the picture the lines lie about 4 and 8 tiles from the coast, just where the water goes from shallow to middle and from middle to deep: depth has three values, one for each corner of a tile, and the whole change happens within a tile or two.",
   do=["First show the cause: draw only the depth, then only the waves, and see which of them makes the lines. Then mend that.",
       "Depth for the picture becomes a smooth slope over 6 to 10 tiles from the shore outwards, with an uneven edge that follows neither tiles nor the steps of the coast. Keep enough fine values between two tiles (16 bits, or worked out in the shader). Depth for the rules (`waterDepth`, where ships can go) stays as it is.",
-      "Add fine noise of half a brightness step to the last colour of the water and of the fog cover, fixed on the screen, so that no band is left in dark gradients. The edge of the fog stays as soft as now.",
+      "Add fine noise of half a brightness step to the last colour of the water and of the fog cover, fixed on the screen, so that no band is left in dark gradients. The edge of the fog stays as soft as now. Judge it in the running game or in PNG: a GIF has only 256 colours and makes rings of its own.",
+      "A straight coast needs the uneven slope most: in docs/gameplay/harbour-on-flat-water-2027-01-02.jpg the change from light to deep water is one upright stripe from top to bottom.",
       "The sea must read as water at a glance: waves with a light and a dark side that move with the wind, near the shore the ground showing through, and nowhere a smear without any shape. Calm on a river, as M29 has it.",
       "Black stays black: ground nobody has seen is solid (Q41)."],
   gate="Tests: brightness along a line from shore to open sea never jumps by more than 2 of 255 between neighbours, apart from wave crests and foam; ship routes as before. Pictures of the same coast before and after, by day, at dusk and at night, at 50%, 83% and 100% zoom, and a GIF. Time for a picture no more than 0.3 ms above today.")
@@ -11852,7 +11855,9 @@ J("M98", "One night for everything: buildings as dark as the ground, colour wher
       "Units stay a little lighter than the ground, so that type, side and health can be told as well as now (M16). Measure the contrast and keep it; if a building or unit needs help, use a thin light edge and not a lighter picture.",
       "A lamp brings the colours of the day back where it falls, in its own tone: warm in a base, white from a searchlight. Multiply instead of laying white on top, so that grass turns green and roofs blue. Between lamps the base lies in cool dark blue, with lit windows (GV09).",
       "A building at the edge of a light pool is lit on the near side only as far as the pool reaches, without a hard line.",
-      "Base lights switched off or without power (B12, EC27): the base is as dark as the land round it."],
+      "Base lights switched off or without power (B12, EC27): the base is as dark as the land round it.",
+      "The picture of a building without power is dark already, and the night makes it darker still, so it turns into a black shape. Together they never go below the darkness of the ground beside it, and a thin cool edge of moonlight on the upper left keeps its outline.",
+      "No roof shines as a whole: the yellow roof of the UN command post at night is as bright as at noon. Light falls in pools from its lamps."],
   gate="Test: unlit, buildings and ground lose the same share of brightness within 10%; lit, the colour of grass and roofs is within 15% of the day's. Contrast of units in all eight colours no lower than today, measured. The same base at noon, dusk, midnight with lamps and midnight without, before and after. Night sight and every rule unchanged.")
 J("M99", "Searchlights that fall on the land: a shadow behind buildings, a drop at the cliff", "Map", "src/rendering/NightLookSystem.js, src/ui/PlacementGhost.js", "M", ["M98"],
   read=[COAST, COAST_PICTURE, "src/rendering/NightLookSystem.js", "src/ecs/combat/lineOfFire.js", "src/rendering/__tests__/NightLookElevation.test.js", "src/ui/PlacementGhost.js"],
@@ -11862,6 +11867,7 @@ J("M99", "Searchlights that fall on the land: a shadow behind buildings, a drop 
       "Two parts: the patch on the ground, which lights up as in M98, and a faint shaft of light in the air from the lamp to it, seen best in rain, smog and dust. What the beam hits is lit on that side.",
       "The beam ends softly. It sweeps as now; with reduced motion it stands still.",
       "While a tower is placed, the ghost shows the ground that its light will reach, with the shadows of buildings and cliffs cut out. So one sees before paying that a tower beside the headquarters lights its own dome.",
+      "Headlamps of vehicles and trains use the same rays and the same patch on the ground. Today they end after 1.5 to 2 tiles in a small pale triangle: let them reach 3 to 4 tiles, as two spots that run into one, with a soft end, and a shadow behind what they hit. Trucks in a convoy may share rays. They stay a picture only and show nobody to the enemy that isn't seen today.",
       "Only looks and the preview. Night sight and detection stay with M16, M72 and U14. If what is drawn and what is seen differ by more than a tile, write it down in the PR."],
   gate="Tests: rays against a tall and a low building, a cliff up and a cliff down, a tower on a plateau, the preview equals the beam later. 20 towers in sight cost under 1 ms a picture. GIF of the three towers of the picture, before and after, and of placing one.")
 J("M100", "Fault: stray dark lines on the grass where the ground has a step without a cliff", "Map", "src/map/groundLift.js, src/rendering/ChunkedTerrainRenderer.js", "S",
@@ -11870,6 +11876,7 @@ J("M100", "Fault: stray dark lines on the grass where the ground has a step with
   do=["Make the case again on a generated map and list how often a step has a shadow and no rock, for each kind of map. Find out why the rock is missing there.",
       "Until M83 makes true slopes and cliffs, each step shows one or the other: rock of today's cliff tiles where vehicles can't pass, a soft shade 2 to 3 tiles wide where they can. Never the shadow alone.",
       "The shadow starts and ends thin in place of a cut end, and has a soft far edge. At night it fades like the sun shadows of M40.",
+      "Two more pictures of 2 Jan 2027 show it clearly, as grey stairs over the grass: docs/gameplay/harbour-on-flat-water-2027-01-02.jpg (top left), and the clip of the mine clearing. Use the harbour map as one of the cases.",
       "Where vehicles can drive does not change."],
   gate="Test: no cliff shadow without rock beside it on 5 seeds of each kind of map. It fails today. Pictures of the same spots before and after.")
 J("M101", "Ground, rock, water and buildings farther apart in light and colour", "Map", "src/rendering/terrainVariety.js, src/rendering, scripts/art/hd/nature", "M", ["M96", "M98", "RA07"],
@@ -11950,9 +11957,191 @@ J("QA42", "Measure every building for detail, outline, light and colour, and lis
   goal="Side by side, some buildings are full of fine parts and others nearly empty. Eight hundred drawings can't be compared by eye each time.",
   do=["A script reads each drawing that a match can show and measures: fine detail for its area, width of the dark outline, darkest and lightest tenth, strongest colour, large areas without any detail, share of team colour, height of the front edge of its slab, direction of the light.",
       "The measure is the middle of the 1950s set, with the substation and the turbine hall as good examples. What lies far off goes on a list, worst first, with pictures beside a good one.",
+      "Measure too how much of the drawing is nearly black (GV153), how strongly a roof shines against its neighbours (the Front's hangar looks like a mirror beside its tents), and whether tents and crates reach over the edge of their slab.",
       "Look at the worst thirty yourself: a plain blast wall may be plain. Put the reason beside each.",
       "Add one art row for each group that should be drawn again, unless there is one. Change no art here. Write the limits into DS14's checks as a proposal."],
   gate="The list with pictures in the docs, for 1950s, 2050 and neutral apart. The bomb store as drawn before GV136 comes out among the worst. The script runs in under 2 minutes.")
+
+# Markus passed on a review of nine pictures of matches, 2 Jan 2027. Point by point: docs/gameplay/nine-match-pictures.md
+NINE = "docs/gameplay/nine-match-pictures.md"
+J("M104", "Roads without ribs: two worn wheel tracks, soft edges, crossings that join", "Map", "src/rendering/roadSurface.js", "S", [],
+  read=[NINE, "docs/gameplay/desert-road-and-marks-2027-01-02.jpg", "src/rendering/roadSurface.js", "src/rendering/ChunkedTerrainRenderer.js"],
+  goal="In the pictures of grass, desert, snow and night alike, dirt roads look like ribbed rock or corduroy. `roadSurface.js` paints two pairs of wheel tracks, each groove with a dark line and a light lip, so eight hard lines run side by side. At a crossing they fan out and stop.",
+  do=["Each lane is one pair of broad, soft, shallow ruts, 15 to 25% of the lane wide, a little darker than the road, without a light lip. Their strength changes along the way and fades out in places. Between them a paler crown with a few stones.",
+      "The edge wanders by up to a quarter of a tile and runs out into the ground over half a tile, with tufts of grass, sand or snow reaching in. No even dark band along it.",
+      "At bends the ruts turn in a curve, not in steps from tile to tile. At junctions and crossings the ruts of each way run through and cross. At a dead end they thin out over two tiles. Today they follow the rim of the end and turn back in tight loops, like the lines of a small racetrack.",
+      "Where a road climbs the map in steps of one tile, the ruts run through as one line. Today they jump sideways at each step.",
+      "The dark olive rim with a ditch round every road goes (`vergeShade`, `ditch`): it makes the road look sunk into the ground. A ditch is drawn only here and there, on one side.",
+      "All four climates, paved roads untouched. This doesn't wait for M80 (where roads lead) or GV121 (better pictures): both build on it. What a road does for speed stays."],
+  gate="Pictures before and after for straight, bend, T, crossing and dead end in four climates at 50 and 100% zoom. At 50% no more than two lines can be counted in a lane. Painting a block of ground takes no longer than before.")
+J("M105", "Fault: wheel tracks pile up until the ground is black", "Map", "src/map/tracksAndTrails.js, src/map/GroundState.js, src/rendering/ChunkedTerrainRenderer.js", "S", [],
+  read=[NINE, "docs/gameplay/front-base-wheel-tracks-2027-01-02.jpg", "src/map/tracksAndTrails.js", "src/map/GroundState.js"],
+  goal="After eight minutes, black bands like tape run from a base to its mine, where trucks take the same way again and again. Only marks on grass are limited (2 on each 16 px). On mud, sand and snow every pass adds one more at 72 to 90% strength, for up to 300 seconds.",
+  do=["Limit the marks on a spot on every kind of ground. A further pass makes them wider and smoother, at most 30% darker than the bare ground, never black.",
+      "A way that is used all the time turns into a worn track, pale and trodden, as paths of soldiers do. It fades when nobody uses it.",
+      "Markus wants tracks in mud and always in snow: a single truck stays as easy to see as today, and soldiers still notice tracks.",
+      "Vehicles that stand ready at the start of a match have a few tiles of their own track behind them and trodden ground below, as if they had just driven in. Snow shows it clearly, grass hardly.",
+      "The limit counts the same for all players of a shared match and after loading."],
+  gate="Test: 1, 5 and 100 passes on grass, mud, sand and snow; after 100 the darkest point is at most 30% below the bare ground. The case of the picture after 8 and 20 minutes. Saves load. Frame time no higher than before.")
+J("B51", "No road painted under a slab: roads end at the edge of a building", "Base building", "src/rendering/ChunkedTerrainRenderer.js, src/rendering/roadSurface.js, src/ecs/building", "S", ["M104"],
+  read=[NINE, "docs/gameplay/front-base-wheel-tracks-2027-01-02.jpg", "src/rendering/roadSurface.js"],
+  goal="Computer players and Markus build on roads. The road is then still painted right up to both sides of the slab, as if the building had been put down on top of it.",
+  do=["Ground below a building counts as no road for the picture, so that the neighbours draw an end. The road ends at a worn patch along the edge of the slab, or at the gate if it meets one.",
+      "If a road is cut, a trodden way round the building appears where vehicles really drive (the worn track of M105). No new road tiles, and no change to finding a way.",
+      "When the building is sold or falls, the road comes back with rubble and cracks.",
+      "Computer players prefer a place beside a road if it is as good (no hard ban: bases must not run out of room)."],
+  gate="Pictures of a building on a straight road, a bend and a crossing, before, standing and after its fall. In 10 headless matches computer players build as many buildings as before.")
+J("EC87", "Farms that differ: uneven fields, hedges and fences, the house turned or mirrored", "Economy", "src/rendering/FarmLookSystem.js, src/rendering/farmFieldArt.js", "S", ["RA13"],
+  read=[NINE, "src/rendering/FarmLookSystem.js", "src/rendering/farmFieldArt.js"],
+  goal="Each farm is the same sharp square with the same house in its middle and furrows in the same direction. Four farms side by side look stamped.",
+  do=["The edge of the field wanders by up to half a tile and ends in grass, a ditch, a hedge or a fence, chosen from the place on the map. The tiles that the farm takes don't change.",
+      "Furrows run along or across; the crop stands at a different height in different parts; neighbours rarely show the same crop.",
+      "The house stands off the middle, in one of several places, and is mirrored where shadow and writing allow. With GV148 there are several houses.",
+      "A track leads from the house to the nearest road or gate."],
+  gate="A picture of eight farms side by side, where no two are alike, for three sides and in winter. The same map gives the same farms on every computer and after loading. Fences give way to tanks like others (small details).")
+J("NV23", "Docks that stand in the water, not on it", "Graphics: shared", "src/rendering/WaterSurface.js, src/rendering, scripts/atlas", "M", ["B33", "M96"],
+  read=[NINE, "docs/gameplay/harbour-on-flat-water-2027-01-02.jpg", "src/rendering/WaterSurface.js"],
+  goal="Pier, slipway and dock lie on the sea like cards on a table. They throw the same hard shadow as on land, and the water doesn't notice them.",
+  do=["Where a harbour building stands over water: a dark wet line at its foot, a narrow moving rim of ripples and foam, and a dim broken reflection below it. No hard ground shadow on water, but a soft darker patch.",
+      "On land tiles of the same building the shadow stays as it is, with a clean change at the shore.",
+      "Ships at the pier rock slightly and have the same wet line.",
+      "GV149 draws the piles and wet feet. Until then a plain band does the job.",
+      "On the lowest two graphics levels a still wet line is enough."],
+  gate="Pictures of pier, yard, slipway, dry dock and harbour crane on all four coasts by day and night, at 50 and 100% zoom. No more than 0.3 ms a frame for twenty harbour buildings.")
+J("GV148", "Three homesteads for each side's farm", "Graphics: shared", "art/buildings, scripts/art/hd/buildings", "S", ["DS-OK", "F09"],
+  read=[NINE, "docs/design-system/building-art-spec.md"],
+  goal="EC87 makes the fields differ, but each side has one drawing of a farmhouse.",
+  do=["Two more versions of the 1950s farm of each side, with the same size, health and jobs: another order of house, barn, silo and yard, and a well, cart, tractor shed or chicken run.",
+      "All states that the first has: building, working, no power, damaged, in snow. Seen at once as a farm at 50% zoom."],
+  gate="The checks for drawings are green. A picture with all nine beside each other at match size.")
+J("GV149", "Piers, slipways and docks on piles, with wet feet", "Graphics: shared", "art/buildings, scripts/art/hd/buildings", "M", ["DS-OK", "F09"],
+  read=[NINE, "docs/gameplay/harbour-on-flat-water-2027-01-02.jpg", "docs/design-system/building-art-spec.md", "scripts/art/hd/buildings/a-1950-naval-yard.mjs"],
+  goal="For NV23. Most harbour buildings are drawn on a slab, as on land. Nothing shows how they stand in the sea.",
+  do=["Naval yard, pier and its pieces, slipway, dry dock, harbour crane and torpedo store of the three sides: piles, sheet walls or stone below the deck on the sides that the camera sees, darker and green up to the water line, with fenders, ladders and ropes.",
+      "The data beside each sheet names the water line and which tiles lie over water, for four directions.",
+      "Pieces join without a seam."],
+  gate="The checks for drawings are green. Pictures of each on the water with NV23, at 50 and 100% zoom.")
+J("GV153", "Dark parts that still show their shape", "Graphics: shared", "scripts/art/hd, scripts/atlas, docs/design-system", "M", ["DS-OK", "F09"],
+  read=[NINE, "docs/design-system/unit-art-spec.md", "docs/design-system/building-art-spec.md", "scripts/art/hd/render-hd-units.mjs"],
+  goal="Hulls, tracks and wheels run together into a black block. Measured on 2 Jan 2027, in the first picture of each: a third of a typical 1950s unit is nearly black (below 20 of 255), and 41 of 72 have more than 30%. Worst: the Geneva automatic guard with 58%, the UN builder 46%, the UN line tank 42%. Of all pictures of the UN metal truck 48% is nearly black, of the mobile mine 38%. Nine of 92 buildings are above 30%, the coal power station and the radar station first.",
+  do=["More light from the sky and from the ground in the shared lighting of the drawing scripts, so that parts in shade keep a cool, readable tone. Rims, tyres and wheels are told apart from the gap behind them. Black is left for gaps and openings. Sun side, direction and contrast of the whole stay.",
+      "A thin lighter edge on upper edges of tracks, wheels and hull sides where they meet.",
+      "Make five units and two buildings first and look at them on grass, sand, snow and at night. Then render the rest in groups, with no change to outline, size or frame count.",
+      "The limit goes into the checks: at most 20% nearly black for a unit, 15% for a building, with a list of reasoned exceptions.",
+      "Units that UR rows draw again anyway take the new lighting there: don't render twice."],
+  gate="The measure before and after for every unit and building. Side by side at match size in four settings. Tracks and hull of the UN builder and line tank can be told apart at 50% zoom.")
+J("GV151", "Small explosions with a white core, a short ring and less flat red", "Graphics: shared", "scripts/art, src/rendering/effectLooks.js, src/rendering/BattleEffectsSystem.js", "S", ["DS-OK", "F09"],
+  read=[NINE, "src/rendering/effectLooks.js"],
+  goal="Shell hits look like flat red and orange balls. The pictures do start white and end in smoke, but the small ones spend about half their time in one even orange to red, and are only 22 px wide from the middle.",
+  do=["Small and medium: white to yellow for the first two pictures, then flame that breaks up into dark smoke at once, with an uneven outline. The even orange phase is at most two pictures.",
+      "A thin ring of pressure over the ground that is gone after 0.15 s, for medium and larger ones only, and sparks or clods by what was hit: metal, earth, water, snow.",
+      "A short soft light on ground and units close by, weak by day, clear at night (M98, GV09).",
+      "Size still follows the damage: a rifle hit makes no fireball. No flash stronger than the setting against flashing allows."],
+  gate="Strips of all pictures before and after. A battle of 40 units at 50 and 100% zoom by day and night, same frame time.")
+J("C34", "Shots that can be seen at a normal zoom", "Combat", "src/rendering/BattleEffectsSystem.js, src/rendering/effectLooks.js", "S", ["C32", "GV151"],
+  read=[NINE, "src/rendering/effectLooks.js", "docs/design-system/unit-art-spec.md"],
+  goal="Zoomed out, tank shells and rifle fire are specks of a few pixels. One sees health fall, but not who shoots at whom.",
+  do=["Shells and bullets have a short bright trail that points along the way, at least 2 px wide and 10 px long on the screen at any zoom. Speed and hits stay exact.",
+      "Muzzle flashes keep a minimum size on the screen, with a puff of dust below large guns.",
+      "Rifles fire in groups: one trail for every third shot, so that twenty soldiers don't cover the picture.",
+      "Each kind of weapon can be told apart: bullet, shell, rocket, beam."],
+  gate="Pictures of a battle at 50, 75 and 100% zoom on grass, sand and snow. In a still at 50% a tester who doesn't know the code names shooter and target in 8 of 10 cases. 300 units fighting: no more than 0.3 ms a frame extra.")
+J("UI90", "Health bars and rings that are easy to read and stay slim", "Interface", "src/ecs/SelectionSystem.js, src/rendering, docs/design-system/selection-health.md", "S", ["DS-OK"],
+  read=[NINE, "docs/design-system/selection-health.md", "src/ecs/SelectionSystem.js"],
+  goal="Over smoke, snow and sand the bars and rings get lost. They are measured in pixels of the map, so a bar of 3 px is 1.5 px high at 50% zoom. On 27 Dec 2026 Markus asked for them to be less in the way, so they don't grow.",
+  do=["A dark outline of 1 px at about 70% round bar, ring and side mark, and a brighter filling. Sizes at 100% zoom stay.",
+      "Below 100% zoom a bar never gets lower than 3 px on the screen, or shorter than 16 px; for groups of soldiers standing close only the weakest shows its bar.",
+      "Selected units get a slightly brighter ring with the same outline. Friend and foe differ by shape as well as colour, as now.",
+      "Bars stay above smoke and fire, and out of the way of the next unit's."],
+  gate="Contrast of at least 3:1 against grass, sand, snow, smoke and night. Pictures at 50, 75 and 100% zoom, with no bar larger than before at 100%. The page of the design system is updated.")
+J("UI91", "The card with a hint looks like the rest and covers nothing", "Interface", "src/scenes/GameScene.js, src/ui", "S", ["DS-OK"],
+  read=[NINE, "src/scenes/GameScene.js", "docs/design-system/hud-layout.md"],
+  goal="The hint about crossing the water is a blue box with colours, a typeface and a place written straight into `showNextAcrossWaterHint`. It lies at the lower right over whatever is there, and covered a bridge.",
+  do=["Make it a card of the HUD kit: same frame, type and close button as alerts, with a place in the layout. It moves when other panels need the room.",
+      "It names the thing on the map and has a button that shows it. It never lies over the place that it speaks of.",
+      "It goes after the step is done, after 20 seconds, or with Esc, and can be found again in the list of messages. Hints can be switched off.",
+      "Look for other boxes with colours written into them and bring them along. A test finds new ones."],
+  gate="Pictures on computer, tablet and phone. The test finds no panel over the map with colours of its own.")
+J("UI92", "A top bar that can be read at a glance", "Interface", "src/ui/ResourceBar.js, src/ui/topBarCopy.js", "S", ["DS-OK"],
+  read=[NINE, "src/ui/ResourceBar.js", "src/ui/topBarCopy.js", "docs/design-system/hud-layout.md"],
+  goal="Small grey figures in a thin dark strip, and where there is no power yet it says `none` twice, in small letters. Groups run into each other.",
+  do=["Figures larger and lighter than their icons, contrast at least 7:1, equal width for digits so that nothing jumps. Clear gaps between goods, pollution, power and time.",
+      "Without a power plant: one grey lightning mark with `No power plant yet`, and no empty bars. A tap opens what helps.",
+      "What is running out or full stands out by colour and shape, and what is fine stays quiet.",
+      "Follow the type page (docs/design-system/typography.md): values are meant to be 18 px, but the bar draws them at 11 and power at 9. Words such as the weather stand in IBM Plex Sans like the buttons, and only figures in IBM Plex Mono.",
+      "Icons of one weight and size. Smog says what it is: today a blue cloud, four bars and a 0 look like a signal meter. At 0 it is quiet.",
+      "`Pause`, `Report` and `Menu` get a softer edge than the values beside them, and a clear one under the pointer and with the keyboard.",
+      "The bar stays one line at 1280 px. On phones it folds as the layout page says."],
+  gate="Pictures with nothing, with plenty and in want, at 1280, 1920 and 2560 px and on a phone. Text checks are green. Nobody reads `none` anywhere in the bar.")
+J("UI93", "A calmer radar: pale ground, clear units", "Interface", "src/ui/minimapMath.js, src/ui", "S", ["DS-OK"],
+  read=[NINE, "src/ui/minimapMath.js"],
+  goal="`rasterizeTerrainToRGBA` paints the ground in full colours, so that small coloured unit marks drown in green, orange and blue squares.",
+  do=["Radar ground gets a palette of its own for each climate: less colour and contrast, land, water, woods, cliffs and roads still told apart. Crystal and ore keep their colour, as small marks.",
+      "Units and buildings get a thin dark edge. Own, friend, enemy and neutral differ by shape too. An enemy beside a building of his own colour can be seen.",
+      "Soften the squares of the ground to the real size of the picture, with no blur on marks.",
+      "Same for the large radar and for colour-blind palettes."],
+  gate="Contrast of every side's mark against every ground at least 3:1. Pictures for four climates, small and large. The radar costs no more time than today.")
+J("UI94", "The BUILD strip says why it is empty, and what to do", "Interface", "src/ui/CardStrip.js, src/ui", "S", ["DS-OK"],
+  read=[NINE, "src/ui/CardStrip.js", "docs/design-system/hud-layout.md"],
+  goal="Without a building, all six buttons of the strip have dashed edges and look broken or switched off. The reason shows only when one points at or presses a button.",
+  do=["While nothing can be built, the strip shows one line with a button: `Unpack your builder to start`. Pressing it picks the builder and shows the way. If there is no builder any more, it says so.",
+      "A group that can't be used yet shows a small lock and, in a few words, the building it needs: `Needs barracks`. The dashed edge goes.",
+      "The empty dark bar above the buttons shows only when something is being built.",
+      "The line comes from the same rules as the notice of today, so that both never differ. All languages.",
+      "Agrees with the short list of UI70, if that is done."],
+  gate="Test for each group: no building, building without power, building ready, builder lost. Pictures on computer and phone.")
+J("UI95", "Alerts that take less room and count attacks, not hits", "Interface", "src/ui/AlertFeed.js, src/ui/alertModel.js", "S", ["DS-OK"],
+  read=[NINE, "src/ui/AlertFeed.js", "src/ui/alertModel.js"],
+  goal="`Harvester under attack` with a 12 behind it meant twelve hits on one truck within a few seconds. Each alert is 480 px wide and stays 9 seconds, and three of them take a quarter of the screen's width.",
+  do=["Count places and units, not hits: one fight is one alert, however long it lasts. A number appears only if more than one unit is hit: `3 harvesters under attack`.",
+      "Width follows the text, at most 320 px. An alert shrinks to its icon after 4 seconds and goes when the fight is over. Losses and the base stay longer.",
+      "A press jumps to the place, a second one to the next place. Close works for all of one kind.",
+      "Voice and sound follow the same count, so that they don't repeat either (Markus, 28 Dec 2026, on warnings)."],
+  gate="Test: 100 hits on one truck give one alert without a number; three trucks in two places give two. Pictures with one, three and eight things happening, on computer and phone.")
+J("QA45", "Test cheats that build what a player would get", "Quality", "src/dev/cheatCommands.js, docs", "S", [],
+  read=[NINE, "src/dev/cheatCommands.js"],
+  goal="Pictures made with cheats showed a plain beige square instead of the UN's huts, and a helipad against a runway. `build barracks a` places the stand-in that no player ever sees, and the cheats skip the rules for placing. Reviews then find faults that the game doesn't have.",
+  do=["`build` and `spawn` with a general name take the side's own building or unit of that era. The general one comes only with the word `raw`.",
+      "`build` and `expand` ask the same rules as a player and say why a place is refused; `force` skips them. Without a place they look for the nearest good one.",
+      "`spawn` sets aircraft on stands or in the air with room between, not on top of each other.",
+      "The console says in one line what it really placed. Check that old test scripts still run, or add `raw` and `force` to them.",
+      "A short page on how to take pictures for reviews: a real match first, cheats only if needed, and then say so below the picture."],
+  gate="Test for each side: general names give its own things, no stand-in on the map. The commands for the airfield and harbour place nothing that a player couldn't.")
+
+# Markus passed on a review of one close-up at the start of a match, 2 Jan 2027. Point by point: docs/gameplay/start-of-a-match-close-up.md
+CLOSE_UP = "docs/gameplay/start-of-a-match-close-up.md"
+J("M106", "The road reaches the base: no hole in it at the start", "Map", "src/mapgen/AdvancedMapGenerator.js, src/rendering/roadSurface.js", "S", ["M104"],
+  read=[CLOSE_UP, "src/mapgen/AdvancedMapGenerator.js", "docs/gameplay/map-quality.md"],
+  goal="Each match opens on a road that stops dead on the left of the builder and goes on to the right. `clearStartingAreas` turns every tile within 3.5 tiles of the start into plain ground, and cuts the road that runs through the start.",
+  do=["Keep the place for the headquarters free, but give it a worn forecourt: trodden ground that the roads from all sides run into, with wheel marks across it and an uneven edge.",
+      "When the headquarters stands, its slab lies on the forecourt and the roads end at its gate or go round it (B51).",
+      "The forecourt is ground to build on, as now. Starts stay equal for all players, and the map check (M73) knows it as a place where a road may end.",
+      "Maps from the editor and old saves stay as they are."],
+  gate="Pictures of the start on 5 seeds in four climates, before and after unpacking the builder. Building places and ways of 20 maps are the same as before. Every start can still be reached by the builder.")
+J("M107", "Ground with a fine grain, so that grass and stones belong to it", "Map", "scripts/art/terrainTiles.js, src/rendering/ChunkedTerrainRenderer.js", "M", ["M60"],
+  read=[CLOSE_UP, "docs/design-system/terrain-art-spec.md", "scripts/art/terrainTiles.js"],
+  goal="Close up, the ground is a soft blur, while the tufts and pebbles on it are sharp with hard shadows. They look like stickers on a canvas out of focus.",
+  do=["Ground for each climate gets fine detail of 1 to 3 px: blades, crumbs, small stones, sand ripples, snow crust. Strong enough to see at 100% zoom, weak enough that units still stand out. It must not repeat to the eye (M85).",
+      "Tufts and stones get a little of the ground's colour at their foot and a softer, paler shadow of the same length as now.",
+      "The detail fades below 60% zoom, so that nothing flickers while moving, and stays away on the lowest two graphics levels.",
+      "Borders between kinds of ground (M60) use the grain: grass thins out in blades and not as a mist."],
+  gate="Side by side at 50, 100 and 150% zoom in four climates. No flicker in a slow scroll. Contrast of units against the ground no lower than before, measured. No more than 8 MB of graphics memory extra, same frame time.")
+J("GV154", "Construction crawler, second pass: one machine and not parts from two", "Graphics: shared", "art/units/a-1950-builder, scripts/art/hd", "S", ["DS-OK", "F09", "GV153"],
+  read=[CLOSE_UP, "docs/design-system/unit-art-spec.md", "docs/gameplay/units-1950.md"],
+  goal="UR01 (done) gave the crawler a fine lattice crane. Beside it lie large plain light grey blocks and flat blue corners, so the detail is uneven, and the blocks are the brightest thing on the machine.",
+  do=["The concrete forms get joints, lifting eyes, chipped edges and dust, and a darker, warmer grey. Blue parts get bolts and worn edges.",
+      "Hull sides and skirts get seams, bolts, scratches and dry mud that is thicker towards the bottom. Road wheels can be counted, with the light of GV153.",
+      "Look at the crane too: struts thinner than 2 px at match size flicker when it turns. Fewer and stronger ones are better.",
+      "Same for the builders of the Front and Geneva where they show the same faults. Size, frames and roles stay."],
+  gate="Before and after at 50, 100 and 200% zoom, turning once round, on grass, sand and snow. The checks for drawings are green.")
+J("UI96", "Panel buttons with signs in place of letters", "Interface", "src/ui/kit/panelFrame.js, src/theme/icons.js", "S", ["DS-OK"],
+  read=[CLOSE_UP, "src/ui/kit/panelFrame.js", "src/theme/icons.js", "docs/design-system/hud-layout.md"],
+  goal="Every panel has a button with a bare letter P. It means `pin`, but reads like a key or a mistake.",
+  do=["A pushpin drawn in the line style of the other icons: upright and filled when the panel is pinned, tilted and empty when it isn't. Close and resize get drawn signs too, not typed characters.",
+      "All three the same size and weight, with a place to press of at least 24 px, 44 px on touch. They step back until the pointer is over the panel, and always show on touch.",
+      "The name for screen readers and the help text stay: `Pin BUILD panel`.",
+      "Look for other bare letters in the HUD that stand for an action and replace them. Letters that name a key stay and look like a key."],
+  gate="Pictures pinned, not pinned, pointed at and on a phone, for the skins of three sides. A test finds no frame button whose content is a single letter.")
 
 J('U69', 'Animation: the builder unfolds into the headquarters, and packs up again', 'Unit behaviour', 'src/ecs/building, src/rendering', 'M', ['U34'],
   read=['docs/gameplay/things-that-appear.md', 'src/ecs/building/BaseBuildingSystem.js', 'src/rendering/VehicleLookSystem.js'],
@@ -12090,6 +12279,7 @@ J('B43', 'Hangars, stands and stores face the runway, with taxiways between', 'B
   goal="The ground of the airfield and its runway don't meet, and hangars open to the south wherever the runway lies.",
   do=['Each part turns its door to the nearest runway or taxiway. A taxiway is laid by itself along the shortest free way, and drawn with bends and crossings. It costs nothing and blocks nobody.',
       'Aircraft roll along it from hangar and stand to the end of the runway. Fuel and bomb stores have a path for their trolleys.',
+      'Nothing may be placed on a runway or within one tile of its long sides and two of its ends, except a taxiway: no helipad, shed or stand. First test whether a real match allows it today; the picture that showed it was placed by a cheat that skips the check. Buildings of old saves stay.',
       "A part that can't be joined says so on the ghost."],
   gate='Every aircraft gets from its stand to the runway on its wheels, in four layouts. Computer players too. Picture for the three sides.')
 J('B44', 'Cranes, stores and helipads that fit the coast and what they serve', 'Base building', 'src/ecs/building, src/rendering', 'S', ['B42'],
@@ -12650,6 +12840,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "TW58", "TW54", "TW50", "GV128", "GV129", "NV21", "M92",  # Markus saw these while playing, 2 Jan 2027: houses and cars on the sea, boats that face the wrong way
          "GC-W17", "SC-W17", "GB-W18", "SB-W18", "GA-W18", "SA-W18", "B47", "E14", "UI78", "U83",
          "M93", "M94", "GV132", "EC83", "GV133", "M95",  # crystals that look copied and pasted, and their cores (2 Jan 2027)
+         "M105", "M104", "M106", "UI95", "UI92", "UI96", "B51",  # faults in nine pictures of matches (2 Jan 2027)
          "M100", "B49", "M96", "M98", "M99", "GV138", "B33",  # a base at the coast by night: stray lines, water, light and shadow (2 Jan 2027)
          "UI81", "UI80", "UI79", "U84",  # orders that are hard to finish or cancel (2 Jan 2027); before them: no button for patrol, helicopters that can't land; his problem reports of the same day: superweapons without their own building
          # the review of the whole game, 2 Jan 2027: "please fix all of the issues identified"
@@ -13961,4 +14152,25 @@ RUN_CHOICES.append({
     "chose": "One town per 800 tiles a vehicle can reach, and an island without a start only from 500 tiles",
     "instead_of": ["Always 5 to 11 towns by player count"],
     "why": "An 80 tile islands map has no room for a town that is clear of the pits and the sea; the real skirmish maps (256 to 512) still get the full count.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI90", "question": "A review says that health bars and rings are too thin. Do they get bigger?",
+    "chose": "No. They get a dark outline, more contrast and a smallest size when zoomed out",
+    "instead_of": ["Thicker bars and rings at every zoom"],
+    "why": "On 27 December Markus asked for them to be less in the way. Most of the trouble is contrast, and bars that shrink with the map.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M104", "question": "Do better roads wait for the new road network (M80) and its pictures (GV121)?",
+    "chose": "No. The ribs go first, in the code that paints them",
+    "instead_of": ["Wait for M73, M75, M80 and GV121"],
+    "why": "It is a small change in one file, and ribbed roads show in almost every picture of the game.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "QA45", "question": "Which faults of the nine pictures get no row, and do soldiers and vehicles change size?",
+    "chose": "No row for what only the staging caused (the beige square, planes on top of each other, stand-in units), and sizes stay",
+    "instead_of": ["A row for every point of the review", "Draw soldiers larger beside tanks"],
+    "why": "No player meets those things in a match; QA45 stops them in later pictures. The sizes were chosen with care in the SZ rows.",
 })
