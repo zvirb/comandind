@@ -41,9 +41,11 @@ import { CrystalBatterySystem } from "../ecs/supply/crystalBattery.js";
 import { applyVarietyBlockers } from "../rendering/terrainVariety.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
+import { PointsBoard, pointsBoardModel, setEndMessage } from "../ui/PointsBoard.js";
 import { ShortageTracker, playShortageAudio } from "../game/shortageWarnings.js";
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
+import { SetEndSystem } from "../ecs/SetEndSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
 import { PollutionSystem } from "../ecs/economy/PollutionSystem.js";
 import { TransportSystem } from "../ecs/economy/TransportSystem.js";
@@ -442,6 +444,8 @@ export class GameScene {
             timeOfDay: params.timeOfDay || "cycle",
             superweapons: params.superweapons !== false,
             weather: params.weather === true,
+            setEndMinutes: params.setEndMinutes ?? 0,
+            setEndRules: gameData.rules.setEnd,
             online: Boolean(params.online)
         });
         if (campaignDifficulty && !saved && !carryData && this.match.resources?.[this.playerId]) {
@@ -749,6 +753,17 @@ export class GameScene {
         this.world.addSystem(this.fallingAircraft);
         this.unitDeathSystem = new UnitDeathSystem(this.world, { unitDefs: gameData.units });
         this.world.addSystem(this.unitDeathSystem);
+        this.world.addSystem(new SetEndSystem(this.world, {
+            match: this.match,
+            tileSize: gameData.getTileSize(),
+            buildingDefs: gameData.buildings,
+            unitDefs: gameData.units,
+            rules: gameData.rules.setEnd,
+            onNews: (news) => {
+                const message = setEndMessage(this.match.setEnd, news);
+                if (message) this.showNotice(message, 6000);
+            }
+        }));
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
         this.world.addSystem(this.buildingDamageSystem);
         this.buildingFireSystem = new BuildingFireSystem(this.world, {
@@ -1673,6 +1688,7 @@ export class GameScene {
                     skirmishMode: this.params?.skirmishMode || "normal",
                     acrossWaterKind: this.params?.acrossWaterKind || null,
                     winCondition,
+                    setEndMinutes: this.match?.setEnd?.minutes ?? 0,
                     superweapons: superweaponsEnabled,
                     players: matchPlayers,
                     timeOfDay: this.match?.timeOfDay || "cycle",
@@ -2536,6 +2552,7 @@ export class GameScene {
             };
             const onKey = (event) => {
                 if (typeof event.shiftKey === "boolean") {
+                    this.baseControls?.setWallToWall(event.shiftKey);
                     this.cursorController?.setShift(event.shiftKey);
                     this.cursorController?.update();
                 }
@@ -3148,6 +3165,24 @@ export class GameScene {
             playAlertAudio(this.services?.audio, result);
         }
         return result;
+    }
+
+    /** The clock and the points of a match with a set end (GM35), as the board and the results show them. */
+    pointsModel() {
+        return pointsBoardModel(this.match?.setEnd, {
+            nowMs: this.world?.simTimeMs ?? 0,
+            playerId: this.playerId,
+            describe: (side) => ({
+                name: side === this.playerId ? "You" : labelOfSide(this.match, side),
+                colorIndex: this.matchPlayers.find(({ id }) => id === side)?.colorIndex ?? 0
+            })
+        });
+    }
+
+    refreshPointsBoard() {
+        if (!this.match?.setEnd || typeof document === "undefined" || !document.body) return;
+        this.pointsBoard ??= new PointsBoard();
+        this.pointsBoard.render(this.pointsModel());
     }
 
     refreshAlertFeed() {
@@ -4094,7 +4129,8 @@ export class GameScene {
             this.postDefeatOverlay = null;
             const localRecord = this.match?.eliminations?.[this.playerId] || null;
             const totalSides = Math.max(2, this.participatingSides.size || verdict.standings?.length || 2);
-            const place = verdict.outcome === "won" ? 1 : (localRecord?.place ?? null);
+            const place = verdict.outcome === "won" ? 1
+                : (localRecord?.place ?? verdict.standings?.find(({ side }) => side === this.playerId)?.place ?? null);
             this.endMatch(verdict.outcome, {
                 winner: verdict.winner,
                 winningSides: verdict.winningSides,
@@ -4152,6 +4188,7 @@ export class GameScene {
             playerFaction: this.playerFaction,
             stats,
             battlefieldSnapshot,
+            ...(this.match?.setEnd ? { points: this.pointsModel() } : {}),
             ...summary,
             ...details,
             ...(this.params?.campaign ? { campaign: this.params.campaign } : {}),
@@ -4241,6 +4278,7 @@ export class GameScene {
         this.stepShortageWarnings();
         this.updateResourceHud();
         this.refreshAlertFeed();
+        this.refreshPointsBoard();
         this.tellWhereToDig();
         if (this.baseControls) this.baseControls.update();
         if (stepCameraInUpdate) this.cursorController?.update();
@@ -5056,6 +5094,8 @@ export class GameScene {
         this.removeAcrossWaterHint();
         this.removeMissionFinishPrompt();
         this.acrossWaterHints = null;
+        this.pointsBoard?.destroy();
+        this.pointsBoard = null;
         this.alertFeed?.destroy();
         this.alertFeed = null;
         this.alertManager?.clear();

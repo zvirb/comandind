@@ -7941,6 +7941,12 @@ UNIT_LOOK = {
     "b": "ERF: angular armour, narrow red marks and visible detail on dark sides.",
     "c": "GOS: enclosed scientific instruments, optics and cooling on wheels, tracks or wings. No domes, pods, coils, lightning or airships.",
 }
+# The same machines on the painted story panels (docs/gameplay/story-panels.md). UR04 and UR05 were finished before the comparison.
+PANEL_MACHINES = {
+    "UR09": ("2.2", "a high tracked body with thick side plates, a wide toothed bucket in front and a covered hopper with a blue glow at the seams. Today it is a low flat box"),
+    "UR23": ("3.2", "an open, dust-coloured jeep with a steep bonnet, big tyres, stowage on the sides and a gunner standing at the gun"),
+    "UR34": ("2.2", "a low armoured scout car in dusty sand with a wedge nose, open wheels, gunners behind a shield and a machine gun. Today it looks like a black and red racing car with a rocket on top"),
+}
 for review, source, label, drawing, advice in UNIT_REVIEWS:
     classic = "-1950-" in source
     side = source[0].upper()
@@ -7956,6 +7962,9 @@ for review, source, label, drawing, advice in UNIT_REVIEWS:
         steps.append(f"Keep {source} intact. Apply only compatible details to {target} after {drawing}. Its approved equipment, propulsion and role take precedence over the old model below. Check what the new drawing already fixes.")
     steps.extend([f"Review of {source}: {advice}", UNIT_LOOK[side if classic else source[0]],
                   "Use the HD model pipeline. Match the field sprite, team mask and production portrait. Check separate turrets, pivots and moving equipment where fitted. Keep gameplay, scale and existing art sources intact."])
+    if review in PANEL_MACHINES:
+        panel, seen = PANEL_MACHINES[review]
+        steps.append(f"Painted story panel {panel} shows this machine as {seen}. Make the two recognisable as the same one: where the panel and the old sprite differ, follow the panel. Put both pictures side by side in the PR.")
     if review == "UR01":
         steps.append("Compare the current travel silhouette beside three Line Tanks with a mock-up about two tank lengths long. Check turning, selection and deployment. Keep approved SZ01 scale, Q55 clearance and deployed footprint in the game. Fold equipment inward to reduce visual bulk.")
     J(review, f"{era} field art: {label} (review of {source})", f"Graphics: Faction {side} units" if classic else "2050 expansion",
@@ -12258,6 +12267,134 @@ J("MP13", "Computer players with levels in online matches", "Multiplayer", "game
       "They stay in saved matches (MP11) and go on when a person drops out."],
   gate="Two headless clients play together against an Easy and a Brutal computer player for 15 minutes with the same state hash throughout, and once more after reconnecting. Screenshot of the lobby.")
 
+# What the painted story panels show and the game did not have yet. Markus, 2 Jan 2027: "you need to analyze all of the panels that anti-gravity has
+# generated and identify any additional units, buildings, or even [...] Civilian buildings and units". The list: docs/gameplay/story-panels.md.
+# The Crystal Battery Van and the Generator Trailer are in roster_1950.py.
+PANELS = "docs/gameplay/story-panels.md"
+PANEL_PICTURES = "public/assets/story/storyboard-1/plates"
+_PANEL_SAYS = f"The painted panels are the model for shape, colour and mood. They are in `{PANEL_PICTURES}`."
+_UNIT_GATE = "All of them in every direction and state in `?debug=roster` beside a main tank and a rifleman, by day and by night, next to the painted panel; 0 clipped cells; screenshots in the PR."
+GFX_IDS += ["GV143", "GV144", "GV145", "GV146", "GV147", "CV43", "CV44", "CV45", "CV46"]
+J("GV143", "Ivory saloon, staff cars and covered night lorries", "Graphics: shared", "art/shared, scripts/art/hd", "M", ["DS-OK", "F09"],
+  read=[PANELS, WAR1, "docs/design-system/unit-art-spec.md"],
+  goal="Panel 2.3 shows the car in which Geneva's observers watch the wall, panels 3.2 and 3.3 lorries that leave by night with a blue glow under the canvas. No list has a staff car or such a lorry.",
+  do=[_PANEL_SAYS,
+      "`n-1950-observer-saloon`: an ivory saloon with round wings and chrome, and an observer with an umbrella who gets out and watches. `n-1950-staff-car`: the same class of car in plain dark paint for officers, ministers and the Commissioner.",
+      "`n-1950-night-lorry`: a covered lorry without number or badge, hooded headlamps, pale blue light through the gaps of the canvas. Loaded and empty; the glow goes when it is empty.",
+      "16 directions, parked, driving, doors open, lamps lit, damaged, wreck. They belong to the map and to missions, not to a side's build menu.", ERA_1950],
+  gate=_UNIT_GATE)
+J("GV144", "Repairing a wall: shoring, concrete mixer, sandbags and a gang in rain capes", "Graphics: shared", "art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GV118"],
+  read=[PANELS, WAR1, "docs/design-system/unit-art-spec.md", "docs/design-system/building-art-spec.md"],
+  goal="On panel 2.3 a gang holds the cracked wall up with timber beams and pours concrete in the rain. The game has cracked walls and work crews, but nothing that they could work with there.",
+  do=[_PANEL_SAYS,
+      "`n-1950-concrete-mixer` (towed, drum turning and still), `n-1950-wall-shoring` (slanted beams with wedges, for straight walls in 8 directions and for corners) and `n-1950-sandbag-pile` (low, half, full).",
+      "The worker of GV118 in a rain cape: carries a beam in a pair, shovels, pushes a barrow, pours from a bucket, in 8 directions.",
+      "Wet concrete as a darker patch over the crack that dries to the colour of the wall.", ERA_1950],
+  gate="A cracked wall of the UN and of Geneva before, shored and mended, in sun and in rain, beside panel 2.3; a GIF of the gang at work; 0 clipped cells.")
+J("GV145", "Fishing boats under sail with lamps, and a small freighter without a flag", "Graphics: shared", "art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GV114"],
+  read=[PANELS, WAR1, "docs/design-system/unit-art-spec.md"],
+  goal="Panel 1.1 opens with lateen-rigged fishing boats on the water at night, each with a lamp. Panel 3.3 shows a tramp freighter that loads crystal by night. Today fishing boats only exist tied to a quay.",
+  do=[_PANEL_SAYS,
+      "`n-1950-fishing-dhow` (2x1): one slanted sail, two men, nets and a lamp at the mast. Sail up, sail down and oars out, nets in the water, moored, damaged, sinking.",
+      "`n-1950-tramp-freighter` (6x2): rust-streaked dark hull, one funnel, two masts with derricks, open hatch. Empty it floats high, loaded low, with blue light from the hatch. Sailing, moored, loading, damaged, sinking, wreck.",
+      "16 directions, wake, lamps by night. Lower and plainer than any warship. No real flag or shipping line.", ERA_1950],
+  gate=_UNIT_GATE)
+J("GV146", "Crystal that breaks through a town", "Graphics: shared", "art/shared, scripts/art/hd", "M", ["DS-OK", "F09", "GT09"],
+  read=[PANELS, WAR1, "docs/gameplay/map-quality.md", "docs/design-system/building-art-spec.md"],
+  goal="Panel 4.5 shows a town that the crystal has reached: it grows out of the tap, the fountain, the cracks of the walls and between the cobbles. On the map crystal only grows on open ground.",
+  do=[_PANEL_SAYS,
+      "Overlays that lie on any town building, in three stages: veins in cracks, small clusters at the foot of walls and at drains, and crystal through roof, door and window. At least six shapes for each, so that two houses never look the same.",
+      "Crystal on a tap, a well, the wall fountain of CV45, cobbles, a cart and a tree. For panel 1.3: blue veins in wheat ears and in the horns of a goat and a cow.",
+      "Irregular clusters that follow cracks and water, never a grid or a ring. Blue Cherenkovite, never green, with a soft light at night.", ERA_1950],
+  gate="One street of ten houses clean and in the three stages, by day and by night, beside panel 4.5; no shape repeats within a screen; 0 clipped cells.")
+J("GV147", "People of the panels: water carriers, a family that carries its door, herders and press photographers", "Graphics: shared", "art/shared, scripts/art/hd", "M", ["DS-OK", "F09"],
+  read=[PANELS, PEOPLE, WAR1, "docs/design-system/unit-art-spec.md"],
+  goal="Small figures that carry the story on the panels and that the game does not have as moving people.",
+  do=[_PANEL_SAYS,
+      "Water carriers (4.5): a woman and a boy with clay jugs, a man with two cans on a yoke. Walk full and empty, fill, set down, wait in a queue.",
+      "A family on the move (2.1): one carries the house door on the back, one a bundle, one leads two goats, a child a lamp. Walk, rest, look back. The still group `n-story-marsa-zarqa-evacuees` stays as it is.",
+      "A herder with a staff who walks ahead of a small flock (4.5c). A press photographer with a flash frame and a reporter with a notebook, for the newspaper of 3.4.",
+      "Elders of the four faiths at the table of panel 1.4, as plain townspeople of equal size and care: imam, Coptic priest, Hindu teacher, Druze elder. Take clothes and faces from GV31 where it has them, and don't draw a figure again that GV31 has on the map.",
+      "8 directions. No red cross or crescent, no real brand on a camera.", ERA_1950],
+  gate=_UNIT_GATE)
+CV("CV43", "1950s harbour parts: breakwater, floodlights and a loading berth", "S", ["CV01", "CV05"],
+   "Panel 3.3: a small harbour that loads a ship by night. The quay, lighthouse and customs house exist; what closes the harbour off and lights it does not.",
+   [_PANEL_SAYS,
+    "`n-1950-breakwater` as pieces that join: straight, bend, end with a small light, rough stone on the sea side. `n-1950-floodlight-mast` (1x1, lit and dark), `n-1950-loading-berth` (3x1, rails, bollards, a hand crane and covered crates).",
+    "The light of the masts works with the night light of the game and goes out when the town has no power.", CITY_LOOK, ERA_1950], read=(PANELS, WAR1))
+CV("CV44", "1950s places of the story: conference hall, Commission headquarters, assembly, vault and watch booth", "L", ["CV01", "CV23"],
+   "Five buildings in which the story is decided and which no list has.",
+   [_PANEL_SAYS,
+    "`n-1950-conference-hall` (4x3): Cairo, arcades round a court, cars in front (1.4).",
+    "`n-1950-commission-headquarters` (4x3): Geneva, ivory stone and tall windows, calm in front, with a goods door and a lit cellar at the back (1.5).",
+    "`n-1950-assembly-hall` (4x4): the building of the United Nations, a tall slab beside a low hall with a dome, plain flag masts without real flags (3.4).",
+    "`n-1950-intelligence-vault` (2x2): a low concrete block half in the ground with a steel door, aerials and a guard post (4.4).",
+    "`n-1950-watch-booth` (1x1): a glass box on steel legs above the pipes of the ring, one lamp, a printer behind the glass; dark and alarm states (4.6, 4.8, 5.1).", ERA_1950], read=(PANELS, WAR1))
+CV("CV45", "1950s stone village by the Mediterranean: tiled roofs, green shutters and a wall fountain", "M", ["CV01", "CV32"],
+   "Panel 4.5 plays in a village of pale stone with tiled roofs. The desert towns have flat roofs, the green villages look Alpine.",
+   [_PANEL_SAYS,
+    "`n-1950-levant-house` (1x1, three variants), `n-1950-levant-tall-house` (2x2, balcony and outside stairs), `n-1950-levant-shop` (1x1, arch and bench), `n-1950-wall-fountain` (1x1, water, dry), a stepped lane, and olive and lemon trees in walled plots.",
+    "Recipes for CV32, so that a village never shows the same house twice, and cobbles for the street.", CITY_LOOK, ERA_1950], read=(PANELS, WAR1))
+CV("CV46", "1950s river city: mansard houses, embankments, lamps and arched bridges", "M", ["CV01", "CV12"],
+   "Panel 4.7 shows a city on a river whose lights go out street by street. The city rows have the houses of trade and government, and no river front.",
+   [_PANEL_SAYS,
+    "`n-1950-mansard-house` (2x2, five floors, three variants) and a corner house; a stone embankment as pieces that join, with steps to the water, a landing stage and a row of lamps.",
+    "`n-1950-stone-arch-bridge` (two lanes wide, 2, 3 and 4 arches) in the same format as the bridges that the map already has, with lamps, whole and broken.",
+    "Every lamp and window can go dark by itself, so that the darkness can move through the streets.", CITY_LOOK, ERA_1950], read=(PANELS, WAR1))
+J("EC85", "Vans and trailers that bring power to a building", "Economy", "src/ecs/economy, src/ui, public/assets/data", "M", ["EC21", "SB-V34", "SC-V32"],
+  read=[PANELS, "docs/gameplay/power-and-transport.md", WAR1],
+  goal="Panels 1.5 and 4.5b: Geneva has with a van full of batteries, the Front a generator on a trailer. A building that is cut off can be kept alive for a while.",
+  do=["Parked within two tiles of a friendly building or a town without power, the vehicle joins it with a visible cable and feeds it. Driving off ends it. One vehicle feeds one building.",
+      "The Crystal Battery Van holds a charge, silent, and fills up beside a power station. The Generator Trailer burns diesel as it runs, can be refuelled on the spot, and can be heard from far away. The UN has neither and uses substations.",
+      "Numbers in the data: output about a third of a basic power station, the charge lasts about three minutes. A bar on the vehicle shows what is left, with one warning before the end.",
+      "Hit hard, the van bursts in blue fire and the trailer burns. A town that is helped this way likes the side better (GM05). Computer players use them when a line is cut."],
+  gate="Tests: on, off, empty, refill, cable cut, building lost, save and load, same seed same result. A real match in which a cut-off radar works again. GIF of both.")
+J("B50", "Shore up and mend a cracked wall", "Base building", "src/ecs/building, src/ui", "M", ["EC29", "B06", "B40", "GV144"],
+  read=[PANELS, WAR1, "docs/gameplay/towns-and-happiness.md"],
+  goal="Panel 2.3: the wall cracks, and a gang fights to hold it. Today a cracked wall only gets worse or is built again.",
+  do=["A work crew (B40) sent to a cracked wall first sets beams: cracks stop growing, and a shored wall stands for a while even if it would fall. Then it pours concrete, which takes time and some steel and stone, and the wall is whole.",
+      "In the rain the concrete takes longer to dry. Shots at the crew or the beams undo the shoring.",
+      "The click on the wall offers it with its price and time; engineers can set beams, but not pour. Computer players mend walls that face crystal."],
+  gate="Tests: a wall about to break is held, mended, and breaks when the beams are shot away; rain; save and load. GIF of the whole repair in a real match.")
+J("TW62", "Fishing fleets and tramp freighters that come and go", "Map", "src/game, src/ecs", "M", ["NV09", "TW47", "GV145", "CV43"],
+  read=[PANELS, TOWN, WAR1],
+  goal="The water in front of a town lives as on panel 1.1, and ships that nobody asks about load there by night as on panel 3.3.",
+  do=["A town on the coast sends its fishing boats out at dusk with lamps and has them back at dawn; the catch is part of its food. War nearby keeps them at home, and a boat that is sunk costs the town food and trust.",
+      "Now and then a freighter without a flag comes from the edge of the map, ties up at the town's quay, loads and leaves. Any side can search it with soldiers or a boat beside it, and finds goods or crystal; sinking it makes the towns angry.",
+      "Boats keep to deep enough water, give way to ships and never block a shipyard. They run from the match seed."],
+  gate="A real match over two nights on a coast map: boats out and home, one freighter loaded, one searched. Tests for food, trust, blocked quay, save and load. GIF by night.")
+J("EC86", "Crystal grows into towns", "Economy", "src/ecs/economy, src/game", "M", ["EC29", "M93", "GV146", "TW59"],
+  read=[PANELS, WAR1, "docs/gameplay/towns-and-happiness.md"],
+  goal="Panels 1.3 and 4.5: the crystal reaches the wheat, the animals, and then the town itself. Today it stops where houses begin.",
+  do=["Crystal that borders a town creeps in along streets, drains and water, house by house in the three stages of GV146. The town has days to react and shows it: people stay away from the tap, then move out.",
+      "A house in the second stage loses health slowly and makes people sick, in the third nobody lives in it. Fields and animals beside crystal give less food.",
+      "Any side can clean it: harvesters from the street, soldiers with the tools that clear crystal, or a wall in time. The town remembers who did. Cleaned houses are repaired by the town.",
+      "It is slow: a town that nobody helps is half lost after about 20 minutes. Maps can switch it off. Crystal never grows into a side's base this way; EC29 rules there."],
+  gate="Tests: speed, stages, people moving, cleaning, a wall that holds, save and load, same seed same result. A real match of 20 minutes, with and without help. Time-lapse of one town.")
+J("TW63", "Water queues, families on the move and the press in towns", "Map", "src/game, src/ecs", "M", ["TW61", "GV147"],
+  read=[PANELS, TOWN, PEOPLE],
+  goal="The people of the panels behave as they do there.",
+  do=["A town without running water sends water carriers to the nearest clean tap, well or river, and a queue forms. Fighting near the tap ends it.",
+      "People who lose their home (TW61) leave as families with their door, bundles and goats, along the road to the next friendly town or camp, and settle there.",
+      "Herders lead flocks between pasture and town by day. The press turns up after large battles and at a wall that breaks, takes pictures with a flash, and leaves; harming them costs trust in every town.",
+      "The existing limits for people on the screen and on phones hold."],
+  gate="Real match: a town loses its water and then ten houses, and the families arrive at the next one. Tests for the queue, the walk and the limits; frame time before and after. GIF.")
+J("M103", "Generated towns use the harbour, stone village and river city", "Map", "src/mapgen, public/assets/data", "M", ["CV09", "CV18", "CV43", "CV45", "CV46"],
+  read=[PANELS, "docs/gameplay/civilian-buildings.md", "docs/gameplay/map-quality.md"],
+  goal="Drawings that no map places are never seen. New maps get villages of pale stone, harbours with a breakwater, and cities with a river front.",
+  do=["Mediterranean coasts and hills use the stone village beside the desert town. A harbour town gets a breakwater, lights and a berth, with a free way in for boats.",
+      "A city beside a river gets an embankment and one or more arched bridges that line up with its streets and that vehicles can cross.",
+      "Each is a set of its own, so that one town never mixes two looks. Maps of finished missions stay as they are."],
+  gate="Ten seeds for each of the three: everything stands on proper ground, roads and bridges join, boats and tanks get through. Overview pictures of three maps.")
+J("CM25", "The places, cars and ships of the panels in the missions", "Campaign", "public/assets/data, src/campaign", "M",
+  ["CM09", "CM10", "GV143", "GV145", "GV147", "CV43", "CV44", "CV45", "CV46"],
+  read=[PANELS, WAR1, "docs/expansion-2050/campaign-scripts-1950-first-war.md"],
+  goal="A player who has just seen a painted panel finds the same place on the map of the mission that follows.",
+  do=["Go through the table in docs/gameplay/story-panels.md. For each panel that stands before, in or after a mission, put its buildings, vehicles and people on that map where the story has them: the ivory saloon at the cracked wall, the night lorries on the haul road, the freighter at the quay, the watch booth over the ring.",
+      "Convoys of CM09 and CM10 use the covered night lorry and the freighter. The goals, paths and balance of the missions stay.",
+      "Show the painted picture of the panel and the portraits of GV31 that exist. Never draw them again and never replace them with simpler pictures."],
+  gate="For each mission the painted panel and a screenshot of the map side by side. All missions can still be won and lost (QA11 runner where it exists).")
+
 # The first sixteen are the shortest way to a match that can be played to the end. Markus, 28 Dec 2026, on a card: "Yes, all sixteen first".
 FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "AI42", "AI41", "U07", "U63",  # a match can be won or lost
@@ -12272,7 +12409,9 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "UI81", "UI80", "UI79", "U84",  # orders that are hard to finish or cancel (2 Jan 2027); before them: no button for patrol, helicopters that can't land; his problem reports of the same day: superweapons without their own building
          "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "EC77", "UR103", "M59", "UI54", "UI56", "B31", "B32", "B38", "RA13", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "M72", "M69", "U67", "U44", "B39", "M70", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "P12", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
-         "F24"]
+         "F24",
+         "GB-V34", "GC-V32", "SB-V34", "SC-V32", "GV143", "GV144", "GV145", "GV146", "GV147", "CV43", "CV44", "CV45", "CV46",  # seen on the painted story panels (2 Jan 2027)
+         "EC85", "B50", "TW62", "EC86", "TW63", "M103", "CM25"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
 SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
@@ -12367,6 +12506,97 @@ RUN_CHOICES.append({
     "why": "Leaders that waited in there stopped everybody behind them.",
 })
 
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "How firm is the street of two tiles for computer players?",
+    "chose": "Each missing tile counts as 12 tiles of distance, twice that in front of a factory",
+    "instead_of": ["Never closer, and no building where there is no room"],
+    "why": "The row also says that no base may stop growing for lack of room.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "When is a place refused altogether?",
+    "chose": "When it would close the last way out of a factory for the widest vehicles",
+    "instead_of": ["Never"],
+    "why": "The row wants the way out kept by every computer player, also the messy ones later on.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "Where are the back of a base and its exit?",
+    "chose": "The side away from the middle of the map and the side towards it",
+    "instead_of": ["The side of the last attack"],
+    "why": "The guns already use the middle of the map before anybody has attacked, and it doesn't move.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "Which key puts a building wall to wall?",
+    "chose": "Shift",
+    "instead_of": ["Ctrl", "Alt"],
+    "why": "Shift did nothing yet while placing, and Ctrl and Alt do things in the browser.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "When does the ghost move over by itself?",
+    "chose": "Only where the building could stand and would touch another one",
+    "instead_of": ["Also where the ground under the pointer is taken"],
+    "why": "A red ghost has to stay where the pointer is, or nobody sees what is in the way.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "How many points does each part give?",
+    "chose": "Land 33, enemy losses 20, towns 20, goods 15, promises 12",
+    "instead_of": ["Land 30, goods 25, enemy losses 20, towns 15, promises 10"],
+    "why": "With the second list the side with the biggest army won 8 of 10 matches between computer players, and the row allows 7.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "How is a part shared out?",
+    "chose": "The side with the most gets all of it, the others their share of that",
+    "instead_of": ["Each side its share of the total"],
+    "why": "The same list then works for 2 sides and for 8, and everybody can see how far behind they are.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "What decides at the end?",
+    "chose": "The average of the ten counts of the last ten minutes, one each minute",
+    "instead_of": ["The points in the last second"],
+    "why": "The row wants no trick in the last second.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "How does a tie end?",
+    "chose": "As soon as one side has led on the running points for a minute",
+    "instead_of": ["On the average of the ten counts"],
+    "why": "The average hardly moves any more by then, so the match might never end.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "How much faster do the tiers come?",
+    "chose": "By the length of the match against 120 minutes, so four times as fast in 30",
+    "instead_of": ["A number of its own for each length"],
+    "why": "The row asks for one factor in rules.json.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "What counts as land?",
+    "chose": "Blocks of 8 by 8 tiles with most of the buildings in them, and 4 more for each headquarters",
+    "instead_of": ["The number of buildings"],
+    "why": "A heap of small buildings on one spot is not more land.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "Which goods count?",
+    "chose": "What trucks, pipes and farms bring in",
+    "instead_of": ["Also traded goods and what moves between own bases"],
+    "why": "Otherwise goods could go round in circles for points.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GM35", "question": "Do alliances made in the match count together?",
+    "chose": "After ten minutes, and from the start when they were set up before the match",
+    "instead_of": ["At once"],
+    "why": "Nobody should join the leader in the last minute.",
+})
+
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
@@ -12395,7 +12625,7 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["GM35", "B19", "U37"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U37", "M41", "AU27"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -12421,6 +12651,8 @@ CLOSED = {
     "U59": "the PR \"U59: One hits a mine: all stop, back out, and engineers clear a lane\"",
     "U58": "the PR \"U58: Soldiers check a town, wood or bridge before the tanks drive in\"",
     "U66": "the PR \"U66: Groups keep to their right in a narrow pass, or wait outside it\"",
+    "B19": "the PR \"B19: Streets between the buildings of a base\"",
+    "GM35": "the PR \"GM35: A match with a set end, won by points\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
@@ -13327,6 +13559,27 @@ RUN_CHOICES.append({
     "chose": "They stay out of the build menu until AB25 and AB29 build the single use",
     "instead_of": ["Let them fire again and again for the price of one shot", "Show them, though they do nothing"],
     "why": "150 for 1,600 damage is only fair once. AB25 and AB29 take the `buildMenu: false` away.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM25", "question": "Which things on the painted story panels get rows of their own?",
+    "chose": "What a player could meet on the map and no list has: two vehicles for the sides, cars, lorries, boats, a repair gang, townspeople, five story buildings and three kinds of town",
+    "instead_of": ["Everything painted, also rooms, furniture and weather", "Only units that a side can build"],
+    "why": "He asked for units, buildings, and civilian buildings and units. Rooms stay pictures.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC85", "question": "Does the UN get a vehicle that brings power too?",
+    "chose": "No. Geneva gets the battery van and the Front the generator trailer, as painted",
+    "instead_of": ["One for each side"],
+    "why": "No panel shows one, and the sides may lack things that others have.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GV143", "question": "Panels and game drawings show the same machine differently. Which one changes?",
+    "chose": "The game drawing, in the review rows that redraw it anyway (UR09, UR23, UR34)",
+    "instead_of": ["Paint the panels again", "Leave the difference"],
+    "why": "He says that the panels already look great.",
 })
 
 RUN_CHOICES.append({
