@@ -42,7 +42,8 @@ export const CARGO_LOAD_COLORS = Object.freeze({
     scrap: "#7A6F64",
     crates: "#A6895B",
     ammo: "#6E7354",
-    vehicles: "#5C6870"
+    vehicles: "#5C6870",
+    rock: "#5B554C"
 });
 
 /**

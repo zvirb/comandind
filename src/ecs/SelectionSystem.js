@@ -81,6 +81,7 @@ export class SelectionSystem extends System {
         // Selection state
         this.selectedEntities = new Set();
         this.hoveredEntity = null;
+        this.groundHint = null; // (worldPos) => what lies there, for pointing at the ground
         this.lastClick = { time: -Infinity, x: 0, y: 0, entityId: null };
         this.lastRightClick = { time: -Infinity, x: 0, y: 0, worldX: 0, worldY: 0 };
 
@@ -887,7 +888,7 @@ export class SelectionSystem extends System {
         } else {
             // Update hover state
             const hoveredEntity = this.getEntityAtPosition(worldPos.x, worldPos.y);
-            this.updateHoverState(hoveredEntity);
+            this.updateHoverState(hoveredEntity, worldPos);
         }
     }
     
@@ -1165,7 +1166,7 @@ export class SelectionSystem extends System {
     /**
      * Update hover state
      */
-    updateHoverState(entity) {
+    updateHoverState(entity, worldPos = null) {
         // Clear previous hover
         if (this.hoveredEntity && this.hoveredEntity !== entity) {
             const selectable = this.hoveredEntity.getComponent(SelectableComponent);
@@ -1183,7 +1184,7 @@ export class SelectionSystem extends System {
             }
         }
         if (this.canvasElement) {
-            this.canvasElement.title = entity ? formatEntityAccuracyTooltip(entity, this.tileSize) : "";
+            this.canvasElement.title = entity ? formatEntityAccuracyTooltip(entity, this.tileSize) : (worldPos && this.groundHint?.(worldPos)) || "";
         }
     }
     
@@ -1555,6 +1556,7 @@ export class SelectionSystem extends System {
         this.selectionGraphics = null;
         this.selectionBoxGraphic = null;
         this.hoveredEntity = null;
+        this.groundHint = null;
         
         log.debug("✅ SelectionSystem destroyed successfully");
     }

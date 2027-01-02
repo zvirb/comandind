@@ -1804,6 +1804,7 @@
       "required": [
         "digRate",
         "digIntervalMs",
+        "rockSeconds",
         "storeCapacity",
         "referencePatchAmount",
         "referenceSeepAmount",
@@ -1824,6 +1825,11 @@
         "digIntervalMs": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "rockSeconds": {
+          "type": "number",
+          "minimum": 0,
+          "description": "How long a mine digs through plain rock before the first ore comes (M54)."
         },
         "storeCapacity": {
           "type": "integer",

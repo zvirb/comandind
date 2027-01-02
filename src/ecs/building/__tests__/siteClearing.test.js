@@ -334,6 +334,27 @@ test("a computer player leaves room for a rig around an oil seep", () => {
     expect(Math.max(spot.tx - seep.x, seep.x - (spot.tx + 4), spot.ty - seep.y, seep.y - (spot.ty + 4))).toBeGreaterThan(3);
 });
 
+test("a computer player puts its barracks where its power reaches, and in the dark only if there is no other place", () => {
+    const game = setUp();
+    game.run(0.5);
+    const evaluate = game.base.evaluate.bind(game.base);
+    const hq = at(game.base.yardsOf("factionA")[0]);
+    const near = { tx: Math.round(hq.x / T) - 6, ty: Math.round(hq.y / T) };
+    const far = { tx: Math.round(hq.x / T) + 8, ty: Math.round(hq.y / T) };
+    let allowed = [near, far];
+    game.base.evaluate = (side, type, tx, ty, ...rest) => (allowed.some((spot) => spot.tx === tx && spot.ty === ty)
+        ? { valid: true } : { ...evaluate(side, type, tx, ty, ...rest), valid: false });
+    const find = () => findBuildingPlacementNearBase(game.base, "factionA", "barracks", basesOf(game.match, "factionA")[0]);
+    expect(find()).toMatchObject(near);
+
+    // A plant that reaches only the farther spot
+    const source = { x: (far.tx + 2) * T, y: far.ty * T, range: 5 };
+    game.base.power = { powerOf: () => ({ sources: [source], networkOf: new Map([[source.id, {}]]) }) };
+    expect(find()).toMatchObject(far);
+    allowed = [near];
+    expect(find()).toMatchObject(near);
+});
+
 test("a group on a march goes round the building beside it, not through", () => {
     const game = setUp();
     game.base.putUp("factory", "factionA", { tx: 20, ty: 20, width: 5, height: 5 });

@@ -30,6 +30,7 @@ import { isOnAirfield, liftOf } from "../ecs/air/flightHeight.js";
 import { System } from "../ecs/System.js";
 import { AtlasSprite } from "./AtlasSprite.js";
 import { resolveAnimation } from "./atlasManifest.js";
+import { OreHeap } from "./oreHeap.js";
 import { STANDING_LAYER, footOf } from "./StandingLayerSystem.js";
 import {
     VEHICLE_DEATH_FADE_MS,
@@ -48,6 +49,8 @@ export { VEHICLE_EXTRA_LAYERS };
 const MAX_TRANSIENTS = 60;
 const MAX_REMOVED_BUILDERS = 8;
 const WRECK_REVEAL_DELAY_MS = 320;
+/** A puff of dust this often from a mine in the plain rock on top. */
+const DUST_EVERY_MS = 450;
 
 /**
  * Maintain deterministic EC36 child layer ordering on a vehicle hull sprite:
@@ -167,6 +170,10 @@ function readEntityWorkState(entity, sprite, now, unpackUntilMs, world) {
         loadShare = mine.storeCapacity > 0 ? mine.storedAmount / mine.storeCapacity : 0;
         cargoType = mine.resourceType || null;
         workStep = mine.state || "mobile";
+        if (mine.isInRock(now)) { // plain rock comes up first
+            cargoType = "rock";
+            loadShare = 0.3;
+        }
     } else if (train) {
         workStep = train.cargoAmount > 0 ? "loaded" : train.moving ? "moving" : "station";
     } else if (deploying) {
@@ -211,6 +218,7 @@ export class VehicleLookSystem extends System {
         this.recentRemovedBuilders = new Map(); // entityId -> snapshot
         this.stepMs = 0;
         this.stats = { rendered: 0, culledOffScreen: 0 };
+        this.onRockDug = null; // ({ id, x, y }) => dust
         this.couplerGraphics = typeof PIXI?.Graphics === "function" ? new PIXI.Graphics() : null;
         if (this.couplerGraphics) {
             this.couplerGraphics.label = "train-couplers";
@@ -347,6 +355,15 @@ export class VehicleLookSystem extends System {
         this.stepMs = deltaTime * 1000;
     }
 
+    /** Mine trucks and mines show what they have on board, in the colour of the ore (M54). */
+    addOreHeap(entity, sprite) {
+        if (sprite.workLayers?.load) return;
+        const mine = entity.getComponent(MobileMineComponent);
+        if (mine ? mine.unitType === "mobile-mine" : entity.hasComponent(MetalTruckComponent)) {
+            attachWorkLayer(sprite, "load", new OreHeap(mine ? "mine" : "truck"));
+        }
+    }
+
     render(interpolation = 1) {
         super.render(interpolation);
         if (this.destroyed) return;
@@ -377,8 +394,13 @@ export class VehicleLookSystem extends System {
                     unpackUntilMs: entry?.unpackUntilMs ?? -Infinity
                 };
                 this.vehicles.set(entity, entry);
+                this.addOreHeap(entity, sprite);
             }
 
+            if (entity.getComponent(MobileMineComponent)?.isInRock(now) && sprite.visible && !(now < entry.nextDustMs)) {
+                entry.nextDustMs = now + DUST_EVERY_MS;
+                this.onRockDug?.({ id: entity.id, x, y });
+            }
             const workState = readEntityWorkState(entity, sprite, now, entry.unpackUntilMs, this.world);
             advanceVehicleMotion(entry.motion, { x, y, heading: rotation, now, ...workState });
 

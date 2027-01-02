@@ -18,6 +18,7 @@ import {
     rasterizeTerrainToRGBA,
     worldToMinimapPoint
 } from "./minimapMath.js";
+import { drawOreMark } from "./orePatches.js";
 import { drawLitGlow, drawMark, drawPing, drawRadioIntercept, drawSeep, drawSpottedLabel, marksFor, pingLabelFor, rivalLitGlowsFor } from "./minimapMarks.js";
 import { createPanelFrame } from "./kit/panelFrame.js";
 
@@ -394,7 +395,8 @@ export class Minimap {
         for (const seep of this.getSeeps()) {
             const { x: tx, y: ty } = seep.seepTile ?? seep;
             const at = place((tx + 0.5) * this.grid.tileSize, (ty + 0.5) * this.grid.tileSize);
-            drawSeep(ctx, at.x, at.y);
+            if (seep.resourceType && seep.tiles) drawOreMark(ctx, seep.resourceType, at.x, at.y);
+            else drawSeep(ctx, at.x, at.y);
         }
 
         for (const intercept of this.contacts?.activeIntercepts?.() ?? []) {

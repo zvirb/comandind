@@ -434,6 +434,7 @@
   "mining": {
     "digRate": 90,
     "digIntervalMs": 2000,
+    "rockSeconds": 20,
     "storeCapacity": 60,
     "referencePatchAmount": 110,
     "referenceSeepAmount": 220,

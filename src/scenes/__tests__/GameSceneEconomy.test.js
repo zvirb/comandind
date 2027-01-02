@@ -354,7 +354,7 @@ test("selecting a mobile mine on a pre-generated map highlights copper seams and
         entities: scene.world.entities,
         world: scene.world
     });
-    expect(seams.some((s) => s.resourceType === "copper" && s.label === "COPPER SEAM")).toBe(true);
+    expect(seams.some((s) => s.resourceType === "copper" && s.tiles.length > 0)).toBe(true);
 
     const copperBtn = document.querySelector("[data-mine-resource=copper]");
     expect(copperBtn).not.toBeNull();
@@ -368,8 +368,10 @@ test("selecting a mobile mine on a pre-generated map highlights copper seams and
     expect(mine.resourceType).toBe("copper");
 
     scene.baseControls.refresh();
-    expect(document.getElementById("mobile-mine-status")?.textContent).toMatch(/Digging Copper/);
+    expect(document.getElementById("mobile-mine-status")?.textContent).toMatch(/Digging (Copper|through the rock on top\. Copper in \d+ s)/);
 
     run(120);
+    scene.baseControls.refresh();
+    expect(document.getElementById("mobile-mine-status")?.textContent).toMatch(/Digging Copper/);
     expect(getFactionResources(scene.match, "factionA").copper).toBeGreaterThan(0);
 });

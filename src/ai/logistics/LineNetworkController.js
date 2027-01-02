@@ -26,6 +26,8 @@ import {
     TransformComponent,
     UnitComponent
 } from "../../ecs/Component.js";
+import { effectiveBuildingPowerRequired } from "../../ecs/building/baseDefences.js";
+import { networkAt } from "../../ecs/economy/PowerNetwork.js";
 import { LinePostComponent, linesOf, standingLinks } from "../../ecs/economy/NetworkLines.js";
 import { TrainComponent } from "../../ecs/economy/TransportSystem.js";
 import { areSidesEnemies, sideOf } from "../../ecs/combat/targeting.js";
@@ -113,6 +115,9 @@ function averageTile(tiles, fallback = [0, 0]) {
 /** Tiles around an oil seep that a rig, three tiles wide, needs to get there. */
 const RIG_ROOM = 3;
 
+/** What a spot without power costs a building that needs it: one in reach wins, but a dark one beats none. */
+const DARK_SPOT = 40;
+
 /**
  * Find a valid tile near `targetBase` (or an explicit `anchorPoint` in pixels)
  * where `baseSystem.evaluate(faction, buildingType, tx, ty)` succeeds.
@@ -172,6 +177,8 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
         else aprons.push({ x0: rtx - 1, y0: rty + rh, x1: rtx + rw + 1, y1: rty + rh + 6 });
     }
     const wells = seeps.map((seep) => seep.seepTile ?? seep);
+    // A barracks beyond the last power plant's reach trains nobody. Refineries go by their crystal field.
+    const power = !directFacing && effectiveBuildingPowerRequired(def, buildingType) > 0 ? baseSystem.power?.powerOf?.(faction) : null;
     const searchRadius = Math.max(maxRadius, (w >= 5 && h >= 5) ? 18 : ((w >= 3 || h >= 3) ? 14 : maxRadius));
 
     for (const center of centers) {
@@ -230,6 +237,7 @@ export function findBuildingPlacementNearBase(baseSystem, faction, buildingType,
                     if (wells.some((s) => tx <= s.x + RIG_ROOM && tx + w > s.x - RIG_ROOM && ty <= s.y + RIG_ROOM && ty + h > s.y - RIG_ROOM)) {
                         score += 60;
                     }
+                    if (power?.sources.length > 0 && !networkAt(power, px, py, tileSize)) score += DARK_SPOT;
                     if (
                         !best ||
                         score < bestScore - 1e-6 ||
