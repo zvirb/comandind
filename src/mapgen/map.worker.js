@@ -1,7 +1,7 @@
 import { createCompetitiveGenerator } from "./index.js";
 import { paintMapPicture } from "./mapPicture.js";
 
-/** Builds a map on its own thread, so the page keeps moving. With `picture` (a size in pixels) it paints the small map too. */
+/** Builds a map on its own thread, so the page keeps moving. With `picture` (a size in pixels, and the town rules) it paints the small map too. */
 self.onmessage = async ({ data: { playerCount, options, picture } }) => {
     try {
         const generator = createCompetitiveGenerator(playerCount, options);

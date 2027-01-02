@@ -6,7 +6,10 @@ import { Camera } from "../../core/Camera.js";
 import { deserializeMatch, serializeMatch } from "../../core/SaveLoad.js";
 import { World } from "../../ecs/index.js";
 import { getFactionResources } from "../../game/matchState.js";
+import { TERRAIN } from "../../map/TileMap.js";
+import { mapDataToTileGrid } from "../../rendering/terrainChunkMath.js";
 import { createCompetitiveGenerator } from "../../mapgen/index.js";
+import { paintMapPicture } from "../../mapgen/mapPicture.js";
 import { GameDataLoader } from "../../rendering/GameDataLoader.js";
 import { GameScene } from "../GameScene.js";
 
@@ -14,6 +17,7 @@ const T = 48;
 let gameData;
 let mapData;
 let scene;
+let sourceTiles;
 
 beforeAll(async () => {
     const pixels = document.createElement("canvas").getContext("2d").createImageData(1, 1);
@@ -22,6 +26,7 @@ beforeAll(async () => {
     gameData = await new GameDataLoader({ fetchFn: readData }).loadGameData();
     gameData.getPlaceholderTexture = () => PIXI.Texture.EMPTY;
     mapData = await createCompetitiveGenerator(2, { seed: 7 }).generateMap({ seed: 7 });
+    sourceTiles = Array.from(mapDataToTileGrid(mapData).tiles);
 }, 30000);
 
 beforeEach(() => {
@@ -51,6 +56,29 @@ const plantAt = (town, faction) => scene.entityFactory.createBuilding("power-adv
 const sides = () => [scene.playerId, scene.matchPlayers.find((p) => p.faction === "factionA").id];
 const panel = () => document.getElementById("town-panel");
 const contractText = () => panel().querySelector(".town-panel__contract")?.textContent;
+
+test("every town stands whole, and the trees cleared for it are gone from the picture too (TW51)", () => {
+    const { grid } = scene.terrainRenderer;
+    let cleared = 0;
+    for (const { layout, buildingIds } of scene.match.neutralTowns) {
+        expect(buildingIds).toHaveLength(layout.planned);
+        for (const { x, y, w, h } of [...layout.buildings, layout.square, ...layout.streets]) {
+            for (let ty = y; ty < y + h; ty++) {
+                for (let tx = x; tx < x + w; tx++) {
+                    const i = ty * grid.width + tx;
+                    expect(grid.tiles[i]).toBe(scene.tileMap.getTerrain(tx, ty));
+                    expect(grid.tiles[i]).not.toBe(TERRAIN.TREES);
+                    if (sourceTiles[i] === TERRAIN.TREES) cleared++;
+                }
+            }
+        }
+    }
+    expect(cleared).toBeGreaterThan(0);
+});
+
+test("the small map before the match shows the towns where they stand (UI99, TW51)", () => {
+    expect(paintMapPicture(mapData, { width: 64, height: 64, townRules: gameData.townRules }).towns).toEqual(scene.match.neutralTowns.map(({ x, y }) => ({ x, y })));
+});
 
 test("Geneva lights a town for free, sends the bill, switches it off, and another side wins it", () => {
     const town = scene.match.neutralTowns[0];

@@ -125,6 +125,7 @@
                 "gardenShareOfHomesPercent": {
                     "type": "object",
                     "required": [
+                        "hamlet",
                         "village",
                         "small-town",
                         "big-town",
@@ -132,6 +133,11 @@
                     ],
                     "additionalProperties": false,
                     "properties": {
+                        "hamlet": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                        },
                         "village": {
                             "type": "integer",
                             "minimum": 0,
@@ -204,6 +210,7 @@
         "sizes": {
             "type": "object",
             "required": [
+                "hamlet",
                 "village",
                 "small-town",
                 "big-town",
@@ -211,6 +218,7 @@
             ],
             "propertyNames": {
                 "enum": [
+                    "hamlet",
                     "village",
                     "small-town",
                     "big-town",
@@ -579,6 +587,7 @@
                 "minWaterfrontBuildingsBySize": {
                     "type": "object",
                     "required": [
+                        "hamlet",
                         "village",
                         "small-town",
                         "big-town",
@@ -586,6 +595,11 @@
                     ],
                     "additionalProperties": false,
                     "properties": {
+                        "hamlet": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 20
+                        },
                         "village": {
                             "type": "integer",
                             "minimum": 0,
