@@ -16,6 +16,9 @@ const STALL_SECONDS = 5;
 const STALL_TILES = 1.5;
 const BREAK_TILES = 4;
 const GIVE_UP_TRIES = 4;
+/** Raiders who come no nearer to their place for so long are shut out: they break the nearest building, however far. */
+const SHUT_OUT_SECONDS = 45;
+const SHUT_OUT_TILES = 60;
 
 /** Send a unit to a place in world pixels: `"move"`, or `"attack"` to fight what it meets on the way. */
 export function orderUnitTo(entity, kind, { x, y }, { queued = false } = {}) {
@@ -60,11 +63,24 @@ export function breakThroughWalls(stalls, raiders, entities, { deltaSeconds, til
         if (!at || !place || place.targetId !== undefined) continue;
         seen.add(raider.id);
         const stall = stalls.get(raider.id);
-        if (!stall || raider.getComponent(CombatComponent)?.target?.active
-            || Math.hypot(at.x - stall.x, at.y - stall.y) > STALL_TILES * tileSize) {
-            stalls.set(raider.id, { x: at.x, y: at.y, seconds: 0 });
+        const isFighting = raider.getComponent(CombatComponent)?.target?.active;
+        const away = Math.hypot(place.x - at.x, place.y - at.y);
+        const isNearer = !stall || stall.goalX !== place.x || stall.goalY !== place.y || away < stall.away - tileSize;
+        const shutOut = isNearer || isFighting ? 0 : stall.shutOut + deltaSeconds;
+        const progress = { goalX: place.x, goalY: place.y, away: isNearer ? away : stall.away, shutOut };
+        if (shutOut >= SHUT_OUT_SECONDS) {
+            const building = nearestEnemyBuilding(raider, at, entities, SHUT_OUT_TILES * tileSize);
+            stalls.delete(raider.id);
+            if (building) {
+                breakFirst(raider, orders, building);
+                continue;
+            }
+        }
+        if (!stall || isFighting || Math.hypot(at.x - stall.x, at.y - stall.y) > STALL_TILES * tileSize) {
+            stalls.set(raider.id, { x: at.x, y: at.y, seconds: 0, ...progress });
             continue;
         }
+        Object.assign(stall, progress);
         stall.seconds += deltaSeconds;
         if (stall.seconds < STALL_SECONDS) continue;
         stall.seconds = 0;
@@ -79,16 +95,21 @@ export function breakThroughWalls(stalls, raiders, entities, { deltaSeconds, til
             raider.getComponent(MovementComponent)?.setTarget(orders.commandTarget.x, orders.commandTarget.y);
             continue;
         }
-        const later = [{ command: "attack", target: place }, ...orders.commandQueue];
-        orders.issueCommand("attack", { targetId: wall.id });
-        for (const { command, target } of later) orders.issueCommand(command, target, true);
-        const combat = raider.getComponent(CombatComponent);
-        if (combat) combat.target = wall;
+        breakFirst(raider, orders, wall);
     }
     for (const id of stalls.keys()) if (!seen.has(id)) stalls.delete(id);
 }
 
-function nearestEnemyBuilding(raider, at, entities, reach) {
+/** Attack this building, and then go on with what was ordered before. */
+function breakFirst(raider, orders, building) {
+    const later = [{ command: "attack", target: orders.commandTarget }, ...orders.commandQueue];
+    orders.issueCommand("attack", { targetId: building.id });
+    for (const { command, target } of later) orders.issueCommand(command, target, true);
+    const combat = raider.getComponent(CombatComponent);
+    if (combat) combat.target = building;
+}
+
+export function nearestEnemyBuilding(raider, at, entities, reach) {
     let nearest = null;
     let least = reach;
     for (const entity of entities) {
