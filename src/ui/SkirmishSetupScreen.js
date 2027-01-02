@@ -39,7 +39,7 @@ import {
 } from "../rendering/phoneBudget.js";
 import { effectiveShapeCues, loadSettings } from "./settingsStore.js";
 import { confirmDialog, openDialog } from "./kit/dialog.js";
-import { button, dropdown, el, panel, toggle } from "./kit/controls.js";
+import { button, dropdown, el, panel, tabs, toggle } from "./kit/controls.js";
 import { sceneBackdrop } from "./kit/sceneBackdrop.js";
 import {
     ACROSS_WATER_KIND_OPTIONS,
@@ -49,15 +49,18 @@ import {
     RANDOM_FACTION_ID,
     SET_END_OPTIONS,
     SKIRMISH_MODES,
+    SKIRMISH_PRESETS,
     STARTING_MATERIALS_OPTIONS,
     TEAM_OPTIONS,
     TIME_OF_DAY_OPTIONS,
     WIN_CONDITIONS,
+    applySkirmishPreset,
     assignStartPosition,
     clampStartPositions,
     computePreviewSize,
     createDefaultSkirmishSetup,
     cyclePlayerColor,
+    detectSkirmishPreset,
     getActiveSlots,
     getEffectiveMapSizes,
     getFactionCard,
@@ -409,6 +412,186 @@ const SETUP_CSS = `
 .skirmish-footer .ui-button--primary {
     min-width: 9rem;
 }
+.skirmish-phone-bar {
+    display: none;
+}
+html[data-layout="phone"] .skirmish-overlay {
+    padding:
+        max(6px, var(--safe-top, 0px))
+        max(8px, var(--safe-right, 0px))
+        max(6px, var(--safe-bottom, 0px))
+        max(8px, var(--safe-left, 0px));
+}
+html[data-layout="phone"] .skirmish-panel {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    padding: 8px 10px;
+    gap: 6px;
+    overflow: hidden;
+}
+html[data-layout="phone"] .skirmish-header {
+    padding-bottom: 4px;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+}
+html[data-layout="phone"] .skirmish-header h2 {
+    font-size: 1.125rem;
+}
+html[data-layout="phone"] .skirmish-subtitle {
+    font-size: 13px;
+}
+html[data-layout="phone"] .skirmish-phone-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+}
+html[data-layout="phone"] .skirmish-preset-wrap {
+    flex: 1 1 11rem;
+    min-width: 0;
+}
+html[data-layout="phone"] .skirmish-preset-wrap .ui-dropdown {
+    width: 100%;
+    min-width: 0;
+}
+html[data-layout="phone"] .skirmish-phone-tabs {
+    flex: 2 1 15rem;
+    min-width: 0;
+}
+html[data-layout="phone"] .skirmish-body {
+    display: flex !important;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    touch-action: pan-y;
+    gap: 8px;
+}
+html[data-layout="phone"] .skirmish-left,
+html[data-layout="phone"] .skirmish-players-wrap,
+html[data-layout="phone"] .skirmish-rules {
+    overflow: visible !important;
+    max-height: none !important;
+    min-height: 0;
+    flex: 0 0 auto;
+    padding-right: 0;
+}
+html[data-layout="phone"] #skirmish-setup-screen[data-phone-page="players"] .skirmish-rules,
+#skirmish-setup-screen[data-phone-page="players"] .skirmish-rules-phone-only {
+    display: none;
+}
+html[data-layout="phone"] .skirmish-overlay[data-phone-page="players"] .skirmish-rules,
+html[data-layout="phone"] .skirmish-overlay[data-phone-page="map"] [data-setup-section="players"],
+html[data-layout="phone"] .skirmish-overlay[data-phone-page="map"] [data-setup-section="rules"],
+html[data-layout="phone"] .skirmish-overlay[data-phone-page="rules"] [data-setup-section="players"],
+html[data-layout="phone"] .skirmish-overlay[data-phone-page="rules"] [data-setup-section="map"] {
+    display: none !important;
+}
+html[data-layout="phone"] .skirmish-table thead {
+    display: none;
+}
+html[data-layout="phone"] .skirmish-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+html[data-layout="phone"] .skirmish-table tr:not(.skirmish-more-sides-row) {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 88px;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--hud-border);
+    border-radius: var(--radius-sm);
+    background: var(--hud-surface-sunken);
+    align-items: center;
+}
+html[data-layout="phone"] .skirmish-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+html[data-layout="phone"] .skirmish-table tr:not(.skirmish-more-sides-row) td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+}
+html[data-layout="phone"] .skirmish-table tr:not(.skirmish-more-sides-row) td:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+}
+html[data-layout="phone"] .skirmish-table tr:not(.skirmish-more-sides-row) td:nth-child(4) {
+    grid-column: 3;
+    grid-row: 1;
+}
+html[data-layout="phone"] .skirmish-table tr:not(.skirmish-more-sides-row) td:nth-child(3) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+}
+html[data-layout="phone"] .skirmish-color-btn {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+    font-size: 13px;
+}
+html[data-layout="phone"] .skirmish-you-label {
+    min-height: 48px;
+    font-size: 14px;
+}
+html[data-layout="phone"] .skirmish-table .ui-dropdown,
+html[data-layout="phone"] .skirmish-fields .ui-dropdown {
+    min-width: 0 !important;
+    width: 100%;
+}
+html[data-layout="phone"] .skirmish-faction-card {
+    grid-template-columns: 1fr;
+    font-size: 13px;
+}
+html[data-layout="phone"] .skirmish-preview {
+    max-height: 160px;
+}
+@media (max-height: 440px) {
+    html[data-layout="phone"] .skirmish-preview {
+        max-height: 84px;
+    }
+}
+html[data-layout="phone"] .skirmish-start-hint {
+    flex-wrap: wrap;
+    font-size: 13px;
+}
+html[data-layout="phone"] .skirmish-fields {
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: 6px 8px;
+}
+@media (max-width: 380px) {
+    html[data-layout="phone"] .skirmish-fields {
+        grid-template-columns: 1fr;
+    }
+}
+html[data-layout="phone"] .skirmish-fields label,
+html[data-layout="phone"] .skirmish-field-label,
+html[data-layout="phone"] .skirmish-mode-summary,
+html[data-layout="phone"] .skirmish-phone-warning,
+html[data-layout="phone"] .skirmish-error {
+    font-size: 13px;
+}
+html[data-layout="phone"] .skirmish-toggles {
+    flex-direction: column;
+    align-items: flex-start;
+    white-space: normal;
+    gap: 6px;
+    font-size: 13px;
+}
+html[data-layout="phone"] .skirmish-footer {
+    flex: 0 0 auto;
+    gap: 8px;
+}
+html[data-layout="phone"] .skirmish-footer .ui-button--primary {
+    min-width: 7.5rem;
+}
 `;
 
 function injectStyles(doc) {
@@ -717,6 +900,10 @@ export class SkirmishSetupScreen {
         this.layoutWrap = null;
         const lastSlot = this.setup.slots[placeOf("skirmish")?.slot];
         this.selectedSlotIndex = lastSlot && lastSlot.type !== "open" ? lastSlot.index : 0;
+        const savedPage = placeOf("skirmish")?.page;
+        this.phonePage = ["players", "map", "rules"].includes(savedPage) ? savedPage : "players";
+        this.presetWrap = null;
+        this.phoneTabs = null;
         this.lastConcreteFaction = "factionA";
 
         this.handleKeyDown = (event) => {
@@ -768,7 +955,7 @@ export class SkirmishSetupScreen {
         );
         const playersWrap = el("div", { class: "skirmish-players-wrap" }, playersTable);
         this.factionCardEl = el("aside", { class: "skirmish-faction-card", "aria-label": "Faction doctrine" });
-        const leftCol = el("div", { class: "skirmish-left" }, playersWrap, this.factionCardEl);
+        const leftCol = el("div", { class: "skirmish-left", "data-setup-section": "players" }, playersWrap, this.factionCardEl);
 
         this.previewCanvas = el("canvas", {
             class: "skirmish-preview",
@@ -786,7 +973,7 @@ export class SkirmishSetupScreen {
         });
         const previewWrap = el(
             "div",
-            { class: "skirmish-preview-wrap" },
+            { class: "skirmish-preview-wrap", "data-setup-section": "map" },
             this.previewCanvas,
             el("div", { class: "skirmish-start-hint" }, this.startHintEl, this.clearStartBtn)
         );
@@ -912,9 +1099,9 @@ export class SkirmishSetupScreen {
 
         this.sizeLabel = el("span", { class: "skirmish-field-label" }, "Map size");
         this.sizeWrap = el("div", {});
-        const fields = el(
+        const mapFields = el(
             "div",
-            { class: "skirmish-fields" },
+            { class: "skirmish-fields", "data-setup-section": "map" },
             el("span", { class: "skirmish-field-label" }, "Mode"),
             dropdown({
                 label: "Mode",
@@ -946,7 +1133,11 @@ export class SkirmishSetupScreen {
             this.layoutLabelEl,
             this.layoutWrap,
             el("span", { class: "skirmish-field-label" }, "Seed"),
-            el("div", { class: "skirmish-seed-row" }, this.seedInput, this.rerollBtn),
+            el("div", { class: "skirmish-seed-row" }, this.seedInput, this.rerollBtn)
+        );
+        const ruleFields = el(
+            "div",
+            { class: "skirmish-fields", "data-setup-section": "rules" },
             el("span", { class: "skirmish-field-label" }, "Predators"),
             dropdown({
                 label: "Predators",
@@ -1009,11 +1200,11 @@ export class SkirmishSetupScreen {
             })
         );
 
-        this.winWaysWrap = el("div", { class: "skirmish-toggles", role: "group", "aria-label": "More ways to win" });
-        this.winWaysNote = el("p", { class: "skirmish-mode-summary" });
+        this.winWaysWrap = el("div", { class: "skirmish-toggles", role: "group", "aria-label": "More ways to win", "data-setup-section": "rules" });
+        this.winWaysNote = el("p", { class: "skirmish-mode-summary", "data-setup-section": "rules" });
         const toggles = el(
             "div",
-            { class: "skirmish-toggles" },
+            { class: "skirmish-toggles", "data-setup-section": "rules" },
             toggle({
                 label: "Superweapons",
                 on: Boolean(this.setup.superweapons),
@@ -1041,8 +1232,22 @@ export class SkirmishSetupScreen {
         );
 
         // Room in `.skirmish-fields` / `.skirmish-toggles` for NV08 (sea), GM17 (win modes) and EX01 (era).
-        const rulesCol = el("aside", { class: "skirmish-rules" }, previewWrap, fields, this.winWaysWrap, this.winWaysNote, toggles);
+        const rulesCol = el("aside", { class: "skirmish-rules" }, previewWrap, mapFields, ruleFields, this.winWaysWrap, this.winWaysNote, toggles);
         const body = el("div", { class: "skirmish-body" }, leftCol, rulesCol);
+
+        this.presetWrap = el("div", { class: "skirmish-preset-wrap" });
+        this.phoneTabs = tabs({
+            label: "Setup pages",
+            items: [
+                { id: "players", label: "Players" },
+                { id: "map", label: "Map" },
+                { id: "rules", label: "Rules" }
+            ],
+            selected: this.phonePage,
+            onSelect: (id) => this.setPhonePage(id)
+        });
+        this.phoneTabs.classList.add("skirmish-phone-tabs");
+        const phoneBar = el("div", { class: "skirmish-phone-bar" }, this.presetWrap, this.phoneTabs);
 
         const backBtn = button({
             label: "Back",
@@ -1094,7 +1299,7 @@ export class SkirmishSetupScreen {
         const statusWrap = el("div", { style: "flex:1 1 auto;text-align:center;" }, this.errorEl, this.phoneWarningEl);
         const footer = el("footer", { class: "skirmish-footer" }, backBtn, statusWrap, this.startBtn);
 
-        this.card = panel(null, header, body, footer);
+        this.card = panel(null, header, phoneBar, body, footer);
         this.card.classList.add("skirmish-panel");
 
         this.root = el(
@@ -1105,6 +1310,7 @@ export class SkirmishSetupScreen {
                 role: "dialog",
                 "aria-modal": "true",
                 "aria-label": "Skirmish setup",
+                "data-phone-page": this.phonePage,
                 hidden: true,
                 onclick: this.handleDropdownFlip,
                 onkeyup: this.handleDropdownFlip
@@ -1116,12 +1322,13 @@ export class SkirmishSetupScreen {
         this.renderBiomeDropdown();
         this.renderWaterDropdown();
         this.renderLayoutDropdown();
+        this.renderPresetDropdown();
         this.renderPlayerRows();
         this.doc.body.appendChild(this.root);
     }
 
     adjustOpenDropdowns() {
-        if (!this.root) return;
+        if (!this.root || this.isPhoneLayout()) return;
         const viewH = this.doc.defaultView?.innerHeight ?? 720;
         const margin = 6;
         const lists = this.root.querySelectorAll(".ui-dropdown__list:not([hidden])");
@@ -1143,6 +1350,39 @@ export class SkirmishSetupScreen {
         }
     }
 
+    setPhonePage(page) {
+        if (!["players", "map", "rules"].includes(page)) return;
+        this.phonePage = page;
+        if (this.root) this.root.dataset.phonePage = page;
+        const body = this.root?.querySelector(".skirmish-body");
+        if (body) body.scrollTop = 0;
+        this.savePlace();
+    }
+
+    renderPresetDropdown() {
+        if (!this.presetWrap) return;
+        const current = detectSkirmishPreset(this.setup);
+        const options = [
+            ...SKIRMISH_PRESETS.map((p) => ({ id: p.id, label: p.label })),
+            ...(current === "custom" ? [{ id: "custom", label: "Custom" }] : [])
+        ];
+        this.presetWrap.replaceChildren(dropdown({
+            label: "Preset",
+            options,
+            selected: current,
+            onSelect: (id) => {
+                if (id === "custom") return;
+                applySkirmishPreset(this.setup, id);
+                this.selectedSlotIndex = 0;
+                this.renderBiomeDropdown();
+                this.renderWaterDropdown();
+                this.renderLayoutDropdown();
+                this.renderPlayerRows();
+                this.notifyChange();
+            }
+        }));
+    }
+
     handlePreviewClick(event) {
         if (!this.previewCanvas) return;
         const rect = this.previewCanvas.getBoundingClientRect();
@@ -1153,7 +1393,7 @@ export class SkirmishSetupScreen {
 
         const points = getPreviewStartPoints(this.setup, this.previewCanvas.width, this.previewCanvas.height);
         let best = null;
-        let bestDist = START_HIT_RADIUS_PX;
+        let bestDist = this.isPhoneLayout() ? 24 : START_HIT_RADIUS_PX;
         for (const pt of points) {
             const d = Math.hypot(pt.x - x, pt.y - y);
             if (d <= bestDist) {
@@ -1465,6 +1705,7 @@ export class SkirmishSetupScreen {
             this.phoneWarningEl.textContent = warning.warn ? warning.message : "";
         }
         drawSkirmishPreview(this.previewCanvas, this.setup, this.mapSizes, this.selectedSlotIndex, this.acrossTheWaterMapSizes);
+        this.renderPresetDropdown();
         this.renderFactionCard();
         this.refreshStartHint();
         this.refreshValidation();
@@ -1477,8 +1718,8 @@ export class SkirmishSetupScreen {
 
     /** The panel runs up on its rails, then its columns and bars lock. */
     getArrivalParts() {
-        const [header, body, footer] = this.card.children;
-        return [[this.card, "panel"], ...[header, ...body.children, footer].map((part) => [part, "bolt"])];
+        const [header, phoneBar, body, footer] = this.card.children;
+        return [[this.card, "panel"], ...[header, phoneBar, ...body.children, footer].map((part) => [part, "bolt"])];
     }
 
     show() {
@@ -1492,7 +1733,9 @@ export class SkirmishSetupScreen {
     }
 
     savePlace() {
-        if (this.root && !this.root.hidden) savePlace("skirmish", this.root, { slot: this.selectedSlotIndex });
+        if (this.root && !this.root.hidden) {
+            savePlace("skirmish", this.root, { slot: this.selectedSlotIndex, page: this.phonePage });
+        }
     }
 
     hide() {

@@ -727,3 +727,62 @@ export function buildMatchLaunchParams(setup, {
     }
     return params;
 }
+
+/** Quick presets shown on the phone Skirmish Setup bar so a match needs two taps from Main Menu. */
+export const SKIRMISH_PRESETS = Object.freeze([
+    Object.freeze({ id: "1v1", label: "1 vs 1", skirmishMode: "normal", slots: [{ type: "human", team: "1" }, { type: "normal", team: "2" }] }),
+    Object.freeze({ id: "2v2", label: "2 vs 2 teams", skirmishMode: "normal", slots: [{ type: "human", team: "1" }, { type: "normal", team: "1" }, { type: "normal", team: "2" }, { type: "normal", team: "2" }] }),
+    Object.freeze({ id: "ffa4", label: "4-way free-for-all", skirmishMode: "normal", slots: [{ type: "human", team: "1" }, { type: "normal", team: "2" }, { type: "normal", team: "3" }, { type: "normal", team: "4" }] }),
+    Object.freeze({ id: "sea", label: "Across the water (1 vs 1)", skirmishMode: "across-the-water", slots: [{ type: "human", team: "1" }, { type: "normal", team: "2" }] })
+]);
+
+/** Return the matching preset id for the current setup, or `"custom"`. */
+export function detectSkirmishPreset(setup) {
+    if (!setup || !Array.isArray(setup.slots)) return "custom";
+    const mode = normalizeSkirmishMode(setup.skirmishMode);
+    for (const preset of SKIRMISH_PRESETS) {
+        if (preset.skirmishMode !== mode) continue;
+        let matches = true;
+        for (let i = 0; i < MAX_SKIRMISH_PLAYERS; i++) {
+            const slot = setup.slots[i];
+            const wanted = preset.slots[i];
+            if (!wanted) {
+                if (slot && slot.type !== "open") {
+                    matches = false;
+                    break;
+                }
+            } else if (!slot || slot.type !== wanted.type || String(slot.team) !== wanted.team) {
+                matches = false;
+                break;
+            }
+        }
+        if (matches) return preset.id;
+    }
+    return "custom";
+}
+
+/** Apply a skirmish preset while preserving player faction and colour choices. */
+export function applySkirmishPreset(setup, presetId) {
+    const preset = SKIRMISH_PRESETS.find((p) => p.id === presetId);
+    if (!preset || !setup || !Array.isArray(setup.slots)) return setup;
+    setup.skirmishMode = preset.skirmishMode;
+    setup.mapTiles = null;
+    if (preset.skirmishMode === "across-the-water") {
+        setup.acrossWaterKind = normalizeAcrossWaterKind(setup.acrossWaterKind);
+    }
+    for (let i = 0; i < MAX_SKIRMISH_PLAYERS; i++) {
+        const slot = setup.slots[i];
+        if (!slot) continue;
+        const wanted = preset.slots[i];
+        if (!wanted) {
+            slot.type = "open";
+            slot.startIndex = null;
+        } else {
+            slot.type = wanted.type;
+            slot.team = wanted.team;
+        }
+    }
+    clampStartPositions(setup, preset.slots.length);
+    return setup;
+}
+
