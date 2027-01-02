@@ -12,6 +12,7 @@
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import {
     BuildingComponent,
+    CombatComponent,
     CommandComponent,
     HealthComponent,
     MovementComponent,
@@ -52,6 +53,8 @@ import { EnemyFinder, scoutAhead } from "./tactics/EnemyFinder.js";
 import { findRallyPoint } from "./tactics/rallyPoint.js";
 import { RepairQueue, coverPlace, refugePlace } from "./tactics/recovery.js";
 import { createMicroControllerForDifficulty, extractMicroSnapshot } from "./tactics/UnitMicroController.js";
+import { canTakeTask } from "../ecs/orders/GroupTaskSystem.js";
+import { MOODS, planOf } from "./rivals/rivalPlan.js";
 
 /** How close to a place is close enough for a crowd. */
 const GATHERED_TILES = 6;
@@ -67,6 +70,12 @@ const PULL_BACK_TILES = 9;
 const HOME_MOVED_TILES = 3;
 /** With this share of its strength against it a wave still shoots at the building only. Else every other one does. */
 const EASY_FIGHT = 0.7;
+/** A raid of its plan: so many units, for so long, and this much rest before the next one. */
+const RAIDERS = 3;
+const RAID_MINUTES = 4;
+const RAID_REST_MS = 120000;
+/** An order takes effect in the next step or two. */
+const RAID_SETTLE_MS = 1000;
 /** Honest non-cheating reaction cadence and wave scaling per Q25 difficulty level. */
 const CADENCE_BY_DIFFICULTY = Object.freeze({
     easy: Object.freeze({
@@ -785,6 +794,7 @@ export class SkirmishMatchAI {
                 repairs: new RepairQueue(),
                 retreatTo: null, // { x, y }: where the wave was last ordered to on its way home
                 wreckers: new Set(), // units of the wave that shoot at its building and nothing else
+                raid: { sent: new Set(), sentMs: -Infinity, nextMs: 0 },
                 waveAim: null, // { id, direct }: what the wave was sent to, and whether it was in sight then
                 flankCleared: false,
                 economist: new BaseEconomist({ world, match, baseSystem, powerSystem, faction, playerId, executor, difficulty }),
@@ -1596,7 +1606,8 @@ export class SkirmishMatchAI {
             ctrl.waves.waveIds.delete(id);
             if (ctrl.finder.scoutId === id) ctrl.finder.scoutId = null;
         }
-        const activeUnits = snap.friendlyUnits.filter((u) => !fuelRes.unavailableUnitIds.has(u.id));
+        const raiders = this._stepRaid(ctrl, snap.friendlyUnits, simTimeMs, tick);
+        const activeUnits = snap.friendlyUnits.filter((u) => !fuelRes.unavailableUnitIds.has(u.id) && !raiders.has(u.id));
 
         // Base defence response (AI06)
         const defRes = ctrl.defence.update({
@@ -1734,6 +1745,7 @@ export class SkirmishMatchAI {
 
         // Attack waves (AI05): who is under way stays in the wave, and only idle units join a new one
         const { waves } = ctrl;
+        waves.sizeShare = MOODS[planOf(this.match, ctrl.playerId)?.mood] ?? 1;
         const available = free.filter((unit) => unit.id !== ctrl.finder.scoutId && (waves.waveIds.has(unit.id) || isIdle(unit)));
         if (available.length === 0 && waves.waveIds.size === 0) {
             ctrl.wreckers.clear();
@@ -1809,6 +1821,39 @@ export class SkirmishMatchAI {
         ctrl.waveAim = { id: target.id, direct, wx, wy };
         const order = command?.type === COMMAND_TYPES.MOVE ? COMMAND_TYPES.MOVE : COMMAND_TYPES.ATTACK;
         this._enqueue(ctrl, order, { entityIds, ...(direct ? { targetId: target.id } : { x: dest.x, y: dest.y }) }, tick);
+    }
+
+    /**
+     * The raids of its plan (ai/rivals/rivalPlan.js): a few fast units get a group command of the player's and carry it
+     * out by themselves. Returns who is away on one; nothing else gives those orders.
+     */
+    _stepRaid(ctrl, units, simTimeMs, tick) {
+        const system = this.world.groupTaskSystem;
+        const plan = planOf(this.match, ctrl.playerId);
+        if (!system || !plan) return new Set();
+        const away = units.filter(({ entity }) => system.taskOf(entity));
+        const sent = new Set(units.filter(({ id }) => ctrl.raid.sent.has(id) && simTimeMs - ctrl.raid.sentMs < RAID_SETTLE_MS).map(({ id }) => id));
+        if (plan.raid === "none") {
+            if (away.length > 0) this._enqueue(ctrl, COMMAND_TYPES.GROUP_TASK, { task: "none", entityIds: away.map(({ id }) => id) }, tick);
+            return new Set(away.map(({ id }) => id));
+        }
+        for (const { id } of away) sent.add(id);
+        if (sent.size > 0) {
+            ctrl.raid.nextMs = simTimeMs + RAID_REST_MS;
+            return sent;
+        }
+        const isCalm = !ctrl.defence.alertActive && ctrl.waves.state === WAVE_STATES.GATHERING;
+        if (simTimeMs < ctrl.raid.nextMs || !isCalm || !ctrl.finder.enemyPlace()) return sent;
+        const fit = units.filter(({ id, entity }) => canTakeTask(entity) && entity.getComponent(CombatComponent)?.damage > 0
+            && id !== ctrl.finder.scoutId && id !== ctrl.expansionBuilderId && !ctrl.expansionEscortIds.has(id));
+        if (fit.length < RAIDERS * 2) return sent;
+        const speedOf = ({ entity }) => entity.getComponent(MovementComponent)?.speed ?? 0;
+        const chosen = fit.sort((a, b) => speedOf(b) - speedOf(a) || a.id - b.id).slice(0, RAIDERS).map(({ id }) => id);
+        ctrl.raid = { sent: new Set(chosen), sentMs: simTimeMs, nextMs: simTimeMs + RAID_REST_MS };
+        for (const id of chosen) ctrl.waves.waveIds.delete(id);
+        const { x, y } = ctrl.finder.enemyPlace();
+        this._enqueue(ctrl, COMMAND_TYPES.GROUP_TASK, { task: plan.raid, bold: "careful", until: RAID_MINUTES, x, y, entityIds: chosen, by: "model" }, tick);
+        return ctrl.raid.sent;
     }
 
     /** Deterministic fog-honest flank waypoint during long marches so armies avoid head-on highway stalemates. */

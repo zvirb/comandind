@@ -36,6 +36,10 @@ import {
     PHONE_RECOMMENDED_MAX_SIDES,
     checkPhoneMatchSizeWarning
 } from "../rendering/phoneBudget.js";
+import { MODEL_SERVICES } from "../ai/commander/modelServices.js";
+import { keepHabits, loadHabits } from "../ai/rivals/habits.js";
+import { formatTaskCopy } from "./matchTask.js";
+import { RIVAL_COPY, knownLine } from "./rivalWords.js";
 import { effectiveShapeCues, loadSettings } from "./settingsStore.js";
 import { confirmDialog, openDialog } from "./kit/dialog.js";
 import { button, dropdown, el, panel, tabs, toggle } from "./kit/controls.js";
@@ -408,6 +412,12 @@ const SETUP_CSS = `
     padding-top: 0.125rem;
     font-size: 0.75rem;
     white-space: nowrap;
+}
+.skirmish-rivals {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
 }
 .skirmish-footer {
     flex: 0 0 auto;
@@ -1190,11 +1200,31 @@ export class SkirmishSetupScreen {
                     this.setup.christmas = on;
                     this.notifyChange();
                 }
+            }),
+            toggle({
+                label: RIVAL_COPY.setup.learns,
+                on: this.setup.learns !== false,
+                onChange: (on) => {
+                    this.setup.learns = on;
+                    this.showRivals();
+                    this.notifyChange();
+                }
+            }),
+            toggle({
+                label: RIVAL_COPY.setup.model,
+                on: Boolean(this.setup.modelOpponent),
+                onChange: (on) => {
+                    this.setup.modelOpponent = on;
+                    this.showRivals();
+                    this.notifyChange();
+                }
             })
         );
+        this.rivalNotes = el("div", { class: "skirmish-rivals", "data-setup-section": "rules", role: "status" });
+        this.showRivals();
 
         // Room in `.skirmish-fields` / `.skirmish-toggles` for NV08 (sea), GM17 (win modes) and EX01 (era).
-        const rulesCol = el("aside", { class: "skirmish-rules" }, mapFields, ruleFields, this.winWaysWrap, this.winWaysNote, toggles);
+        const rulesCol = el("aside", { class: "skirmish-rules" }, mapFields, ruleFields, this.winWaysWrap, this.winWaysNote, toggles, this.rivalNotes);
         const body = el("div", { class: "skirmish-body" }, leftCol, rulesCol);
 
         this.presetWrap = el("div", { class: "skirmish-preset-wrap" });
@@ -1310,6 +1340,29 @@ export class SkirmishSetupScreen {
             const avail = openUp ? spaceAbove : spaceBelow;
             if (avail > 0) list.style.maxHeight = `${Math.floor(Math.min(176, avail))}px`;
         }
+    }
+
+    /** What the opponents know about the player, a way to forget it, and which model leads one (LC10, LL06). */
+    showRivals(said = null) {
+        const copy = RIVAL_COPY.setup;
+        const habits = loadHabits();
+        const nodes = [];
+        if (this.setup.learns !== false) {
+            nodes.push(el("p", { class: "skirmish-mode-summary" }, said ?? knownLine(habits)));
+            if (habits) nodes.push(button({
+                label: copy.forget,
+                onClick: () => {
+                    keepHabits(null);
+                    this.showRivals(copy.forgotten);
+                }
+            }));
+        }
+        if (this.setup.modelOpponent) {
+            const { service, model } = loadSettings().advisor;
+            const name = model || MODEL_SERVICES[service]?.defaultModel;
+            nodes.push(el("p", { class: "skirmish-mode-summary" }, service === "off" || !name ? copy.modelOff : formatTaskCopy(copy.modelOn, { model: name })));
+        }
+        this.rivalNotes.replaceChildren(...nodes);
     }
 
     setPhonePage(page) {

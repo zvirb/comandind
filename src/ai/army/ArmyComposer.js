@@ -46,6 +46,8 @@ export const FACTION_FALLBACK_MIX = Object.freeze({
 });
 
 const DEFAULT_BASELINE_BLEND = 0.2;
+/** This share of an army goes against kinds of enemy that are only expected. What was seen decides the rest. */
+const EXPECTED_SHARE = 0.25;
 const DEFAULT_MAX_INTEL_AGE_MS = 60000;
 
 function lookupDef(defs, id) {
@@ -189,7 +191,8 @@ export function computeDesiredComposition({
     buildingDefs = null,
     techTiers = undefined,
     baselineBlend = DEFAULT_BASELINE_BLEND,
-    enoughOf = null
+    enoughOf = null,
+    expected = []
 } = {}) {
     const resolveUnit = (id) => (unitDefs ? resolveForFaction(id, "units", faction, unitDefs) : id);
     const factionRosterIds = unitDefs ? new Set(rosterForFaction(unitDefs, faction, "units").map((d) => d.id)) : null;
@@ -284,11 +287,15 @@ export function computeDesiredComposition({
     const totalWeight = Object.values(weights).reduce((a, b) => a + b, 0);
     if (totalWeight <= 0) return {};
 
-    const normalized = {};
-    for (const key of Object.keys(weights).sort()) {
-        normalized[key] = weights[key] / totalWeight;
-    }
-    return normalized;
+    const counters = expected.map((kind) => (COUNTER_PRIORITY[kind] ?? []).map(resolveUnit).find((id) => canBuild(id))).filter(Boolean);
+    const shares = {};
+    const add = (id, share) => {
+        shares[id] = (shares[id] || 0) + share;
+    };
+    const seenShare = counters.length > 0 ? 1 - EXPECTED_SHARE : 1;
+    for (const [id, weight] of Object.entries(weights)) add(id, (weight / totalWeight) * seenShare);
+    for (const id of counters) add(id, EXPECTED_SHARE / counters.length);
+    return Object.fromEntries(Object.keys(shares).sort().map((id) => [id, shares[id]]));
 }
 
 /**
@@ -305,7 +312,8 @@ export function chooseNextCounterUnit({
     unitDefs = null,
     buildingDefs = null,
     techTiers = undefined,
-    canAffordUnit = null
+    canAffordUnit = null,
+    expected = []
 } = {}) {
     const threatProfile = buildThreatProfile(seenEnemies, { unitDefs, buildingDefs });
     const scoutId = unitDefs ? resolveForFaction("scout", "units", faction, unitDefs) : "scout";
@@ -322,7 +330,8 @@ export function chooseNextCounterUnit({
         unitDefs,
         buildingDefs,
         techTiers,
-        enoughOf: isSaving && scouts >= MAX_SCOUTS ? new Set([scoutId]) : null
+        enoughOf: isSaving && scouts >= MAX_SCOUTS ? new Set([scoutId]) : null,
+        expected
     });
     const desiredIds = Object.keys(desired);
     if (desiredIds.length === 0) return null;

@@ -4,6 +4,7 @@
  */
 
 import { hashSimState } from "../core/fixedPoint.js";
+import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { ReplayPlayer, ReplayRecorder } from "../core/ReplaySystem.js";
 
 const STEPS_A_SECOND = 15;
@@ -43,7 +44,8 @@ export class MatchRecording {
     record(tick, commands) {
         let seq = 0;
         for (const command of commands) {
-            if (command.playerId === this.playerId) this.recorder.recordCommand({ ...command, tick, seq: seq++ });
+            // What an AI model told a computer player can't be worked out again either (LL06)
+            if (command.playerId === this.playerId || command.type === COMMAND_TYPES.AI_PLAN) this.recorder.recordCommand({ ...command, tick, seq: seq++ });
         }
     }
 

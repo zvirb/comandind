@@ -235,6 +235,7 @@ import { MatchAttention } from "./matchAttention.js";
 import { SCROLL_AXES, edgeScrollVelocity, resolveEscapeAction } from "./gameInput.js";
 import { CursorController, edgeScrollCursor, resolveMatchCursor } from "../ui/cursorResolver.js";
 import { GroupCommands } from "./groupCommands.js";
+import { Rivals } from "./rivals.js";
 import { MatchShortcuts } from "./matchShortcuts.js";
 import { KeyMap, readKeyboardLayout } from "../core/keyMap.js";
 import { openKeyList } from "../ui/KeyList.js";
@@ -364,6 +365,7 @@ export class GameScene {
         this.supply = null; // fuel, supply trucks and air drops, in matches with a map
         this.fuelRanges = null; // how far the selected aircraft can fly
         this.groupOrders = null; // the way of a convoy, the area of scouts and what they found
+        this.rivals = null; // opponents that learned, or that an AI model leads
         this.groupCommands = null; // commands that a group carries out by itself, in words or from the list
         this.guardOverlay = null;
         this.townPanel = null;
@@ -1060,6 +1062,7 @@ export class GameScene {
             });
         }
         this.groupCommands = new GroupCommands(this);
+        this.rivals = new Rivals(this, { isSaved: Boolean(saved) });
         this.groupOrders = new GroupOrderOverlay(application, {
             places: this.shortcuts.placeTool,
             world: this.world, match: this.match, selection: this.selectionSystem, playerId: this.playerId, unitDefs: gameData.units, buildingDefs: gameData.buildings
@@ -1985,6 +1988,8 @@ export class GameScene {
                     setEndMinutes: this.match?.setEnd?.minutes ?? 0,
                     extraWinConditions: this.params?.extraWinConditions ?? [],
                     superweapons: superweaponsEnabled,
+                    learns: this.params?.learns === true,
+                    modelOpponent: this.params?.modelOpponent === true,
                     players: matchPlayers,
                     timeOfDay: this.match?.timeOfDay || "cycle",
                     weather: this.match?.weatherOn === true
@@ -4682,9 +4687,11 @@ export class GameScene {
             && !details.carryOver
             ? this.captureCarryOver()
             : details.carryOver;
+        const opponentNotes = this.rivals?.finish() ?? [];
         const payload = {
             outcome,
             durationMs,
+            ...(opponentNotes.length > 0 ? { opponentNotes } : {}),
             seed,
             mapName,
             playerId: this.playerId,
@@ -4997,6 +5004,7 @@ export class GameScene {
         stepEnergyConversions(this.match, deltaTime);
         this.stepShortageWarnings(); // computer players act on them, so once a step at every speed
         this.recording?.stepped();
+        this.rivals?.step();
         if (this.playback && !this.playback.isOver && this.playback.stepped(this.world)) this.endPlayback();
         if (this.christmas) this.christmas.update(deltaTime);
         if (this.terrainRenderer?.setMistOpacity) {
@@ -5288,6 +5296,7 @@ export class GameScene {
         if (!this.resourceBar || !this.match) return;
         this.updateTownPanel();
         this.groupCommands?.update();
+        this.rivals?.look();
         this.updateHints();
         const pool = getFactionResources(this.match, this.playerId);
         const nowMs = this.world?.simTimeMs ?? 0;
@@ -5756,6 +5765,7 @@ export class GameScene {
 
     exit() {
         this.storeRecording();
+        this.rivals?.finish();
         this.replayBar?.destroy();
         this.replayBar = null;
         this.playback = null;
@@ -5834,6 +5844,8 @@ export class GameScene {
         this.supplyOverlay?.destroy();
         this.fuelRanges?.destroy();
         this.fuelRanges = null;
+        this.rivals?.destroy();
+        this.rivals = null;
         this.groupCommands?.destroy();
         this.groupCommands = null;
         this.groupOrders?.destroy();

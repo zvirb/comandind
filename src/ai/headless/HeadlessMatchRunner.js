@@ -364,7 +364,8 @@ export function runHeadlessMatch({
     winCondition = "destroy-buildings",
     setEndMinutes = 0,
     stopAfterTier2Minutes = null,
-    stopWhen = null
+    stopWhen = null,
+    onStep = null // ({ world, match, commandSystem, entityFactory, baseSystem, gameData }) before every step, for a scripted player
 } = {}) {
     Entity.nextId = 1;
 
@@ -698,6 +699,7 @@ export function runHeadlessMatch({
 
     while (world.simTimeMs < maxMs) {
         lossThisTick = false;
+        onStep?.({ world, match, commandSystem, entityFactory, baseSystem, gameData });
         skirmishAI.update(SIM_DT_SEC, { tick: world.tick });
         commandSystem.processTick(world.tick + 1, {
             world,

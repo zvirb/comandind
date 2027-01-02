@@ -18,6 +18,7 @@ import { cleanPlaces, endlessOrderOf, movePlace, patrolOf, placeErrors, stepsOf,
 import { orderConvoy } from "../ecs/orders/ConvoySystem.js";
 import { orderGroupTask } from "../ecs/orders/GroupTaskSystem.js";
 import { cleanGroupTask, groupTaskErrors } from "../ecs/orders/groupTasks/taskList.js";
+import { cleanPlan, orderPlan, planErrors } from "../ai/rivals/rivalPlan.js";
 import { orderScouting } from "../ecs/orders/ScoutSystem.js";
 import { LINE_MODES } from "../game/lineOrders.js";
 import { setUpgradeEnabled } from "../game/upgrades.js";
@@ -126,6 +127,7 @@ export const COMMAND_TYPES = Object.freeze({
     PATROL: "patrol",
     CONVOY: "convoy", // drive in a column along places (U50, ecs/orders/ConvoySystem.js)
     GROUP_TASK: "group_task", // a general command that a group carries out by itself, for the player or an AI model (LC01, ecs/orders/GroupTaskSystem.js)
+    AI_PLAN: "ai_plan", // what a computer player is set on, from an AI model (LL06, ai/rivals/rivalPlan.js)
     SCOUT: "scout", // look at all the ground of an area in pairs (U50, ecs/orders/ScoutSystem.js)
     TEAM: "team", // make, join, leave, split, name, number, shape or fill up (U49, ecs/teams/teams.js)
     SCATTER: "scatter",
@@ -340,6 +342,8 @@ function sanitizePayload(type, rawPayload = {}) {
         return { entityIds: normalizeEntityIds(p.entityIds), fromEnd: p.fromEnd, dx: p.dx, dy: p.dy };
     case COMMAND_TYPES.GROUP_TASK:
         return { ...cleanGroupTask(p), entityIds: normalizeEntityIds(p.entityIds) };
+    case COMMAND_TYPES.AI_PLAN:
+        return cleanPlan(p);
     case COMMAND_TYPES.CONVOY:
     case COMMAND_TYPES.SCOUT: {
         const out = { entityIds: normalizeEntityIds(p.entityIds) };
@@ -726,6 +730,9 @@ export function validateCommand(cmd) {
     case COMMAND_TYPES.GROUP_TASK:
         validateEntityIds(p, errors);
         errors.push(...groupTaskErrors(p));
+        break;
+    case COMMAND_TYPES.AI_PLAN:
+        errors.push(...planErrors(p));
         break;
     case COMMAND_TYPES.CONVOY:
     case COMMAND_TYPES.SCOUT:
@@ -1695,6 +1702,10 @@ export function executeCommand(command, context = {}) {
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
     }
+
+    case COMMAND_TYPES.AI_PLAN:
+        if (!match) return { ...base, ok: false, affectedIds: [], reason: "missing_match" };
+        return { ...base, ...orderPlan(match, commandSide, payload) };
 
     case COMMAND_TYPES.GROUP_TASK: {
         if (!match) return { ...base, ok: false, affectedIds: [], reason: "missing_match" };

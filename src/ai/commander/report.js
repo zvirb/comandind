@@ -52,7 +52,8 @@ export function situationReport({ world, match, side, units }) {
     const arms = ["tank", "infantry", "artillery", "air", "ship", "truck"].filter((kind) => units.some((entity) => kindOf(entity, tileSize) === kind));
     const has = [units.some(Group.isEngineer) && "engineers", units.some(Group.hitsAir) && "anti-aircraft guns", !units.some((entity) => entity.getComponent(CombatComponent)?.damage > 0) && "no guns at all"].filter(Boolean);
     const health = Math.round(units.reduce((sum, entity) => sum + healthOf(entity), 0) / Math.max(1, units.length));
-    lines.push(`Your group: ${counted(units.map(typeOf))} (${[...arms, ...has].join(", ")}), health ${health}%, at ${spot(centre)} (${areaOf(tile(centre), size)}).`);
+    if (units.length === 0) lines.push("Your group: nobody yet.");
+    else lines.push(`Your group: ${counted(units.map(typeOf))} (${[...arms, ...has].join(", ")}), health ${health}%, at ${spot(centre)} (${areaOf(tile(centre), size)}).`);
 
     const base = system.baseOf(side);
     if (base.length > 0) {

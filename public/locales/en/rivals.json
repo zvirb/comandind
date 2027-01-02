@@ -1,0 +1,32 @@
+{
+  "setup": {
+    "learns": "Opponents learn from you",
+    "model": "AI model leads an opponent",
+    "forget": "Forget what they learned",
+    "forgotten": "Forgotten. They start to learn again from your next match.",
+    "nothingYet": "After two matches your opponents begin to prepare for how you play. What they learn stays on this computer.",
+    "nothingSpecial": "They have seen {count} of your matches, and nothing stands out yet.",
+    "knows": "From {count} matches they learned: {traits}.",
+    "easy": "Easy opponents don't use it.",
+    "modelOn": "{model} sets the plan of your first opponent. It sees only what that side sees.",
+    "modelOff": "No AI model is connected yet. You can connect one in Settings, AI models. Until then that opponent plays by itself."
+  },
+  "traits": {
+    "air": "you fly a lot",
+    "infantry": "you rely on soldiers",
+    "light-armour": "you rely on light vehicles",
+    "heavy-armour": "you rely on heavy tanks",
+    "early": "you attack early",
+    "late": "you attack late",
+    "trucks": "you leave your trucks unguarded"
+  },
+  "match": {
+    "leads": "{model} leads {name} in this match.",
+    "silent": "{trouble} {name} plays on by itself.",
+    "learned": "Your opponents learned: {traits}.",
+    "learnedNothing": "Your opponents watched you, but nothing stands out yet.",
+    "ledChanged": "{model} led {name} and changed its plan {count} times. Last reason: {why}",
+    "ledOnce": "{model} led {name} and changed its plan once. Reason: {why}",
+    "ledSame": "{model} led {name} and kept the same plan."
+  }
+}

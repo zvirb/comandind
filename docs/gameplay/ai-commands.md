@@ -80,9 +80,50 @@ Three settings go with every command: **how bold** (careful, normal, all in: at 
 | Who reads | Right | Half within |
 |---|---|---|
 | The game's own list of words, no model | 231 of 240 (96%); tuned on these same wordings, so new ones will do worse | at once |
-| `qwen3.5:4b` in Ollama, without a graphics card | Tried by hand only: a typed order became the right command | about 29 s |
+| `qwen3.5:4b` in Ollama, one wording of each command, without a graphics card | 24 of 24 | 33 s, the slowest 76 s |
 
 Still to do for row LC07: a run on a computer with a graphics card, a second Ollama model, and one online model.
+
+## The adviser
+
+`F7` with no fighters picked, or the button with the radio in the build menu, opens the base adviser. It names up to three steps that are worth taking now, each with its reason and a button that does it: a power plant before the lights go out, a mine for a metal that runs short, guns when enemies come. The game finds these steps by rules, at once and without a model. With a model connected, the player can also ask in their own words. The model gets the same facts as text and answers in at most 50 words, with up to three steps of its own. Only a step that can be done at that moment gets a button; anything else is left out. Without an answer the game's own steps show, and a line says why.
+
+## A model that leads an opponent
+
+"AI model leads an opponent" in the skirmish setup. The model sets the plan of the first computer opponent, one minute into the match and then every minute and a half: attack early, as usual or wait; what to prepare for; raids on trucks or on the base. The computer player does the rest as always.
+
+- It reads only what that side sees, and its stores.
+- A slow or silent model changes nothing: the last plan goes on, and the player is told.
+- The plan is a command like any other, so a replay has it and needs no model. Answers count towards the player's limit.
+- The screen after the match says how often the plan changed, and the last reason.
+
+## Opponents that learn
+
+On by default, with a switch in the skirmish setup. After each match of four minutes or more the game keeps a few numbers about the player, on this computer only: how much of the army flies, walks or is armoured, when the first attack came, and how well trucks far from home are guarded. New matches weigh at least 30%.
+
+From the third match on, opponents prepare:
+
+| What stands out | What they do |
+|---|---|
+| Many aircraft | Radar early, and up to four more anti-aircraft guns before the first plane is seen |
+| Many soldiers, light vehicles or heavy tanks | A quarter of the army counters them from the start |
+| Early attacks | More guns, and bigger attack waves that come later |
+| Late attacks | Smaller waves that come earlier |
+| Trucks without guards | Three fast units raid them |
+
+Easy opponents don't use any of it, normal ones only what stands out most. What they see during the match still counts for more. The setup screen says what they know and has a button to forget it; the screen after the match says what they learned. Where attacks come from is not learned: every map is another one, so the last direction says nothing about the next.
+
+Measured with `scripts/ai/learning-trial.mjs`: twenty matches against an easy computer player who also gets two strike planes every two minutes from minute 12. A normal opponent plays each match twice, as it is and with what it learned. In the 18 matches where it had learned something:
+
+| | As it is | After learning |
+|---|---|---|
+| Anti-aircraft guns | 2.0 | 3.9 |
+| Planes shot down | 42 of 102 (41%) | 75 of 124 (60%) |
+| Won | 5 | 6 |
+| Lost | 13 | 10 |
+| Not decided after 28 minutes | 0 | 2 |
+
+So it prepares clearly better against planes. Three matches ended better for it and none went from a win to a loss, but one more win in 18 is no proof that it wins more often: soldiers and tanks on the ground decide most of these matches.
 
 ## AI features of the original plan
 
@@ -91,9 +132,9 @@ The original plan (the SDLC of August 2025) had these. Checked against the game 
 | Feature then | Today | Row |
 |---|---|---|
 | Units get goals and decide themselves how | In the game: the 24 commands, beside stances, patrols, escorts, scouting and teams | LC01 to LC06 |
-| Ollama helps with the base: what to build next | The connection and its settings are there (LL01) and the old code that no match ran is gone; the advice itself is not built | LL02 to LL05 |
-| A model plays a computer opponent | Not built | LL06 |
-| **Opponents that learn the player's strategies** | **Forgotten: no row had it** | LC10 |
+| Ollama helps with the base: what to build next | In the game: the adviser | LL01 to LL05 |
+| A model plays a computer opponent | In the game: a model sets its plan | LL06 |
+| **Opponents that learn the player's strategies** | Was forgotten. In the game now | LC10 |
 | **Maps of danger and influence that units plan with** | **Forgotten: no row had it** | LC11 |
 | **Win rate against people** ("wins 40% or more") | **Forgotten.** Levels are only measured against each other | LC12 |
 | Units that learn during a match, and show it | Planned, not built. The old learning code isn't used | ML01 to ML08 |

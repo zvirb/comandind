@@ -13417,7 +13417,7 @@ _HOLD_CLAUDE_STATS = {
 }
 _HOLD_AI_COMMANDS = {"reason": "Being built since 3 Jan 2027 in the Claude project thread \"Let AI models command unit groups\"", "until": None}
 HOLDS = {
-    **dict.fromkeys(["LL02", "LL03", "LL04", "LL05", "LC07"], _HOLD_AI_COMMANDS),
+    **dict.fromkeys(["LC07"], _HOLD_AI_COMMANDS),
     **dict.fromkeys(["AI61", "AI62", "M111"], _HOLD_REVIEW_THREADS),
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
     **dict.fromkeys(["CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
@@ -13448,6 +13448,12 @@ CLOSED = {
     "LC04": "the PR \"LC01 to LC06: AI command, 24 orders that a group carries out by itself\"",
     "LC05": "the PR \"LC01 to LC06: AI command, 24 orders that a group carries out by itself\"",
     "LC06": "the PR \"LC01 to LC06: AI command, 24 orders that a group carries out by itself\"",
+    "LL02": "the PR \"LL02 to LL06, LC10: A base adviser, a model that leads an opponent, and opponents that learn\"",
+    "LL03": "the PR \"LL02 to LL06, LC10: A base adviser, a model that leads an opponent, and opponents that learn\"",
+    "LL04": "the PR \"LL02 to LL06, LC10: A base adviser, a model that leads an opponent, and opponents that learn\"",
+    "LL05": "the PR \"LL02 to LL06, LC10: A base adviser, a model that leads an opponent, and opponents that learn\"",
+    "LL06": "the PR \"LL02 to LL06, LC10: A base adviser, a model that leads an opponent, and opponents that learn\"",
+    "LC10": "the PR \"LL02 to LL06, LC10: A base adviser, a model that leads an opponent, and opponents that learn\"",
     "LL01": "the PR \"LC01 to LC06: AI command, 24 orders that a group carries out by itself\"",
     "E16": "the PR \"E16: Every match has its own luck\"",
     "U84": "the PR \"U84: Lay several places for one order\"",
@@ -14879,4 +14885,18 @@ RUN_CHOICES.append({
     "chose": "The adviser, a model that plays a computer opponent, and opponents that learn how you play (LL03 to LL06, LC10)",
     "instead_of": ["Units that learn too", "Only the group commands"],
     "why": "Markus picked this on 3 January 2027. Units that learn (ML01 to ML08) come right after 1.0.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-03", "job": "LL06", "question": "How much does an AI model decide when it leads a computer opponent?",
+    "chose": "The plan: attack or wait, what to prepare for, and raids, every minute and a half. The computer player does the rest",
+    "instead_of": ["Every order of the opponent", "Only its personality before the match"],
+    "why": "A slow or silent model can't stop the opponent, and a replay holds the few plans instead of thousands of orders.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-03", "job": "LC10", "question": "Do opponents learn where the player's attacks come from?",
+    "chose": "No. They learn kinds of units, when the first attack comes, and how well trucks are guarded",
+    "instead_of": ["Yes, the direction too, as the row says"],
+    "why": "Every match has another map and other starting places, so the last direction says nothing about the next one.",
 })

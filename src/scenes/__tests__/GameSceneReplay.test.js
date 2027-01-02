@@ -68,7 +68,11 @@ test("a match played again from its recording ends with the same state, also fro
         players: [{ faction: "factionB", isHuman: true }, { faction: "factionA", isHuman: false, aiDifficulty: "normal" }]
     };
     const first = enter({ ...params, mapData: await makeMap() });
+    // An AI model sets the plan of the opponent (LL06). Its answers are never the same twice, so the recording has to hold them
+    const plan = { mood: "attack", prepare: ["air"], raid: "harass_harvest" };
+    first.commandSystem.enqueue("ai_plan", plan, { tick: 30, playerId: "player2" });
     playWithOrders(first, SECONDS);
+    expect(first.match.aiPlans.player2).toMatchObject(plan);
     const json = first.recording.finish("won");
     const end = { tick: first.world.tick, hash: hashSimState(first.world) };
     const saved = first.saveMatch();
@@ -82,6 +86,7 @@ test("a match played again from its recording ends with the same state, also fro
     again.match.speed = 8;
     play(again, SECONDS / 8 + 5); // stops by itself
     expect(again.playback.differsFrom).toBeNull();
+    expect(again.match.aiPlans.player2).toMatchObject(plan);
     expect({ tick: again.world.tick, hash: hashSimState(again.world) }).toEqual(end);
     expect(document.getElementById("replay-bar").textContent).toContain("The recording ends here.");
     again.exit();
