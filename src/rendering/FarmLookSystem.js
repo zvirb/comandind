@@ -214,7 +214,7 @@ export class FarmLookSystem extends System {
             const count = sprite.frameCount(anim);
             sprite.showFrame(anim, Math.min(count - 1, Math.floor((Math.max(0, age) / ANIMAL_FALL_MS) * count)));
             sprite.alpha = Math.min(1, (LIE_MS + FADE_MS - age) / FADE_MS);
-            if (clock && clock.sunlight < 1) {
+            if (clock && clock.sunlight < 1 && !dn?.isGroundLit) {
                 const tileLight = dn?.getTileLight ? dn.getTileLight(Math.floor(x / tSize), Math.floor(y / tSize)) : clock.ambientLight;
                 sprite.tint = entityTintAt(clock, tileLight);
             } else {
@@ -618,6 +618,8 @@ export class FarmLookSystem extends System {
         const p = this.palette;
         const shadowAlpha = farmSunShadowAlpha(clock);
         const lanternOn = gateLanternAlpha(clock);
+        // Where the night is laid over the ground, fields lie under it and need no dark of their own (M98)
+        const own = (this.dayNight ?? this.world?.dayNight)?.isGroundLit ? null : clock;
         const w = this.tileMap.width;
         const proximityOf = (tx, ty) => {
             let best = 0;
@@ -639,14 +641,14 @@ export class FarmLookSystem extends System {
             const soilLight = field.tiles.length > 0
                 ? field.tiles.reduce((sum, t) => sum + this.tileLightAt(t), 0) / field.tiles.length
                 : 1;
-            field.soilLayer.ground.tint = farmGroundTintAt(clock, soilLight, 0.16);
+            field.soilLayer.ground.tint = farmGroundTintAt(own, soilLight, 0.16);
             field.soilLayer.furrowSun.alpha = shadowAlpha;
         }
 
         for (const item of field.wheat) {
             const tl = this.tileLightAt(item.tile);
             const prox = proximityOf(item.tx, item.ty);
-            item.sprite.tint = farmPropTintAt(clock, tl, prox);
+            item.sprite.tint = farmPropTintAt(own, tl, prox);
             if (item.shadow) item.shadow.alpha = shadowAlpha;
         }
 
@@ -656,14 +658,14 @@ export class FarmLookSystem extends System {
             const px = pl.avgTile % w;
             const py = Math.floor(pl.avgTile / w);
             const prox = Math.max(proximityOf(px, py), 0.25);
-            const groundTint = farmGroundTintAt(clock, tl, prox * 0.7);
-            const propTint = farmPropTintAt(clock, tl, prox * 0.85);
+            const groundTint = farmGroundTintAt(own, tl, prox * 0.7);
+            const propTint = farmPropTintAt(own, tl, prox * 0.85);
             pl.bed.tint = groundTint;
             pl.props.tint = propTint;
             pl.fences.tint = propTint;
             pl.postsG.tint = propTint;
             pl.shadows.alpha = shadowAlpha;
-            const waterNightMix = clock ? 1 - clock.sunlight : 0;
+            const waterNightMix = own ? 1 - own.sunlight : 0;
             const waterCol = lerpColor(p.waterDay, p.waterNight, waterNightMix);
             pl.water.tint = lerpColor(waterCol, 0xffe4bd, lanternOn * 0.25);
             if (pl.lanternBulb) pl.lanternBulb.alpha = lanternOn;

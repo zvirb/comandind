@@ -6,7 +6,6 @@
  * unit-tested directly in Node.
  */
 
-import { BIOME_COLORS } from "../theme/colors.js";
 import { TERRAIN } from "../map/TileMap.js";
 import { WATER_DEPTH } from "../map/waterDepth.js";
 
@@ -37,35 +36,36 @@ const STATIC_WATER_QUALITIES = new Set(["very-low", "verylow", "very_low", "low"
 
 /**
  * Water surface palettes aligned with `BIOME_COLORS` and `scripts/art/terrainTiles.js`.
- * Strictly darker than every ground tile (DS15 §4) so units and ships read clearly.
+ * Water is the darkest part of the land, at least 8 steps of lightness below the rock at its shore (M101), so that units
+ * and ships read clearly (DS15 §4).
  */
 export const WATER_BIOME_PALETTES = Object.freeze({
     temperate: Object.freeze({
-        shallow: "#688A83",
-        mid: BIOME_COLORS.temperate.water, // #33505A
-        deep: "#1D3139",
-        crest: "#527884",
+        shallow: "#25494A",
+        mid: "#1F363D", // in the shade of a wave; the token #33505A is the water in the light
+        deep: "#132127",
+        crest: "#3A5C64",
         foam: "#C8DCE0"
     }),
     desert: Object.freeze({
-        shallow: "#7C9787",
-        mid: BIOME_COLORS.desert.water, // #3E6468
-        deep: "#223E42",
-        crest: "#639094",
+        shallow: "#3F635B",
+        mid: "#304E51", // in the shade of a wave; the token #3E6468 is the water in the light
+        deep: "#1B3235",
+        crest: "#4D7073",
         foam: "#DFD7C4"
     }),
     winter: Object.freeze({
-        shallow: "#6D8C9A",
-        mid: BIOME_COLORS.winter.water, // #3F5A6B
-        deep: "#213340",
-        crest: "#69899C",
+        shallow: "#4A5F69",
+        mid: "#354C5A", // in the shade of a wave; the token #3F5A6B is the water in the light
+        deep: "#1C2B36",
+        crest: "#597485",
         foam: "#DCE6EE"
     }),
     wetland: Object.freeze({
-        shallow: "#6E6545",
-        mid: BIOME_COLORS.wetland.water, // #4A432E
-        deep: "#2C2719",
-        crest: "#6C6447",
+        shallow: "#4D4730",
+        mid: "#3F3927", // in the shade of a wave; the token #4A432E is the water in the light
+        deep: "#282316",
+        crest: "#5C553C",
         foam: "#C6C2A8"
     })
 });
