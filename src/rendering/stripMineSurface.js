@@ -196,25 +196,36 @@ function sampleTileKind(tiles, width, height, tx, ty) {
     return tiles[ty * width + tx];
 }
 
-function sampleDepthPad(rawDepth, dW, dX0, dY0, dH, wx, wy) {
-    const gx = wx - 0.5;
-    const gy = wy - 0.5;
-    const ix = fastFloor(gx);
-    const iy = fastFloor(gy);
-    const tx = gx - ix;
-    const ty = gy - iy;
+/**
+ * Depth at the corners of the tiles: as deep as the shallowest of the four tiles that meet there. The walls of
+ * `n-quarry-<biome>` are drawn between such corners (`computeDualCornerMaskAt`), so light, shadow, tracks and snow
+ * placed by them lie on the drawn walls and floor and never on the ground outside (M108).
+ */
+function cornerDepths(rawDepth, dW, dH) {
+    const corners = new U8((dW + 1) * (dH + 1));
+    for (let y = 1; y < dH; y++) {
+        for (let x = 1; x < dW; x++) {
+            const i = y * dW + x;
+            corners[y * (dW + 1) + x] = mMin(mMin(rawDepth[i], rawDepth[i - 1]), mMin(rawDepth[i - dW], rawDepth[i - dW - 1]));
+        }
+    }
+    return corners;
+}
+
+function sampleCornerDepth(corners, dW, dX0, dY0, dH, wx, wy) {
+    const ix = fastFloor(wx);
+    const iy = fastFloor(wy);
+    const lx = ix - dX0;
+    const ly = iy - dY0;
+    if (lx < 0 || ly < 0 || lx >= dW || ly >= dH) return 0;
+    const tx = wx - ix;
+    const ty = wy - iy;
     const u = tx * tx * (3 - 2 * tx);
     const v = ty * ty * (3 - 2 * ty);
-    const lx0 = ix - dX0;
-    const ly0 = iy - dY0;
-    const lx1 = lx0 + 1;
-    const ly1 = ly0 + 1;
-    const a = (lx0 >= 0 && lx0 < dW && ly0 >= 0 && ly0 < dH) ? rawDepth[ly0 * dW + lx0] : 0;
-    const b = (lx1 >= 0 && lx1 < dW && ly0 >= 0 && ly0 < dH) ? rawDepth[ly0 * dW + lx1] : 0;
-    const c = (lx0 >= 0 && lx0 < dW && ly1 >= 0 && ly1 < dH) ? rawDepth[ly1 * dW + lx0] : 0;
-    const d = (lx1 >= 0 && lx1 < dW && ly1 >= 0 && ly1 < dH) ? rawDepth[ly1 * dW + lx1] : 0;
-    const top = a + (b - a) * u;
-    return top + (c + (d - c) * u - top) * v;
+    const at = ly * (dW + 1) + lx;
+    const top = corners[at] + (corners[at + 1] - corners[at]) * u;
+    const below = at + dW + 1;
+    return top + (corners[below] + (corners[below + 1] - corners[below]) * u - top) * v;
 }
 
 const SITE_CONTEXT_CACHE = new WeakMap();
@@ -533,6 +544,7 @@ function buildSiteContext(site, mapSeed) {
         dW,
         dH,
         rawDepth,
+        corners: cornerDepths(rawDepth, dW, dH),
         rampMask,
         ramps,
         haulPaths,
@@ -641,6 +653,7 @@ export function renderStripMineChunk(grid, rect, { biome = "temperate", tileSize
     const pPuddleWater = palette.puddleWater;
     const pPuddleGlint = palette.puddleGlint;
 
+    const snowy = biome === "winter";
     const tiles = grid.tiles;
     const mapW = grid.width;
     const mapH = grid.height;
@@ -760,7 +773,7 @@ export function renderStripMineChunk(grid, rect, { biome = "temperate", tileSize
                         const entry = activeSites[si];
                         const ctx = entry.ctx;
                         const d = entry.maxDepth > 0
-                            ? sampleDepthPad(ctx.rawDepth, ctx.dW, ctx.dX0, ctx.dY0, ctx.dH, wx, wy)
+                            ? sampleCornerDepth(ctx.corners, ctx.dW, ctx.dX0, ctx.dY0, ctx.dH, wx, wy)
                             : 0;
                         let noiseReady = false;
                         let grain = 0;
@@ -790,10 +803,10 @@ export function renderStripMineChunk(grid, rect, { biome = "temperate", tileSize
 
                         // 1. Sun-lit pit wall edges & NW-shaded wall faces / foot shadows (M59 Do #5)
                         if (d > 0.06 && d < 1.96 && !inRampBody) {
-                            const gx = sampleDepthPad(ctx.rawDepth, ctx.dW, ctx.dX0, ctx.dY0, ctx.dH, wx + eps, wy)
-                                - sampleDepthPad(ctx.rawDepth, ctx.dW, ctx.dX0, ctx.dY0, ctx.dH, wx - eps, wy);
-                            const gy = sampleDepthPad(ctx.rawDepth, ctx.dW, ctx.dX0, ctx.dY0, ctx.dH, wx, wy + eps)
-                                - sampleDepthPad(ctx.rawDepth, ctx.dW, ctx.dX0, ctx.dY0, ctx.dH, wx, wy - eps);
+                            const gx = sampleCornerDepth(ctx.corners, ctx.dW, ctx.dX0, ctx.dY0, ctx.dH, wx + eps, wy)
+                                - sampleCornerDepth(ctx.corners, ctx.dW, ctx.dX0, ctx.dY0, ctx.dH, wx - eps, wy);
+                            const gy = sampleCornerDepth(ctx.corners, ctx.dW, ctx.dX0, ctx.dY0, ctx.dH, wx, wy + eps)
+                                - sampleCornerDepth(ctx.corners, ctx.dW, ctx.dX0, ctx.dY0, ctx.dH, wx, wy - eps);
                             const gLen = mHypot(gx, gy);
                             if (gLen > 0.08) {
                                 const sunDot = (gx * SUN_X + gy * SUN_Y) / gLen;
@@ -816,6 +829,26 @@ export function renderStripMineChunk(grid, rect, { biome = "temperate", tileSize
                                         hasPixels = true;
                                     }
                                 }
+                            }
+                        }
+
+                        // Floors stay readable: a thin veil of dust that lifts them out of the dark (M108)
+                        if (d > 1.3 && !inRampBody) {
+                            ensureNoise();
+                            const veil = smooth((d - 1.3) / 0.6) * (0.2 + grain * 0.14);
+                            blendOverPixel(pixels, pIdx, pFloorDust[0], pFloorDust[1], pFloorDust[2], clamp(veil, 0, 0.3));
+                            hasPixels = true;
+                        }
+
+                        // Snow that the wind leaves on the floor and at the foot of the walls in the shade
+                        if (snowy && d > 0.72 && !inRampBody) {
+                            const level = d > 1 ? d - 1 : d;
+                            const foot = level > 0.7 && level < 0.999 ? mSin(((level - 0.7) / 0.3) * M_PI) : 0;
+                            const drift = fbm2D(wx * 0.9, wy * 1.1, ctx.siteSeed + 211) + (fbm2D(wx * 4.2, wy * 4.2, ctx.siteSeed + 223) - 0.5) * 0.3;
+                            const lies = smooth((drift + foot * 0.16 - 0.6) / 0.14) * (d >= 1.9 || d <= 1 ? 1 : foot);
+                            if (lies > 0.02) {
+                                blendOverPixel(pixels, pIdx, 196, 207, 219, lies * 0.5);
+                                hasPixels = true;
                             }
                         }
 

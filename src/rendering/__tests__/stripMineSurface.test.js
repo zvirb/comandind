@@ -1,5 +1,6 @@
 /** @jest-environment node */
 import { TERRAIN } from "../../map/TileMap.js";
+import { computeDualCornerMaskAt } from "../../mapgen/tileSockets.js";
 import { createStripMineSite, planStripMineRampSteps } from "../../map/stripMines.js";
 import {
     STRIP_MINE_CLIMATE_PALETTES,
@@ -270,5 +271,37 @@ describe("strip mine ramp step stages, shoulders, floor variation, and lighting 
         const southWallLum = avgLuminanceBox(outA1, 9 * tileSize, 16 * tileSize, 13 * tileSize, 18 * tileSize);
         const westWallLum = avgLuminanceBox(outA1, 4 * tileSize, 10 * tileSize, 6 * tileSize, 13 * tileSize);
         expect(southWallLum).toBeGreaterThan(westWallLum + 10);
+    });
+});
+
+describe("light, shade and snow stay inside the drawn rim (M108)", () => {
+    // A stepped round pit without a ramp, two levels deep
+    const pitTiles = [];
+    const depthAt = (x, y) => {
+        const r = Math.hypot(x - 10, y - 10);
+        return r < 4.5 ? 2 : r < 6.5 ? 1 : 0;
+    };
+    for (let y = 2; y < 19; y++) for (let x = 2; x < 19; x++) if (depthAt(x, y) > 0) pitTiles.push({ x, y, depth: depthAt(x, y) });
+    const site = {
+        id: "round", resourceType: "steel", x: 2, y: 2, width: 17, height: 17, centerX: 10, centerY: 10,
+        rampDirection: "south", rampWidth: 4, ramps: [], rampTiles: [], pitTiles, seamPockets: [], seamTiles: []
+    };
+
+    test.each(["temperate", "winter"])("nothing is painted on ground that the rim does not touch: %s", (biome) => {
+        const out = renderStripMineChunk(makeGrid(21, 21, [site], { biome }), { x0: 0, y0: 0, width: 21, height: 21 }, { biome, tileSize: 24 });
+        let inside = 0;
+        for (let ty = 0; ty < 21; ty++) {
+            for (let tx = 0; tx < 21; tx++) {
+                const drawn = computeDualCornerMaskAt(depthAt, tx, ty, 1) !== 0;
+                for (let y = ty * 24; y < ty * 24 + 24; y++) {
+                    for (let x = tx * 24; x < tx * 24 + 24; x++) {
+                        const alpha = out.pixels[(y * out.width + x) * 4 + 3];
+                        if (drawn) inside += alpha > 0 ? 1 : 0;
+                        else if (alpha > 0) throw new Error(`painted outside the rim at tile ${tx},${ty}`);
+                    }
+                }
+            }
+        }
+        expect(inside).toBeGreaterThan(1000);
     });
 });

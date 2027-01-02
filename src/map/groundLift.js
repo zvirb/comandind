@@ -11,6 +11,7 @@
 
 import { TILE_FLAGS } from "./TileMap.js";
 import { terrainHeightAt } from "./terrainHeight.js";
+import { resolveCliffTileAt } from "../mapgen/tileSockets.js";
 
 /** Px of screen lift for each height level (a tile is 48 px: a third of a tile, like a cliff piece). */
 export const DEFAULT_LIFT_PX_PER_LEVEL = 16;
@@ -18,8 +19,6 @@ export const DEFAULT_LIFT_PX_PER_LEVEL = 16;
 export const DEFAULT_PIT_SHADE_PER_LEVEL = 0.12;
 /** Px of cliff shadow thrown to the lower right for each level a cliff drops. */
 export const DEFAULT_CLIFF_SHADOW_PX_PER_LEVEL = 10;
-/** Darkest a cliff shadow gets. */
-const CLIFF_SHADOW_ALPHA = 0.32;
 
 const RAMP_AXES = TILE_FLAGS.RAMP_NS | TILE_FLAGS.RAMP_EW;
 
@@ -124,34 +123,93 @@ export function pitShadeAlpha(level, perLevel = settings.pitShadePerLevel) {
     return Math.min(0.6, -level * perLevel);
 }
 
+/** Px that the rock of a step throws its shadow to the lower right (the sun stands upper left). */
+export const cliffShadowPx = () => settings.cliffShadowPxPerLevel;
+
+/** Direction up the slope from the lower tile of a ramp, as [dx, dy], or null. */
+function upSlope(tileMap, x, y) {
+    if ((flagsAt(tileMap, x, y) & TILE_FLAGS.RAMP) === 0) return null;
+    const own = terrainHeightAt(tileMap, x, y);
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+        if (!inBounds(tileMap, x + dx, y + dy) || (flagsAt(tileMap, x + dx, y + dy) & TILE_FLAGS.RAMP) === 0) continue;
+        if (terrainHeightAt(tileMap, x + dx, y + dy) === own + 1 && isSmoothStep(tileMap, x, y, x + dx, y + dy)) return [dx, dy];
+    }
+    return null;
+}
+
+const rockName = (tileMap, solid, tx, ty) => {
+    const name = resolveCliffTileAt(solid, null, tx, ty, tileMap.width | 0, tileMap.height | 0)?.animation ?? null;
+    return name === "plateau" || name === "ground" ? null : name;
+};
+
 /**
- * Cliff shadow falling into tile (tx, ty) from higher ground to its upper left
- * (the sun stands upper left). Returns `{ west, north, alpha }`: how many px from
- * its west and its north edge lie in shadow. A shadow longer than a tile reaches
- * on into the next one, and heights are read from the whole map, so shadows
- * carry over chunk borders. Ramps throw none: they are slopes, not walls. None
- * falls into a pit: its rounded edges are drawn with their own shade, and a
- * square shadow beside them showed as dark bars.
+ * The cliff rock that a step in height needs on this tile (M100): a list of
+ * `{ name, fade }`, empty on level ground. A plateau is only a number in
+ * `terrainHeight`; this gives its rim the same rock as a tile of the kind CLIFF.
+ * `name` is an animation of `n-cliffs`. Rock stands on the upper tile of each
+ * step that cannot be driven over, never across a ramp. Beside a ramp it sinks
+ * into the slope: there `fade` is the direction [dx, dy] in which it runs out.
  */
-export function cliffShadowInto(tileMap, tx, ty, { pxPerLevel = settings.cliffShadowPxPerLevel, maxReach = 3 } = {}) {
-    const out = { west: 0, north: 0, alpha: CLIFF_SHADOW_ALPHA };
-    if (!tileMap || !inBounds(tileMap, tx, ty)) return out;
-    const size = tileMap.tileSize || 48;
+export function heightRocksAt(tileMap, tx, ty) {
+    const rocks = [];
+    if (!inBounds(tileMap, tx, ty)) return rocks;
     const own = terrainHeightAt(tileMap, tx, ty);
-    if (own < 0) return out;
-    for (const [dx, dy, side] of [[-1, 0, "west"], [0, -1, "north"]]) {
-        for (let k = 1; k <= maxReach; k++) {
-            const cx = tx + dx * k;
-            const cy = ty + dy * k;
-            if (!inBounds(tileMap, cx, cy)) break;
-            const caster = terrainHeightAt(tileMap, cx, cy);
-            const drop = caster - own;
-            if (drop <= 0) continue;
-            // The wall is between the caster and the next tile towards this one
-            if (isSmoothStep(tileMap, cx, cy, cx - dx, cy - dy)) continue;
-            const reach = drop * pxPerLevel - (k - 1) * size;
-            if (reach > out[side]) out[side] = Math.min(size, reach);
+    const highFrom = (level) => (x, y) => inBounds(tileMap, x, y) && terrainHeightAt(tileMap, x, y) >= level;
+    const leadsUp = (x, y, level) => inBounds(tileMap, x, y) && terrainHeightAt(tileMap, x, y) === level - 1 && upSlope(tileMap, x, y) !== null;
+    if (own > 0) {
+        const high = highFrom(own);
+        const smooth = (x, y) => inBounds(tileMap, x, y) && isSmoothStep(tileMap, tx, ty, x, y);
+        const solid = (x, y) => high(x, y) || (x === tx || y === ty
+            ? smooth(x, y)
+            // Across a corner: the lower part of a ramp that starts beside this tile
+            : leadsUp(x, y, own) && ((high(tx, y) && isSmoothStep(tileMap, tx, y, x, y)) || (high(x, ty) && isSmoothStep(tileMap, x, ty, x, y))));
+        const name = rockName(tileMap, solid, tx, ty);
+        if (name) rocks.push({ name, fade: null });
+    }
+    const up = own >= 0 ? upSlope(tileMap, tx, ty) : null;
+    if (up) {
+        const level = own + 1;
+        const high = highFrom(level);
+        const solid = (x, y) => {
+            const below = up[0] !== 0 ? x - tx === -up[0] : y - ty === -up[1];
+            const px = below ? x + up[0] : x; // the foot is as wide as the ramp here
+            const py = below ? y + up[1] : y;
+            return (px === tx && py === ty) || high(px, py) || leadsUp(px, py, level);
+        };
+        const name = rockName(tileMap, solid, tx, ty);
+        if (name) rocks.push({ name, fade: [0 - up[0], 0 - up[1]] });
+    }
+    return rocks;
+}
+
+/**
+ * How a ramp tile lies to the sun (upper left), for a soft shade over the slope:
+ * `{ axis: "x"|"y", from, to, dark }`. `from` and `to` are the part of the whole
+ * slope (0 at its top, 1 at its foot) that this tile covers from its low
+ * coordinate to its high one, `dark` is whether it falls away from the sun.
+ * Null off ramps, in pits (their ramps have drawings) and where no step is.
+ */
+export function rampSlopeAt(tileMap, tx, ty) {
+    if (!inBounds(tileMap, tx, ty)) return null;
+    const flags = flagsAt(tileMap, tx, ty);
+    const own = terrainHeightAt(tileMap, tx, ty);
+    if ((flags & TILE_FLAGS.RAMP) === 0 || own < 0) return null;
+    const ways = [];
+    if ((flags & RAMP_AXES) === 0 || (flags & TILE_FLAGS.RAMP_EW)) ways.push(["x", 1, 0]);
+    if ((flags & RAMP_AXES) === 0 || (flags & TILE_FLAGS.RAMP_NS)) ways.push(["y", 0, 1]);
+    for (const [axis, dx, dy] of ways) {
+        for (const way of [-1, 1]) {
+            const nx = tx + dx * way;
+            const ny = ty + dy * way;
+            if (!inBounds(tileMap, nx, ny) || (flagsAt(tileMap, nx, ny) & TILE_FLAGS.RAMP) === 0) continue;
+            const other = terrainHeightAt(tileMap, nx, ny);
+            if (other === own || other < 0 || !isSmoothStep(tileMap, tx, ty, nx, ny)) continue;
+            const upper = own > other;
+            const fallsForward = upper === (way === 1); // down towards +x or +y, away from the sun
+            const first = way === 1; // this tile is the half with the lower coordinate
+            const [from, to] = fallsForward ? (first ? [0, 0.5] : [0.5, 1]) : (first ? [1, 0.5] : [0.5, 0]);
+            return { axis, from, to, dark: fallsForward };
         }
     }
-    return out;
+    return null;
 }

@@ -9,7 +9,7 @@
 
 import * as PIXI from "pixi.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
-import { cliffShadowInto, pitShadeAlpha } from "../map/groundLift.js";
+import { cliffShadowPx, heightRocksAt, pitShadeAlpha, rampSlopeAt } from "../map/groundLift.js";
 import { planStripMineRampSteps } from "../map/stripMines.js";
 import { resolveAutotileTileAt } from "../mapgen/AutoTiler.js";
 import { buildSoftLandCornerGrid } from "../map/groundBorder.js";
@@ -104,6 +104,74 @@ export function crystalTransformForTile(tx, ty, seed = 0, tileSize = 48) {
     const rotation = (tileRandom(tx, ty, 227, seed) - 0.5) * 0.30;
     const scale = 0.86 + tileRandom(tx, ty, 229, seed) * 0.26;
     return { dx, dy, rotation, scale };
+}
+
+/** Shadow of the rock on a step in height: its own outline moved away from the sun, as shares of the way with an alpha each. */
+const STEP_SHADOW = [[0.4, 0.14], [0.7, 0.12], [1, 0.1]];
+/**
+ * Which way the shadow of a rim falls, [right, down]. Away from the sun (upper left) is both; a rim that looks to the
+ * lower left or upper right throws only the part that lands on the ground below it, one that looks to the sun none.
+ * `c239`, `c127` and `c223` are the inner bends with low ground to the upper left, lower left and upper right.
+ */
+const RIM_SHADOW = new Map([
+    ["north", null], ["west", null], ["corner-nw", null], ["c239", null],
+    ["corner-sw", [0, 1]], ["c127", [0, 1]], ["corner-ne", [1, 0]], ["c223", [1, 0]]
+]);
+
+const FADE_PARTS = 16;
+/** Cut a rock sprite into strips that get fainter in one direction, where the cliff sinks into a ramp. */
+function fadeOut(rock, [dx, dy]) {
+    const { source, frame, orig, trim } = rock.texture;
+    const cut = trim ?? orig; // the part of the picture that is kept on the page
+    const size = dx !== 0 ? orig.width : orig.height;
+    const toX = rock.width / orig.width;
+    const toY = rock.height / orig.height;
+    const left = rock.x - rock.anchor.x * rock.width;
+    const top = rock.y - rock.anchor.y * rock.height;
+    const parts = [];
+    for (let n = 0; n < FADE_PARTS; n++) {
+        const at = dx + dy > 0 ? n : FADE_PARTS - 1 - n;
+        const alpha = Math.max(0, 1 - (at + 0.5) / (FADE_PARTS - 1)) ** 0.8;
+        const box = { x0: cut.x, y0: cut.y, x1: cut.x + cut.width, y1: cut.y + cut.height };
+        const [from, to] = [(size * n) / FADE_PARTS, (size * (n + 1)) / FADE_PARTS];
+        if (dx !== 0) Object.assign(box, { x0: Math.max(box.x0, from), x1: Math.min(box.x1, to) });
+        else Object.assign(box, { y0: Math.max(box.y0, from), y1: Math.min(box.y1, to) });
+        const width = box.x1 - box.x0;
+        const height = box.y1 - box.y0;
+        if (alpha <= 0 || width <= 0 || height <= 0) continue;
+        const px = frame.width / cut.width; // pages of a smaller picture set
+        const py = frame.height / cut.height;
+        const part = new PIXI.Sprite({
+            texture: new PIXI.Texture({
+                source,
+                frame: new PIXI.Rectangle(frame.x + (box.x0 - cut.x) * px, frame.y + (box.y0 - cut.y) * py, width * px, height * py)
+            })
+        });
+        part.position.set(left + box.x0 * toX, top + box.y0 * toY);
+        part.setSize(width * toX, height * toY);
+        part.alpha = alpha;
+        parts.push(part);
+    }
+    return parts;
+}
+
+const SLOPE_STEPS = 12;
+/** A slope seen from above: a soft band, dark where it falls away from the sun and light where it faces it. */
+function drawSlopeShade(g, px, py, size, slope, open, shut) {
+    const step = size / SLOPE_STEPS;
+    const edges = 3;
+    for (let n = 0; n < SLOPE_STEPS; n++) {
+        const at = slope.from + ((slope.to - slope.from) * (n + 0.5)) / SLOPE_STEPS;
+        const strength = Math.sin(Math.PI * at) ** 2 * (slope.dark ? 0.12 : 0.1);
+        for (let k = 1; k <= edges; k++) {
+            const inset = (size * 0.36 * (k - 1)) / edges;
+            const from = open ? inset : 0;
+            const length = size - from - (shut ? inset : 0);
+            if (slope.axis === "x") g.rect(px + n * step, py + from, step, length);
+            else g.rect(px + from, py + n * step, length, step);
+            g.fill({ color: slope.dark ? 0x000000 : 0xffffff, alpha: strength / edges });
+        }
+    }
 }
 
 export class ChunkedTerrainRenderer {
@@ -1547,6 +1615,27 @@ export class ChunkedTerrainRenderer {
                 s.setSize(tileSize, tileSize);
             }
             cliffSprites.push(s);
+            return s;
+        };
+        const stepShadows = [];
+        const placeStepRock = (name, fade, tx, ty, lx, ly) => {
+            const rock = placeCliffSprite(name, tx, ty, lx, ly);
+            if (!rock) return;
+            const parts = fade ? fadeOut(cliffSprites.pop(), fade) : [rock];
+            if (fade) cliffSprites.push(...parts);
+            const way = RIM_SHADOW.has(name) ? RIM_SHADOW.get(name) : [1, 1];
+            if (!way) return;
+            for (const [share, alpha] of STEP_SHADOW) {
+                const off = (share * cliffShadowPx() * tileSize) / 48;
+                for (const part of parts) {
+                    const shadow = new PIXI.Sprite({ texture: part.texture, anchor: part.anchor });
+                    shadow.position.set(part.x + way[0] * off, part.y + way[1] * off);
+                    shadow.setSize(part.width, part.height);
+                    shadow.tint = 0x000000;
+                    shadow.alpha = alpha * part.alpha;
+                    stepShadows.push(shadow);
+                }
+            }
         };
 
         for (let ly = 0; ly < rect.height; ly++) {
@@ -1623,6 +1712,7 @@ export class ChunkedTerrainRenderer {
         }
 
         yield;
+        const stepHeights = this._heightMap();
         if (has3dCliffs) {
             for (let ly = -1; ly <= rect.height; ly++) {
                 const ty = rect.y0 + ly;
@@ -1634,7 +1724,11 @@ export class ChunkedTerrainRenderer {
                     const isCliff = tiles[idx] === TERRAIN.CLIFF;
                     const isCliffRamp = Boolean(flags && (flags[idx] & TILE_FLAGS.RAMP) !== 0
                         && (hasAdjCliff(tx, ty) || (rampDirections && rampDirections.has(idx))));
-                    if (!isCliff && !isCliffRamp) continue;
+                    if (!isCliff && !isCliffRamp) {
+                        // The edge of a plateau, which is only a step in height (M100)
+                        if (stepHeights) for (const { name, fade } of heightRocksAt(stepHeights, tx, ty)) placeStepRock(name, fade, tx, ty, lx, ly);
+                        continue;
+                    }
                     const animName = resolveCliff8Animation(
                         isSolidAt, isRampAt, tx, ty, mapW, mapH,
                         cliffVariants ? cliffVariants.get(idx) : null,
@@ -1828,6 +1922,7 @@ export class ChunkedTerrainRenderer {
                     yield;
                 }
             }
+            if (stepShadows.length > 0) { this._stamp(target, stepShadows); yield; }
             if (cliffSprites.length > 0) { this._stamp(target, cliffSprites); yield; }
             plants = yield* this._plantSteps(rect);
         }
@@ -2444,14 +2539,21 @@ export class ChunkedTerrainRenderer {
      * Draw diesel seeps (+ 2x2 Mine pad) and green-field Blossom
      * Trees overlapping this chunk (HM05).
      */
+    /** The map whose heights the ground shows: the match's TileMap, or the grid itself when it carries heights. */
+    _heightMap() {
+        const map = this.heights ?? (this.grid?.terrainHeight ? this.grid : null);
+        return map?.terrainHeight ? map : null;
+    }
+
     /**
-     * Deeper pit floors darker, and cliffs throwing their shadow to the lower right, the sun being upper left (M69).
-     * Heights are read from the whole map, so a shadow reaches over the chunk's edge.
+     * Ramps are shaded by how they lie to the sun, upper left (M100). Cliffs get rock and its shadow in `_paintChunk`.
+     * Pits have their depth in their drawings; only where there are none a deeper floor is laid darker (M108).
      */
     _drawHeightShading(g, rect, tileSize) {
-        const map = this.heights ?? (this.grid?.terrainHeight ? this.grid : null);
-        const heights = map?.terrainHeight;
-        if (!heights) return false;
+        const map = this._heightMap();
+        if (!map) return false;
+        const heights = map.terrainHeight;
+        const pitsDrawn = Boolean(this.tileAtlas?.hasSprite?.("n-quarry", this.biome));
         g.clear();
         let drew = false;
         for (let ly = 0; ly < rect.height; ly++) {
@@ -2460,20 +2562,17 @@ export class ChunkedTerrainRenderer {
                 const tx = rect.x0 + lx;
                 const px = lx * tileSize;
                 const py = ly * tileSize;
-                const level = heights[ty * map.width + tx] | 0;
-                const shade = pitShadeAlpha(level);
+                const shade = pitsDrawn ? 0 : pitShadeAlpha(heights[ty * map.width + tx] | 0);
                 if (shade > 0) {
                     g.rect(px, py, tileSize, tileSize).fill({ color: 0x000000, alpha: shade });
                     drew = true;
                 }
-                const { west, north, alpha } = cliffShadowInto(map, tx, ty);
-                const scale = tileSize / (map.tileSize || tileSize);
-                if (west > 0) {
-                    g.rect(px, py, Math.min(tileSize, west * scale), tileSize).fill({ color: 0x000000, alpha });
-                    drew = true;
-                }
-                if (north > 0) {
-                    g.rect(px, py, tileSize, Math.min(tileSize, north * scale)).fill({ color: 0x000000, alpha });
+                const slope = rampSlopeAt(map, tx, ty);
+                if (slope) {
+                    const along = slope.axis === "x" ? [0, 1] : [1, 0]; // across the slope
+                    const open = !rampSlopeAt(map, tx - along[0], ty - along[1]);
+                    const shut = !rampSlopeAt(map, tx + along[0], ty + along[1]);
+                    drawSlopeShade(g, px, py, tileSize, slope, open, shut);
                     drew = true;
                 }
             }

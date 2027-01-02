@@ -405,6 +405,14 @@ function sampleQuarryFloor(pal, isDeep, u, v, frame, seedBase) {
     return { rgb, h };
 }
 
+const RIM_ARC = 0.42;
+/** Distance to the edge of a quarter plane with a wide round corner; `a` and `b` are the distances inside its two sides. */
+function quarterField(a, b) {
+    const x = RIM_ARC - a;
+    const y = RIM_ARC - b;
+    return RIM_ARC - Math.hypot(Math.max(x, 0), Math.max(y, 0)) - Math.min(Math.max(x, y), 0);
+}
+
 /**
  * Signed field for any of the 81 valid 8-neighbor cliff codes.
  * Uses smooth maximum of central hub, active cardinal arms, active 2x2 plateau
@@ -436,6 +444,24 @@ function cliffField8(code, u, v) {
     const ext = 0.48;
     const hasCard = n || e || s || w;
     const hasDiag = nwDiag || neDiag || seDiag || swDiag;
+
+    // The rim of a plateau: one, two or three of the four quarters are high ground and nothing else touches the tile.
+    // Its line is a straight edge or a wide arc, so that a diagonal rim runs in waves and not in right angles (M100).
+    const quads = [tl2x2, tr2x2, br2x2, bl2x2];
+    const high = quads.filter(Boolean).length;
+    const cards = [n, e, s, w].filter(Boolean).length;
+    if (high === 1 && cards === 2) {
+        return quarterField(tl2x2 || bl2x2 ? 0.5 + rCard - u : u - 0.5 + rCard, tl2x2 || tr2x2 ? 0.5 + rCard - v : v - 0.5 + rCard);
+    }
+    if (high === 2 && cards === 3) {
+        if (tl2x2 && tr2x2) return 0.5 + rCard - v;
+        if (bl2x2 && br2x2) return v - 0.5 + rCard;
+        if (tl2x2 && bl2x2) return 0.5 + rCard - u;
+        if (tr2x2 && br2x2) return u - 0.5 + rCard;
+    }
+    if (high === 3) {
+        return -quarterField(!tl2x2 || !bl2x2 ? 0.5 - rCard - u : u - 0.5 - rCard, !tl2x2 || !tr2x2 ? 0.5 - rCard - v : v - 0.5 - rCard);
+    }
 
     let d = -Math.hypot(u - 0.5, v - 0.5) + (hasCard ? 0.09 : hasDiag ? 0.075 : 0.14);
 
