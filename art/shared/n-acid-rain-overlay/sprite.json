@@ -1,0 +1,29 @@
+{
+  "size": [
+    160,
+    120
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "rain-light": {
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    "rain-heavy": {
+      "frames": 6,
+      "fps": 10,
+      "loop": true
+    },
+    "hiss-steam": {
+      "frames": 8,
+      "fps": 7,
+      "loop": true
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "size": [
+    128,
+    96
+  ],
+  "anchor": [
+    0.5,
+    0.56
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "clean": {
+      "frames": 6,
+      "fps": 5,
+      "loop": true
+    },
+    "turn-up": {
+      "frames": 6,
+      "fps": 4,
+      "loop": true
+    },
+    "dead-surface": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    }
+  }
+}
