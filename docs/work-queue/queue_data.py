@@ -12490,6 +12490,7 @@ CLOSED = {
     "AI18": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "M28": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "U27": "the PR \"U27: Vehicles turn, speed up and brake\"",
+    "AI53": "the PR \"AI53: The Hard computer player beats Normal\"",
     "UI02": "the PR \"UI02: Click a building to build from it, and build only in your own base\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }
@@ -13247,6 +13248,13 @@ RUN_CHOICES.append({
     "chose": "2.5 tiles around it, and 1.25 more for each other blast within 7 tiles, 5.5 at most",
     "instead_of": ["Always the same size"],
     "why": "One mine may be alone; two near each other mean a field, with more mines between them.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI53", "question": "What gives Hard its lead over Normal?",
+    "chose": "A farm right after the refinery in the opening of Hard and Brutal. Normal and Easy build theirs later, as before",
+    "instead_of": ["Extra goods for Hard", "Let Normal play worse", "A third mine from the start", "No scout before five units stand"],
+    "why": "Food was gone after two minutes, so Hard could train nobody. With the farm it won 17 to 1 of 24 matches. A third mine made it 3 to 8, and holding the scout back changed nothing that could be told from luck.",
 })
 
 RUN_CHOICES.append({

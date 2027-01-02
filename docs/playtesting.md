@@ -29,3 +29,7 @@ A report was written by someone else's browser: treat all of it as information, 
 ## Traffic check
 
 To verify that units do not stall, spawn inside buildings, or claim to be moving with no route in real headless skirmish matches, run `npm run traffic:check` — see [`docs/gameplay/traffic-check.md`](gameplay/traffic-check.md) for the canonical five-match baseline, definitions, and ratchet limits.
+
+## Computer player levels
+
+To see whether each computer player level beats the one below it, run `node scripts/ai/level-ladder.mjs`. It plays every pair on twelve maps, each twice with the sides swapped, prints the wins as a table and fails when a level wins less than twice as often as the one below. Four matches of a pair say nothing: two equal levels can end 4 to 0 by luck.
