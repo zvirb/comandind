@@ -2755,6 +2755,25 @@ export class GameScene {
             camera.targetX += event.deltaX;
             camera.targetY += event.deltaY;
         });
+
+        // Touch play (UI16 / DS30 §3): share right-click visibility checks with touch taps.
+        if (this.selectionSystem) {
+            this.selectionSystem.getOrderVisibility = () => this._buildRightClickVisibility(this.selectionSystem);
+            this.selectionSystem.onTouchTap = (worldPos) => Boolean(this.baseControls?.handleTouchTap?.(worldPos));
+            this.selectionSystem.onBoxArmedChange = (armed) => {
+                if (this.baseControls) {
+                    this.baseControls.touchBoxArmed = Boolean(armed);
+                    this.baseControls.strip?.setBoxArmed?.(Boolean(armed));
+                }
+            };
+        }
+        if (this.services?.inputHandler) {
+            this.services.inputHandler.isTouchBoxArmed = () => Boolean(
+                this.selectionSystem?.touchBoxArmed
+                || this.selectionSystem?.pointPickIsArea
+                || this.baseControls?.touchBoxArmed
+            );
+        }
     }
 
     /** Install DS07 cursor controller so the canvas cursor matches the next click (UI13). */
@@ -2905,6 +2924,45 @@ export class GameScene {
         });
     }
 
+    _buildRightClickVisibility(selection) {
+        const isTargetVisible = (entity) => (this.contacts ? this.contacts.shows(entity) : true);
+        const isPassable = this.tileMap
+            ? (pos) => {
+                const tile = this.tileMap.worldToTile(pos.x, pos.y);
+                if (!this.tileMap.inBounds(tile.tx, tile.ty)) return false;
+                const movers = [...selection.selectedEntities].filter((e) => e?.active && e.hasComponent?.(MovementComponent));
+                if (movers.length === 0) return true;
+                return movers.some((e) => this.tileMap.isPassable(tile.tx, tile.ty, e.getComponent(MovementComponent)?.movementClass || "ground", { ignoreOccupancy: true }));
+            }
+            : null;
+        const canHarvestAt = (pos, target) => {
+            const selected = [...selection.selectedEntities];
+            if (target) {
+                const work = resolveWorkClickAction(target, selected);
+                if (work) return true;
+            }
+            const hasHarvester = selected.some((e) => e?.active && e.hasComponent?.(HarvesterComponent));
+            if (!hasHarvester) return false;
+            if (target?.hasComponent?.(ResourceNodeComponent)) {
+                return target.getComponent(ResourceNodeComponent).canHarvest?.() !== false;
+            }
+            if (this.tileMap) {
+                const tile = this.tileMap.worldToTile(pos.x, pos.y);
+                if (!this.tileMap.inBounds(tile.tx, tile.ty)) return false;
+                if (this.tileMap.getTerrain?.(tile.tx, tile.ty) === "crystal") return true;
+                const node = this.economy?.crystalNodesByTile?.get?.(tile.ty * this.tileMap.width + tile.tx);
+                return Boolean(node?.canHarvest?.());
+            }
+            return false;
+        };
+        return {
+            isExplored: (pos) => this.isExploredAt(pos),
+            isPassable,
+            isTargetVisible,
+            canHarvestAt
+        };
+    }
+
     resolveCursorForState(state, camera, canvas) {
         this.fuelRanges?.setHover(null);
         const uiBlocking = Boolean(
@@ -2957,41 +3015,12 @@ export class GameScene {
         const hasRallyProducers = !hasUnits
             && selectedRallyProducers(selectedActive, this.playerId, this.services?.gameData?.buildings).length > 0;
         const hasRightClickActors = hasUnits || hasRallyProducers;
-        const isTargetVisible = (entity) => (this.contacts ? this.contacts.shows(entity) : true);
+        const visibility = this._buildRightClickVisibility(selection);
         if (hasRightClickActors) {
-            const isPassable = this.tileMap
-                ? (pos) => {
-                    const tile = this.tileMap.worldToTile(pos.x, pos.y);
-                    if (!this.tileMap.inBounds(tile.tx, tile.ty)) return false;
-                    const movers = [...selection.selectedEntities].filter((e) => e?.active && e.hasComponent?.(MovementComponent));
-                    if (movers.length === 0) return true;
-                    return movers.some((e) => this.tileMap.isPassable(tile.tx, tile.ty, e.getComponent(MovementComponent)?.movementClass || "ground", { ignoreOccupancy: true }));
-                }
-                : null;
-            const canHarvestAt = (pos, target) => {
-                const selected = [...selection.selectedEntities];
-                if (target) {
-                    const work = resolveWorkClickAction(target, selected);
-                    if (work) return true;
-                }
-                const hasHarvester = selected.some((e) => e?.active && e.hasComponent?.(HarvesterComponent));
-                if (!hasHarvester) return false;
-                if (target?.hasComponent?.(ResourceNodeComponent)) {
-                    return target.getComponent(ResourceNodeComponent).canHarvest?.() !== false;
-                }
-                if (this.tileMap) {
-                    const tile = this.tileMap.worldToTile(pos.x, pos.y);
-                    return Boolean(this.tileMap.inBounds(tile.tx, tile.ty) && this.tileMap.getTerrain?.(tile.tx, tile.ty) === "crystal");
-                }
-                return false;
-            };
             const order = selection.resolveRightClickOrder({
                 worldPos,
                 shiftKey: state.shiftKey,
-                isExplored: (pos) => this.isExploredAt(pos),
-                isPassable,
-                isTargetVisible,
-                canHarvestAt
+                ...visibility
             });
             const goal = order?.target?.getComponent(TransformComponent) ?? worldPos;
             const fuel = hasUnits && FLIGHT_ORDERS.has(order?.kind) ? this.fuelRanges?.setHover(worldPos, goal) : null;
@@ -3005,7 +3034,7 @@ export class GameScene {
         }
 
         const hovered = explored ? selection.getEntityAtPosition(worldPos.x, worldPos.y) : null;
-        const hoveredSelectable = Boolean(hovered && isTargetVisible(hovered));
+        const hoveredSelectable = Boolean(hovered && visibility.isTargetVisible(hovered));
         return resolveMatchCursor({
             hasSelectedUnits: false,
             hoveredSelectable,
@@ -4869,7 +4898,7 @@ export class GameScene {
             if (fault.mode === "once") this._injectedFault = null;
             throw new Error(fault.message);
         }
-        if (this.contextLost || this.services.application?.isContextLost?.()) return;
+        if (this.contextLost || this._pictureSetSwapInFlight || this.services.application?.isContextLost?.()) return;
         const nowPerfMs = typeof performance !== "undefined" ? performance.now() : Date.now();
         const renderDtSec = this._lastRenderNowMs !== null
             ? Math.max(0, Math.min(0.1, (nowPerfMs - this._lastRenderNowMs) / 1000))
@@ -5323,6 +5352,9 @@ export class GameScene {
                     if (!node) return;
                     if (typeof node.rebindAtlas === "function") node.rebindAtlas(textureAtlasManager);
                     else node.refreshTextures?.();
+                    if (node.texture && (node.texture.destroyed || !node.texture.source || !node.texture.source.style)) {
+                        node.texture = PIXI.Texture.EMPTY;
+                    }
                     if (node.renderGroup) node.renderGroup.structureDidChange = true;
                     node.onViewUpdate?.();
                     if (Array.isArray(node.children)) {
@@ -5331,6 +5363,7 @@ export class GameScene {
                 };
                 visit(application.stage);
             }
+            this.wreckLooks?.refreshTextures?.();
             if (this.terrainRenderer) {
                 this.terrainRenderer.tileAtlas = new TerrainTileAtlas(textureAtlasManager);
                 this.terrainRenderer.restoreAfterContextLoss();

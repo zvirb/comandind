@@ -346,7 +346,7 @@ class CommandAndIndependentThought {
     }
     
     render(interpolation) {
-        if (!this.isInitialized || this.application?.isContextLost?.()) return;
+        if (!this.isInitialized || this.application?.isContextLost?.() || this.sceneManager?.current?._pictureSetSwapInFlight) return;
         this.sceneManager.render(interpolation);
         const startedAt = performance.now();
         this.application.render(interpolation);
