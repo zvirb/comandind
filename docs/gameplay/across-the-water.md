@@ -43,6 +43,8 @@ The open sea is as wide as a landing craft sails in **2 to 3 minutes**, about 12
 
 **What lies where (`M68`).** Home has all that tier 1 needs and enough of the rest to reach tier 2. The rich ground lies on the islands or river islands in the middle: copper, oil and large crystal fields. Who sits at home is not starved, but falls behind.
 
+*What the maps really hold on 2 January 2027:* the middle islands hold crystals, and on two shores a few have a copper pit near them. The oil and copper of `M68` stand in the data of the map (`middleDeposits`), but nothing puts them on the ground. The bridge and the narrows in the middle of the great river are in the data only, too. The hints (`UI100`) therefore check the ground and speak of crystals alone.
+
 ## From home to the far shore
 
 ```mermaid
