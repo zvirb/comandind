@@ -573,6 +573,10 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "maximum": 8
+        },
+        "sling": {
+          "enum": ["light", "any"],
+          "description": "For aircraft: lifts one vehicle on a hook, light ones only or any (U23)."
         }
       },
       "description": "Carries embarked units up to capacity. Left out: not a transport."

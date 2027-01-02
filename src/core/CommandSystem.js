@@ -2068,6 +2068,13 @@ export function executeCommand(command, context = {}) {
         if (candidates.length === 0) {
             return { ...base, ok: false, affectedIds: [], reason: "no_eligible_passengers" };
         }
+        if (world.airLiftSystem?.handles(target)) {
+            const calm = candidates.filter((entity) => !deferOrderIfPanicking(entity, type, payload));
+            if (calm.length === 0) return { ...base, ok: true, affectedIds: candidates.map(({ id }) => id) };
+            const result = world.airLiftSystem.orderFetch(target, calm);
+            if (result.ok) emit({ type: COMMAND_TYPES.LOAD_TRANSPORT, tick, playerId: commandSide, targetId: target.id, affectedIds: result.affectedIds, boardedIds: [] });
+            return { ...base, ...result, details: { targetId: target.id, boardedIds: [] } };
+        }
         const tileSize = context.tileSize ?? DEFAULT_TILE_SIZE;
         const loadRadiusPx = (transport.loadRadiusTiles || DEFAULT_LOAD_RADIUS_TILES) * tileSize;
         const affectedIds = [];
@@ -2102,7 +2109,7 @@ export function executeCommand(command, context = {}) {
         const transports = resolveEntities(world, payload.entityIds, playerId, enforceOwnership)
             .filter((entity) => {
                 const t = entity.getComponent?.(TransportComponent);
-                return Boolean(t && t.passengerIds.length > 0);
+                return Boolean(t && (t.passengerIds.length > 0 || (payload.queued && t.lift?.job === "fetch")));
             });
         if (transports.length === 0) {
             return { ...base, ok: false, affectedIds: [], reason: "no_loaded_transports" };
@@ -2112,10 +2119,17 @@ export function executeCommand(command, context = {}) {
         const nav = context.pathfindingSystem?.nav ?? null;
         const affectedIds = [];
         const unloadedIds = [];
+        let noPlace = null;
         for (const entity of transports) {
             const transport = entity.getComponent(TransportComponent);
             const tPos = entity.getComponent(TransformComponent);
             if (!transport || !tPos) continue;
+            if (world.airLiftSystem?.handles(entity)) {
+                const landing = world.airLiftSystem.orderUnload(entity, hasPoint ? { x: payload.x, y: payload.y } : null, Boolean(payload.queued));
+                if (landing.ok) affectedIds.push(entity.id);
+                else noPlace = landing.reason;
+                continue;
+            }
             const unloadRadiusPx = (transport.unloadRadiusTiles || DEFAULT_UNLOAD_RADIUS_TILES) * tileSize;
             const dist = hasPoint ? Math.hypot(payload.x - tPos.x, payload.y - tPos.y) : 0;
             if (!hasPoint || dist <= unloadRadiusPx) {
@@ -2136,6 +2150,7 @@ export function executeCommand(command, context = {}) {
                 affectedIds.push(entity.id);
             }
         }
+        if (affectedIds.length === 0 && noPlace) return { ...base, ok: false, affectedIds, reason: noPlace };
         const details = { unloadedIds, ...(hasPoint ? { x: payload.x, y: payload.y } : {}) };
         emit({ type: COMMAND_TYPES.UNLOAD_TRANSPORT, tick, playerId: commandSide, affectedIds, ...details });
         return { ...base, ok: affectedIds.length > 0, affectedIds, details };

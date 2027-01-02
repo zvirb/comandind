@@ -5310,7 +5310,8 @@
         "infantry"
       ],
       "loadRadiusTiles": 2,
-      "unloadRadiusTiles": 2
+      "unloadRadiusTiles": 2,
+      "sling": "light"
     },
     "flightMode": "hover",
     "aircraft": {

@@ -17,7 +17,7 @@ import { isPointOnBuilding, selectedRallyProducers } from "./building/rallyPoint
 import { isCapturableBuilding, isEmptyCapturableBuilding, isEngineerEntity } from "../game/winConditions.js";
 import { canHijackEnemyVehicle, isNalfVehicleThief, isSabotageableBuilding, isSaboteurEntity } from "./combat/specialistsAndHeroes.js";
 import { isMineClearerUnit, isMineEntity } from "./combat/MineSystem.js";
-import { TransportComponent, canCarryUnit } from "./transport/UnitTransportSystem.js";
+import { TransportComponent, canCarryUnit, isSlungLoad } from "./transport/UnitTransportSystem.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { teamColorEntryOfSide } from "../game/players.js";
 import { barAlpha } from "../theme/art.js";
@@ -618,6 +618,12 @@ export class SelectionSystem extends System {
                 return { kind: "load_transport", target, passengerIds };
             }
         }
+        // A helicopter with a hook is sent to one of the own vehicles (U23)
+        const lifter = target && [...this.selectedEntities].filter((entity) => entity !== target
+            && this.world?.airLiftSystem?.handles(entity) && canCarryUnit(entity, target, this.world.airLiftSystem.unitDefs, this.world)
+            && isSlungLoad(entity.getComponent(TransportComponent), target, this.world.airLiftSystem.unitDefs))
+            .sort((a, b) => a.id - b.id)[0];
+        if (lifter) return { kind: "load_transport", target: lifter, passengerIds: [target.id] };
         const canSelectedCrush = target && [...this.selectedEntities].some((entity) => canCrushInfantry(entity, target, this.world));
         const hasArmedAttacker = target && [...this.selectedEntities].some((entity) => entity.hasComponent?.(CombatComponent) && areEnemies(entity, target, this.world));
         if (canSelectedCrush && (altKey || !hasArmedAttacker)) {
