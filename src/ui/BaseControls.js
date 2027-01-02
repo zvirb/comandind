@@ -21,7 +21,7 @@ import { explainLinePanelReasons } from "../game/supplyReasons.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
 import { AIComponent, BuildingComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
-import { refundOf } from "../ecs/building/BuildingProgressSystem.js";
+import { refundOf, refundShareOf } from "../ecs/building/BuildingProgressSystem.js";
 import { extractFriendlyBuildingFootprints } from "../ecs/building/placementRules.js";
 import { REPAIR_STATES, repairCost } from "../ecs/combat/RepairSystem.js";
 import { sideOf } from "../ecs/combat/targeting.js";
@@ -1652,7 +1652,7 @@ export class BaseControls {
         if (role === "airfield") {
             const r = getEffectiveRunwayLength(this.world, entity, this.base.buildingDefs, tileSize);
             const p = getAirfieldPadSummary(this.world, entity, this.base.buildingDefs);
-            text = `Runway: ${r.lengthTiles} tiles (${r.allowedClassesLabel}). Pads: ${p.usedPlanePads}/${p.totalPlanePads}${p.heliPads ? ` · Heli: ${p.usedHeliPads}/${p.heliPads}` : ""}${p.airRepairBays ? ` · ${p.airRepairBays} repair bay` : ""}${p.rearmMultiplier > 1 ? ` · ${p.rearmMultiplier}x rearm` : ""}.`;
+            text = `Runway: ${r.lengthTiles} tiles (${r.allowedClassesLabel}).${r.isMud ? ` Mud after the rain, ${r.dryLengthTiles} tiles when dry.` : ""}${r.brokenPieces > 0 ? ` ${r.brokenPieces} ${r.brokenPieces === 1 ? "piece has" : "pieces have"} a hole.` : ""} Pads: ${p.usedPlanePads}/${p.totalPlanePads}${p.heliPads ? ` · Heli: ${p.usedHeliPads}/${p.heliPads}` : ""}${p.airRepairBays ? ` · ${p.airRepairBays} repair bay` : ""}${p.rearmMultiplier > 1 ? ` · ${p.rearmMultiplier}x rearm` : ""}.`;
         } else if (role === "rail-station") {
             const s = getStationExpansionSummary(this.world, entity, this.base.buildingDefs, tileSize);
             text = `Platform: ${s.wagonSlots} ${s.wagonSlots === 1 ? "wagon" : "wagons"} (${s.wagonSlots * 12} cargo). Trains: ${1 + Math.min(2, s.extraTrains)}.${s.loadSpeedMultiplier > 1 ? ` Load ${s.loadSpeedMultiplier}x.` : ""}`;
@@ -1730,7 +1730,7 @@ export class BaseControls {
         this.boxKey = key;
         this.buildingBox.hidden = !expansion && !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally && !isIndirectDef && !canControlLights && !isSuperweaponBldg;
         if (this.buildingBox.hidden) return;
-        const refund = this.costText(refundOf(costs));
+        const refund = this.costText(refundOf(costs, refundShareOf(entity, this.base.buildingDefs)));
         const asked = this.sellAsked === entity.id;
         const nodes = [];
         const tools = [];

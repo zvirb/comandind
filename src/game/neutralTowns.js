@@ -15,8 +15,10 @@ import { stepTownTraffic } from "./townTraffic.js";
 import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { stepDoctorTownTrust } from "../ecs/economy/CrystalSicknessSystem.js";
 import { lookupBuildingDef } from "../ecs/economy/PowerGrid.js";
+import { stepGenevaPowerContracts, switchedOffBy } from "../ecs/economy/powerContracts.js";
 import { applyTownSupplyToLayout } from "../mapgen/townLayout.js";
 import { findTownSites } from "./townSites.js";
+import { getWinTargetsForMatch } from "./winScaling.js";
 
 const DEFAULT_TOWN_NAMES = Object.freeze([
     "Millbridge",
@@ -80,11 +82,7 @@ function isClearOfStarts(x, y, starts, minDist) {
  * Always returns 5..11 inclusive.
  */
 export function townCountForPlayers(playerCount = 2) {
-    const n = Math.trunc(Number(playerCount) || 2);
-    if (n <= 2) return 5;
-    if (n === 3) return 7;
-    if (n <= 6) return 9;
-    return 11;
+    return getWinTargetsForMatch({ sideCount: Math.max(2, Math.trunc(Number(playerCount) || 2)) }).townsOnMap;
 }
 
 function createTownRecord({ id, name, x, y, climate, mapW, mapH }) {
@@ -289,12 +287,14 @@ export function recordTownAttack(match, townId, attackerSide, damage = 0) {
     const globalPenalty = Math.max(4, dmg * 0.12);
     for (const town of match.neutralTowns) {
         if (!town) continue;
+        if (town.id === townId && match.winWays?.cure) town.lastHitBy = attackerSide; // a trial there starts again (GM47)
         const pen = town.id === townId ? directPenalty : globalPenalty;
         adjustTrust(town, attackerSide, -pen);
     }
     return true;
 }
 
+/** The line that feeds a town: whose it is, and whether its power is clean. A side that switched the town off is passed over. */
 function findPowerSupplier(town, world, powerSystem, tileSize) {
     if (!world || !powerSystem) return null;
     const tx = (town.x + 0.5) * tileSize;
@@ -308,14 +308,20 @@ function findPowerSupplier(town, world, powerSystem, tileSize) {
         const tr = entity.getComponent?.(TransformComponent);
         if (!b || !tr || b.constructing) continue;
         const side = b.playerId ?? b.faction;
-        if (!side || side === NEUTRAL_FACTION) continue;
+        if (!side || side === NEUTRAL_FACTION || side === switchedOffBy(town)) continue;
         if (!b.powered) continue;
         const def = powerSystem.buildingDefs ? lookupBuildingDef(powerSystem.buildingDefs, b.buildingType, b.faction) : null;
         const rangeTiles = Number(def?.powerRange || 0);
         if (rangeTiles <= 0) continue;
         const reachPx = rangeTiles * tileSize;
         if (Math.hypot(tr.x - tx, tr.y - ty) <= reachPx || Math.hypot(tr.x - sx, tr.y - sy) <= reachPx) {
-            return side;
+            const grid = powerSystem.byFaction?.get(side)?.networkOf.get(entity.id)?.grid;
+            return {
+                providerSide: side,
+                isGeneva: b.faction === "factionC",
+                cleanPowerDelivered: (grid?.cleanSurplus ?? 0) > 0,
+                lineIntact: true
+            };
         }
     }
     return null;
@@ -357,10 +363,11 @@ function checkNearbyFoodDelivery(town, match, world, tileSize, dtSec) {
  * checks nearby power lines/sources and food haulers/trains, decays trust on
  * hunger or darkness, and updates `lit` state on town buildings.
  */
-export function stepNeutralTowns(match, dtSec, { world = null, powerSystem = null, tileSize = 48, tileMap = null } = {}) {
+export function stepNeutralTowns(match, dtSec, { world = null, powerSystem = null, tileSize = 48, tileMap = null, rules = null } = {}) {
     if (!match || !Array.isArray(match.neutralTowns) || match.neutralTowns.length === 0) return;
     const dt = Math.max(0, Number(dtSec) || 0);
     if (dt === 0) return;
+    const powerFeeds = {};
 
     for (const town of match.neutralTowns) {
         if (!town) continue;
@@ -372,7 +379,8 @@ export function stepNeutralTowns(match, dtSec, { world = null, powerSystem = nul
         // Automatic power-line / substation supply
         const supplier = findPowerSupplier(town, world, powerSystem, tileSize);
         if (supplier) {
-            deliverTownPower(match, town.id, supplier, (town.powerUsePerSec + 0.6) * dt);
+            powerFeeds[town.id] = supplier;
+            deliverTownPower(match, town.id, supplier.providerSide, (town.powerUsePerSec + 0.6) * dt);
         } else {
             town.powered = false;
             if (town.power <= 0) town.poweredBy = null;
@@ -407,6 +415,7 @@ export function stepNeutralTowns(match, dtSec, { world = null, powerSystem = nul
         }
     }
 
+    stepGenevaPowerContracts(match, dt, { powerFeeds, config: rules?.genevaPowerContract });
     if (world) {
         stepDoctorTownTrust(match, world, dt, { tileSize });
     }
@@ -473,7 +482,8 @@ export function serializeNeutralTowns(match) {
         ...(t.mineState ? { mineState: JSON.parse(JSON.stringify(t.mineState)) } : {}),
         ...(t.residents ? { residents: JSON.parse(JSON.stringify(t.residents)) } : {}),
         ...(t.requestState ? { requestState: JSON.parse(JSON.stringify(t.requestState)) } : {}),
-        ...(t.reactionState ? { reactionState: JSON.parse(JSON.stringify(t.reactionState)) } : {})
+        ...(t.reactionState ? { reactionState: JSON.parse(JSON.stringify(t.reactionState)) } : {}),
+        ...(t.powerContract ? { powerContract: { ...t.powerContract } } : {})
     }));
 }
 
@@ -502,7 +512,8 @@ export function restoreNeutralTowns(match, saved) {
             ...(t.mineState ? { mineState: JSON.parse(JSON.stringify(t.mineState)) } : {}),
             ...(t.residents ? { residents: JSON.parse(JSON.stringify(t.residents)) } : {}),
             ...(t.requestState ? { requestState: JSON.parse(JSON.stringify(t.requestState)) } : {}),
-            ...(t.reactionState ? { reactionState: JSON.parse(JSON.stringify(t.reactionState)) } : {})
+            ...(t.reactionState ? { reactionState: JSON.parse(JSON.stringify(t.reactionState)) } : {}),
+            ...(t.powerContract ? { powerContract: { ...t.powerContract } } : {})
         }))
         : [];
     match.neutralTowns = list;

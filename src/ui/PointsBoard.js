@@ -41,9 +41,9 @@ export function pointsBoardModel(setEnd, { nowMs = 0, playerId = null, describe 
     return { clock: setEnd.overtime ? "Overtime" : formatClock(Math.ceil(leftMs / 1000)), isLate: leftMs <= 60_000, isCounted: setEnd.counts.length > 0 && !setEnd.overtime, note, rows };
 }
 
-const nameOf = (row) => row.members.map(({ name }) => name).join(" + ");
+export const nameOf = (row) => row.members.map(({ name }) => name).join(" + ");
 
-const swatches = (row) => row.members.map(({ colorIndex }) => {
+export const swatches = (row) => row.members.map(({ colorIndex }) => {
     const palette = getTeamColors();
     return el("span", { class: "points-board__swatch", style: `background:${palette[(colorIndex || 0) % palette.length].base}`, "aria-hidden": "true" });
 });

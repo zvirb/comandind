@@ -499,6 +499,7 @@ export class MovementComponent extends Component {
         this.pathPlanned = false;
         this.planRank = 0;
         // Escorts (U47): px a second it may drive at most, and the guard that it waits for
+        this.fuelCap = null; // NV22: how fast an empty ship, or one that tows, may go, in px a second
         this.teamCap = null; // U53: a slower pace for its team, in px a second
         this.teamFree = false; // U58: it drives on without waiting for the others of its march
         this.teamHold = false; // U57: it stands on its way and lets others of its team go ahead
@@ -580,6 +581,9 @@ export class MovementComponent extends Component {
     }
 }
 
+/** Without a shot for this long, the next one is the first of a new fight. */
+const FIGHT_OVER_MS = 5000;
+
 /**
  * Combat Component - Attack capabilities
  */
@@ -597,6 +601,7 @@ export class CombatComponent extends Component {
         this.minRange = minRange;
         this.attackSpeed = attackSpeed; // attacks per second
         this.lastAttackTime = 0;
+        this.holdUntil = 0; // U85: no first shot before this time
         this.target = null;
         this.nextChaseTime = 0; // when to look again where an ordered target went
         this.canAttackGround = weapon ? canTarget(weapon, LAYERS.GROUND) : true;
@@ -632,7 +637,12 @@ export class CombatComponent extends Component {
      */
     canAttack(now = this.simNow(), cooldownMs = null) {
         const cooldown = cooldownMs !== null ? cooldownMs : (1000 / this.attackSpeed);
-        return (now - this.lastAttackTime) >= cooldown;
+        return now >= this.holdUntil && (now - this.lastAttackTime) >= cooldown;
+    }
+
+    /** A tired guard needs a moment before the first shot of a fight (U85). */
+    takeAim(now, delayMs = 0) {
+        if (delayMs > 0 && (this.lastAttackTime === 0 || now - this.lastAttackTime > FIGHT_OVER_MS)) this.holdUntil = now + delayMs;
     }
     
     /**

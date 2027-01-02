@@ -31,6 +31,18 @@ const createFlight = (waitBurnPerSec, reserveRatio) => ({
     goalId: null, // the airfield it is landing on, and the place there
     spotX: null,
     spotY: null,
+    isShort: false, // that place is an emergency: its runway is too short for it (U37)
+    waitId: null, // the airfield whose runway it waits for, in the air or on the ground, and since when
+    waitKind: null, // `start` or `land`
+    waitSince: 0,
+    runwayId: null, // the airfield whose runway it has to itself, and until when
+    runwayUntil: 0,
+    endX: null, // the end of the runway that it comes in over; null once it is past it
+    endY: null,
+    isRolling: false, // it is past that end and on its way to its place
+    orbit: null, // which of the eight points round the airfield it circles to
+    deckPlace: null, // where it stands on a carrier
+    toldShort: false, // its owner knows that it can't take off
     tab: { fromStockpile: true, buffer: 0, crystalBuffer: 0, fillSeconds: 8 } // what the base has paid in advance
 });
 
@@ -59,6 +71,7 @@ export class FuelComponent extends Component {
         this.dopedRangeMultiplier = 1; // EC30: range stretch factor for dopedAmount
         this.onCrystalBattery = false; // AB19: silent zero-diesel crystal battery drive
         this.stranded = false; // empty: it neither drives nor shoots
+        this.drifting = false; // an empty ship: it crawls on and can still shoot (navalFuel.js)
         this.supplied = false; // took on fuel in the last step
         this.warned = false; // its owner knows that it is low
         this.heldTarget = null; // where it was going when it ran empty
@@ -104,8 +117,8 @@ export class FuelComponent extends Component {
         this.heldTarget = shift.point(this.heldTarget);
         this.returnTo = shift.point(this.returnTo);
         this.driveOrder = shift.point(this.driveOrder);
-        for (const [x, y] of this.flight ? [["x", "y"], ["siteX", "siteY"], ["spotX", "spotY"]] : []) {
-            if (this.flight[x] === null) continue;
+        for (const [x, y] of this.flight ? [["x", "y"], ["siteX", "siteY"], ["spotX", "spotY"], ["endX", "endY"]] : []) {
+            if ((this.flight[x] ?? null) === null) continue;
             this.flight[x] += shift.x;
             this.flight[y] += shift.y;
         }

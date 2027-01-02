@@ -44,6 +44,7 @@ import {
 import { log } from "../utils/logger.js";
 import { isInGroupOrder } from "./orders/groupOrders.js";
 import { MatchTaskController, defaultTaskCopyForMode } from "../ui/matchTask.js";
+import { canRunForTown, townAt } from "./supply/TownRunSystem.js";
 
 /** The line between an aircraft and the ground: its dashes, and how high it must be to have one. */
 const LINK_DASH_PX = 6;
@@ -73,6 +74,7 @@ export class SelectionSystem extends System {
         this.commandSystem = commandSystem;
         this.playerFaction = options.playerFaction ?? null;
         this.tileSize = options.tileSize || 48;
+        this.match = options.match ?? null;
         this.doubleClickMs = options.doubleClickMs ?? DEFAULT_DOUBLE_CLICK_MS;
         this.doubleClickRadiusPx = options.doubleClickRadiusPx ?? DEFAULT_DOUBLE_CLICK_RADIUS_PX;
         this.onNotice = options.onNotice ?? null;
@@ -674,6 +676,12 @@ export class SelectionSystem extends System {
         if (this.commandSystem && target && canHunt(this.world, this.playerFaction, target) && this.selectedHunters().length > 0) {
             return { kind: "attack", target, hunt: true };
         }
+        // Goods trucks keep the town fed that they are sent to (GM47)
+        const town = this.match && [...this.selectedEntities].some(canRunForTown)
+            ? this.match.neutralTowns?.find(({ id }) => id === target?.getComponent?.(BuildingComponent)?.townId)
+                ?? townAt(this.match, worldPos.x / this.tileSize, worldPos.y / this.tileSize)
+            : null;
+        if (town) return { kind: "supply_town", target: null, townId: town.id };
         if (typeof canHarvestAt === "function" && canHarvestAt(worldPos, target)) {
             return { kind: "harvest", target };
         }
@@ -739,6 +747,10 @@ export class SelectionSystem extends System {
         if (order.kind === "capture") {
             this.issueCommandToSelected("capture", { entityIds: order.engineerIds, targetId: order.target.id }, event.shiftKey);
             this.showCommandMarker(worldPos.x, worldPos.y, "move");
+            return;
+        }
+        if (order.kind === "supply_town") {
+            this.orderTownRun(order.townId, worldPos, event.shiftKey);
             return;
         }
         if (order.kind === "load_transport") {
@@ -1266,6 +1278,18 @@ export class SelectionSystem extends System {
         this.onNotice(armed.some((entity) => canAffect(entity.getComponent(CombatComponent), target, entity))
             ? "Bullets can't get through a tank's armour. They only make the crew close the hatches. Use launchers, grenades or mines."
             : "These units can't hurt that target.");
+    }
+
+    /** The goods trucks of the selection keep this town fed, and everybody else drives there. */
+    orderTownRun(townId, { x, y }, queued = false) {
+        if (this.commandsDisabled || !this.commandSystem) return;
+        const entities = [...this.selectedEntities].filter((entity) => entity?.active && entity.hasComponent(UnitComponent));
+        const idsOf = (list) => list.map(({ id }) => id);
+        const others = idsOf(entities.filter((entity) => !canRunForTown(entity)));
+        const tick = (this.world?.tick ?? 0) + 1;
+        this.commandSystem.enqueue(COMMAND_TYPES.SUPPLY_TOWN, { entityIds: idsOf(entities.filter(canRunForTown)), townId }, { tick });
+        if (others.length > 0) this.commandSystem.enqueue(COMMAND_TYPES.MOVE, { entityIds: others, x, y, queued }, { tick });
+        this.showCommandMarker(x, y, "move");
     }
 
     /**

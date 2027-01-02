@@ -3789,6 +3789,853 @@
     ],
     "flammability": "none"
   },
+  "rubble-barricade": {
+    "name": "NALF Rubble Barricade",
+    "description": "Stones, tyres, thorn bush and a cart wheel piled to chest height. Goes up in moments, joins its neighbours and falls just as quickly.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "covers": "wall",
+    "role": "wall",
+    "capabilities": [
+      "wall"
+    ],
+    "cost": 45,
+    "costs": {
+      "food": 0,
+      "concrete": 5,
+      "steel": 2,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 170,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 3,
+    "spriteId": "b-1950-rubble-barricade",
+    "effects": {
+      "wallFamily": "rubble-barricade",
+      "maxWallSpanTiles": 8,
+      "cornerPostCosts": {
+        "concrete": 5,
+        "steel": 2
+      },
+      "sectionCosts": {
+        "concrete": 3,
+        "steel": 1
+      },
+      "gateId": "barricade-gate"
+    },
+    "tooltip": {
+      "role": "Cheap quick barricade; auto-joins up to 8 tiles (1x1)",
+      "weakAgainst": "Tanks, artillery and engineers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "barricade-gate": {
+    "name": "NALF Barricade Gate",
+    "description": "Scrap bars and a cart that roll aside over a full 3-tile road pass. Opens for friendly traffic and shuts out the enemy, for a while.",
+    "width": 3,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "capabilities": [
+      "wall"
+    ],
+    "cost": 140,
+    "costs": {
+      "food": 0,
+      "concrete": 9,
+      "steel": 6,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 250,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
+    "spriteId": "b-1950-rubble-barricade",
+    "effects": {
+      "isGate": true,
+      "wallFamily": "rubble-barricade",
+      "alternateFootprint": [
+        1,
+        3
+      ],
+      "autoOpenAllies": true,
+      "lockable": true
+    },
+    "tooltip": {
+      "role": "3-tile barricade road gate (3x1 / 1x3)",
+      "weakAgainst": "Tanks, artillery and engineers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "decoy-site": {
+    "name": "NALF Decoy Site",
+    "description": "Painted canvas on a pole frame that looks like a Desert Workshop from above. Draws bombs and shells meant for the real one.",
+    "width": 3,
+    "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 260,
+    "costs": {
+      "food": 0,
+      "concrete": 2,
+      "steel": 6,
+      "diesel": 0,
+      "copper": 2,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 220,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 3,
+    "spriteId": "b-1950-decoy-site",
+    "effects": {
+      "decoyBuilding": {
+        "looksLike": "desert-workshop",
+        "drawsFire": true,
+        "foundOutWithinTiles": 3
+      }
+    },
+    "tooltip": {
+      "role": "Canvas factory that draws enemy fire (3x3)",
+      "weakAgainst": "Scouts that come close and fire"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "high"
+  },
+  "smugglers-airstrip": {
+    "name": "NALF Smugglers' Airstrip",
+    "description": "Rolled dirt runway lit by oil-drum lamps. Aircraft land and arm here, and cargo planes bring in the tanks and jets bought abroad.",
+    "flat": true,
+    "width": 6,
+    "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "radar"
+    ],
+    "role": "airfield",
+    "capabilities": [
+      "build-air",
+      "air-drop"
+    ],
+    "cost": 1700,
+    "costs": {
+      "food": 6,
+      "concrete": 12,
+      "steel": 16,
+      "diesel": 14,
+      "copper": 8,
+      "crystal": 4,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 21,
+    "health": 640,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "b-1950-smugglers-airstrip",
+    "effects": {
+      "foreignDeliveries": {
+        "byCargoPlane": true
+      }
+    },
+    "baseRunwayTiles": 6,
+    "baseAirPads": 2,
+    "runwaySurface": "earth",
+    "tooltip": {
+      "role": "Early dirt airstrip; builds, fuels & arms aircraft (6x3)",
+      "weakAgainst": "Bombers, artillery and commandos"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "fuel"
+  },
+  "buried-cache": {
+    "name": "NALF Buried Cache",
+    "description": "Rows of sealed drums in a covered trench. Hides Cherenkovite from raiders and bombers, and cheap enough to dig several.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "role": "silo",
+    "capabilities": [],
+    "cost": 380,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 10,
+      "diesel": 0,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 420,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
+    "spriteId": "b-1950-buried-cache",
+    "stores": {
+      "crystal": 200
+    },
+    "effects": {
+      "stealthUntilFiring": true
+    },
+    "tooltip": {
+      "role": "Hidden crystal store (2x2)",
+      "weakAgainst": "Detectors, artillery and flamethrowers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "gas-rocket-site": {
+    "name": "NALF Crystal Gas Rocket Site",
+    "description": "A tall finned rocket on a trailer that lifts it upright in plain sight. Spreads crystal gas over the target, deadly to soldiers without masks.",
+    "width": 5,
+    "height": 3,
+    "tier": 4,
+    "prerequisites": [
+      "tech"
+    ],
+    "role": "superweapon",
+    "capabilities": [],
+    "cost": 4500,
+    "costs": {
+      "food": 12,
+      "concrete": 28,
+      "steel": 38,
+      "diesel": 26,
+      "copper": 26,
+      "crystal": 30,
+      "dirty-energy": 6,
+      "clean-energy": 0
+    },
+    "buildTime": 35,
+    "health": 1000,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 120,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "b-1950-gas-rocket-site",
+    "effects": {
+      "superweapon": {
+        "kind": "crystal-gas-rocket",
+        "chargeSeconds": 300,
+        "interceptableByAa": false
+      }
+    },
+    "tooltip": {
+      "role": "Superweapon: readies a crystal gas rocket (5x3)",
+      "strongAgainst": "Infantry and crowded bases",
+      "weakAgainst": "Bombers, commandos and raiders"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "fuel"
+  },
+  "council-tent": {
+    "name": "NALF Council Tent",
+    "description": "An open tent where the many faiths of the Front meet as equals. Fighters near it find their courage again sooner.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "barracks"
+    ],
+    "capabilities": [],
+    "cost": 420,
+    "costs": {
+      "food": 8,
+      "concrete": 4,
+      "steel": 6,
+      "diesel": 0,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 300,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "b-1950-council-tent",
+    "effects": {
+      "restoresCourage": {
+        "radiusTiles": 8
+      }
+    },
+    "tooltip": {
+      "role": "Restores courage of fighters within 8 tiles (2x2)",
+      "weakAgainst": "Artillery, fire and raids"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "high"
+  },
+  "wind-charger": {
+    "name": "NALF Wind Charger",
+    "description": "A wooden propeller on a guyed mast, a lorry dynamo and a crate of batteries. A little clean power, cheap and quick. Build many, far apart.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "cost": 140,
+    "costs": {
+      "food": 0,
+      "concrete": 2,
+      "steel": 7,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 150,
+    "armour": "wood",
+    "weapon": null,
+    "power": 35,
+    "powerRange": 6,
+    "powerRequired": 0,
+    "energyType": "clean",
+    "pollutionRate": 0,
+    "sight": 4,
+    "spriteId": "b-1950-wind-charger",
+    "effects": {
+      "windPower": {
+        "elevationBonus": true,
+        "shutsDownInStorm": true,
+        "sharesWindWithinTiles": 4
+      }
+    },
+    "tooltip": {
+      "role": "Small cheap clean power (+35)",
+      "weakAgainst": "Any weapon, storms"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "stream-turbine": {
+    "name": "NALF Stream Turbine",
+    "description": "An old stone mill with a patched iron turbine. Steady clean power from any stream, low under the trees and hard to spot from the air.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "power"
+    ],
+    "cost": 480,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 10,
+      "diesel": 0,
+      "copper": 8,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 6,
+    "health": 420,
+    "armour": "wood",
+    "weapon": null,
+    "power": 130,
+    "powerRange": 8,
+    "powerRequired": 0,
+    "energyType": "clean",
+    "pollutionRate": 0,
+    "sight": 4,
+    "spriteId": "b-1950-stream-turbine",
+    "effects": {
+      "hydroPower": {
+        "requiresRiverOrBank": true,
+        "runsOnSmallStreams": true
+      },
+      "stealthUntilFiring": true
+    },
+    "tooltip": {
+      "role": "Steady hidden clean stream power (+130, 2x2)",
+      "weakAgainst": "Detectors, commandos and artillery"
+    },
+    "terrain": [
+      "coast"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "mortar-nest": {
+    "name": "NALF Mortar Nest",
+    "description": "Stone-lined pit that lobs 82 mm shells over walls and hills at anything the Front sees. Its crew has no roof and can't hit anything close by.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 320,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 260,
+    "armour": "concrete",
+    "weapon": "mortar-nest-shell",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 8,
+    "spriteId": "b-1950-mortar-nest",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "openCrewPit": true,
+      "openCrewHealth": 90,
+      "shellModes": [
+        "explosive",
+        "smoke",
+        "light"
+      ]
+    },
+    "tooltip": {
+      "role": "Cheap unpowered mortar pit; fires over walls (1x1)",
+      "strongAgainst": "Infantry and buildings behind cover",
+      "weakAgainst": "Raiders up close, aircraft and flamethrowers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "log-bunker": {
+    "name": "NALF Log and Earth Bunker",
+    "description": "Three fighters under logs and earth, unseen until they fire through one wide slit. Cheap, but it burns and shells break it.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 300,
+    "costs": {
+      "food": 0,
+      "concrete": 5,
+      "steel": 6,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 460,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "b-1950-log-bunker",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "stealthUntilFiring": true,
+      "infantryGarrison": {
+        "maxSlots": 3,
+        "occupantsFireFromSlits": true,
+        "slitArcDeg": 120,
+        "rangeMultiplier": 1.25,
+        "escapesByTunnel": true
+      }
+    },
+    "tooltip": {
+      "role": "Hidden 3-soldier garrison bunker (1x1)",
+      "weakAgainst": "Flamethrowers, artillery and breaching tanks"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "high"
+  },
+  "crate-rockets": {
+    "name": "NALF Crate Rockets",
+    "description": "Four heavy rockets that fly straight out of their packing crates. One salvo can level a factory. Then only splinters are left, and a hit while full sets off everything beside it.",
+    "buildMenu": false,
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 150,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 3,
+      "diesel": 1,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 120,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "b-1950-crate-rockets",
+    "effects": {
+      "singleUse": {
+        "weapon": "crate-rocket",
+        "shots": 4,
+        "resetCost": 150,
+        "resetCosts": {
+          "steel": 3,
+          "diesel": 1
+        },
+        "resetSeconds": 20,
+        "autoFire": {
+          "minVehicles": 3,
+          "withinTiles": 11.2
+        }
+      }
+    },
+    "volatility": {
+      "deathDamage": 400,
+      "deathRadius": 3
+    },
+    "tooltip": {
+      "role": "One salvo of four heavy rockets (1x1)",
+      "strongAgainst": "Buildings and parked armour",
+      "weakAgainst": "Any hit while loaded; scouts"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "fuel"
+  },
+  "fuel-drum-trap": {
+    "name": "NALF Fuel Drum Trap",
+    "description": "Oil drums dug into a bank beside the road. When the enemy passes they throw a sheet of burning oil that destroys a tank. Works once.",
+    "flat": true,
+    "blocksGround": false,
+    "buildMenu": false,
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 50,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 1,
+      "diesel": 1,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 80,
+    "armour": "none",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 3,
+    "spriteId": "b-1950-fuel-drum-trap",
+    "effects": {
+      "stealthUntilFiring": true,
+      "singleUse": {
+        "weapon": "fuel-drum-burst",
+        "shots": 1,
+        "resetCost": 50,
+        "resetCosts": {
+          "steel": 1,
+          "diesel": 1
+        },
+        "resetSeconds": 8,
+        "autoFire": {
+          "ignores": [
+            "scout"
+          ],
+          "minInfantry": 3,
+          "withinTiles": 4
+        }
+      }
+    },
+    "volatility": {
+      "deathDamage": 250,
+      "deathRadius": 3
+    },
+    "tooltip": {
+      "role": "Hidden one-shot fire trap (1x1)",
+      "strongAgainst": "Tanks and trucks that drive into it",
+      "weakAgainst": "Mine detectors, scouts and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "fuel"
+  },
+  "torpedo-boathouse": {
+    "name": "NALF Torpedo Boathouse",
+    "description": "Looks like a fisherman's boathouse. Two torpedoes slide into the water: one sinks a frigate, both a cruiser. They only run straight ahead.",
+    "buildMenu": false,
+    "width": 2,
+    "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 200,
+    "costs": {
+      "food": 0,
+      "concrete": 2,
+      "steel": 4,
+      "diesel": 1,
+      "copper": 1,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 300,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "b-1950-torpedo-boathouse",
+    "effects": {
+      "landRows": 2,
+      "disguisedAsNeutral": true,
+      "stealthUntilFiring": true,
+      "singleUse": {
+        "weapon": "shore-torpedo",
+        "shots": 2,
+        "resetCost": 100,
+        "resetCosts": {
+          "steel": 2,
+          "diesel": 1,
+          "copper": 1
+        },
+        "resetSeconds": 60,
+        "straightAheadOnly": true,
+        "laneWidthTiles": 2,
+        "staysStanding": true
+      }
+    },
+    "volatility": {
+      "deathDamage": 300,
+      "deathRadius": 3
+    },
+    "tooltip": {
+      "role": "Disguised boathouse with two torpedoes (2x3, coast)",
+      "strongAgainst": "Frigates and cruisers",
+      "weakAgainst": "Scouts ashore and ships that turn away"
+    },
+    "terrain": [
+      "coast"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "fuel"
+  },
+  "buried-tank": {
+    "name": "NALF Buried Tank",
+    "description": "A tank that will never drive again, dug in up to its turret. It keeps its gun, is hard to hit from the front, and can't get away.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 640,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 16,
+      "diesel": 2,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 8,
+    "health": 720,
+    "armour": "heavy",
+    "weapon": "salvaged-85mm",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 9,
+    "spriteId": "b-1950-buried-tank",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "stealthUntilFiring": true,
+      "buriedHull": {
+        "frontDamageMultiplier": 0.5,
+        "fromWreckCost": 320,
+        "wreckWithinTiles": 6
+      }
+    },
+    "tooltip": {
+      "role": "Hidden dug-in tank gun & wall anchor (2x2)",
+      "strongAgainst": "Light and heavy armour",
+      "weakAgainst": "Aircraft, artillery and attacks from behind"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "none"
+  },
   "blast-wall": {
     "name": "UNCC Concrete Blast Wall",
     "description": "Thick reinforced concrete cordon wall that seals key approaches and joins automatically up to 8 tiles between segments and steel blast gates.",
