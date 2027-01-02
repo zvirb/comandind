@@ -152,7 +152,7 @@ function createSceneAndLights() {
     shadowPlane.visible = false;
     scene.add(shadowPlane);
 
-    return { scene, shadowPlane, shadowMat, dirLight };
+    return { scene, shadowPlane, shadowMat, shadowGeo, dirLight };
 }
 
 function makeCamera(fw, fh, ppm, anchorY, pitchDeg = 50) {
@@ -279,7 +279,7 @@ function autoTagLegacyTeamMeshes(unit, role) {
 
 window.renderHdUnit = async function(cfg) {
     const mod = await import("/hd/models/" + cfg.id + ".mjs?v=" + Date.now());
-    const { scene, shadowPlane, shadowMat, dirLight } = createSceneAndLights();
+    const { scene, shadowPlane, shadowMat, shadowGeo, dirLight } = createSceneAndLights();
 
     const paletteKey = cfg.faction === "factionA" ? "gdi" : cfg.faction === "factionB" ? "nod" : "voltaic";
     const unit = mod.buildUnit(THREE, materials, {
@@ -701,6 +701,41 @@ window.renderHdUnit = async function(cfg) {
         }
     }
 
+    // Widen the directional light shadow frustum for large units (e.g. builder crawler, mine truck)
+    // so long cast shadows are never clipped inside the shadow map (GV138).
+    unit.root.updateMatrixWorld(true);
+    const boundsBox = new THREE.Box3().setFromObject(unit.root);
+    if (!boundsBox.isEmpty()) {
+        const bSize = new THREE.Vector3();
+        boundsBox.getSize(bSize);
+        const maxHoriz = Math.max(
+            Math.abs(boundsBox.min.x),
+            Math.abs(boundsBox.max.x),
+            Math.abs(boundsBox.min.z),
+            Math.abs(boundsBox.max.z)
+        );
+        const neededExtent = Math.max(10, Math.ceil(maxHoriz + bSize.y * 1.45 + 2));
+        if (neededExtent > 10) {
+            dirLight.shadow.camera.left = -neededExtent;
+            dirLight.shadow.camera.right = neededExtent;
+            dirLight.shadow.camera.top = neededExtent;
+            dirLight.shadow.camera.bottom = -neededExtent;
+            dirLight.shadow.camera.far = Math.max(42, neededExtent * 4);
+            dirLight.shadow.camera.updateProjectionMatrix();
+            dirLight.shadow.mapSize.width = 2048;
+            dirLight.shadow.mapSize.height = 2048;
+            if (dirLight.shadow.map) {
+                dirLight.shadow.map.dispose();
+                dirLight.shadow.map = null;
+            }
+            const planeSpan = Math.max(36, neededExtent * 4);
+            shadowPlane.geometry.dispose();
+            const nextGeo = new THREE.PlaneGeometry(planeSpan, planeSpan);
+            nextGeo.rotateX(-Math.PI / 2);
+            shadowPlane.geometry = nextGeo;
+        }
+    }
+
     const fw = cfg.frameWidth;
     const fh = cfg.frameHeight;
     const ss = cfg.supersample || 2;
@@ -708,23 +743,24 @@ window.renderHdUnit = async function(cfg) {
     const ssH = fh * ss;
     const cols = cfg.columns.length;
     const rows = cfg.facings;
+    const emitShadow = Boolean(cfg.emitShadow);
 
     glCanvas.width = ssW;
     glCanvas.height = ssH;
     renderer.setSize(ssW, ssH, false);
     const camera = makeCamera(fw, fh, cfg.pixelsPerMeter, cfg.anchorY, 50);
 
-    const makeSheetCanvas = () => {
+    const makeSheetCanvas = (w = cols * ssW, h = rows * ssH) => {
         const c = document.createElement("canvas");
-        c.width = cols * ssW;
-        c.height = rows * ssH;
+        c.width = w;
+        c.height = h;
         return c;
     };
     const colorSheet = makeSheetCanvas();
-    const shadowSheet = makeSheetCanvas();
+    const shadowSheet = emitShadow ? null : makeSheetCanvas();
     const teamSheet = makeSheetCanvas();
     const cCtx = colorSheet.getContext("2d");
-    const sCtx = shadowSheet.getContext("2d");
+    const sCtx = shadowSheet ? shadowSheet.getContext("2d") : null;
     const tCtx = teamSheet.getContext("2d");
 
     for (let r = 0; r < rows; r++) {
@@ -755,10 +791,12 @@ window.renderHdUnit = async function(cfg) {
             renderer.render(scene, camera);
             cCtx.drawImage(glCanvas, c * ssW, r * ssH);
 
-            setPassMode("shadow", charLevel);
-            renderer.clear();
-            renderer.render(scene, camera);
-            sCtx.drawImage(glCanvas, c * ssW, r * ssH);
+            if (!emitShadow && sCtx) {
+                setPassMode("shadow", charLevel);
+                renderer.clear();
+                renderer.render(scene, camera);
+                sCtx.drawImage(glCanvas, c * ssW, r * ssH);
+            }
 
             if (cfg.isInfantry || slot.animation !== "death" || slot.frame !== slot.totalFrames - 1) {
                 setPassMode("team", charLevel);
@@ -769,6 +807,112 @@ window.renderHdUnit = async function(cfg) {
 
             if (layers.fx) layers.fx.visible = savedLayerFx;
         }
+    }
+
+    let outShadowDataUrl = null;
+    let shadowMeta = null;
+    if (emitShadow) {
+        const shadowScale = 0.5;
+        const padPx = 6;
+        let padFactor = 2.8;
+        let fit = null;
+
+        for (let attempt = 0; attempt < 3; attempt++) {
+            const gw = Math.ceil((fw * padFactor * shadowScale) / 2) * 2;
+            const gh = Math.ceil((fh * padFactor * shadowScale) / 2) * 2;
+            const shadowSs = (gw * gh * cols * rows * 4 > 48_000_000) ? 1 : 2;
+            const glW = gw * shadowSs;
+            const glH = gh * shadowSs;
+            glCanvas.width = glW;
+            glCanvas.height = glH;
+            renderer.setSize(glW, glH, false);
+            const shadowCam = makeCamera(gw, gh, cfg.pixelsPerMeter * shadowScale, 0.5, 50);
+
+            const rawShadow = makeSheetCanvas(cols * gw, rows * gh);
+            const rsCtx = rawShadow.getContext("2d");
+            rsCtx.imageSmoothingEnabled = true;
+            rsCtx.imageSmoothingQuality = "high";
+
+            for (let r = 0; r < rows; r++) {
+                const angleY = -(r / rows) * Math.PI * 2;
+                pivot.rotation.set(0, angleY, 0);
+                for (let c = 0; c < cols; c++) {
+                    const slot = cfg.columns[c];
+                    const charLevel = applyAnimPose(slot.animation, slot.frame, slot.totalFrames);
+                    if (partMode === "hull" && turretGroup) {
+                        turretGroup.visible = slot.animation === "death";
+                    } else if (partMode === "turret") {
+                        if (hullGroup) hullGroup.visible = false;
+                        if (turretGroup) turretGroup.visible = true;
+                    }
+                    setPassMode("shadow", charLevel);
+                    renderer.clear();
+                    renderer.render(scene, shadowCam);
+                    rsCtx.drawImage(glCanvas, c * gw, r * gh, gw, gh);
+                }
+            }
+
+            const imgData = rsCtx.getImageData(0, 0, rawShadow.width, rawShadow.height).data;
+            const stride = rawShadow.width;
+            let minX = gw, minY = gh, maxX = -1, maxY = -1;
+            let hitBorder = false;
+
+            for (let r = 0; r < rows; r++) {
+                const rowBase = r * gh;
+                for (let c = 0; c < cols; c++) {
+                    const colBase = c * gw;
+                    for (let ly = 0; ly < gh; ly++) {
+                        const yOff = (rowBase + ly) * stride;
+                        for (let lx = 0; lx < gw; lx++) {
+                            if (imgData[(yOff + colBase + lx) * 4 + 3] === 0) continue;
+                            if (lx < minX) minX = lx;
+                            if (lx > maxX) maxX = lx;
+                            if (ly < minY) minY = ly;
+                            if (ly > maxY) maxY = ly;
+                            if (lx < padPx || ly < padPx || lx >= gw - padPx || ly >= gh - padPx) {
+                                hitBorder = true;
+                            }
+                        }
+                    }
+                }
+            }
+
+            fit = { rawShadow, gw, gh, minX, minY, maxX, maxY, hitBorder };
+            if (!hitBorder) break;
+            padFactor = Math.min(6.0, padFactor * 1.6);
+        }
+
+        const { rawShadow, gw, gh, minX, minY, maxX, maxY } = fit;
+        const ox = gw * 0.5;
+        const oy = gh * 0.5;
+        const x0 = maxX < minX ? Math.max(0, Math.floor(ox) - 2) : Math.max(0, Math.min(Math.floor(ox), minX - padPx));
+        const y0 = maxY < minY ? Math.max(0, Math.floor(oy) - 2) : Math.max(0, Math.min(Math.floor(oy), minY - padPx));
+        const x1 = maxX < minX ? Math.min(gw, Math.ceil(ox) + 2) : Math.min(gw, Math.max(Math.ceil(ox), maxX + 1 + padPx));
+        const y1 = maxY < minY ? Math.min(gh, Math.ceil(oy) + 2) : Math.min(gh, Math.max(Math.ceil(oy), maxY + 1 + padPx));
+        const cropW = Math.max(2, x1 - x0);
+        const cropH = Math.max(2, y1 - y0);
+        const sw = cropW % 2 === 0 ? cropW : cropW + 1;
+        const sh = cropH % 2 === 0 ? cropH : cropH + 1;
+
+        const cropped = makeSheetCanvas(cols * sw, rows * sh);
+        const csCtx = cropped.getContext("2d");
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                csCtx.drawImage(rawShadow, c * gw + x0, r * gh + y0, cropW, cropH, c * sw, r * sh, cropW, cropH);
+            }
+        }
+        outShadowDataUrl = cropped.toDataURL("image/png");
+        shadowMeta = {
+            shadowSize: [sw, sh],
+            shadowAnchor: [
+                Math.round(((ox - x0) / sw) * 10000) / 10000,
+                Math.round(((oy - y0) / sh) * 10000) / 10000
+            ],
+            shadowScale,
+            shadowHitBorder: fit.hitBorder
+        };
+    } else {
+        outShadowDataUrl = shadowSheet.toDataURL("image/png");
     }
 
     let cameoColor = null;
@@ -813,8 +957,9 @@ window.renderHdUnit = async function(cfg) {
 
     return {
         colorSheet: colorSheet.toDataURL("image/png"),
-        shadowSheet: shadowSheet.toDataURL("image/png"),
+        shadowSheet: outShadowDataUrl,
         teamSheet: teamSheet.toDataURL("image/png"),
+        shadowMeta,
         cameoColor,
         cameoShadow,
         cameoTeam,
@@ -927,6 +1072,7 @@ async function main() {
             const supersample = sheetPixelsBytes > 32_000_000 ? 1 : 2;
             const density = renderSpec ? renderSpec.density : 1;
             const splitTurret = !isNeutral && !disableSplit && (forceSplit || SPLIT_TURRET_UNITS.includes(t.id));
+            const emitShadow = !spec.isAir;
 
             const result = await page.evaluate((cfg) => window.renderHdUnit(cfg), {
                 id: t.model ?? t.id,
@@ -946,6 +1092,7 @@ async function main() {
                 isAir: spec.isAir,
                 isInfantry: spec.sizeClass === "infantry",
                 partMode: splitTurret ? "hull" : "full",
+                emitShadow,
                 skipCameo
             });
 
@@ -972,6 +1119,15 @@ async function main() {
             fs.mkdirSync(outUnitDir, { recursive: true });
             if (!skipCameo) fs.mkdirSync(outCameoDir, { recursive: true });
 
+            if (emitShadow && result.shadowMeta) {
+                if (result.shadowMeta.shadowHitBorder) {
+                    console.warn(`WARNING: ${t.id} shadow still touched generous pad border!`);
+                }
+                spriteJson.shadow = true;
+                spriteJson.shadowSize = result.shadowMeta.shadowSize;
+                spriteJson.shadowAnchor = result.shadowMeta.shadowAnchor;
+                spriteJson.shadowScale = result.shadowMeta.shadowScale;
+            }
             fs.writeFileSync(path.join(outUnitDir, "sprite.json"), JSON.stringify(spriteJson, null, 2) + "\n");
             const drawOpts = t.part
                 ? `{ faction: "${t.faction}", id: "${t.id}" }`
@@ -1005,12 +1161,14 @@ async function main() {
                 colorSheet,
                 shadowSheet,
                 teamSheet,
+                separateShadow: Boolean(emitShadow && result.shadowMeta),
                 ...(skipCameo ? {} : { cameoColor, cameoShadow, cameoTeam, outCameoDir }),
                 outUnitDir,
                 skipCameo
             });
 
-            console.log(`Rendered ${t.id}${splitTurret ? " [hull]" : ""} (${layout.cols}x${layout.rows}) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+            const shInfo = emitShadow && result.shadowMeta ? ` shadow=${result.shadowMeta.shadowSize.join("x")}` : "";
+            console.log(`Rendered ${t.id}${splitTurret ? " [hull]" : ""} (${layout.cols}x${layout.rows})${shInfo} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 
             if (splitTurret) {
                 const tt0 = Date.now();

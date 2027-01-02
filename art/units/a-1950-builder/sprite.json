@@ -38,5 +38,15 @@
   },
   "density": 1,
   "displayScale": 1,
-  "sizeFactor": 3
+  "sizeFactor": 3,
+  "shadow": true,
+  "shadowSize": [
+    140,
+    110
+  ],
+  "shadowAnchor": [
+    0.3857,
+    0.3818
+  ],
+  "shadowScale": 0.5
 }
