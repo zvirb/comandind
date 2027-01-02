@@ -305,6 +305,7 @@ export {
     stepOutOfReachReaction,
     stepUnarmedOutOfReachReactions
 } from "./combat/outOfReachReaction.js";
+export { GuardFatigueComponent, GuardFatigueSystem } from "./GuardFatigueSystem.js";
 export {
     EmotionComponent,
     EmotionSystem,
