@@ -192,6 +192,21 @@ test("reduced motion holds the picture and turns the text page by page", async (
     expect(player.linesEl.style.transform).toBe("");
 });
 
+test("the portrait of who speaks stands beside the text, and a missing one leaves no gap", async () => {
+    missing.add("lost.png");
+    const talk = (speaker, portrait, text) => ({ voiceId: text, turns: [{ speaker, portrait, text }] });
+    await start([shot("one", { lines: [talk(null, null, "Nobody."), talk("Child", "child.png", "Morning."), talk("Sentry", "lost.png", "Halt.")] })]);
+    const shown = () => (player.faceEl.classList.contains("is-shown") ? player.faceEl.firstChild.getAttribute("src").split("/").pop() : null);
+    const at = (index) => {
+        player.tick(player.plan.cues[index].start + 0.1 - player.time);
+        return shown();
+    };
+    expect([at(0), at(1), at(2)]).toEqual([null, "child.png", null]);
+    const faces = [...player.faces.values()];
+    player.destroy();
+    expect(faces.every((image) => !image.hasAttribute("src"))).toBe(true);
+});
+
 test("the end gives back pictures, videos and voices", async () => {
     const voice = createVoice();
     await start([shot("one"), shot("two")], { voice });

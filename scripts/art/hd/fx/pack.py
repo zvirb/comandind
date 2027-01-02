@@ -50,18 +50,26 @@ def deepen(f):
     return np.dstack([mixed * f[..., 3:], f[..., 3]])
 
 
-def finish_blast(frames):
+def finish_blast(frames, animation="ground-small-1"):
+    """Apply GV151 curve: white-yellow core for first 2 frames, immediate breakup into dark smoke."""
     out = []
     for i, f in enumerate(frames):
-        f = deepen(f)
-        if i < 4:
-            f = flash(f, (1, 0.8, 0.45, 0.15)[i])
+        if i < 2:
+            f = flash(f, (1.0, 0.82)[i])
+        else:
+            f = deepen(f)
+            # Suppress prolonged flat orange/red phase so smoke takes over immediately (GV151)
+            fade = max(0.0, 1.0 - (i - 1) * (0.45 if "small" in animation else 0.35))
+            alpha = f[..., 3:4]
+            lum = (f[..., 0:1] * 0.299 + f[..., 1:2] * 0.587 + f[..., 2:3] * 0.114) * 0.55
+            soot = np.concatenate([lum, lum * 0.94, lum * 0.90], axis=2)
+            f = np.concatenate([f[..., :3] * fade + soot * (1.0 - fade), alpha], axis=2)
         u = i / (len(frames) - 1)
         burning = np.clip((f[..., 0] - f[..., 2]) * 2.2, 0, 1)
         solid = 0.88 + (SMOKE - 0.88) * ramp(0.45, 0.75, u)
-        out.append(f * ((solid + (1 - solid) * burning) * (1 - 0.8 * ramp(0.7, 1, u)))[..., None])
+        out.append(f * ((solid + (1 - solid) * burning) * (1 - 0.55 * ramp(0.75, 1, u)))[..., None])
     if min((f[..., 3] > 0.1).sum() for f in out) < 60:  # nothing left to see at the end
-        return finish_blast(frames[:-1])
+        return finish_blast(frames[:-1], animation)
     return out
 
 
@@ -152,7 +160,7 @@ for effect in catalog.EFFECTS:
         offset = (0, 0)
     else:
         blast = effect["id"] == "fx-explosions"
-        frames = finish_blast(frames) if blast else finish_shot(frames, effect, effect["frames"])
+        frames = finish_blast(frames, effect["animation"]) if blast else finish_shot(frames, effect, effect["frames"])
         size, ground = frames[0].shape[0], 0.5 if effect.get("middle") else 0.66
         box, anchor = catalog.FRAME[effect["id"]], 0.66 if blast else 0.5
         sprite.update(size=[box] * 2, anchor=[0.5, anchor])

@@ -89,11 +89,18 @@ export class Minimap {
         this._onPointerDown = this._handlePointerDown.bind(this);
         this._onPointerMove = this._handlePointerMove.bind(this);
         this._onPointerUp = this._handlePointerUp.bind(this);
+        this._onTouchStart = this._handleTouchStart.bind(this);
+        this._onTouchMove = this._handleTouchMove.bind(this);
+        this._onTouchEnd = this._handleTouchEnd.bind(this);
         this._onContextMenu = this._handleContextMenu.bind(this);
 
         this.canvas.addEventListener("pointerdown", this._onPointerDown);
         window.addEventListener("pointermove", this._onPointerMove);
         window.addEventListener("pointerup", this._onPointerUp);
+        this.canvas.addEventListener("touchstart", this._onTouchStart, { passive: false });
+        this.canvas.addEventListener("touchmove", this._onTouchMove, { passive: false });
+        this.canvas.addEventListener("touchend", this._onTouchEnd, { passive: false });
+        this.canvas.addEventListener("touchcancel", this._onTouchEnd, { passive: true });
         this.canvas.addEventListener("contextmenu", this._onContextMenu);
 
         if (this.panelManager) {
@@ -315,6 +322,30 @@ export class Minimap {
         this.dragging = false;
     }
 
+    _handleTouchStart(event) {
+        if (typeof event.preventDefault === "function") event.preventDefault();
+        if (typeof event.stopPropagation === "function") event.stopPropagation();
+        const touch = event.touches?.[0];
+        if (!touch) return;
+        this.dragging = true;
+        this._moveCameraToPoint(this._localPoint(touch));
+    }
+
+    _handleTouchMove(event) {
+        if (!this.dragging) return;
+        if (typeof event.preventDefault === "function") event.preventDefault();
+        if (typeof event.stopPropagation === "function") event.stopPropagation();
+        const touch = event.touches?.[0];
+        if (touch) this._moveCameraToPoint(this._localPoint(touch));
+    }
+
+    _handleTouchEnd(event) {
+        if (typeof event.stopPropagation === "function") event.stopPropagation();
+        if (!event.touches || event.touches.length === 0) {
+            this.dragging = false;
+        }
+    }
+
     _handleContextMenu(event) {
         event.preventDefault();
     }
@@ -471,6 +502,10 @@ export class Minimap {
         this.canvas.removeEventListener("pointerdown", this._onPointerDown);
         window.removeEventListener("pointermove", this._onPointerMove);
         window.removeEventListener("pointerup", this._onPointerUp);
+        this.canvas.removeEventListener("touchstart", this._onTouchStart);
+        this.canvas.removeEventListener("touchmove", this._onTouchMove);
+        this.canvas.removeEventListener("touchend", this._onTouchEnd);
+        this.canvas.removeEventListener("touchcancel", this._onTouchEnd);
         this.canvas.removeEventListener("contextmenu", this._onContextMenu);
         if (this.panelManager) this.panelManager.unregister("map");
         this.frame?.destroy();

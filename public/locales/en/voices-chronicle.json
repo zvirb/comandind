@@ -273,7 +273,7 @@
       "text": "Look. It's morning. — No.",
       "turns": [
         { "speaker": "Saboteur", "kokoroVoice": "am_liam", "kokoroLang": "en-us", "kokoroSpeed": 0.96, "pauseSec": 0.45, "text": "Look. It's morning." },
-        { "speaker": "Child from the Roof", "kokoroVoice": "af_sky", "kokoroLang": "en-us", "kokoroSpeed": 0.98, "text": "No." }
+        { "speaker": "Child from the Roof", "kokoroVoice": "am_puck", "kokoroLang": "en-us", "kokoroSpeed": 0.98, "text": "No." }
       ]
     },
     {
