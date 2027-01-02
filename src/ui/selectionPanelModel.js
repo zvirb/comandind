@@ -11,6 +11,8 @@ import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { ATTACK_KITS, FRONT_ROAD_VEHICLE_IDS, discountedKitCost } from "../ecs/economy/VehicleConversionSystem.js";
 import { getSoldierAmmoModes } from "../ecs/combat/soldierTactics.js";
+import { drivesItself } from "../ecs/orders/groupOrders.js";
+import { canScout } from "../ecs/orders/ScoutSystem.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
 import { FuelComponent, REFUEL_COMMAND, isLowOnFuel } from "../ecs/supply/fuel.js";
 
@@ -23,7 +25,9 @@ export const UNIT_ORDER_SLOTS = Object.freeze([
     Object.freeze({ id: "unpack", elementId: "unpack-btn", label: "Unpack", iconId: "deploy", action: "unpack", title: "Unpack builder or mobile mine, or pack HQ" }),
     Object.freeze({ id: "refuel", elementId: "refuel-btn", label: "Refuel", iconId: "res-diesel", action: "refuel", title: "Send selected vehicles to the nearest fuel" }),
     Object.freeze({ id: "hunt", elementId: "hunt-btn", label: "Hunt", iconId: "attack", action: "hunt", title: "Send selected armed units to the nearest wild herd" }),
-    Object.freeze({ id: "airDrop", elementId: "air-drop-btn", label: "Air drop", iconId: "move", action: "airDrop", title: "A plane drops fuel where you click" })
+    Object.freeze({ id: "airDrop", elementId: "air-drop-btn", label: "Air drop", iconId: "move", action: "airDrop", title: "A plane drops fuel where you click" }),
+    Object.freeze({ id: "convoy", elementId: "order-convoy-btn", label: "Convoy", iconId: "convoy", action: "convoy", title: "Drive in a column to where you click. Shift-clicks add places, and one at the start makes a loop" }),
+    Object.freeze({ id: "scout", elementId: "order-scout-btn", label: "Scout", iconId: "scout", action: "scout", title: "Look at all the ground round a click or in an area that you drag, in pairs" })
 ]);
 
 function sideOfEntity(entity) {
@@ -96,7 +100,7 @@ export function describeSelectedUnit(entity, { unitDefs = null, simTimeMs = 0 } 
 }
 
 /**
- * Evaluate the 8 fixed order slots for the current unit selection.
+ * Evaluate the 10 fixed order slots for the current unit selection.
  * Unsupported orders return `supported: false` so their grid slot stays empty.
  */
 export function evaluateUnitOrders(units = [], { supply = null, playerId = null, keyMap = null } = {}) {
@@ -114,7 +118,8 @@ export function evaluateUnitOrders(units = [], { supply = null, playerId = null,
     return UNIT_ORDER_SLOTS.map((slot) => {
         let supported = false;
         let disabled = false;
-        let label = keyMap?.hint ? keyMap.hint(slot.label, slot.action) : slot.label;
+        // The title has the key in full; the small button has no room for it
+        let label = keyMap?.hint ? keyMap.hint(slot.label, slot.action).replace("Shift+", "⇧") : slot.label;
         const title = keyMap?.hint ? keyMap.hint(slot.title, slot.action) : slot.title;
         let opacity = "1";
 
@@ -127,6 +132,12 @@ export function evaluateUnitOrders(units = [], { supply = null, playerId = null,
             break;
         case "stop":
             supported = hasAny;
+            break;
+        case "convoy":
+            supported = list.some(drivesItself);
+            break;
+        case "scout":
+            supported = list.some(canScout);
             break;
         case "unpack":
             supported = canUnpack;

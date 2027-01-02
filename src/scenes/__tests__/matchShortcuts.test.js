@@ -5,6 +5,7 @@ import * as PIXI from "pixi.js";
 import { GameDataLoader } from "../../rendering/GameDataLoader.js";
 import { Camera } from "../../core/Camera.js";
 import { CommandComponent, MovementComponent, TransformComponent, UnitComponent } from "../../ecs/index.js";
+import { HarvesterComponent } from "../../ecs/ResourceComponents.js";
 import { createCompetitiveGenerator } from "../../mapgen/index.js";
 import { saveSettings, loadSettings, rebindHotkey } from "../../ui/settingsStore.js";
 import { GameScene } from "../GameScene.js";
@@ -266,12 +267,12 @@ test("? lists the player's own keys, and a key changed in the settings works at 
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift", code: "ShiftLeft", shiftKey: true }));
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "w", code: "KeyW", ctrlKey: true, cancelable: true }));
     expect(document.querySelector(".settings-conflict-bar").textContent).toContain("The browser keeps Ctrl+W");
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "L", code: "KeyL", shiftKey: true, cancelable: true }));
-    expect(loadSettings().hotkeys.home).toBe("Shift+KeyL");
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "V", code: "KeyV", shiftKey: true, cancelable: true }));
+    expect(loadSettings().hotkeys.home).toBe("Shift+KeyV");
     scene.closeSettingsOverlay();
     key("Home");
     expect(camera.x).not.toBeCloseTo(x);
-    key("L", { shiftKey: true });
+    key("V", { shiftKey: true });
     expect(camera.x).toBeCloseTo(x, -2);
 });
 
@@ -371,5 +372,106 @@ describe("teams (U49)", () => {
         run(2);
         expect(rifles[2].getComponent(UnitComponent).teamId).toBe(teams()[0].id);
         hit.mockRestore();
+    });
+});
+
+describe("convoy and scout (U50)", () => {
+    const mouse = (kind, x, y, more = {}) => listeners[kind].forEach((handler) => handler({ button: 0, clientX: x, clientY: y, ...more }));
+    const click = (x, y, more) => {
+        mouse("mousedown", x, y, more);
+        mouse("mouseup", x, y, more);
+    };
+    const shiftKey = true;
+    const orderOf = (entity) => entity.getComponent(CommandComponent).currentCommand;
+
+    test("Shift+L and clicks: a convoy along places; Shift and a right-click adds one more; Stop ends it", () => {
+        key("L", { code: "KeyL", shiftKey });
+        expect(notice()).toBe("Pick the vehicles for the convoy first.");
+        const units = [...scene.spawnUnits("supply-truck", 2, "factionA"), ...scene.spawnUnits("main-tank", 2, "factionA")];
+        scene.selectionSystem.selectOnly(units);
+        key("L", { code: "KeyL", shiftKey });
+        expect(scene.selectionSystem.pointPickMode).toBe("convoy");
+        click(600, 200, { shiftKey });
+        run(2);
+        click(600, 450);
+        run(2);
+        const [convoy] = scene.match.convoys.list;
+        // The second click came without Shift: a new convoy, along that place only
+        expect(scene.match.convoys.list).toHaveLength(1);
+        expect(convoy.places).toHaveLength(2);
+        expect(scene.selectionSystem.onPointPicked).toBeNull();
+        const rightClick = { button: 2, shiftKey };
+        mouse("mousedown", 200, 450, rightClick);
+        mouse("mouseup", 200, 450, rightClick);
+        run(2);
+        expect(convoy.places).toHaveLength(3);
+        expect(units.every((entity) => orderOf(entity) === "convoy")).toBe(true);
+        scene.groupOrders.render(1, 1);
+        scene.render?.(1);
+        key("s");
+        run(3);
+        expect(units.every((entity) => orderOf(entity) === null)).toBe(true);
+        expect(scene.match.convoys.list).toEqual([]);
+    });
+
+    test("Shift+J and a drag: scouts for that area; a click scouts round it; trucks can't", () => {
+        const [truck] = scene.spawnUnits("supply-truck", 1, "factionA");
+        scene.selectionSystem.selectOnly([truck]);
+        key("J", { code: "KeyJ", shiftKey });
+        expect(notice()).toContain("Pick units that can scout first");
+        const tanks = scene.spawnUnits("main-tank", 2, "factionA");
+        run(20);
+        scene.selectionSystem.selectOnly([truck, ...tanks]);
+        key("J", { code: "KeyJ", shiftKey });
+        // What is in sight now doesn't have to be scouted
+        mouse("mousedown", 380, 290);
+        mouse("mousemove", 460, 360);
+        mouse("mouseup", 460, 360);
+        run(1);
+        expect(notice()).toBe("You can see all of that already.");
+        lookAway();
+        key("J", { code: "KeyJ", shiftKey });
+        mouse("mousedown", 200, 100);
+        mouse("mousemove", 600, 400);
+        expect(scene.selectionSystem.isPickingArea).toBe(true);
+        mouse("mouseup", 600, 400);
+        run(2);
+        expect(picked()).toEqual([truck, ...tanks]);
+        const [party] = scene.match.scouting.list;
+        expect(party.round).toBeNull();
+        expect(tanks.map(orderOf)).toEqual(["scout", "scout"]);
+        expect(orderOf(truck)).not.toBe("scout");
+        scene.groupOrders.render(1, 1);
+        key("J", { code: "KeyJ", shiftKey });
+        click(400, 300);
+        run(3);
+        expect(scene.match.scouting.list).toHaveLength(1);
+        expect(scene.match.scouting.list[0].round).toMatchObject({ r: 16 });
+        // Right click while an area is dragged: changed their mind
+        key("J", { code: "KeyJ", shiftKey });
+        mouse("mousedown", 200, 100);
+        mouse("mousedown", 250, 150, { button: 2 });
+        mouse("mouseup", 300, 200);
+        expect(scene.selectionSystem).toMatchObject({ isPickingArea: false, isBoxSelecting: false, onPointPicked: null });
+    });
+
+    test("a harvester leaves its work for the convoy and takes it up again afterwards", () => {
+        const [harvester] = scene.spawnUnits("harvester", 1, "factionA");
+        const [tank] = scene.spawnUnits("main-tank", 1, "factionA");
+        const work = harvester.getComponent(HarvesterComponent);
+        run(45);
+        const before = work.state;
+        const { x, y } = place(tank);
+        scene.selectionSystem.selectOnly([harvester, tank]);
+        scene.shortcuts.send("convoy", { entityIds: [harvester.id, tank.id], x: x + 4 * T, y });
+        run(30);
+        expect(orderOf(harvester)).toBe("convoy");
+        for (let i = 0; i < 40 && scene.match.convoys.list.length > 0; i++) run(15);
+        expect(scene.match.convoys.list).toEqual([]);
+        expect(orderOf(harvester)).toBeNull();
+        run(45);
+        expect(before).not.toBe("idle");
+        expect(work.state).not.toBe("idle");
+        expect(harvester.getComponent(MovementComponent).isMoving || work.state === "harvesting").toBe(true);
     });
 });

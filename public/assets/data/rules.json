@@ -1250,6 +1250,28 @@
     "leashTiles": 8,
     "underFireSeconds": 4
   },
+  "convoy": {
+    "_note": "Columns of trucks and guards (U50, src/ecs/orders/ConvoySystem.js). Distances in tiles. gapTiles lie between two vehicles, airGapTiles by day for airSeenSeconds after an enemy aircraft was seen. The first one slows down for one that is lateTiles behind its place and stops at waitTiles; who stands still for breakdownSeconds stays behind. A place within loopTiles of the start closes a loop.",
+    "gapTiles": 2,
+    "airGapTiles": 4,
+    "airSeenSeconds": 60,
+    "lateTiles": 2.5,
+    "waitTiles": 6,
+    "breakdownSeconds": 12,
+    "contactSeconds": 15,
+    "underFireSeconds": 5,
+    "loopTiles": 3
+  },
+  "scouting": {
+    "_note": "Units that look at all the ground of an area in pairs (U50, src/ecs/orders/ScoutSystem.js). Distances in tiles. One click means radiusTiles round it. They stay keepAwayTiles out of reach of guns that they see, and go on elsewhere after awaySeconds. findsSeconds is how long the enemies that they found stay on the map of their side.",
+    "radiusTiles": 16,
+    "keepAwayTiles": 2,
+    "awaySeconds": 6,
+    "stuckSeconds": 20,
+    "waitForMateTiles": 6,
+    "waitForMateSeconds": 8,
+    "findsSeconds": 120
+  },
   "convoyRaiding": {
     "defaultCrateDropShare": 0.7,
     "harvesterDropShareByFaction": {

@@ -11209,7 +11209,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U50"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U51"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11224,6 +11224,7 @@ HOLDS = {
 CLOSED = {
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
     "U49": "the PR \"U49: Teams that stay together, fill up and have a name\"",
+    "U50": "the PR \"U50: Two more orders for groups, convoy and scout\"",
     "C27": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
     "FU03": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
     "FU02": "the PR \"FU02: Aircraft burn fuel and turn back while they can still land\"",
@@ -11574,4 +11575,39 @@ RUN_CHOICES.append({
     "chose": "Auto: as a group without a team does",
     "instead_of": ["Box"],
     "why": "Making a team changes nothing that the player did not ask for.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U50", "question": "How does the player close a loop?",
+    "chose": "A Shift-click within 3 tiles of the start or the first place",
+    "instead_of": ["A switch on the card"],
+    "why": "One click on the map, where the way is drawn anyway.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U50", "question": "Does a guard stay with every vehicle that breaks down?",
+    "chose": "Only with one that can't defend itself, and only when another guard is left for the column",
+    "instead_of": ["Always"],
+    "why": "Otherwise one bad engine could take the last guard from ten trucks.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U50", "question": "What does the column do under fire?",
+    "chose": "It drives on, nobody waits, and the guards behind the first one cover it for 15 seconds at most",
+    "instead_of": ["It stops and fights"],
+    "why": "Trucks are safest away from the guns, and a guard that never comes back is no guard.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U50", "question": "How much ground is scouted on a single click?",
+    "chose": "A circle of 16 tiles round it",
+    "instead_of": ["Only the place itself"],
+    "why": "One click is enough for most of it, and a drag sets any other area.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U50", "question": "What do scouts do with ground that a known gun covers?",
+    "chose": "They leave it out and mark the gun on the map",
+    "instead_of": ["They wait until it is gone"],
+    "why": "The row asks them to avoid a fight, and a gun in a tower never goes away.",
 })

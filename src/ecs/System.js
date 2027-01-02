@@ -59,6 +59,7 @@ import {
     stanceChaseLimitPx,
     stanceOf
 } from "./combat/stances.js";
+import { isInGroupOrder } from "./orders/groupOrders.js";
 import { advancePatrolStep, updateEscortGuard } from "./orders/unitCommands.js";
 import {
     notifyOutOfReachHit,
@@ -805,7 +806,7 @@ export class CombatSystem extends System {
         if (isWireGuided && inRange && !hasActiveWireMissile(projectileSystem, entity.id)) {
             const command = entity.getComponent(CommandComponent);
             const movement = entity.getComponent(MovementComponent);
-            if (movement?.isMoving && command?.currentCommand !== "move" && command?.currentCommand !== "retreat" && !combat.repositioning) {
+            if (movement?.isMoving && command?.currentCommand !== "move" && command?.currentCommand !== "retreat" && !isInGroupOrder(entity) && !combat.repositioning) {
                 movement.stop();
             }
         }
@@ -1363,6 +1364,11 @@ export class AISystem extends System {
      */
     followsOrders(entity, ai) {
         if (ai.isOnOrders && entity.getComponent(MovementComponent)?.isMoving) return true;
+        if (isInGroupOrder(entity)) { // a convoy or scouts (U50): who leads them says where they go, and they never walk back
+            ai.setPost(entity.getComponent(TransformComponent));
+            ai.trailId = null;
+            return true;
+        }
         const orders = entity.getComponent(CommandComponent);
         if (orders?.currentCommand === "attack" && orders.commandTarget?.targetId) {
             ai.setPost(entity.getComponent(TransformComponent));

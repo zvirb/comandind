@@ -3801,6 +3801,90 @@
         }
       }
     },
+    "convoy": {
+      "type": "object",
+      "description": "Columns of trucks and guards (U50).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "gapTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "airGapTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "airSeenSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "lateTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "waitTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "breakdownSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "contactSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "underFireSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "loopTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "scouting": {
+      "type": "object",
+      "description": "Units that look at all the ground of an area in pairs (U50).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "radiusTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "keepAwayTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "awaySeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stuckSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "waitForMateTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "waitForMateSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "findsSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
     "escort": {
       "type": "object",
       "description": "Guards around a moving unit, and how it waits for them (U47).",

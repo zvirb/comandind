@@ -123,10 +123,10 @@ function bindInput(scene, view) {
         const { x, y } = point(e);
         if (scene.inGameMenu?.isOpen() || selection.toolActive) return;
         if (e.button === 0 && selection.onPointPicked) {
-            const pick = selection.onPointPicked;
-            selection.onPointPicked = null;
-            selection.pointPickMode = null;
-            pick({ x, y });
+            const start = view.drag?.start;
+            view.drag = null;
+            const isArea = selection.pointPickIsArea && start && Math.hypot(x - start.x, y - start.y) * camera.scale > 4;
+            selection.pointPicked(isArea ? { ...start, endX: x, endY: y } : { x, y }, e);
             return;
         }
         if (e.button === 0 && view.drag && !selection.commandsDisabled) {

@@ -12,6 +12,8 @@
 
 import { CARRIER_MODES } from "../ecs/transport/carrierModes.js";
 import { ESCORT_PLACES } from "../ecs/orders/escortPlaces.js";
+import { orderConvoy } from "../ecs/orders/ConvoySystem.js";
+import { orderScouting } from "../ecs/orders/ScoutSystem.js";
 import { LINE_MODES } from "../game/lineOrders.js";
 import { setUpgradeEnabled } from "../game/upgrades.js";
 import {
@@ -112,6 +114,8 @@ export const COMMAND_TYPES = Object.freeze({
     CARRIER_MODE: "carrier_mode", // whether a troop carrier lets its soldiers out by itself (U48)
     ESCORT: "escort", // where guards drive, and whether the unit that they guard slows down for them (U47)
     PATROL: "patrol",
+    CONVOY: "convoy", // drive in a column along places (U50, ecs/orders/ConvoySystem.js)
+    SCOUT: "scout", // look at all the ground of an area in pairs (U50, ecs/orders/ScoutSystem.js)
     TEAM: "team", // make, join, leave, split, name, number, shape or fill up (U49, ecs/teams/teams.js)
     SCATTER: "scatter",
     STANCE: "stance",
@@ -167,8 +171,8 @@ const VALID_TYPE_SET = new Set(Object.values(COMMAND_TYPES));
 export const VALID_STANCES = STANCE_LIST;
 /** Orders after which a unit no longer holds its position. */
 /** What a unit does after one of these is the player's choice: a carrier no longer calls its soldiers back (U48). */
-const NEW_ORDERS = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT, COMMAND_TYPES.UNLOAD_TRANSPORT]);
-const ENDS_HOLD = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT]);
+const NEW_ORDERS = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.CONVOY, COMMAND_TYPES.SCOUT, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT, COMMAND_TYPES.UNLOAD_TRANSPORT]);
+const ENDS_HOLD = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.CONVOY, COMMAND_TYPES.SCOUT, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT]);
 export const VALID_BUILD_CATEGORIES = Object.freeze(["unit", "building", "upgrade"]);
 export const DEFAULT_SELL_REFUND_RATE = 0.5;
 
@@ -299,6 +303,13 @@ function sanitizePayload(type, rawPayload = {}) {
             y: p.y,
             queued: Boolean(p.queued)
         };
+    case COMMAND_TYPES.CONVOY:
+    case COMMAND_TYPES.SCOUT: {
+        const out = { entityIds: normalizeEntityIds(p.entityIds) };
+        for (const key of ["x", "y", "endX", "endY", "groupId"]) if (p[key] !== undefined) out[key] = p[key];
+        if (type === COMMAND_TYPES.CONVOY) out.queued = Boolean(p.queued);
+        return out;
+    }
     case COMMAND_TYPES.TEAM:
         return teamPayload({ ...p, ...(Array.isArray(p.entityIds) ? { entityIds: normalizeEntityIds(p.entityIds) } : {}) });
     case COMMAND_TYPES.CARRIER_MODE:
@@ -643,6 +654,14 @@ export function validateCommand(cmd) {
         if ((p.x !== undefined || p.y !== undefined) && (!isFiniteNum(p.x) || !isFiniteNum(p.y))) {
             errors.push("guard coordinates must both be finite numbers when provided");
         }
+        break;
+    case COMMAND_TYPES.CONVOY:
+    case COMMAND_TYPES.SCOUT:
+        validateEntityIds(p, errors);
+        if (p.groupId !== undefined) {
+            if (!isPosInt(p.groupId)) errors.push(`${cmd.type} groupId must be a positive integer`);
+        } else if (!isFiniteNum(p.x) || !isFiniteNum(p.y)) errors.push(`${cmd.type} requires finite numeric x and y`);
+        if ((p.endX !== undefined || p.endY !== undefined) && (!isFiniteNum(p.endX) || !isFiniteNum(p.endY))) errors.push(`${cmd.type} endX and endY must both be finite numbers when provided`);
         break;
     case COMMAND_TYPES.TEAM:
         errors.push(...teamPayloadErrors(p));
@@ -1500,6 +1519,22 @@ export function executeCommand(command, context = {}) {
             affectedIds.push(entity.id);
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.CONVOY:
+    case COMMAND_TYPES.SCOUT: {
+        if (!match) return { ...base, ok: false, affectedIds: [], reason: "missing_match" };
+        const entities = resolveEntities(world, payload.entityIds, playerId, enforceOwnership);
+        const { entityIds, ...order } = payload;
+        const carryOut = type === COMMAND_TYPES.CONVOY ? orderConvoy : orderScouting;
+        const result = carryOut(order, { world, match, side: commandSide, entities });
+        for (const id of result.affectedIds) {
+            const entity = world.getEntityById(id);
+            clearWorkVehiclePark(entity);
+            // One that runs in panic comes back to the others afterwards
+            if (deferOrderIfPanicking(entity, type, { groupId: result.groupId })) entity.getComponent(CommandComponent).clearCommands();
+        }
+        return { ...base, ...result };
     }
 
     case COMMAND_TYPES.TEAM: {

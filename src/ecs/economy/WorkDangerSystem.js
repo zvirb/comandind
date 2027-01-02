@@ -14,6 +14,7 @@ import {
 } from "../Component.js";
 import { System } from "../System.js";
 import { areSidesEnemies, distanceToEdge, halfSize, hitOn, sideOf } from "../combat/targeting.js";
+import { isInGroupOrder } from "../orders/groupOrders.js";
 import { canChaseInStance, stanceChaseLimitPx, stanceOf } from "../combat/stances.js";
 import { isUnitPanicking } from "../emotion/panic.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
@@ -184,6 +185,7 @@ export class WorkDangerSystem extends System {
     /** The guns that the way of a work vehicle goes round (PathfindingSystem), unless it starts or ends in their reach. */
     zonesFor(entity, goal) {
         const flight = entity.getComponent(FlightComponent);
+        if (isInGroupOrder(entity, "scout")) return this.world.scoutSystem?.zonesFor(entity, goal) ?? [];
         // New units on the way to their team go round known guns too (U49)
         if (!flight && !entity.getComponent(UnitComponent)?.fillsTeamId) return [];
         if (flight?.direct && flight.direct.x === goal.x && flight.direct.y === goal.y) return [];
@@ -260,6 +262,7 @@ export class WorkDangerSystem extends System {
         const orders = entity.getComponent(CommandComponent);
         const command = orders?.currentCommand;
         if (!command || OWN_COMMANDS.has(command)) return false;
+        if (isInGroupOrder(entity)) return true; // with its convoy, also while that waits (U50)
         if (command === "harvest") {
             const target = JSON.stringify(orders.commandTarget ?? null);
             if (flight.obeyed === target) return false;
