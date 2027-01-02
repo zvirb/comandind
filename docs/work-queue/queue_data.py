@@ -11400,15 +11400,15 @@ RUN_CHOICES.append({
 })
 RUN_CHOICES.append({
     "date": "2027-01-02", "job": "M53", "question": "How do the district shares fall on pits that hold only two to four patches?",
-    "chose": "Every pit keeps its own material on its first patch; the other patches of the district go, richest first, to the material furthest below its share. Copper pits get three patches instead of two, so the copper near a start still has two copper patches",
+    "chose": "Every pit keeps its own material on its first patch; the other patches of the district go, richest first, to the material furthest below its share. Copper pits get three patches instead of two, so the copper near a start still has two copper patches. The iron ore pit and limestone pit at each start keep one material each; the 70-30 mix applies to ironstone placed in the editor",
     "instead_of": ["Split each patch between materials", "Keep the old one-material pits and only colour the districts"],
-    "why": "The row says each patch has one main material. With three patches a copper pit reads as two copper and one iron ore, close to the 60-25-15 of the data file; ironstone country comes to about two thirds iron ore.",
+    "why": "The row says each patch has one main material. With three patches a copper pit reads as two copper and one iron ore, close to the 60-25-15 of the data file. Mixing the pits at the starts broke the EC59 balance gate (factionB's clean energy lay unused over 5 minutes at tier 2 on seeds 101 and 202) and slowed the computer player past 12 minutes on map 7.",
 })
 RUN_CHOICES.append({
     "date": "2027-01-02", "job": "M53", "question": "What happens to a by-product nobody fetches, and which by-products are built now?",
-    "chose": "It lies on a heap of its own beside the mine, no bigger than the mine's store, and a truck takes it as its own load once half a load waits or the main store is empty. Limestone with iron ore and iron ore with copper are built; helium with oil was already carried by rigs (EC17); stone from widened pits waits, as pits do not widen yet and stone is no material",
+    "chose": "It lies on a heap of its own beside the mine, no bigger than the mine's store, and a truck takes it as its own load only when no main material waits or the heap is full. Limestone with iron ore and iron ore with copper are built; helium with oil was already carried by rigs (EC17); stone from widened pits waits, as pits do not widen yet and stone is no material",
     "instead_of": ["Let the by-product fill the main store and slow the digging", "Mix it into the main load"],
-    "why": "The row wants loads of its own. A full heap never stops the mine, so no player loses output for not fetching it.",
+    "why": "The row wants loads of its own. A full heap never stops the mine, so no player loses output for not fetching it; fetching it at half a load took trucks from the main material and broke the EC59 balance gate.",
 })
 RUN_CHOICES.append({
     "date": "2027-01-02", "job": "M53", "question": "Where may copper mountains be raised, and what about a crowded map?",

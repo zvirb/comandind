@@ -1217,10 +1217,10 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
         });
     }
 
-    // 4. Every patch takes the materials of its country (M53)
+    // 4. Every patch takes the materials of its country (M53); the pits at a start keep one material each
     startingPositions.forEach((pos) => {
         const pid = pos.playerId ?? pos.id ?? 0;
-        assignDistrictPockets(sites.filter((s) => s.ownerPlayerId === pid && (s.id === `steel-p${pid}` || s.id === `concrete-p${pid}`)), "ironstone");
+        assignDistrictPockets(sites.filter((s) => s.ownerPlayerId === pid && (s.id === `steel-p${pid}` || s.id === `concrete-p${pid}`)), "ironstone", { keepPits: true });
     });
     for (const site of sites) {
         if (site.id.startsWith("copper-")) assignDistrictPockets([site], "copper");

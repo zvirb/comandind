@@ -67,10 +67,21 @@ function setPocketMaterial(site, pocket, material) {
  * richest first, to the material furthest below its share. Returns the amounts
  * per material.
  */
-export function assignDistrictPockets(sites, kind) {
+export function assignDistrictPockets(sites, kind, { keepPits = false } = {}) {
     const def = MINING_DISTRICT_DATA.kinds?.[kind];
     const totals = {};
     if (!def || !Array.isArray(sites) || sites.length === 0) return totals;
+    if (keepPits) {
+        // Every patch keeps its pit's own material (the pits at a start: the EC59 balance rests on them)
+        for (const site of sites) {
+            site.districtKind = kind;
+            for (const pocket of site.seamPockets || []) {
+                setPocketMaterial(site, pocket, site.resourceType);
+                totals[site.resourceType] = (totals[site.resourceType] || 0) + pocketAmount(pocket);
+            }
+        }
+        return totals;
+    }
     const shares = def.shares || {};
     const materials = Object.keys(shares);
     let sum = 0;

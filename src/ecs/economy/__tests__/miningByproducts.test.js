@@ -46,23 +46,23 @@ describe("By-products of a mine (M53)", () => {
         expect(plain.byproductStored).toBe(0);
     });
 
-    test("trucks take the second material as a load of its own once half a load waits", () => {
-        const mine = unpackedMine({ storedAmount: 40, byproductStored: 5 });
+    test("trucks take the second material as a load of its own, never at the cost of the main one", () => {
+        const mine = unpackedMine({ storedAmount: 40, byproductStored: 30 });
         const truck = new MetalTruckComponent({ maxCapacity: 20, loadRate: 5 });
         expect(extractorLoadType(mine, truck)).toBe("steel");
 
-        mine.byproductStored = 10; // half of a 20 load
+        mine.byproductStored = 60; // the heap is full
         expect(extractorLoadType(mine, truck)).toBe("concrete");
         const moved = transferFromExtractorToTruck(mine, truck, 0);
         expect(moved.transferred).toBe(5);
         expect(truck.carriedResourceType).toBe("concrete");
-        expect(mine.byproductStored).toBe(5);
+        expect(mine.byproductStored).toBe(55);
         expect(mine.storedAmount).toBe(40); // the main store is left alone
         // A truck with limestone on keeps taking limestone, never mixes
         expect(extractorLoadType(mine, truck)).toBe("concrete");
         transferFromExtractorToTruck(mine, truck, 1);
         expect(truck.currentLoad).toBe(10);
-        expect(extractorStoreOf(mine, "concrete")).toBe(0);
+        expect(extractorStoreOf(mine, "concrete")).toBe(50);
         expect(extractorStoreOf(mine, "steel")).toBe(40);
 
         // An empty main store lets even a small heap go

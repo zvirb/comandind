@@ -254,8 +254,8 @@ export function canTruckLoadFromExtractor(truckEntity, extractorEntity) {
 
 /**
  * What a truck takes from a mine next (M53): what it already carries, else the
- * second material once its heap makes half a load (or the main store is empty),
- * else the main material.
+ * second material when no main material waits or its heap is full, else the
+ * main material.
  */
 export function extractorLoadType(extractorComp, truckComp = null) {
     if (!extractorComp) return null;
@@ -265,8 +265,9 @@ export function extractorLoadType(extractorComp, truckComp = null) {
     if (carried) return carried === main || (by && carried === by) ? carried : main;
     if (!by || !(extractorComp.byproductStored > 0)) return main;
     if (truckComp && !truckComp.acceptsResource?.(by)) return main;
-    const half = Math.min(truckComp?.maxCapacity ?? Infinity, extractorComp.storeCapacity || Infinity) * WORTHWHILE_SHARE;
-    if (extractorComp.byproductStored >= half || !(extractorComp.storedAmount > 0)) return by;
+    // Never at the cost of the main material: only when none of it waits, or the heap is full
+    const full = extractorComp.byproductStored >= (extractorComp.storeCapacity || Infinity);
+    if (full || !(extractorComp.storedAmount > 0)) return by;
     return main;
 }
 
