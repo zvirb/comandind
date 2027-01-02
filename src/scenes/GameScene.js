@@ -1098,8 +1098,8 @@ export class GameScene {
             towns.forEach((t, i) => {
                 if ((t.layout?.buildings?.length || 0) !== preCounts[i]) {
                     initTownPopulation(t);
-                    initTownResidents(t, { seed });
                 }
+                initTownResidents(t, { seed, tileMap: this.tileMap, allTowns: towns });
             });
             this.match.civilianSide = createCivilianSide({
                 mode: this.match.civilianMode,
@@ -4376,7 +4376,8 @@ export class GameScene {
         });
         stepTownReactions(this.match, deltaTime, {
             hazards: this.superweaponSystem ? this.superweaponSystem.getGasZonesInTiles() : [],
-            simTimeMs: (this.world?.tick || 0) * 16
+            simTimeMs: (this.world?.tick || 0) * 16,
+            tileMap: this.tileMap
         });
         stepCivilianSide(this.match, {
             simSec: (this.world.simTimeMs || 0) / 1000,
@@ -4390,7 +4391,7 @@ export class GameScene {
         stepAllTownMoods(this.match, deltaTime);
         stepAllTownInfluence(this.match, deltaTime);
         stepAllTownRequests(this.match, deltaTime);
-        stepTownEconomy(this.match, deltaTime);
+        stepTownEconomy(this.match, deltaTime, { tileMap: this.tileMap });
         stepAllTownIndustry(this.match, deltaTime);
         const grid = this.terrainRenderer?.grid;
         const tsTiles = this.tileMap?.tileSize || ts;
@@ -4432,7 +4433,7 @@ export class GameScene {
         stepAllTownGathering(this.match, deltaTime);
         stepAllTownMines(this.match, deltaTime);
         stepAllTownTech(this.match, deltaTime);
-        stepTradeDeliveries(this.match, deltaTime);
+        stepTradeDeliveries(this.match, deltaTime, { tileMap: this.tileMap });
         stepEnergyConversions(this.match, deltaTime);
         if (this.christmas) this.christmas.update(deltaTime);
         if (this.terrainRenderer?.setMistOpacity) {

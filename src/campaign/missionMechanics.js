@@ -6,6 +6,13 @@
  * Also provides the reusable evacuee/refugee escort state machine used by TW10.
  */
 
+import {
+    advanceAlongWay,
+    findGroundWay,
+    findNearestDoor,
+    isPassableGroundTile
+} from "../game/townWays.js";
+
 export const PROOF_TARGETS = Object.freeze([
     "cold-smokeless-furnace",
     "open-crystal-tailgate",
@@ -85,10 +92,22 @@ export function createEvacueeGroup({
     reliefCamp = { id: DEFAULT_RELIEF_CAMP, x: 24, y: 0, radius: 3 },
     speedTilesPerSec = 1.5,
     fromTown = null,
-    toTown = null
+    toTown = null,
+    tileMap = null,
+    town = null,
+    allTowns = null
 } = {}) {
     const count = Math.max(0, Math.trunc(Number(total) || 0));
     const min = Math.max(0, Math.min(count, Math.trunc(Number(minSurvivors) || 0)));
+    let gx = Number(x) || 0;
+    let gy = Number(y) || 0;
+    if (tileMap && !isPassableGroundTile(tileMap, Math.floor(gx), Math.floor(gy), { kind: "foot" })) {
+        const door = findNearestDoor(tileMap, gx, gy, town, allTowns, { kind: "foot" });
+        if (door) {
+            gx = door.x;
+            gy = door.y;
+        }
+    }
     return {
         id: String(id),
         total: count,
@@ -96,13 +115,14 @@ export function createEvacueeGroup({
         arrived: 0,
         lost: 0,
         minSurvivors: min,
-        x: Number(x) || 0,
-        y: Number(y) || 0,
+        x: gx,
+        y: gy,
         gate: { ...gate },
         reliefCamp: { ...reliefCamp },
         speedTilesPerSec: Number(speedTilesPerSec) || 1.5,
         passedGate: false,
         stage: "moving-to-gate", // moving-to-gate | moving-to-camp | arrived | failed
+        stayedHome: false,
         fromTown,
         toTown
     };
@@ -121,12 +141,60 @@ export function loseEvacuees(group, count = 1) {
 }
 
 /** Advance evacuee group along crater-ring gate route to the relief camp. */
-export function stepEvacueeGroup(group, dtSec = 1, { escortPresent = true, blocked = false } = {}) {
+export function stepEvacueeGroup(group, dtSec = 1, {
+    escortPresent = true,
+    blocked = false,
+    tileMap = null,
+    town = null,
+    allTowns = null
+} = {}) {
     if (!group || group.stage === "arrived" || group.stage === "failed") return group;
+    if (tileMap && !isPassableGroundTile(tileMap, Math.floor(group.x), Math.floor(group.y), { kind: "foot" })) {
+        const door = findNearestDoor(tileMap, group.x, group.y, town, allTowns, { kind: "foot" });
+        if (door) {
+            group.x = door.x;
+            group.y = door.y;
+        }
+    }
     if (blocked || !escortPresent) return group;
 
-    const target = group.passedGate ? group.reliefCamp : group.gate;
+    const rawTarget = group.passedGate ? group.reliefCamp : group.gate;
     const step = group.speedTilesPerSec * Math.max(0, Number(dtSec) || 0);
+
+    if (tileMap) {
+        const target = isPassableGroundTile(tileMap, Math.floor(rawTarget.x), Math.floor(rawTarget.y), { kind: "foot" })
+            ? rawTarget
+            : findNearestDoor(tileMap, rawTarget.x, rawTarget.y, town, allTowns, { kind: "foot" });
+        if (!target) {
+            group.stayedHome = true;
+            return group;
+        }
+        const way = findGroundWay(tileMap, group, target, { kind: "foot" });
+        if (!way || way.length === 0) {
+            group.stayedHome = true;
+            return group;
+        }
+        group.stayedHome = false;
+        const moved = advanceAlongWay(way, group.x, group.y, step);
+        if (isPassableGroundTile(tileMap, Math.floor(moved.x), Math.floor(moved.y), { kind: "foot" })) {
+            group.x = moved.x;
+            group.y = moved.y;
+        }
+        const d = dist(group.x, group.y, target.x, target.y);
+        if (moved.arrived || d <= (Number(rawTarget.radius) || 1)) {
+            if (!group.passedGate) {
+                group.passedGate = true;
+                group.stage = "moving-to-camp";
+            } else {
+                group.arrived = group.alive;
+                group.alive = 0;
+                group.stage = group.arrived >= group.minSurvivors ? "arrived" : "failed";
+            }
+        }
+        return group;
+    }
+
+    const target = rawTarget;
     const d = dist(group.x, group.y, target.x, target.y);
 
     if (d <= step || d <= (Number(target.radius) || 1)) {
