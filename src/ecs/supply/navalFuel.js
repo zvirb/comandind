@@ -1,199 +1,69 @@
 /**
- * Ship fuel, harbour refuelling, low-fuel return/warning, empty-tank drifting,
- * and ship towing rules (NV18, Q13).
+ * What is different about the fuel of ships (NV18, NV22). SupplySystem does the
+ * rest, the same way as for vehicles.
  *
- * Pure deterministic ECS module: no DOM or PixiJS imports.
+ * - A ship fills up at a yard, a pier or a towed harbour: it can't drive to a refinery.
+ * - An empty ship never stands still for good. It drifts at a tenth of its speed
+ *   and can still shoot, so no fleet is lost to a missing barrel.
+ * - A friendly ship with fuel that sails close beside it takes it in tow: both
+ *   then sail at tow speed.
+ *
+ * Deterministic: no DOM, PIXI, wall-clock timers or Math.random().
  */
 
-import {
-    BuildingComponent,
-    CommandComponent,
-    HealthComponent,
-    MovementComponent,
-    TransformComponent,
-    UnitComponent
-} from "../Component.js";
-import { FuelComponent, LOW_FUEL } from "./fuel.js";
-import { takeBaseFuel } from "./SupplySystem.js";
+import { BuildingComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
+import { sideOf } from "../combat/targeting.js";
+import { FuelComponent } from "./fuel.js";
 
-export const SHIP_DRIFT_SPEED_FACTOR = 0.1;
-export const SHIP_LOW_FUEL = LOW_FUEL;
 export const SHIP_REFUEL_BUILDINGS = Object.freeze(["naval-yard", "pier", "towed-harbour"]);
+/** Share of its own speed at which an empty ship drifts. */
+export const SHIP_DRIFT_SPEED_FACTOR = 0.1;
+/** Share of the slower ship's speed at which a ship and its tug sail. */
+export const TOW_SPEED_FACTOR = 0.6;
+/** A tug is at most this far away, in tiles. */
+export const TOW_TILES = 3;
 
-/** True iff `entity` is an active, completed harbour that can refuel ships. */
-export function isShipRefuelHarbour(entity) {
-    if (!entity?.active) return false;
-    const building = entity.getComponent?.(BuildingComponent);
-    if (!building || building.constructing) return false;
-    const health = entity.getComponent?.(HealthComponent);
-    if (health?.isDead) return false;
-    return SHIP_REFUEL_BUILDINGS.includes(building.buildingType);
+export function isShip(entity) {
+    return entity.hasComponent(UnitComponent) && entity.getComponent(MovementComponent)?.movementClass === "naval";
+}
+
+/** Whether `source` is a place that `ship` can sail to for fuel. Another ship that carries fuel counts too. */
+export function canShipRefuelAt(source) {
+    const building = source.getComponent(BuildingComponent);
+    return building ? SHIP_REFUEL_BUILDINGS.includes(building.buildingType) : isShip(source);
 }
 
 /**
- * Refuel a ship at a friendly naval yard, pier, or towed harbour out of that
- * base's diesel stock. When the base stock is empty, fills for free at 0.25x
- * speed so no fleet is stranded permanently.
+ * Set how fast each ship may go at the most: no limit with fuel, a crawl
+ * without, and tow speed for an empty ship and the one that pulls it.
+ *
+ * @param {Array<[object, FuelComponent]>} ships - in order of id
+ * @param {number} tileSize
  */
-export function refuelShipAtHarbour({
-    ship,
-    harbour,
-    match,
-    rules = null,
-    deltaTime = 1,
-    fillSeconds = 12
-} = {}) {
-    if (!ship?.active || !isShipRefuelHarbour(harbour) || deltaTime <= 0) {
-        return { refueled: 0, freeEmergency: false };
-    }
-    const fuel = ship.getComponent?.(FuelComponent);
-    const unit = ship.getComponent?.(UnitComponent);
-    const building = harbour.getComponent?.(BuildingComponent);
-    if (!fuel || !unit || !building) return { refueled: 0, freeEmergency: false };
-
-    const faction = unit.playerId ?? unit.faction;
-    const harbourSide = building.playerId ?? building.faction;
-    if (faction !== harbourSide) return { refueled: 0, freeEmergency: false };
-
-    const missing = fuel.capacity - fuel.amount;
-    if (missing <= 0) return { refueled: 0, freeEmergency: false };
-
-    const emergencyShare = Number.isFinite(rules?.emergencyShare) ? rules.emergencyShare : 0.25;
-    const fuelResource = rules?.fuel?.[unit.faction] ?? "diesel";
-    const wantTiles = Math.min(missing, (fuel.capacity * deltaTime) / Math.max(0.5, fillSeconds));
-    const perTile = fuel.tank / Math.max(1, fuel.capacity);
-    const wantResource = wantTiles * perTile;
-
-    const paid = match ? takeBaseFuel(match, faction, fuelResource, Math.max(1e-6, wantResource), harbour) : false;
-    if (paid) {
-        fuel.amount = Math.min(fuel.capacity, fuel.amount + wantTiles);
-        fuel.supplied = true;
-        fuel.stranded = false;
-        return { refueled: wantTiles, freeEmergency: false };
-    }
-
-    const freeTiles = wantTiles * emergencyShare;
-    fuel.amount = Math.min(fuel.capacity, fuel.amount + freeTiles);
-    fuel.supplied = true;
-    fuel.stranded = false;
-    return { refueled: freeTiles, freeEmergency: true };
-}
-
-function findNearestHarbour(ship, harbours) {
-    const pos = ship.getComponent?.(TransformComponent);
-    const unit = ship.getComponent?.(UnitComponent);
-    if (!pos || !unit) return null;
-    const side = unit.playerId ?? unit.faction;
-    let best = null;
-    let bestDist = Infinity;
-    for (const h of harbours || []) {
-        if (!isShipRefuelHarbour(h)) continue;
-        const b = h.getComponent(BuildingComponent);
-        if ((b.playerId ?? b.faction) !== side) continue;
-        const hPos = h.getComponent(TransformComponent);
-        if (!hPos) continue;
-        const dist = Math.hypot(hPos.x - pos.x, hPos.y - pos.y);
-        if (dist < bestDist) {
-            bestDist = dist;
-            best = h;
-        }
-    }
-    return best;
-}
-
-/**
- * Evaluate a ship's fuel state each step:
- * - applies Geneva / faction efficiency multiplier to `fuel.burnScale`
- * - below 25%: idle ships return home automatically; ships on orders warn once
- * - at 0 fuel: drifts slowly at 0.1x speed and stays able to shoot (never hard-locks)
- */
-export function stepNavalFuel({
-    ship,
-    harbours = [],
-    rules = null
-} = {}) {
-    if (!ship?.active) return { action: "none", speedMultiplier: 1 };
-    const fuel = ship.getComponent?.(FuelComponent);
-    const unit = ship.getComponent?.(UnitComponent);
-    const cmd = ship.getComponent?.(CommandComponent);
-    if (!fuel || !unit) return { action: "none", speedMultiplier: 1 };
-
-    const efficiency = rules?.fuelEfficiency?.[unit.faction] ?? 1;
-    fuel.burnScale = 1 / Math.max(0.1, efficiency);
-
-    if (fuel.amount <= 0) {
-        fuel.amount = 0;
-        fuel.stranded = false; // ships drift at 0.1x instead of standing still
-        fuel.drifting = true;
-        unit.canMove = true;
-        return { action: "drifting", speedMultiplier: SHIP_DRIFT_SPEED_FACTOR, canShoot: true };
-    }
-
-    fuel.drifting = false;
-    if (fuel.level() < SHIP_LOW_FUEL) {
-        const hasOrders = Boolean(cmd?.currentCommand);
-        if (hasOrders) {
-            if (!fuel.warned) {
-                fuel.warned = true;
-                return { action: "warn_low_fuel", speedMultiplier: 1 };
+export function limitShipSpeeds(ships, tileSize) {
+    for (const [ship] of ships) ship.getComponent(MovementComponent).fuelCap = null;
+    const tugs = new Set();
+    for (const [ship, fuel] of ships) {
+        if (!fuel.drifting) continue;
+        const movement = ship.getComponent(MovementComponent);
+        movement.fuelCap = movement.speed * SHIP_DRIFT_SPEED_FACTOR;
+        if (!movement.isMoving) continue;
+        const { x, y } = ship.getComponent(TransformComponent);
+        let tug = null;
+        let nearest = TOW_TILES * tileSize;
+        for (const [other, otherFuel] of ships) {
+            if (otherFuel.drifting || tugs.has(other) || sideOf(other) !== sideOf(ship)) continue;
+            if (!other.getComponent(MovementComponent).isMoving) continue;
+            const at = other.getComponent(TransformComponent);
+            const away = Math.hypot(at.x - x, at.y - y);
+            if (away <= nearest && (tug === null || away < nearest)) {
+                tug = other;
+                nearest = away;
             }
-            return { action: "low_fuel", speedMultiplier: 1 };
         }
-        const targetHarbour = findNearestHarbour(ship, harbours);
-        return { action: "return_home", targetHarbour, speedMultiplier: 1 };
+        if (!tug) continue;
+        tugs.add(tug);
+        const pulling = tug.getComponent(MovementComponent);
+        movement.fuelCap = pulling.fuelCap = Math.min(movement.speed, pulling.speed) * TOW_SPEED_FACTOR;
     }
-
-    fuel.warned = false;
-    return { action: "ok", speedMultiplier: 1 };
-}
-
-/**
- * Allow a friendly ship with fuel to tow a dry/drifting friendly ship.
- */
-export function towStrandedShip({
-    tug,
-    ship,
-    targetX = null,
-    targetY = null,
-    deltaTime = 1,
-    towSpeedPx = 45,
-    maxAttachDistPx = 144
-} = {}) {
-    if (!tug?.active || !ship?.active || tug === ship) {
-        return { towing: false, reason: "invalid_ships" };
-    }
-    const tugUnit = tug.getComponent?.(UnitComponent);
-    const shipUnit = ship.getComponent?.(UnitComponent);
-    const tugFuel = tug.getComponent?.(FuelComponent);
-    const tugPos = tug.getComponent?.(TransformComponent);
-    const shipPos = ship.getComponent?.(TransformComponent);
-    if (!tugUnit || !shipUnit || !tugPos || !shipPos) {
-        return { towing: false, reason: "missing_components" };
-    }
-    if ((tugUnit.playerId ?? tugUnit.faction) !== (shipUnit.playerId ?? shipUnit.faction)) {
-        return { towing: false, reason: "not_friendly" };
-    }
-    if (tugFuel && tugFuel.amount <= 0) {
-        return { towing: false, reason: "tug_empty" };
-    }
-    const dist = Math.hypot(shipPos.x - tugPos.x, shipPos.y - tugPos.y);
-    if (dist > maxAttachDistPx) {
-        return { towing: false, reason: "too_far" };
-    }
-
-    const destX = Number.isFinite(targetX) ? targetX : tugPos.x;
-    const destY = Number.isFinite(targetY) ? targetY : tugPos.y;
-    const dx = destX - shipPos.x;
-    const dy = destY - shipPos.y;
-    const d = Math.hypot(dx, dy);
-    const step = towSpeedPx * Math.max(0, deltaTime);
-    if (d <= step || d === 0) {
-        shipPos.x = destX;
-        shipPos.y = destY;
-    } else {
-        shipPos.x += (dx / d) * step;
-        shipPos.y += (dy / d) * step;
-    }
-    ship.getComponent?.(MovementComponent)?.stop();
-    return { towing: true, x: shipPos.x, y: shipPos.y };
 }

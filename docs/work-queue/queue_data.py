@@ -8158,6 +8158,54 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-02", "job": "E15", "question": 'What does a replay hold?',
+        "chose": "The setup and the player's orders only; the computer players, towns and weather run again. The last five stay, `Save replay` keeps one until it is deleted. Not recorded: the tutorial, online matches and matches shorter than 30 seconds",
+        "instead_of": ['Record every order of every side', 'Store a saved match every minute'],
+        "why": 'A few kilobytes instead of megabytes, and the check every minute says from when on a replay differs, as after an update of the game.',
+    },
+    {
+        "date": "2027-01-02", "job": "EC84", "question": 'What does a player see of a power contract?',
+        "chose": "A click on a town's building opens the town's panel: free time left, trust, and the switch",
+        "instead_of": ['A separate contracts window'],
+        "why": 'Markus asked for options on the thing itself (28 Dec 2026).',
+    },
+    {
+        "date": "2027-01-02", "job": "CM20", "question": 'What if a mission is won without a headquarters and without a builder?',
+        "chose": 'The next mission brings one builder',
+        "instead_of": ['Count the mission as lost', 'Refuse to start the next one, as until now'],
+        "why": 'The player met every goal, so the campaign should go on.',
+    },
+    {
+        "date": "2027-01-02", "job": "CM17", "question": 'Do phones play videos when the setting says Videos?',
+        "chose": 'No, phones and tablets always get pictures',
+        "instead_of": ['Follow the setting everywhere'],
+        "why": 'Markus asked for pictures there (2 Jan 2027). PR 1110.',
+    },
+    {
+        "date": "2027-01-02", "job": "CM17", "question": 'What plays in the opening before its own films exist?',
+        "chose": 'The crater film of the menu in the first shot, until GV140 and GV141',
+        "instead_of": ['Pictures only'],
+        "why": 'It is there and shows the right place. PR 1110.',
+    },
+    {
+        "date": "2027-01-02", "job": "CM17", "question": 'Who speaks the 118 new lines?',
+        "chose": 'Kokoro, the free tool already in the repository; clips can be replaced one by one',
+        "instead_of": ['Gemini, which needs a key'],
+        "why": 'No new paid tool. PR 1110.',
+    },
+    {
+        "date": "2027-01-02", "job": "CM18", "question": 'Which pictures show a lost mission?',
+        "chose": 'The painted panels again, with words of their own',
+        "instead_of": ['New pictures first'],
+        "why": 'Nothing waits for art. PR 1110.',
+    },
+    {
+        "date": "2027-01-02", "job": "CM18", "question": 'Which newspaper does each side see at the end?',
+        "chose": 'The UN and the Front see only their own, drawn over the picture of 5.3, and only their own part of 4.8 and 5.2',
+        "instead_of": ['The painted 5.4 for all'],
+        "why": "The painted 5.4 shows Geneva's vault. PR 1110.",
+    },
+    {
         "date": "2027-01-02", "job": "U67", "question": "How fast and how far ahead do aircraft climb over high ground?",
         "chose": "Look 4 tiles ahead; keep 64 px (planes), 80 px (bombers) or 96 px (airships) over the highest ground; climb faster the faster the aircraft flies (80 px/s plus 0.6 of its speed), sink back at the old 80 px/s",
         "instead_of": ["A fixed climb rate for all", "Raise every cruise height to clear the tallest mountain"],
@@ -12355,7 +12403,7 @@ RV("CM24", "Special mission goals work in a real mission", "Campaign",
   do=["The mission file names them, the match steps them, and the goal list and the map show them. They are saved, loaded and part of the state hash."],
   gate="A test through the real GameScene for each of the five that fails without the connection; a picture of each in a mission.")
 RV("GM47", "Win by the towns and by the cure can be played", "Game modes",
-  "src/scenes, src/game, src/ui", "M", ["GM06", "GM34", "GM27", "TW61"],
+  "src/scenes, src/game, src/ui", "M", ["GM06", "GM34", "GM27"],
   goal="GM06, GM34 and GM27 are done and tested, but no match loads `winTheTowns.js`, `winByTheCure.js` or `winScaling.js`, and setup doesn't offer them.",
   read=["docs/gameplay/ways-to-win.md", "src/game/winConditions.js", "src/game/winTheTowns.js", "src/game/winByTheCure.js", "src/game/winScaling.js"],
   do=["The match steps both with the real towns, trust, supply, laboratory, doctors and deliveries. Numbers for 2 to 8 sides come from winScaling everywhere.",
@@ -12378,7 +12426,7 @@ RV("U85", "Guards really get tired at night", "Unit behaviour", "src/scenes, src
   read=["src/ecs/guardFatigue.js", "docs/gameplay/unit-emotions.md", "src/ecs/combat"],
   do=["Step it for guards and crews with the real day and night. Sight, hidden units and the first shot ask it; rest at the base or in a friendly town lowers it; the selection panel and the watch circle show it. Saved, loaded and hashed."],
   gate="Through the real GameScene: a recruit who stands guard all night sees less far and shoots later than a veteran, and is fresh after a rest. Cost per step with 300 units in the PR.")
-RV("EC84", "Geneva's power contracts run in a match", "Economy", "src/scenes, src/ecs/economy, src/ui", "S", ["EC24", "TW61"],
+RV("EC84", "Geneva's power contracts run in a match", "Economy", "src/scenes, src/ecs/economy, src/ui", "S", ["EC24"],
   goal="EC24 is done and tested, but nothing loads `powerContracts.js`: Geneva can't light a town, send the bill or switch it off.",
   read=["src/ecs/economy/powerContracts.js", "docs/gameplay/power-and-transport.md", "docs/design-system/click-for-options.md"],
   do=["Step it with the real towns and the real clean power. A click on the town shows light, free time left, bill and the switch. Trust follows."],
@@ -12393,7 +12441,7 @@ RV("UI88", "Landing plan and sea supply cards open in a match", "Interface", "sr
   read=["src/ui/landingPlanCard.js", "src/ui/seaSupplyHud.js", "docs/gameplay/across-the-water.md"],
   do=["`Land here` on a beach opens the plan and its waves carry it out. A dump or base over the water shows its supplies and warns. Sea routes show on the radar and the big map."],
   gate="Through the real GameScene on a Two shores map: plan a landing, carry it out, run low, be warned. Pictures.")
-RV("VO12", "Townspeople say what they think, in a match", "Audio", "src/scenes, src/game, src/ui", "S", ["VO01", "VO03", "TW61"],
+RV("VO12", "Townspeople say what they think, in a match", "Audio", "src/scenes, src/game, src/ui", "S", ["VO01", "VO03"],
   goal="Opinions (VO01) and overheard talk (VO03) are done, but nothing loads `opinions.js` or `townOverhear.js`.",
   read=["src/game/opinions.js", "src/game/townOverhear.js", "docs/gameplay/what-people-say.md"],
   do=["Feed opinions from the real match. At close zoom one talk at a time near the middle of the view, with a caption; a click names the speaker and the one thing the town needs. The setting `talk` works. Voices follow with VO06; text comes first."],
@@ -12869,11 +12917,24 @@ _HOLD_2050 = {
     "reason": "Markus, 2 Jan 2027: the 2050 war is parked until version 1.0 is out",
     "until": "R10",
 }
+# Markus, 2 Jan 2027, on a card: Claude fills in only the numbers of these rows ("Yes, only the numbers"); the drawings stay with
+# the other agents. Each PR that finishes some moves them from here to CLOSED.
+_HOLD_CLAUDE_STATS = {
+    "reason": "Being built since 2 Jan 2027 in the Claude project thread \"Fill in missing unit and building numbers\"",
+    "until": None,
+}
 HOLDS = {
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
-    **dict.fromkeys(["F25", "E15", "GM47", "NV22", "U85", "EC84", "M102", "UI88", "VO12"], _HOLD_REVIEW),
-    **dict.fromkeys(["CM17", "CM18", "CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
-    **dict.fromkeys(["M41", "AU27", "E14"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["GM47", "M102", "UI88", "VO12"], _HOLD_REVIEW),
+    **dict.fromkeys(["CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
+    **dict.fromkeys([
+        "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
+        "SC-V03", "SC-V04", "SC-V05", "SC-V07", "SC-V08", "SC-V09", "SC-V10", "SC-V11", "SC-V12", "SC-V14", "SC-V16",
+        "SC-V17", "SC-V18", "SC-V19", "SC-V20", "SC-V21", "SC-V22", "SC-V23", "SC-V25", "SC-V26", "SC-V27", "SC-W14",
+        "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
+        "SC-W31", "SN-U01",
+    ], _HOLD_CLAUDE_STATS),
+    **dict.fromkeys(["M41", "AU27", "B21", "B22", "UI42"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -12886,6 +12947,13 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
+    "NV22": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
+    "U85": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
+    "EC84": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
+    "E15": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
+    "CM17": "PR 1110",
+    "CM18": "PR 1110",
     **dict.fromkeys([
         "SB-V34", "SC-V32", "SN-U01",
     ], "the PR \"Stats: 45 units and buildings for Geneva, the wild crystal creature and two power vehicles\""),
@@ -12914,6 +12982,7 @@ CLOSED = {
     "B19": "the PR \"B19: Streets between the buildings of a base\"",
     "GM35": "the PR \"GM35: A match with a set end, won by points\"",
     "U37": "the PR \"U37: The length of a runway decides which planes can use it\"",
+    "E14": "the PR \"E14: No picture is lost after loading a match\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
