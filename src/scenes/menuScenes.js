@@ -30,6 +30,7 @@ import {
     normalizeSkirmishMode
 } from "../ui/skirmishSetupModel.js";
 import { SCENES } from "../core/SceneManager.js";
+import { enterPhoneMatchDisplay } from "../core/phoneMatchSession.js";
 import { DEFAULT_SPEED_ID, SPEED_PRESETS } from "../core/gameSpeed.js";
 import {
     DEFAULT_WATER_MODE,
@@ -158,8 +159,12 @@ export class MainMenuScene extends ScreenScene {
         const menu = new MainMenu(app, app.layers.ui, () => this.go(SCENES.SETUP), {
             campaignEnabled: true,
             onCampaign: () => this.go(SCENES.CAMPAIGN),
-            onTutorial: () => this.go(SCENES.LOADING, tutorialLaunch(this.services.gameData?.rules?.startingResources)),
+            onTutorial: () => {
+                enterPhoneMatchDisplay();
+                this.go(SCENES.LOADING, tutorialLaunch(this.services.gameData?.rules?.startingResources));
+            },
             onContinue: async () => {
+                enterPhoneMatchDisplay();
                 let record;
                 try {
                     record = await loadMatchSlot();
@@ -322,6 +327,7 @@ export class CampaignScene extends ScreenScene {
                 setCampaignDifficulty({ campaignId, difficulty });
             },
             onContinue: async ({ campaignId, difficulty }) => {
+                enterPhoneMatchDisplay();
                 const launch = await loadCampaignContinue({ campaignId, difficulty, rules });
                 if (this.disposed) return;
                 // In the middle of a mission its story has been told
@@ -329,6 +335,7 @@ export class CampaignScene extends ScreenScene {
                 else this.startMission(launch);
             },
             onStartMission: async ({ campaignId, missionNumber, difficulty }) => {
+                enterPhoneMatchDisplay();
                 const launch = await loadCampaignMissionStart({ campaignId, missionNumber, difficulty, rules });
                 if (!this.disposed) this.startMission(launch);
             }
@@ -422,6 +429,7 @@ export class SkirmishSetupScene extends ScreenScene {
             acrossTheWaterMapSizes,
             onChange: (next) => this.syncServiceFields(next),
             onStart: (next) => {
+                enterPhoneMatchDisplay();
                 this.syncServiceFields(next);
                 const launch = buildMatchLaunchParams(next, {
                     mapSizes,
