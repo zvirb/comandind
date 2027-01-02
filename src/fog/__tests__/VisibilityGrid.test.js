@@ -115,6 +115,16 @@ describe("VisibilityGrid (FW01)", () => {
         }
         expect(grid.getPlayerLayer("factionA").refCounts.every((c) => c === 0)).toBe(true);
     });
+
+    test("ground known from a photo is explored, not in sight, and only for the one who has it (UI100)", () => {
+        const grid = new VisibilityGrid(20, 20);
+        const layer = grid.getPlayerLayer("factionA");
+        layer.explore(1, 10, 3);
+        expect([layer.isExplored(0, 10), layer.isExplored(4, 10), layer.isExplored(5, 10)]).toEqual([true, true, false]);
+        expect(layer.isExplored(19, 9)).toBe(false); // nothing wraps round the edge
+        expect(layer.isVisible(1, 10)).toBe(false);
+        expect(grid.getPlayerLayer("factionB").isExplored(1, 10)).toBe(false);
+    });
 });
 
 import { MovementComponent } from "../../ecs/Component.js";
