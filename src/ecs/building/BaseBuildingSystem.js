@@ -28,6 +28,7 @@ import {
 } from "../../data/gameData.js";
 import { hasSea, needsSea } from "../../data/matchArt.js";
 import { BASE_REACH_TILES, DEPOT_TYPES, atBase, baseAt, baseOfDepot, basesOf, refundAcrossBases, spendAcrossBases } from "../../game/baseStocks.js";
+import { tierTimeOf } from "../../game/setEnd.js";
 import { workLightSpeedMultiplier } from "../../game/baseLights.js";
 import { setLineOrder } from "../../game/lineOrders.js";
 import { getFactionResources, spendFactionResources } from "../../game/matchState.js";
@@ -288,11 +289,13 @@ export class BaseBuildingSystem extends System {
     /** Next unresearched tier spec (`{ tier, buildings, missingBuildings, canStart, seconds, costs }`), or null at Tier 4. */
     nextResearchOf(sideOrFaction) {
         const side = this.resolveSide(sideOrFaction);
-        return nextTierResearch(
+        const next = nextTierResearch(
             this.rules.techTiers,
             ownedBuildings(this.entities, side, this.buildingDefs),
             this.researchedTiersOf(side)
         );
+        const time = tierTimeOf(this.match); // shorter in a match that ends soon (GM35)
+        return next && time !== 1 ? { ...next, seconds: Math.round(next.seconds * time) } : next;
     }
 
     /** Record `tier` as researched for `side`, clearing active research for that tier or lower. */

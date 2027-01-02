@@ -216,6 +216,15 @@ describe("skirmishSetupModel", () => {
         expect(["factionA", "factionB", "factionC"]).toContain(launchA.playerFaction);
         expect(launchA.players[2].aiDifficulty).toBe("brutal");
     });
+
+    test("a match can end by the clock, and doesn't unless it is chosen (GM35)", () => {
+        const setup = createDefaultSkirmishSetup();
+        expect(buildMatchLaunchParams(setup).setEndMinutes).toBe(0);
+        setup.setEndMinutes = 90;
+        expect(buildMatchLaunchParams(setup).setEndMinutes).toBe(90);
+        setup.setEndMinutes = 45;
+        expect(buildMatchLaunchParams(setup).setEndMinutes).toBe(0);
+    });
 });
 
 describe("SkirmishSetupScreen DOM", () => {

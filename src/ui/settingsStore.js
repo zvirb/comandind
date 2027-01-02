@@ -26,6 +26,7 @@ import {
     resolveKeys
 } from "../core/keyMap.js";
 import { CONTROL_MODES, sanitizeControlMode } from "../core/deviceProfile.js";
+import { CUTSCENE_MODES } from "../campaign/cutsceneTiming.js";
 import { UI_SCALES } from "../theme/layout.js";
 
 export { CONTROL_MODES };
@@ -58,7 +59,7 @@ export function defaultSection(section) {
     case "sound":
         return { muted: false, volumes: { ...DEFAULT_BUS_VOLUMES }, shortageWarnings: "voice" };
     case "display":
-        return { uiScale: 1, quality: "high", showFps: false };
+        return { uiScale: 1, quality: "high", showFps: false, cutscenes: "auto", cutsceneText: true };
     case "accessibility":
         return { colorVision: "off", healthBars: "smart", reducedMotion: false, shapeCues: true };
     case "advisor":
@@ -102,7 +103,9 @@ export function createSettings(raw = {}) {
     const display = {
         uiScale,
         quality: QUALITY_LEVELS.includes(d.quality) ? d.quality : "high",
-        showFps: Boolean(d.showFps)
+        showFps: Boolean(d.showFps),
+        cutscenes: CUTSCENE_MODES.includes(d.cutscenes) ? d.cutscenes : "auto",
+        cutsceneText: d.cutsceneText !== false
     };
 
     const a = src.accessibility || {};
@@ -251,6 +254,8 @@ export const SETTING_READERS = Object.freeze({
     "sound.shortageWarnings": "GameScene.applySettings -> shortageMode (playShortageAudio)",
     "display.uiScale": "applyTheme + PanelManager.setScale + Minimap.resize + MapEditorScreen",
     "display.showFps": "GameScene.applySettings -> #fps-counter overlay",
+    "display.cutscenes": "CutsceneScene -> chooseCutsceneForm",
+    "display.cutsceneText": "CutsceneScene -> CutscenePlayer captions",
     "accessibility.colorVision": "applyTheme + theme/colors palettes + ResourceBar + players + SelectionSystem",
     "accessibility.healthBars": "GameScene.applySettings -> SelectionSystem.setHealthBarMode",
     "accessibility.reducedMotion": "applyTheme + Camera.setReducedMotion + Minimap.setReducedMotion",

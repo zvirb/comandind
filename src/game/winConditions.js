@@ -33,6 +33,7 @@ import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { HarvesterComponent } from "../ecs/ResourceComponents.js";
+import { SET_END_REASON, finalOrderOf } from "./setEnd.js";
 import { hasFactionSurrendered, markFactionSurrendered } from "./matchState.js";
 import { resolvePlayer } from "./players.js";
 
@@ -587,7 +588,7 @@ function findLastAttacker(side, { match, world, surviving }) {
     return null;
 }
 
-function buildStandings(entered, eliminations, winningSides) {
+function buildStandings(entered, eliminations, winningSides, places = null) {
     const totalSides = entered.length;
     const winnerSet = new Set(winningSides || []);
     return entered.map((p) => {
@@ -606,7 +607,7 @@ function buildStandings(entered, eliminations, winningSides) {
         return {
             side: p.side,
             faction: p.faction,
-            place: winnerSet.has(p.side) ? 1 : null,
+            place: places?.get(p.side) ?? (winnerSet.has(p.side) ? 1 : null),
             totalSides,
             reason: winnerSet.has(p.side) ? "winner" : null,
             defeatedBy: null,
@@ -736,6 +737,31 @@ export function evaluateMatchOutcome({
     }
 
     const survivingTeams = new Set(surviving.map((p) => p.teamKey));
+    if (survivingTeams.size > 1 && match?.setEnd?.winners) {
+        // The clock stopped, and these sides have the most points (GM35)
+        const places = new Map();
+        for (const { sides } of finalOrderOf(match.setEnd)) {
+            const place = places.size + 1;
+            for (const side of sides) places.set(side, place);
+        }
+        const winningSides = [...match.setEnd.winners];
+        const teams = new Set(surviving.filter((p) => winningSides.includes(p.side)).map((p) => p.teamKey));
+        const isWinner = winningSides.includes(localSide)
+            || teams.has(participants.find((p) => p.side === localSide)?.teamKey); // a beaten partner wins with its team
+        return {
+            over: true,
+            outcome: !localSide ? "victory" : isWinner && !hasFactionSurrendered(match, localSide) ? "won" : "lost",
+            winner: winningSides[0],
+            winningSides,
+            winningTeam: [...teams][0] ?? null,
+            defeatedSides,
+            newEliminations,
+            eliminations,
+            standings: buildStandings(entered, eliminations, winningSides, places),
+            reason: SET_END_REASON,
+            winCondition: mode
+        };
+    }
     if (survivingTeams.size > 1) {
         return {
             over: false,
