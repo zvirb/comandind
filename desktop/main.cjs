@@ -79,7 +79,27 @@ if (!app.requestSingleInstanceLock()) {
         window.focus();
     });
     app.whenReady().then(() => {
-        protocol.handle("app", (request) => answer(root, request));
+        const open = globalThis.openRequests = {}; // DEBUG
+        let id = 0;
+        protocol.handle("app", async (request) => {
+            const key = `${++id} ${request.url} ${request.headers.get("Range")}`;
+            open[key] = "asked";
+            const reply = await answer(root, request);
+            if (!reply.body) { delete open[key]; return reply; }
+            let bytes = 0;
+            open[key] = "answered";
+            const reader = reply.body.getReader();
+            return new Response(new ReadableStream({
+                async pull(to) {
+                    const { done, value } = await reader.read();
+                    if (done) { delete open[key]; to.close(); return; }
+                    bytes += value.length;
+                    open[key] = `${bytes} of ${reply.headers.get("Content-Length")} at ${Math.round(performance.now())}`;
+                    to.enqueue(value);
+                },
+                cancel(why) { open[key] += " cancelled"; return reader.cancel(why); }
+            }), { status: reply.status, headers: reply.headers });
+        });
         const allowed = new Set(["fullscreen", "pointerLock"]);
         session.defaultSession.setPermissionRequestHandler((contents, permission, done) => done(allowed.has(permission)));
         // No menu: its shortcuts, such as Ctrl+R and Ctrl+W, would end a match. A Mac needs one to quit and to copy text

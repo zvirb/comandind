@@ -36,4 +36,4 @@ jobs:
           cp "$GITHUB_WORKSPACE/scripts/playtest/check-desktop.mjs" .
       - run: |
           cd ../player
-          node check-desktop.mjs "$GITHUB_WORKSPACE/dist-desktop/win-unpacked/Command & Independence.exe"
+          DEBUG_ROUNDS=5 node check-desktop.mjs "$GITHUB_WORKSPACE/dist-desktop/win-unpacked/Command & Independence.exe"

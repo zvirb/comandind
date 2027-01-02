@@ -56,6 +56,8 @@ async function play(name, steps) {
         }))));
         console.log("text", await limit(page.evaluate(() => document.body.innerText.slice(0, 1500))));
         console.log("fetch", await limit(page.evaluate(async () => { const t = performance.now(); const m = await (await fetch("assets/atlases/manifest.json")).json(); const b = await (await fetch("assets/atlases/" + m.pages[0].image)).blob(); const t2 = performance.now(); const i = await createImageBitmap(b); return `${m.pages[0].image} ${b.size} fetched ${t2 - t | 0} ms, decoded ${i.width} ${performance.now() - t2 | 0} ms`; })));
+        console.log("open requests", JSON.stringify(await limit(program.evaluate(() => globalThis.openRequests))));
+        console.log("workers", page.workers().length, JSON.stringify(await limit(Promise.all(page.workers().map((w) => limit(w.evaluate(() => performance.getEntriesByType("resource").length)))))));
         console.log("windows", JSON.stringify(await limit(program.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => [w.isVisible(), w.isFocused(), w.isMinimized(), w.getBounds()])))));
         const shot = await limit(page.screenshot({ type: "jpeg", quality: 35, scale: "css" }));
         console.log("PICTURE", typeof shot === "string" ? shot : shot.toString("base64"));
@@ -76,9 +78,15 @@ async function play(name, steps) {
     }
 }
 
-await play("match", async (page) => {
+for (let round = 0; round < (process.env.DEBUG_ROUNDS ?? 1) && problems.length === 0; round++) await play("match", async (page) => {
     if (process.env.DEBUG_MODE === "low") await page.goto("app://game/?pictures=low"); // DEBUG
-    const click = (button) => page.getByRole("button", { name: button, exact: true }).click({ timeout: 120000 });
+    // A menu slides in after the window has filled the screen; a click on a button that still moves goes past it
+    const click = async (button) => {
+        await page.getByRole("button", { name: button, exact: true }).waitFor({ timeout: 120000 });
+        await page.waitForFunction(() => !document.querySelector("[data-arrival]")
+            && document.getAnimations().every((animation) => animation.playState !== "running" || animation.effect.getComputedTiming().endTime === Infinity), null, { timeout: 30000 });
+        await page.getByRole("button", { name: button, exact: true }).click({ timeout: 30000 });
+    };
     await click("Skirmish");
     await click("Start match");
     await page.locator("#report-problem-btn").waitFor({ timeout: 240000 });
