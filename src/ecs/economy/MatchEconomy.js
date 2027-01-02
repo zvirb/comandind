@@ -7,6 +7,7 @@
  * same strip mines, also after the map grows.
  */
 
+import { nearWords } from "../../game/placeWords.js";
 import { TERRAIN } from "../../map/TileMap.js";
 import { getSmogTier } from "../../game/resources.js";
 import { BuildingComponent, TransformComponent, UnitComponent } from "../Component.js";
@@ -68,13 +69,15 @@ export class MatchEconomy {
      * @param {object} options.terrain - ChunkedTerrainRenderer; its grid holds the match's own mines and seeps
      * @param {PathfindingSystem} [options.pathfinding] - tells which side of a drop-off vehicles can drive up to
      * @param {(faction: string, message: string) => void} [options.onRefused]
+     * @param {(faction: string, message: string, place: {x: number, y: number}) => void} [options.onHeldUp] a vehicle can't go on
      * @param {(entityId: number) => void} [options.onDeployed] something has unpacked, or packed up
      */
-    constructor({ world, match, tileMap, terrain, entityFactory, pathfinding = null, onRefused = null, onDeployed = null }) {
+    constructor({ world, match, tileMap, terrain, entityFactory, pathfinding = null, onRefused = null, onHeldUp = null, onDeployed = null }) {
         this.world = world;
         this.tileMap = tileMap;
         this.terrain = terrain;
         this.onRefused = onRefused;
+        this.onHeldUp = onHeldUp;
         this.onDeployed = onDeployed;
         const { tileSize } = tileMap;
         const onEvent = (event) => this.handleEvent(event);
@@ -127,7 +130,8 @@ export class MatchEconomy {
             tileMap,
             pathfinding,
             harvesterAISystem: this.harvesterSystem,
-            onNotice: (side, message) => this.onRefused?.(side, message)
+            onNotice: (side, message, place) => this.onHeldUp?.(side, message, place),
+            whereWords: (side, x, y) => nearWords(world, side, x, y, { buildingDefs: entityFactory?.gameData?.buildings ?? null, tileSize: tileMap.tileSize })
         });
         const minDim = Math.min(tileMap.width || 0, tileMap.height || 0);
         const startClearRadiusTiles = minDim >= 96
