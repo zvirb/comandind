@@ -176,7 +176,8 @@ describe("high ground sees further the deeper the ground drops (B39)", () => {
         expect(reachFrom(2)).toBe(8);
         expect(reachFrom(3)).toBe(9);
         expect(reachFrom(6)).toBe(9);
-        expect(reachFrom(6, { maxLevels: 1 })).toBe(7);
+        expect(reachFrom(6, { maxLevels: 1 })).toBe(7); // the flat C16 bonus, still the grid's default
+        expect(new VisibilityGrid(4, 4).highGroundMaxLevels).toBe(1);
         expect(rules.dayNight.highGroundMaxLevels).toBe(3);
     });
 });

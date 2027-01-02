@@ -193,8 +193,8 @@ export class PlayerVisibilityLayer {
     }
 }
 
-/** Levels of drop that still add sight from high ground (B39, `rules.dayNight.highGroundMaxLevels`). */
-export const DEFAULT_HIGH_GROUND_MAX_LEVELS = 3;
+/** Levels of drop that still add sight from high ground (B39). 1 keeps the flat C16 bonus; matches read `rules.dayNight.highGroundMaxLevels`. */
+export const DEFAULT_HIGH_GROUND_MAX_LEVELS = 1;
 
 /**
  * Multi-player visibility grid managing sight sources and updating only when
