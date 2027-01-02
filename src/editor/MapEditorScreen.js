@@ -187,6 +187,39 @@ const EDITOR_CSS = `
 .maped-badge-ok { color: #2ecc71; }
 .maped-badge-warn { color: #facc15; }
 .maped-badge-err { color: #f87171; }
+.maped-phone-notice {
+    display: none;
+}
+html[data-layout="phone"] .maped-overlay {
+    align-items: center;
+    justify-content: center;
+    padding:
+        max(16px, var(--safe-top, 0px))
+        max(16px, var(--safe-right, 0px))
+        max(16px, var(--safe-bottom, 0px))
+        max(16px, var(--safe-left, 0px));
+}
+html[data-layout="phone"] .maped-topbar,
+html[data-layout="phone"] .maped-body,
+html[data-layout="phone"] .maped-statusbar {
+    display: none !important;
+}
+html[data-layout="phone"] .maped-phone-notice {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(24rem, 100%);
+    padding: 16px;
+}
+html[data-layout="phone"] .maped-phone-notice h2 {
+    margin: 0;
+}
+html[data-layout="phone"] .maped-phone-notice p {
+    margin: 0;
+    color: var(--hud-ink-secondary, #b7b8aa);
+    font-size: 14px;
+    line-height: 1.45;
+}
 `;
 
 function injectStyles(doc) {
@@ -477,13 +510,29 @@ export class MapEditorScreen {
             el("div", { style: "display:flex;gap:16px;align-items:center;" }, this.validEl, this.coordEl)
         );
 
+        const phoneBackBtn = button({
+            label: "Back to main menu",
+            kind: "primary",
+            wide: true,
+            onClick: () => this.onBack?.()
+        });
+        phoneBackBtn.id = "editor-phone-back-btn";
+        this.phoneBackBtn = phoneBackBtn;
+        this.phoneNotice = el(
+            "section",
+            { class: "ui-panel maped-phone-notice", role: "region", "aria-label": "Map editor notice" },
+            el("h2", { class: "font-display-lg" }, "Map editor"),
+            el("p", {}, "The map editor needs a larger screen (a tablet or computer) to paint terrain and place starting positions."),
+            phoneBackBtn
+        );
+
         this.root = el("div", {
             id: "map-editor-screen",
             class: "ui maped-overlay",
             role: "application",
             "aria-label": "Map editor",
             hidden: true
-        }, topbar, el("div", { class: "maped-body" }, sidebar, this.canvasWrap), statusbar);
+        }, topbar, el("div", { class: "maped-body" }, sidebar, this.canvasWrap), statusbar, this.phoneNotice);
 
         this.doc.body.appendChild(this.root);
         this.syncPaletteState();
@@ -1008,12 +1057,16 @@ export class MapEditorScreen {
         if (!this.root) return;
         this.root.hidden = false;
         this.applySettings(loadSettings());
-        this.updateStatus();
-        this.fitZoom();
-        const last = placeOf("editor");
-        if (last && last.size === `${this.model.width}x${this.model.height}`) this.tilePx = last.tilePx;
-        this.draw();
-        restorePlace("editor", this.root);
+        if (this.doc?.documentElement?.dataset?.layout === "phone") {
+            this.phoneBackBtn?.focus?.({ preventScroll: true });
+        } else {
+            this.updateStatus();
+            this.fitZoom();
+            const last = placeOf("editor");
+            if (last && last.size === `${this.model.width}x${this.model.height}`) this.tilePx = last.tilePx;
+            this.draw();
+            restorePlace("editor", this.root);
+        }
         window.addEventListener("keydown", this._onKeyDown);
     }
 
