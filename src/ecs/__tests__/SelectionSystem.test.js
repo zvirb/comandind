@@ -19,6 +19,7 @@ jest.mock("pixi.js", () => {
     class MockGraphics extends MockContainer {
         clear() { return this; }
         rect() { return this; }
+        poly() { return this; }
         circle() { return this; }
         ellipse() { return this; }
         fill() { return this; }
@@ -286,5 +287,18 @@ describe("rings and bars stay out of the way", () => {
         tank.getComponent(HealthComponent).currentHealth = 50;
         sys.update(16);
         expect(healthBar.alpha).toBe(1);
+    });
+
+    test("no health bar above something the fog hides (FW02)", () => {
+        const { world, sys } = setup();
+        const hidden = new Set();
+        sys.isShown = (entity) => !hidden.has(entity);
+        const enemy = spawnUnit(world, 10, 10, { faction: "factionB" });
+        enemy.getComponent(HealthComponent).currentHealth = 50;
+        sys.update(16);
+        expect(enemy.getComponent(SelectableComponent).healthBar).toBeTruthy();
+        hidden.add(enemy);
+        sys.update(16);
+        expect(enemy.getComponent(SelectableComponent).healthBar).toBeFalsy();
     });
 });

@@ -88,20 +88,20 @@ const trains = (game) => game.world.getEntitiesWith(TrainComponent);
 test("the start goods are in the first base, and the second one can't spend them", () => {
     const game = setUp();
     expect(goods(game).map(({ steel }) => steel)).toEqual([100, 0]);
-    game.order(COMMAND_TYPES.BUILD, { itemId: "barracks", category: "building", buildingId: game.out.id });
+    game.order(COMMAND_TYPES.BUILD, { itemId: "hut-camp", category: "building", buildingId: game.out.id });
     game.run(20);
     expect(game.base.yardOf("factionA").queue.items[0].paused).toBe(true);
     // The first headquarters builds on, though the second one waits for materials
-    game.order(COMMAND_TYPES.BUILD, { itemId: "barracks", category: "building", buildingId: game.home.id });
+    game.order(COMMAND_TYPES.BUILD, { itemId: "hut-camp", category: "building", buildingId: game.home.id });
     game.run(20);
-    expect(game.base.yardOf("factionA").ready).toEqual(["barracks"]);
+    expect(game.base.yardOf("factionA").ready).toEqual(["hut-camp"]);
     expect(game.base.lineOf("factionA", game.home.id)).toEqual([]);
     expect(game.base.lineOf("factionA", game.out.id)).toHaveLength(1);
     expect(game.match.resources.factionA.concrete).toBeLessThan(100);
-    game.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "barracks", buildingId: game.home.id });
+    game.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "hut-camp", buildingId: game.home.id });
     expect(game.base.yardOf("factionA").ready).toEqual([]);
     expect(game.base.lineOf("factionA", game.out.id)).toHaveLength(1);
-    game.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "barracks", buildingId: game.out.id });
+    game.order(COMMAND_TYPES.CANCEL_BUILD, { itemId: "hut-camp", buildingId: game.out.id });
     expect(game.base.lineOf("factionA", game.out.id)).toEqual([]);
     const total = game.match.resources.factionA;
     expect(goods(game)[0].concrete).toBe(100);
@@ -165,15 +165,16 @@ test("a train brings first what the other base builds with, then evens out", () 
     expect(game.refused).toEqual([]);
     game.run(1);
     expect(trains(game)).toHaveLength(1);
-    game.order(COMMAND_TYPES.BUILD, { itemId: "barracks", category: "building", buildingId: game.out.id });
-    const { costs } = buildingDefs.get("barracks");
+    game.order(COMMAND_TYPES.BUILD, { itemId: "hut-camp", category: "building", buildingId: game.out.id });
+    const { costs } = buildingDefs.get("hut-camp");
     game.run(180);
-    expect(game.base.yardOf("factionA").ready).toEqual(["barracks"]);
+    expect(game.base.yardOf("factionA").ready).toEqual(["hut-camp"]);
     expect(costs.concrete).toBeGreaterThan(0);
     game.run(450);
     const [home, out] = goods(game);
     expect(Math.abs(home.steel - out.steel)).toBeLessThanOrEqual(12);
-    expect(out.diesel).toBe(0);
+    // EC56: diesel joins railway transport in tank wagons when no pipeline runs between the bases
+    expect(out.diesel).toBeGreaterThan(0);
 });
 
 test("a stopped material stays off the train", () => {
@@ -240,8 +241,8 @@ test("an undersea cable and pipe run through water only", () => {
 
 test("upgrades are built at the headquarters: the shared ones by all, the specialty by its own faction", () => {
     const ids = (faction) => setUp({ faction }).base.upgradeOptionsOf(faction).map(({ id }) => id);
-    expect(ids("factionA")).toEqual(["transport-speed", "transport-length", "armoured-trains"]);
-    expect(ids("factionB")).toEqual(["transport-speed", "transport-length", "buried-lines"]);
+    expect(ids("factionA")).toEqual(["transport-speed", "transport-length", "armoured-trains", "crystal-fuel-additive"]);
+    expect(ids("factionB")).toEqual(["transport-speed", "transport-length", "buried-lines", "crystal-fuel-additive"]);
     expect(ids("factionC")).toEqual(["transport-speed", "transport-length", "power-through-air", "synthetic-catalytic-fuel"]);
     const game = setUp();
     game.order(COMMAND_TYPES.BUILD, { itemId: "buried-lines", category: "upgrade" });
@@ -326,7 +327,7 @@ function withEmptyTank(diesel) {
 test("a train fills its tank wagon at the base and goes out to an empty vehicle", () => {
     const { game, fuel } = withEmptyTank(40);
     const [track] = linesOf(game.world, "factionA");
-    const stopped = ["steel", "copper", "concrete", "food", "crystal"];
+    const stopped = ["steel", "copper", "concrete", "food", "crystal", "diesel", "plastics", "helium"];
     game.order(COMMAND_TYPES.SET_LINE, { kind: "railway", fromId: track.from, toId: track.to, mode: "auto", stopped });
     game.run(90);
     expect(fuel.stranded).toBe(false);

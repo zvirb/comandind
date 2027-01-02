@@ -30,7 +30,7 @@ export class InputConfig {
                 trackpadEnabled: true,
                 trackpadPanInverted: false,
                 pinchToZoomEnabled: true,
-                twoFingerPanEnabled: true,
+                twoFingerPanEnabled: false,
                 
                 // Smoothing
                 smoothing: 0.1,
@@ -379,114 +379,14 @@ export class InputConfig {
             detectionMethods.push("explicitLaptop");
         }
         
-        // Method 3: Windows laptop detection
+        // Method 3: Windows touch/tablet detection
         const isWindows = userAgent.includes("windows");
-        if (isWindows) {
-            // Windows touch devices often have trackpads
-            const hasWindowsTouch = userAgent.includes("touch");
-            // Windows 10/11 devices without WoW64 often indicate newer laptops
-            const isModernWindows = userAgent.includes("windows nt 10") || userAgent.includes("windows nt 11");
-            const noWow64 = !userAgent.includes("wow64");
-            
-            if (hasWindowsTouch) {
-                trackpadScore += 25;
-                detectionMethods.push("windowsTouch");
-            }
-            
-            if (isModernWindows && noWow64) {
-                trackpadScore += 15;
-                detectionMethods.push("modernWindows");
-            }
+        if (isWindows && userAgent.includes("touch")) {
+            trackpadScore += 25;
+            detectionMethods.push("windowsTouch");
         }
         
-        // Method 4: Linux laptop detection
-        const isLinux = userAgent.includes("linux");
-        if (isLinux) {
-            const hasX11 = userAgent.includes("x11");
-            const hasWayland = userAgent.includes("wayland");
-            const noDesktopHint = !userAgent.includes("desktop");
-            
-            if (hasX11 || hasWayland) {
-                trackpadScore += 20;
-                detectionMethods.push("linuxGraphical");
-            }
-            
-            if (noDesktopHint) {
-                trackpadScore += 10;
-                detectionMethods.push("linuxNoDesktop");
-            }
-        }
-        
-        // Method 5: Screen size and orientation heuristics
-        try {
-            if (typeof screen !== "undefined" && screen.width && screen.height) {
-                const screenWidth = Math.max(screen.width, screen.height);
-                const screenHeight = Math.min(screen.width, screen.height);
-                const aspectRatio = screenWidth / screenHeight;
-                
-                // Common laptop screen ratios and sizes
-                const isLaptopSize = (
-                    (screenWidth >= 1280 && screenWidth <= 1920 && screenHeight >= 720 && screenHeight <= 1200) ||
-                    (screenWidth >= 2560 && screenWidth <= 3840 && screenHeight >= 1440 && screenHeight <= 2400)
-                );
-                
-                const isLaptopRatio = aspectRatio >= 1.3 && aspectRatio <= 1.8;
-                
-                if (isLaptopSize && isLaptopRatio) {
-                    trackpadScore += 15;
-                    detectionMethods.push(`laptopScreen(${screenWidth}x${screenHeight})`);
-                }
-            }
-        } catch (e) {
-            log.warn("InputConfig: Screen detection error:", e);
-        }
-        
-        // Method 6: Browser and device capabilities
-        if (typeof window !== "undefined") {
-            // Check for pointer events API which is common on trackpad devices
-            const hasPointerEvents = "PointerEvent" in window;
-            if (hasPointerEvents) {
-                trackpadScore += 10;
-                detectionMethods.push("pointerEvents");
-            }
-            
-            // Check for specific trackpad-related events
-            const hasWheelEvent = "WheelEvent" in window;
-            if (hasWheelEvent) {
-                trackpadScore += 5;
-                detectionMethods.push("wheelEvent");
-            }
-        }
-        
-        // Method 7: Hardware concurrency heuristics (laptops often have fewer cores)
-        try {
-            if (typeof navigator !== "undefined" && navigator.hardwareConcurrency) {
-                const cores = navigator.hardwareConcurrency;
-                // Laptops commonly have 2-8 cores, desktops often have more
-                if (cores >= 2 && cores <= 8) {
-                    trackpadScore += 5;
-                    detectionMethods.push(`laptopCores(${cores})`);
-                }
-            }
-        } catch (e) {
-            log.warn("InputConfig: Hardware concurrency detection error:", e);
-        }
-        
-        // Method 8: Memory heuristics (laptops often have less RAM)
-        try {
-            if (typeof navigator !== "undefined" && navigator.deviceMemory) {
-                const memory = navigator.deviceMemory;
-                // Laptops commonly have 4-16GB, gaming desktops often have more
-                if (memory >= 4 && memory <= 16) {
-                    trackpadScore += 3;
-                    detectionMethods.push(`laptopMemory(${memory}GB)`);
-                }
-            }
-        } catch (e) {
-            log.warn("InputConfig: Memory detection error:", e);
-        }
-        
-        // Method 9: Check for mobile/tablet devices which might have trackpad-like gestures
+        // Method 4: Check for mobile/tablet devices which might have trackpad-like gestures
         if (this.hasTouch && !isMac) {
             // Touch devices that aren't clearly mobile might be laptops with touch
             try {
@@ -553,14 +453,9 @@ export class InputConfig {
             detectionMethods.push("smallDeltas");
         }
         
-        // Method 4: Trackpad wheel events often have deltaMode 0 (pixel-based)
-        if (wheelEvent.deltaMode === 0) {
-            trackpadScore += 10;
-            detectionMethods.push("pixelMode");
-        }
-        
-        // Method 5: Very smooth delta patterns (less than 1 pixel changes)
-        const isSmoothScroll = Math.abs(wheelEvent.deltaY) < 1 || Math.abs(wheelEvent.deltaX) < 1;
+        // Method 4: Very smooth delta patterns (non-zero sub-pixel changes)
+        const isSmoothScroll = (Math.abs(wheelEvent.deltaY) > 0 && Math.abs(wheelEvent.deltaY) < 1)
+            || (Math.abs(wheelEvent.deltaX) > 0 && Math.abs(wheelEvent.deltaX) < 1);
         if (isSmoothScroll) {
             trackpadScore += 15;
             detectionMethods.push("smoothScroll");
@@ -999,7 +894,7 @@ export class InputConfig {
                 trackpadEnabled: true,
                 trackpadPanInverted: false,
                 pinchToZoomEnabled: true,
-                twoFingerPanEnabled: true,
+                twoFingerPanEnabled: false,
                 
                 // Smoothing
                 smoothing: 0.1,

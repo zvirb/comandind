@@ -26,22 +26,46 @@ import {
     VelocityComponent
 } from "../ecs/Component.js";
 import { LinePostComponent } from "../ecs/economy/NetworkLines.js";
-import { TrainComponent } from "../ecs/economy/TransportSystem.js";
+import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
+import { FlightComponent } from "../ecs/economy/WorkDangerSystem.js";
 import { BlossomTreeComponent } from "../ecs/economy/ResourceFieldSystem.js";
-import { AnimalComponent, FarmComponent, HarvesterComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
+import { AnimalComponent, FarmComponent, HarvesterComponent, MineComponent, ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { RubbleComponent } from "../ecs/combat/BuildingDamageSystem.js";
+import { BuildingFireComponent } from "../ecs/combat/BuildingFireSystem.js";
+import { PierDockComponent } from "../ecs/building/pier.js";
+import { ContainerQuayComponent } from "../ecs/building/containerQuay.js";
 import { WreckComponent } from "../ecs/combat/UnitDeathSystem.js";
+import { FallingAircraftComponent } from "../ecs/air/FallingAircraft.js";
 import { FuelComponent, SupplySourceComponent } from "../ecs/supply/fuel.js";
+import { CrystalBatteryComponent } from "../ecs/supply/crystalBattery.js";
 import { VolatileComponent } from "../ecs/combat/volatility.js";
-import { AircraftComponent } from "../ecs/air/AirUnits.js";
+import { SatchelChargeComponent } from "../ecs/combat/specialistsAndHeroes.js";
+import { MinefieldComponent } from "../ecs/combat/MineSystem.js";
+import { AircraftComponent, HelipadComponent } from "../ecs/air/AirUnits.js";
+import { CarrierDeckComponent } from "../ecs/air/CarrierSystem.js";
 import { OilFireComponent } from "../ecs/combat/OilFireSystem.js";
 import { EmotionComponent } from "../ecs/emotion/EmotionComponent.js";
+import { TransportComponent } from "../ecs/transport/UnitTransportSystem.js";
+import { CarrierDismountSystem } from "../ecs/transport/CarrierDismountSystem.js";
+import { ShipTurretComponent, SinkingShipComponent } from "../ecs/combat/navalCombat.js";
+import { SeaDebrisComponent, ShipWreckComponent, rebuildTileMapShipWrecks } from "../ecs/combat/shipWrecks.js";
+import { OffshoreRigComponent, TankerBargeComponent } from "../ecs/economy/OffshoreOilSystem.js";
+import { SupplyDumpComponent } from "../ecs/economy/SupplyDumpSystem.js";
 import { guardPost } from "../ecs/combat/stances.js";
 import { CommandQueue } from "./CommandSystem.js";
-import { TileMap } from "../map/TileMap.js";
+import { restoreNeutralTowns, serializeNeutralTowns } from "../game/neutralTowns.js";
+import { restoreCivilianSide, serializeCivilianSide } from "../game/civilianSide.js";
+import { restoreWaveLandings, serializeWaveLandings } from "../ecs/transport/WaveLandingSystem.js";
+import {
+    restoreFloatingCrates,
+    restoreSeaRoutes,
+    serializeFloatingCrates,
+    serializeSeaRoutes
+} from "../ecs/economy/SeaRouteSystem.js";
+import { TileMap, stampStripMineOnTileMap } from "../map/TileMap.js";
 import { GroundState } from "../map/GroundState.js";
 import {
     DEFAULT_ERA,
@@ -56,8 +80,9 @@ import {
     safeJsonParse,
     verifyEnvelopeChecksum
 } from "./formatEnvelope.js";
+import { SAVE_FORMAT_VERSION, extractSavePayload, materializeCheckpoint } from "./savePack.js";
 
-export const SAVE_FORMAT_VERSION = 2;
+export { SAVE_FORMAT_VERSION, materializeCheckpoint };
 
 const SAVE_MIGRATIONS = Object.freeze({
     1: (legacy) => {
@@ -83,23 +108,6 @@ const SAVE_MIGRATIONS = Object.freeze({
         };
     }
 });
-
-function extractSavePayload(data) {
-    return {
-        seed: data.seed ?? null,
-        world: data.world,
-        match: data.match ?? null,
-        commandQueue: data.commandQueue ?? [],
-        tileMap: data.tileMap ?? null,
-        groundState: data.groundState ?? null,
-        stripMines: data.stripMines ?? [],
-        dieselSeeps: data.dieselSeeps ?? [],
-        marineOilSeeps: data.marineOilSeeps ?? [],
-        bolideCraters: data.bolideCraters ?? [],
-        meta: data.meta ?? null,
-        ...(data.pathfinding ? { pathfinding: data.pathfinding } : {})
-    };
-}
 
 function collectSaveUnitIds(data) {
     const ids = [];
@@ -168,22 +176,42 @@ const COMPONENT_CONSTRUCTORS = Object.freeze({
     CommandComponent,
     LinePostComponent,
     TrainComponent,
+    TrainCarComponent,
     MobileMineComponent,
     MetalTruckComponent,
     FoodHarvesterComponent,
+    FlightComponent,
     HarvesterComponent,
     FarmComponent,
+    MineComponent,
     AnimalComponent,
     ResourceNodeComponent,
     BlossomTreeComponent,
     RubbleComponent,
+    BuildingFireComponent,
+    PierDockComponent,
+    ContainerQuayComponent,
     WreckComponent,
+    FallingAircraftComponent,
     FuelComponent,
+    CrystalBatteryComponent,
     SupplySourceComponent,
     AircraftComponent,
+    HelipadComponent,
+    CarrierDeckComponent,
     VolatileComponent,
+    SatchelChargeComponent,
+    MinefieldComponent,
     OilFireComponent,
-    EmotionComponent
+    EmotionComponent,
+    TransportComponent,
+    ShipTurretComponent,
+    SinkingShipComponent,
+    ShipWreckComponent,
+    SeaDebrisComponent,
+    OffshoreRigComponent,
+    TankerBargeComponent,
+    SupplyDumpComponent
 });
 
 // Visual/runtime-only fields that must never enter save JSON.
@@ -275,9 +303,10 @@ function serializeEntity(entity) {
 }
 
 /**
- * Serialize full simulation state to a versioned JSON string.
+ * Copies the whole state of a match, so it can go on while `materializeCheckpoint` writes the copy out as a save.
+ * Tile layers are copied as they are in memory, which takes a few milliseconds even on the largest maps.
  */
-export function serializeMatch({
+export function captureFastCheckpoint({
     world,
     match = null,
     commandSystem = null,
@@ -298,7 +327,7 @@ export function serializeMatch({
     stateHash = null
 } = {}) {
     if (!world) {
-        throw new Error("serializeMatch requires an ECS world");
+        throw new Error("captureFastCheckpoint requires an ECS world");
     }
 
     const entities = Array.from(world.entities)
@@ -314,7 +343,14 @@ export function serializeMatch({
     const pfSystem = Array.isArray(world.systems)
         ? world.systems.find((s) => s && !s.destroyed && s.crowd && typeof s.toJSON === "function")
         : null;
-    const payload = {
+    const repairOwner = Array.isArray(world.systems)
+        ? world.systems.find((s) => s && !s.destroyed && s.navalRepairs && typeof s.navalRepairs.toJSON === "function")
+        : null;
+    const serializedRepairs = repairOwner ? repairOwner.navalRepairs.toJSON() : null;
+    const navalRepairs = serializedRepairs && Object.keys(serializedRepairs.queues || {}).length > 0
+        ? clonePlain(serializedRepairs)
+        : null;
+    return {
         version: SAVE_FORMAT_VERSION,
         seed: seed === null || seed === undefined ? null : Math.trunc(Number(seed)),
         world: {
@@ -325,33 +361,39 @@ export function serializeMatch({
             rngSeed: world.seed ?? null,
             rngState: world.rng ? world.rng.getState() : null,
             nextProjectileId: projectileSystem ? Math.trunc(projectileSystem.nextProjectileId) : null,
+            ...(world.chemicalResidueSystem?.hasActiveState?.() ? { chemicalResidue: world.chemicalResidueSystem.toJSON() } : {}),
+            ...(world.superweaponSystem?.hasActiveState?.() ? { superweapons: world.superweaponSystem.toJSON() } : {}),
+            ...(world.haulageCrateSystem?.hasActiveState?.() ? { haulageCrates: world.haulageCrateSystem.toJSON() } : {}),
             entities
         },
-        match: match ? clonePlain(match) : null,
+        match: match ? {
+            ...clonePlain(match),
+            neutralTowns: serializeNeutralTowns(match),
+            civilianSide: serializeCivilianSide(match),
+            ...(serializeWaveLandings(match) ? { waveLandings: serializeWaveLandings(match) } : {}),
+            ...(serializeSeaRoutes(match) ? { seaRoutes: serializeSeaRoutes(match) } : {}),
+            ...(serializeFloatingCrates(match) ? { floatingCrates: serializeFloatingCrates(match) } : {})
+        } : null,
         commandQueue: queue ? JSON.parse(queue.toJSON()) : [],
-        tileMap: tileMap && typeof tileMap.toJSON === "function" ? tileMap.toJSON() : null,
+        tileMap: tileMap && typeof tileMap.toJSON === "function" ? tileMap.toJSON({ raw: true }) : null,
         groundState: resolvedGround && typeof resolvedGround.toJSON === "function" ? resolvedGround.toJSON() : null,
         pathfinding: pfSystem ? clonePlain(pfSystem.toJSON()) : null,
+        ...(navalRepairs ? { navalRepairs } : {}),
         stripMines: Array.isArray(stripMines) ? clonePlain(stripMines) : [],
         dieselSeeps: Array.isArray(dieselSeeps) ? clonePlain(dieselSeeps) : [],
         marineOilSeeps: Array.isArray(marineOilSeeps) ? clonePlain(marineOilSeeps) : [],
         bolideCraters: Array.isArray(bolideCraters) ? clonePlain(bolideCraters) : [],
-        meta: meta ? clonePlain(meta) : null
+        meta: meta ? clonePlain(meta) : null,
+        envelope: { gameVersion, era, campaign, rulesHash, customRulesPatch, stateHash }
     };
+}
 
-    payload.envelope = buildEnvelope({
-        kind: "save",
-        formatVersion: SAVE_FORMAT_VERSION,
-        gameVersion,
-        era,
-        campaign,
-        rulesHash,
-        customRulesPatch,
-        stateHash,
-        payload: extractSavePayload(payload)
-    });
-
-    return JSON.stringify(payload);
+/** Serialize full simulation state to a versioned JSON string. */
+export function serializeMatch(state = {}) {
+    if (!state.world) {
+        throw new Error("serializeMatch requires an ECS world");
+    }
+    return materializeCheckpoint(captureFastCheckpoint(state));
 }
 
 /**
@@ -448,6 +490,8 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
             const { x, y } = entity.getComponent(TransformComponent);
             entity.addComponent(guardPost(x, y));
         }
+        // And trucks for soldiers, which can go on patrol since U48
+        if (CarrierDismountSystem.isCarrier(entity) && !entity.hasComponent(AIComponent)) entity.addComponent(guardPost(entity.getComponent(TransformComponent).x, entity.getComponent(TransformComponent).y));
         world.refreshEntity(entity);
     }
 
@@ -462,7 +506,23 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
 
     // Restore optional match state, TileMap, and sparse GroundState (M19)
     const match = data.match ? clonePlain(data.match) : null;
+    if (match) {
+        restoreNeutralTowns(match, data.match?.neutralTowns);
+        restoreCivilianSide(match, data.match?.civilianSide);
+        restoreWaveLandings(match, data.match?.waveLandings);
+        restoreSeaRoutes(match, data.match?.seaRoutes);
+        restoreFloatingCrates(match, data.match?.floatingCrates);
+        match.townCarts = Array.isArray(data.match?.townCarts) ? clonePlain(data.match.townCarts) : [];
+        if (match.diplomacy && typeof match.diplomacy === "object") {
+            world.diplomacy = match.diplomacy;
+        }
+    }
     const tileMap = data.tileMap ? TileMap.fromJSON(data.tileMap) : null;
+    if (tileMap && tileMap._migratedFromLegacyElevation && Array.isArray(data.stripMines) && data.stripMines.length > 0) {
+        for (const site of data.stripMines) {
+            if (site) stampStripMineOnTileMap(tileMap, site);
+        }
+    }
     let restoredGround = null;
     if (data.groundState) {
         if (tileMap && tileMap.ground) {
@@ -478,12 +538,48 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
         restoredGround = tileMap.ground;
     }
 
-    // Restore PathfindingSystem / Crowd / KnotResolver state if saved (U64)
-    if (data.pathfinding && Array.isArray(world.systems)) {
+    // Restore the routes, the crowd and its knots, if they were saved (U64)
+    if (Array.isArray(world.systems)) {
         const pfSystem = world.systems.find((s) => s && !s.destroyed && s.crowd && typeof s.restoreFromJSON === "function");
         if (pfSystem) {
-            pfSystem.restoreFromJSON(data.pathfinding);
+            if (tileMap && (tileMap._migratedFromLegacyElevation || !data.pathfinding) && typeof pfSystem.resetMap === "function") {
+                pfSystem.resetMap(tileMap);
+            }
+            if (data.pathfinding) {
+                pfSystem.restoreFromJSON(data.pathfinding);
+            }
+            if (tileMap && typeof pfSystem.evacuateUnitsInWalls === "function") {
+                pfSystem.evacuateUnitsInWalls();
+            }
         }
+    }
+
+    // Restore per-naval-yard docking repair queues (NV04 / NV09)
+    if (data.navalRepairs && Array.isArray(world.systems)) {
+        const repairOwner = world.systems.find((s) => s && !s.destroyed && s.navalRepairs && typeof s.navalRepairs.restoreFromJSON === "function");
+        if (repairOwner) {
+            repairOwner.navalRepairs.restoreFromJSON(data.navalRepairs);
+        }
+    }
+
+    // Restore wet Cherenkovite seed residue, scorch locks and organic bloom queues (AB33)
+    if (world.chemicalResidueSystem && typeof world.chemicalResidueSystem.loadFromJSON === "function") {
+        world.chemicalResidueSystem.loadFromJSON(data.world?.chemicalResidue ?? null);
+    }
+
+    // Restore 1950s superweapon charge slots, flights, darts, and drifting gas clouds (C10)
+    if (world.superweaponSystem && typeof world.superweaponSystem.loadFromJSON === "function") {
+        world.superweaponSystem.loadFromJSON(data.world?.superweapons ?? null);
+    }
+
+    // Restore active convoy-raiding haulage crates (EC28)
+    if (world.haulageCrateSystem && typeof world.haulageCrateSystem.loadFromJSON === "function") {
+        world.haulageCrateSystem.loadFromJSON(data.world?.haulageCrates ?? null);
+    }
+
+    // NV13: rebuild shipWreckMask from restored ShipWreckComponent entities so naval routing matches immediately.
+    if (tileMap && typeof tileMap.rebuildShipWreckMask === "function") {
+        rebuildTileMapShipWrecks(world, tileMap);
     }
 
     return {
@@ -500,10 +596,27 @@ export function deserializeMatch(json, { world, commandSystem = null, verifyChec
         tileMap,
         groundState: restoredGround,
         pathfinding: data.pathfinding ? clonePlain(data.pathfinding) : null,
+        navalRepairs: data.navalRepairs ? clonePlain(data.navalRepairs) : null,
         stripMines: Array.isArray(data.stripMines) ? clonePlain(data.stripMines) : [],
         dieselSeeps: Array.isArray(data.dieselSeeps) ? clonePlain(data.dieselSeeps) : [],
         marineOilSeeps: Array.isArray(data.marineOilSeeps) ? clonePlain(data.marineOilSeeps) : [],
         bolideCraters: Array.isArray(data.bolideCraters) ? clonePlain(data.bolideCraters) : [],
         meta: data.meta ? clonePlain(data.meta) : null
     };
+}
+
+/**
+ * Dry-run migration, envelope checksum, and TileMap checks without mutating a
+ * live ECS world (E12). Throws a descriptive error if the save cannot load.
+ */
+export function validateSavePayload(json, { verifyChecksum = true } = {}) {
+    if (typeof json !== "string" || json.length === 0) {
+        throw new Error("Save data is empty or unreadable.");
+    }
+    const data = migrateSave(json);
+    verifyEnvelopeChecksum(data.envelope, extractSavePayload(data), { kind: "save", verifyChecksum });
+    if (data.tileMap) {
+        TileMap.fromJSON(data.tileMap);
+    }
+    return data;
 }

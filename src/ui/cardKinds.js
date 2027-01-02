@@ -32,5 +32,19 @@ export const STANCE_WORDS = Object.freeze({
     aggressive: { label: "Aggressive", action: "stanceAggressive", text: "Aggressive: they go after every enemy they notice, and stay where the fight ends." },
     guard: { label: "Guard", action: "stanceGuard", text: "On guard: they fight whoever comes near their place, and leave the rest alone." },
     return_fire: { label: "Return fire", action: "stanceReturnFire", text: "Return fire: they shoot only at those who shot at them." },
-    hold: { label: "Hold", action: "hold", text: "Holding position until the next order." }
+    hold: { label: "Hold", action: "hold", text: "Holding position until the next order." },
+    hold_fire: { label: "Hold fire", action: "holdFire", text: "Holding fire: they stay quiet until you tell them to shoot." }
+});
+
+/** Where the guards of a moving unit drive, on the escort's card (U47). What they do: ecs/orders/EscortSystem.js. */
+export const ESCORT_WORDS = Object.freeze({
+    ahead: { label: "Ahead", text: "Ahead: they share out, and about a third of them drive in front." },
+    close: { label: "Close by", text: "Close by: they stay at its sides." },
+    behind: { label: "Behind", text: "Behind: they follow it." }
+});
+
+/** What a troop carrier does on patrol and as an escort (U48). What it means: ecs/transport/CarrierDismountSystem.js. */
+export const CARRIER_WORDS = Object.freeze({
+    auto: { label: "Unload when needed", text: "On patrol or as an escort, its armed soldiers get out when they are of more use outside, and get back in afterwards." },
+    stay: { label: "Stay inside", text: "Nobody gets out until you say so." }
 });

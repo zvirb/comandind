@@ -38,6 +38,40 @@ import ResourcePlacer, {
 } from './ResourcePlacer.js';
 import SymmetricGenerator from './SymmetricGenerator.js';
 import MapValidator from './MapValidator.js';
+import {
+    CRUISER_CHANNEL_WIDTH,
+    DEFAULT_WATER_MODE,
+    MAX_SHORE_DISTANCE,
+    MIN_STRAIGHT_SHORE_LEN,
+    WATER_MODES,
+    WATER_MODE_LABELS,
+    buildWaterClearanceAnchors,
+    carveCoastSea,
+    carveIslandsSea,
+    findStraightShoreNear,
+    normalizeWaterMode,
+    validateSeaConnectivity
+} from './SeaMapBuilder.js';
+import {
+    ACROSS_WATER_KINDS,
+    BEACH_KINDS,
+    BEACH_WIDTHS,
+    buildOceanIslandsMap,
+    buildTwoShoresMap,
+    computeSeaWidthTiles,
+    normalizeAcrossWaterKind,
+    validateAcrossTheWaterMap
+} from './AcrossTheWaterBuilder.js';
+import {
+    buildGreatRiverMap,
+    validateGreatRiverMap
+} from './GreatRiverBuilder.js';
+import {
+    DEFAULT_ACROSS_WATER_SHARES,
+    MIDDLE_POI_KINDS,
+    planAcrossWaterResources,
+    summarizeAcrossWaterResources
+} from './AcrossWaterResources.js';
 
 /** Match sizes the skirmish setup offers. */
 export const PLAYER_COUNTS = Object.freeze([2, 4, 6, 8]);
@@ -45,13 +79,14 @@ export const PLAYER_COUNTS = Object.freeze([2, 4, 6, 8]);
 /** Side of a map for two players in tiles, unless another size is asked for. Campaign maps start smaller and double (Q57, Q61). */
 export const MAP_AREA_TILES = 256;
 
-/** Q21: Biomes available at launch. */
-export const SKIRMISH_BIOMES = Object.freeze(['temperate', 'desert', 'winter']);
+/** Q21 + M37: Biomes available in skirmish setup. */
+export const SKIRMISH_BIOMES = Object.freeze(['temperate', 'desert', 'winter', 'wetland']);
 
 export const BIOME_LABELS = Object.freeze({
     temperate: 'Temperate',
     desert: 'Desert',
-    winter: 'Winter'
+    winter: 'Winter',
+    wetland: 'Wetland & Jungle'
 });
 
 /** Normalize any seed input to a deterministic non-negative 32-bit integer. */
@@ -81,7 +116,10 @@ export function randomSeed() {
 }
 
 /** Map size for a number of players (Q19), from `mapSizes` in rules.json: [{ maxPlayers, tiles }], smallest first. */
-export function getMapSizeForPlayers(playerCount, mapSizes) {
+export function getMapSizeForPlayers(playerCount, mapSizes, requestedTiles) {
+    if (mapSizes.some(({ tiles }) => tiles === requestedTiles && tiles > 0)) {
+        return { width: requestedTiles, height: requestedTiles };
+    }
     const { tiles } = mapSizes.find(({ maxPlayers }) => playerCount <= maxPlayers) ?? mapSizes[mapSizes.length - 1];
     return { width: tiles, height: tiles };
 }
@@ -115,7 +153,33 @@ export {
     STARTER_FIELD_STEP,
     START_CRYSTAL_CLEAR_RADIUS,
     SymmetricGenerator,
-    MapValidator
+    MapValidator,
+    CRUISER_CHANNEL_WIDTH,
+    DEFAULT_WATER_MODE,
+    MAX_SHORE_DISTANCE,
+    MIN_STRAIGHT_SHORE_LEN,
+    WATER_MODES,
+    WATER_MODE_LABELS,
+    buildWaterClearanceAnchors,
+    carveCoastSea,
+    carveIslandsSea,
+    findStraightShoreNear,
+    normalizeWaterMode,
+    validateSeaConnectivity,
+    ACROSS_WATER_KINDS,
+    BEACH_KINDS,
+    BEACH_WIDTHS,
+    buildOceanIslandsMap,
+    buildTwoShoresMap,
+    computeSeaWidthTiles,
+    normalizeAcrossWaterKind,
+    validateAcrossTheWaterMap,
+    buildGreatRiverMap,
+    validateGreatRiverMap,
+    DEFAULT_ACROSS_WATER_SHARES,
+    MIDDLE_POI_KINDS,
+    planAcrossWaterResources,
+    summarizeAcrossWaterResources
 };
 
 // Default export is the main generator

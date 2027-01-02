@@ -24,12 +24,17 @@ import {
 import { HarvesterComponent } from "../ResourceComponents.js";
 import { System } from "../System.js";
 import { AIR_STATES, AircraftComponent, AirUnitSystem } from "../air/AirUnits.js";
+import { AircraftFuel } from "../air/AircraftFuel.js";
 import { distanceToEdge, halfSize, sideOf } from "../combat/targeting.js";
 import { MetalTruckComponent } from "../economy/MetalTruckSystem.js";
 import { FoodHarvesterComponent } from "../economy/FoodHarvesterSystem.js";
 import { MobileMineComponent } from "../economy/MobileMineSystem.js";
 import { driveTo } from "../economy/haulage.js";
 import { FuelComponent, LOW_FUEL, REFUEL_COMMAND, RESTART_FUEL, SupplySourceComponent } from "./fuel.js";
+import { isFleeing, isTooDangerous } from "../economy/WorkDangerSystem.js";
+
+/** A supply truck stays this far outside the reach of known guns. */
+const WAIT_OUTSIDE_TILES = 2;
 
 /** The order a supply truck gives itself: drive to one vehicle and fill it up. */
 const SERVE_COMMAND = "supply";
@@ -40,6 +45,8 @@ const CHECK_MS = 1000;
 /** A supply truck drives this far, in tiles, to a vehicle that is low, and to one that is empty. */
 const SERVE_LOW_TILES = 12;
 const SERVE_EMPTY_TILES = 40;
+/** Max distance a stranded vehicle auto-calls a supply truck so distant rescues can use air drops. */
+const CALL_EMPTY_TILES = 50;
 /** It serves vehicles below the first share of a tank until they reach the second. */
 const SERVE_BELOW = 0.5;
 const SERVE_UNTIL = 0.95;
@@ -55,6 +62,7 @@ export const AIR_DROP_REASONS = Object.freeze({
     NO_BASE: "no_base",
     NOT_READY: "not_ready",
     TOO_EXPENSIVE: "too_expensive",
+    SANDSTORM: "sandstorm",
     BAD_GROUND: "bad_ground"
 });
 
@@ -77,8 +85,12 @@ export class SupplySystem extends System {
      * @param {object|null} [options.tileMap]
      * @param {number} [options.tileSize]
      * @param {(event: object) => void} [options.onEvent]
+     * @param {Map} [options.buildingDefs] - runways and places of airfields, for aircraft
+     * @param {Map} [options.unitDefs]
      */
-    constructor(world, { match = null, rules, upgrades = null, tileMap = null, tileSize = tileMap?.tileSize ?? 48, onEvent = null }) {
+    constructor(world, {
+        match = null, rules, upgrades = null, tileMap = null, tileSize = tileMap?.tileSize ?? 48, onEvent = null, buildingDefs = null, unitDefs = null
+    }) {
         super(world);
         this.priority = 3.5; // after units got their speed and fired, before trucks and AI plan
         this.match = match;
@@ -88,6 +100,7 @@ export class SupplySystem extends System {
         this.tileSize = tileSize;
         this.onEvent = onEvent;
         this.sources = [];
+        this.aircraftFuel = world.aircraftFuel = new AircraftFuel(this, { buildingDefs, unitDefs });
         this.air = new AirUnitSystem(world, {
             onPayloadDrop: ({ aircraft, x, y }) => this.landCrate(aircraft.faction, x, y),
             onPassComplete: ({ entity }) => { entity.active = false; }
@@ -104,12 +117,17 @@ export class SupplySystem extends System {
         const inOrder = [...this.entities].filter((entity) => entity.active).sort((a, b) => a.id - b.id);
         this.findSources(inOrder, now);
 
+        const weatherBurn = this.world.getWeather?.().effects.burn;
         const vehicles = [];
         for (const entity of inOrder) {
             const fuel = entity.getComponent(FuelComponent);
             // An unpacked mine never drives again, and runs off the grid (Q63)
             if (!fuel || entity.getComponent(MobileMineComponent)?.unpacked) continue;
-            fuel.burnScale = this.burnMultiplierFor(sideOf(entity));
+            fuel.burnScale = this.burnMultiplierFor(sideOf(entity) ?? entity.getComponent(AircraftComponent)?.faction) * (weatherBurn?.[entity.getComponent(MovementComponent)?.movementClass] ?? 1);
+            if (fuel.flight) {
+                this.aircraftFuel.step(entity, fuel, deltaTime, now);
+                continue;
+            }
             const { fx, fy, prevFx, prevFy, x, y, prevX, prevY } = entity.getComponent(TransformComponent);
             if (fx !== prevFx || fy !== prevFy) fuel.burn(Math.hypot(x - prevX, y - prevY) / this.tileSize);
             this.refuel(entity, fuel, deltaTime);
@@ -187,28 +205,78 @@ export class SupplySystem extends System {
         return upgradeEffects(this.match, side, { upgrades: this.upgrades }).cleanFuelFallback;
     }
 
+    /** Active crystal-fuel additive config for a side, or null when unresearched or switched off. */
+    crystalAdditiveFor(faction) {
+        const side = resolveSideId(this.match, faction);
+        const effects = upgradeEffects(this.match, side, { upgrades: this.upgrades });
+        if (effects.crystalPerFuel > 0 && effects.crystalFuelRange > 1) {
+            return { crystalPerFuel: effects.crystalPerFuel, rangeMultiplier: effects.crystalFuelRange };
+        }
+        return null;
+    }
+
     /**
-     * Give out `amount` of the resource. A base whose stockpile has none still
-     * helps, slowly and for free: otherwise a side without oil could never move again.
+     * Give out `amount` of fuel, mixing in Cherenkovite crystal when enabled
+     * and available for diesel-burning sides (EC30).
      *
-     * @returns {number} how much of `amount` there was
+     * @returns {{ given: number, doped: number, rangeMultiplier: number }}
      */
-    give({ supply, faction, entity }, amount) {
+    giveBatch({ supply, faction, entity }, amount) {
         if (!supply.fromStockpile) {
+            supply.dopedStock = Math.min(Math.max(0, Number(supply.dopedStock) || 0), Math.max(0, supply.stock));
             const given = Math.min(amount, supply.stock);
+            const doped = Math.min(given, supply.dopedStock);
             supply.stock -= given;
-            return given;
+            supply.dopedStock = Math.max(0, supply.dopedStock - doped);
+            if (supply.dopedStock <= 1e-9) supply.dopedStock = 0;
+            const rangeMultiplier = doped > 0
+                ? Math.max(1, Number(supply.dopedRangeMultiplier) || this.crystalAdditiveFor(faction)?.rangeMultiplier || 1)
+                : 1;
+            return { given, doped, rangeMultiplier };
         }
         const primary = this.resourceFor(faction);
         const allowCleanFallback = primary !== "clean-energy" && this.hasCleanFuelFallback(faction);
         while (supply.buffer < amount - 1e-9) { // rounding must not cost a whole unit
             const paid = takeBaseFuel(this.match, faction, primary, 1, entity)
                 || (allowCleanFallback && takeBaseFuel(this.match, faction, "clean-energy", 1, entity));
-            if (!paid) return amount * this.rules.emergencyShare;
+            if (!paid) {
+                // Standalone supply dumps have no free emergency trickle (EC73):
+                // what is missing can't be used.
+                if (entity.getComponent(BuildingComponent)?.buildingType === "supply-dump") {
+                    return { given: 0, doped: 0, rangeMultiplier: 1 };
+                }
+                return { given: amount * this.rules.emergencyShare, doped: 0, rangeMultiplier: 1 };
+            }
             supply.buffer += 1;
         }
         supply.buffer = Math.max(0, supply.buffer - amount);
-        return amount;
+
+        if (primary === "diesel") {
+            const additive = this.crystalAdditiveFor(faction);
+            if (!additive) return { given: amount, doped: 0, rangeMultiplier: 1 };
+            supply.crystalBuffer = Math.max(0, Number(supply.crystalBuffer) || 0);
+            const crystalNeeded = amount * additive.crystalPerFuel;
+            while (supply.crystalBuffer < crystalNeeded - 1e-9) {
+                if (!takeBaseFuel(this.match, faction, "crystal", 1, entity)) break;
+                supply.crystalBuffer += 1;
+            }
+            const crystalUsed = Math.min(supply.crystalBuffer, crystalNeeded);
+            supply.crystalBuffer = Math.max(0, supply.crystalBuffer - crystalUsed);
+            if (supply.crystalBuffer <= 1e-9) supply.crystalBuffer = 0;
+            const doped = Math.min(amount, crystalUsed / additive.crystalPerFuel);
+            return { given: amount, doped, rangeMultiplier: doped > 0 ? additive.rangeMultiplier : 1 };
+        }
+        return { given: amount, doped: 0, rangeMultiplier: 1 };
+    }
+
+    /**
+     * Give out `amount` of the resource. A base whose stockpile has none still
+     * helps, slowly and for free: otherwise a side without oil could never move again.
+     *
+     * @returns {number} how much of `amount` there was
+     */
+    give(source, amount) {
+        return this.giveBatch(source, amount).given;
     }
 
     /** Take on fuel from the first supply in reach; a supply truck also drives on its own load. */
@@ -221,10 +289,24 @@ export class SupplySystem extends System {
         const source = this.sources.find((s) => s.faction === side && s.entity !== entity && s.supply.hasFuel()
                 && distanceToEdge(x, y, s) <= s.reach)
             ?? this.sources.find((s) => s.entity === entity && s.supply.hasFuel());
-        if (!source) return;
+        if (source) this.fillFrom(entity, fuel, source, deltaTime);
+    }
+
+    fillFrom(entity, fuel, source, deltaTime) {
+        const missing = fuel.capacity - fuel.amount;
+        fuel.dopedAmount = Math.min(Math.max(0, Number(fuel.dopedAmount) || 0), Math.max(0, fuel.amount));
         const tiles = Math.min(missing, (fuel.capacity * deltaTime) / source.supply.fillSeconds);
         const perTile = fuel.tank / fuel.capacity;
-        fuel.amount = Math.min(fuel.capacity, fuel.amount + this.give(source, tiles * perTile) / perTile);
+        const { given, doped, rangeMultiplier } = this.giveBatch(source, tiles * perTile);
+        const addedTiles = given / perTile;
+        const before = fuel.amount;
+        fuel.amount = Math.min(fuel.capacity, fuel.amount + addedTiles);
+        const actualAdded = fuel.amount - before;
+        if (actualAdded > 0 && doped > 0 && given > 0) {
+            const dopedShare = Math.min(1, doped / given);
+            fuel.dopedAmount = Math.min(fuel.amount, fuel.dopedAmount + actualAdded * dopedShare);
+            fuel.dopedRangeMultiplier = Math.max(1, rangeMultiplier);
+        }
         fuel.supplied = true;
     }
 
@@ -238,8 +320,17 @@ export class SupplySystem extends System {
             const side = sideOf(entity);
             const base = bases.find((s) => s.faction === side && distanceToEdge(x, y, s) <= s.reach);
             if (!base) continue;
+            load.dopedStock = Math.min(Math.max(0, Number(load.dopedStock) || 0), Math.max(0, load.stock));
             const amount = Math.min(load.capacity - load.stock, (load.capacity * deltaTime) / this.rules.loadSeconds);
-            load.stock = Math.min(load.capacity, load.stock + this.give(base, amount));
+            const { given, doped, rangeMultiplier } = this.giveBatch(base, amount);
+            const before = load.stock;
+            load.stock = Math.min(load.capacity, load.stock + given);
+            const actualAdded = load.stock - before;
+            if (actualAdded > 0 && doped > 0 && given > 0) {
+                const dopedShare = Math.min(1, doped / given);
+                load.dopedStock = Math.min(load.stock, load.dopedStock + actualAdded * dopedShare);
+                load.dopedRangeMultiplier = Math.max(1, rangeMultiplier);
+            }
         }
     }
 
@@ -247,10 +338,18 @@ export class SupplySystem extends System {
     standOrGo(entity, fuel) {
         const movement = entity.getComponent(MovementComponent);
         const unit = entity.getComponent(UnitComponent);
+        if (fuel.onCrystalBattery) {
+            if (fuel.stranded) {
+                fuel.stranded = false;
+                if (unit) unit.canMove = true;
+            }
+            return;
+        }
         if (!fuel.stranded && fuel.amount <= 0) {
             fuel.stranded = fuel.warned = true; // no "low" after "empty", while it fills up again
             unit.canMove = false; // others drive round it instead of asking it aside (Crowd)
             this.report("fuel:empty", entity);
+            this.callSupplyTruck(entity);
         } else if (fuel.stranded && fuel.amount > 0 && (!fuel.supplied || fuel.level() >= RESTART_FUEL)) {
             fuel.stranded = false;
             unit.canMove = true;
@@ -268,16 +367,75 @@ export class SupplySystem extends System {
         velocity.vx = velocity.vy = 0;
     }
 
+    /**
+     * Dispatch the nearest idle friendly supply truck with fuel and stock to a stranded vehicle
+     * within CALL_EMPTY_TILES (U45). Returns the assigned (or already-dispatched) truck, or null.
+     */
+    callSupplyTruck(strandedEntity) {
+        if (!strandedEntity || !strandedEntity.active || strandedEntity.destroyed) return null;
+        const fuel = strandedEntity.getComponent(FuelComponent);
+        const at = strandedEntity.getComponent(TransformComponent);
+        if (!fuel?.stranded || !at || fuel.supplied) return null;
+        const side = sideOf(strandedEntity);
+        if (side === null) return null;
+
+        for (const other of this.entities) {
+            if (!other || !other.active || other.destroyed) continue;
+            const orders = other.getComponent(CommandComponent);
+            if (orders?.currentCommand === SERVE_COMMAND && orders.commandTarget?.targetId === strandedEntity.id) {
+                return other;
+            }
+        }
+
+        const maxCallDistPx = CALL_EMPTY_TILES * this.tileSize;
+        const maxCallDistSq = maxCallDistPx * maxCallDistPx;
+        let best = null;
+        let bestDistSq = Infinity;
+        for (const truck of this.entities) {
+            if (!truck || truck === strandedEntity || !truck.active || truck.destroyed) continue;
+            if (sideOf(truck) !== side) continue;
+            const load = truck.getComponent(SupplySourceComponent);
+            const truckFuel = truck.getComponent(FuelComponent);
+            const orders = truck.getComponent(CommandComponent);
+            if (!load || load.fromStockpile || load.stock < load.capacity * RELOAD_BELOW || !truckFuel || truckFuel.stranded || !orders) continue;
+            if (orders.currentCommand === SERVE_COMMAND || orders.currentCommand === REFUEL_COMMAND) continue;
+            if (orders.currentCommand !== null) continue;
+            if (truckFuel.level() < 0.25 || load.stock < load.capacity * 0.15) continue;
+            const tt = truck.getComponent(TransformComponent);
+            if (!tt) continue;
+            const dx = tt.x - at.x;
+            const dy = tt.y - at.y;
+            const distSq = dx * dx + dy * dy;
+            if (distSq > maxCallDistSq) continue;
+            const distTiles = Math.sqrt(distSq) / this.tileSize;
+            const remainingTiles = truckFuel.amount / Math.max(0.1, truckFuel.burnScale || 1);
+            if (remainingTiles < distTiles * DETOUR + LOW_FUEL * 0.5 * truckFuel.capacity) continue;
+            if (distSq < bestDistSq || (distSq === bestDistSq && truck.id < best.id)) {
+                best = truck;
+                bestDistSq = distSq;
+            }
+        }
+        if (!best) return null;
+        const bestLoad = best.getComponent(SupplySourceComponent);
+        const bestFuel = best.getComponent(FuelComponent);
+        const bestOrders = best.getComponent(CommandComponent);
+        bestLoad.post ??= this.placeOf(best);
+        bestFuel.driveOrder = null;
+        bestOrders.issueCommand(SERVE_COMMAND, { targetId: strandedEntity.id });
+        return best;
+    }
+
     report(type, entity) {
         this.onEvent?.({
-            type, entityId: entity.id, faction: sideOf(entity), unitType: entity.getComponent(UnitComponent)?.unitType
+            type, entityId: entity.id, faction: sideOf(entity) ?? entity.getComponent(AircraftComponent)?.faction ?? null,
+            unitType: entity.getComponent(UnitComponent)?.unitType ?? entity.getComponent(AircraftComponent)?.aircraftId
         });
     }
 
     // ------------------------------------------------------------ trips for fuel
     steer(entity, fuel, now) {
         const orders = entity.getComponent(CommandComponent);
-        if (!orders || fuel.stranded) return;
+        if (!orders || fuel.stranded || isFleeing(entity)) return;
         if (orders.currentCommand === REFUEL_COMMAND) {
             this.continueTrip(entity, fuel, orders, now);
             return;
@@ -304,7 +462,7 @@ export class SupplySystem extends System {
             || entity.hasComponent(MetalTruckComponent)
             || entity.hasComponent(FoodHarvesterComponent);
         const mayGo = works ? !orders.currentCommand : this.isIdle(entity, orders) && fuel.level() < LOW_FUEL;
-        if (!mayGo) return;
+        if (!mayGo || orders.commandQueue.length > 0) return;
         const supply = this.nearestSource(entity, ({ entity: other }) => !other.hasComponent(UnitComponent));
         if (!supply || supply.distance === 0) return;
         if (works && fuel.amount > (supply.distance / this.tileSize) * DETOUR + LOW_FUEL * 0.5 * fuel.capacity) return;
@@ -430,7 +588,17 @@ export class SupplySystem extends System {
         const { x, y } = entity.getComponent(TransformComponent);
         const at = customer.getComponent(TransformComponent);
         const inReach = Math.hypot(at.x - x, at.y - y) <= (load.radius - 0.5) * this.tileSize;
-        this.approach(fuel, movement, at, inReach, now);
+        // Under fire, or with guns near it: the truck waits at a safe distance until it is quiet
+        const danger = inReach ? null : this.dangerAround(entity, at, now);
+        const isNearEnough = danger !== null && Math.hypot(at.x - x, at.y - y) <= danger;
+        this.approach(fuel, movement, at, inReach || isNearEnough, now);
+    }
+
+    /** How far to stay from a place with known guns, in pixels, or null where it is quiet. */
+    dangerAround(truck, place, now) {
+        const guns = this.world.workDangerSystem?.gunsAt(truck, place) ?? [];
+        if (guns.length === 0 && !isTooDangerous(truck, place, now)) return null;
+        return Math.max(0, ...guns.map(({ x, y, r }) => Math.hypot(x - place.x, y - place.y) + r)) + WAIT_OUTSIDE_TILES * this.tileSize;
     }
 
     // ------------------------------------------------------------ air drops
@@ -465,6 +633,7 @@ export class SupplySystem extends System {
             return { ok: false, reason };
         };
         if (!base) return refuse(AIR_DROP_REASONS.NO_BASE);
+        if (this.world.getWeather?.().effects.grounded) return refuse(AIR_DROP_REASONS.SANDSTORM);
         if (waitMs > 0) return refuse(AIR_DROP_REASONS.NOT_READY);
         const tile = this.tileMap?.worldToTile(x, y);
         if (tile && !(this.tileMap.inBounds(tile.tx, tile.ty) && this.tileMap.isPassable(tile.tx, tile.ty, "wheeled"))) {

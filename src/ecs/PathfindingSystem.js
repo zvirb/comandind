@@ -4,10 +4,12 @@ import { CombatComponent, CommandComponent, MovementComponent, TransformComponen
 import { NavMap } from "../pathfinding/NavMap.js";
 import { RoutePlanner, STEPS_PER_TICK } from "../pathfinding/RoutePlanner.js";
 import { Crowd, onTile } from "../pathfinding/Crowd.js";
-import { KnotResolver } from "../pathfinding/KnotResolver.js";
+import { Knots } from "../pathfinding/Knots.js";
 import { hasHandling, steer, stepBraking, turnHull } from "../pathfinding/Handling.js";
 import { defaultMaxMarchLengthPx, shapeMarchRoute, updateMarchGroups } from "../pathfinding/MarchOrder.js";
 import { MARCH_ROLE_ORDER, computeGroupArrivalRadius, computeOrientedFormationSlots } from "./formationMath.js";
+import { getRaidLeaderSpeedMultiplier } from "./combat/specialistsAndHeroes.js";
+import { navalClassFor } from "./combat/shipWrecks.js";
 
 /** Waypoints count as reached this close, so a wide vehicle keeps clear of the walls beside its route. */
 const WAYPOINT_DISTANCE = 1;
@@ -32,11 +34,11 @@ export class PathfindingSystem extends System {
         this.nav = tileMap ? new NavMap(tileMap) : null;
         this.planner = tileMap ? new RoutePlanner(this.nav) : null;
         this.stepsPerTick = STEPS_PER_TICK;
-        this.crowd = new Crowd(this.nav);
-        this.knotResolver = new KnotResolver(this);
-        this.crowd.knotResolver = this.knotResolver;
+        this.crowd = new Crowd(this.nav, world);
 
         this.plans = new Map(); // entity id -> { targetX, targetY, group, slot, marchRole, speedCap, rank, path, index }
+        this.knots = new Knots(this.nav, this.crowd, this.plans);
+        this.crowd.knots = this.knots;
         this.groups = new Map(); // group id -> active march group metadata (U36)
         this.groupOrders = new Map(); // entity id -> { group, slot }, until the next update
         this.maxGroupLength = null; // optional override in pixels (U36)
@@ -47,15 +49,12 @@ export class PathfindingSystem extends System {
         this.crowdRules = {
             rankOf: (entity) => this.plans.get(entity.id)?.rank ?? 0,
             groupIdOf: (entity) => this.plans.get(entity.id)?.group?.id ?? null,
-            hasMultipleGroups: () => this.groups.size > 1,
             onReroute: (entity, points) => this.reroute(entity, points),
-            speedOf: (entity, movement, transform) => {
-                const base = typeof this.world?.getSpeedMultiplier === "function"
-                    ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
-                    : movement.speed;
-                const cap = this.plans.get(entity.id)?.speedCap;
-                return cap !== null && cap !== undefined ? Math.min(base, cap) : base;
-            }
+            speedOf: (entity, movement, transform) => ((typeof this.world?.getSpeedMultiplier === "function"
+                ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
+                : movement.speed) * getRaidLeaderSpeedMultiplier(entity, this.world, this.tileMap?.tileSize ?? 48)),
+            // A leader that waits for its group has the cap 0, but it can still be asked aside
+            capOf: (entity) => Math.min(this.plans.get(entity.id)?.speedCap ?? Infinity, entity.getComponent(MovementComponent)?.escortCap ?? Infinity, entity.getComponent(MovementComponent)?.teamCap ?? Infinity)
         };
 
         // Group movement
@@ -65,6 +64,8 @@ export class PathfindingSystem extends System {
         // Debug visualization
         this.debugMode = false;
         this.debugGraphics = null;
+
+        if (world) world.pathfindingSystem = this;
     }
 
     /** Build the navigation layers these units need now, so the first order in a match does not wait for them. */
@@ -75,31 +76,39 @@ export class PathfindingSystem extends System {
         }
     }
 
-    /** Active knot zones matching `sideOrTeamKey`, for factories and new routes (U64). */
-    getActiveKnotZones(sideOrTeamKey = null) {
-        return this.knotResolver ? this.knotResolver.getActiveKnotZones(sideOrTeamKey) : [];
-    }
-
     /** The map grew: search the bigger map from now on. Routes in use stay, on the same ground. */
     shiftPosition(shift) {
+        this.knots.shiftPosition();
         this.crowd.shiftPosition(shift);
-        this.knotResolver?.shiftPosition(shift);
         if (!this.nav) return;
         const layers = [...this.nav.layers.keys()];
-        this.nav = new NavMap(this.tileMap);
+        if (shift.preparedNav) {
+            this.nav = shift.preparedNav;
+            for (const key of layers) {
+                const [movementClass, width] = key.split(":");
+                this.nav.layer(movementClass, Number(width));
+            }
+        } else {
+            const changedTiles = shift.allChangedTiles || [
+                ...(shift.seam?.changed || []),
+                ...(shift.waterSeam?.changed || [])
+            ];
+            this.nav.grow(this.tileMap, shift, { changedTiles });
+        }
         this.planner = new RoutePlanner(this.nav);
         this.crowd.setNav(this.nav);
-        for (const key of layers) {
-            const [movementClass, width] = key.split(":");
-            this.nav.layer(movementClass, Number(width));
-        }
+        this.knots.setNav(this.nav);
+        const dx = shift.dx || 0;
+        const dy = shift.dy || 0;
+        const sx = shift.x || 0;
+        const sy = shift.y || 0;
         for (const [id, { x0, y0, x1, y1 }] of this.footprints) {
-            this.footprints.set(id, { x0: x0 + shift.dx, y0: y0 + shift.dy, x1: x1 + shift.dx, y1: y1 + shift.dy });
+            this.footprints.set(id, { x0: x0 + dx, y0: y0 + dy, x1: x1 + dx, y1: y1 + dy });
         }
         for (const [id, group] of this.groupOrders) this.groupOrders.set(id, shift.point(group));
         for (const plan of this.plans.values()) {
-            plan.targetX += shift.x;
-            plan.targetY += shift.y;
+            plan.targetX += sx;
+            plan.targetY += sy;
             plan.group = shift.point(plan.group);
             // Still waiting for a route: the old planner is gone, so ask again
             if (plan.path.length === 0) plan.stale = true;
@@ -107,14 +116,50 @@ export class PathfindingSystem extends System {
         }
     }
 
-    /** Buildings are tracked too: they block the ground they stand on. */
+    /** Time-sliced async map-grow update for PathfindingSystem (CM02). */
+    async shiftPositionAsync(shift, { maxSliceMs = 12, onProgress = () => {}, yieldSlice = null } = {}) {
+        if (this.nav && !shift.preparedNav) {
+            const changedTiles = shift.allChangedTiles || [
+                ...(shift.seam?.changed || []),
+                ...(shift.waterSeam?.changed || [])
+            ];
+            await this.nav.growAsync(this.tileMap, shift, {
+                changedTiles,
+                maxSliceMs,
+                onProgress,
+                yieldSlice
+            });
+            shift.preparedNav = this.nav;
+        }
+        this.shiftPosition(shift);
+    }
+
+    /** Replace the navigation graph cleanly when resetting the map (e.g. campaign-map cheat). */
+    resetMap(tileMap) {
+        this.tileMap = tileMap;
+        this.nav = tileMap ? new NavMap(tileMap) : null;
+        this.planner = tileMap ? new RoutePlanner(this.nav) : null;
+        this.crowd.setNav(this.nav);
+        this.knots.setNav(this.nav);
+        this.footprints.clear();
+        this.plans.clear();
+        this.groupOrders.clear();
+        this.groups.clear();
+    }
+
+    /** Buildings and ground wrecks are tracked too: they block movement. */
     matchesEntity(entity) {
         return super.matchesEntity(entity)
-            || (entity.hasComponent(BuildingComponent) && entity.hasComponent(TransformComponent));
+            || ((entity.hasComponent(BuildingComponent) || entity.hasComponent("WreckComponent"))
+                && entity.hasComponent(TransformComponent));
     }
 
     onEntityAdded(entity) {
-        if (!this.nav || !entity.hasComponent(BuildingComponent)) return;
+        if (!this.nav) return;
+        if (!entity.hasComponent(BuildingComponent)) {
+            this.evacuateUnitFromWall(entity);
+            return;
+        }
         const { x, y } = entity.getComponent(TransformComponent);
         const building = entity.getComponent(BuildingComponent);
         if (!building.blocksGround) return;
@@ -136,10 +181,10 @@ export class PathfindingSystem extends System {
     }
 
     onEntityRemoved(entity) {
+        this.knots.remove(entity.id);
         this.plans.delete(entity.id);
         this.groupOrders.delete(entity.id);
         this.crowd.remove(entity.id);
-        this.knotResolver?.remove(entity.id);
         const rect = this.footprints.get(entity.id);
         if (!rect) return;
         this.footprints.delete(entity.id);
@@ -148,21 +193,138 @@ export class PathfindingSystem extends System {
         this.groundChanged(rect);
     }
 
+    /**
+     * Move a ground/naval unit that already stands inside a wall or overhangs a
+     * cliff edge to the nearest open fitting anchor on the height level it is on
+     * (falling back to any level only if its level has no open spot nearby) (M51).
+     */
+    evacuateUnitFromWall(entity) {
+        if (!this.nav || !this.tileMap || !entity || !entity.active || entity.destroyed) return false;
+        const movement = entity.getComponent(MovementComponent);
+        const transform = entity.getComponent(TransformComponent);
+        if (!movement || !transform || movement.movementClass === "air") return false;
+        const map = this.tileMap;
+        const ts = map.tileSize || 48;
+        const w = Math.max(1, movement.navWidth || 1);
+        const layer = this.nav.layer(movement.movementClass, w);
+        const ax = Math.round(transform.x / ts - w / 2);
+        const ay = Math.round(transform.y / ts - w / 2);
+        if (w === 1 || layer.fits(ax, ay) || !map.straddlesCliff?.(ax, ay, w)) return false;
+
+        const centerTx = Math.max(0, Math.min(map.width - 1, Math.floor(transform.x / ts)));
+        const centerTy = Math.max(0, Math.min(map.height - 1, Math.floor(transform.y / ts)));
+        const ownLevel = typeof map.getHeight === "function" ? map.getHeight(centerTx, centerTy) : 0;
+
+        const findBest = (requireSameLevel) => {
+            let bestAnchor = null;
+            let bestDistSq = Infinity;
+            const maxR = Math.min(16, Math.max(map.width, map.height));
+            for (let r = 0; r <= maxR; r++) {
+                if (bestAnchor && (Math.max(0, r - 1) * ts) ** 2 > bestDistSq) break;
+                const minY = Math.max(0, ay - r);
+                const maxY = Math.min(map.height - 1, ay + r);
+                const minX = Math.max(0, ax - r);
+                const maxX = Math.min(map.width - 1, ax + r);
+                for (let ny = minY; ny <= maxY; ny++) {
+                    const edgeRow = ny === ay - r || ny === ay + r;
+                    for (let nx = minX; nx <= maxX; nx++) {
+                        if (!edgeRow && nx !== ax - r && nx !== ax + r) continue;
+                        if (!layer.fits(nx, ny)) continue;
+                        if (requireSameLevel && typeof map.getHeight === "function") {
+                            let same = true;
+                            for (let oy = 0; oy < w && same; oy++) {
+                                for (let ox = 0; ox < w; ox++) {
+                                    if (map.getHeight(nx + ox, ny + oy) !== ownLevel) {
+                                        same = false;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (!same) continue;
+                        }
+                        const wx = (nx + w / 2) * ts;
+                        const wy = (ny + w / 2) * ts;
+                        const dSq = (wx - transform.x) ** 2 + (wy - transform.y) ** 2;
+                        if (dSq < bestDistSq) {
+                            bestDistSq = dSq;
+                            bestAnchor = { nx, ny, wx, wy };
+                        }
+                    }
+                }
+            }
+            return bestAnchor;
+        };
+
+        const target = findBest(true) ?? findBest(false);
+        if (!target) return false;
+        transform.x = target.wx;
+        transform.y = target.wy;
+        if (typeof transform.storePrevious === "function") transform.storePrevious();
+        const velocity = entity.getComponent(VelocityComponent);
+        if (velocity) {
+            velocity.vx = 0;
+            velocity.vy = 0;
+        }
+        return true;
+    }
+
+    /** Check every tracked entity and relocate any unit standing in a wall or cliff overhang (M51). */
+    evacuateUnitsInWalls() {
+        let moved = 0;
+        for (const entity of this.entities) {
+            if (this.evacuateUnitFromWall(entity)) moved++;
+        }
+        return moved;
+    }
+
     /** Tiles opened or closed: units whose way is now blocked get a new route. */
     groundChanged({ x0, y0, x1, y1 }) {
         this.nav.refresh(x0, y0, x1, y1);
         for (const entity of this.entities) {
+            this.evacuateUnitFromWall(entity);
             const plan = this.plans.get(entity.id);
             if (!plan || !plan.path || plan.path.length === 0) continue;
             const movement = entity.getComponent(MovementComponent);
             if (movement.path !== plan.path || movement.movementClass === "air") continue;
+            const navClass = movement.movementClass === "naval" ? navalClassFor(entity, movement, this.unitDefs ?? null) : movement.movementClass;
             let from = entity.getComponent(TransformComponent);
             for (let i = movement.pathIndex; i < plan.path.length; i++) {
-                if (!this.planner.legIsClear(movement.movementClass, movement.navWidth, from, plan.path[i])) {
+                if (!this.planner.legIsClear(navClass, movement.navWidth, from, plan.path[i])) {
                     plan.stale = true;
                     break;
                 }
                 from = plan.path[i];
+            }
+        }
+    }
+
+    /** Invalidate moving ground-unit paths whose remaining segments cross near a newly laid mine. */
+    invalidatePathsNear(x, y, radiusPx) {
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(radiusPx)) return;
+        const r = Math.max(0, radiusPx);
+        const segDist = (ax, ay, bx, by) => {
+            const dx = bx - ax;
+            const dy = by - ay;
+            const lenSq = dx * dx + dy * dy;
+            if (lenSq <= 0) return Math.hypot(x - ax, y - ay);
+            const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / lenSq));
+            return Math.hypot(x - (ax + dx * t), y - (ay + dy * t));
+        };
+        for (const entity of this.entities) {
+            const plan = this.plans.get(entity.id);
+            if (!plan || !plan.path || plan.path.length === 0) continue;
+            const movement = entity.getComponent(MovementComponent);
+            if (!movement || movement.path !== plan.path || movement.movementClass === "air" || movement.movementClass === "naval") continue;
+            const pos = entity.getComponent(TransformComponent);
+            let prev = pos;
+            for (let i = movement.pathIndex; i < plan.path.length; i++) {
+                const pt = plan.path[i];
+                if (!pt) continue;
+                if (prev ? segDist(prev.x, prev.y, pt.x, pt.y) <= r : Math.hypot(pt.x - x, pt.y - y) <= r) {
+                    plan.stale = true;
+                    break;
+                }
+                prev = pt;
             }
         }
     }
@@ -180,6 +342,25 @@ export class PathfindingSystem extends System {
         plan.path = movement.path = points;
         movement.pathIndex = 0;
         movement.pathPlanned = true;
+        this.knots.rerouted(entity.id, points);
+    }
+
+    /** Give a unit a way that somebody else has worked out, such as the one of the unit that it escorts (U47). It doesn't stop for it. */
+    takeRoute(entity, points) {
+        const movement = entity.getComponent(MovementComponent);
+        const end = points[points.length - 1];
+        const rank = this.plans.get(entity.id)?.rank ?? this.nextRank++;
+        movement.setTarget(end.x, end.y);
+        movement.path = points;
+        movement.pathPlanned = true;
+        movement.planRank = rank;
+        movement.arrivalDistance = WAYPOINT_DISTANCE;
+        movement.groupArrivalDistance = 0;
+        this.knots.leave(entity.id);
+        this.groupOrders.delete(entity.id);
+        this.plans.set(entity.id, {
+            targetX: end.x, targetY: end.y, group: null, slot: null, marchRole: null, speedCap: null, rank, path: points, route: points, index: 0, stale: false
+        });
     }
 
     /**
@@ -190,6 +371,7 @@ export class PathfindingSystem extends System {
     claimPlace(entity, movement) {
         const plan = this.plans.get(entity.id);
         if (!plan || !plan.group || plan.parking || !this.nav || movement.movementClass === "air") return;
+        if (this.knots.isMakingWay(entity.id)) return;
         const { tileSize } = this.tileMap;
         const at = entity.getComponent(TransformComponent);
         const end = plan.path[plan.path.length - 1];
@@ -203,6 +385,7 @@ export class PathfindingSystem extends System {
         let bestFar = far(end);
         for (const [id, other] of this.plans) {
             if (other === plan || other.parking || other.group?.id !== plan.group.id || other.path.length === 0) continue;
+            if (this.knots.isMakingWay(id)) continue;
             if (plan.marchRole && other.marchRole && plan.marchRole !== other.marchRole) continue;
             const theirs = other.path[other.path.length - 1];
             if (plan.group?.forward && plan.group?.right && (plan.group.isDrag || plan.group.size <= 12)) {
@@ -247,14 +430,11 @@ export class PathfindingSystem extends System {
     }
 
     update(deltaTime) {
-        if (this.knotResolver) {
-            this.knotResolver.update(deltaTime);
-        }
         if (this.planner) {
             this.collectOrders();
             this.planner.update(this.stepsPerTick);
         }
-        updateMarchGroups(this.groups, this.plans, this.world, this.tileMap);
+        updateMarchGroups(this.groups, this.plans, this.world, this.tileMap, this.knots);
         for (const entity of this.entities) {
             const movement = entity.getComponent(MovementComponent);
             if (!movement) continue;
@@ -267,6 +447,9 @@ export class PathfindingSystem extends System {
                         || this.canDrive(movement, transform, { x: transform.x + dx, y: transform.y + dy })
                     ));
                     continue;
+                }
+                if (this.nav && movement.movementClass !== "air") {
+                    this.evacuateUnitFromWall(entity);
                 }
                 if (velocity) velocity.vx = velocity.vy = 0;
                 if (
@@ -289,6 +472,7 @@ export class PathfindingSystem extends System {
             this.followPath(entity, deltaTime);
         }
         this.crowd.update(this.entities, deltaTime, this.crowdRules);
+        this.knots.update(deltaTime);
         for (const entity of this.entities) {
             const movement = entity.getComponent(MovementComponent);
             const velocity = entity.getComponent(VelocityComponent);
@@ -395,6 +579,7 @@ export class PathfindingSystem extends System {
                 stale: false
             };
             movement.planRank = rank;
+            if (ordered) this.knots.leave(entity.id); // a new order counts at once, also for one that makes way
             this.plans.set(entity.id, plan);
             if (movement.movementClass !== "air") this.plan(entity, movement, plan, requests);
         }
@@ -415,22 +600,18 @@ export class PathfindingSystem extends System {
         const { group } = plan;
         const goalX = group ? group.x : movement.targetX;
         const goalY = group ? group.y : movement.targetY;
-        const { movementClass, navWidth } = movement;
+        const { movementClass: rawClass, navWidth } = movement;
+        const movementClass = rawClass === "naval" ? navalClassFor(entity, movement, this.unitDefs ?? null) : rawClass;
         const { tileSize } = this.tileMap;
         const goal = group ? `g${group.id}` : `${Math.floor(goalX / tileSize)},${Math.floor(goalY / tileSize)}`;
         const now = this.world.simTimeMs ?? 0;
-        const { x, y } = entity.getComponent(TransformComponent);
-        const avoid = movement.avoid.filter(({ until }) => now < until);
-        if (this.knotResolver && !this.knotResolver.isUnderManeuver(entity.id)) {
-            for (const zone of this.knotResolver.getAvoidZonesForEntity(entity)) {
-                const startIn = (x - zone.x) * (x - zone.x) + (y - zone.y) * (y - zone.y) < zone.r * zone.r;
-                const goalIn = (goalX - zone.x) * (goalX - zone.x) + (goalY - zone.y) * (goalY - zone.y) < zone.r * zone.r;
-                if (!startIn && !goalIn) avoid.push(zone);
-            }
-        }
+        const mineAvoid = this.world?.mineSystem?.getAvoidZonesForEntity?.(entity) ?? [];
+        const guns = this.world?.workDangerSystem?.zonesFor(entity, { x: movement.targetX, y: movement.targetY }) ?? [];
+        const avoid = [...movement.avoid.filter(({ until }) => now < until), ...mineAvoid, ...guns];
         const key = `${movementClass}:${navWidth}:${goal}${avoid.length > 0 ? `:${entity.id}` : ""}`;
         if (!requests.has(key)) requests.set(key, { movementClass, width: navWidth, goalX, goalY, avoid, units: [] });
 
+        const { x, y } = entity.getComponent(TransformComponent);
         requests.get(key).units.push({
             x,
             y,
@@ -451,7 +632,7 @@ export class PathfindingSystem extends System {
                 )
                     ? shapeMarchRoute(points, plan.slot, plan.group, this.tileMap, (a, b) => this.canDrive(movement, a, b))
                     : points;
-                plan.path = movement.path = shaped;
+                plan.path = plan.route = movement.path = shaped; // `route` stays when it goes round someone
                 movement.pathIndex = 0;
                 movement.pathPlanned = true;
             }
@@ -465,6 +646,11 @@ export class PathfindingSystem extends System {
         const movement = entity.getComponent(MovementComponent);
         const transform = entity.getComponent(TransformComponent);
         const velocity = entity.getComponent(VelocityComponent);
+        if (this.knots.isWaiting(entity.id)) {
+            // It stays where it lets the others pass, also when one of them pushed it a little
+            if (velocity) velocity.vx = velocity.vy = 0;
+            return;
+        }
 
         let dx = 0;
         let dy = 0;
@@ -477,7 +663,7 @@ export class PathfindingSystem extends System {
                 distance = Math.sqrt(dx * dx + dy * dy);
                 const isFinalLeg = movement.pathIndex === movement.path.length - 1;
                 const isGuide = Boolean(waypoint.guide) && !isFinalLeg;
-                const body = isFinalLeg ? this.crowd?.bodies?.get(entity.id) : null;
+                const body = isFinalLeg && !this.knots.isMakingWay(entity.id) ? this.crowd?.bodies?.get(entity.id) : null;
                 const crowded = Boolean(
                     body && (
                         body.circling >= 1.2
@@ -490,6 +676,12 @@ export class PathfindingSystem extends System {
                         ? Math.max(movement.arrivalDistance, movement.groupArrivalDistance || 0)
                         : movement.arrivalDistance;
                 if (distance > reach && !this.canCutCorner(entity, movement, distance)) break;
+                if (isFinalLeg && this.knots.isMakingWay(entity.id)) {
+                    // Here it lets the others pass; its own order goes on afterwards
+                    this.knots.wait(entity.id);
+                    if (velocity) velocity.vx = velocity.vy = 0;
+                    return;
+                }
                 movement.pathIndex++;
             }
             if (movement.pathIndex >= movement.path.length) {
@@ -502,11 +694,11 @@ export class PathfindingSystem extends System {
         }
 
         // Never overshoot the waypoint: past it could be a wall
-        const baseSpeed = typeof this.world?.getSpeedMultiplier === "function"
+        const baseSpeed = (typeof this.world?.getSpeedMultiplier === "function"
             ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
-            : movement.speed;
+            : movement.speed) * getRaidLeaderSpeedMultiplier(entity, this.world, this.tileMap?.tileSize ?? 48);
         const speedCap = this.plans.get(entity.id)?.speedCap;
-        const effectiveSpeed = speedCap !== null && speedCap !== undefined ? Math.min(baseSpeed, speedCap) : baseSpeed;
+        const effectiveSpeed = Math.min(baseSpeed, speedCap ?? Infinity, movement.escortCap ?? Infinity, movement.teamCap ?? Infinity);
         if (velocity && hasHandling(movement)) {
             const next = movement.path[movement.pathIndex + 1];
             const point = movement.path[movement.pathIndex];
@@ -549,19 +741,14 @@ export class PathfindingSystem extends System {
         if (distance > CORNER_TILES * this.tileMap.tileSize) return false;
         const next = path[pathIndex + 1];
         if (path[pathIndex].around && !this.crowd.lineIsFree(entity.id, next)) return false;
-        return this.canDrive({ movementClass, navWidth }, entity.getComponent(TransformComponent), next);
+        const from = entity.getComponent(TransformComponent);
+        const mineAvoid = this.world?.mineSystem?.getAvoidZonesForEntity?.(entity) ?? [];
+        if (mineAvoid.length > 0 && this.planner?.crossesAvoided?.({ avoid: mineAvoid }, from, next)) return false;
+        return this.canDrive({ movementClass, navWidth }, from, next);
     }
 
-    /**
-     * Send a group to one place (or stretched along a right-dragged line):
-     * units share a route, march without crossing, orient to the approach or
-     * drag line, clamp slots onto passable tiles, and settle inside DS19's
-     * expanded arrival radius with zero perpetual orbiting (U04, Q43).
-     */
-    calculateGroupMovement(entities, targetX, targetY, options = {}) {
-        const movers = entities.filter((entity) => entity.getComponent(MovementComponent));
-        if (movers.length === 0) return null;
-
+    /** The place of each unit of a group around a target, without sending anybody there. */
+    layoutGroup(movers, targetX, targetY, options = {}) {
         const units = movers.map((entity) => {
             const t = entity.getComponent(TransformComponent);
             const m = entity.getComponent(MovementComponent);
@@ -585,6 +772,19 @@ export class PathfindingSystem extends System {
             defaultSpacing: this.groupSpacing,
             tileMap: this.tileMap
         });
+        return { units, layout };
+    }
+
+    /**
+     * Send a group to one place (or stretched along a right-dragged line):
+     * units share a route, march without crossing, orient to the approach or
+     * drag line, clamp slots onto passable tiles, and settle inside DS19's
+     * expanded arrival radius with zero perpetual orbiting (U04, Q43).
+     */
+    calculateGroupMovement(entities, targetX, targetY, options = {}) {
+        const movers = entities.filter((entity) => entity.getComponent(MovementComponent));
+        if (movers.length === 0) return null;
+        const { units, layout } = this.layoutGroup(movers, targetX, targetY, options);
 
         const unitRadius = Math.max(
             12,
@@ -770,6 +970,11 @@ export class PathfindingSystem extends System {
         }
     }
 
+    /** Where units of this side are untying a knot right now, for factories (U64). */
+    getActiveKnotZones(side) {
+        return this.knots.zones(side);
+    }
+
     toJSON() {
         return {
             nextRank: this.nextRank,
@@ -788,10 +993,13 @@ export class PathfindingSystem extends System {
                 index: p.index ?? 0,
                 stale: Boolean(p.stale),
                 parking: Boolean(p.parking),
+                // Its own route, where it goes round somebody at the moment
+                route: p.route && p.route !== p.path ? p.route.map(({ x, y }) => ({ x, y })) : null,
+                hasRoute: Boolean(p.route),
                 hasPath: Array.isArray(p.path) && p.path.length > 0
             })),
             crowd: this.crowd ? this.crowd.toJSON() : null,
-            knotResolver: this.knotResolver ? this.knotResolver.toJSON() : null
+            knots: this.knots.toJSON()
         };
     }
 
@@ -826,6 +1034,7 @@ export class PathfindingSystem extends System {
                 speedCap: entry.speedCap ?? null,
                 rank: entry.rank,
                 path: hasRestoredPath ? movement.path : [],
+                route: entry.route ?? (entry.hasRoute && hasRestoredPath ? movement.path : undefined),
                 index: entry.index ?? movement.pathIndex ?? 0,
                 stale: hasRestoredPath ? Boolean(entry.stale) : true,
                 parking: Boolean(entry.parking)
@@ -834,9 +1043,12 @@ export class PathfindingSystem extends System {
         if (this.crowd && snapshot.crowd) {
             this.crowd.restoreFromJSON(snapshot.crowd, this.world);
         }
-        if (this.knotResolver && snapshot.knotResolver) {
-            this.knotResolver.restoreFromJSON(snapshot.knotResolver);
-        }
+        this.knots.restoreFromJSON(snapshot.knots);
+    }
+
+    destroy() {
+        if (this.world?.pathfindingSystem === this) delete this.world.pathfindingSystem;
+        super.destroy();
     }
 
     getStats() {

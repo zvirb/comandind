@@ -15,22 +15,36 @@ const OUTLINE = "#0B0D10";
 const SMALL_BUILDINGS = new Set(["wall", "pylon", "rail", "pipe", "sea-cable", "sea-pipe"]);
 const RINGS_PER_SECOND = 1;
 export const SPOTTED_TEXT = "Enemy spotted";
+export const AIR_WARNING_TEXT = "Aircraft approaching";
+export const RADIO_ORDER_TEXT = "Enemy radio order";
+
+/** Banner label for active radar pings, prioritizing early air warning then radio intercepts (B08). */
+export function pingLabelFor(pings) {
+    if (!Array.isArray(pings) || pings.length === 0) return SPOTTED_TEXT;
+    if (pings.some((ping) => ping?.kind === "air")) return AIR_WARNING_TEXT;
+    if (pings.some((ping) => ping?.kind === "radio")) return RADIO_ORDER_TEXT;
+    return SPOTTED_TEXT;
+}
 
 /** What stands for an entity on the map: "unit", "building", "small", "hq", or null for nothing. */
 export function markKind(entity) {
     if (entity.hasComponent(UnitComponent)) return "unit";
     const building = entity.getComponent(BuildingComponent);
-    if (!building) return null;
-    if (building.isHeadquarters ?? (building.buildingType === "hq")) return "hq";
-    return (building.isWall || SMALL_BUILDINGS.has(building.buildingType)) ? "small" : "building";
+    return building ? buildingMarkKind(building) : null;
+}
+
+function buildingMarkKind({ buildingType, isHeadquarters = buildingType === "hq", isWall = false }) {
+    if (isHeadquarters) return "hq";
+    return (isWall || SMALL_BUILDINGS.has(buildingType)) ? "small" : "building";
 }
 
 /**
  * Everything the map marks, lowest first: small parts, buildings, units, headquarters.
  * @param {(entity: Entity) => boolean} shows - whether the player may see it on the map
  * @param {((entity: Entity, at: {x: number, y: number}) => {x: number, y: number})|null} [locate] - optional displayed position override for units (e.g. magnetic anomaly jitter)
+ * @param {object[]} [remembered] - buildings out of sight, as `BuildingMemory` last saw them (FW03)
  */
-export function marksFor(entities, shows = () => true, locate = null) {
+export function marksFor(entities, shows = () => true, locate = null, remembered = []) {
     const layers = { small: [], building: [], unit: [], hq: [] };
     for (const entity of entities) {
         if (!entity.active || entity.destroyed) continue;
@@ -43,6 +57,10 @@ export function marksFor(entities, shows = () => true, locate = null) {
         const side = owner.playerId ?? faction;
         const colorIndex = Number.isInteger(owner.colorIndex) ? owner.colorIndex : null;
         layers[kind].push({ kind, x: pos.x, y: pos.y, faction, side, colorIndex });
+    }
+    for (const { type, isHeadquarters, isWall, x, y, faction, side, colorIndex } of remembered) {
+        const kind = buildingMarkKind({ buildingType: type, isHeadquarters, isWall });
+        layers[kind].push({ kind, x, y, faction, side, colorIndex });
     }
     return [...layers.small, ...layers.building, ...layers.unit, ...layers.hq];
 }
@@ -157,13 +175,141 @@ export function drawSeep(ctx, x, y) {
     }
 }
 
+/** A radio-intercept marker where the enemy gave an order (B08). */
+export function drawRadioIntercept(ctx, x, y) {
+    const color = getSignalColors()["signal-warning"] || "#fbbf24";
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x, y - 5);
+    ctx.lineTo(x + 5, y);
+    ctx.lineTo(x, y + 5);
+    ctx.lineTo(x - 5, y);
+    ctx.closePath();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = OUTLINE;
+    ctx.stroke();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+}
+
 /** The words along the bottom of the map while a ping shows. */
-export function drawSpottedLabel(ctx, size) {
+export function drawSpottedLabel(ctx, size, text = SPOTTED_TEXT) {
     ctx.fillStyle = "rgba(11, 13, 16, 0.85)";
     ctx.fillRect(0, size - 20, size, 20);
     ctx.fillStyle = getSignalColors()["signal-attack"];
     ctx.font = `600 12px ${FONT_FAMILIES.ui}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(SPOTTED_TEXT, size / 2, size - 9.5);
+    ctx.fillText(text, size / 2, size - 9.5);
+}
+
+/**
+ * Night-time glow entries for rival lit bases and towns (B12).
+ * Visible on every rival's map at night even outside direct ground sight;
+ * disappears immediately when lights are switched off, unpowered, or by day.
+ */
+export function rivalLitGlowsFor(world, { viewerSides = [] } = {}) {
+    const lighting = world?.dayNight?.lighting;
+    if (!lighting?.clock || lighting.clock.sunlight >= 1 || !Array.isArray(lighting.sources) || lighting.sources.length === 0) {
+        return [];
+    }
+    const viewers = new Set((viewerSides || []).filter(Boolean));
+    const tileSize = lighting.tileSize || 48;
+    const darkness = 1 - lighting.clock.sunlight;
+    const clusterDistPx = 14 * tileSize;
+
+    const clusters = [];
+    const towns = [];
+
+    for (const src of lighting.sources) {
+        if (!src || (src.kind !== "base" && src.kind !== "town")) continue;
+        if (src.faction && viewers.has(src.faction)) continue;
+        const intensity = Number.isFinite(src.intensity) ? src.intensity : 0.9;
+        if (intensity <= 0.05) continue;
+        const radiusPx = Math.max(1, Number(src.radius) || 4) * tileSize;
+
+        if (src.kind === "town") {
+            towns.push({
+                kind: "town",
+                faction: src.faction ?? null,
+                x: src.x,
+                y: src.y,
+                radiusPx,
+                alpha: Math.max(0.18, Math.min(0.55, darkness * intensity * 0.52))
+            });
+            continue;
+        }
+
+        const existing = clusters.find((c) => {
+            if (c.faction !== src.faction) return false;
+            if (src.baseClusterId !== null && src.baseClusterId !== undefined && c.baseClusterId === src.baseClusterId) {
+                return true;
+            }
+            return Math.hypot(c.x - src.x, c.y - src.y) <= clusterDistPx;
+        });
+
+        if (existing) {
+            const count = existing.count;
+            existing.x = (existing.x * count + src.x) / (count + 1);
+            existing.y = (existing.y * count + src.y) / (count + 1);
+            existing.count = count + 1;
+            existing.maxIntensity = Math.max(existing.maxIntensity, intensity);
+            existing.points.push({ x: src.x, y: src.y, radiusPx });
+        } else {
+            clusters.push({
+                kind: "base",
+                faction: src.faction ?? null,
+                baseClusterId: src.baseClusterId ?? null,
+                x: src.x,
+                y: src.y,
+                count: 1,
+                maxIntensity: intensity,
+                points: [{ x: src.x, y: src.y, radiusPx }]
+            });
+        }
+    }
+
+    const glows = clusters.map((c) => {
+        let maxExtentPx = 0;
+        for (const p of c.points) {
+            const ext = Math.hypot(p.x - c.x, p.y - c.y) + p.radiusPx;
+            if (ext > maxExtentPx) maxExtentPx = ext;
+        }
+        return {
+            kind: "base",
+            faction: c.faction,
+            x: c.x,
+            y: c.y,
+            radiusPx: maxExtentPx,
+            alpha: Math.max(0.18, Math.min(0.55, darkness * c.maxIntensity * 0.55))
+        };
+    });
+
+    return [...glows, ...towns];
+}
+
+/** Draw a soft warm radial glow behind unit/building marks on the minimap or big map (B12). */
+export function drawLitGlow(ctx, glow, x, y, mapRadiusPx = 10) {
+    const r = Math.max(6, Number(mapRadiusPx) || 10);
+    const alpha = Math.max(0.05, Math.min(0.85, Number(glow?.alpha) || 0.35));
+    ctx.save();
+    if (typeof ctx.createRadialGradient === "function") {
+        const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+        grad.addColorStop(0, `rgba(255, 206, 120, ${alpha.toFixed(3)})`);
+        grad.addColorStop(0.55, `rgba(255, 178, 82, ${(alpha * 0.45).toFixed(3)})`);
+        grad.addColorStop(1, "rgba(255, 170, 72, 0)");
+        ctx.fillStyle = grad;
+    } else {
+        ctx.fillStyle = `rgba(255, 196, 104, ${(alpha * 0.55).toFixed(3)})`;
+    }
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 }

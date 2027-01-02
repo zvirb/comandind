@@ -130,6 +130,12 @@ export class InputHandler {
         this.element.addEventListener("mousedown", mousedownHandler);
         this.element.addEventListener("mouseup", mouseupHandler);
         
+        // A button that went down on the map can be let go over a panel (the element's own handler comes first)
+        this.releaseElsewhere = (e) => {
+            if (this.mouseButtons.has(e.button)) mouseupHandler(e);
+        };
+        window.addEventListener("mouseup", this.releaseElsewhere);
+
         // Use passive for mousemove when possible (better performance)
         this.element.addEventListener("mousemove", mousemoveHandler, { passive: true });
         
@@ -175,6 +181,14 @@ export class InputHandler {
         callbacks.forEach(callback => callback(data));
     }
     
+    /** Forget held keys, buttons and fingers: they were let go in another window. */
+    releaseAll() {
+        this.keys.clear();
+        this.mouseButtons.clear();
+        this.touches.clear();
+        this.isPinching = this.isPanning = false;
+    }
+
     isKeyPressed(key) {
         return this.keys.has(key);
     }
@@ -232,8 +246,8 @@ export class InputHandler {
         }
         
         // Other browser shortcuts we shouldn't interfere with
-        if (ctrl && ["d", "f", "g", "h", "j", "k", "o", "p", "u", "y", "z"].includes(key)) {
-            return true; // Various browser shortcuts
+        if (ctrl && ["d", "f", "h", "j", "k", "o", "p", "u", "y", "z"].includes(key)) {
+            return true; // Various browser shortcuts, but not G: a match makes teams with it (U49)
         }
         
         // Developer tools
@@ -248,16 +262,8 @@ export class InputHandler {
      * Handle wheel events with trackpad support
      */
     handleWheel(e) {
-        // Only prevent default for game-related wheel events, not navigation
-        const shouldPreventDefault = (e.ctrlKey || e.metaKey) || // Zoom gestures
-                                   (this.inputConfig.isTrackpad && this.inputConfig.config.camera.twoFingerPanEnabled);
-        
-        if (shouldPreventDefault) {
-            e.preventDefault();
-        } else {
-            // Allow normal browser scrolling for page navigation
-            log.debug("🔄 Allowing browser scroll event");
-        }
+        // Prevent browser scroll/zoom for wheel events handled by the game canvas
+        e.preventDefault();
         
         // Update trackpad detection
         this.wheelEventCount++;
@@ -266,6 +272,7 @@ export class InputHandler {
         }
         
         const config = this.inputConfig.config.camera;
+        const hasDelta = Math.abs(e.deltaX) > 0 || Math.abs(e.deltaY) > 0;
         
         // Detect pinch-to-zoom (Ctrl+wheel or gesture)
         if (e.ctrlKey || e.metaKey) {
@@ -277,9 +284,11 @@ export class InputHandler {
                 clientY: e.clientY
             });
         } 
-        // Two-finger pan on trackpad (horizontal or vertical scroll without modifiers)
-        else if (config.trackpadEnabled && (Math.abs(e.deltaX) > 0 || Math.abs(e.deltaY) > 0)) {
-            const isTrackpadPan = this.inputConfig.isTrackpad && config.twoFingerPanEnabled;
+        // Regular mouse wheel zoom (or optional two-finger trackpad pan when enabled)
+        else if (hasDelta) {
+            const isTrackpadPan = config.trackpadEnabled
+                && this.inputConfig.isTrackpad
+                && config.twoFingerPanEnabled;
             
             if (isTrackpadPan) {
                 // Two-finger trackpad pan
@@ -290,7 +299,7 @@ export class InputHandler {
                     deltaX: config.trackpadPanInverted ? -panX : panX,
                     deltaY: config.trackpadPanInverted ? -panY : panY
                 });
-            } else {
+            } else if (Math.abs(e.deltaY) > 0) {
                 // Regular mouse wheel zoom
                 const zoomDelta = -e.deltaY * config.wheelZoomSpeed;
                 this.emit("wheelzoom", {
@@ -501,6 +510,8 @@ export class InputHandler {
             }
         }
         
+        window.removeEventListener("mouseup", this.releaseElsewhere);
+
         // Clear all event listener references
         this.eventListeners.clear();
         this.listeners.clear();
@@ -537,6 +548,7 @@ export class InputHandler {
         for (const [eventName, handler] of this.eventListeners) {
             this.element.removeEventListener(eventName, handler);
         }
+        window.removeEventListener("mouseup", this.releaseElsewhere);
         this.eventListeners.clear();
         
         // Clear custom event listeners

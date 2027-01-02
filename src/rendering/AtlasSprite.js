@@ -51,6 +51,19 @@ export class AtlasSprite extends PIXI.AnimatedSprite {
         this.play();
     }
 
+    /** Directly show a discrete facing index (used by 4-facing coastal buildings & parts). */
+    setFacingIndex(index) {
+        const count = this.spriteDef?.facings || 1;
+        if (count <= 1) return;
+        const clamped = ((Math.trunc(Number(index) || 0) % count) + count) % count;
+        if (clamped === this.facing) return;
+        this.facing = clamped;
+        const { currentFrame, playing } = this;
+        this.applyFrames();
+        this.currentFrame = Math.min(currentFrame, Math.max(0, this.textures.length - 1));
+        if (playing) this.play();
+    }
+
     /** Show the facing nearest to a heading in radians (0 is right, clockwise). */
     setHeading(rotation) {
         const { facings } = this.spriteDef;
@@ -83,13 +96,21 @@ export class AtlasSprite extends PIXI.AnimatedSprite {
     }
 
     applyFrames() {
-        const list = this.spriteDef.animations[this.animation].frames[this.facing];
+        const frames = this.spriteDef.animations[this.animation].frames;
+        let list = frames[this.facing];
+        if (!list || list.some((index) => !this.frameTextures.has(index))) {
+            list = frames[0] || [];
+        }
         this.textures = list.map((index) => this.frameTextures.get(index));
     }
 
     updateTeamLayer() {
         if (!this.teamLayer) return;
-        const list = this.spriteDef.animations[this.animation].team[this.facing];
+        const team = this.spriteDef.animations[this.animation].team;
+        let list = team?.[this.facing];
+        if (!list || list.some((index) => !this.frameTextures.has(index))) {
+            list = team?.[0] || [];
+        }
         this.teamLayer.texture = this.frameTextures.get(list[this.currentFrame]);
     }
 

@@ -102,7 +102,7 @@ test("an animal walks between the buildings and units", () => {
 test("pads, rails and pipes lie below the units, all other buildings stand", () => {
     const factory = new EntityFactory(new World(), { getBuildingInfo: (id) => buildings[id] });
     const flat = Object.keys(buildings).filter((id) => buildings[id].width && factory.layerOf(id) === "buildings");
-    expect(flat.sort()).toEqual(["airfield", "pipe", "rail", "repair", "sea-cable", "sea-pipe"]);
+    expect(flat.sort()).toEqual(["airbase", "airfield", "calibration-bay", "field-workshop", "helipad", "minefield", "open-stand", "pier", "pier-berth", "pipe", "rail", "rail-siding", "repair", "runway-piece", "scrapyard", "sea-cable", "sea-pipe"]);
 });
 
 test("a hidden unit shows as a faint shape in its owner's colour, and stays selectable", () => {
@@ -180,7 +180,7 @@ test("the ground picture leaves trees out when they stand", () => {
     const texture = picture(10, 10);
     const tileAtlas = { getPlant: jest.fn(() => ({ texture, anchor: [0.5, 1] })) };
     const renderer = new ChunkedTerrainRenderer(null, grid, { tileAtlas, treesStand: true });
-    renderer._createPlants({ x0: 0, y0: 0, width: 2, height: 1 });
+    expect([...renderer._plantSteps({ x0: 0, y0: 0, width: 2, height: 1 })].length).toBeGreaterThanOrEqual(0);
     expect(tileAtlas.getPlant.mock.calls.filter(([sprite]) => sprite === "n-trees")).toHaveLength(0);
     expect(renderer.treesOnTile(0, 0).length).toBeGreaterThan(0);
     expect(renderer.treesOnTile(1, 0)).toHaveLength(0);

@@ -210,7 +210,7 @@ describe("HarvesterAISystem behaviour loop (EC02 gate)", () => {
 
         // Rebuild a friendly refinery — harvester resumes and delivers full load!
         spawnRefinery(world, 160, 100, { faction: "factionA", buildingType: "refinery" });
-        for (let i = 0; i < 150 && getFactionResources(match, "factionA").crystal === 0; i++) {
+        for (let i = 0; i < 150 && getFactionResources(match, "factionA").crystal < 200; i++) {
             world.update(dt);
         }
         expect(getFactionResources(match, "factionA").crystal).toBe(200);

@@ -21,15 +21,23 @@ import {
 } from './ResourcePlacer.js';
 import {
     STRIP_MINE_RESOURCES,
+    areStripMinePatchesReachable,
     computeStripMineFairness,
     isStripMineReachable
 } from '../map/stripMines.js';
+import { TileMap } from '../map/TileMap.js';
+import { NavMap } from '../pathfinding/NavMap.js';
+import { mapDataToTileGrid } from '../rendering/terrainChunkMath.js';
 import {
     checkFeatureOverlaps,
     computeMapFeatureFairness,
     isMarineSeepAmphibiouslyReachable,
     isTileReachableByGround
 } from '../map/mapFeatures.js';
+import { validateSeaConnectivity } from './SeaMapBuilder.js';
+import { validateAcrossTheWaterMap } from './AcrossTheWaterBuilder.js';
+import { validateGreatRiverMap } from './GreatRiverBuilder.js';
+import { findFlatCliffStrips, findUnreachableHeightPockets } from '../map/heightField.js';
 
 class MapValidator {
     constructor(options = {}) {
@@ -98,7 +106,7 @@ class MapValidator {
         
         // Accessibility validation  
         if (this.options.validateAccessibility) {
-            this.validateAccessibility(terrain, startingPositions);
+            this.validateAccessibility(terrain, startingPositions, metadata);
         } else {
             this.results.accessibility.valid = true;
         }
@@ -108,6 +116,34 @@ class MapValidator {
             this.validateBalance(terrain, resources, startingPositions);
         } else {
             this.results.balance.valid = true;
+        }
+
+        // Sea & straight-shore validation (NV08 / M66 / M67)
+        if (metadata?.acrossWaterKind === 'great-river') {
+            const river = validateGreatRiverMap(mapData);
+            this.results.sea = {
+                valid: river.valid,
+                issues: river.issues
+            };
+        } else if (metadata?.acrossWaterKind === 'two-shores' || metadata?.acrossWaterKind === 'islands') {
+            const sea = validateAcrossTheWaterMap(mapData, { alliances: metadata.alliances ?? null });
+            this.results.sea = {
+                valid: sea.valid,
+                issues: sea.issues,
+                crossingSpread: sea.crossingSpread
+            };
+        } else if (metadata?.waterMode === 'coast' || metadata?.waterMode === 'islands') {
+            const sea = validateSeaConnectivity(terrain, startingPositions, {
+                waterMode: metadata.waterMode
+            });
+            this.results.sea = {
+                valid: sea.valid,
+                issues: sea.issues,
+                shores: sea.shores,
+                seaComponentSize: sea.seaComponentSize
+            };
+        } else {
+            this.results.sea = { valid: true, issues: [] };
         }
         
         // Performance validation
@@ -119,7 +155,7 @@ class MapValidator {
 
         // Strip mine site validation (HM01)
         if (Array.isArray(stripMines) && stripMines.length > 0) {
-            this.validateStripMines(terrain, stripMines, startingPositions || []);
+            this.validateStripMines(terrain, stripMines, startingPositions || [], mapData);
         } else {
             this.results.stripMines = { valid: true, issues: [] };
         }
@@ -140,6 +176,11 @@ class MapValidator {
             this.results.mapFeatures = { valid: true, issues: [] };
         }
         
+        // Stepped height field: no rock pipes, no plateau nobody can drive onto (M70)
+        if (mapData.terrainHeight) {
+            this.results.heights = this.validateHeights(mapData);
+        }
+
         // Calculate overall validation score
         this.calculateOverallScore();
         
@@ -149,6 +190,33 @@ class MapValidator {
         }
         
         return this.results;
+    }
+
+    /**
+     * Check a generated height field (M70): a cliff tile with flat ground of the
+     * same height on both opposite sides is an orphan rock strip, and passable
+     * ground cut off from every start by a height step alone is a pocket
+     * nobody can reach. Both make the map invalid.
+     */
+    validateHeights({ terrain, terrainHeight, rampAxes = null, startingPositions = [] }) {
+        const height = terrain.length;
+        const width = terrain[0]?.length || 0;
+        const flat = [];
+        for (const row of terrain) for (const t of row) flat.push(String(t ?? ''));
+        const heights = terrainHeight instanceof Int8Array ? terrainHeight : Int8Array.from(terrainHeight || []);
+        if (heights.length !== width * height) {
+            return { valid: false, issues: ['terrainHeight does not match the map size'], flatCliffStrips: 0, unreachablePockets: 0 };
+        }
+        const ramp = rampAxes instanceof Uint8Array && rampAxes.length === heights.length ? rampAxes : new Uint8Array(heights.length);
+        const passable = (i) => !/^(water|rock|cliff|tree)-/.test(flat[i]);
+        const isCliff = (i) => /^(rock|cliff)-/.test(flat[i]);
+        const isBridge = (i) => flat[i].startsWith('bridge-');
+        const strips = findFlatCliffStrips({ width, height, heights, isCliff, passable });
+        const pockets = findUnreachableHeightPockets({ width, height, heights, ramp, passable, isBridge, anchors: startingPositions });
+        const issues = [];
+        if (strips.length > 0) issues.push(`${strips.length} cliff tiles with flat ground on both sides, e.g. (${strips[0].x}, ${strips[0].y})`);
+        if (pockets.count > 0) issues.push(`${pockets.count} tiles cut off by a height step with no ramp, e.g. (${pockets.samples[0].x}, ${pockets.samples[0].y})`);
+        return { valid: issues.length === 0, issues, flatCliffStrips: strips.length, unreachablePockets: pockets.count };
     }
 
     /**
@@ -388,7 +456,7 @@ class MapValidator {
     /**
      * Validate map accessibility and connectivity
      */
-    validateAccessibility(terrain, startingPositions) {
+    validateAccessibility(terrain, startingPositions, metadata = null) {
         const issues = [];
         const accessibilityAnalysis = {
             connectedAreas: 0,
@@ -402,7 +470,8 @@ class MapValidator {
         accessibilityAnalysis.connectedAreas = connectedRegions.length;
         
         // Check if all starting positions are connected and have a buildable 5x5 HQ pad (AI34)
-        if (startingPositions.length > 1) {
+        // Islands / Two shores maps intentionally separate rivals by open sea (NV08 / M66).
+        if (startingPositions.length > 1 && metadata?.waterMode !== 'islands' && !metadata?.acrossWaterKind) {
             const connectivity = this.checkStartingPositionConnectivity(
                 terrain, startingPositions, connectedRegions
             );
@@ -1140,4 +1209,5 @@ class MapValidator {
     }
 }
 
+export { MapValidator };
 export default MapValidator;

@@ -69,14 +69,14 @@ describe("selectionPanelModel (UI03)", () => {
         expect(info.rank).toBe(2);
     });
 
-    test("evaluateUnitOrders returns 8 slots with empty placeholders for unsupported orders", () => {
-        expect(UNIT_ORDER_SLOTS).toHaveLength(8);
+    test("evaluateUnitOrders returns 10 slots with empty placeholders for unsupported orders", () => {
+        expect(UNIT_ORDER_SLOTS).toHaveLength(10);
         const keyMap = new KeyMap();
         const builder = makeUnit(1, "builder", { fuel: 80, maxFuel: 100 });
         const supply = { airDropStatus: () => ({ base: null, waitMs: 65000 }) };
 
         const builderOrders = evaluateUnitOrders([builder], { supply, playerId: "player1", keyMap });
-        expect(builderOrders).toHaveLength(8);
+        expect(builderOrders).toHaveLength(10);
         const byId = Object.fromEntries(builderOrders.map((o) => [o.id, o]));
         expect(byId.stop.supported).toBe(true);
         expect(byId.unpack.supported).toBe(true);
@@ -101,5 +101,13 @@ describe("selectionPanelModel (UI03)", () => {
         expect(document.getElementById("unit-order-bar")).toBeNull();
         expect(document.getElementById("unpack-btn")).toBeNull();
         bar.destroy();
+    });
+
+    test("describeSelectedUnit reports numeric rank across all five veterancy ranks", () => {
+        const unitDefs = new Map([["main-tank", { name: "Main Tank" }]]);
+        for (const rank of [0, 1, 2, 3, 4, 5]) {
+            const tank = makeUnit(20 + rank, "main-tank", { hp: 100, maxHp: 100, rank });
+            expect(describeSelectedUnit(tank, { unitDefs, simTimeMs: 0 }).rank).toBe(rank);
+        }
     });
 });

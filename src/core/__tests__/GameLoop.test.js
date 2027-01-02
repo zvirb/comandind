@@ -172,6 +172,30 @@ describe("GameLoop", () => {
             expect(warn).not.toHaveBeenCalled();
         });
 
+        test("a computer that is too slow draws after each step and runs the match evenly slower (P10)", () => {
+            let now = 1100;
+            performance.now = jest.fn(() => now);
+            loop.setTargetFPS(15);
+            update.mockImplementation(() => { now += 100; }); // a step takes longer than the time it stands for
+            for (let frame = 0; frame < 20; frame++) loop.loop(now += 10);
+            expect(render).toHaveBeenCalledTimes(20);
+            expect(update.mock.calls.length).toBe(20); // one each
+            expect(loop.accumulator).toBeLessThan(loop.fixedDeltaTime);
+        });
+
+        test("a match that works its steps out between pictures never gets two steps without one (P12)", () => {
+            loop.setTargetFPS(15);
+            const stepsIn = (answer) => {
+                update.mockClear();
+                update.mockReturnValue(answer);
+                loop.accumulator = 0;
+                loop.loop(loop.lastTime + 210);
+                return update.mock.calls.length;
+            };
+            expect(stepsIn(undefined)).toBe(3);
+            expect(stepsIn(true)).toBe(1);
+        });
+
         test("does nothing once stopped", () => {
             loop.isRunning = false;
             loop.loop(2000);
@@ -186,22 +210,62 @@ describe("GameLoop", () => {
             jest.spyOn(console, "warn").mockImplementation(() => {});
         });
 
-        test("an update error stops the loop without rendering", () => {
+        test("an update error stops the loop without rendering and reports onError", () => {
+            const onError = jest.fn();
+            const safeLoop = new GameLoop(update, render, 60, { onError });
             update.mockImplementation(() => { throw new Error("boom"); });
-            loop.start();
-            loop.loop(loop.lastTime + STEP_MS * 2);
-            expect(loop.isRunning).toBe(false);
+            safeLoop.start();
+            safeLoop.loop(safeLoop.lastTime + STEP_MS * 2);
+            expect(safeLoop.isRunning).toBe(false);
             expect(render).not.toHaveBeenCalled();
             expect(console.error).toHaveBeenCalled();
+            expect(onError).toHaveBeenCalledTimes(1);
+            expect(onError.mock.calls[0][1]).toMatchObject({ phase: "step", countAsStep: true });
             expect(jest.getTimerCount()).toBe(0);
         });
 
-        test("a render error stops the loop", () => {
-            render.mockImplementation(() => { throw new Error("boom"); });
-            loop.start();
-            jest.advanceTimersByTime(100);
-            expect(loop.isRunning).toBe(false);
-            expect(render).toHaveBeenCalledTimes(1);
+        test("a render error skips that frame and carries on; a clean frame resets the streak", () => {
+            const onError = jest.fn();
+            const safeLoop = new GameLoop(update, render, 60, { onError });
+            let fail = true;
+            render.mockImplementation(() => {
+                if (fail) throw new Error("draw blip");
+            });
+            safeLoop.start();
+            safeLoop.loop(safeLoop.lastTime + STEP_MS / 2);
+            expect(safeLoop.isRunning).toBe(true);
+            expect(safeLoop.consecutiveRenderErrors).toBe(1);
+            expect(onError).not.toHaveBeenCalled();
+
+            fail = false;
+            safeLoop.loop(safeLoop.lastTime + STEP_MS / 2);
+            expect(safeLoop.consecutiveRenderErrors).toBe(0);
+            expect(safeLoop.isRunning).toBe(true);
+            expect(onError).not.toHaveBeenCalled();
+            safeLoop.stop();
+        });
+
+        test("30 consecutive render errors escalate to a step-level crash stop", () => {
+            const onError = jest.fn();
+            const safeLoop = new GameLoop(update, render, 60, { onError });
+            render.mockImplementation(() => { throw new Error("persistent gpu fault"); });
+            safeLoop.start();
+            for (let i = 0; i < 29; i++) {
+                const prevRaf = safeLoop.rafId;
+                safeLoop.loop(safeLoop.lastTime + STEP_MS / 2);
+                if (prevRaf) global.cancelAnimationFrame(prevRaf);
+                expect(safeLoop.isRunning).toBe(true);
+            }
+            expect(onError).not.toHaveBeenCalled();
+
+            safeLoop.loop(safeLoop.lastTime + STEP_MS / 2);
+            expect(safeLoop.isRunning).toBe(false);
+            expect(onError).toHaveBeenCalledTimes(1);
+            expect(onError.mock.calls[0][1]).toMatchObject({
+                phase: "render",
+                countAsStep: true,
+                consecutiveRenderErrors: 30
+            });
             expect(jest.getTimerCount()).toBe(0);
         });
     });

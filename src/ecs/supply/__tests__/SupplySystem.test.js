@@ -2,9 +2,11 @@
 
 import fs from "fs";
 import * as PIXI from "pixi.js";
-import { CommandSystem } from "../../../core/CommandSystem.js";
+import { COMMAND_TYPES, CommandSystem } from "../../../core/CommandSystem.js";
+import { hashSimState } from "../../../core/fixedPoint.js";
 import { deserializeMatch, serializeMatch } from "../../../core/SaveLoad.js";
 import { createMatchState, getFactionResources } from "../../../game/matchState.js";
+import { addUpgrade, upgradesFor } from "../../../game/upgrades.js";
 import { TileMap } from "../../../map/TileMap.js";
 import { GameDataLoader } from "../../../rendering/GameDataLoader.js";
 import {
@@ -32,7 +34,13 @@ function newGame() {
     const match = createMatchState({ startingCredits: 0, startingResources: gameData.rules.startingResources });
     const pathfinding = new PathfindingSystem(world, tileMap);
     const events = [];
-    const supply = new SupplySystem(world, { match, rules: gameData.rules.supply, tileMap, onEvent: (e) => events.push(e) });
+    const supply = new SupplySystem(world, {
+        match,
+        rules: gameData.rules.supply,
+        upgrades: gameData.rules.upgrades,
+        tileMap,
+        onEvent: (e) => events.push(e)
+    });
     for (const system of [new MovementSystem(world), pathfinding, new UnitMovementSystem(world), new CombatSystem(world), supply]) {
         world.addSystem(system);
     }
@@ -65,9 +73,9 @@ function run(seconds) {
 }
 
 describe("running on fuel", () => {
-    test("every vehicle that drives has a tank; people, aircraft and trains do not", () => {
+    test("every vehicle that drives and every aircraft has a tank; people and trains do not", () => {
         const withTank = gameData.getAvailableUnits().filter((u) => u.fuel).map((u) => u.id);
-        const vehicles = gameData.getAvailableUnits().filter((u) => u.class === "vehicle" && u.id !== "train").map((u) => u.id);
+        const vehicles = gameData.getAvailableUnits().filter((u) => (u.class === "vehicle" && u.id !== "train") || u.class === "air").map((u) => u.id);
         expect(withTank.sort()).toEqual(vehicles.sort());
     });
 
@@ -352,3 +360,165 @@ test("a saved game keeps tanks, loads, crates and the plane in the air", () => {
     expect(picture()).toEqual(expected);
     expect(game.match.airDropReadyAt.factionA).toBe(180000);
 });
+
+describe("EC30 crystal-doped diesel", () => {
+    function driveRange(fuel, stepTiles = 1) {
+        let driven = 0;
+        while (fuel.amount > 1e-9 && driven < 1000) {
+            const step = Math.min(stepTiles, Math.max(0.01, stepTiles));
+            fuel.burn(step);
+            driven += step;
+        }
+        return driven;
+    }
+
+    test("range with and without crystal for UN Command and Front stays below Geneva", () => {
+        for (const faction of ["factionA", "factionB"]) {
+            game = newGame();
+            building("hq", 20, 20, faction);
+            const tank = unit("main-tank", 24, 20, faction);
+            drain(tank, 0);
+            Object.assign(stock(faction), { diesel: 20, crystal: 10 });
+            addUpgrade(game.match, faction, "crystal-fuel-additive");
+
+            run(10);
+            const fuel = fuelOf(tank);
+            expect(fuel.level()).toBeCloseTo(1, 5);
+            // main-tank has tank=2 diesel; 2 * 0.25 = 0.5 crystal taken (buffer rounds up 1 whole crystal).
+            expect(stock(faction).diesel).toBe(18);
+            expect(stock(faction).crystal).toBe(9);
+            expect(fuel.dopedAmount).toBeCloseTo(fuel.capacity, 3);
+            expect(fuel.dopedRangeMultiplier).toBe(1.25);
+
+            const dopedTiles = driveRange(fuel, 1);
+            expect(dopedTiles).toBeCloseTo(250, 0);
+
+            // Clearly below Geneva baseline (1.35x = 270 tiles) and Tier 3 catalytic fuel (2.7x = 540 tiles).
+            const gecBaseTiles = 200 * gameData.rules.supply.fuelEfficiency.factionC;
+            const gecSynthTiles = gecBaseTiles * gameData.rules.upgrades["synthetic-catalytic-fuel"].effects.fuelRange;
+            expect(dopedTiles).toBeLessThan(gecBaseTiles);
+            expect(dopedTiles).toBeLessThan(gecSynthTiles);
+        }
+
+        // Without crystal, vehicles fill completely with plain diesel at 1.0x range (200 tiles).
+        game = newGame();
+        building("hq", 20, 20, "factionA");
+        const plainTank = unit("main-tank", 24, 20, "factionA");
+        drain(plainTank, 0);
+        Object.assign(stock("factionA"), { diesel: 20, crystal: 0 });
+        addUpgrade(game.match, "factionA", "crystal-fuel-additive");
+
+        run(10);
+        expect(fuelOf(plainTank).level()).toBeCloseTo(1, 5);
+        expect(fuelOf(plainTank).dopedAmount).toBe(0);
+        expect(driveRange(fuelOf(plainTank), 1)).toBeCloseTo(200, 0);
+    });
+
+    test("switching crystal-doped diesel off saves crystal and falls back to plain diesel until switched back on", () => {
+        building("hq", 20, 20, "factionA");
+        const tank = unit("main-tank", 24, 20, "factionA");
+        addUpgrade(game.match, "factionA", "crystal-fuel-additive");
+        Object.assign(stock("factionA"), { diesel: 20, crystal: 5 });
+
+        order(COMMAND_TYPES.SET_UPGRADE_ENABLED, { upgradeId: "crystal-fuel-additive", enabled: false }, "factionA");
+        drain(tank, 0);
+        run(10);
+
+        expect(stock("factionA").crystal).toBe(5);
+        expect(stock("factionA").diesel).toBe(18);
+        expect(fuelOf(tank).dopedAmount).toBe(0);
+        expect(driveRange(fuelOf(tank), 1)).toBeCloseTo(200, 0);
+
+        order(COMMAND_TYPES.SET_UPGRADE_ENABLED, { upgradeId: "crystal-fuel-additive", enabled: true }, "factionA");
+        drain(tank, 0);
+        run(10);
+
+        expect(stock("factionA").crystal).toBe(4);
+        expect(fuelOf(tank).dopedAmount).toBeCloseTo(200, 3);
+        expect(driveRange(fuelOf(tank), 1)).toBeCloseTo(250, 0);
+    });
+
+    test("crystal running out mid-fill yields partial doping and fills the rest with plain diesel", () => {
+        building("hq", 20, 20, "factionA");
+        const heavy = unit("heavy-tank", 24, 20, "factionA");
+        const truck = unit("supply-truck", 24, 23, "factionA");
+        const truckLoad = truck.getComponent(SupplySourceComponent);
+        truckLoad.stock = 0;
+        drain(heavy, 0);
+        // Supply truck (12 capacity) + heavy-tank (4 tank) = 16 diesel needed -> 4 crystal for full dope.
+        // Provide only 1 crystal so only 4 diesel can be doped and the remaining 12 fill plain.
+        Object.assign(stock("factionA"), { diesel: 30, crystal: 1 });
+        addUpgrade(game.match, "factionA", "crystal-fuel-additive");
+
+        run(25);
+        expect(stock("factionA").crystal).toBe(0);
+        expect(fuelOf(heavy).level()).toBeCloseTo(1, 5);
+        expect(truckLoad.stock).toBeCloseTo(truckLoad.capacity, 3);
+        expect(fuelOf(heavy).dopedAmount + truckLoad.dopedStock).toBeGreaterThan(0);
+        const totalDopedDiesel = (fuelOf(heavy).dopedAmount / fuelOf(heavy).capacity) * fuelOf(heavy).tank + truckLoad.dopedStock;
+        expect(totalDopedDiesel).toBeCloseTo(4, 1);
+
+        // Drive heavy-tank range: strictly between plain (150) and fully doped (187.5) if partially doped.
+        drain(heavy, 0);
+        fuelOf(heavy).amount = fuelOf(heavy).capacity;
+        fuelOf(heavy).dopedAmount = fuelOf(heavy).capacity * 0.5;
+        fuelOf(heavy).dopedRangeMultiplier = 1.25;
+        const partialTiles = driveRange(fuelOf(heavy), 0.5);
+        expect(partialTiles).toBeGreaterThan(150);
+        expect(partialTiles).toBeLessThan(187.5);
+        expect(partialTiles).toBeCloseTo(168.75, 0);
+    });
+
+    test("Geneva stays unchanged and does not receive crystal-fuel-additive", () => {
+        expect(upgradesFor(gameData.rules, "factionC").map((u) => u.id)).not.toContain("crystal-fuel-additive");
+        building("hq", 20, 20, "factionC");
+        const gecTank = unit("main-tank", 24, 20, "factionC");
+        drain(gecTank, 0);
+        Object.assign(stock("factionC"), { diesel: 10, crystal: 5, "clean-energy": 5 });
+
+        run(10);
+        expect(stock("factionC").crystal).toBe(5);
+        expect(stock("factionC").diesel).toBe(8);
+        expect(fuelOf(gecTank).dopedAmount).toBe(0);
+        expect(fuelOf(gecTank).burnScale).toBeCloseTo(1 / 1.35, 6);
+        expect(driveRange(fuelOf(gecTank), 1)).toBeCloseTo(270, 0);
+    });
+
+    test("saves preserve doped fuel, crystalBuffer, disabledUpgrades, and hashSimState", () => {
+        building("hq", 20, 20, "factionA");
+        const tank = unit("main-tank", 24, 20, "factionA");
+        const truck = unit("supply-truck", 24, 22, "factionA");
+        truck.getComponent(SupplySourceComponent).stock = 0;
+        addUpgrade(game.match, "factionA", "crystal-fuel-additive");
+        Object.assign(stock("factionA"), { diesel: 30, crystal: 5 });
+        drain(tank, 0);
+
+        run(10);
+        // Move tank out of base range, switch upgrade off, and confirm mid-state round-trips cleanly.
+        at(tank).x = 50 * T;
+        at(tank).y = 20 * T;
+        order(COMMAND_TYPES.SET_UPGRADE_ENABLED, { upgradeId: "crystal-fuel-additive", enabled: false }, "factionA");
+        run(1);
+
+        const hashBefore = hashSimState(game.world);
+        const expectedDoped = fuelOf(tank).dopedAmount;
+        const expectedTruckDoped = truck.getComponent(SupplySourceComponent).dopedStock;
+        const json = serializeMatch({ world: game.world, match: game.match, commandSystem: game.commands });
+
+        game = newGame();
+        const loaded = deserializeMatch(json, { world: game.world, commandSystem: game.commands });
+        Object.assign(game.match, loaded.match);
+
+        expect(hashSimState(game.world)).toBe(hashBefore);
+        expect(game.match.upgrades.factionA).toContain("crystal-fuel-additive");
+        expect(game.match.disabledUpgrades.factionA).toContain("crystal-fuel-additive");
+
+        const restoredTank = game.world.getEntityById(tank.id);
+        const restoredTruck = game.world.getEntityById(truck.id);
+        expect(fuelOf(restoredTank).dopedAmount).toBeCloseTo(expectedDoped, 5);
+        expect(fuelOf(restoredTank).dopedRangeMultiplier).toBe(1.25);
+        expect(restoredTruck.getComponent(SupplySourceComponent).dopedStock).toBeCloseTo(expectedTruckDoped, 5);
+        expect(driveRange(fuelOf(restoredTank), 1)).toBeCloseTo(250, 0);
+    });
+});
+

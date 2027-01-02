@@ -1,0 +1,49 @@
+{
+  "size": [
+    48,
+    48
+  ],
+  "anchor": [
+    0.5,
+    0.72
+  ],
+  "facings": 8,
+  "team": false,
+  "animations": {
+    "walk": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "idle-watch": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "idle-brow": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "idle-basket": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "idle-talk": {
+      "frames": 2,
+      "fps": 2.5,
+      "loop": true
+    },
+    "idle-stick": {
+      "frames": 2,
+      "fps": 1.8,
+      "loop": true
+    },
+    "idle-specs": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    }
+  }
+}

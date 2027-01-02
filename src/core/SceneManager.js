@@ -15,6 +15,7 @@
 
 export const SCENES = Object.freeze({
     MENU: "menu",
+    CAMPAIGN: "campaign",
     SETUP: "setup",
     EDITOR: "editor",
     LOADING: "loading",
@@ -24,12 +25,13 @@ export const SCENES = Object.freeze({
 
 /** Allowed moves between the game's scenes. */
 export const DEFAULT_TRANSITIONS = Object.freeze({
-    [SCENES.MENU]: [SCENES.SETUP, SCENES.EDITOR, SCENES.LOADING],
+    [SCENES.MENU]: [SCENES.CAMPAIGN, SCENES.SETUP, SCENES.EDITOR, SCENES.LOADING],
+    [SCENES.CAMPAIGN]: [SCENES.MENU, SCENES.LOADING],
     [SCENES.SETUP]: [SCENES.MENU, SCENES.LOADING],
     [SCENES.EDITOR]: [SCENES.MENU, SCENES.LOADING],
-    [SCENES.LOADING]: [SCENES.GAME, SCENES.SETUP, SCENES.EDITOR, SCENES.MENU],
-    [SCENES.GAME]: [SCENES.RESULTS, SCENES.MENU, SCENES.EDITOR, SCENES.LOADING],
-    [SCENES.RESULTS]: [SCENES.MENU, SCENES.SETUP]
+    [SCENES.LOADING]: [SCENES.GAME, SCENES.CAMPAIGN, SCENES.SETUP, SCENES.EDITOR, SCENES.MENU],
+    [SCENES.GAME]: [SCENES.RESULTS, SCENES.CAMPAIGN, SCENES.MENU, SCENES.EDITOR, SCENES.LOADING],
+    [SCENES.RESULTS]: [SCENES.MENU, SCENES.SETUP, SCENES.CAMPAIGN, SCENES.LOADING]
 });
 
 export class SceneManager {
@@ -132,9 +134,23 @@ export class SceneManager {
         }
     }
 
+    /** Exit the active scene safely even if its internal state threw an error (E12). */
+    async forceExitCurrentSafely() {
+        const scene = this.current;
+        this.current = null;
+        this.currentName = null;
+        if (scene && typeof scene.exit === "function") {
+            try {
+                await scene.exit();
+            } catch {
+                // Swallow teardown errors so crash recovery can always transition out.
+            }
+        }
+    }
+
     update(deltaTime) {
-        if (this.transitioning || !this.current) return;
-        if (typeof this.current.update === "function") this.current.update(deltaTime);
+        if (this.transitioning || !this.current) return undefined;
+        return typeof this.current.update === "function" ? this.current.update(deltaTime) : undefined;
     }
 
     render(interpolation) {

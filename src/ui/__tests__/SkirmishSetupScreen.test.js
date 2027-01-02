@@ -37,6 +37,11 @@ const SAMPLE_MAP_SIZES = [
 ];
 
 describe("skirmishSetupModel", () => {
+    test.each(["normal", "few", "off"])("passes %s predators to the match", (predators) => {
+        const setup = createDefaultSkirmishSetup({ seed: 1, predators });
+        expect(buildMatchLaunchParams(cloneSkirmishSetup(setup), { mapSizes: SAMPLE_MAP_SIZES }).predators).toBe(predators);
+    });
+
     test("creates 8 default slots with 2 active players on opposing teams", () => {
         const setup = createDefaultSkirmishSetup({ seed: 12345 });
         expect(setup.slots).toHaveLength(MAX_SKIRMISH_PLAYERS);
@@ -281,7 +286,7 @@ describe("SkirmishSetupScreen DOM", () => {
             bubbles: true
         }));
         expect(setup.slots[0].startIndex).toBe(2);
-        expect(document.querySelector(".skirmish-start-hint").textContent).toContain("#3");
+        expect(document.querySelector(".skirmish-start-hint").textContent).toContain("#3 — click map number");
 
         // Clicking Random button clears it back to null.
         const randomBtn = [...document.querySelectorAll(".skirmish-start-hint button")].find((b) => b.textContent === "Random");

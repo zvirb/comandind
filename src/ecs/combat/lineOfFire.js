@@ -41,17 +41,26 @@ export function isAerialSpotter(entity) {
     return false;
 }
 
-/** True iff `tileMap` exposes elevation queries or an elevation array. */
+/** True iff `tileMap` exposes elevation queries or a terrain height/elevation array. */
 export function hasElevationData(tileMap) {
-    return Boolean(tileMap && (typeof tileMap.getElevation === "function" || tileMap.elevation));
+    return Boolean(
+        tileMap && (
+            typeof tileMap.getHeight === "function"
+            || typeof tileMap.getElevation === "function"
+            || tileMap.terrainHeight
+            || tileMap.elevation
+        )
+    );
 }
 
-/** Tile elevation at `(tx, ty)`, or `0` when absent/out of bounds. */
+/** Signed tile height/elevation at `(tx, ty)`, or `0` when absent/out of bounds. */
 export function tileElevationOf(tileMap, tx, ty) {
     if (!tileMap) return 0;
+    if (typeof tileMap.getHeight === "function") return tileMap.getHeight(tx, ty);
     if (typeof tileMap.getElevation === "function") return tileMap.getElevation(tx, ty);
-    if (tileMap.elevation && tx >= 0 && ty >= 0 && tx < tileMap.width && ty < tileMap.height) {
-        return tileMap.elevation[ty * tileMap.width + tx] || 0;
+    const arr = tileMap.terrainHeight ?? tileMap.elevation;
+    if (arr && tx >= 0 && ty >= 0 && tx < tileMap.width && ty < tileMap.height) {
+        return arr[ty * tileMap.width + tx] || 0;
     }
     return 0;
 }
@@ -89,6 +98,16 @@ export function isHigherCliffStep(tileMap, prevX, prevY, curX, curY, baseElev) {
         return typeof tileMap.isCliffEdge === "function"
             ? tileMap.isCliffEdge(prevX, prevY, curX, curY)
             : true;
+    }
+    return false;
+}
+
+/** Is any of the tiles (x0, y0)..(x1, y1) higher than `baseElev`? If not, no cliff there can block a line from it. */
+export function anyHigherTile(tileMap, baseElev, x0, y0, x1, y1) {
+    for (let ty = y0; ty <= y1; ty++) {
+        for (let tx = x0; tx <= x1; tx++) {
+            if (effectiveCliffElevation(tileMap, tx, ty) > baseElev) return true;
+        }
     }
     return false;
 }
@@ -251,6 +270,24 @@ export function buildObstacleLookup(world, tileMap = null, tileSize = DEFAULT_TI
         let kind = null;
         if (isSolidBlastWall(entity)) kind = "wall";
         else if (isBlockingBuilding(entity)) kind = "building";
+        else {
+            const sw = entity.getComponent?.("ShipWreckComponent");
+            if (sw && !sw.cleared && sw.providesCover && Array.isArray(sw.tiles) && sw.tiles.length > 0) {
+                for (let i = 0; i < sw.tiles.length; i++) {
+                    const t = sw.tiles[i];
+                    const wEntry = {
+                        kind: "wall",
+                        entity,
+                        minX: t.tx * ts,
+                        maxX: (t.tx + 1) * ts,
+                        minY: t.ty * ts,
+                        maxY: (t.ty + 1) * ts
+                    };
+                    addEntry(t.tx, t.ty, wEntry);
+                }
+                continue;
+            }
+        }
         if (!kind) continue;
 
         const tr = entity.getComponent?.(TransformComponent);

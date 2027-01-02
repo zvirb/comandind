@@ -14,6 +14,26 @@ export const LOW_FUEL = 0.25;
 /** An empty vehicle beside a supply drives off again from this share on, not at the first drop. */
 export const RESTART_FUEL = 0.2;
 
+/** What AircraftFuel.js keeps about a tank that flies. */
+const createFlight = (waitBurnPerSec, reserveRatio) => ({
+    waitBurnPerSec,
+    reserveRatio,
+    bingo: 0, // with this much left it has to turn back
+    isRisky: false, // sent so far that the reserve is part of the way home
+    isDown: false, // on the ground, where it burns nothing and fills up
+    isDiverted: false, // on its way to another airfield than its own
+    x: null, // where it was in the last step
+    y: null,
+    siteId: null, // the nearest place that it can land on
+    siteX: null,
+    siteY: null,
+    home: null, // its own airfield, while that can take it
+    goalId: null, // the airfield it is landing on, and the place there
+    spotX: null,
+    spotY: null,
+    tab: { fromStockpile: true, buffer: 0, crystalBuffer: 0, fillSeconds: 8 } // what the base has paid in advance
+});
+
 /** The tank (or battery) of a vehicle. It counts in tiles: a full tank drives `capacity` tiles. */
 export class FuelComponent extends Component {
     /**
@@ -21,14 +41,23 @@ export class FuelComponent extends Component {
      * @param {number} [fuel.range] - tiles on a full tank
      * @param {number} [fuel.shots] - shots on a full tank, when it does not drive; left out for unarmed vehicles
      * @param {number} [fuel.tank] - diesel (or energy) it takes to fill it
+     * @param {string|null} [fuel.flightMode] - of an aircraft: `runway`, `loiter` or `hover`
+     * @param {number} [fuel.loiterBurnPerSec] - tiles' worth of fuel a second while it circles
+     * @param {number} [fuel.hoverBurnPerSec] - the same while it hovers
+     * @param {number} [fuel.reserveRatio] - share on top of the way home that an aircraft keeps
      */
-    constructor({ range = 200, shots = 0, tank = 1, burnScale = 1 } = {}) {
+    constructor({
+        range = 200, shots = 0, tank = 1, burnScale = 1, flightMode = null, loiterBurnPerSec = 1, hoverBurnPerSec = loiterBurnPerSec, reserveRatio = 0.1
+    } = {}) {
         super();
         this.capacity = range;
         this.amount = range;
         this.shotCost = shots > 0 ? range / shots : 0;
         this.tank = tank;
         this.burnScale = burnScale; // < 1 for more efficient engines or synthetic fuel upgrades
+        this.dopedAmount = 0; // EC30: portion of tank filled with crystal-doped diesel
+        this.dopedRangeMultiplier = 1; // EC30: range stretch factor for dopedAmount
+        this.onCrystalBattery = false; // AB19: silent zero-diesel crystal battery drive
         this.stranded = false; // empty: it neither drives nor shoots
         this.supplied = false; // took on fuel in the last step
         this.warned = false; // its owner knows that it is low
@@ -36,6 +65,7 @@ export class FuelComponent extends Component {
         this.returnTo = null; // where it goes back to after a trip of its own
         this.driveOrder = null; // where it was last sent, so it asks for a route only once
         this.nextCheck = 0;
+        this.flight = flightMode === null ? null : createFlight(flightMode === "hover" ? hoverBurnPerSec : loiterBurnPerSec, reserveRatio);
     }
 
     level() {
@@ -43,7 +73,27 @@ export class FuelComponent extends Component {
     }
 
     burn(tiles) {
-        this.amount = Math.max(0, this.amount - tiles * this.burnScale);
+        if (this.onCrystalBattery || !(tiles > 0)) return;
+        this.dopedAmount = Math.min(Math.max(0, this.dopedAmount || 0), Math.max(0, this.amount));
+        if (this.dopedAmount > 0 && (this.dopedRangeMultiplier || 1) > 1) {
+            const dopedBurnScale = this.burnScale / this.dopedRangeMultiplier;
+            const maxTilesOnDoped = dopedBurnScale > 0 ? this.dopedAmount / dopedBurnScale : Infinity;
+            if (tiles <= maxTilesOnDoped) {
+                const used = tiles * dopedBurnScale;
+                this.dopedAmount = Math.max(0, this.dopedAmount - used);
+                this.amount = Math.max(0, this.amount - used);
+            } else {
+                const usedDoped = this.dopedAmount;
+                const remTiles = tiles - maxTilesOnDoped;
+                const usedPlain = remTiles * this.burnScale;
+                this.dopedAmount = 0;
+                this.amount = Math.max(0, this.amount - usedDoped - usedPlain);
+            }
+            if (this.dopedAmount <= 1e-9) this.dopedAmount = 0;
+        } else {
+            this.dopedAmount = 0;
+            this.amount = Math.max(0, this.amount - tiles * this.burnScale);
+        }
     }
 
     burnShot() {
@@ -54,6 +104,11 @@ export class FuelComponent extends Component {
         this.heldTarget = shift.point(this.heldTarget);
         this.returnTo = shift.point(this.returnTo);
         this.driveOrder = shift.point(this.driveOrder);
+        for (const [x, y] of this.flight ? [["x", "y"], ["siteX", "siteY"], ["spotX", "spotY"]] : []) {
+            if (this.flight[x] === null) continue;
+            this.flight[x] += shift.x;
+            this.flight[y] += shift.y;
+        }
     }
 }
 
@@ -84,6 +139,9 @@ export class SupplySourceComponent extends Component {
         this.faction = faction;
         this.expiresAt = expiresAt;
         this.buffer = 0; // part of a unit already taken from the stockpile
+        this.crystalBuffer = 0; // EC30: fractional crystal already taken from stockpile
+        this.dopedStock = 0; // EC30: portion of mobile stock carrying crystal-doped diesel
+        this.dopedRangeMultiplier = 1; // EC30: range stretch factor for dopedStock
         this.post = null; // where a supply truck waits between jobs
     }
 
@@ -96,7 +154,19 @@ export class SupplySourceComponent extends Component {
     }
 }
 
-/** False for a vehicle that ran empty. Everything without a tank always runs. */
+/** An aircraft is low a little before it has to turn back: this many times the fuel for the way home. */
+export const NEAR_BINGO = 1.25;
+
+/** Whether the player is warned: a vehicle below a quarter, an aircraft close to the point at which it turns back. */
+export function isLowOnFuel(fuel) {
+    if (!fuel.flight) return fuel.level() < LOW_FUEL;
+    const { isDown, bingo, siteId } = fuel.flight;
+    if (isDown) return false;
+    return siteId === null ? fuel.level() < LOW_FUEL : fuel.amount <= bingo * NEAR_BINGO;
+}
+
+/** False for a vehicle that ran empty. Everything without a tank or on crystal battery always runs. */
 export function hasPower(entity) {
-    return !entity.getComponent(FuelComponent)?.stranded;
+    const fuel = entity.getComponent(FuelComponent);
+    return !fuel || fuel.onCrystalBattery || !fuel.stranded;
 }

@@ -1,0 +1,54 @@
+{
+  "size": [
+    160,
+    160
+  ],
+  "anchor": [
+    0.42,
+    0.62
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "v0-idle": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "v0-vent": {
+      "frames": 6,
+      "fps": 6,
+      "loop": true
+    },
+    "v1-idle": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "v1-vent": {
+      "frames": 6,
+      "fps": 6,
+      "loop": true
+    },
+    "v2-idle": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "v2-vent": {
+      "frames": 6,
+      "fps": 6,
+      "loop": true
+    },
+    "v3-idle": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "v3-vent": {
+      "frames": 6,
+      "fps": 6,
+      "loop": true
+    }
+  }
+}

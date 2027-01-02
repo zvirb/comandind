@@ -1,5 +1,47 @@
 import { log } from "../utils/logger.js";
 
+function componentNameOf(ComponentType) {
+    if (typeof ComponentType === "string") return ComponentType;
+    let name = ComponentType._cname;
+    if (!name) {
+        name = ComponentType.name;
+        try {
+            ComponentType._cname = name;
+        } catch {
+            // Frozen constructor; fall back to name without caching.
+        }
+    }
+    return name;
+}
+
+const CID_BY_NAME = new Map();
+let nextCid = 0;
+
+function componentSlotOf(ComponentType) {
+    if (typeof ComponentType === "string") {
+        let id = CID_BY_NAME.get(ComponentType);
+        if (id === undefined) {
+            id = nextCid++;
+            CID_BY_NAME.set(ComponentType, id);
+        }
+        return id;
+    }
+    let id = ComponentType._cid;
+    if (id !== undefined) return id;
+    const name = componentNameOf(ComponentType);
+    id = CID_BY_NAME.get(name);
+    if (id === undefined) {
+        id = nextCid++;
+        CID_BY_NAME.set(name, id);
+    }
+    try {
+        ComponentType._cid = id;
+    } catch {
+        // Frozen constructor; fall back to map lookup.
+    }
+    return id;
+}
+
 /**
  * Entity - Unique identifier for game objects
  * Entities are lightweight containers that hold components
@@ -12,6 +54,7 @@ export class Entity {
         this.id = Entity.nextId++;
         this.world = null;
         this.components = new Map();
+        this._compSlots = [];
         this.active = true;
         this.destroyed = false;
         this.creationTime = 0;
@@ -35,7 +78,7 @@ export class Entity {
             return this;
         }
         
-        const componentName = component.constructor.name;
+        const componentName = componentNameOf(component.constructor);
         
         // Check for duplicate components
         if (this.components.has(componentName)) {
@@ -47,16 +90,22 @@ export class Entity {
         }
         
         this.components.set(componentName, component);
+        this._compSlots[componentSlotOf(component.constructor)] = component;
         
-        // Use weak reference pattern
-        Object.defineProperty(component, "entity", {
-            value: this,
-            writable: true, // Component.destroy() clears it
-            enumerable: false,
-            configurable: true
-        });
+        // Define non-enumerable entity reference once to avoid repeated hidden-class churn
+        if (!Object.prototype.hasOwnProperty.call(component, "entity") || Object.prototype.propertyIsEnumerable.call(component, "entity")) {
+            Object.defineProperty(component, "entity", {
+                value: this,
+                writable: true, // Component.destroy() clears it
+                enumerable: false,
+                configurable: true
+            });
+        } else {
+            component.entity = this;
+        }
         
         this.lastAccessTime = this.simNow();
+        if (this.world) this.world._entityVersion = (this.world._entityVersion || 0) + 1;
         return this;
     }
     
@@ -64,22 +113,16 @@ export class Entity {
      * Get a component by type
      */
     getComponent(ComponentType) {
-        // Handle both class and string inputs
-        const componentName = typeof ComponentType === "string" 
-            ? ComponentType 
-            : ComponentType.name;
-        return this.components.get(componentName) || null;
+        // Handle both class and string inputs in O(1) via integer slot
+        return this._compSlots[componentSlotOf(ComponentType)] || null;
     }
     
     /**
      * Check if entity has a component
      */
     hasComponent(ComponentType) {
-        // Handle both class and string inputs
-        const componentName = typeof ComponentType === "string" 
-            ? ComponentType 
-            : ComponentType.name;
-        return this.components.has(componentName);
+        // Handle both class and string inputs in O(1) via integer slot
+        return this._compSlots[componentSlotOf(ComponentType)] !== undefined;
     }
     
     /**
@@ -92,9 +135,7 @@ export class Entity {
         }
         
         // Handle both class and string inputs
-        const componentName = typeof ComponentType === "string" 
-            ? ComponentType 
-            : ComponentType.name;
+        const componentName = componentNameOf(ComponentType);
         const component = this.components.get(componentName);
         if (component) {
             // Properly cleanup component
@@ -102,11 +143,13 @@ export class Entity {
                 component.destroy();
             }
             
-            // Remove entity reference
-            delete component.entity;
+            // Clear entity reference without deleting property (preserves V8 shape)
+            component.entity = null;
             
             this.components.delete(componentName);
+            this._compSlots[componentSlotOf(ComponentType)] = undefined;
             this.lastAccessTime = this.simNow();
+            if (this.world) this.world._entityVersion = (this.world._entityVersion || 0) + 1;
         }
         return this;
     }
@@ -123,7 +166,7 @@ export class Entity {
      * Validate entity lifecycle - check if entity is in valid state
      */
     isValid() {
-        return !this.destroyed && this.active && Entity.livingEntities.has(this);
+        return !this.destroyed && this.active;
     }
     
     /**
@@ -149,6 +192,7 @@ export class Entity {
         this.id = newId;
         this.world = null;
         this.components.clear();
+        this._compSlots.length = 0;
         this.active = true;
         this.destroyed = false;
         this.creationTime = 0;
@@ -181,10 +225,11 @@ export class Entity {
                     log.error(`Error destroying component ${component.constructor.name} on entity ${this.id}:`, error);
                 }
             }
-            // Remove entity reference
-            delete component.entity;
+            // Clear entity reference without deleting property (preserves V8 shape)
+            component.entity = null;
         }
         this.components.clear();
+        this._compSlots.length = 0;
         
         // Final cleanup
         this.lastAccessTime = this.simNow();

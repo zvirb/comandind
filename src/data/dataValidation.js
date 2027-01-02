@@ -133,6 +133,7 @@ function idsOf(raw) {
  */
 export function validateGameData(raw = {}) {
     const errors = [];
+    const fileErrors = [];
     const refs = {};
     for (const name of SCHEMA_FILES) {
         if (DATA_SCHEMAS[name].collection) refs[name] = idsOf(raw[name]);
@@ -142,11 +143,11 @@ export function validateGameData(raw = {}) {
         const file = `${name}.json`;
         const data = raw[name];
         if (data === undefined) {
-            errors.push({ file, path: "", message: "file is missing" });
+            fileErrors.push({ file, path: "", message: "file is missing" });
             continue;
         }
         if (!isPlainObject(data)) {
-            errors.push({ file, path: "", message: `must be a JSON object, got ${Array.isArray(data) ? "array" : show(data)}` });
+            fileErrors.push({ file, path: "", message: `must be a JSON object, got ${Array.isArray(data) ? "array" : show(data)}` });
             continue;
         }
 
@@ -186,7 +187,7 @@ export function validateGameData(raw = {}) {
             }
         }
     }
-    return errors;
+    return [...fileErrors, ...errors];
 }
 
 /** One readable line per error: `units.json: main-tank.health must be at least 1, got 0`. */

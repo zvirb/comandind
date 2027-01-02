@@ -52,6 +52,20 @@ Early rebuild. The game builds and boots to an empty game scene. Map generation,
 | `src/ai` | AI opponent and learning code |
 | `tests` | Jest tests |
 
+## Code graph (SpannerCG)
+
+This repo is indexed with **SpannerCG** for fast symbol lookup, call-path tracing, and blast-radius queries (see [`docs/spannercg.md`](docs/spannercg.md)):
+
+```powershell
+# Windows (Docker Desktop + PowerShell)
+.\.agents\plugins\spannercg\skills\spannercg-setup\scripts\setup-omni.ps1
+```
+
+```bash
+# Linux / macOS (Bash)
+bash .agents/plugins/spannercg/skills/spannercg-setup/scripts/setup-omni.sh
+```
+
 ## Work queue
 
 All planned work, from foundation fixes to release, lives in [`docs/work-queue`](docs/work-queue/README.md): question rows for design decisions, one row per job, and the house rules every change follows.

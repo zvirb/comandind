@@ -9,10 +9,13 @@
 import { applyTheme, installTheme } from "../theme/index.js";
 import { getTeamColors } from "../theme/colors.js";
 import { loadSettings, subscribeSettings } from "../ui/settingsStore.js";
-import { TERRAIN } from "../map/TileMap.js";
+import { TERRAIN, WATER_DEPTH } from "../map/TileMap.js";
 import { BIOME_PALETTES, normalizeBiome } from "../rendering/terrainChunkMath.js";
 import { ATLAS_BASE_PATH } from "../rendering/atlasManifest.js";
 import { button, el } from "../ui/kit/controls.js";
+import { openDialog } from "../ui/kit/dialog.js";
+import { getPlayableFactions } from "../ui/skirmishSetupModel.js";
+import { EDITOR_OPPONENTS, loadEditorPlayChoice, saveEditorPlayChoice } from "./playSetup.js";
 import {
     BRUSH_SIZES,
     EDITOR_BIOMES,
@@ -37,6 +40,8 @@ const EDITOR_CSS = `
     overflow: hidden;
 }
 .maped-overlay[hidden] { display: none; }
+.maped-play-fields { display: grid; gap: 8px; }
+.maped-play-options { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .maped-topbar {
     display: flex;
     align-items: center;
@@ -206,13 +211,16 @@ function safeCtx(canvas) {
 export class MapEditorScreen {
     constructor({
         model = null,
+        factions = null,
         onPlay = null,
         onBack = null,
         doc = typeof document !== "undefined" ? document : null
     } = {}) {
         this.doc = doc;
         this.model = model instanceof MapEditorModel ? model : new MapEditorModel();
+        this.factions = factions;
         this.onPlay = onPlay;
+        this.playDialog = null;
         this.onBack = onBack;
 
         this.activeTool = "ground";
@@ -237,6 +245,7 @@ export class MapEditorScreen {
         this.slotButtons = new Map();
 
         this._onKeyDown = (event) => {
+            if (this.playDialog) return; // its own keys
             if (event.key === "Escape") {
                 event.preventDefault();
                 this.onBack?.();
@@ -419,8 +428,10 @@ export class MapEditorScreen {
                 el("div", { class: "maped-tool-grid" },
                     mkToolBtn("ground"), mkToolBtn("earth"),
                     mkToolBtn("road"), mkToolBtn("water"),
-                    mkToolBtn("shore"), mkToolBtn("cliff"),
-                    mkToolBtn("trees"), mkToolBtn("bridge")
+                    mkToolBtn("water-shallow"), mkToolBtn("water-middle"),
+                    mkToolBtn("water-deep"), mkToolBtn("shore"),
+                    mkToolBtn("cliff"), mkToolBtn("trees"),
+                    mkToolBtn("bridge")
                 )
             ),
             el("div", {},
@@ -647,8 +658,11 @@ export class MapEditorScreen {
         this.model.resources = loaded.resources;
         this.model.startingPositions = loaded.startingPositions;
         this.model.props = loaded.props;
+        this.model.stripMines = loaded.stripMines;
         this.model.dieselSeeps = loaded.dieselSeeps;
         this.model.marineOilSeeps = loaded.marineOilSeeps;
+        this.model.wildHerds = loaded.wildHerds;
+        this.model.blossomTrees = loaded.blossomTrees;
         this.model.bolideCraters = loaded.bolideCraters;
         this.syncInputsFromModel();
         this.fitZoom();
@@ -673,7 +687,48 @@ export class MapEditorScreen {
             this.setStatus(check.errors[0], true);
             return;
         }
-        this.onPlay?.(this.model.toPlayableMapData());
+        this.askOpponents();
+    }
+
+    /** Your faction and the level of the others, one for each start on the map. */
+    askOpponents() {
+        if (this.playDialog) return;
+        const choice = loadEditorPlayChoice();
+        const others = this.model.startingPositions.length - 1;
+        const oneOf = (label, options, key) => {
+            const buttons = options.map((option) => button({
+                label: option.label,
+                pressed: option.id === choice[key],
+                onClick: () => {
+                    choice[key] = option.id;
+                    buttons.forEach((node, i) => node.setAttribute("aria-pressed", String(options[i].id === option.id)));
+                }
+            }));
+            return el("div", { class: "maped-play-options", role: "group", "aria-label": label }, ...buttons);
+        };
+        const body = el("div", { class: "maped-play-fields" },
+            el("span", {}, "You play"),
+            oneOf("You play", getPlayableFactions(this.factions), "faction"),
+            el("span", {}, others === 1 ? "Opponent" : `${others} opponents`),
+            oneOf("Opponents", EDITOR_OPPONENTS, "opponents")
+        );
+        this.playDialog = openDialog({
+            id: "editor-play-dialog",
+            title: "Play this map",
+            body,
+            initialFocusSelector: "#editor-play-start",
+            actions: [
+                { id: "editor-play-cancel", label: "Cancel", onClick: () => this.playDialog?.close() },
+                {
+                    id: "editor-play-start", label: "Play", kind: "primary", onClick: () => {
+                        saveEditorPlayChoice(choice);
+                        this.playDialog?.close();
+                        this.onPlay?.(this.model.toPlayableMapData(), choice);
+                    }
+                }
+            ],
+            onClose: () => { this.playDialog = null; }
+        });
     }
 
     async loadAtlasAsync() {
@@ -755,7 +810,16 @@ export class MapEditorScreen {
                     const entry = palette[t] || palette[TERRAIN.GROUND];
                     ctx.fillStyle = hexCss(entry.base);
                     ctx.fillRect(px, py, s, s);
-                    if (t === TERRAIN.TREES) {
+                    if (t === TERRAIN.WATER) {
+                        const depth = this.model.tileMap.waterDepth[idx];
+                        if (depth === WATER_DEPTH.SHALLOW) {
+                            ctx.fillStyle = "rgba(170, 224, 228, 0.32)";
+                            ctx.fillRect(px, py, s, s);
+                        } else if (depth === WATER_DEPTH.DEEP) {
+                            ctx.fillStyle = "rgba(8, 22, 30, 0.42)";
+                            ctx.fillRect(px, py, s, s);
+                        }
+                    } else if (t === TERRAIN.TREES) {
                         ctx.fillStyle = hexCss(entry.accent);
                         ctx.beginPath();
                         ctx.arc(px + s * 0.5, py + s * 0.5, s * 0.34, 0, Math.PI * 2);
@@ -800,6 +864,37 @@ export class MapEditorScreen {
             ctx.lineTo(cx - s * 0.28, cy + s * 0.08);
             ctx.closePath();
             ctx.fill();
+        }
+
+        // 3b. Strip mine pits (steel, concrete, copper)
+        const MINE_COLORS = { steel: "#6E9BB8", concrete: "#94A3B8", copper: "#D97B4F" };
+        for (const site of this.model.stripMines || []) {
+            const mx = site.x * s;
+            const my = site.y * s;
+            const mw = site.width * s;
+            const mh = site.height * s;
+            ctx.fillStyle = "rgba(38, 35, 32, 0.72)";
+            ctx.fillRect(mx, my, mw, mh);
+            ctx.strokeStyle = MINE_COLORS[site.resourceType] || "#94A3B8";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(mx + 1, my + 1, Math.max(2, mw - 2), Math.max(2, mh - 2));
+            for (const seam of site.seamTiles || []) {
+                ctx.fillStyle = MINE_COLORS[seam.resourceType || site.resourceType] || "#94A3B8";
+                ctx.fillRect(seam.x * s + s * 0.2, seam.y * s + s * 0.2, s * 0.6, s * 0.6);
+            }
+        }
+
+        // 3c. Wild herds (food)
+        for (const herd of this.model.wildHerds || []) {
+            const cx = (herd.x + (herd.width || 2) * 0.5) * s;
+            const cy = (herd.y + (herd.height || 2) * 0.5) * s;
+            ctx.fillStyle = "#eab308";
+            ctx.strokeStyle = "#0b0d10";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, Math.max(3, s * 0.45), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
         }
 
         // 4. Land diesel seeps
@@ -927,6 +1022,7 @@ export class MapEditorScreen {
 
     destroy() {
         this.destroyed = true;
+        this.playDialog?.close();
         this.unsubscribeSettings?.();
         this.unsubscribeSettings = null;
         window.removeEventListener("keydown", this._onKeyDown);

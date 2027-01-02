@@ -6,12 +6,14 @@
  */
 
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
+import { getClimateFireSpreadMultiplier } from "../../map/wetlandRegion.js";
 import { Component, HealthComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { System } from "../System.js";
 import { TargetGrid } from "./TargetGrid.js";
 import { splashShare } from "./splash.js";
 import { distanceToEdge, hitOn } from "./targeting.js";
 import { detonateVolatile } from "./volatility.js";
+import { applyFireGroundMark } from "../../map/shelledAndBurntGround.js";
 
 const DEFAULT_OIL_FIRE = Object.freeze({ seconds: 10, radius: 2.5, damagePerSecond: 25, edgeDamage: 0.25 });
 /** How often the fire hurts, in ms. */
@@ -44,12 +46,13 @@ export function startOilFire(world, { x, y }, rules = {}) {
 
 export class OilFireSystem extends System {
     /** @param {object|null} [options.versus] - what fire does to each armour class (warheads.json) */
-    constructor(world, { tileSize = DEFAULT_TILE_SIZE, versus = null } = {}) {
+    constructor(world, { tileSize = DEFAULT_TILE_SIZE, versus = null, biome = null } = {}) {
         super(world);
         this.requiredComponents = [OilFireComponent, TransformComponent];
         this.priority = 3.55; // after the shots, before UnitDeathSystem buries who died
         this.tileSize = tileSize;
         this.versus = versus;
+        this.biome = biome;
     }
 
     update() {
@@ -69,8 +72,17 @@ export class OilFireSystem extends System {
 
     burn(entity, { radius, edgeDamage, damagePerSecond }, grid) {
         const { x, y } = entity.getComponent(TransformComponent);
-        const area = { radius: radius * this.tileSize, edgeDamage };
-        const damage = damagePerSecond * (BURN_EVERY_MS / 1000);
+        const fireMult = getClimateFireSpreadMultiplier(this.biome ?? this.world?.tileMap?.biome);
+        const area = { radius: radius * this.tileSize * (fireMult < 1 ? Math.max(0.5, fireMult) : 1), edgeDamage };
+        if (this.world?.tileMap?.ground) {
+            applyFireGroundMark(this.world.tileMap, x, y, {
+                radiusTiles: radius,
+                intensity: 48,
+                tileSize: this.tileSize,
+                world: this.world
+            });
+        }
+        const damage = damagePerSecond * (BURN_EVERY_MS / 1000) * fireMult;
         const flames = {
             damage,
             weapon: this.versus && { damage, versus: this.versus },

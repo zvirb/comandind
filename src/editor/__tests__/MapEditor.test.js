@@ -4,7 +4,7 @@
 
 import { TERRAIN } from "../../map/TileMap.js";
 import { mapDataToTileGrid } from "../../rendering/terrainChunkMath.js";
-import { EDITOR_STORAGE_KEY, MapEditorModel, MapEditorScreen } from "../index.js";
+import { EDITOR_STORAGE_KEY, loadEditorPlayChoice, MapEditorModel, MapEditorScreen } from "../index.js";
 
 describe("MapEditorModel (M10)", () => {
     test("paints terrain across brush sizes, resources, seeps, starts, props, and erases cleanly", () => {
@@ -29,6 +29,11 @@ describe("MapEditorModel (M10)", () => {
         expect(model.marineOilSeeps).toHaveLength(1);
         expect(model.marineOilSeeps[0].isMarine).toBe(true);
 
+        model.paintAt(8, 16, { tool: "steel-mine" });
+        expect(model.stripMines.some((s) => s.resourceType === "steel")).toBe(true);
+        model.paintAt(22, 6, { tool: "wild-herd" });
+        expect(model.wildHerds).toHaveLength(1);
+
         model.paintAt(6, 6, { tool: "prop-ruin" });
         expect(model.props).toHaveLength(1);
         expect(model.props[0].kind).toBe("ruin");
@@ -43,9 +48,21 @@ describe("MapEditorModel (M10)", () => {
         expect(model.startingPositions).toHaveLength(2);
         expect(model.startingPositions[0]).toMatchObject({ player: 1, x: 4, y: 4 });
 
-        // Erase removes tile, prop, and resource
+        // Round-trip preserves strip mines and wild herds
+        const roundTrip = MapEditorModel.fromMapFileJson(model.toMapFileJson());
+        expect(roundTrip.stripMines.some((s) => s.resourceType === "steel")).toBe(true);
+        expect(roundTrip.wildHerds).toHaveLength(1);
+        const playable = roundTrip.toPlayableMapData();
+        expect(playable.stripMines.some((s) => s.resourceType === "steel")).toBe(true);
+        expect(playable.wildHerds).toHaveLength(1);
+
+        // Erase removes tile, prop, resource, strip mine, and wild herd
         model.paintAt(6, 6, { tool: "erase", brushSize: 1 });
         expect(model.props).toHaveLength(0);
+        model.paintAt(8, 16, { tool: "erase", brushSize: 1 });
+        expect(model.stripMines).toHaveLength(0);
+        model.paintAt(22, 6, { tool: "erase", brushSize: 1 });
+        expect(model.wildHerds).toHaveLength(0);
     });
 
     test("supports undo/redo, validation, DS15 autotiling, and M09 JSON round-trip", () => {
@@ -126,7 +143,20 @@ describe("MapEditorScreen (M10 jsdom)", () => {
 
         // Play Map launches with playable mapData
         document.getElementById("editor-play-btn").click();
+        expect(onPlay).not.toHaveBeenCalled();
+        // Escape closes the question, not the editor
+        document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        expect(document.getElementById("editor-play-dialog")).toBeNull();
+        expect(onBack).not.toHaveBeenCalled();
+
+        document.getElementById("editor-play-btn").click();
+        const pick = (label) => [...document.querySelectorAll("#editor-play-dialog [role=group] button")].find((node) => node.textContent === label).click();
+        pick("Geneva Energetics Commission");
+        pick("Hard AI");
+        document.getElementById("editor-play-start").click();
         expect(onPlay).toHaveBeenCalledTimes(1);
+        expect(onPlay.mock.calls[0][1]).toEqual({ faction: "factionC", opponents: "hard" });
+        expect(loadEditorPlayChoice()).toEqual({ faction: "factionC", opponents: "hard" });
         expect(onPlay.mock.calls[0][0].startingPositions).toHaveLength(2);
         expect(onPlay.mock.calls[0][0].metadata.name).toBe("Arena Test");
 

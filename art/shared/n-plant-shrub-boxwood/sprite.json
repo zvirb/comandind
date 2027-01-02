@@ -1,0 +1,44 @@
+{
+  "size": [
+    64,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.68
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "whole": {
+      "frames": 6,
+      "fps": 6,
+      "loop": true
+    },
+    "shake": {
+      "frames": 6,
+      "fps": 10,
+      "loop": true
+    },
+    "bent": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "bare": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "stump": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "burnt": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    }
+  }
+}

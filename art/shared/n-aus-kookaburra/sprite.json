@@ -1,0 +1,41 @@
+{
+  "size": [
+    60,
+    60
+  ],
+  "anchor": [
+    0.5,
+    0.6
+  ],
+  "facings": 16,
+  "team": false,
+  "density": 2,
+  "displayScale": 0.5,
+  "animations": {
+    "idle": {
+      "frames": 2,
+      "fps": 1.8,
+      "loop": true
+    },
+    "sit": {
+      "frames": 2,
+      "fps": 1.5,
+      "loop": true
+    },
+    "laugh": {
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "fly": {
+      "frames": 4,
+      "fps": 12,
+      "loop": true
+    },
+    "steal": {
+      "frames": 4,
+      "fps": 12,
+      "loop": true
+    }
+  }
+}

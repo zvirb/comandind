@@ -138,6 +138,7 @@ export class FuelSupplyController {
         rallyPoint = null,
         waveState = null,
         waveIds = null,
+        committedIds = null,
         enemyUnits = [],
         enemyTargets = []
     }) {
@@ -198,7 +199,7 @@ export class FuelSupplyController {
             const unit = entity.getComponent(UnitComponent);
             if (!unit || (unit.playerId ?? unit.faction) !== this.playerId) continue;
             const fuel = entity.getComponent(FuelComponent);
-            if (!fuel) continue;
+            if (!fuel || fuel.flight) continue; // aircraft go home by themselves (FU02)
             if (entity.getComponent(MobileMineComponent)?.unpacked) continue;
 
             if (supply) {
@@ -240,7 +241,7 @@ export class FuelSupplyController {
         const canIssueTruckMove = (truckId, cooldownMs) => simTimeMs - (this.lastTruckMoveMs.get(truckId) ?? -Infinity) >= cooldownMs;
 
         // An attack is not called off at the enemy's gate with a tank that is still half full: the truck is behind it
-        const isAttacking = (id) => waveState === WAVE_STATES.ATTACKING && waveIds?.has(id);
+        const isAttacking = (id) => Boolean(committedIds?.has(id)) || (waveState === WAVE_STATES.ATTACKING && Boolean(waveIds?.has(id)));
 
         // 2. Send non-stranded combat vehicles back for fuel before they run dry.
         for (const item of combatVehicles) {
@@ -325,31 +326,57 @@ export class FuelSupplyController {
         const claimedDropSpots = [...airDropTargets];
         const coverRadiusPx = RESCUE_COVER_RADIUS_TILES * tileSize;
 
-        for (const stranded of strandedVehicles) {
-            const { entity, tr, fuel } = stranded;
-            if (fuel.supplied) continue;
-            if (!isSafeFromEnemies(tr.x, tr.y)) continue;
-            if (servedTargetIds.has(entity.id)) continue;
-            if (claimedDropSpots.some((spot) => dist(spot.x, spot.y, tr.x, tr.y) <= coverRadiusPx)) continue;
-            if (supplyTrucks.some((t) => t.supply.stock > 0 && dist(t.tr.x, t.tr.y, tr.x, tr.y) <= coverRadiusPx)) continue;
+        const remainingRescues = strandedVehicles.filter(({ entity, tr, fuel }) => {
+            if (fuel.supplied) return false;
+            if (!isSafeFromEnemies(tr.x, tr.y)) return false;
+            if (servedTargetIds.has(entity.id)) return false;
+            if (claimedDropSpots.some((spot) => dist(spot.x, spot.y, tr.x, tr.y) <= coverRadiusPx)) return false;
+            if (supplyTrucks.some((t) => t.supply.stock > 0 && dist(t.tr.x, t.tr.y, tr.x, tr.y) <= coverRadiusPx)) return false;
+            return true;
+        });
 
+        // Match closest (truck, stranded) pairs first so a distant lower-id unit never steals a nearby truck.
+        while (remainingRescues.length > 0) {
+            let bestIdx = -1;
             let bestTruck = null;
             let bestTruckDistTiles = Infinity;
-            for (const truck of supplyTrucks) {
-                if (busyTruckIds.has(truck.entity.id) || truck.supply.stock < 1) continue;
-                const dTiles = dist(truck.tr.x, truck.tr.y, tr.x, tr.y) / tileSize;
-                if (remainingRangeTiles(truck.fuel) < dTiles * 1.25) continue;
-                if (dTiles < bestTruckDistTiles || (dTiles === bestTruckDistTiles && bestTruck && truck.entity.id < bestTruck.entity.id)) {
-                    bestTruck = truck;
-                    bestTruckDistTiles = dTiles;
+            for (let i = 0; i < remainingRescues.length; i++) {
+                const candidate = remainingRescues[i];
+                let candTruck = null;
+                let candDist = Infinity;
+                for (const truck of supplyTrucks) {
+                    if (busyTruckIds.has(truck.entity.id) || truck.supply.stock < 1) continue;
+                    const dTiles = dist(truck.tr.x, truck.tr.y, candidate.tr.x, candidate.tr.y) / tileSize;
+                    if (remainingRangeTiles(truck.fuel) < dTiles * 1.25) continue;
+                    if (dTiles < candDist || (dTiles === candDist && candTruck && truck.entity.id < candTruck.entity.id)) {
+                        candTruck = truck;
+                        candDist = dTiles;
+                    }
+                }
+                const betterDist = candDist < bestTruckDistTiles;
+                const tiedEarlierId = candDist === bestTruckDistTiles
+                    && bestIdx >= 0
+                    && candidate.entity.id < remainingRescues[bestIdx].entity.id;
+                if (bestIdx < 0 || betterDist || tiedEarlierId) {
+                    bestIdx = i;
+                    bestTruck = candTruck;
+                    bestTruckDistTiles = candDist;
                 }
             }
 
+            const [stranded] = remainingRescues.splice(bestIdx, 1);
+            const { tr } = stranded;
             const spot = findPassableSpot(tr.x, tr.y, tileMap, "wheeled", 2);
             if (airDropAvailable && (!bestTruck || bestTruckDistTiles > RESCUE_AIR_DROP_PREFER_TILES)) {
                 this.lastAirDropOrderMs = simTimeMs;
                 airDropAvailable = false;
                 claimedDropSpots.push(spot);
+                for (let i = remainingRescues.length - 1; i >= 0; i--) {
+                    const other = remainingRescues[i];
+                    if (dist(spot.x, spot.y, other.tr.x, other.tr.y) <= coverRadiusPx) {
+                        remainingRescues.splice(i, 1);
+                    }
+                }
                 commands.push({ type: COMMAND_TYPES.AIR_DROP, payload: { x: spot.x, y: spot.y } });
                 continue;
             }

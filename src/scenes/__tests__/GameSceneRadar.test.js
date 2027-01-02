@@ -6,6 +6,8 @@ import { GameDataLoader } from "../../rendering/GameDataLoader.js";
 import { Camera } from "../../core/Camera.js";
 import { BuildingComponent, TransformComponent } from "../../ecs/index.js";
 import { RADAR_BUILDINGS } from "../../ecs/building/radar.js";
+import { hasPoweredFireControlStation, rangefinderAccuracyBonus } from "../../ecs/combat/rangefinderFireControl.js";
+import { COMMAND_TYPES } from "../../core/CommandSystem.js";
 import { createCompetitiveGenerator } from "../../mapgen/index.js";
 import { GameScene } from "../GameScene.js";
 
@@ -92,6 +94,34 @@ test("a saved match comes back with its radar map", () => {
     expect(mapShown()).toBe(true);
 });
 
+test("FW03: an enemy building that fell unseen still stands in the picture, also after loading, until somebody looks", () => {
+    start("factionA");
+    const scout = scene.entityFactory.createUnit("scout", 58 * 48, 60 * 48, "factionA");
+    const fallen = put("barracks", "factionB", 60, 60);
+    const at = { tx: 60, ty: 60 };
+    mapShown();
+    expect(scene.isOnBattlefield(fallen)).toBe(true);
+    scene.world.removeEntity(scout);
+    mapShown();
+    scene.world.removeEntity(fallen);
+    const built = put("barracks", "factionB", 64, 60);
+    mapShown();
+    const shown = () => scene.contacts.memory.gone(scene.world).map(({ type }) => type);
+    const looks = () => scene.world.systems.find(({ gone }) => gone).gone.shown.size;
+    expect([shown(), looks(), scene.isOnBattlefield(built)]).toEqual([["barracks"], 1, false]);
+
+    const savedMatch = scene.saveMatch();
+    scene.exit();
+    start("factionA", { savedMatch });
+    mapShown();
+    expect([shown(), looks()]).toEqual([["barracks"], 1]);
+    expect(scene.sightGrid().isTileExplored(scene.playerId, at.tx, at.ty)).toBe(true);
+    expect(scene.sightGrid().isTileVisible(scene.playerId, at.tx, at.ty)).toBe(false);
+    scene.entityFactory.createUnit("scout", 58 * 48, 60 * 48, "factionA");
+    mapShown();
+    expect([shown(), looks()]).toEqual([[], 0]);
+});
+
 test("an enemy that drives up to the base is spotted: a ping, a sound and a mark on the map", () => {
     start("factionA");
     scene.services.audio = { play: jest.fn(), leaveMatch: jest.fn() };
@@ -110,4 +140,60 @@ test("an enemy that drives up to the base is spotted: a ping, a sound and a mark
 
 test("each side's own 1950s radar counts too", () => {
     expect([...RADAR_BUILDINGS].sort()).toEqual(["fire-control-station", "listening-post", "radar", "radar-station"]);
+});
+
+test("B08 factionA radar-station warns of distant enemy aircraft and switches off without power", () => {
+    start("factionA");
+    const plant = put("power-adv", "factionA", 20, 20);
+    put("radar-station", "factionA", 24, 20);
+    const enemyAir = scene.entityFactory.createUnit("air", 62 * 48, 20 * 48, "factionB");
+    expect(mapShown()).toBe(true);
+    expect(scene.contacts.shows(enemyAir)).toBe(false);
+
+    Object.assign(enemyAir.getComponent(TransformComponent), { x: 44 * 48, y: 20 * 48 }); // 20 tiles away
+    expect(mapShown()).toBe(true);
+    expect(scene.contacts.shows(enemyAir)).toBe(true);
+    expect(scene.contacts.pings.some((p) => p.kind === "air")).toBe(true);
+
+    scene.world.removeEntity(plant);
+    expect(mapShown()).toBe(false);
+    expect(scene.contacts.shows(enemyAir)).toBe(false);
+});
+
+test("B08 factionB listening-post intercepts enemy CommandSystem move orders and switches off without power", () => {
+    start("factionB");
+    const plant = put("power-adv", "factionB", 20, 20);
+    put("listening-post", "factionB", 24, 20);
+    const enemyUnit = scene.entityFactory.createUnit("scout", 60 * 48, 60 * 48, "factionA");
+    expect(mapShown()).toBe(true);
+    expect(scene.contacts.activeIntercepts()).toHaveLength(0);
+
+    scene.commandSystem.enqueue(
+        COMMAND_TYPES.MOVE,
+        { entityIds: [enemyUnit.id], x: 52 * 48, y: 52 * 48 },
+        { tick: scene.world.tick + 1, playerId: "factionA" }
+    );
+    expect(mapShown(3)).toBe(true);
+    expect(scene.contacts.activeIntercepts()).toHaveLength(1);
+    expect(scene.contacts.pings.some((p) => p.kind === "radio")).toBe(true);
+
+    scene.world.removeEntity(plant);
+    expect(mapShown()).toBe(false);
+    expect(scene.contacts.activeIntercepts()).toHaveLength(0);
+});
+
+test("B08 factionC fire-control-station boosts local precision rangefinding and switches off without power", () => {
+    start("factionC");
+    const plant = put("power-adv", "factionC", 20, 20);
+    put("fire-control-station", "factionC", 24, 20);
+    const gecTank = scene.entityFactory.createUnit("main-tank", 28 * 48, 20 * 48, "factionC");
+    const target = scene.entityFactory.createUnit("harvester", 32 * 48, 20 * 48, "factionA");
+    expect(mapShown()).toBe(true);
+    expect(hasPoweredFireControlStation(gecTank, scene.world, { tileSize: 48 })).toBe(true);
+    expect(rangefinderAccuracyBonus(gecTank, target, { world: scene.world, tileSize: 48 })).toBeCloseTo(0.10, 5);
+
+    scene.world.removeEntity(plant);
+    expect(mapShown()).toBe(false);
+    expect(hasPoweredFireControlStation(gecTank, scene.world, { tileSize: 48 })).toBe(false);
+    expect(rangefinderAccuracyBonus(gecTank, target, { world: scene.world, tileSize: 48 })).toBe(0);
 });

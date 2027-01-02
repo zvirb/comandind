@@ -1,5 +1,6 @@
+import { WeatherSystem } from "../../ecs/WeatherSystem.js";
 import { FuelComponent } from "../../ecs/supply/fuel.js";
-import { BuildingComponent, HealthComponent, UnitComponent } from "../../ecs/Component.js";
+import { BuildingComponent, CommandComponent, HealthComponent, TransformComponent, UnitComponent } from "../../ecs/Component.js";
 import { runCheat, COMMANDS, MAX_SPAWN } from "../cheatCommands.js";
 import { createMatchState } from "../../game/matchState.js";
 
@@ -169,6 +170,21 @@ describe("wind", () => {
     });
 });
 
+describe("weather", () => {
+    test("sets one kind, goes back to the map's own, and switches it off", () => {
+        expect(runCheat("weather rain", scene).ok).toBe(false); // no weather system here
+        scene.world = { tick: 0 };
+        scene.match.weatherOn = false;
+        scene.weather = new WeatherSystem(scene.world, { match: scene.match, getSeed: () => 7 });
+        expect(runCheat("weather", scene)).toEqual({ ok: true, text: "Weather: off" });
+        expect(runCheat("weather snow", scene)).toEqual({ ok: true, text: "Weather: Snow" });
+        expect(runCheat("weather auto", scene)).toEqual({ ok: true, text: expect.stringContaining("Clear") });
+        expect(scene.match).toMatchObject({ weatherOn: true, weatherOverride: null });
+        expect(runCheat("weather off", scene)).toEqual({ ok: true, text: "Weather: off" });
+        expect(runCheat("weather hail", scene).ok).toBe(false);
+    });
+});
+
 describe("build", () => {
     test("places a completed building with requested health percentage", () => {
         const building = new BuildingComponent("hq", "factionA");
@@ -282,4 +298,78 @@ test("fuel sets the tanks of one side's vehicles", () => {
     expect(own.getComponent(FuelComponent).amount).toBe(20);
     expect(other.getComponent(FuelComponent).amount).toBe(200);
     expect(runCheat("fuel 101", scene).ok).toBe(false);
+});
+
+test("rank sets fixed rank or 1..5 ladder on living units of a side", () => {
+    const makeUnit = (faction) => {
+        const parts = [new UnitComponent("main-tank", faction, 500), new HealthComponent(200)];
+        return {
+            active: true,
+            destroyed: false,
+            getComponent: (type) => parts.find((part) => (typeof type === "string" ? part.constructor.name === type : part instanceof type)) || null,
+            hasComponent: (type) => parts.some((part) => (typeof type === "string" ? part.constructor.name === type : part instanceof type))
+        };
+    };
+    const tanks = [makeUnit("factionA"), makeUnit("factionA"), makeUnit("factionA"), makeUnit("factionA"), makeUnit("factionA")];
+    const enemy = makeUnit("factionB");
+    const selectionSystem = { selectedEntities: new Set(), selectOnly: jest.fn(), refreshVisuals: jest.fn() };
+    const baseControls = { refresh: jest.fn() };
+    const localScene = {
+        world: { entities: new Set([...tanks, enemy]) },
+        selectionSystem,
+        baseControls
+    };
+
+    expect(runCheat("rank ladder a", localScene)).toEqual({ ok: true, text: "Set 5 unit(s) of factionA across ranks 1-5" });
+    expect(tanks.map((t) => t.getComponent(UnitComponent).rank)).toEqual([1, 2, 3, 4, 5]);
+    expect(enemy.getComponent(UnitComponent).rank).toBe(0);
+    expect(selectionSystem.selectOnly).toHaveBeenCalledWith(tanks);
+    expect(selectionSystem.refreshVisuals).toHaveBeenCalled();
+
+    expect(runCheat("rank 0 a", localScene)).toEqual({ ok: true, text: "Set 5 unit(s) of factionA to rank 0" });
+    expect(tanks.map((t) => t.getComponent(UnitComponent).rank)).toEqual([0, 0, 0, 0, 0]);
+    expect(tanks[4].getComponent(HealthComponent).maxHealth).toBe(200);
+    expect(runCheat("rank 6 a", localScene).ok).toBe(false);
+    expect(runCheat("rank", localScene).ok).toBe(false);
+});
+
+test("rally sets and clears a producer's rally point and selects it", () => {
+    const parts = [
+        new BuildingComponent("factory", "factionA", 500, "factionA"),
+        new TransformComponent(480, 480),
+        new CommandComponent()
+    ];
+    const factory = {
+        id: 42,
+        active: true,
+        destroyed: false,
+        getComponent: (type) => parts.find((part) => (typeof type === "string" ? part.constructor.name === type : part instanceof type)) || null
+    };
+    const selectionSystem = { selectOnly: jest.fn() };
+    const commandSystem = { enqueue: jest.fn() };
+    const baseControls = { refresh: jest.fn() };
+    const localScene = {
+        world: { tick: 5, entities: new Set([factory]) },
+        services: { gameData: { getTileSize: () => 48 } },
+        selectionSystem,
+        commandSystem,
+        baseControls
+    };
+
+    expect(runCheat("rally -3,2 factory a", localScene)).toEqual({
+        ok: true,
+        text: "Set rally point for factory (factionA) to (336, 576)"
+    });
+    expect(factory.getComponent(CommandComponent).rallyPoint).toEqual({ x: 336, y: 576 });
+    expect(commandSystem.enqueue).toHaveBeenCalledWith("set_rally", { entityIds: [42], x: 336, y: 576 }, { tick: 6, playerId: "factionA" });
+    expect(selectionSystem.selectOnly).toHaveBeenCalledWith([factory]);
+    expect(baseControls.refresh).toHaveBeenCalled();
+
+    expect(runCheat("rally clear factory a", localScene)).toEqual({
+        ok: true,
+        text: "Cleared rally point for factory (factionA)"
+    });
+    expect(factory.getComponent(CommandComponent).rallyPoint).toBeNull();
+    expect(runCheat("rally bad factory a", localScene).ok).toBe(false);
+    expect(runCheat("rally", localScene).ok).toBe(false);
 });

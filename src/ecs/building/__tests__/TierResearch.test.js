@@ -168,7 +168,7 @@ describe("B10: tier research rules", () => {
 
             expect(game.base.currentTierOf("factionA")).toBe(1);
 
-            game.order(COMMAND_TYPES.BUILD, { itemId: "radar", category: "building" });
+            game.order(COMMAND_TYPES.BUILD, { itemId: "radar-station", category: "building" });
             game.order(COMMAND_TYPES.BUILD, { itemId: "light-tank", category: "unit" });
             game.order(COMMAND_TYPES.BUILD, { itemId: "transport-speed", category: "upgrade" });
 
@@ -247,7 +247,7 @@ describe("B10: tier research rules", () => {
             expect(game.base.researchOf("factionA")).toBeNull();
             expect(game.base.currentTierOf("factionA")).toBe(2);
             expect(game.ready.some((r) => r.itemId === "tier-2" && r.category === "research")).toBe(true);
-            expect(game.base.optionsOf("factionA").find((o) => o.id === "radar").unlocked).toBe(true);
+            expect(game.base.optionsOf("factionA").find((o) => o.id === "radar-station").unlocked).toBe(true);
             expect(game.base.unitOptionsOf("factionA").find((o) => o.id === "light-tank").unlocked).toBe(true);
         } finally {
             game.destroy();
@@ -465,7 +465,7 @@ describe("B10: tier research rules", () => {
             const startBtn = document.querySelector("[data-research-tier='2']");
             expect(startBtn).not.toBeNull();
             expect(startBtn.disabled).toBe(true);
-            expect(box.textContent).toContain("Needs refinery and vehicle factory");
+            expect(box.textContent).toContain("Needs uncc cherenkovite works and uncc tank works");
 
             // Locked Tier 2 building cameo names tier 2 research once prereqs stand.
             game.put("refinery", 12, 10);
@@ -474,7 +474,7 @@ describe("B10: tier research rules", () => {
             const readyBtn = document.querySelector("[data-research-tier='2']");
             expect(readyBtn).not.toBeNull();
             expect(readyBtn.disabled).toBe(false);
-            expect(document.querySelector("[data-building='radar']").textContent).toMatch(/tier 2 research/i);
+            expect(document.querySelector("[data-building='radar-station']").textContent).toMatch(/tier 2 research/i);
 
             // Start Tier 2 research via button.
             readyBtn.click();
@@ -498,10 +498,10 @@ describe("B10: tier research rules", () => {
     });
 
     test("a computer player researches and reaches Tier 2 under shipped rules.json numbers", () => {
-        // On a compact 72x72 test map, early rushes end the match in ~9m before Tier 2's 13m research finishes.
+        // Use a 96x96 map because guard-stance skirmishes after C14 suppression end a 72x72 match at ~12m before Tier 2 research finishes (~17m).
         const res = runHeadlessMatch({
             seed: 101,
-            mapTiles: 72,
+            mapTiles: 96,
             maxGameMinutes: 35,
             attackThreshold: 999,
             difficulties: { factionA: "normal", factionB: "normal" },

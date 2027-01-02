@@ -28,7 +28,7 @@ const HEAVY_VEHICLE_TYPES = new Set([
     "heavy-tank", "builder", "mcv", "salvage-crawler", "mobile-mine",
     "mine-truck", "metal-truck", "oil-rig", "oil-tanker", "offshore-oil-rig", "tanker-barge", "walker"
 ]);
-const AIR_TYPES = new Set(["air", "bomber", "aircraft"]);
+const AIR_TYPES = new Set(["air", "bomber", "heavy-bomber", "aircraft"]);
 
 export function getEntityFaction(entity) {
     if (!entity) return null;
@@ -126,7 +126,7 @@ export function getSelectionShapeSpec(entity) {
         };
     }
     if (unit?.unitClass === "air" || AIR_TYPES.has(typeKey)) {
-        const isBomber = typeKey === "bomber";
+        const isBomber = typeKey === "bomber" || typeKey === "heavy-bomber";
         return {
             kind: "ellipse",
             rx: isBomber ? 34 : 24,
@@ -223,7 +223,7 @@ export function entityContainsPoint(entity, x, y) {
  * Orders matches by `selectable.selectionPriority` descending, then closest
  * center distance, then entity ID ascending for strict determinism.
  */
-export function hitTestPoint(entities, x, y, { playerFaction = null, requireOwn = false } = {}) {
+export function hitTestPoint(entities, x, y, { playerFaction = null, requireOwn = false, accept = () => true } = {}) {
     let best = null;
     let bestPriority = -Infinity;
     let bestDistSq = Infinity;
@@ -237,7 +237,7 @@ export function hitTestPoint(entities, x, y, { playerFaction = null, requireOwn 
             if (health && (health.isDead || health.currentHealth <= 0)) continue;
         }
 
-        if (!entityContainsPoint(entity, x, y)) continue;
+        if (!entityContainsPoint(entity, x, y) || !accept(entity)) continue;
 
         const transform = entity.getComponent(TransformComponent);
         const selectable = entity.getComponent(SelectableComponent);

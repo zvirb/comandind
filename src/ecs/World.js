@@ -10,13 +10,18 @@ import { log } from "../utils/logger.js";
 export class World {
     constructor({ seed = DEFAULT_RNG_SEED } = {}) {
         this.entities = new Set();
+        this.entitiesById = new Map();
         this.systems = [];
+        this._systemsVersion = 0;
+        this.step = null; // being worked out: { deltaTime, next: index of the next system }
+        this.isAhead = false; // the newest step was begun before it was due, and everything is still drawn one step back
         this.entitiesToRemove = new Set();
         this.systemsNeedSorting = false;
         this.destroyed = false;
         this.tick = 0;
         this.simTimeMs = 0;
         this.creationTime = 0;
+        this._entityVersion = 0;
         this._seed = normalizeRngSeed(seed);
         this.rng = createSeededRng(this._seed);
         this.entityPool = new ObjectPool(() => new Entity(), {
@@ -55,6 +60,8 @@ export class World {
         entity.creationTime = this.simTimeMs;
         entity.lastAccessTime = this.simTimeMs;
         this.entities.add(entity);
+        this.entitiesById.set(entity.id, entity);
+        this._entityVersion++;
         
         // Notify all systems about the new entity
         for (const system of this.systems) {
@@ -70,8 +77,13 @@ export class World {
      * offers them before any component exists.
      */
     refreshEntity(entity) {
+        this._entityVersion++;
         for (const system of this.systems) {
             const has = system.entities.has(entity);
+            if (!entity.active) {
+                if (has) system.removeEntity(entity);
+                continue;
+            }
             if (!has) {
                 system.addEntity(entity);
             } else if (!system.matchesEntity(entity)) {
@@ -88,6 +100,7 @@ export class World {
         if (this.entities.has(entity)) {
             // Mark for removal (deferred to avoid issues during iteration)
             this.entitiesToRemove.add(entity);
+            this._entityVersion++;
         }
     }
     
@@ -95,6 +108,7 @@ export class World {
      * Actually remove entities marked for removal
      */
     cleanupEntities() {
+        if (this.entitiesToRemove.size > 0) this._entityVersion++;
         for (const entity of this.entitiesToRemove) {
             if (this.entities.has(entity)) {
                 try {
@@ -107,6 +121,9 @@ export class World {
                     
                     // Remove from world
                     this.entities.delete(entity);
+                    if (this.entitiesById.get(entity.id) === entity) {
+                        this.entitiesById.delete(entity.id);
+                    }
                     
                     // Cleanup entity and recycle into pool (E05)
                     entity.destroy();
@@ -117,6 +134,9 @@ export class World {
                     log.error(`Error cleaning up entity ${entity.id}:`, error);
                     // Force remove even if cleanup failed
                     this.entities.delete(entity);
+                    if (this.entitiesById.get(entity.id) === entity) {
+                        this.entitiesById.delete(entity.id);
+                    }
                 }
             }
         }
@@ -129,6 +149,7 @@ export class World {
     addSystem(system) {
         this.systems.push(system);
         this.systemsNeedSorting = true;
+        this._systemsVersion++;
         
         // Add all existing entities to the new system
         for (const entity of this.entities) {
@@ -145,6 +166,7 @@ export class World {
         const index = this.systems.indexOf(system);
         if (index !== -1) {
             this.systems.splice(index, 1);
+            this._systemsVersion++;
         }
     }
     
@@ -170,24 +192,56 @@ export class World {
      * Update all systems (fixed timestep)
      */
     update(deltaTime) {
+        this.goOn(); // with a step that was begun
+        this.beginStep(deltaTime);
+        this.goOn();
+    }
+
+    /** Begin a step that `goOn` works out, a piece at a time (P12). */
+    beginStep(deltaTime) {
         this.tick++;
         this.simTimeMs += Math.round(deltaTime * 1000);
         this.sortSystems();
-        
-        // Update all systems
-        for (const system of this.systems) {
-            system.update(deltaTime);
+        this.step = { deltaTime, next: 0 };
+    }
+
+    /** Whether `system` already took its part of the step that isn't due yet. Drawing asks this (P12). */
+    hasTakenStep(system) {
+        if (!this.isAhead) return false;
+        if (!this.step) return true;
+        const index = this.systems.indexOf(system);
+        return index !== -1 && index < this.step.next;
+    }
+
+    /**
+     * Go on with the step that was begun: one system after the other, in their usual order, until `forMs` is used
+     * up. Returns whether the step is finished.
+     */
+    goOn(forMs = Infinity) {
+        const step = this.step;
+        if (!step) return true;
+        const startedAt = forMs === Infinity ? 0 : performance.now();
+        while (step.next < this.systems.length) {
+            try {
+                this.systems[step.next++].update(step.deltaTime);
+            } catch (error) {
+                this.step = null; // the rest of a broken step is left out
+                throw error;
+            }
+            if (forMs !== Infinity && step.next < this.systems.length && performance.now() - startedAt >= forMs) return false;
         }
-        
-        // Remove entities marked for destruction
+        this.step = null;
+
+        // Remove entities marked for destruction (keep embarked transport passengers alive in world.entities)
         for (const entity of this.entities) {
-            if (!entity.active) {
+            if (!entity.active && !entity.components?.get?.("UnitComponent")?.embarkedInId) {
                 this.removeEntity(entity);
             }
         }
         
         // Clean up removed entities
         this.cleanupEntities();
+        return true;
     }
 
     /** Alias for running one explicit fixed simulation step (E01). */
@@ -199,7 +253,7 @@ export class World {
      * Render all systems (with interpolation)
      */
     render(interpolation) {
-        this.sortSystems();
+        if (!this.step) this.sortSystems();
         
         // Render all systems
         for (const system of this.systems) {
@@ -255,8 +309,13 @@ export class World {
      * Get entity by ID
      */
     getEntityById(id) {
+        const hit = this.entitiesById.get(id);
+        if (hit && hit.id === id && this.entities.has(hit)) {
+            return hit;
+        }
         for (const entity of this.entities) {
             if (entity.id === id) {
+                this.entitiesById.set(id, entity);
                 return entity;
             }
         }
@@ -290,8 +349,10 @@ export class World {
         }
         
         this.entities.clear();
+        this.entitiesById.clear();
         this.entitiesToRemove.clear();
         this.systems = [];
+        this._systemsVersion++;
         this.systemsNeedSorting = false;
     }
     

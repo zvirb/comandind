@@ -11,7 +11,7 @@ import { liftOf, shadowOffset } from "../ecs/air/flightHeight.js";
 import { sideOf } from "../ecs/combat/targeting.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
 import { getSelectionShapeSpec } from "../ecs/selectionMath.js";
-import { FuelComponent, LOW_FUEL, SupplySourceComponent } from "../ecs/supply/fuel.js";
+import { FuelComponent, LOW_FUEL, SupplySourceComponent, isLowOnFuel } from "../ecs/supply/fuel.js";
 import { PIXI_COLORS } from "../theme/pixi.js";
 import { drawBar, drawRangeCircle } from "./kit/worldOverlays.js";
 
@@ -100,11 +100,12 @@ export class SupplyOverlay {
             if (!fuel || entity.getComponent(MobileMineComponent)?.unpacked) continue;
             const { hp } = getSelectionShapeSpec(entity);
             const barY = y - liftOf(entity) + hp.offsetY;
+            const isLow = isLowOnFuel(fuel);
             if (selected) {
-                drawBar(g, x, barY + hp.height + 1, hp.width, 2, fuel.level(), fuelToken(fuel.level()));
+                drawBar(g, x, barY + hp.height + 1, hp.width, 2, fuel.level(), isLow ? "status-power-low" : fuelToken(fuel.level()));
                 if (source) drawBar(g, x, barY + hp.height + 4, hp.width, 2, source.stock / source.capacity, "signal-move");
             }
-            if (fuel.stranded || fuel.level() < LOW_FUEL) {
+            if (fuel.stranded || isLow) {
                 drawFuelWarning(g, x, barY - 16, {
                     electric, empty: fuel.stranded, alpha: fuel.stranded && !bright ? 0.6 : 1
                 });

@@ -8,7 +8,8 @@
       "light": 0.5,
       "heavy": 0.2,
       "concrete": 0.1,
-      "aircraft": 0.5
+      "aircraft": 0.5,
+      "naval": 0.15
     }
   },
   "high-explosive": {
@@ -19,7 +20,8 @@
       "light": 1,
       "heavy": 0.8,
       "concrete": 1.4,
-      "aircraft": 0.6
+      "aircraft": 0.6,
+      "naval": 1
     }
   },
   "armour-piercing": {
@@ -30,7 +32,8 @@
       "light": 1,
       "heavy": 1.25,
       "concrete": 0.7,
-      "aircraft": 0.9
+      "aircraft": 0.9,
+      "naval": 1.15
     }
   },
   "fire": {
@@ -41,7 +44,8 @@
       "light": 0.7,
       "heavy": 0.3,
       "concrete": 0.4,
-      "aircraft": 0.3
+      "aircraft": 0.3,
+      "naval": 0.6
     }
   },
   "laser": {
@@ -52,7 +56,8 @@
       "light": 1.05,
       "heavy": 1.4,
       "concrete": 0.9,
-      "aircraft": 0.8
+      "aircraft": 0.8,
+      "naval": 1.1
     }
   },
   "chem": {
@@ -63,7 +68,8 @@
       "light": 0.6,
       "heavy": 0.3,
       "concrete": 0.2,
-      "aircraft": 0.3
+      "aircraft": 0.3,
+      "naval": 0.35
     }
   }
 }

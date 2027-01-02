@@ -118,8 +118,7 @@ describe("ProjectileSystem (C04)", () => {
         const impacts = [];
         const { world, factory, projectiles } = await createMatch((imp) => impacts.push(imp));
         const artillery = factory.createPlayerUnit("artillery", at(0), at(0), "factionA");
-        const target = factory.createPlayerUnit("scout", at(6), at(0), "factionB");
-        target.getComponent(CommandComponent).stance = "hold"; // else it drives up and shoots back
+        const target = factory.createPlayerUnit("harvester", at(6), at(0), "factionB"); // unarmed: nothing else is fired
         const startHp = target.getComponent(HealthComponent).currentHealth;
 
         projectiles.fire(artillery, target);

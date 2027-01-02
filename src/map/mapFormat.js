@@ -9,7 +9,7 @@
  * Pure module: no DOM, PIXI, wall-clock timers, or Math.random.
  */
 
-import { DEFAULT_TILE_SIZE, TileMap } from "./TileMap.js";
+import { DEFAULT_TILE_SIZE, TileMap, migrateLegacyElevation, stampStripMineOnTileMap } from "./TileMap.js";
 import {
     DEFAULT_ERA,
     DEFAULT_GAME_VERSION,
@@ -61,6 +61,7 @@ function extractMapPayload(data) {
         dieselSeeps: data.dieselSeeps ?? [],
         marineOilSeeps: data.marineOilSeeps ?? [],
         wildHerds: data.wildHerds ?? [],
+        ...(data.roamingHerds?.length ? { roamingHerds: data.roamingHerds } : {}),
         blossomTrees: data.blossomTrees ?? [],
         bolideCraters: data.bolideCraters ?? [],
         startingPositions: data.startingPositions ?? [],
@@ -146,6 +147,7 @@ export function saveMapFile({
     dieselSeeps = [],
     marineOilSeeps = [],
     wildHerds = [],
+    roamingHerds = [],
     blossomTrees = [],
     bolideCraters = [],
     startingPositions = [],
@@ -163,11 +165,14 @@ export function saveMapFile({
     }
 
     const expected = tileMap.width * tileMap.height;
-    const elevation = ArrayBuffer.isView(tileMap.elevation)
-        ? tileMap.elevation
-        : new Uint8Array(expected);
+    const terrainHeight = tileMap.terrainHeight instanceof Int8Array
+        ? tileMap.terrainHeight
+        : migrateLegacyElevation(tileMap.elevation, expected, { terrain: tileMap.terrain });
     const flags = ArrayBuffer.isView(tileMap.flags)
         ? tileMap.flags
+        : new Uint8Array(expected);
+    const waterDepth = ArrayBuffer.isView(tileMap.waterDepth)
+        ? tileMap.waterDepth
         : new Uint8Array(expected);
 
     const payload = {
@@ -179,14 +184,17 @@ export function saveMapFile({
         layers: {
             encoding: LAYER_ENCODING,
             terrain: encodeRle(tileMap.terrain),
-            elevation: encodeRle(elevation),
-            flags: encodeRle(flags)
+            terrainHeight: encodeRle(terrainHeight),
+            elevation: encodeRle(terrainHeight),
+            flags: encodeRle(flags),
+            waterDepth: encodeRle(waterDepth)
         },
         resources: cloneJsonValue(resources, []),
         stripMines: cloneJsonValue(stripMines, []),
         dieselSeeps: cloneJsonValue(dieselSeeps, []),
         marineOilSeeps: cloneJsonValue(marineOilSeeps, []),
         wildHerds: cloneJsonValue(wildHerds, []),
+        ...(roamingHerds?.length ? { roamingHerds: cloneJsonValue(roamingHerds, []) } : {}),
         blossomTrees: cloneJsonValue(blossomTrees, []),
         bolideCraters: cloneJsonValue(bolideCraters, []),
         startingPositions: cloneJsonValue(startingPositions, []),
@@ -246,7 +254,7 @@ export function loadMapFile(json, { verifyChecksum = true } = {}) {
 
     const total = width * height;
     const terrain = decodeRle(data.layers.terrain, total, Uint8Array);
-    const elevation = decodeRle(data.layers.elevation, total, Uint8Array);
+    const hasSignedHeight = Array.isArray(data.layers.terrainHeight);
     const flags = decodeRle(data.layers.flags, total, Uint8Array);
 
     const tileMap = new TileMap({
@@ -256,8 +264,25 @@ export function loadMapFile(json, { verifyChecksum = true } = {}) {
         biome: data.biome || "temperate"
     });
     tileMap.terrain.set(terrain);
-    tileMap.elevation.set(elevation);
+    if (hasSignedHeight) {
+        tileMap.terrainHeight.set(decodeRle(data.layers.terrainHeight, total, Int8Array));
+    } else {
+        const legacyElev = decodeRle(data.layers.elevation, total, Uint8Array);
+        tileMap.terrainHeight.set(migrateLegacyElevation(legacyElev, total, { terrain: tileMap.terrain }));
+        tileMap._migratedFromLegacyElevation = true;
+    }
     tileMap.flags.set(flags);
+    if (Array.isArray(data.layers.waterDepth)) {
+        tileMap.waterDepth.set(decodeRle(data.layers.waterDepth, total, Uint8Array));
+    } else {
+        // Old maps without stored depth get it computed by distance from shore (M46).
+        tileMap.recomputeWaterDepth({ addSandbanks: false });
+    }
+    if (!hasSignedHeight && Array.isArray(data.stripMines) && data.stripMines.length > 0) {
+        for (const site of data.stripMines) {
+            if (site) stampStripMineOnTileMap(tileMap, site);
+        }
+    }
 
     return {
         version: data.version,
@@ -272,6 +297,7 @@ export function loadMapFile(json, { verifyChecksum = true } = {}) {
         dieselSeeps: Array.isArray(data.dieselSeeps) ? data.dieselSeeps : [],
         marineOilSeeps: Array.isArray(data.marineOilSeeps) ? data.marineOilSeeps : [],
         wildHerds: Array.isArray(data.wildHerds) ? data.wildHerds : [],
+        roamingHerds: Array.isArray(data.roamingHerds) ? data.roamingHerds : [],
         blossomTrees: Array.isArray(data.blossomTrees) ? data.blossomTrees : [],
         bolideCraters: Array.isArray(data.bolideCraters) ? data.bolideCraters : [],
         startingPositions: Array.isArray(data.startingPositions) ? data.startingPositions : [],

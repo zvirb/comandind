@@ -123,6 +123,17 @@ export const ALERT_RULES = Object.freeze({
         voiceId: "announcer-enemy-spotted",
         ping: true
     }),
+    "under-long-range-fire": Object.freeze({
+        title: "Units under long-range fire",
+        severity: ALERT_SEVERITIES.WARN,
+        priority: 1,
+        areaPx: 576,
+        cooldownMs: 25000,
+        durationMs: 8000,
+        soundId: "ui-alarm",
+        voiceId: "announcer-unit-under-fire",
+        ping: true
+    }),
     shortage: Object.freeze({
         title: "Low stock",
         severity: ALERT_SEVERITIES.WARN,
@@ -133,6 +144,61 @@ export const ALERT_RULES = Object.freeze({
         soundId: "ui-blocked",
         voiceId: null,
         ping: false
+    }),
+    "superweapon-ready": Object.freeze({
+        title: "Superweapon ready",
+        severity: ALERT_SEVERITIES.INFO,
+        priority: 1,
+        areaPx: Infinity,
+        cooldownMs: 2000,
+        durationMs: 10000,
+        soundId: "ui-ready",
+        voiceId: "announcer-superweapon-ready",
+        ping: true
+    }),
+    "superweapon-launched": Object.freeze({
+        title: "Superweapon launched!",
+        severity: ALERT_SEVERITIES.CRITICAL,
+        priority: 0,
+        areaPx: Infinity,
+        cooldownMs: 1000,
+        durationMs: 12000,
+        soundId: "ui-alarm",
+        voiceId: "announcer-superweapon-launched",
+        ping: true
+    }),
+    "radio-intercept": Object.freeze({
+        title: "Radio intercept",
+        severity: ALERT_SEVERITIES.INFO,
+        priority: 1,
+        areaPx: Infinity,
+        cooldownMs: 1500,
+        durationMs: 9000,
+        soundId: "ui-radar",
+        voiceId: null,
+        ping: false
+    }),
+    "teletype-intercept": Object.freeze({
+        title: "Teletype dispatch",
+        severity: ALERT_SEVERITIES.INFO,
+        priority: 1,
+        areaPx: Infinity,
+        cooldownMs: 1500,
+        durationMs: 10000,
+        soundId: "ui-radar",
+        voiceId: null,
+        ping: false
+    }),
+    "ring-load-warning": Object.freeze({
+        title: "RING LOAD ABOVE LIMIT",
+        severity: ALERT_SEVERITIES.CRITICAL,
+        priority: 0,
+        areaPx: Infinity,
+        cooldownMs: 1000,
+        durationMs: 14000,
+        soundId: "ui-alarm",
+        voiceId: null,
+        ping: true
     }),
     custom: Object.freeze({
         title: "Alert",
@@ -189,6 +255,10 @@ export class AlertManager {
         key = null,
         title = null,
         detail = "",
+        help = "",
+        iconId = null,
+        entityIds = null,
+        warningId = null,
         x = null,
         y = null,
         severity = null,
@@ -252,6 +322,10 @@ export class AlertManager {
             dedupeKey,
             title: title || rule.title,
             detail: detail || "",
+            help: help || "",
+            iconId: iconId || null,
+            entityIds: Array.isArray(entityIds) ? [...entityIds] : null,
+            warningId: warningId || null,
             severity: resolvedSeverity,
             priority: resolvedPriority,
             x: withCoords ? x : null,
@@ -315,6 +389,77 @@ export class AlertManager {
 
     prune(now = this.now()) {
         this.active = this.active.filter((entry) => entry.expiresAt > now);
+    }
+
+    upsertShortage({
+        key,
+        title,
+        detail = "",
+        help = "",
+        iconId = null,
+        x = null,
+        y = null,
+        entityIds = [],
+        warningId = null,
+        severity = ALERT_SEVERITIES.WARN,
+        now = this.now()
+    }) {
+        if (!key) return null;
+        const withCoords = hasCoords(x, y);
+        const existing = this.active.find((entry) => entry.kind === "shortage" && entry.dedupeKey === key);
+        if (existing) {
+            existing.title = title;
+            existing.detail = detail;
+            existing.help = help;
+            existing.iconId = iconId;
+            existing.warningId = warningId;
+            existing.entityIds = Array.isArray(entityIds) ? [...entityIds] : [];
+            existing.severity = severity;
+            existing.x = withCoords ? x : null;
+            existing.y = withCoords ? y : null;
+            existing.lastAt = now;
+            existing.expiresAt = Infinity;
+            return { ...existing };
+        }
+        const alert = {
+            id: this.nextId++,
+            kind: "shortage",
+            dedupeKey: key,
+            title,
+            detail,
+            help,
+            iconId,
+            entityIds: Array.isArray(entityIds) ? [...entityIds] : [],
+            warningId,
+            severity,
+            priority: 1,
+            x: withCoords ? x : null,
+            y: withCoords ? y : null,
+            count: 1,
+            createdAt: now,
+            lastAt: now,
+            expiresAt: Infinity,
+            soundId: null,
+            voiceId: null,
+            ping: false
+        };
+        this.active.unshift(alert);
+        this.history.unshift({ ...alert });
+        if (this.history.length > this.maxHistory) this.history.length = this.maxHistory;
+        this._enforceCap();
+        return { ...alert };
+    }
+
+    removeByKey(key) {
+        const before = this.active.length;
+        this.active = this.active.filter((entry) => entry.dedupeKey !== key);
+        return this.active.length < before;
+    }
+
+    clearShortages() {
+        const before = this.active.length;
+        this.active = this.active.filter((entry) => entry.kind !== "shortage");
+        return this.active.length < before;
     }
 
     dismiss(id) {

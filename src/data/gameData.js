@@ -13,6 +13,8 @@ export * from "./capabilities.js";
 
 export const FACTION_IDS = Object.freeze(["factionA", "factionB", "factionC"]);
 export const NEUTRAL_FACTION = "neutral";
+/** Civilian (town mayor) player faction: playable in skirmish, but not one of the three armies in `FACTION_IDS`. */
+export const CIVILIAN_FACTION = "civilian";
 export const RESOURCE_ID = "resource";
 export const COMMODITY_IDS = Object.freeze([
     "food",
@@ -62,6 +64,21 @@ export function definitionsForFaction(defs, factionId) {
     return out;
 }
 
+/** Merge `def.factionOverrides[factionId]` over a shared definition without mutating it. */
+export function definitionForFaction(def, factionId) {
+    if (!def || typeof def !== "object") return def ?? null;
+    const { factionOverrides, ...base } = def;
+    const override = factionId ? factionOverrides?.[factionId] : null;
+    if (!override || typeof override !== "object") return base;
+    return {
+        ...base,
+        ...override,
+        ...(base.costs || override.costs ? { costs: { ...(base.costs || {}), ...(override.costs || {}) } } : {}),
+        ...(base.effects || override.effects ? { effects: { ...(base.effects || {}), ...(override.effects || {}) } } : {}),
+        ...(base.tooltip || override.tooltip ? { tooltip: { ...(base.tooltip || {}), ...(override.tooltip || {}) } } : {})
+    };
+}
+
 /** `#rrggbb` (or a number) to a PIXI-style 0xRRGGBB number. */
 export function parseColor(value, fallback = FALLBACK_COLOR) {
     if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -109,12 +126,23 @@ export function matchSpriteIds(factionId, entityId, def = null) {
     const fallbackSprite = fallbackRole && fallbackRole !== entityId ? spriteIdFor(factionId, fallbackRole) : null;
     return [...new Set([
         def?.spriteId,
+        typeof entityId === "string" && entityId.startsWith("n-") ? entityId : null,
         STAND_INS_1950.get(shared),
         spriteIdFor(factionId, entityId, BASE_GAME_ART),
         shared,
         fallbackSprite,
         ...(def?.standIn ? matchSpriteIds(factionId, def.standIn.unit) : [])
     ].filter(Boolean))];
+}
+
+/**
+ * Another side's drawings of the same unit or building, to use with this side's
+ * team colour when this side has none of its own (B31): its 1950s one, then its 2050 one.
+ */
+export function otherSideSpriteIds(factionId, entityId) {
+    if (!FACTION_IDS.includes(factionId) || typeof entityId !== "string" || entityId.startsWith("n-")) return [];
+    return FACTION_IDS.filter((other) => other !== factionId)
+        .flatMap((other) => [spriteIdFor(other, entityId, BASE_GAME_ART), spriteIdFor(other, entityId)]);
 }
 
 /** The tint (0xRRGGBB) of a drawing borrowed from another unit; white when `spriteId` is the unit's own. */
@@ -159,6 +187,41 @@ export function placeholderShape(kind, def = {}, color = FALLBACK_COLOR, tileSiz
             }
             return { shape: "rect", width: 22, height: 16, color, label };
     }
+}
+
+/** 1x1 buildings that stand up tall and thin: they get a pole, not a building site. */
+const MAST_IDS = /(pylon|mast|tower|pole|antenna|aerial|lamp|searchlight|balloon)/;
+
+/**
+ * What the stand-in for something without a drawing looks like (B31), in game
+ * pixels: a building site of its ground plan, a pole for a mast, a covered
+ * vehicle on wheels, a boat under a tarpaulin, a soldier or an aircraft.
+ * No text: the name shows when it is pointed at.
+ *
+ * @param {"unit"|"building"} kind
+ * @returns {{form: "site"|"mast"|"vehicle"|"boat"|"soldier"|"aircraft", width: number, height: number}}
+ */
+export function standInShape(kind, def = {}, tileSize = 24) {
+    if (kind === "building") {
+        const across = Math.max(1, def.width || 1);
+        const down = Math.max(1, def.height || 1);
+        const mast = across === 1 && down === 1 && MAST_IDS.test(def.id || "");
+        return { form: mast ? "mast" : "site", width: across * tileSize, height: down * tileSize };
+    }
+    if (def.class === "infantry" || def.movementClass === "infantry") return { form: "soldier", width: 10, height: 14 };
+    if (def.class === "air" || def.movementClass === "air") return { form: "aircraft", width: 24, height: 24 };
+    const length = def.size ? Math.max(8, Math.round(def.size.length * tileSize)) : 22;
+    const width = def.size ? Math.max(6, Math.round(def.size.width * tileSize)) : 16;
+    return { form: def.movementClass === "naval" ? "boat" : "vehicle", width: length, height: width };
+}
+
+/**
+ * Whether a page shows the plain named squares instead of stand-ins: the debug pages
+ * (`?debug=sprites`, `?debug=ui` and the like) do; a match with the cheat console (`?debug=1`) doesn't.
+ */
+export function wantsPlainPlaceholders(search = typeof window !== "undefined" ? window.location?.search ?? "" : "") {
+    const debug = new URLSearchParams(search).get("debug");
+    return debug !== null && debug !== "1";
 }
 
 /**

@@ -18,6 +18,7 @@
       "clean-energy": 0
     },
     "health": 1000,
+    "sight": 9,
     "armour": "wood",
     "power": 0,
     "powerRequired": 0,
@@ -29,7 +30,8 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flammability": "low"
   },
   "power": {
     "name": "Power plant",
@@ -69,7 +71,8 @@
       "factionB",
       "factionC"
     ],
-    "powerRange": 8
+    "powerRange": 8,
+    "flammability": "low"
   },
   "power-adv": {
     "name": "Advanced power plant",
@@ -105,7 +108,8 @@
       "factionB",
       "factionC"
     ],
-    "powerRange": 12
+    "powerRange": 12,
+    "flammability": "low"
   },
   "refinery": {
     "name": "Refinery",
@@ -140,7 +144,8 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flammability": "fuel"
   },
   "barracks": {
     "name": "Barracks",
@@ -172,7 +177,8 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flammability": "low"
   },
   "factory": {
     "name": "Vehicle factory",
@@ -204,7 +210,8 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flammability": "low"
   },
   "radar": {
     "name": "Radar centre",
@@ -226,6 +233,7 @@
       "clean-energy": 1
     },
     "health": 600,
+    "sight": 13,
     "armour": "wood",
     "power": 0,
     "powerRequired": 40,
@@ -236,7 +244,8 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flammability": "low"
   },
   "repair": {
     "name": "Repair bay",
@@ -269,7 +278,8 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flammability": "low"
   },
   "tech": {
     "name": "Tech centre",
@@ -301,7 +311,8 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flammability": "low"
   },
   "turret": {
     "name": "Ground defence turret",
@@ -323,6 +334,7 @@
       "clean-energy": 0
     },
     "health": 400,
+    "sight": 10,
     "armour": "concrete",
     "weapon": "turret-gun",
     "power": 0,
@@ -334,7 +346,8 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flammability": "none"
   },
   "aa-site": {
     "name": "Anti-air defence",
@@ -356,6 +369,7 @@
       "clean-energy": 0
     },
     "health": 350,
+    "sight": 10,
     "armour": "concrete",
     "weapon": "aa-missile",
     "power": 0,
@@ -367,7 +381,8 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flammability": "none"
   },
   "wall": {
     "name": "Wall segment",
@@ -399,7 +414,8 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flammability": "none"
   },
   "airfield": {
     "name": "Airfield",
@@ -432,7 +448,27 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flammability": "low",
+    "baseRunwayTiles": 6,
+    "baseAirPads": 2,
+    "factionOverrides": {
+      "factionA": {
+        "baseRunwayTiles": 6,
+        "baseAirPads": 2,
+        "runwaySurface": "concrete"
+      },
+      "factionB": {
+        "baseRunwayTiles": 6,
+        "baseAirPads": 2,
+        "runwaySurface": "earth"
+      },
+      "factionC": {
+        "baseRunwayTiles": 0,
+        "baseAirPads": 2,
+        "runwaySurface": "alloy-mat"
+      }
+    }
   },
   "superweapon": {
     "name": "Superweapon",
@@ -464,7 +500,8 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flammability": "low"
   },
   "farm": {
     "name": "Farmstead",
@@ -486,12 +523,23 @@
       "dirty-energy": 0,
       "clean-energy": 0
     },
+    "buildTime": 6,
     "health": 500,
     "armour": "wood",
     "power": 0,
     "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
     "buildDistance": 40,
     "maxUpgradeTier": 3,
+    "trains": [
+      "food-harvester"
+    ],
+    "unlocks": [
+      "livestock-tier-2",
+      "livestock-tier-3"
+    ],
     "terrain": [
       "clear"
     ],
@@ -499,7 +547,73 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Ration Farm",
+        "description": "Dutch barn, grain elevator and ploughed ration rows. Supplies wheat and upgrades into livestock to feed UNCC armies.",
+        "cost": 480,
+        "costs": {
+          "concrete": 14,
+          "steel": 10
+        },
+        "buildTime": 6,
+        "health": 580,
+        "sight": 5,
+        "spriteId": "a-1950-ration-farm",
+        "tooltip": {
+          "role": "Food producer (wheat, then livestock)",
+          "weakAgainst": "Raiders and fire"
+        }
+      },
+      "factionB": {
+        "name": "NALF Oasis Farm",
+        "description": "Irrigated oasis terraces shaded by date palms with water channels, a timber water wheel and a mud-brick grain store. Supplies wheat and upgrades to livestock.",
+        "cost": 420,
+        "costs": {
+          "food": 0,
+          "concrete": 10,
+          "steel": 8,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 0,
+          "clean-energy": 0
+        },
+        "buildTime": 5,
+        "health": 480,
+        "sight": 5,
+        "spriteId": "b-1950-oasis-farm",
+        "tooltip": {
+          "role": "Cheap oasis food producer (wheat, then livestock)",
+          "weakAgainst": "Fire, raiders and artillery"
+        }
+      },
+      "factionC": {
+        "name": "GEC Terraced Greenhouses",
+        "description": "Three heated glasshouses with piping, a small boiler house and a concrete water cistern. Supplies wheat and upgrades to livestock in any climate.",
+        "cost": 520,
+        "costs": {
+          "food": 0,
+          "concrete": 16,
+          "steel": 10,
+          "diesel": 0,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 0,
+          "clean-energy": 0
+        },
+        "buildTime": 7,
+        "health": 520,
+        "sight": 5,
+        "spriteId": "c-1950-alpine-greenhouse",
+        "tooltip": {
+          "role": "All-climate greenhouse food producer (wheat, then livestock)",
+          "weakAgainst": "Shelling and heavy armour"
+        }
+      }
+    },
+    "flammability": "high"
   },
   "substation": {
     "name": "Substation",
@@ -520,12 +634,19 @@
       "dirty-energy": 0,
       "clean-energy": 0
     },
+    "buildTime": 5,
     "health": 350,
     "armour": "wood",
     "power": 0,
     "powerRequired": 0,
     "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
     "powerRange": 8,
+    "unlocks": [
+      "pylon",
+      "sea-cable"
+    ],
     "terrain": [
       "clear"
     ],
@@ -533,7 +654,46 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Transformer Yard",
+        "description": "Grey ribbed transformers behind a wire fence under a steel gantry. Extends UNCC power lines to outposts.",
+        "health": 420,
+        "spriteId": "a-substation",
+        "tooltip": {
+          "role": "Power relay extending grid range",
+          "weakAgainst": "Artillery and sabotage"
+        }
+      },
+      "factionB": {
+        "name": "NALF Pole Transformers",
+        "description": "Three drum transformers mounted on a timber frame with a switch box and hand-painted warning sign. Relays power across NALF bases.",
+        "cost": 340,
+        "buildTime": 4,
+        "health": 300,
+        "sight": 4,
+        "spriteId": "b-substation",
+        "tooltip": {
+          "role": "Low-cost timber power relay",
+          "weakAgainst": "Artillery and raids"
+        }
+      },
+      "factionC": {
+        "name": "GEC Switchgear Yard",
+        "description": "Neat rows of oil-cooled steel circuit breakers and ceramic bushings on a curbed concrete pad. Relays power across GEC bases.",
+        "cost": 440,
+        "buildTime": 6,
+        "health": 390,
+        "sight": 4,
+        "spriteId": "c-substation",
+        "tooltip": {
+          "role": "Precision concrete switchgear power relay",
+          "weakAgainst": "Artillery and sabotage"
+        }
+      }
+    },
+    "flammability": "none"
   },
   "pylon": {
     "name": "High voltage pylon",
@@ -554,11 +714,14 @@
       "dirty-energy": 0,
       "clean-energy": 0
     },
+    "buildTime": 3,
     "health": 120,
     "armour": "wood",
     "power": 0,
     "powerRequired": 0,
     "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 2,
     "buildMenu": false,
     "terrain": [
       "clear"
@@ -567,7 +730,46 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Steel Pylon",
+        "description": "Galvanised lattice mast carrying high-voltage power cables between transformer yards.",
+        "health": 150,
+        "spriteId": "a-pylon",
+        "tooltip": {
+          "role": "Power line support pylon",
+          "weakAgainst": "Light fire and demolition"
+        }
+      },
+      "factionB": {
+        "name": "NALF Timber Pole",
+        "description": "Two tarred utility poles lashed into an A-frame with a single cross arm carrying high-voltage wires.",
+        "cost": 40,
+        "buildTime": 3,
+        "health": 100,
+        "sight": 2,
+        "spriteId": "b-pylon",
+        "tooltip": {
+          "role": "Cheap timber power-line pole",
+          "weakAgainst": "Small arms, fire and demolition"
+        }
+      },
+      "factionC": {
+        "name": "GEC Alpine Lattice Mast",
+        "description": "Slim tapered steel A-frame mountain transmission mast carrying high-voltage cables.",
+        "cost": 55,
+        "buildTime": 3,
+        "health": 140,
+        "sight": 2,
+        "spriteId": "c-pylon",
+        "tooltip": {
+          "role": "Steel mountain transmission mast",
+          "weakAgainst": "Light fire and demolition"
+        }
+      }
+    },
+    "flammability": "none"
   },
   "rail-station": {
     "name": "Railway station",
@@ -588,11 +790,20 @@
       "dirty-energy": 0,
       "clean-energy": 0
     },
+    "buildTime": 8,
     "health": 500,
     "armour": "wood",
     "power": 0,
     "powerRequired": 0,
     "energyType": "none",
+    "pollutionRate": 0.5,
+    "sight": 5,
+    "trains": [
+      "train"
+    ],
+    "unlocks": [
+      "rail"
+    ],
     "terrain": [
       "clear"
     ],
@@ -600,7 +811,47 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Freight Siding",
+        "description": "Concrete platform with a steel gantry crane and goods shed. Dispatches supply trains between connected sidings.",
+        "health": 600,
+        "spriteId": "a-rail-station",
+        "tooltip": {
+          "role": "Rail logistics depot (no power needed)",
+          "weakAgainst": "Bombers and sabotage"
+        }
+      },
+      "factionB": {
+        "name": "NALF Timber Halt",
+        "description": "Plank loading platform with a hand crane, tin-roofed goods shed and stacked oil drums. Dispatches patched goods trains between bases.",
+        "cost": 520,
+        "buildTime": 7,
+        "health": 440,
+        "sight": 5,
+        "spriteId": "b-rail-station",
+        "tooltip": {
+          "role": "Timber railway goods halt (no power needed)",
+          "weakAgainst": "Bombers, fire and sabotage"
+        }
+      },
+      "factionC": {
+        "name": "GEC Ordnance Rail Terminal",
+        "description": "Clean concrete platform under a cantilevered shell roof with a precision jib crane and fuel manifolds. Dispatches diesel-hydraulic railcars.",
+        "cost": 660,
+        "buildTime": 8,
+        "health": 560,
+        "sight": 5,
+        "spriteId": "c-rail-station",
+        "tooltip": {
+          "role": "Precision rail logistics terminal (no power needed)",
+          "weakAgainst": "Bombers and sabotage"
+        }
+      }
+    },
+    "flammability": "low",
+    "baseWagonSlots": 1
   },
   "rail": {
     "name": "Railway track",
@@ -635,7 +886,8 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flammability": "none"
   },
   "pipe": {
     "name": "Pipeline section",
@@ -670,7 +922,8 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flammability": "none"
   },
   "sea-cable": {
     "name": "Undersea cable",
@@ -705,7 +958,8 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flammability": "none"
   },
   "sea-pipe": {
     "name": "Undersea pipe section",
@@ -740,6 +994,4843 @@
       "factionA",
       "factionB",
       "factionC"
-    ]
+    ],
+    "flammability": "none"
+  },
+  "naval-yard": {
+    "name": "Naval yard",
+    "description": "Coastal dockyard (6x4, half on shore and half in open water) that builds and repairs ships.",
+    "width": 6,
+    "height": 4,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "cost": 1400,
+    "costs": {
+      "food": 0,
+      "concrete": 24,
+      "steel": 28,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 18,
+    "health": 1150,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 25,
+    "energyType": "none",
+    "pollutionRate": 0.5,
+    "sight": 6,
+    "buildDistance": 45,
+    "trains": [
+      "gunboat",
+      "landing-craft",
+      "frigate",
+      "cruiser",
+      "aircraft-carrier",
+      "container-ship"
+    ],
+    "unlocks": [
+      "pier",
+      "container-quay"
+    ],
+    "terrain": [
+      "coast"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Naval Dockyard",
+        "description": "Stone quay with a hammerhead crane, brick plate shop and slipway. Builds and repairs UNCC warships.",
+        "health": 1280,
+        "buildTime": 18,
+        "spriteId": "a-1950-naval-yard",
+        "tooltip": {
+          "role": "Builds and repairs UNCC warships (6x4 coastal)",
+          "weakAgainst": "Bombers and cruisers"
+        }
+      },
+      "factionB": {
+        "name": "NALF Hidden Boatyard",
+        "description": "Wooden slipways tucked into a cove under camouflage nets with a sawmill shed and hand winch. Builds and repairs torpedo boats and refitted freighters.",
+        "cost": 1280,
+        "buildTime": 16,
+        "health": 1020,
+        "sight": 6,
+        "spriteId": "b-1950-boat-slip",
+        "tooltip": {
+          "role": "Builds and repairs NALF boats & armed freighters (6x4 coastal)",
+          "weakAgainst": "Cruisers and bombers"
+        }
+      },
+      "factionC": {
+        "name": "GEC Marine Test Slipway",
+        "description": "Covered concrete boat hall with a precision overhead crane and steel slipway rails. Builds and repairs GEC patrol craft and chemical-rocket cruisers.",
+        "cost": 1480,
+        "buildTime": 19,
+        "health": 1200,
+        "sight": 6,
+        "spriteId": "c-1950-marine-slipway",
+        "tooltip": {
+          "role": "Builds and repairs GEC warships (6x4 coastal)",
+          "weakAgainst": "Cruisers and bombers"
+        }
+      }
+    },
+    "flammability": "none",
+    "baseSlipwayTiles": 4
+  },
+  "pier": {
+    "name": "Pier",
+    "description": "Coastal loading pier (2x6, 2 tiles on land and 4 over water) for fast ship loading and cargo drop-off.",
+    "width": 2,
+    "height": 6,
+    "tier": 2,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "cost": 750,
+    "costs": {
+      "food": 0,
+      "concrete": 16,
+      "steel": 18,
+      "diesel": 0,
+      "copper": 6,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 9,
+    "health": 750,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 10,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "buildDistance": 45,
+    "flat": true,
+    "terrain": [
+      "coast"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Concrete Pier",
+        "description": "Concrete caissons in line with steel deck, bollards and small crane. Loads ships quickly alongside the coast.",
+        "health": 840,
+        "buildTime": 9,
+        "spriteId": "a-1950-pier",
+        "tooltip": {
+          "role": "Fast coastal loading pier (2x6)",
+          "weakAgainst": "Naval gunfire and bombers"
+        }
+      },
+      "factionB": {
+        "name": "NALF Wooden Jetty",
+        "description": "Plank deck on crooked timber piles with old tyre fenders and a swing derrick. Loads coastal lighters and freighters quickly.",
+        "cost": 640,
+        "buildTime": 8,
+        "health": 640,
+        "armour": "wood",
+        "sight": 5,
+        "spriteId": "b-1950-jetty",
+        "tooltip": {
+          "role": "Fast timber loading jetty (2x6 coastal)",
+          "weakAgainst": "Fire, naval guns and bombers"
+        }
+      },
+      "factionC": {
+        "name": "GEC Precision Loading Quay",
+        "description": "Slim reinforced-concrete quay with a diesel-hydraulic jib crane and reagent pipe manifolds. Loads ships quickly and unloads amphibious tankers.",
+        "cost": 800,
+        "buildTime": 10,
+        "health": 780,
+        "armour": "concrete",
+        "sight": 5,
+        "spriteId": "c-1950-research-pier",
+        "tooltip": {
+          "role": "Reinforced concrete loading quay (2x6 coastal)",
+          "weakAgainst": "Naval gunfire and bombers"
+        }
+      }
+    },
+    "flammability": "none",
+    "baseBerths": 2
+  },
+  "container-quay": {
+    "name": "Container quay",
+    "description": "Coastal quay (8x5) with twin cranes for loading bulk container ships.",
+    "width": 8,
+    "height": 5,
+    "tier": 3,
+    "prerequisites": [
+      "naval-yard",
+      "radar"
+    ],
+    "capabilities": [
+      "pier"
+    ],
+    "cost": 1800,
+    "costs": {
+      "food": 4,
+      "concrete": 28,
+      "steel": 32,
+      "diesel": 12,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 3,
+      "clean-energy": 0
+    },
+    "buildTime": 23,
+    "health": 1300,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 35,
+    "energyType": "none",
+    "pollutionRate": 0.5,
+    "sight": 6,
+    "buildDistance": 45,
+    "effects": {
+      "containerCranes": 2,
+      "containerBerth": true,
+      "landRows": 3,
+      "requiresDeepWater": true,
+      "craneBoxSeconds": 3,
+      "unpoweredSpeedMultiplier": 0.3333333333333333,
+      "stackCapacity": 120,
+      "boxUnits": 2,
+      "craneStyle1950s": "turning-rail-crane",
+      "craneStyle2050": "tall-gantry"
+    },
+    "terrain": [
+      "coast"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Army Port",
+        "description": "Wide concrete quay with twin turning rail cranes, searchlight masts and painted lanes for container ships.",
+        "health": 1450,
+        "buildTime": 23,
+        "spriteId": "a-container-quay",
+        "tooltip": {
+          "role": "Bulk container ship quay (8x5 coastal)",
+          "weakAgainst": "Bombers and bombardment cruisers"
+        }
+      },
+      "factionB": {
+        "name": "NALF Breakers' Wharf",
+        "description": "Patched scrapyard wharf (8x5) with salvaged harbour cranes and steel gangways for container ships.",
+        "cost": 1680,
+        "buildTime": 21,
+        "health": 1180,
+        "sight": 6,
+        "spriteId": "b-container-quay",
+        "tooltip": {
+          "role": "Scrap-built container wharf (8x5 coastal)",
+          "weakAgainst": "Cruisers and bombers"
+        }
+      },
+      "factionC": {
+        "name": "GEC Free Port Quay",
+        "description": "Precision slate-ivory container terminal (8x5) with twin electric portal cranes and numbered rail spurs for rapid container-ship turnaround.",
+        "cost": 1920,
+        "buildTime": 24,
+        "health": 1450,
+        "sight": 6,
+        "spriteId": "c-container-quay",
+        "tooltip": {
+          "role": "High-speed container port quay (8x5 coastal)",
+          "weakAgainst": "Cruisers and heavy bombers"
+        }
+      }
+    },
+    "flammability": "none"
+  },
+  "supply-depot": {
+    "name": "Supply depot",
+    "description": "Inter-base logistics depot that routes road convoys and unlocks travel-mode upgrades.",
+    "width": 3,
+    "height": 3,
+    "tier": 1,
+    "prerequisites": [
+      "refinery"
+    ],
+    "capabilities": [
+      "supply"
+    ],
+    "cost": 650,
+    "costs": {
+      "food": 4,
+      "concrete": 14,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 8,
+    "health": 600,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "trains": [
+      "cargo-truck",
+      "supply-truck"
+    ],
+    "unlocks": [
+      "road-convoy",
+      "rail-transfer-spur",
+      "ferry-sea-link",
+      "air-freight-dispatch"
+    ],
+    "effects": {
+      "interBaseRouting": true,
+      "travelModeUpgrades": [
+        "rail-transfer-spur",
+        "ferry-sea-link",
+        "air-freight-dispatch"
+      ]
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Quartermaster Supply Depot",
+        "description": "Marshalling yard that coordinates UNCC road convoys and upgrades rail, ferry and air-freight dispatch.",
+        "health": 700,
+        "buildTime": 8,
+        "tooltip": {
+          "role": "Logistics routing & travel-mode upgrade hub (3x3)",
+          "weakAgainst": "Raiders and convoy strikes"
+        }
+      },
+      "factionB": {
+        "name": "NALF Convoy Staging Yard",
+        "description": "Camouflaged netted yard with sandbagged lorry pens, corrugated crate sheds, timber loading ramp and hand-painted route boards.",
+        "cost": 580,
+        "buildTime": 7,
+        "health": 540,
+        "sight": 5,
+        "spriteId": "b-supply-depot",
+        "tooltip": {
+          "role": "Guerrilla convoy routing & upgrade yard (3x3)",
+          "weakAgainst": "Artillery and bombers"
+        }
+      },
+      "factionC": {
+        "name": "GEC Alpine Logistics Hub",
+        "description": "Slate-ivory dispatch hall with numbered roller bays, glazed routing-board room and electric pallet hoist. Coordinates convoys and travel-mode upgrades.",
+        "cost": 680,
+        "buildTime": 9,
+        "health": 680,
+        "sight": 5,
+        "spriteId": "c-supply-depot",
+        "tooltip": {
+          "role": "Precision logistics routing & travel-mode hub (3x3)",
+          "weakAgainst": "Raiders and convoy strikes"
+        }
+      }
+    },
+    "flammability": "fuel"
+  },
+  "petrochem": {
+    "name": "Petrochemical plant",
+    "description": "Cracks diesel into plastics and researches the six oil rig technologies.",
+    "width": 3,
+    "height": 3,
+    "tier": 3,
+    "prerequisites": [
+      "refinery",
+      "radar"
+    ],
+    "cost": 1600,
+    "costs": {
+      "food": 4,
+      "concrete": 18,
+      "steel": 22,
+      "diesel": 16,
+      "copper": 14,
+      "crystal": 0,
+      "plastics": 0,
+      "helium": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 20,
+    "health": 750,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 50,
+    "energyType": "dirty",
+    "pollutionRate": 2.5,
+    "sight": 5,
+    "unlocks": [
+      "plastics-cracking",
+      "helium-separator",
+      "deep-drilling",
+      "pipeline-pumps",
+      "offshore-drilling",
+      "high-octane-refining"
+    ],
+    "effects": {
+      "cracksDieselToPlastics": true,
+      "oilTechCount": 6
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Oil Refinery",
+        "description": "Riveted distillation columns, pipe racks and flare stack. Cracks diesel into plastics and unlocks the six UNCC oil rig technologies.",
+        "health": 850,
+        "spriteId": "a-1950-oil-refinery",
+        "tooltip": {
+          "role": "Tier 3 plastics cracking & oil research",
+          "weakAgainst": "Bombers and explosions"
+        }
+      },
+      "factionB": {
+        "name": "NALF Oil Still",
+        "description": "Bush refinery of welded salvage tanks, a guy-wired fractionating column and a tin control shed. Cracks diesel into plastics and unlocks the six oil drilling technologies.",
+        "cost": 1440,
+        "buildTime": 18,
+        "health": 660,
+        "sight": 5,
+        "spriteId": "b-1950-oil-still",
+        "tooltip": {
+          "role": "Tier 3 bush petrochemical still & oil research",
+          "weakAgainst": "Bombers and shelling"
+        }
+      },
+      "factionC": {
+        "name": "GEC Basel Petrochemical & Propellant Works",
+        "description": "Clean slate-ivory block with glass-clad fractionation columns, enamel reagent tanks and colour-coded pipes. Cracks diesel into plastics and enables Synthetic Catalytic Fuel.",
+        "cost": 1680,
+        "buildTime": 21,
+        "health": 780,
+        "sight": 5,
+        "spriteId": "c-1950-chemistry-works",
+        "tooltip": {
+          "role": "Tier 3 petrochemical & propellant works",
+          "weakAgainst": "Bombers and chain detonations"
+        }
+      }
+    },
+    "flammability": "fuel"
+  },
+  "trade-depot": {
+    "name": "Trade depot",
+    "description": "Automatically executes resource trade orders with markets and allies.",
+    "width": 3,
+    "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "cost": 900,
+    "costs": {
+      "food": 8,
+      "concrete": 16,
+      "steel": 18,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 11,
+    "health": 650,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "effects": {
+      "autoTrade": true
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Relief Supply Exchange",
+        "description": "Twin half-round steel huts, weighbridge and chalked price board. Trades surplus goods automatically using rules.json rates.",
+        "health": 750,
+        "spriteId": "a-trade-depot",
+        "trains": [
+          "cargo-truck"
+        ],
+        "tooltip": {
+          "role": "Automated resource trading yard",
+          "weakAgainst": "Raiders and convoy strikes"
+        }
+      },
+      "factionB": {
+        "name": "NALF Night Market",
+        "description": "Canvas stalls lit by hanging lanterns around a lorry weigh-pad. Trades surplus goods automatically and dispatches market lorries.",
+        "cost": 800,
+        "buildTime": 10,
+        "health": 560,
+        "sight": 5,
+        "spriteId": "b-trade-depot",
+        "trains": [
+          "cargo-truck"
+        ],
+        "tooltip": {
+          "role": "Automated clandestine trade market (3x3)",
+          "weakAgainst": "Fire, raiders and shelling"
+        }
+      },
+      "factionC": {
+        "name": "GEC Commodity House",
+        "description": "Modernist glass-and-concrete exchange hall with ticker boards and bonded warehouse bays. Executes automated resource trades and dispatches exchange-body lorries.",
+        "cost": 960,
+        "buildTime": 12,
+        "health": 680,
+        "sight": 5,
+        "spriteId": "c-trade-depot",
+        "trains": [
+          "cargo-truck"
+        ],
+        "tooltip": {
+          "role": "Automated Geneva commodity exchange (3x3)",
+          "weakAgainst": "Raiders and artillery"
+        }
+      }
+    },
+    "flammability": "low"
+  },
+  "command-post": {
+    "name": "UNCC Sector Command Post",
+    "description": "Stepped concrete blockhouse with steel shutters and radio mast. Headquarters for UN Containment Command; everything else is built around it.",
+    "width": 5,
+    "height": 5,
+    "tier": 1,
+    "prerequisites": [],
+    "covers": "hq",
+    "role": "hq",
+    "capabilities": [
+      "headquarters",
+      "dropoff",
+      "supply",
+      "air-drop"
+    ],
+    "cost": 2500,
+    "costs": {
+      "food": 8,
+      "concrete": 28,
+      "steel": 28,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 31,
+    "health": 1300,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 9,
+    "spriteId": "a-1950-command-post",
+    "unlocks": [
+      "coal-power-station",
+      "power",
+      "ration-farm",
+      "farm",
+      "civil-affairs-office",
+      "blast-wall",
+      "wall",
+      "wire-fence",
+      "dragons-teeth"
+    ],
+    "tooltip": {
+      "role": "UNCC Headquarters & build hub (5x5)",
+      "strongAgainst": "Small arms and raids",
+      "weakAgainst": "Siege artillery and bombers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "low"
+  },
+  "civil-affairs-office": {
+    "name": "UNCC Civil Affairs Office",
+    "description": "Whitewashed corrugated hut with multilingual notice board and stacked relief parcels. Trains Liaison Officers and welcomes visiting civilians.",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "capabilities": [],
+    "cost": 350,
+    "costs": {
+      "food": 6,
+      "concrete": 10,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 480,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "a-1950-civil-affairs-office",
+    "trains": [
+      "liaison-officer"
+    ],
+    "effects": {
+      "reliefParcels": {
+        "trustBonus": 10,
+        "radiusTiles": 24,
+        "cooldownSeconds": 90
+      },
+      "civilianVisitors": true
+    },
+    "tooltip": {
+      "role": "Trains Liaison Officers; sends relief parcels to towns",
+      "weakAgainst": "Artillery and sabotage"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "low"
+  },
+  "coal-power-station": {
+    "name": "UNCC Coal Power Station",
+    "description": "Brick boiler house with twin stubby chimneys and coal heap. Supplies steady dirty power to UNCC bases.",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "covers": "power",
+    "role": "power",
+    "cost": 300,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 460,
+    "armour": "wood",
+    "power": 100,
+    "powerRequired": 0,
+    "powerRange": 8,
+    "energyType": "dirty",
+    "pollutionRate": 2,
+    "dirtyCoal": {
+      "energyTimes": 5,
+      "pollutionRate": 4
+    },
+    "sight": 4,
+    "spriteId": "a-1950-coal-power-station",
+    "tooltip": {
+      "role": "Steady dirty power (+100)",
+      "weakAgainst": "Raiders and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "low"
+  },
+  "crystal-power-station": {
+    "name": "UNCC Cherenkovite Power Station",
+    "description": "Concrete turbine hall and cooling tower burning Cherenkovite stirred into coal. Produces heavy dirty power with blue smoke.",
+    "width": 3,
+    "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "power"
+    ],
+    "cost": 800,
+    "costs": {
+      "food": 0,
+      "concrete": 18,
+      "steel": 20,
+      "diesel": 0,
+      "copper": 10,
+      "crystal": 8,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 10,
+    "health": 720,
+    "armour": "concrete",
+    "power": 240,
+    "powerRequired": 0,
+    "powerRange": 12,
+    "energyType": "dirty",
+    "pollutionRate": 3.5,
+    "dirtyCoal": {
+      "energyTimes": 5,
+      "pollutionRate": 5
+    },
+    "sight": 5,
+    "spriteId": "a-1950-crystal-power-station",
+    "effects": {
+      "blueSmoke": true,
+      "crystalStirredCoal": true
+    },
+    "tooltip": {
+      "role": "Heavy dirty power (+240); emits blue smog",
+      "weakAgainst": "Bombers and siege guns"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "low"
+  },
+  "ore-works": {
+    "name": "UNCC Cherenkovite Works",
+    "description": "Heavy steelworks with covered conveyor, tipping dock and crushing towers. Primary UNCC refinery and cargo drop-off.",
+    "width": 4,
+    "height": 4,
+    "tier": 1,
+    "prerequisites": [
+      "power"
+    ],
+    "covers": "refinery",
+    "role": "refinery",
+    "capabilities": [
+      "dropoff",
+      "supply"
+    ],
+    "bringsUnit": "harvester",
+    "cost": 2000,
+    "costs": {
+      "food": 4,
+      "concrete": 16,
+      "steel": 18,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 25,
+    "health": 1050,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 40,
+    "energyType": "dirty",
+    "pollutionRate": 1,
+    "sight": 6,
+    "spriteId": "a-1950-ore-works",
+    "tooltip": {
+      "role": "UNCC refinery & ore drop-off (4x4, brings harvester)",
+      "weakAgainst": "Raiders and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "low"
+  },
+  "hut-camp": {
+    "name": "UNCC Nissen Hut Camp",
+    "description": "Three corrugated steel huts with duckboards and sandbagged gate. Trains UNCC infantry squads.",
+    "width": 3,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "power"
+    ],
+    "covers": "barracks",
+    "role": "barracks",
+    "capabilities": [
+      "build-infantry"
+    ],
+    "cost": 300,
+    "costs": {
+      "food": 4,
+      "concrete": 10,
+      "steel": 10,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 560,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 20,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "a-1950-hut-camp",
+    "trains": [
+      "containment-rifleman",
+      "bazooka-soldier",
+      "field-engineer",
+      "crystal-burner",
+      "un-doctor",
+      "wall-commander"
+    ],
+    "tooltip": {
+      "role": "Trains UNCC infantry (3x2)",
+      "weakAgainst": "Flamethrowers, artillery and tanks"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "high"
+  },
+  "print-shop": {
+    "name": "NALF Hidden Print Shop",
+    "description": "Lean-to workshop disguised as a laundry under a patched net, with wet posters among the sheets and a hand press inside. Trains Street Speakers and prints propaganda leaflets that aircraft can drop over towns.",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "capabilities": [],
+    "cost": 280,
+    "costs": {
+      "food": 4,
+      "concrete": 6,
+      "steel": 6,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 400,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 10,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "b-1950-print-shop",
+    "trains": [
+      "street-speaker"
+    ],
+    "effects": {
+      "printsLeaflets": {
+        "airDropPropaganda": true,
+        "townDoubtBonus": 12,
+        "cooldownSeconds": 75
+      }
+    },
+    "tooltip": {
+      "role": "Trains Street Speakers; prints town propaganda leaflets (2x2)",
+      "weakAgainst": "Artillery, fire and raids"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "high"
+  },
+  "exhibition-pavilion": {
+    "name": "GEC Exhibition Pavilion",
+    "description": "Small glass-fronted pavilion with a thin curved concrete roof, a glowing model kitchen and enamel signs. Trains Sales Representatives and draws visitors from nearby towns.",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "capabilities": [],
+    "cost": 420,
+    "costs": {
+      "food": 4,
+      "concrete": 12,
+      "steel": 10,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 460,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "c-1950-exhibition-pavilion",
+    "trains": [
+      "sales-representative"
+    ],
+    "effects": {
+      "powerExhibition": {
+        "attractsTownVisitors": true,
+        "contractDemandBonus": 12,
+        "radiusTiles": 24,
+        "cooldownSeconds": 75
+      }
+    },
+    "tooltip": {
+      "role": "Trains Sales Representatives; builds town power demand (2x2)",
+      "weakAgainst": "Artillery and raids"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "high"
+  },
+  "assay-institute": {
+    "name": "GEC Central Assay Institute",
+    "description": "Modernist alpine stone-and-ivory institute with curved laboratory wings, precision crane bay, optical rangefinder dome and diesel generator stack. Tier 1 GEC headquarters with no Cherenkovite crystal core.",
+    "width": 5,
+    "height": 5,
+    "tier": 1,
+    "prerequisites": [],
+    "covers": "hq",
+    "role": "hq",
+    "capabilities": [
+      "headquarters",
+      "dropoff",
+      "supply",
+      "air-drop"
+    ],
+    "cost": 2500,
+    "costs": {
+      "food": 8,
+      "concrete": 28,
+      "steel": 28,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 31,
+    "health": 1180,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 8,
+    "spriteId": "c-1950-assay-institute",
+    "unlocks": [
+      "boiler-turbine-house",
+      "power",
+      "alpine-greenhouse",
+      "farm",
+      "exhibition-pavilion",
+      "perimeter-fence",
+      "wall",
+      "naval-yard"
+    ],
+    "tooltip": {
+      "role": "GEC Headquarters & assay build hub (5x5)",
+      "strongAgainst": "Small arms and light raids",
+      "weakAgainst": "Siege artillery and bombers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "boiler-turbine-house": {
+    "name": "GEC Oil-Boiler Turbine House",
+    "description": "Slate-ivory concrete boiler hall with twin slim steel flues, brass pressure manifolds and an exterior fuel-oil day tank. Supplies conventional dirty steam-turbine power at Tier 1.",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "covers": "power",
+    "role": "power",
+    "cost": 300,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 420,
+    "armour": "wood",
+    "power": 100,
+    "powerRequired": 0,
+    "powerRange": 8,
+    "energyType": "dirty",
+    "pollutionRate": 1.8,
+    "sight": 4,
+    "spriteId": "c-1950-boiler-turbine-house",
+    "tooltip": {
+      "role": "Conventional Tier 1 dirty turbine power (+100)",
+      "weakAgainst": "Raiders and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "fuel"
+  },
+  "crystal-ring-station": {
+    "name": "GEC Crystal Ring Power Station",
+    "description": "Clean slate-ivory turbine hall around a lossless room-temperature Cherenkovite storage ring with slim cables and white enamel switchgear. Delivers high clean power from little crystal, but bursts violently if destroyed.",
+    "width": 2,
+    "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "power"
+    ],
+    "covers": "power-adv",
+    "role": "power-adv",
+    "cost": 720,
+    "costs": {
+      "food": 0,
+      "concrete": 16,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 10,
+      "crystal": 4,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 9,
+    "health": 540,
+    "armour": "wood",
+    "power": 260,
+    "powerRequired": 0,
+    "powerRange": 12,
+    "energyType": "clean",
+    "pollutionRate": -1.5,
+    "sight": 5,
+    "spriteId": "c-1950-crystal-ring-station",
+    "effects": {
+      "storedRingBurst": {
+        "deathDamage": 180,
+        "deathRadiusTiles": 3
+      }
+    },
+    "tooltip": {
+      "role": "High-output clean crystal-ring power (+260); bursts if destroyed",
+      "weakAgainst": "Bombers, artillery and sabotage"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "assay-smelter": {
+    "name": "GEC Mineral Assay & Smelting Works",
+    "description": "Precision stainless fractionation columns, sealed unloading hopper, covered ore tipping dock and glazed control room. Primary GEC refinery where harvesters, metal trucks and oil tankers unload.",
+    "width": 4,
+    "height": 4,
+    "tier": 1,
+    "prerequisites": [
+      "power"
+    ],
+    "covers": "refinery",
+    "role": "refinery",
+    "capabilities": [
+      "dropoff",
+      "supply"
+    ],
+    "bringsUnit": "harvester",
+    "cost": 2000,
+    "costs": {
+      "food": 4,
+      "concrete": 16,
+      "steel": 18,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 25,
+    "health": 980,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 40,
+    "energyType": "dirty",
+    "pollutionRate": 0.8,
+    "sight": 6,
+    "spriteId": "c-1950-assay-smelter",
+    "tooltip": {
+      "role": "GEC refinery & cargo drop-off (4x4, brings harvester)",
+      "weakAgainst": "Raiders and heavy artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "guard-barracks": {
+    "name": "GEC Alpine Guard Barracks",
+    "description": "Crisp modernist concrete garrison block with ribbon windows, covered muster porch and rifle-range awning. Trains GEC treaty guards, engineers, sappers and hazmat crews.",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "power"
+    ],
+    "covers": "barracks",
+    "role": "barracks",
+    "capabilities": [
+      "build-infantry"
+    ],
+    "cost": 300,
+    "costs": {
+      "food": 4,
+      "concrete": 10,
+      "steel": 10,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 520,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 20,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "c-1950-guard-barracks",
+    "trains": [
+      "alpine-guard",
+      "recoilless-guard",
+      "survey-engineer",
+      "automatic-guard",
+      "volatile-sapper",
+      "hazmat-trooper",
+      "rangefinder-spotter",
+      "facility-shock-guard",
+      "wire-missile-operator",
+      "alpine-marksman"
+    ],
+    "tooltip": {
+      "role": "Trains GEC infantry & specialists (2x2)",
+      "weakAgainst": "Artillery, tanks and flamethrowers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "command-trailer": {
+    "name": "NALF Mobile Command Trailers",
+    "description": "Three canvas-and-chrome command trailers drawn round a map awning, crane truck and camouflage nets. Headquarters ready to pack and leave at short notice.",
+    "width": 5,
+    "height": 5,
+    "tier": 1,
+    "prerequisites": [],
+    "covers": "hq",
+    "role": "hq",
+    "capabilities": [
+      "headquarters",
+      "dropoff",
+      "supply",
+      "air-drop"
+    ],
+    "cost": 2500,
+    "costs": {
+      "food": 8,
+      "concrete": 28,
+      "steel": 28,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 31,
+    "health": 1050,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 9,
+    "spriteId": "b-1950-command-trailer",
+    "unlocks": [
+      "generator-pit",
+      "power",
+      "oasis-farm",
+      "farm",
+      "print-shop",
+      "rubble-barricade",
+      "wall",
+      "naval-yard"
+    ],
+    "tooltip": {
+      "role": "NALF Headquarters & build hub (5x5)",
+      "weakAgainst": "Artillery, fire and heavy tanks"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "generator-pit": {
+    "name": "NALF Generator Pit",
+    "description": "Diesel field generator dug into a square sandbag pit under netting with a single exhaust pipe. Cheap dirty power that is easy to disperse and hide.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "covers": "power",
+    "role": "power",
+    "cost": 220,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 320,
+    "armour": "wood",
+    "power": 100,
+    "powerRequired": 0,
+    "powerRange": 8,
+    "energyType": "dirty",
+    "pollutionRate": 1.6,
+    "dirtyCoal": {
+      "energyTimes": 5,
+      "pollutionRate": 3.5
+    },
+    "sight": 3,
+    "spriteId": "b-1950-generator-pit",
+    "tooltip": {
+      "role": "Compact Tier 1 dirty generator (+100)",
+      "weakAgainst": "Shelling and bombers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "fuel"
+  },
+  "blueglass-boiler": {
+    "name": "NALF Blueglass Boiler",
+    "description": "Salvaged locomotive boiler on brick feet burning raw Cherenkovite shovelled onto the grate for heavy dirty steam power.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "power"
+    ],
+    "cost": 680,
+    "costs": {
+      "food": 0,
+      "concrete": 14,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 8,
+      "crystal": 6,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 9,
+    "health": 560,
+    "armour": "wood",
+    "power": 210,
+    "powerRequired": 0,
+    "powerRange": 10,
+    "energyType": "dirty",
+    "pollutionRate": 3.2,
+    "dirtyCoal": {
+      "energyTimes": 5,
+      "pollutionRate": 5
+    },
+    "sight": 4,
+    "spriteId": "b-1950-blueglass-boiler",
+    "effects": {
+      "blueSmoke": true,
+      "crystalStirredCoal": true
+    },
+    "tooltip": {
+      "role": "Home-made dirty Blueglass boiler (+210); emits blue smog",
+      "weakAgainst": "Artillery and bombers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "fuel"
+  },
+  "crushing-yard": {
+    "name": "NALF Crushing Yard",
+    "description": "Open-air jaw crusher, rattling conveyor and washing troughs behind corrugated screens. Primary NALF refinery where harvesters and metal trucks unload.",
+    "width": 4,
+    "height": 4,
+    "tier": 1,
+    "prerequisites": [
+      "power"
+    ],
+    "covers": "refinery",
+    "role": "refinery",
+    "capabilities": [
+      "dropoff",
+      "supply"
+    ],
+    "bringsUnit": "harvester",
+    "cost": 2000,
+    "costs": {
+      "food": 4,
+      "concrete": 14,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 25,
+    "health": 880,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 40,
+    "energyType": "dirty",
+    "pollutionRate": 1.2,
+    "sight": 6,
+    "spriteId": "b-1950-crushing-yard",
+    "tooltip": {
+      "role": "NALF refinery & cargo drop-off (4x4, brings harvester)",
+      "weakAgainst": "Raiders and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "tent-camp": {
+    "name": "NALF Training Camp",
+    "description": "Low desert tents under camouflage netting with a rope course and stacked rifles. Trains NALF fighters quickly and cheaply.",
+    "width": 3,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "power"
+    ],
+    "covers": "barracks",
+    "role": "barracks",
+    "capabilities": [
+      "build-infantry"
+    ],
+    "cost": 240,
+    "costs": {
+      "food": 4,
+      "concrete": 8,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 440,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 20,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "b-1950-tent-camp",
+    "trains": [
+      "militia-fighter",
+      "recoilless-gunner",
+      "salvage-mechanic",
+      "smg-raider",
+      "petrol-bomber",
+      "wadi-runner",
+      "saboteur",
+      "mortar-gunner",
+      "lmg-gunner",
+      "wadi-sharpshooter",
+      "aa-gunner",
+      "raid-leader"
+    ],
+    "tooltip": {
+      "role": "Trains NALF infantry & guerrilla fighters (3x2)",
+      "weakAgainst": "Flamethrowers, tanks and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "high"
+  },
+  "supply-dump": {
+    "name": "Supply Dump",
+    "width": 3,
+    "height": 3,
+    "tier": 1,
+    "buildMenu": false,
+    "prerequisites": [],
+    "capabilities": [
+      "dropoff",
+      "supply",
+      "repair"
+    ],
+    "cost": 0,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 0,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "health": 400,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 0,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "tank-works": {
+    "name": "UNCC Tank Works",
+    "description": "Long hall with a sawtooth glass roof, brick walls and a tank-sized door. Builds UNCC armoured vehicles slowly and reliably.",
+    "width": 5,
+    "height": 5,
+    "tier": 1,
+    "prerequisites": [
+      "refinery"
+    ],
+    "covers": "factory",
+    "role": "factory",
+    "capabilities": [
+      "build-vehicles"
+    ],
+    "cost": 2000,
+    "costs": {
+      "food": 5,
+      "concrete": 18,
+      "steel": 22,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 25,
+    "health": 1120,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 30,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "a-1950-tank-works",
+    "tooltip": {
+      "role": "UNCC vehicle factory (5x5)",
+      "weakAgainst": "Bombers and siege artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "low"
+  },
+  "field-workshop": {
+    "name": "UNCC Field Workshop",
+    "description": "Open steel shed with a travelling crane, twin service pits and spare road wheels. Repairs vehicles and refits towed wrecks.",
+    "flat": true,
+    "width": 5,
+    "height": 5,
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "covers": "repair",
+    "role": "repair",
+    "capabilities": [
+      "repair"
+    ],
+    "cost": 1200,
+    "costs": {
+      "food": 4,
+      "concrete": 14,
+      "steel": 16,
+      "diesel": 10,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 15,
+    "health": 920,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 30,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "a-1950-field-workshop",
+    "effects": {
+      "refitsTowedWrecks": true
+    },
+    "tooltip": {
+      "role": "Repairs UNCC vehicles & refits wrecks (5x5)",
+      "weakAgainst": "Artillery and bombers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "low"
+  },
+  "radar-station": {
+    "name": "UNCC Radar Station",
+    "description": "Low concrete bunker topped by a rotating curved-mesh early warning aerial. Enables the minimap and warns of incoming aircraft.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "covers": "radar",
+    "role": "radar",
+    "capabilities": [
+      "radar"
+    ],
+    "cost": 1000,
+    "costs": {
+      "food": 4,
+      "concrete": 12,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 12,
+      "crystal": 6,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 13,
+    "health": 680,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 40,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 13,
+    "spriteId": "a-1950-radar-station",
+    "effects": {
+      "airWarning": true
+    },
+    "tooltip": {
+      "role": "Enables minimap & early air warning (2x2)",
+      "weakAgainst": "Raiders, bombers and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "low"
+  },
+  "ordnance-office": {
+    "name": "UNCC Ordnance Design Office",
+    "description": "Three-storey brick drawing office with tall windows and a test bed in the yard. Unlocks heavy UNCC Tier 3 and 4 ordnance.",
+    "width": 3,
+    "height": 3,
+    "tier": 3,
+    "prerequisites": [
+      "radar"
+    ],
+    "role": "tech",
+    "capabilities": [],
+    "cost": 1500,
+    "costs": {
+      "food": 6,
+      "concrete": 16,
+      "steel": 18,
+      "diesel": 0,
+      "copper": 18,
+      "crystal": 12,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 19,
+    "health": 720,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 100,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "a-1950-ordnance-office",
+    "unlocks": [
+      "heavy-gun-tank",
+      "siege-howitzer",
+      "breaching-tank"
+    ],
+    "tooltip": {
+      "role": "UNCC Tier 3 tech hub; unlocks heavy weapons (3x3)",
+      "weakAgainst": "Bombers and siege guns"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "low"
+  },
+  "pillbox": {
+    "name": "UNCC Pillbox",
+    "description": "Low hexagonal concrete blockhouse with dark firing slits and banked earth. Fires machine guns at soldiers and light cars even without base power.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "covers": "turret",
+    "role": "turret",
+    "cost": 560,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 7,
+    "health": 480,
+    "armour": "concrete",
+    "weapon": "machine-gun",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "a-1950-pillbox",
+    "tooltip": {
+      "role": "Unpowered concrete machine-gun pillbox (1x1)",
+      "strongAgainst": "Infantry and light cars",
+      "weakAgainst": "Tanks, mortars and flamethrowers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "twin-gun-battery": {
+    "name": "UNCC Twin Gun Battery",
+    "description": "Reinforced concrete ring with armoured gun shield and twin long-barrelled anti-tank guns that stop tanks before they reach the wall.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "cost": 1100,
+    "costs": {
+      "food": 0,
+      "concrete": 18,
+      "steel": 20,
+      "diesel": 0,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 14,
+    "health": 720,
+    "armour": "concrete",
+    "weapon": "heavy-cannon",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 10,
+    "spriteId": "a-1950-twin-gun-battery",
+    "tooltip": {
+      "role": "Long-range twin anti-tank gun battery (2x2)",
+      "strongAgainst": "Medium and heavy tanks",
+      "weakAgainst": "Artillery and aircraft"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "flak-pit": {
+    "name": "UNCC 40 mm Flak Pit",
+    "description": "Round sandbag wall protecting a long 40 mm anti-air gun with a ring sight against aircraft.",
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "radar"
+    ],
+    "covers": "aa-site",
+    "role": "aa-site",
+    "cost": 720,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 9,
+    "health": 400,
+    "armour": "concrete",
+    "weapon": "flak",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 10,
+    "spriteId": "a-1950-flak-pit",
+    "tooltip": {
+      "role": "40 mm anti-air flak pit (1x1)",
+      "strongAgainst": "Planes and helicopters",
+      "weakAgainst": "Ground armour and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "searchlight-tower": {
+    "name": "UNCC Searchlight Tower",
+    "description": "Four-post timber watchtower with a roofed platform and powerful searchlight that sweeps the cordon to reveal hidden raiders and saboteurs.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 300,
+    "costs": {
+      "food": 0,
+      "concrete": 6,
+      "steel": 6,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 260,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 10,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 12,
+    "spriteId": "a-1950-searchlight-tower",
+    "effects": {
+      "revealsHidden": {
+        "radiusTiles": 9
+      }
+    },
+    "tooltip": {
+      "role": "Wide-sight watchtower; reveals hidden raiders (1x1)",
+      "weakAgainst": "All weapons"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "ordnance-hall": {
+    "name": "GEC Precision Ordnance Hall",
+    "description": "Precision Swiss-alpine assembly hall with calibrated gantries and tight-tolerance jigs. Builds GEC armoured vehicles.",
+    "width": 5,
+    "height": 5,
+    "tier": 1,
+    "prerequisites": [
+      "refinery"
+    ],
+    "covers": "factory",
+    "role": "factory",
+    "capabilities": [
+      "build-vehicles"
+    ],
+    "cost": 2100,
+    "costs": {
+      "food": 5,
+      "concrete": 18,
+      "steel": 24,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 26,
+    "health": 1050,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 30,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "c-1950-ordnance-hall",
+    "tooltip": {
+      "role": "Produces GEC ground vehicles (5x5)",
+      "weakAgainst": "Bombers, artillery and commandos"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "calibration-bay": {
+    "name": "GEC Ordnance Calibration Bay",
+    "description": "Drive-on workshop that repairs damaged vehicles, calibrates optical rangefinders and conducts chemical assay salvage on wrecks.",
+    "flat": true,
+    "width": 5,
+    "height": 5,
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "covers": "repair",
+    "role": "repair",
+    "capabilities": [
+      "repair"
+    ],
+    "cost": 1280,
+    "costs": {
+      "food": 4,
+      "concrete": 14,
+      "steel": 18,
+      "diesel": 10,
+      "copper": 12,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 16,
+    "health": 860,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 30,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "c-1950-calibration-bay",
+    "effects": {
+      "rangefinderCalibration": {
+        "accuracyBonus": 0.1
+      },
+      "chemicalAssaySalvage": {
+        "enabled": true
+      }
+    },
+    "tooltip": {
+      "role": "Repairs vehicles & calibrates rangefinders (5x5)",
+      "weakAgainst": "Artillery and bombers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "fire-control-station": {
+    "name": "GEC Optical & Radar Fire-Control Station",
+    "description": "Twin-tower optical rangefinder and radar director. Enables the minimap and lets precision tanks and mortars aim further.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "covers": "radar",
+    "role": "radar",
+    "capabilities": [
+      "radar"
+    ],
+    "cost": 1040,
+    "costs": {
+      "food": 4,
+      "concrete": 12,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 14,
+      "crystal": 6,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 13,
+    "health": 640,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 40,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 12,
+    "spriteId": "c-1950-fire-control-station",
+    "effects": {
+      "fireControlBonus": {
+        "rangeBonusTiles": 1,
+        "appliesTo": [
+          "precision-tank",
+          "chemical-mortar"
+        ]
+      }
+    },
+    "tooltip": {
+      "role": "Enables minimap & boosts precision fire range (2x2)",
+      "weakAgainst": "Raiders, bombers and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "crystal-laboratory": {
+    "name": "GEC Crystal Electronics Laboratory",
+    "description": "Clean-room research pavilion with crystal oscillators and vacuum benches. Unlocks the Computing Truck, guided missiles and Tier 3 chemistry.",
+    "width": 2,
+    "height": 2,
+    "tier": 3,
+    "prerequisites": [
+      "radar"
+    ],
+    "covers": "tech",
+    "role": "tech",
+    "capabilities": [],
+    "cost": 1600,
+    "costs": {
+      "food": 6,
+      "concrete": 16,
+      "steel": 18,
+      "diesel": 0,
+      "copper": 20,
+      "crystal": 14,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 20,
+    "health": 660,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 100,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "c-1950-crystal-laboratory",
+    "unlocks": [
+      "computing-truck",
+      "missile-carrier",
+      "hypergolic-casemate",
+      "wire-guided-post"
+    ],
+    "tooltip": {
+      "role": "GEC Tier 3 tech hub; unlocks computing & missiles (2x2)",
+      "weakAgainst": "Bombers and siege guns"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "low"
+  },
+  "autocannon-pillbox": {
+    "name": "GEC Autocannon Pillbox",
+    "description": "Reinforced octagonal casemate mounting rapid twin 20 mm autocannons. Keeps firing even without base power and anchors wall spans.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "covers": "turret",
+    "role": "turret",
+    "cost": 600,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 8,
+    "health": 440,
+    "armour": "concrete",
+    "weapon": "light-cannon",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "c-1950-autocannon-pillbox",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ]
+    },
+    "tooltip": {
+      "role": "Unpowered twin-20 mm wall-anchor pillbox (1x1)",
+      "strongAgainst": "Infantry and light vehicles",
+      "weakAgainst": "Heavy tanks and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
+  "oerlikon-flak-post": {
+    "name": "GEC Oerlikon Radar Flak Post",
+    "description": "Accurate radar-predicted twin 35 mm anti-air emplacement designed to anchor alpine perimeter walls.",
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "radar"
+    ],
+    "covers": "aa-site",
+    "role": "aa-site",
+    "cost": 780,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 12,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 10,
+    "health": 390,
+    "armour": "concrete",
+    "weapon": "oerlikon-radar-flak",
+    "power": 0,
+    "powerRequired": 20,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 12,
+    "spriteId": "c-1950-oerlikon-flak-post",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "radarPredictedAa": true
+    },
+    "tooltip": {
+      "role": "Radar-predicted 35 mm anti-air wall post (1x1)",
+      "strongAgainst": "Planes and helicopters",
+      "weakAgainst": "Ground armour and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
+  "perimeter-fence": {
+    "name": "GEC Reinforced Perimeter Wall & Gate",
+    "description": "Precast alpine barrier blocking infantry and light vehicles without power. Joins automatically up to 8 tiles between segments and gates.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "covers": "wall",
+    "role": "wall",
+    "capabilities": [
+      "wall"
+    ],
+    "cost": 60,
+    "costs": {
+      "food": 0,
+      "concrete": 6,
+      "steel": 2,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 240,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 3,
+    "spriteId": "c-1950-perimeter-fence",
+    "effects": {
+      "wallFamily": "perimeter-fence",
+      "maxWallSpanTiles": 8,
+      "cornerPostCosts": {
+        "concrete": 6,
+        "steel": 2
+      },
+      "sectionCosts": {
+        "concrete": 4,
+        "steel": 1
+      },
+      "gateId": "perimeter-gate"
+    },
+    "tooltip": {
+      "role": "Precast alpine wall segment; auto-joins up to 8 tiles (1x1)",
+      "weakAgainst": "Breaching tanks, artillery and engineers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
+  "perimeter-gate": {
+    "name": "GEC Reinforced Perimeter Gate",
+    "description": "Dedicated 3-tile alpine road gate flanked by concrete piers. Opens automatically for friendly traffic and seals against enemies.",
+    "width": 3,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "capabilities": [
+      "wall"
+    ],
+    "cost": 180,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 360,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
+    "spriteId": "c-1950-perimeter-fence",
+    "effects": {
+      "isGate": true,
+      "wallFamily": "perimeter-fence",
+      "alternateFootprint": [
+        1,
+        3
+      ],
+      "autoOpenAllies": true,
+      "lockable": true
+    },
+    "tooltip": {
+      "role": "3-tile alpine perimeter road gate (3x1 / 1x3)",
+      "weakAgainst": "Breaching tanks and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
+  "rangefinder-balloon": {
+    "name": "GEC Tethered Rangefinder Balloon",
+    "description": "Winched observation balloon carrying an optical rangefinder gondola. Spots far over hills for mortars and precision tanks, but fragile under fire.",
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "radar"
+    ],
+    "cost": 360,
+    "costs": {
+      "food": 0,
+      "concrete": 4,
+      "steel": 6,
+      "diesel": 0,
+      "copper": 8,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 5,
+    "health": 160,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 16,
+    "spriteId": "c-1950-rangefinder-balloon",
+    "effects": {
+      "highSpotter": {
+        "spotsOverHills": true,
+        "radiusTiles": 14,
+        "appliesTo": [
+          "chemical-mortar",
+          "precision-tank"
+        ]
+      }
+    },
+    "tooltip": {
+      "role": "High-altitude spotter over hills (1x1)",
+      "weakAgainst": "All gunfire and aircraft"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "high"
+  },
+  "desert-workshop": {
+    "name": "NALF Desert Workshop",
+    "description": "Canvas-roofed field garage with pit ramps and salvaged tooling. Builds cars, trucks and raiders fast.",
+    "width": 5,
+    "height": 5,
+    "tier": 1,
+    "prerequisites": [
+      "refinery"
+    ],
+    "covers": "factory",
+    "role": "factory",
+    "capabilities": [
+      "build-vehicles"
+    ],
+    "cost": 1850,
+    "costs": {
+      "food": 5,
+      "concrete": 15,
+      "steel": 20,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 4,
+      "clean-energy": 0
+    },
+    "buildTime": 23,
+    "health": 920,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 30,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "b-1950-desert-workshop",
+    "tooltip": {
+      "role": "Produces NALF cars, trucks & raiders (5x5)",
+      "weakAgainst": "Bombers, artillery and commandos"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "scrapyard": {
+    "name": "NALF Breaker's Yard",
+    "description": "Corrugated yard with block-and-tackle hoists. Repairs damaged vehicles and strips captured ones and wrecks for spare parts.",
+    "flat": true,
+    "width": 5,
+    "height": 5,
+    "tier": 2,
+    "prerequisites": [
+      "factory"
+    ],
+    "covers": "repair",
+    "role": "repair",
+    "capabilities": [
+      "repair"
+    ],
+    "cost": 1080,
+    "costs": {
+      "food": 4,
+      "concrete": 12,
+      "steel": 14,
+      "diesel": 10,
+      "copper": 8,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 14,
+    "health": 760,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 30,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "b-1950-scrapyard",
+    "effects": {
+      "wreckSalvage": {
+        "refundsParts": true,
+        "capturesWrecks": true
+      }
+    },
+    "tooltip": {
+      "role": "Repairs vehicles & salvages wrecks (5x5)",
+      "weakAgainst": "Artillery and bombers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "listening-post": {
+    "name": "NALF Radio Listening Post",
+    "description": "Timber hut rigged with dipole wires. Has no active radar, but intercepts enemy radio to reveal where they give orders and enables the minimap.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "covers": "radar",
+    "role": "radar",
+    "capabilities": [
+      "radar"
+    ],
+    "cost": 880,
+    "costs": {
+      "food": 4,
+      "concrete": 10,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 10,
+      "crystal": 4,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 11,
+    "health": 560,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 35,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 12,
+    "spriteId": "b-1950-listening-post",
+    "effects": {
+      "radioIntercept": {
+        "showsEnemyOrders": true,
+        "hasActiveRadar": false
+      }
+    },
+    "tooltip": {
+      "role": "Enables minimap & intercepts enemy radio orders (2x2)",
+      "weakAgainst": "Raiders, bombers and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "low"
+  },
+  "cave-arsenal": {
+    "name": "NALF Cave Arsenal",
+    "description": "Sandbagged bunker mouth cut into rock. Unlocks bought and secret NALF weapons while shrugging off heavy bombing.",
+    "width": 3,
+    "height": 3,
+    "tier": 3,
+    "prerequisites": [
+      "radar"
+    ],
+    "role": "tech",
+    "capabilities": [],
+    "cost": 1360,
+    "costs": {
+      "food": 5,
+      "concrete": 14,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 16,
+      "crystal": 10,
+      "dirty-energy": 3,
+      "clean-energy": 0
+    },
+    "buildTime": 17,
+    "health": 950,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 80,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "b-1950-cave-arsenal",
+    "unlocks": [
+      "mirage-raider",
+      "rocket-truck",
+      "decoy-truck"
+    ],
+    "effects": {
+      "bombResistance": 0.5
+    },
+    "tooltip": {
+      "role": "Bomb-resistant NALF Tier 3 tech hub (3x3)",
+      "weakAgainst": "Engineers and close-range assaults"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "none"
+  },
+  "dug-in-gun": {
+    "name": "NALF Dug-in Gun",
+    "description": "Camouflaged anti-tank pit hidden under scrub netting until it opens fire. Keeps working without power and anchors perimeter walls.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "covers": "turret",
+    "role": "turret",
+    "cost": 520,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 7,
+    "health": 380,
+    "armour": "concrete",
+    "weapon": "turret-gun",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 10,
+    "spriteId": "b-1950-dug-in-gun",
+    "effects": {
+      "stealthUntilFiring": true,
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ]
+    },
+    "tooltip": {
+      "role": "Hidden unpowered anti-tank ambush gun (1x1)",
+      "strongAgainst": "Light and heavy armour",
+      "weakAgainst": "Infantry, mortars and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "none"
+  },
+  "quad-gun-pit": {
+    "name": "NALF Quad Gun Pit",
+    "description": "Sandbagged mount of four heavy machine guns that shreds low-flying aircraft and infantry alike.",
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "radar"
+    ],
+    "covers": "aa-site",
+    "role": "aa-site",
+    "cost": 680,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 8,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 9,
+    "health": 360,
+    "armour": "concrete",
+    "weapon": "heavy-aa-mg",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 10,
+    "spriteId": "b-1950-quad-gun-pit",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "dualPurposeTargets": [
+        "air",
+        "ground"
+      ]
+    },
+    "tooltip": {
+      "role": "Anti-air & anti-infantry quad gun pit (1x1)",
+      "strongAgainst": "Aircraft and infantry",
+      "weakAgainst": "Tanks and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "none"
+  },
+  "tunnel-entrance": {
+    "name": "NALF Tunnel Entrance",
+    "description": "Concealed timber-braced shaft linking all NALF tunnel entrances so infantry can slip across the map underground.",
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 420,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 6,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 420,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 5,
+    "spriteId": "b-1950-tunnel-entrance",
+    "effects": {
+      "infantryTunnelNetwork": {
+        "linksOwnedEntrances": true,
+        "allowedClasses": [
+          "infantry"
+        ]
+      }
+    },
+    "tooltip": {
+      "role": "Links infantry between owned tunnel entrances (1x1)",
+      "weakAgainst": "Heavy tanks and flamethrowers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "none"
+  },
+  "minefield": {
+    "name": "NALF Minefield",
+    "description": "Buried anti-vehicle mine patch laid instead of heavy walls. Invisible to enemies without a mine detector.",
+    "flat": true,
+    "blocksGround": false,
+    "width": 1,
+    "height": 1,
+    "tier": 2,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 160,
+    "costs": {
+      "food": 0,
+      "concrete": 2,
+      "steel": 4,
+      "diesel": 4,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 90,
+    "armour": "none",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 2,
+    "spriteId": "b-1950-minefield",
+    "effects": {
+      "hiddenMinefield": {
+        "revealedBy": [
+          "mine-detector"
+        ],
+        "blastDamage": 140,
+        "radiusTiles": 1
+      }
+    },
+    "tooltip": {
+      "role": "Hidden buried minefield; deters vehicle rushes (1x1)",
+      "strongAgainst": "Tanks and trucks",
+      "weakAgainst": "Mine detectors and artillery splash"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "none"
+  },
+  "blast-wall": {
+    "name": "UNCC Concrete Blast Wall",
+    "description": "Thick reinforced concrete cordon wall that seals key approaches and joins automatically up to 8 tiles between segments and steel blast gates.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "covers": "wall",
+    "role": "wall",
+    "capabilities": [
+      "wall"
+    ],
+    "cost": 70,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 3,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 320,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 3,
+    "spriteId": "a-1950-blast-wall",
+    "effects": {
+      "wallFamily": "blast-wall",
+      "maxWallSpanTiles": 8,
+      "cornerPostCosts": {
+        "concrete": 8,
+        "steel": 3
+      },
+      "sectionCosts": {
+        "concrete": 5,
+        "steel": 2
+      },
+      "gateId": "blast-gate"
+    },
+    "tooltip": {
+      "role": "Heavy UNCC cordon wall; auto-joins up to 8 tiles (1x1)",
+      "weakAgainst": "Breaching tanks, artillery and engineers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "blast-gate": {
+    "name": "UNCC Steel Blast Gate",
+    "description": "Riveted twin-leaf sliding steel blast gate clearing a full 3-tile road pass for friendly convoys and shutting out enemy forces.",
+    "width": 3,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "capabilities": [
+      "wall"
+    ],
+    "cost": 210,
+    "costs": {
+      "food": 0,
+      "concrete": 14,
+      "steel": 10,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 480,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
+    "spriteId": "a-1950-blast-wall",
+    "effects": {
+      "isGate": true,
+      "wallFamily": "blast-wall",
+      "alternateFootprint": [
+        1,
+        3
+      ],
+      "autoOpenAllies": true,
+      "lockable": true
+    },
+    "tooltip": {
+      "role": "3-tile steel road gate for blast walls (3x1 / 1x3)",
+      "weakAgainst": "Breaching tanks and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "wire-fence": {
+    "name": "UNCC Barbed Wire",
+    "description": "Cheap chain-link fence topped with barbed wire. Stops infantry while vehicles roll straight over it; idle soldiers mend flattened sections with steel.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "capabilities": [
+      "wall"
+    ],
+    "cost": 25,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 2,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 90,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
+    "spriteId": "a-1950-wire-fence",
+    "effects": {
+      "wallFamily": "wire-fence",
+      "maxWallSpanTiles": 8,
+      "cornerPostCosts": {
+        "steel": 2
+      },
+      "sectionCosts": {
+        "steel": 1
+      },
+      "crushableByVehicles": true,
+      "vehicleSpeedFactor": 0.9,
+      "idleRepairCost": {
+        "steel": 1
+      },
+      "gateId": "wire-gate"
+    },
+    "tooltip": {
+      "role": "Chain-link barrier; stops soldiers, vehicles drive over (1x1)",
+      "weakAgainst": "Any vehicle or explosive"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "wire-gate": {
+    "name": "UNCC Chain-Link Gate",
+    "description": "Light 3-tile chain-link gate matching barbed-wire perimeters so infantry pass cleanly without crushing the fence.",
+    "width": 3,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "capabilities": [
+      "wall"
+    ],
+    "cost": 75,
+    "costs": {
+      "food": 0,
+      "concrete": 0,
+      "steel": 6,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 160,
+    "armour": "wood",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
+    "spriteId": "a-1950-wire-fence",
+    "effects": {
+      "isGate": true,
+      "wallFamily": "wire-fence",
+      "alternateFootprint": [
+        1,
+        3
+      ],
+      "autoOpenAllies": true,
+      "lockable": true
+    },
+    "tooltip": {
+      "role": "3-tile gate for barbed-wire fences (3x1 / 1x3)",
+      "weakAgainst": "Vehicles and explosives"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "airbase": {
+    "name": "UNCC Concrete Airbase",
+    "description": "Reinforced concrete runway strip with apron hangars and fuel bowser bay. Builds, refuels and arms UNCC aircraft.",
+    "flat": true,
+    "width": 6,
+    "height": 3,
+    "tier": 3,
+    "prerequisites": [
+      "radar"
+    ],
+    "role": "airfield",
+    "capabilities": [
+      "build-air",
+      "air-drop"
+    ],
+    "cost": 2100,
+    "costs": {
+      "food": 6,
+      "concrete": 22,
+      "steel": 20,
+      "diesel": 14,
+      "copper": 12,
+      "crystal": 8,
+      "dirty-energy": 0,
+      "clean-energy": 1
+    },
+    "buildTime": 26,
+    "health": 960,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 30,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "a-1950-airbase",
+    "tooltip": {
+      "role": "Builds, fuels & arms UNCC aircraft (6x3)",
+      "weakAgainst": "Bombers, artillery and commandos"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "low"
+  },
+  "crystal-vault": {
+    "name": "UNCC Lead-Lined Vault",
+    "description": "Thick concrete and lead bunker that stores Cherenkovite safely with zero contamination leak when struck.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "role": "silo",
+    "capabilities": [],
+    "cost": 480,
+    "costs": {
+      "food": 0,
+      "concrete": 14,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 6,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 6,
+    "health": 750,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
+    "spriteId": "a-1950-crystal-vault",
+    "stores": {
+      "crystal": 250
+    },
+    "effects": {
+      "crystalContainment": {
+        "preventsLeakOnDestroy": true
+      }
+    },
+    "tooltip": {
+      "role": "Stores Cherenkovite safely; no leak on hit (2x2)",
+      "weakAgainst": "Heavy siege guns and engineers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "atomic-bomber-field": {
+    "name": "UNCC Atomic Bomber Field",
+    "description": "Long strategic runway that readies a heavy bomber carrying an atomic payload. Flies in plain sight and can be shot down by anti-air fire.",
+    "width": 6,
+    "height": 4,
+    "tier": 4,
+    "prerequisites": [
+      "tech"
+    ],
+    "role": "superweapon",
+    "capabilities": [],
+    "cost": 5200,
+    "costs": {
+      "food": 12,
+      "concrete": 38,
+      "steel": 44,
+      "diesel": 24,
+      "copper": 30,
+      "crystal": 32,
+      "dirty-energy": 0,
+      "clean-energy": 4
+    },
+    "buildTime": 35,
+    "health": 1400,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 150,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 8,
+    "spriteId": "a-1950-atomic-bomber-field",
+    "effects": {
+      "superweapon": {
+        "kind": "atomic-bomber",
+        "chargeSeconds": 300,
+        "interceptableByAa": true
+      }
+    },
+    "tooltip": {
+      "role": "Superweapon: readies an atomic bomber sortie (6x4)",
+      "weakAgainst": "Bombers, commandos and concentrated flak"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "low"
+  },
+  "railway-siege-gun": {
+    "name": "UNCC Stratospheric Railway Gun",
+    "description": "Colossal rail-mounted siege piece firing high-arc shells half a map away. Needs a friendly spotter to see the target and cannot fire at close threats.",
+    "width": 5,
+    "height": 3,
+    "tier": 4,
+    "prerequisites": [
+      "tech"
+    ],
+    "cost": 3600,
+    "costs": {
+      "food": 8,
+      "concrete": 28,
+      "steel": 40,
+      "diesel": 18,
+      "copper": 22,
+      "crystal": 20,
+      "dirty-energy": 0,
+      "clean-energy": 3
+    },
+    "buildTime": 35,
+    "health": 1200,
+    "armour": "concrete",
+    "weapon": "cruiser-gun",
+    "power": 0,
+    "powerRequired": 60,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 9,
+    "spriteId": "a-1950-railway-siege-gun",
+    "effects": {
+      "stratosphericSiegeGun": {
+        "requiresSpotter": true,
+        "minRangeTiles": 10,
+        "maxRangeTiles": 64
+      }
+    },
+    "tooltip": {
+      "role": "Ultra-long-range siege gun; needs a spotter (5x3)",
+      "strongAgainst": "Buildings and fortifications",
+      "weakAgainst": "Close raiders and aircraft"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "field-hospital": {
+    "name": "UNCC Field Hospital",
+    "description": "Canvas ward marked with a red cross. Heals nearby soldiers, treats Cherenkovite sickness for anyone and trains UN Doctors.",
+    "width": 3,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "barracks"
+    ],
+    "capabilities": [],
+    "trains": [
+      "un-doctor"
+    ],
+    "cost": 720,
+    "costs": {
+      "food": 6,
+      "concrete": 8,
+      "steel": 8,
+      "diesel": 6,
+      "copper": 8,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 9,
+    "health": 520,
+    "armour": "wood",
+    "power": 0,
+    "powerRequired": 20,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "a-1950-field-hospital",
+    "effects": {
+      "infantryHospital": {
+        "healRadiusTiles": 4,
+        "treatsCrystalSickness": true,
+        "neutralAndAllied": true
+      }
+    },
+    "tooltip": {
+      "role": "Heals soldiers, treats sickness & trains UN Doctors (3x2)",
+      "weakAgainst": "Artillery and bombers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "low"
+  },
+  "river-station": {
+    "name": "UNCC River Power Station",
+    "description": "Concrete low-head hydro dam generating steady clean power where a river or shoreline meets the bank.",
+    "width": 5,
+    "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "refinery"
+    ],
+    "cost": 1120,
+    "costs": {
+      "food": 4,
+      "concrete": 20,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 12,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 14,
+    "health": 780,
+    "armour": "concrete",
+    "power": 280,
+    "powerRange": 10,
+    "powerRequired": 0,
+    "energyType": "clean",
+    "pollutionRate": 0,
+    "sight": 6,
+    "spriteId": "a-1950-river-station",
+    "effects": {
+      "hydroPower": {
+        "requiresRiverOrBank": true
+      }
+    },
+    "tooltip": {
+      "role": "Clean riverside hydro power (+280 power, 5x3)",
+      "weakAgainst": "Bombers, ships and commandos"
+    },
+    "terrain": [
+      "coast"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "guard-tower": {
+    "name": "UNCC Guard Tower",
+    "description": "Tall bolted steel watchtower with a shielded twin .50-calibre machine-gun platform and a roof-mounted searchlight. Improves long-distance sight over walls and sweeps its searchlight at night to spot and identify enemies.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 620,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 8,
+    "health": 380,
+    "armour": "concrete",
+    "weapon": "heavy-mg",
+    "power": 0,
+    "powerRequired": 10,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 13,
+    "spriteId": "a-1950-guard-tower",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "searchlight": true,
+      "revealsHidden": {
+        "radiusTiles": 8
+      }
+    },
+    "tooltip": {
+      "role": "Tall searchlight guard tower with twin heavy MGs (1x1)",
+      "strongAgainst": "Infantry, light cars and night raiders",
+      "weakAgainst": "Tanks and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "scaffold-guard-tower": {
+    "name": "NALF Scaffold Guard Tower",
+    "description": "Cheap, tall timber-and-pipe watchtower with a heavy machine gun, spotter slit and white parachute-flare launcher. Improves long-distance sight over dunes and walls, and fires flares at night to light up and identify enemies without grid power.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 380,
+    "costs": {
+      "food": 0,
+      "concrete": 4,
+      "steel": 10,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 260,
+    "armour": "wood",
+    "weapon": "heavy-mg",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 12,
+    "spriteId": "b-1950-scaffold-guard-tower",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "nightFlare": {
+        "radiusTiles": 9
+      },
+      "revealsHidden": {
+        "radiusTiles": 7
+      }
+    },
+    "tooltip": {
+      "role": "Tall unpowered flare & MG scaffold tower (1x1)",
+      "strongAgainst": "Infantry, light vehicles and night raiders",
+      "weakAgainst": "Shells, tanks and flamethrowers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionB"
+    ],
+    "flammability": "high"
+  },
+  "alpine-guard-tower": {
+    "name": "GEC Alpine Guard Tower",
+    "description": "Tall precast concrete observation and 20 mm autocannon tower with optical rangefinders, a focused arc searchlight and signal flares. Improves long-distance sight over perimeter walls, spots enemies at night, and links its optical sights to nearby Geneva guns.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 680,
+    "costs": {
+      "food": 0,
+      "concrete": 14,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 9,
+    "health": 420,
+    "armour": "concrete",
+    "weapon": "light-cannon",
+    "power": 0,
+    "powerRequired": 10,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 14,
+    "spriteId": "c-1950-alpine-guard-tower",
+    "effects": {
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "searchlight": true,
+      "nightFlare": {
+        "radiusTiles": 9
+      },
+      "revealsHidden": {
+        "radiusTiles": 9
+      },
+      "opticalSpotter": {
+        "radiusTiles": 12
+      }
+    },
+    "tooltip": {
+      "role": "Tall optical-spotter & 20 mm autocannon searchlight tower (1x1)",
+      "strongAgainst": "Infantry, light vehicles and night raiders",
+      "weakAgainst": "Heavy tanks and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionC"
+    ],
+    "flammability": "none"
+  },
+  "ridge-turbine": {
+    "name": "UNCC Ridge Wind Turbine",
+    "description": "Steel-lattice wind turbine generating clean power, strongest on high open ground. Must shut down in heavy storms or risk throwing a blade.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "power"
+    ],
+    "cost": 560,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 7,
+    "health": 420,
+    "armour": "wood",
+    "weapon": null,
+    "power": 160,
+    "powerRange": 10,
+    "powerRequired": 0,
+    "energyType": "clean",
+    "pollutionRate": -1,
+    "sight": 6,
+    "spriteId": "a-1950-ridge-turbine",
+    "effects": {
+      "windPower": {
+        "elevationBonus": true,
+        "shutsDownInStorm": true
+      }
+    },
+    "tooltip": {
+      "role": "Clean wind power; stronger on ridges (+160 power, 2x2)",
+      "weakAgainst": "Storms, bombers and artillery"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "low"
+  },
+  "garrison-blockhouse": {
+    "name": "UNCC Garrison Blockhouse",
+    "description": "Large concrete pillbox holding up to six soldiers who fire their own weapons through the slits. Stands silent when empty and anchors wall spans.",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "barracks"
+    ],
+    "cost": 640,
+    "costs": {
+      "food": 0,
+      "concrete": 16,
+      "steel": 14,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 8,
+    "health": 900,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 7,
+    "spriteId": "a-1950-garrison-blockhouse",
+    "effects": {
+      "infantryGarrison": {
+        "maxSlots": 6,
+        "occupantsFireFromSlits": true
+      },
+      "wallAnchor": true,
+      "abutmentSockets": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ]
+    },
+    "tooltip": {
+      "role": "6-soldier garrison blockhouse & wall anchor (2x2)",
+      "weakAgainst": "Flamethrowers, artillery and breaching tanks"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "barrage-battery": {
+    "name": "UNCC Rocket Barrage Battery",
+    "description": "Static launcher rack that hurls 24 rockets over walls in a rapid spread to break crowds, then needs a long reload. Cannot hit close targets.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "radar"
+    ],
+    "cost": 1120,
+    "costs": {
+      "food": 0,
+      "concrete": 14,
+      "steel": 18,
+      "diesel": 8,
+      "copper": 10,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 14,
+    "health": 620,
+    "armour": "concrete",
+    "weapon": "rocket-salvo",
+    "power": 0,
+    "powerRequired": 25,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 9,
+    "spriteId": "a-1950-barrage-battery",
+    "effects": {
+      "rocketBarrage": {
+        "rocketsPerSalvo": 24,
+        "minRangeTiles": 4
+      }
+    },
+    "tooltip": {
+      "role": "Area-saturation rocket salvo battery (2x2)",
+      "strongAgainst": "Massed infantry and light vehicles",
+      "weakAgainst": "Close raiders and aircraft"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "counter-battery-post": {
+    "name": "UNCC Counter-Battery Post",
+    "description": "Fire-finding radar linked to twin howitzers that immediately return fire on incoming shells and rockets. Blind to direct fire and useless without power.",
+    "width": 3,
+    "height": 2,
+    "tier": 3,
+    "prerequisites": [
+      "tech"
+    ],
+    "cost": 1680,
+    "costs": {
+      "food": 4,
+      "concrete": 18,
+      "steel": 22,
+      "diesel": 0,
+      "copper": 18,
+      "crystal": 8,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 21,
+    "health": 780,
+    "armour": "concrete",
+    "weapon": "howitzer-shell",
+    "power": 0,
+    "powerRequired": 50,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 9,
+    "spriteId": "a-1950-radar-station",
+    "effects": {
+      "counterBatteryRadar": {
+        "tracksBallisticFire": true,
+        "dualHowitzerReply": true,
+        "requiresPower": true
+      }
+    },
+    "tooltip": {
+      "role": "Radar-guided twin howitzer counter-battery (3x2)",
+      "strongAgainst": "Enemy artillery and rocket trucks",
+      "weakAgainst": "Direct-fire tanks and power cuts"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "low"
+  },
+  "air-defence-missile-site": {
+    "name": "UNCC Air Defence Missile Site",
+    "description": "Long-range surface-to-air missile battery that intercepts high bombers, jets and airships. Blind to low helicopters and ground targets.",
+    "width": 3,
+    "height": 3,
+    "tier": 3,
+    "prerequisites": [
+      "tech"
+    ],
+    "cost": 1600,
+    "costs": {
+      "food": 0,
+      "concrete": 18,
+      "steel": 20,
+      "diesel": 0,
+      "copper": 18,
+      "crystal": 10,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 20,
+    "health": 740,
+    "armour": "concrete",
+    "weapon": "aa-missile",
+    "power": 0,
+    "powerRequired": 60,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 10,
+    "spriteId": "a-aa-site",
+    "effects": {
+      "highAltitudeSam": {
+        "targetsHighAirOnly": true,
+        "ignoresLowHelicopters": true
+      }
+    },
+    "tooltip": {
+      "role": "Long-range high-altitude SAM battery (3x3)",
+      "strongAgainst": "Bombers, jets and airships",
+      "weakAgainst": "Low helicopters and ground forces"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "battleship-turret": {
+    "name": "UNCC Battleship Turret",
+    "description": "Salvaged triple naval turret cast in concrete. Hammers ships far offshore and heavy land targets alike, but traverses slowly and needs a spotter.",
+    "width": 3,
+    "height": 3,
+    "tier": 3,
+    "prerequisites": [
+      "tech"
+    ],
+    "cost": 2400,
+    "costs": {
+      "food": 4,
+      "concrete": 28,
+      "steel": 34,
+      "diesel": 12,
+      "copper": 14,
+      "crystal": 6,
+      "dirty-energy": 0,
+      "clean-energy": 2
+    },
+    "buildTime": 30,
+    "health": 1650,
+    "armour": "concrete",
+    "weapon": "cruiser-gun",
+    "power": 0,
+    "powerRequired": 40,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 9,
+    "spriteId": "a-1950-twin-gun-battery",
+    "effects": {
+      "salvagedNavalTurret": {
+        "barrels": 3,
+        "requiresSpotter": true,
+        "minRangeTiles": 6,
+        "slowTraverse": true
+      }
+    },
+    "tooltip": {
+      "role": "Heavy triple coastal & anti-armour turret (3x3)",
+      "strongAgainst": "Warships, heavy tanks and buildings",
+      "weakAgainst": "Close raiders and aircraft"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "dragons-teeth": {
+    "name": "UNCC Dragon's Teeth",
+    "description": "Rows of reinforced concrete pyramids that channel tanks and trucks into waiting guns while soldiers walk through and gunfire passes over.",
+    "width": 1,
+    "height": 1,
+    "tier": 1,
+    "prerequisites": [
+      "hq"
+    ],
+    "capabilities": [
+      "wall"
+    ],
+    "cost": 45,
+    "costs": {
+      "food": 0,
+      "concrete": 6,
+      "steel": 1,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 3,
+    "health": 380,
+    "armour": "concrete",
+    "weapon": null,
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 2,
+    "spriteId": "a-1950-dragons-teeth",
+    "effects": {
+      "wallFamily": "dragons-teeth",
+      "maxWallSpanTiles": 8,
+      "cornerPostCosts": {
+        "concrete": 6,
+        "steel": 1
+      },
+      "sectionCosts": {
+        "concrete": 4
+      },
+      "blocksVehiclesOnly": true,
+      "infantryPassable": true,
+      "directFirePassesOver": true,
+      "gateId": "blast-gate"
+    },
+    "tooltip": {
+      "role": "Anti-vehicle concrete pyramids; soldiers pass (1x1)",
+      "weakAgainst": "Breaching tanks and engineers"
+    },
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA"
+    ],
+    "flammability": "none"
+  },
+  "runway-piece": {
+    "name": "Runway piece",
+    "description": "Straight 3x3 runway section extending an airfield's operational landing strip. Vehicles can drive across it.",
+    "width": 3,
+    "height": 3,
+    "flat": true,
+    "blocksGround": false,
+    "tier": 3,
+    "prerequisites": [
+      "airfield"
+    ],
+    "partOf": [
+      "airfield"
+    ],
+    "partKind": "runway",
+    "partEffects": {
+      "runwayTiles": 3
+    },
+    "cost": 350,
+    "costs": {
+      "food": 0,
+      "concrete": 12,
+      "steel": 4,
+      "diesel": 2,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 420,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 3,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Concrete Runway Section",
+        "description": "Heavy poured-concrete runway slab with painted centreline and amber edge lamps. Extends runway by 3 tiles.",
+        "health": 520,
+        "armour": "concrete",
+        "spriteId": "a-runway-piece",
+        "costs": {
+          "food": 0,
+          "concrete": 14,
+          "steel": 4,
+          "diesel": 2,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 0,
+          "clean-energy": 0
+        }
+      },
+      "factionB": {
+        "name": "NALF Rolled-Earth Strip",
+        "description": "Compacted dirt strip with oil-drum flare lamps. Cheap and quick to extend by 3 tiles.",
+        "cost": 220,
+        "buildTime": 3,
+        "health": 320,
+        "armour": "wood",
+        "spriteId": "b-runway-piece",
+        "costs": {
+          "food": 0,
+          "concrete": 4,
+          "steel": 2,
+          "diesel": 2,
+          "copper": 0,
+          "crystal": 0,
+          "dirty-energy": 0,
+          "clean-energy": 0
+        }
+      },
+      "factionC": {
+        "name": "GEC Alloy Runway Mat",
+        "description": "Bolted light-alloy landing mats laid quickly over alpine ground. Extends runway by 3 tiles.",
+        "cost": 300,
+        "buildTime": 3,
+        "health": 340,
+        "armour": "light",
+        "spriteId": "c-runway-piece",
+        "costs": {
+          "food": 0,
+          "concrete": 4,
+          "steel": 10,
+          "diesel": 2,
+          "copper": 2,
+          "crystal": 0,
+          "dirty-energy": 0,
+          "clean-energy": 0
+        }
+      }
+    },
+    "flammability": "none"
+  },
+  "airfield-hangar": {
+    "name": "Aircraft hangar",
+    "description": "Sheltered hangar adding 2 protected aircraft places and repairing 1 parked aircraft at a time.",
+    "width": 4,
+    "height": 3,
+    "tier": 3,
+    "prerequisites": [
+      "airfield"
+    ],
+    "partOf": [
+      "airfield"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "shelteredPads": 2,
+      "airRepairBays": 1
+    },
+    "cost": 700,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 9,
+    "health": 720,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Bowstring Hangar",
+        "description": "Arched corrugated-steel hangar storing and repairing 2 aircraft under shelter.",
+        "health": 840,
+        "spriteId": "a-airfield-hangar"
+      },
+      "factionB": {
+        "name": "NALF Camo Servicing Shed",
+        "description": "Open timber-and-canvas aircraft shed under camouflage netting (+2 sheltered places, 1 repair bay).",
+        "cost": 560,
+        "health": 580,
+        "armour": "wood",
+        "spriteId": "b-airfield-hangar"
+      },
+      "factionC": {
+        "name": "GEC Thin-Shell Hangar",
+        "description": "Slate-ivory arched alpine concrete hangar (+2 sheltered places, 1 precision repair bay).",
+        "cost": 760,
+        "health": 740,
+        "spriteId": "c-airfield-hangar"
+      }
+    },
+    "flammability": "low"
+  },
+  "open-stand": {
+    "name": "Open aircraft stand",
+    "description": "Low-cost tarmac dispersal stand adding 1 exposed aircraft parking place.",
+    "width": 2,
+    "height": 2,
+    "flat": true,
+    "tier": 3,
+    "prerequisites": [
+      "airfield"
+    ],
+    "partOf": [
+      "airfield"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "openPads": 1
+    },
+    "cost": 260,
+    "costs": {
+      "food": 0,
+      "concrete": 6,
+      "steel": 4,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 320,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 3,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Concrete Stand",
+        "description": "Painted concrete tie-down pad for 1 aircraft.",
+        "spriteId": "a-open-stand"
+      },
+      "factionB": {
+        "name": "NALF Netted Stand",
+        "description": "Graded dirt hardstand under a loose camouflage net for 1 aircraft.",
+        "cost": 180,
+        "armour": "wood",
+        "spriteId": "b-open-stand"
+      },
+      "factionC": {
+        "name": "GEC Alloy Apron Stand",
+        "description": "Compact bolted-alloy parking pad for 1 aircraft.",
+        "spriteId": "c-open-stand"
+      }
+    },
+    "flammability": "low"
+  },
+  "bomb-store": {
+    "name": "Fuel & bomb store",
+    "description": "Bermed aviation fuel and ordnance bunker that doubles airfield rearming and refuelling speed. Explodes violently if destroyed.",
+    "width": 2,
+    "height": 2,
+    "tier": 3,
+    "prerequisites": [
+      "airfield"
+    ],
+    "partOf": [
+      "airfield"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "rearmMultiplier": 2
+    },
+    "volatility": {
+      "deathDamage": 180,
+      "deathRadius": 3.0,
+      "cookOffThreshold": 0.25,
+      "cookOffChance": 0
+    },
+    "cost": 480,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 8,
+      "diesel": 8,
+      "copper": 2,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 6,
+    "health": 400,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 5,
+    "energyType": "none",
+    "pollutionRate": 0.2,
+    "sight": 3,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Avgas & Bomb Bunker",
+        "description": "Earth-banked concrete magazine doubling airfield rearm/refuel rate. Keep well clear of hangars.",
+        "spriteId": "a-bomb-store"
+      },
+      "factionB": {
+        "name": "NALF Drum & Crate Dump",
+        "description": "Sandbagged aviation fuel drums and stacked bombs. Doubles rearm rate; volatile if hit.",
+        "cost": 360,
+        "health": 300,
+        "armour": "wood",
+        "spriteId": "b-bomb-store"
+      },
+      "factionC": {
+        "name": "GEC Ordnance Vault",
+        "description": "Curbed slate-ivory fuel sphere and munition locker doubling airfield rearm rate.",
+        "spriteId": "c-bomb-store"
+      }
+    },
+    "flammability": "fuel"
+  },
+  "control-tower": {
+    "name": "Second control tower",
+    "description": "Additional radar-and-lamp control tower enabling a second simultaneous runway operation and +2 sight.",
+    "width": 1,
+    "height": 1,
+    "tier": 3,
+    "prerequisites": [
+      "airfield"
+    ],
+    "partOf": [
+      "airfield"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "extraRunwaySlot": 1,
+      "sightBonus": 2
+    },
+    "cost": 420,
+    "costs": {
+      "food": 0,
+      "concrete": 6,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 6,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 360,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 12,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Auxiliary Control Tower",
+        "description": "Brick-and-concrete flying-control cab with rotating beacon.",
+        "spriteId": "a-control-tower"
+      },
+      "factionB": {
+        "name": "NALF Timber Watch Cab",
+        "description": "High braced timber tower with flare rack and field telephone.",
+        "cost": 320,
+        "health": 260,
+        "armour": "wood",
+        "spriteId": "b-control-tower"
+      },
+      "factionC": {
+        "name": "GEC Optical Flight Tower",
+        "description": "Ivory cylindrical flight-director cab with brass rangefinder dome.",
+        "spriteId": "c-control-tower"
+      }
+    },
+    "flammability": "low"
+  },
+  "helipad": {
+    "name": "Helipad",
+    "description": "2x2 helicopter landing pad with fuel hose and windsock. Attaches to airfields, HQs, barracks, repair bays, piers, radar and supply depots.",
+    "width": 2,
+    "height": 2,
+    "flat": true,
+    "tier": 2,
+    "prerequisites": [
+      "hq"
+    ],
+    "partOf": [
+      "airfield",
+      "hq",
+      "barracks",
+      "repair",
+      "pier",
+      "radar",
+      "supply-depot"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "heliPads": 1
+    },
+    "cost": 380,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 6,
+      "diesel": 4,
+      "copper": 2,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 380,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 5,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Concrete Helipad",
+        "description": "Painted concrete pad with yellow H circle, windsock and fuel hose. (Tier 3 UN rotorcraft.)",
+        "tier": 3,
+        "spriteId": "a-helipad"
+      },
+      "factionC": {
+        "name": "GEC Alpine Alloy Helipad",
+        "description": "Raised bolted-alloy mountain rotor pad with flush edge lamps and fuel manifold.",
+        "tier": 2,
+        "spriteId": "c-helipad"
+      }
+    },
+    "flammability": "none"
+  },
+  "platform-piece": {
+    "name": "Platform extension",
+    "description": "3x2 lengthwise station extension joining the short end of a railway station. Adds +1 wagon (+12 cargo capacity) to trains whose both stations match.",
+    "width": 3,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "rail-station"
+    ],
+    "partOf": [
+      "rail-station"
+    ],
+    "partKind": "platform",
+    "partEffects": {
+      "wagonSlots": 1,
+      "platformTiles": 3
+    },
+    "cost": 360,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 8,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 420,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0.1,
+    "sight": 4,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Platform Extension",
+        "description": "Concrete platform bay with straight rails, lamp posts and corrugated canopy.",
+        "spriteId": "a-platform-piece"
+      },
+      "factionB": {
+        "name": "NALF Timber Platform",
+        "description": "Plank platform bay extending a halt with stacked freight crates and lanterns.",
+        "cost": 280,
+        "health": 320,
+        "armour": "wood",
+        "spriteId": "b-platform-piece"
+      },
+      "factionC": {
+        "name": "GEC Shell Platform Bay",
+        "description": "Pale tiled platform bay under a thin curved concrete canopy extending a terminal.",
+        "spriteId": "c-platform-piece"
+      }
+    },
+    "flammability": "low"
+  },
+  "rail-siding": {
+    "name": "Passing siding",
+    "description": "3x1 parallel passing loop beside a railway station allowing +1 extra train on the line and faster loading (1.35x).",
+    "width": 3,
+    "height": 1,
+    "flat": true,
+    "tier": 1,
+    "prerequisites": [
+      "rail-station"
+    ],
+    "partOf": [
+      "rail-station"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "extraTrains": 1,
+      "loadSpeedMultiplier": 1.35
+    },
+    "cost": 320,
+    "costs": {
+      "food": 0,
+      "concrete": 4,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 4,
+    "health": 340,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0.1,
+    "sight": 4,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Passing Siding",
+        "description": "Ballasted parallel steel spur with semaphore post.",
+        "spriteId": "a-rail-siding"
+      },
+      "factionB": {
+        "name": "NALF Switch Spur",
+        "description": "Timber-sleeper passing loop with hand-thrown switch lever.",
+        "cost": 260,
+        "armour": "wood",
+        "spriteId": "b-rail-siding"
+      },
+      "factionC": {
+        "name": "GEC Precision Loop",
+        "description": "Clean concrete-bedded passing spur with electric signal mast.",
+        "spriteId": "c-rail-siding"
+      }
+    },
+    "flammability": "none"
+  },
+  "rail-ramp": {
+    "name": "Loading ramp & water stage",
+    "description": "2x2 heavy vehicle loading ramp with water/fuel stand. Speeds train loading (1.25x) and locomotive refuelling (1.5x).",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "rail-station"
+    ],
+    "partOf": [
+      "rail-station"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "heavyRamp": true,
+      "loadSpeedMultiplier": 1.25,
+      "refuelRateMultiplier": 1.5
+    },
+    "cost": 340,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 10,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 5,
+    "health": 400,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 0,
+    "energyType": "none",
+    "pollutionRate": 0.1,
+    "sight": 4,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Vehicle Loading Ramp",
+        "description": "Concrete end-loading ramp with steel bridge plates and water tower tank.",
+        "spriteId": "a-rail-ramp"
+      },
+      "factionB": {
+        "name": "NALF Timber Ramp & Drum Stand",
+        "description": "Bolted plank loading ramp with hand-pump fuel drums.",
+        "cost": 260,
+        "armour": "wood",
+        "spriteId": "b-rail-ramp"
+      },
+      "factionC": {
+        "name": "GEC Hydraulic Loading Ramp",
+        "description": "Precision sloped concrete apron with stainless diesel-water stand.",
+        "spriteId": "c-rail-ramp"
+      }
+    },
+    "flammability": "low"
+  },
+  "slipway-piece": {
+    "name": "Slipway extension",
+    "description": "2x2 open-water launch-rail extension reaching seaward from a naval yard. Unlocks larger ship classes (6 frigate, 8 cruiser/container-ship, 10 carrier).",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "partOf": [
+      "naval-yard"
+    ],
+    "partKind": "slipway",
+    "partEffects": {
+      "slipwayTiles": 2
+    },
+    "cost": 460,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 12,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 7,
+    "health": 540,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 5,
+    "energyType": "none",
+    "pollutionRate": 0.1,
+    "sight": 4,
+    "terrain": [
+      "water"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Concrete Slipway",
+        "description": "Submerged dressed-stone and steel launch ways extending the dockyard by 2 tiles.",
+        "spriteId": "a-slipway-piece"
+      },
+      "factionB": {
+        "name": "NALF Timber Slipway",
+        "description": "Braced timber launch trestle extending the boatyard by 2 tiles.",
+        "cost": 360,
+        "health": 420,
+        "armour": "wood",
+        "spriteId": "b-slipway-piece"
+      },
+      "factionC": {
+        "name": "GEC Precision Launch Ways",
+        "description": "Machined steel rails on reinforced concrete piers extending the slipway by 2 tiles.",
+        "spriteId": "c-slipway-piece"
+      }
+    },
+    "flammability": "none"
+  },
+  "dry-dock": {
+    "name": "Dry dock",
+    "description": "3x3 coastal graving dock beside a naval yard. Enables below-waterline repair (<50% HP), adds +1 simultaneous repair berth and 1.4x repair speed.",
+    "width": 3,
+    "height": 3,
+    "tier": 2,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "partOf": [
+      "naval-yard"
+    ],
+    "partKind": "coastal",
+    "landRows": 1,
+    "partEffects": {
+      "dryDock": true,
+      "extraRepairBerths": 1,
+      "repairSpeedMultiplier": 1.4
+    },
+    "cost": 880,
+    "costs": {
+      "food": 0,
+      "concrete": 18,
+      "steel": 16,
+      "diesel": 4,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 2,
+      "clean-energy": 0
+    },
+    "buildTime": 12,
+    "health": 900,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 20,
+    "energyType": "none",
+    "pollutionRate": 0.2,
+    "sight": 5,
+    "terrain": [
+      "coast"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Graving Dry Dock",
+        "description": "Heavy stone-walled flooded dock with steel caisson gate and pump house.",
+        "spriteId": "a-dry-dock"
+      },
+      "factionB": {
+        "name": "NALF Timber Caisson Dock",
+        "description": "Timber cofferdam dock with bilge pumps and work lamps for hull patching.",
+        "cost": 720,
+        "health": 720,
+        "armour": "wood",
+        "spriteId": "b-dry-dock"
+      },
+      "factionC": {
+        "name": "GEC Sealed Dry Dock",
+        "description": "Ivory concrete test basin with hydraulic gate and precision keel blocks.",
+        "spriteId": "c-dry-dock"
+      }
+    },
+    "flammability": "none"
+  },
+  "harbour-crane": {
+    "name": "Harbour crane",
+    "description": "2x2 slewing dockside crane. Speeds naval construction (1.25x), repair (1.35x) and pier boarding (1.5x).",
+    "width": 2,
+    "height": 2,
+    "tier": 1,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "partOf": [
+      "naval-yard",
+      "pier"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "buildSpeedMultiplier": 1.25,
+      "repairSpeedMultiplier": 1.35,
+      "boardSpeedMultiplier": 1.5
+    },
+    "cost": 520,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 16,
+      "diesel": 0,
+      "copper": 0,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 6,
+    "health": 520,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 15,
+    "energyType": "none",
+    "pollutionRate": 0.1,
+    "sight": 5,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Hammerhead Crane",
+        "description": "Heavy riveted steel slewing jib crane on concrete plinth.",
+        "spriteId": "a-harbour-crane"
+      },
+      "factionB": {
+        "name": "NALF Timber Shearlegs",
+        "description": "Braced timber derrick with diesel winch drum and hanging block.",
+        "cost": 400,
+        "health": 400,
+        "armour": "wood",
+        "spriteId": "b-harbour-crane"
+      },
+      "factionC": {
+        "name": "GEC Hydraulic Portal Crane",
+        "description": "Clean slate-ivory electric portal crane with precision slewing jib.",
+        "spriteId": "c-harbour-crane"
+      }
+    },
+    "flammability": "none"
+  },
+  "torpedo-store": {
+    "name": "Torpedo & shell store",
+    "description": "Bermed naval ordnance magazine doubling ship rearming speed beside a naval yard. Explodes violently if destroyed.",
+    "width": 2,
+    "height": 2,
+    "tier": 2,
+    "prerequisites": [
+      "naval-yard"
+    ],
+    "partOf": [
+      "naval-yard"
+    ],
+    "partKind": "adjacent",
+    "partEffects": {
+      "rearmMultiplier": 2
+    },
+    "volatility": {
+      "deathDamage": 180,
+      "deathRadius": 3.0,
+      "cookOffThreshold": 0.25,
+      "cookOffChance": 0
+    },
+    "cost": 480,
+    "costs": {
+      "food": 0,
+      "concrete": 8,
+      "steel": 10,
+      "diesel": 4,
+      "copper": 4,
+      "crystal": 0,
+      "dirty-energy": 0,
+      "clean-energy": 0
+    },
+    "buildTime": 6,
+    "health": 400,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 5,
+    "energyType": "none",
+    "pollutionRate": 0.1,
+    "sight": 3,
+    "terrain": [
+      "clear"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Shell & Torpedo Magazine",
+        "description": "Earth-bermed concrete naval magazine doubling ship rearming rate.",
+        "spriteId": "a-torpedo-store"
+      },
+      "factionB": {
+        "name": "NALF Torpedo Shed",
+        "description": "Sandbagged timber shed holding spare torpedoes and shells. Volatile if hit.",
+        "cost": 360,
+        "health": 300,
+        "armour": "wood",
+        "spriteId": "b-torpedo-store"
+      },
+      "factionC": {
+        "name": "GEC Naval Reagent Store",
+        "description": "Curbed slate-ivory magazine for shells, propellant drums and torpedoes.",
+        "spriteId": "c-torpedo-store"
+      }
+    },
+    "flammability": "fuel"
+  },
+  "pier-berth": {
+    "name": "Pier berth extension",
+    "description": "2x3 open-water pier extension adding +2 ship mooring berths and extending the walkable pier deck.",
+    "width": 2,
+    "height": 3,
+    "flat": true,
+    "deck": true,
+    "tier": 2,
+    "prerequisites": [
+      "pier"
+    ],
+    "partOf": [
+      "pier"
+    ],
+    "partKind": "pier-berth",
+    "partEffects": {
+      "berths": 2
+    },
+    "cost": 440,
+    "costs": {
+      "food": 0,
+      "concrete": 10,
+      "steel": 10,
+      "diesel": 0,
+      "copper": 2,
+      "crystal": 0,
+      "dirty-energy": 1,
+      "clean-energy": 0
+    },
+    "buildTime": 6,
+    "health": 560,
+    "armour": "concrete",
+    "power": 0,
+    "powerRequired": 5,
+    "energyType": "none",
+    "pollutionRate": 0,
+    "sight": 4,
+    "terrain": [
+      "water"
+    ],
+    "factions": [
+      "factionA",
+      "factionB",
+      "factionC"
+    ],
+    "factionOverrides": {
+      "factionA": {
+        "name": "UNCC Caisson Berth",
+        "description": "Concrete caisson deck with bollards and mooring beacons (+2 ship berths).",
+        "spriteId": "a-pier-berth"
+      },
+      "factionB": {
+        "name": "NALF Timber Berth",
+        "description": "Timber trestle jetty extension with tyre fenders (+2 ship berths).",
+        "cost": 360,
+        "health": 440,
+        "armour": "wood",
+        "spriteId": "b-pier-berth"
+      },
+      "factionC": {
+        "name": "GEC Quay Berth",
+        "description": "Reinforced concrete quay extension with reagent lines (+2 ship berths).",
+        "spriteId": "c-pier-berth"
+      }
+    },
+    "flammability": "none"
   }
 }

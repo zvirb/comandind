@@ -9,6 +9,7 @@ import { hasWorkingRadar } from "../ecs/building/radar.js";
 import { PROJECTILES } from "../ecs/combat/weapons.js";
 import { REPAIR_STATES } from "../ecs/combat/RepairSystem.js";
 import { HarvesterComponent } from "../ecs/ResourceComponents.js";
+import { AnimalSoundscape } from "./AnimalSoundscape.js";
 import { BattleHeat, impactSound, weaponSound } from "./soundRules.js";
 
 /** How often work, power and the music are looked at. */
@@ -35,12 +36,28 @@ const factionOf = (entity) => {
 const placeOf = (entity) => entity.getComponent(TransformComponent);
 
 export class MatchSounds {
-    constructor({ audio, world, faction, selection = null, power = null, repairs = null, isOnFoot = () => false, random = Math.random }) {
-        Object.assign(this, { audio, world, faction, selection, power, repairs, isOnFoot, random });
+    constructor({
+        audio,
+        world,
+        faction,
+        selection = null,
+        power = null,
+        repairs = null,
+        shortageManaged = false,
+        tileMap = null,
+        biome = "temperate",
+        isVisible = () => true,
+        getClock = () => null,
+        getZoom = () => 1,
+        isOnFoot = () => false,
+        random = Math.random
+    }) {
+        Object.assign(this, { audio, world, faction, selection, power, repairs, shortageManaged, isOnFoot, random });
         this.battle = new BattleHeat();
         this.lookedAt = audio.now();
         this.selected = null; // the first of the selected things, and how many
         this.radarOn = null;
+        this.animals = new AnimalSoundscape({ audio, world, tileMap, biome, isVisible, getClock, getZoom, random });
         audio.setMood("calm", { next: ["skirmish"] });
     }
 
@@ -58,7 +75,14 @@ export class MatchSounds {
 
     shotFired({ weapon, attacker, x, y }) {
         this.audio.play(weaponSound(weapon), { at: { x, y } });
-        this.fought(HEAT.shot, this.isHeard(x, y), factionOf(attacker) === this.faction);
+        const heard = this.isHeard(x, y);
+        this.fought(HEAT.shot, heard, factionOf(attacker) === this.faction);
+        if (heard) this.animals.notifyCombat({ x, y }, this.audio.now());
+    }
+
+    /** Incoming falling whistle for stratospheric railway gun shells (AB12). */
+    shellWhistled({ x, y }) {
+        this.audio.play("weapon-bomb", { at: { x, y }, carries: true });
     }
 
     shotLanded({ type, weapon, x, y, attackerSide, hits = [] }) {
@@ -67,7 +91,9 @@ export class MatchSounds {
         this.audio.play(sound, { at: { x, y }, volume: type === PROJECTILES.INSTANT ? 0.7 : 1 });
         const ours = hits.some(({ target }) => factionOf(target) === this.faction);
         const kills = hits.filter(({ killed }) => killed);
-        this.fought(HEAT.hit + HEAT.kill * kills.length, this.isHeard(x, y), ours || attackerSide === this.faction);
+        const heard = this.isHeard(x, y);
+        this.fought(HEAT.hit + HEAT.kill * kills.length, heard, ours || attackerSide === this.faction);
+        if (heard) this.animals.notifyCombat({ x, y }, this.audio.now());
         for (const { target } of kills) this.fell(target);
         if (attackerSide !== this.faction && hits.some(({ target }) => this.isBase(target))) this.audio.alarm("ui-alarm");
     }
@@ -86,7 +112,18 @@ export class MatchSounds {
         const size = explosionSize === "huge" ? "huge" : "large";
         this.audio.play(`explosion-${size}`, { at: { x, y }, carries: true });
         this.audio.play("building-collapse", { at: { x, y } });
-        this.fought(HEAT.building, this.isHeard(x, y), factionOf(entity) === this.faction);
+        const heard = this.isHeard(x, y);
+        this.fought(HEAT.building, heard, factionOf(entity) === this.faction);
+        if (heard) this.animals.notifyCombat({ x, y }, this.audio.now());
+    }
+
+    /** An aircraft has hit the ground (C27). */
+    crashed({ x, y, isLarge }) {
+        this.audio.play(`explosion-${isLarge ? "large" : "medium"}`, { at: { x, y }, carries: true });
+        this.audio.play("vehicle-wrecked", { at: { x, y } });
+        const heard = this.isHeard(x, y);
+        this.fought(HEAT.kill, heard, false);
+        if (heard) this.animals.notifyCombat({ x, y }, this.audio.now());
     }
 
     ordered({ type, playerId, payload }) {
@@ -102,6 +139,11 @@ export class MatchSounds {
     deployed(entityId) {
         const entity = this.world.getEntityById(entityId);
         if (entity) this.audio.play("unit-deploy", { at: placeOf(entity) });
+    }
+
+    /** Play a fog-safe animal event for M34/M35/M47/M49/TW12 integrations. */
+    playAnimalEvent(speciesOrSpriteId, event, at, opts) {
+        return this.animals.playAnimalEvent(speciesOrSpriteId, event, at, opts);
     }
 
     // ---- what goes on --------------------------------------------------------
@@ -120,6 +162,7 @@ export class MatchSounds {
         this.audio.music?.setHeat(this.battle.heat);
         this.hearWork();
         this.hearPower();
+        this.animals.update(paused);
     }
 
     hearSelection() {
@@ -149,7 +192,7 @@ export class MatchSounds {
 
     hearPower() {
         const total = this.power?.powerOf(this.faction)?.total;
-        if (total && total.totalConsumed > total.totalProduced && total.totalProduced > 0) this.audio.alarm("ui-low-power");
+        if (!this.shortageManaged && total && total.totalConsumed > total.totalProduced && total.totalProduced > 0) this.audio.alarm("ui-low-power");
         if (!this.power) return;
         const radar = hasWorkingRadar(this.power.entities, this.faction);
         if (radar && this.radarOn === false) this.audio.play("ui-radar");

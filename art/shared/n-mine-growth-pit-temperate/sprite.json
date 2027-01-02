@@ -1,0 +1,154 @@
+{
+  "size": [
+    144,
+    144
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "bench-ring-steel-south": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-ring-steel-north": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-ring-steel-east": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-ring-steel-west": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-ring-copper-south": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-ring-copper-north": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-ring-copper-east": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-ring-copper-west": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-ring-stone-south": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-ring-stone-north": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-ring-stone-east": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "bench-ring-stone-west": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "long-ramp-south": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "long-ramp-north": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "long-ramp-east": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "long-ramp-west": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "edge-clearing-south": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "edge-clearing-north": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "edge-clearing-east": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "edge-clearing-west": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "waste-heap-1": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "waste-heap-2": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "waste-heap-3": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "waste-heap-4": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "ramp-cracks-1": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "ramp-cracks-2": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "ramp-slide-1": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    },
+    "ramp-slide-2": {
+      "frames": 2,
+      "fps": 1,
+      "loop": false
+    }
+  }
+}

@@ -24,6 +24,7 @@ export const SERVICE_VEHICLE_SPECS = Object.freeze([
     { id: "n-svc-tug", group: "airport", kind: "tug", size: 64, ppm: 12.8, body: "#D4A42E", accent: "#2B2F36" },
     { id: "n-svc-fire-tender", group: "airport", kind: "fire-tender", size: 96, ppm: 12.5, body: "#B8342E", accent: "#ECE8DC" },
     { id: "n-svc-follow-me-car", group: "airport", kind: "follow-me-car", size: 64, ppm: 13.0, body: "#E2C032", accent: "#23252A" },
+    { id: "n-svc-airport-bus", group: "airport", kind: "airport-bus", size: 96, ppm: 11.8, body: "#E6E0D2", accent: "#3D6282" },
 
     // Town works (9)
     { id: "n-svc-dust-cart", group: "town-works", kind: "dust-cart", size: 96, ppm: 12.5, body: "#4E6854", accent: "#888C88" },
@@ -35,6 +36,7 @@ export const SERVICE_VEHICLE_SPECS = Object.freeze([
     { id: "n-svc-telephone-van", group: "town-works", kind: "telephone-van", size: 64, ppm: 13.0, body: "#3B5E4A", accent: "#D4A838" },
     { id: "n-svc-gas-van", group: "town-works", kind: "gas-van", size: 64, ppm: 13.0, body: "#48627C", accent: "#C8A43C" },
     { id: "n-svc-post-van", group: "town-works", kind: "post-van", size: 64, ppm: 13.0, body: "#A6322E", accent: "#E6C84C" },
+    { id: "n-svc-water-van", group: "town-works", kind: "water-van", size: 64, ppm: 10.6, body: "#3E6888", accent: "#D8C894" },
 
     // Others (8)
     { id: "n-svc-milk-float", group: "others", kind: "milk-float", size: 64, ppm: 12.8, body: "#ECEAE2", accent: "#5A8EB8" },
@@ -44,7 +46,12 @@ export const SERVICE_VEHICLE_SPECS = Object.freeze([
     { id: "n-svc-coach", group: "others", kind: "coach", size: 96, ppm: 11.8, body: "#3B627C", accent: "#E8E2D2" },
     { id: "n-svc-hearse", group: "others", kind: "hearse", size: 96, ppm: 12.8, body: "#22252C", accent: "#C8CCD0" },
     { id: "n-svc-library-bus", group: "others", kind: "library-bus", size: 96, ppm: 11.8, body: "#6E4A42", accent: "#E8DEC8" },
-    { id: "n-svc-radio-van", group: "others", kind: "radio-van", size: 64, ppm: 12.5, body: "#565E68", accent: "#C8CCD0" }
+    { id: "n-svc-radio-van", group: "others", kind: "radio-van", size: 64, ppm: 12.5, body: "#565E68", accent: "#C8CCD0" },
+    { id: "n-svc-ice-cart", group: "others", kind: "ice-cart", size: 64, ppm: 10.6, body: "#DFE4E6", accent: "#6E5238" },
+    { id: "n-svc-bread-van", group: "others", kind: "bread-van", size: 64, ppm: 10.6, body: "#F0E4CC", accent: "#8B4D36" },
+    { id: "n-svc-beer-cart", group: "others", kind: "beer-cart", size: 96, ppm: 12.4, body: "#3A5442", accent: "#7E5834" },
+    { id: "n-svc-newspaper-van", group: "others", kind: "newspaper-van", size: 64, ppm: 10.6, body: "#3D5268", accent: "#EAE2CC" },
+    { id: "n-svc-removal-lorry", group: "others", kind: "removal-lorry", size: 96, ppm: 10.8, body: "#683E38", accent: "#E6DEC8" }
 ].map((s) => Object.freeze({
     ...s,
     size: Object.freeze([s.size, s.size]),

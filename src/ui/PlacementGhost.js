@@ -8,10 +8,14 @@
 
 import { PIXI_COLORS } from "../theme/pixi.js";
 import { drawPlacementGrid, drawRangeCircle, outlineArcs } from "./kit/worldOverlays.js";
+import { computeIndirectAnnulusUnseenTiles } from "../ecs/combat/indirectDefences.js";
 import {
     DEFAULT_BUILD_RADIUS_TILES,
-    evaluateBuildingPlacement
+    evaluateBuildingPlacement,
+    evaluateCoastalPlacement,
+    isCoastalBuilding
 } from "../ecs/building/placementRules.js";
+import { isPartDefinition } from "../ecs/building/BuildingParts.js";
 
 /** DS12 section 3: building ghost renders at 72% opacity. */
 export const GHOST_ALPHA = 0.72;
@@ -41,24 +45,64 @@ export class PlacementGhost {
         this.width = 1;
         this.height = 1;
         this.weaponRangeTiles = 0;
+        this.weaponMinRangeTiles = 0;
+        this.indirectSightCheck = null;
+        this.coastalDef = null;
+        this.partDef = null;
+        this.facing = null;
+        this.activeBuildRadiusTiles = null;
         this.lastEvaluation = null;
+        this.dragStart = null;
+        this.dragEvaluations = null;
     }
 
     /** Enter placement mode for a building type and tile footprint. */
-    begin(buildingType, { width = 1, height = 1, weaponRangeTiles = 0 } = {}) {
+    begin(buildingType, { width = 1, height = 1, weaponRangeTiles = 0, weaponMinRangeTiles = 0, indirectSightCheck = null, coastalDef = null, buildRadiusTiles = null, partDef = null, evaluatePart = null, planPartDrag = null } = {}) {
         this.active = true;
         this.buildingType = buildingType;
         this.width = Math.max(1, Math.trunc(Number(width) || 1));
         this.height = Math.max(1, Math.trunc(Number(height) || 1));
         this.weaponRangeTiles = Math.max(0, Number(weaponRangeTiles) || 0);
+        this.weaponMinRangeTiles = Math.max(0, Number(weaponMinRangeTiles) || 0);
+        this.indirectSightCheck = typeof indirectSightCheck === "function" ? indirectSightCheck : null;
+        this.coastalDef = isCoastalBuilding(coastalDef) ? coastalDef : null;
+        this.activeBuildRadiusTiles = Number.isFinite(buildRadiusTiles) ? buildRadiusTiles : null;
+        this.partDef = isPartDefinition(partDef) ? partDef : null;
+        this.evaluatePart = evaluatePart;
+        this.planPartDrag = planPartDrag;
+        this.facing = null;
         this.lastEvaluation = null;
+        this.dragStart = null;
+        this.dragEvaluations = null;
+    }
+
+    /** Rotate a coastal building ghost manually (R key, NV03). */
+    rotate() {
+        if (!this.coastalDef && this.partDef?.partKind !== "coastal") return null;
+        const current = this.facing ?? this.lastEvaluation?.facing ?? 2;
+        this.facing = (current + 1) % 4;
+        return this.facing;
+    }
+
+    /** Clear active drag-to-lay strip state without cancelling placement mode. */
+    endDrag() {
+        this.dragStart = null;
+        this.dragEvaluations = null;
     }
 
     /** Exit placement mode and clear ghost/range graphics. */
     cancel() {
         this.active = false;
         this.buildingType = null;
+        this.coastalDef = null;
+        this.partDef = null;
+        this.evaluatePart = null;
+        this.planPartDrag = null;
+        this.facing = null;
+        this.activeBuildRadiusTiles = null;
         this.lastEvaluation = null;
+        this.dragStart = null;
+        this.dragEvaluations = null;
         this.graphics?.clear?.();
         this.rangeGraphics?.clear?.();
     }
@@ -72,20 +116,77 @@ export class PlacementGhost {
         return this.updateAtTile(tx, ty, friendlyBuildings);
     }
 
+    /** Begin drag-to-lay for linear parts (`runway-piece`, `platform-piece`, `slipway-piece`). */
+    beginDrag(worldX, worldY) {
+        if (!this.active || !this.partDef || !["runway", "platform", "slipway"].includes(this.partDef.partKind)) return false;
+        const tileSize = this.tileMap?.tileSize || 48;
+        this.dragStart = {
+            tx: Math.floor(worldX / tileSize - this.width / 2 + 0.5),
+            ty: Math.floor(worldY / tileSize - this.height / 2 + 0.5)
+        };
+        return true;
+    }
+
+    /** Update drag-to-lay preview strip for linear parts. */
+    updateDragAtWorld(worldX, worldY, friendlyBuildings = []) {
+        if (!this.dragStart || !this.planPartDrag) return this.updateAtWorld(worldX, worldY, friendlyBuildings);
+        const tileSize = this.tileMap?.tileSize || 48;
+        const endTx = Math.floor(worldX / tileSize - this.width / 2 + 0.5);
+        const endTy = Math.floor(worldY / tileSize - this.height / 2 + 0.5);
+        const strip = this.planPartDrag(this.dragStart.tx, this.dragStart.ty, endTx, endTy);
+        this.dragEvaluations = strip;
+        this.lastEvaluation = strip[strip.length - 1] ?? null;
+        this.drawStrip(strip);
+        return strip;
+    }
+
+    /** Render a multi-piece strip ghost for linear drag placement. */
+    drawStrip(strip = []) {
+        if (!this.graphics) return;
+        const tileSize = this.tileMap?.tileSize || 48;
+        this.graphics.clear?.();
+        this.rangeGraphics?.clear?.();
+        for (const ev of strip) {
+            const worldX = ev.footprint.tx * tileSize;
+            const worldY = ev.footprint.ty * tileSize;
+            const wPx = ev.footprint.width * tileSize;
+            const hPx = ev.footprint.height * tileSize;
+            const token = ev.valid ? PIXI_COLORS["signal-place-ok"] : PIXI_COLORS["signal-place-bad"];
+            this.graphics.rect(worldX, worldY, wPx, hPx)
+                .fill({ color: token.color, alpha: GHOST_ALPHA * 0.45 })
+                .stroke({ width: 2, color: token.color, alpha: GHOST_ALPHA });
+            drawPlacementGrid(this.graphics, worldX, worldY, ev.cells);
+        }
+    }
+
     /** Evaluate placement at tile `(tx, ty)` and redraw DS12 ghost + circles. */
     updateAtTile(tx, ty, friendlyBuildings = []) {
         if (!this.active || !this.tileMap) return null;
-        const ground = evaluateBuildingPlacement({
-            tileMap: this.tileMap,
-            tx,
-            ty,
-            width: this.width,
-            height: this.height,
-            friendlyBuildings,
-            buildRadiusTiles: this.buildRadiusTiles,
-            allowInitialBase: this.allowInitialBase
-        });
-        const evaluation = this.refine ? this.refine(this.buildingType, friendlyBuildings, ground) : ground;
+        const radius = this.activeBuildRadiusTiles ?? this.buildRadiusTiles;
+        const ground = this.partDef && this.evaluatePart
+            ? this.evaluatePart(tx, ty, this.facing)
+            : this.coastalDef
+                ? evaluateCoastalPlacement({
+                    tileMap: this.tileMap,
+                    tx,
+                    ty,
+                    def: this.coastalDef,
+                    facing: this.facing,
+                    friendlyBuildings,
+                    buildRadiusTiles: radius,
+                    allowInitialBase: this.allowInitialBase
+                })
+                : evaluateBuildingPlacement({
+                    tileMap: this.tileMap,
+                    tx,
+                    ty,
+                    width: this.width,
+                    height: this.height,
+                    friendlyBuildings,
+                    buildRadiusTiles: radius,
+                    allowInitialBase: this.allowInitialBase
+                });
+        const evaluation = this.partDef ? ground : (this.refine ? this.refine(this.buildingType, friendlyBuildings, ground) : ground);
         this.lastEvaluation = evaluation;
         this.draw(evaluation, friendlyBuildings);
         return evaluation;
@@ -111,13 +212,30 @@ export class PlacementGhost {
             }
             this.rangeGraphics.stroke({ width: 2, color: PIXI_COLORS["signal-move"].color, alpha: 0.9 });
             if (this.weaponRangeTiles > 0) {
-                drawRangeCircle(
-                    this.rangeGraphics,
-                    worldX + wPx / 2,
-                    worldY + hPx / 2,
-                    this.weaponRangeTiles,
-                    "weapon"
-                );
+                const cx = worldX + wPx / 2;
+                const cy = worldY + hPx / 2;
+                if (this.indirectSightCheck && this.tileMap) {
+                    const unseen = computeIndirectAnnulusUnseenTiles({
+                        centerX: cx,
+                        centerY: cy,
+                        minRangeTiles: this.weaponMinRangeTiles,
+                        maxRangeTiles: this.weaponRangeTiles,
+                        tileSize,
+                        mapWidth: this.tileMap.width,
+                        mapHeight: this.tileMap.height,
+                        isTileSeen: this.indirectSightCheck
+                    });
+                    for (let i = 0; i < unseen.length; i++) {
+                        this.rangeGraphics.rect(unseen[i].tx * tileSize, unseen[i].ty * tileSize, tileSize, tileSize);
+                    }
+                    if (unseen.length > 0) {
+                        this.rangeGraphics.fill({ color: 0x0b0d10, alpha: 0.28 });
+                    }
+                }
+                drawRangeCircle(this.rangeGraphics, cx, cy, this.weaponRangeTiles, "weapon");
+                if (this.weaponMinRangeTiles > 0) {
+                    drawRangeCircle(this.rangeGraphics, cx, cy, this.weaponMinRangeTiles, "minimum");
+                }
             }
         }
 
@@ -134,6 +252,15 @@ export class PlacementGhost {
     /** Confirm placement only if every tile is free and within base radius. */
     tryPlace() {
         if (!this.active || !this.lastEvaluation) return false;
+        const validStrip = Array.isArray(this.dragEvaluations) ? this.dragEvaluations.filter((e) => e.valid) : null;
+        if (validStrip && validStrip.length > 1) {
+            this.onConfirm({
+                buildingType: this.buildingType,
+                ...validStrip[0],
+                placements: validStrip.map((e) => ({ tileX: e.footprint.tx, tileY: e.footprint.ty, facing: e.facing }))
+            });
+            return true;
+        }
         if (!this.lastEvaluation.valid) {
             this.onRefused(this.lastEvaluation);
             return false;

@@ -57,6 +57,7 @@ test("a unit the player builds goes after enemies too, and one from an older sav
     data.getPlaceholderTexture = () => PIXI.Texture.EMPTY;
     const { world, unit, order, run } = setup();
     const tank = new EntityFactory(world, data).createPlayerUnit("main-tank", 20 * TILE, Y, "factionA");
+    tank.getComponent(CombatComponent).range = 5 * TILE;
     const saved = JSON.parse(serializeMatch({ world }));
     delete saved.envelope; // as in saves from before E10
     for (const entity of saved.world.entities) delete entity.components.AIComponent;

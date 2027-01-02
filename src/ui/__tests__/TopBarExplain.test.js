@@ -21,7 +21,7 @@ describe("UI55 self-explanatory top bar", () => {
             expect(locale.resources[id]?.name?.length).toBeGreaterThan(0);
             expect(locale.resources[id]?.use?.length).toBeGreaterThan(0);
         }
-        for (const key of ["smog", "powerLocal", "powerGlobal", "army", "clock", "wind"]) {
+        for (const key of ["smog", "powerLocal", "powerGlobal", "army", "clock", "wind", "weather"]) {
             expect(locale.indicators[key]?.name?.length).toBeGreaterThan(0);
             expect(locale.indicators[key]?.use?.length).toBeGreaterThan(0);
         }

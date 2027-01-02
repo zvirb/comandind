@@ -7,6 +7,8 @@ export const ICONS = Object.freeze({
     attack: line("<circle cx=\"12\" cy=\"12\" r=\"7\"/><path d=\"M12 2v5M12 17v5M2 12h5M17 12h5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/>"),
     stop: line("<polygon points=\"8,3 16,3 21,8 21,16 16,21 8,21 3,16 3,8\"/><rect x=\"9\" y=\"9\" width=\"6\" height=\"6\" fill=\"currentColor\" stroke=\"none\"/>"),
     guard: line("<path d=\"M12 3l8 3v6c0 5-3.5 8.5-8 9.5-4.5-1-8-4.5-8-9.5V6l8-3z\"/><path d=\"M12 8v8M9 12h6\"/>"),
+    convoy: line("<rect x=\"2\" y=\"15\" width=\"5\" height=\"5\"/><rect x=\"10\" y=\"10\" width=\"5\" height=\"5\"/><path d=\"M17 7l5-5M17.5 2H22v4.5\"/>"),
+    scout: line("<path d=\"M2 12c4-7 16-7 20 0-4 7-16 7-20 0z\"/><circle cx=\"12\" cy=\"12\" r=\"2.5\" fill=\"currentColor\" stroke=\"none\"/>", "round"),
     sell: line("<path d=\"M4 11l8-7 8 7\"/><path d=\"M6 10v10h12V10\"/><path d=\"M12 12v6M9.5 14.5L12 12l2.5 2.5\"/>"),
     repair: line("<path d=\"M14.5 6.5a4 4 0 0 0 5 5l-9 9a2.1 2.1 0 0 1-3-3l9-9a4 4 0 0 0-2-2z\"/><path d=\"M17 4l3 3\"/>"),
     power: line("<polygon points=\"13.5,2 4.5,13 11,13 10.5,22 19.5,11 13,11\" fill=\"currentColor\" stroke=\"none\"/>"),

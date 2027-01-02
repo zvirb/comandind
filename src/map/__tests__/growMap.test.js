@@ -11,7 +11,7 @@ import { COMMAND_TYPES, CommandSystem } from "../../core/CommandSystem.js";
 import { NavMap } from "../../pathfinding/NavMap.js";
 import { battlefield, mapFrom } from "../../dev/testMaps.js";
 import { GROW_DIRECTIONS, TERRAIN, TILE_FLAGS, TileMap } from "../TileMap.js";
-import { LARGEST_VEHICLE_WIDTH, growMap } from "../growMap.js";
+import { LARGEST_VEHICLE_WIDTH, SEAM_RAMP_WIDTH, growMap } from "../growMap.js";
 import { createStripMineSite, shiftStripMineSite } from "../stripMines.js";
 
 const T = 48;
@@ -103,7 +103,7 @@ describe("TileMap.grow", () => {
         map.setBuildingOccupancy(5, 1, 1);
         map.grow("west");
         expect(Object.keys(map.toJSON()).sort()).toEqual(
-            ["biome", "elevation", "flags", "height", "terrain", "tileSize", "version", "width"]
+            ["biome", "elevation", "flags", "height", "terrain", "terrainHeight", "tileSize", "version", "waterDepth", "width"]
         );
         expect(TileMap.fromJSON(map.toJSON()).width).toBe(8);
     });
@@ -137,11 +137,13 @@ describe("growMap seam", () => {
     };
 
     test.each(DIRECTIONS.flatMap((direction) => [[direction, "CLIFF"], [direction, "WATER"], [direction, "TREES"]]))(
-        "%s: a %s edge gets one pass the largest vehicle can cross", (direction, name) => {
+        "%s: a %s edge gets two passes the largest vehicle can cross", (direction, name) => {
             const map = walled(TERRAIN[name]);
-            const { dx, dy, seam } = growMap(map, direction);
+            const { dx, dy, seam, seamCrossings } = growMap(map, direction);
             expect(seam.open).toBe(true);
-            expect(seam.changed).toHaveLength(2 * LARGEST_VEHICLE_WIDTH);
+            expect(seamCrossings.length).toBeGreaterThanOrEqual(2);
+            // M70: seam crossings are opened 4 tiles wide, like plateau ramps
+            expect(seam.changed).toHaveLength(4 * SEAM_RAMP_WIDTH);
             const pass = name === "WATER" ? TERRAIN.BRIDGE : TERRAIN.GROUND;
             for (const { tx, ty } of seam.changed) expect(map.getTerrain(tx, ty)).toBe(pass);
             expect(canDrive(map, [8 + dx, 6 + dy], newGround(direction, map))).toBe(true);

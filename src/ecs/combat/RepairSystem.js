@@ -9,11 +9,12 @@
  * Pure deterministic ECS logic: no PIXI, DOM, wall-clock timers, or Math.random.
  */
 
-import { BuildingComponent, CommandComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
+import { BuildingComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { System } from "../System.js";
 import { atBase, baseAt } from "../../game/baseStocks.js";
-import { spendFactionResources } from "../../game/matchState.js";
-import { isEmptyCapturableBuilding, isEngineerEntity } from "../../game/winConditions.js";
+import { getFactionResources, spendFactionResources } from "../../game/matchState.js";
+import { isCapturableBuilding, isEngineerEntity } from "../../game/winConditions.js";
+import { BuildingFireComponent, DEFAULT_FIRE_RULES, extinguishEntity } from "./BuildingFireSystem.js";
 import { distanceToEdge, halfSize, sideOf } from "./targeting.js";
 
 /** What a bay can lift. Soldiers, planes and ships are mended elsewhere. */
@@ -39,6 +40,7 @@ export class RepairSystem extends System {
         this.priority = 3.6; // after shots landed, before BuildingDamageSystem looks at the health
         Object.assign(this, { match, rules, tileSize, onCapture, onEvent });
         this.states = new Map(); // what is being mended in this step, for the picture
+        this.missingByEntity = new Map(); // entity -> first missing resource when WAITING
     }
 
     matchesEntity(entity) {
@@ -47,41 +49,56 @@ export class RepairSystem extends System {
 
     onEntityRemoved(entity) {
         this.states.delete(entity);
+        this.missingByEntity.delete(entity);
     }
 
     /** Whether something can be mended now. A building that goes up or is being sold can't. */
     isDamaged(entity) {
         const health = entity.getComponent(HealthComponent);
-        return entity.active && !health.isDead && health.currentHealth < health.maxHealth && !entity.getComponent(BuildingComponent)?.constructing;
+        const onFire = Boolean(entity.getComponent?.(BuildingFireComponent)?.onFire);
+        return entity.active && !health.isDead && (health.currentHealth < health.maxHealth || onFire) && !entity.getComponent(BuildingComponent)?.constructing;
     }
 
     update(deltaTime) {
         this.states.clear();
+        this.missingByEntity.clear();
         const inOrder = [...this.entities].filter(({ active }) => active).sort((a, b) => a.id - b.id);
         const damaged = inOrder.filter((entity) => this.isDamaged(entity));
         const { bays, engineers, buildingSeconds } = this.rules;
+        const extinguishRate = this.world?.buildingFireSystem?.rules?.extinguishPerSecond?.repair
+            ?? DEFAULT_FIRE_RULES.extinguishPerSecond.repair;
         for (const entity of inOrder) {
             const building = entity.getComponent(BuildingComponent);
             if (building?.repairing) {
-                if (this.isDamaged(entity)) this.mend(entity, deltaTime / buildingSeconds, true);
-                else if (!building.constructing) building.repairing = false;
+                const fire = entity.getComponent?.(BuildingFireComponent);
+                if (fire?.onFire) {
+                    // C20: repair button puts the fire out FIRST, then repairs structural health.
+                    extinguishEntity(entity, extinguishRate * deltaTime, { source: "repair" });
+                    this.states.set(entity, REPAIR_STATES.WORKING);
+                } else if (this.isDamaged(entity)) {
+                    this.mend(entity, deltaTime / buildingSeconds, true);
+                } else if (!building.constructing) {
+                    building.repairing = false;
+                }
             }
             const unit = entity.getComponent(UnitComponent);
-            if (unit && (unit.isEngineer ?? engineers.includes(unit.unitType))) {
+            const entityIsEngineer = Boolean(unit && (unit.isEngineer ?? (engineers.includes(unit.unitType) || isEngineerEntity(entity))));
+            if (entityIsEngineer) {
                 if (this.runEngineerCapture(entity)) continue;
             }
             if (damaged.length === 0) continue;
             if (building && (building.isRepairBay ?? bays.includes(building.buildingType)) && !building.constructing && building.powered !== false) {
                 this.runBay(entity, sideOf(entity) ?? building.faction, damaged, deltaTime);
-            } else if (unit && (unit.isEngineer ?? engineers.includes(unit.unitType))) {
+            } else if (entityIsEngineer) {
                 this.runEngineer(entity, damaged, deltaTime);
             }
         }
     }
 
     /**
-     * Move an engineer with a `capture` command up to an empty capturable building
-     * and take ownership on arrival (GM28 Do #4 / Q47). Consumes the engineer.
+     * Move an engineer with a `capture` command up to a capturable building
+     * (empty, capturable neutral, or enemy) and take ownership on arrival
+     * (U12 / GM28 Do #4 / Q47). Consumes the engineer.
      */
     runEngineerCapture(engineer) {
         if (!isEngineerEntity(engineer)) return false;
@@ -89,10 +106,11 @@ export class RepairSystem extends System {
         if (!cmd || cmd.currentCommand !== "capture") return false;
         const targetId = cmd.commandTarget?.targetId;
         const target = targetId ? this.world?.getEntityById?.(targetId) : null;
+        if (target?.hasComponent?.(UnitComponent)) return false;
         const movement = engineer.getComponent(MovementComponent);
-        if (!isEmptyCapturableBuilding(target)) {
+        if (!isCapturableBuilding(target, engineer)) {
             movement?.stop();
-            cmd.clearCommands();
+            cmd.finishCommand();
             return false;
         }
         const { x, y } = engineer.getComponent(TransformComponent);
@@ -108,20 +126,27 @@ export class RepairSystem extends System {
 
         const engUnit = engineer.getComponent(UnitComponent);
         const bComp = target.getComponent(BuildingComponent);
-        const prevSide = bComp.formerSide || null;
+        const wasEmpty = Boolean(bComp.empty);
+        const prevSide = wasEmpty ? (bComp.formerSide || null) : (bComp.playerId || bComp.faction || null);
         bComp.playerId = engUnit.playerId || engUnit.faction;
         bComp.faction = engUnit.faction;
         bComp.team = engUnit.team ?? null;
         bComp.colorIndex = Number.isInteger(engUnit.colorIndex) ? engUnit.colorIndex : null;
         bComp.empty = false;
+        bComp.formerSide = null;
         bComp.powered = true;
         bComp.repairing = false;
         bComp.selling = false;
+        const combat = target.getComponent?.(CombatComponent);
+        if (combat) {
+            combat.target = null;
+            combat.repositioning = false;
+        }
         if (typeof this.world?.refreshEntity === "function") {
             this.world.refreshEntity(target);
         }
         movement?.stop();
-        cmd.clearCommands();
+        cmd.finishCommand();
         engineer.active = false;
         if (typeof this.world?.removeEntity === "function") {
             this.world.removeEntity(engineer);
@@ -133,6 +158,7 @@ export class RepairSystem extends System {
             side: bComp.playerId,
             faction: bComp.faction,
             previousSide: prevSide,
+            wasEmpty,
             engineerId: engineer.id,
             entity: target
         };
@@ -210,10 +236,18 @@ export class RepairSystem extends System {
         if (Object.keys(due).length > 0) {
             const { x, y } = this.placeOf(entity);
             const faction = sideOf(entity) ?? owner.faction;
-            const settled = atBase(this.match, faction, baseAt(this.match, faction, x, y),
+            const base = baseAt(this.match, faction, x, y);
+            const settled = atBase(this.match, faction, base,
                 (stock) => spendFactionResources(stock, faction, due));
-            if (!settled) return false;
+            if (!settled) {
+                const goods = base?.goods ?? getFactionResources(this.match, faction) ?? {};
+                const missing = Object.entries(due).find(([type, need]) => (goods[type] || 0) < need)?.[0]
+                    ?? Object.keys(due)[0];
+                this.missingByEntity.set(entity, missing);
+                return false;
+            }
         }
+        this.missingByEntity.delete(entity);
         owner.repairOwed = owed;
         return true;
     }

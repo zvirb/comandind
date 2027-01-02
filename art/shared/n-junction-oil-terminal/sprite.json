@@ -1,0 +1,34 @@
+{
+  "size": [
+    256,
+    224
+  ],
+  "anchor": [
+    0.5,
+    0.62
+  ],
+  "facings": 2,
+  "team": true,
+  "animations": {
+    "idle": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "active": {
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "damaged": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    },
+    "ruined": {
+      "frames": 1,
+      "fps": 1,
+      "loop": true
+    }
+  }
+}

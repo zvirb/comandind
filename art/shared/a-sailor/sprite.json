@@ -1,0 +1,74 @@
+{
+  "size": [
+    64,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.72
+  ],
+  "facings": 8,
+  "team": true,
+  "animations": {
+    "jump": {
+      "frames": 2,
+      "fps": 8,
+      "loop": false
+    },
+    "swim": {
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "tire": {
+      "frames": 3,
+      "fps": 3,
+      "loop": true
+    },
+    "wave": {
+      "frames": 3,
+      "fps": 5,
+      "loop": true
+    },
+    "climb": {
+      "frames": 2,
+      "fps": 5,
+      "loop": false
+    },
+    "crawl": {
+      "frames": 3,
+      "fps": 5,
+      "loop": true
+    },
+    "exhausted": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "walk": {
+      "frames": 4,
+      "fps": 7,
+      "loop": true
+    },
+    "run": {
+      "frames": 4,
+      "fps": 10,
+      "loop": true
+    },
+    "pistol": {
+      "frames": 2,
+      "fps": 8,
+      "loop": false
+    },
+    "repair": {
+      "frames": 3,
+      "fps": 5,
+      "loop": true
+    },
+    "fall": {
+      "frames": 2,
+      "fps": 6,
+      "loop": false
+    }
+  }
+}

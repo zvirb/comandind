@@ -1,6 +1,12 @@
 import { FACTION_IDS } from "../data/gameData.js";
 import { attachUniqueFactionAliases, resolveSideId } from "./players.js";
 import {
+    DEFAULT_STARTING_TECH_LEVEL,
+    DEFAULT_STARTING_UNIT_PRESET,
+    resolveStartingUnitLoadout,
+    tiersForStartingTechLevel
+} from "./skirmishRules.js";
+import {
     createResourcePool,
     addResource,
     canAfford,
@@ -69,10 +75,14 @@ export function createMatchState({
     factions = FACTION_IDS,
     players = null,
     researchedTiers = null,
+    startingTechLevel = DEFAULT_STARTING_TECH_LEVEL,
+    startingUnitPreset = DEFAULT_STARTING_UNIT_PRESET,
     speed = 1,
     paused = false,
     timeOfDay = "cycle",
     timeOffsetSteps = 0,
+    superweapons = true,
+    weather = false,
     online = false
 } = {}) {
     if (!Number.isFinite(speed)) {
@@ -86,13 +96,15 @@ export function createMatchState({
             ? [...new Set([1, ...value.filter((t) => Number.isInteger(t) && t >= 1 && t <= 4)])].sort((a, b) => a - b)
             : [1]
     );
+    const defaultTiers = tiersForStartingTechLevel(startingTechLevel);
+    const startingLoadout = resolveStartingUnitLoadout(startingUnitPreset, STARTING_UNIT_LOADOUT);
     const tiersFor = (id) => {
         if (Array.isArray(researchedTiers)) return normalizeTiers(researchedTiers);
         if (researchedTiers && typeof researchedTiers === "object") {
             const p = Array.isArray(players) ? players.find((entry) => entry.id === id) : null;
             return normalizeTiers(researchedTiers[id] ?? (p ? researchedTiers[p.faction] : null));
         }
-        return [1];
+        return [...defaultTiers];
     };
     const match = {
         credits: Object.fromEntries(sideIds.map((id) => [id, startingCredits])),
@@ -107,8 +119,13 @@ export function createMatchState({
         postDefeatRoles: {},
         mapMarks: [],
         nextMapMarkId: 1,
+        neutralTowns: [],
+        townCarts: [],
+        civilianMode: "rebuild-and-grow",
+        civilianSide: null,
         online: Boolean(online),
-        startingUnits: Object.fromEntries(sideIds.map((id) => [id, [...STARTING_UNIT_LOADOUT]])),
+        superweapons: superweapons !== false,
+        startingUnits: Object.fromEntries(sideIds.map((id) => [id, [...startingLoadout]])),
         players: Array.isArray(players) && players.length > 0 ? players.map((p) => ({ ...p })) : null,
         instantBuild: false,
         revealMap: false,
@@ -116,6 +133,8 @@ export function createMatchState({
         timeOffsetSteps: Math.trunc(Number(timeOffsetSteps) || 0),
         windOffsetSteps: 0,
         windOverride: null,
+        weatherOn: Boolean(weather),
+        weatherOverride: null,
         speed: Math.min(MAX_SPEED, Math.max(MIN_SPEED, speed)),
         paused: Boolean(paused),
         stepCarry: 0

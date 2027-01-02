@@ -31,6 +31,7 @@ const BUS_LABELS = Object.freeze({
     master: "Master volume",
     music: "Music volume",
     effects: "World effects",
+    nature: "Nature & animals",
     voice: "Voices & announcer",
     ui: "Interface sounds"
 });
@@ -329,6 +330,15 @@ export class SettingsScreen {
                         this.settings.controls.invertZoom = on;
                         this.persistAndNotify();
                     }
+                }),
+                el("span", {}, "Hidden tab"),
+                toggle({
+                    label: "Pause while another tab is in front",
+                    on: this.settings.controls.pauseWhenHidden,
+                    onChange: (on) => {
+                        this.settings.controls.pauseWhenHidden = on;
+                        this.persistAndNotify();
+                    }
                 })
             );
             this.bodyEl.appendChild(fields);
@@ -343,6 +353,24 @@ export class SettingsScreen {
                     this.persistAndNotify();
                 }
             }));
+            this.bodyEl.appendChild(el(
+                "div",
+                { class: "settings-fields" },
+                el("span", {}, "Shortage warnings"),
+                dropdown({
+                    label: "Shortage warnings",
+                    options: [
+                        { id: "voice", label: "Voice and text" },
+                        { id: "text", label: "Text only" },
+                        { id: "off", label: "Off" }
+                    ],
+                    selected: this.settings.sound.shortageWarnings || "voice",
+                    onSelect: (id) => {
+                        this.settings.sound.shortageWarnings = id;
+                        this.persistAndNotify();
+                    }
+                })
+            ));
             for (const bus of AUDIO_BUSES) {
                 this.bodyEl.appendChild(slider({
                     label: BUS_LABELS[bus],

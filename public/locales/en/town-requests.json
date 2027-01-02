@@ -1,0 +1,25 @@
+{
+  "townRequests": {
+    "concrete_homes": "Concrete for six homes",
+    "escort": "Escort for a supply cart",
+    "doctor": "Doctor for the clinic",
+    "less_smoke": "Cut smoke near our streets",
+    "trouble_aid": "Help with town trouble"
+  },
+  "playerRequests": {
+    "base_room": "Room near town for a base",
+    "road_link": "Build a road link",
+    "clinic_access": "Clinic access for troops",
+    "warehouse_use": "Use of a town warehouse",
+    "wounded_shelter": "Shelter for wounded soldiers",
+    "embargo_rival": "Stop trading with a rival"
+  },
+  "reasons": {
+    "accepted": "The mayor agrees.",
+    "trust_too_low": "Trust is too low for that request.",
+    "opposite_pact_active": "An opposite pact is already in force.",
+    "town_lost": "The town was lost.",
+    "already_open": "A request is already open for this side.",
+    "temper_refusal": "The mayor's temper turns that down for now."
+  }
+}

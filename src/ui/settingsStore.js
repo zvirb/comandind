@@ -41,6 +41,7 @@ export const SETTINGS_TABS = Object.freeze([
 export const QUALITY_LEVELS = Object.freeze(["low", "medium", "high"]);
 export const COLOR_VISION_MODES = Object.freeze(["off", "deuteranopia", "protanopia", "tritanopia", "grey"]);
 export const HEALTH_BAR_MODES = Object.freeze(["smart", "always", "damaged"]);
+export const SHORTAGE_WARNING_MODES = Object.freeze(["voice", "text", "off"]);
 
 /** Every key that a player can change, by action (core/keyMap.js). */
 export const DEFAULT_HOTKEYS = KEY_SETS[DEFAULT_KEY_SET].keys;
@@ -48,11 +49,11 @@ export const DEFAULT_HOTKEYS = KEY_SETS[DEFAULT_KEY_SET].keys;
 export function defaultSection(section) {
     switch (section) {
     case "controls":
-        return { scrollSpeed: 1.0, edgeScroll: true, invertZoom: false };
+        return { scrollSpeed: 1.0, edgeScroll: true, invertZoom: false, pauseWhenHidden: true };
     case "hotkeys":
         return { ...DEFAULT_HOTKEYS };
     case "sound":
-        return { muted: false, volumes: { ...DEFAULT_BUS_VOLUMES } };
+        return { muted: false, volumes: { ...DEFAULT_BUS_VOLUMES }, shortageWarnings: "voice" };
     case "display":
         return { uiScale: 1, quality: "high", showFps: false };
     case "accessibility":
@@ -72,7 +73,8 @@ export function createSettings(raw = {}) {
     const controls = {
         scrollSpeed: Number(clampScrollMultiplier(Number(c.scrollSpeed ?? 1)).toFixed(2)),
         edgeScroll: c.edgeScroll !== false,
-        invertZoom: Boolean(c.invertZoom)
+        invertZoom: Boolean(c.invertZoom),
+        pauseWhenHidden: c.pauseWhenHidden !== false
     };
 
     // Settings from before the key map have no set, and write down every key under its old name
@@ -87,7 +89,8 @@ export function createSettings(raw = {}) {
     }
     const sound = {
         muted: Boolean(s.muted),
-        volumes
+        volumes,
+        shortageWarnings: SHORTAGE_WARNING_MODES.includes(s.shortageWarnings) ? s.shortageWarnings : "voice"
     };
 
     const d = src.display || {};
@@ -230,14 +233,17 @@ export const SETTING_READERS = Object.freeze({
     "controls.scrollSpeed": "GameScene.applySettings -> Camera.setScrollSpeedMultiplier",
     "controls.edgeScroll": "GameScene.applySettings -> Camera.setEdgeScrollEnabled",
     "controls.invertZoom": "GameScene.applySettings -> GameScene.invertZoom wheelzoom handler",
+    "controls.pauseWhenHidden": "GameScene.applySettings -> GameScene.pauseWhenHidden (MatchAttention)",
     keySet: "SettingsScreen / keyMap preset selector",
     "hotkeys.*": "GameScene.applySettings -> keyMap.use",
     "sound.muted": "GameAudio.applySettings -> AudioEngine.setMuted",
     "sound.volumes.master": "GameAudio.applySettings -> AudioEngine.setVolume('master')",
     "sound.volumes.music": "GameAudio.applySettings -> AudioEngine.setVolume('music')",
     "sound.volumes.effects": "GameAudio.applySettings -> AudioEngine.setVolume('effects')",
+    "sound.volumes.nature": "GameAudio.applySettings -> AudioEngine.setVolume('nature')",
     "sound.volumes.voice": "GameAudio.applySettings -> AudioEngine.setVolume('voice')",
     "sound.volumes.ui": "GameAudio.applySettings -> AudioEngine.setVolume('ui')",
+    "sound.shortageWarnings": "GameScene.applySettings -> shortageMode (playShortageAudio)",
     "display.uiScale": "applyTheme + PanelManager.setScale + Minimap.resize + MapEditorScreen",
     "display.showFps": "GameScene.applySettings -> #fps-counter overlay",
     "accessibility.colorVision": "applyTheme + theme/colors palettes + ResourceBar + players + SelectionSystem",

@@ -71,7 +71,7 @@ const unit = (type) => [...scene.world.entities]
 
 /** The seep nearest the player's start. */
 function seep() {
-    const { x, y } = (unit("builder") ?? scene.world.getEntitiesWith(BuildingComponent)[0]).getComponent(TransformComponent);
+    const { x, y } = (unit("builder") ?? scene.base.yardsOf("factionA")[0]).getComponent(TransformComponent);
     const away = (s) => Math.hypot(centre(s.seepTile ?? s).x - x, centre(s.seepTile ?? s).y - y);
     return [...scene.terrainRenderer.grid.dieselSeeps].sort((a, b) => away(a) - away(b))[0];
 }

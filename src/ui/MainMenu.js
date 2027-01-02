@@ -12,6 +12,7 @@ import { openDialog } from "./kit/dialog.js";
 import { version } from "../../package.json";
 import { applyTheme, installTheme } from "../theme/index.js";
 import { button, el, panel } from "./kit/controls.js";
+import { sceneBackdrop } from "./kit/sceneBackdrop.js";
 import { loadSettings } from "./settingsStore.js";
 
 const STYLE_ID = "main-menu-styles";
@@ -22,21 +23,13 @@ const MAIN_MENU_CSS = `
     inset: 0;
     z-index: 480;
     display: flex;
-    align-items: center;
     justify-content: center;
     padding: var(--space-4);
-    overflow: hidden;
+    overflow-y: auto;
+    align-items: safe center;
     background: var(--color-void);
 }
 .mainmenu-overlay[hidden] { display: none; }
-.mainmenu-backdrop {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    pointer-events: none;
-}
 .mainmenu-content {
     position: relative;
     z-index: 1;
@@ -48,6 +41,14 @@ const MAIN_MENU_CSS = `
     max-width: 44rem;
 }
 .mainmenu-wordmark {
+    position: relative;
+    padding: .65rem 1.2rem .7rem;
+    background: linear-gradient(#343d3c, #171d1c 64%, #222923);
+    border: 2px solid #b29256;
+    border-radius: .3rem;
+    box-shadow: inset 0 0 0 3px #121718, inset 0 0 0 4px #786443, 0 5px 18px #07090ac9;
+    --rivet: radial-gradient(circle, #e5cf93 1px, #78552b 2px, transparent 3px);
+
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -55,13 +56,30 @@ const MAIN_MENU_CSS = `
     text-align: center;
     text-shadow: 0 4px 20px rgba(0, 0, 0, 0.78);
 }
+.mainmenu-wordmark::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    background: var(--rivet) left top, var(--rivet) right top, var(--rivet) left bottom, var(--rivet) right bottom;
+    background-size: 9px 9px;
+    background-repeat: no-repeat;
+}
+.mainmenu-wordmark b::before {
+    content: "";
+    display: inline-block;
+    width: .83em;
+    height: .83em;
+    margin-right: .15em;
+    vertical-align: -.05em;
+    background: url("./assets/title-compass.svg") center / contain no-repeat;
+}
 .mainmenu-wordmark b {
-    font: 700 4rem/0.92 var(--font-display);
+    font: 700 min(3.55rem, 10vw)/0.92 var(--font-display);
     letter-spacing: 0.14em;
     color: var(--hud-ink-primary);
 }
 .mainmenu-wordmark span {
-    font: 600 1.0625rem/1.2 var(--font-display);
+    font: 600 min(1.0625rem, 3.1vw)/1.2 var(--font-display);
     letter-spacing: 0.28em;
     color: var(--hud-accent);
     text-transform: uppercase;
@@ -139,105 +157,15 @@ function injectStyles(doc) {
     doc.head.appendChild(style);
 }
 
-function getSafeContext(canvas) {
-    try {
-        return canvas.getContext("2d");
-    } catch {
-        return null;
-    }
+/** Shared by the real menu and the screen gallery. */
+export function titleBackdrop(doc = document) {
+    injectStyles(doc);
+    return sceneBackdrop("crater", doc);
 }
 
-/** Dusk horizon backdrop with three faction silhouettes and a glowing crystal ridge (DS23). */
-function drawTitleBackdrop(canvas) {
-    const w = 1280;
-    const h = 720;
-    const win = canvas.ownerDocument.defaultView;
-    const scale = Math.min(4, Math.max(1, win.innerWidth / w, win.innerHeight / h) * win.devicePixelRatio);
-    canvas.width = Math.ceil(w * scale);
-    canvas.height = Math.ceil(h * scale);
-    const ctx = getSafeContext(canvas);
-    if (!ctx) return;
-    ctx.scale(canvas.width / w, canvas.height / h);
-
-    const sky = ctx.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, "#151d26");
-    sky.addColorStop(0.42, "#2f3d48");
-    sky.addColorStop(0.6, "#6a5846");
-    sky.addColorStop(0.63, "#30362e");
-    sky.addColorStop(1, "#121614");
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, h);
-
-    // Subtle dusk horizon glow
-    const glow = ctx.createRadialGradient(w * 0.5, h * 0.6, 40, w * 0.5, h * 0.6, 460);
-    glow.addColorStop(0, "rgba(232, 157, 36, 0.28)");
-    glow.addColorStop(1, "rgba(232, 157, 36, 0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, w, h);
-
-    // Faction A heavy bastion silhouette (left)
-    ctx.fillStyle = "rgba(11, 13, 16, 0.85)";
-    ctx.fillRect(70, 412, 150, 56);
-    ctx.fillRect(96, 378, 52, 34);
-    ctx.fillRect(156, 392, 42, 20);
-    // Warm amber slit windows
-    ctx.fillStyle = "rgba(232, 157, 36, 0.65)";
-    ctx.fillRect(108, 390, 28, 4);
-    ctx.fillRect(88, 426, 20, 4);
-
-    // Faction B angular radar mast silhouette (mid-left)
-    ctx.fillStyle = "rgba(11, 13, 16, 0.82)";
-    ctx.beginPath();
-    ctx.moveTo(280, 456);
-    ctx.lineTo(318, 394);
-    ctx.lineTo(372, 418);
-    ctx.lineTo(396, 456);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "rgba(217, 75, 61, 0.7)";
-    ctx.fillRect(322, 410, 14, 4);
-
-    // Faction C crystal power tower silhouette (right): slim, tapered, lit by a ring of small windows (story panel 4.6)
-    ctx.fillStyle = "rgba(11, 13, 16, 0.85)";
-    ctx.fillRect(980, 424, 128, 38);
-    ctx.beginPath();
-    ctx.moveTo(1016, 424);
-    ctx.quadraticCurveTo(1034, 372, 1036, 292);
-    ctx.lineTo(1050, 292);
-    ctx.quadraticCurveTo(1052, 372, 1070, 424);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "rgba(56, 189, 248, 0.78)";
-    for (let x = 1025; x <= 1057; x += 8) ctx.fillRect(x, 408, 4, 4);
-
-    // Glowing crystal ridge foreground (DS23)
-    const crystals = [
-        [80, 635, 22, 66], [116, 650, 18, 48], [156, 660, 24, 58],
-        [1080, 656, 24, 56], [1124, 646, 18, 70], [1168, 636, 22, 60]
-    ];
-    for (const [x, y, cw, ch] of crystals) {
-        ctx.fillStyle = "rgba(76, 184, 255, 0.32)";
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + cw * 0.45, y - ch);
-        ctx.lineTo(x + cw, y);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = "rgba(196, 232, 255, 0.45)";
-        ctx.beginPath();
-        ctx.moveTo(x + cw * 0.45, y - ch);
-        ctx.lineTo(x + cw * 0.68, y);
-        ctx.lineTo(x + cw * 0.35, y);
-        ctx.closePath();
-        ctx.fill();
-    }
-
-    // Framing vignette
-    const vignette = ctx.createRadialGradient(w / 2, h / 2, 210, w / 2, h / 2, 780);
-    vignette.addColorStop(0, "rgba(11, 13, 16, 0.16)");
-    vignette.addColorStop(1, "rgba(11, 13, 16, 0.86)");
-    ctx.fillStyle = vignette;
-    ctx.fillRect(0, 0, w, h);
+export function titlePlate() {
+    return el("div", { class: "mainmenu-wordmark" },
+        el("b", {}, "COMMAND"), el("span", {}, "& Independent Thought"));
 }
 
 /**
@@ -245,12 +173,15 @@ function drawTitleBackdrop(canvas) {
  */
 export class MainMenu {
     constructor(_app, _uiLayer, onStartGame, {
-        campaignEnabled = false,
+        campaignEnabled = true,
         continueMeta = null,
         onContinue = null,
+        onLoad = null,
         onCampaign = null,
         onMultiplayer = null,
         onMapEditor = null,
+        onBuildTown = null,
+        onTutorial = null,
         onSettings = null,
         onReport = null,
         doc = document
@@ -259,16 +190,21 @@ export class MainMenu {
         this.onStartGame = onStartGame;
         this.continueMeta = continueMeta;
         this.onContinue = onContinue;
+        this.onLoad = onLoad;
+        this.hasSaves = Boolean(continueMeta);
         this.campaignEnabled = Boolean(campaignEnabled);
         this.onCampaign = onCampaign;
         this.onMultiplayer = onMultiplayer;
         this.onMapEditor = onMapEditor;
+        this.onBuildTown = onBuildTown;
+        this.onTutorial = onTutorial;
         this.onSettings = onSettings;
         this.onReport = onReport;
 
         this.root = null;
         this.stackEl = null;
         this.continueBtn = null;
+        this.loadBtn = null;
         this.primaryBtn = null;
         this.creditsOverlay = null;
         installTheme(this.doc);
@@ -284,16 +220,8 @@ export class MainMenu {
     }
 
     build() {
-        const backdrop = el("canvas", { class: "mainmenu-backdrop", "aria-hidden": "true" });
-        this.backdrop = backdrop;
-        this.resize();
-
-        const wordmark = el(
-            "div",
-            { class: "mainmenu-wordmark" },
-            el("b", {}, "COMMAND"),
-            el("span", {}, "& Independent Thought")
-        );
+        const backdrop = titleBackdrop(this.doc);
+        const wordmark = titlePlate();
 
         this.primaryBtn = button({
             label: "Skirmish",
@@ -303,7 +231,19 @@ export class MainMenu {
         });
 
         const stackChildren = [this.primaryBtn];
-        // Campaign remains hidden until CM04 lands.
+        if (typeof this.onBuildTown === "function") {
+            const buildTownBtn = button({
+                label: "Build a town",
+                wide: true,
+                onClick: () => this.onBuildTown?.()
+            });
+            buildTownBtn.setAttribute("data-menu-action", "build-town");
+            stackChildren.push(buildTownBtn);
+        }
+        if (typeof this.onLoad === "function") {
+            this.loadBtn = this.buildLoadButton();
+            stackChildren.push(this.loadBtn);
+        }
         if (this.campaignEnabled) {
             stackChildren.push(button({
                 label: "Campaign",
@@ -335,6 +275,7 @@ export class MainMenu {
                 disabled: typeof this.onMapEditor !== "function",
                 onClick: () => this.onMapEditor?.()
             }),
+            button({ label: "Tutorial", wide: true, onClick: () => this.onTutorial?.(), disabled: !this.onTutorial }),
             button({
                 label: "Settings",
                 wide: true,
@@ -380,12 +321,40 @@ export class MainMenu {
         this.doc.body.appendChild(this.root);
     }
 
+    buildLoadButton() {
+        const btn = button({
+            label: "Load game",
+            wide: true,
+            disabled: !this.hasSaves,
+            disabledReason: !this.hasSaves ? "No saved games yet." : undefined,
+            onClick: () => this.onLoad?.(this.loadBtn)
+        });
+        btn.id = "mainmenu-load-btn";
+        return btn;
+    }
+
+    setSaves(metas = []) {
+        const list = Array.isArray(metas) ? metas : [];
+        this.hasSaves = list.length > 0;
+        this.setContinueSave(list[0] || null);
+        this.updateLoadButton();
+    }
+
+    updateLoadButton() {
+        if (!this.loadBtn || !this.stackEl) return;
+        const next = this.buildLoadButton();
+        this.stackEl.replaceChild(next, this.loadBtn);
+        this.loadBtn = next;
+    }
+
     setContinueSave(meta) {
         this.continueMeta = meta || null;
+        this.hasSaves = Boolean(this.continueMeta);
         if (this.continueBtn?.parentNode) {
             this.continueBtn.parentNode.removeChild(this.continueBtn);
             this.continueBtn = null;
         }
+        this.updateLoadButton();
         if (!this.continueMeta || !this.stackEl || typeof this.onContinue !== "function") return;
         const metaText = formatContinueMeta(this.continueMeta);
         const btn = el(
@@ -418,6 +387,7 @@ export class MainMenu {
                 el("p", {}, el("strong", {}, "Command & Independent Thought"), " — Free and open-source desktop RTS released under the MIT Licence."),
                 el("p", {}, el("strong", {}, "Typography:"), " Barlow Condensed, IBM Plex Sans, and IBM Plex Mono (SIL Open Font Licence 1.1)."),
                 el("p", {}, el("strong", {}, "Voices & Radio:"), " Spoken unit lines, town chatter, and radio broadcasts are AI-generated offline with Google Gemini TTS and Kokoro-82M (no runtime AI calls)."),
+                el("p", {}, el("strong", {}, "Animal & Nature Audio:"), " Mastered from open-source CC0, Public Domain (including US NPS/NOAA), and CC-BY field recordings (full per-clip credits in public/assets/audio/animals/CREDITS.md)."),
                 el("p", {}, el("strong", {}, "Libraries:"), " PixiJS, Howler.js, Colyseus, Three.js (build-time sprite pipeline).")
             ),
             el("footer", { class: "mainmenu-credits-footer" }, doneBtn)
@@ -455,7 +425,7 @@ export class MainMenu {
     }
 
     resize() {
-        drawTitleBackdrop(this.backdrop);
+        // The backdrop and title resize with their CSS container.
     }
 
     destroy() {

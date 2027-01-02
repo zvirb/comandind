@@ -36,6 +36,32 @@ export class TerrainTileAtlas {
         return this.atlases?.getFrameTexture(`${sprite}-${biome}`, animation, frame) ?? null;
     }
 
+    /** Whether a climate-independent shared sprite (e.g. `ground-tracks`) exists in the atlas manifest. */
+    hasSharedSprite(id) {
+        return Boolean(this.atlases?.getSpriteConfig(id));
+    }
+
+    /** Texture for a climate-independent shared sprite animation frame, or null when missing. */
+    getSharedSpriteTexture(id, animation, frame) {
+        return this.atlases?.getFrameTexture(id, animation, frame) ?? null;
+    }
+
+    /** Size, anchor, and animation metadata for a shared sprite, or null when missing. */
+    getSharedSpriteMeta(id) {
+        const cfg = this.atlases?.getSpriteConfig(id);
+        if (!cfg) return null;
+        return {
+            size: cfg.size ?? [48, 48],
+            anchor: cfg.anchor ?? [0.5, 0.5],
+            animations: cfg.animations ?? {}
+        };
+    }
+
+    /** Frame count for a shared sprite animation, or 0 when missing. */
+    sharedFrameCount(id, animation) {
+        return this.atlases?.getSpriteConfig(id)?.animations?.[animation]?.frames?.[0]?.length ?? 0;
+    }
+
     /** Size and anchor metadata for `<sprite>-<biome>`, defaulting to `[48, 48]` and `[0, 0]`. */
     getSpriteMeta(sprite, biome) {
         const cfg = this.atlases?.getSpriteConfig(`${sprite}-${biome}`);

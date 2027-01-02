@@ -11,6 +11,7 @@ export const AUDIO_BUSES = Object.freeze([
     "master",
     "music",
     "effects",
+    "nature",
     "voice",
     "ui"
 ]);
@@ -40,6 +41,12 @@ export const DS18_BUS_SPECS = Object.freeze({
         peakCeilingDb: -3.0,
         duckedBy: Object.freeze(["voice", "alert"])
     }),
+    nature: Object.freeze({
+        defaultVolume: Number(dbToGain(-9).toFixed(2)), // 0.35
+        defaultGainDb: -9,
+        peakCeilingDb: -6.0,
+        duckedBy: Object.freeze(["voice", "alert"])
+    }),
     ui: Object.freeze({
         defaultVolume: Number(dbToGain(-6).toFixed(2)), // 0.50
         defaultGainDb: -6,
@@ -66,6 +73,7 @@ export const DEFAULT_BUS_VOLUMES = Object.freeze(
 
 export const DUCK_GAIN_DB = Object.freeze({
     musicUnderVoiceOrAlert: -6,
+    natureUnderVoiceOrAlert: -6,
     effectsUnderVoice: -3,
     effectsUnderAlert: -4
 });
@@ -100,6 +108,8 @@ export function computeEffectiveBusGain(bus, volumes, muted = false, ducking = {
 
     if (bus === "music" && (voiceActive || alertActive)) {
         duckMultiplier = dbToGain(DUCK_GAIN_DB.musicUnderVoiceOrAlert);
+    } else if (bus === "nature" && (voiceActive || alertActive)) {
+        duckMultiplier = dbToGain(DUCK_GAIN_DB.natureUnderVoiceOrAlert);
     } else if (bus === "effects") {
         if (alertActive) {
             duckMultiplier = dbToGain(DUCK_GAIN_DB.effectsUnderAlert);

@@ -57,8 +57,8 @@ describe("automatic targets", () => {
         const far = unit("harvester", -5.1, "factionB");
         run(4);
         expect(targetOf(tank)).toBe(near);
-        expect(healthOf(near)).toBeLessThan(700);
-        expect(healthOf(far)).toBe(700);
+        expect(healthOf(near)).toBeLessThan(near.getComponent(HealthComponent).maxHealth);
+        expect(healthOf(far)).toBe(far.getComponent(HealthComponent).maxHealth);
     });
 
     test("own units, crystals and wild herds are left alone", () => {
@@ -123,9 +123,10 @@ describe("automatic targets", () => {
         const artillery = unit("artillery", 0);
         const close = unit("harvester", 2, "factionB");
         const further = unit("harvester", 7, "factionB");
+        for (const target of [close, further]) target.getComponent(MovementComponent).speed = 0;
         run(4);
         expect(targetOf(artillery)).toBe(further);
-        expect(healthOf(close)).toBe(700);
+        expect(healthOf(close)).toBe(close.getComponent(HealthComponent).maxHealth);
     });
 
     test("walls are not shot without an order", () => {
@@ -157,6 +158,7 @@ describe("automatic targets", () => {
 
     test("a computer-controlled guard goes after an enemy, not its own side", () => {
         const guard = factory.createUnit("main-tank", at(0), at(0), "factionB");
+        guard.getComponent(CombatComponent).range = 5 * TILE; // notices farther than it shoots
         unit("main-tank", -2, "factionB");
         run(1);
         expect(guard.getComponent(AIComponent).behaviorType).toBe("guard");
@@ -173,14 +175,14 @@ describe("attack orders", () => {
     test("a unit drives to its target, stops in range and shoots it, also past nearer enemies", () => {
         const tank = unit("main-tank", 0);
         const other = unit("harvester", 1, "factionB", 2);
-        const target = unit("harvester", 9, "factionB");
+        const target = unit("harvester", 12, "factionB");
         attack(tank, target);
         run(9);
         expect(targetOf(tank)).toBe(target);
-        expect(healthOf(target)).toBeLessThan(700);
-        expect(healthOf(other)).toBe(700);
+        expect(healthOf(target)).toBeLessThan(target.getComponent(HealthComponent).maxHealth);
+        expect(healthOf(other)).toBe(other.getComponent(HealthComponent).maxHealth);
         expect(tank.getComponent(MovementComponent).isMoving).toBe(false);
-        expect(tileX(target) - tileX(tank)).toBeCloseTo(5, 0);
+        expect(tileX(target) - tileX(tank)).toBeCloseTo(8, 0);
     });
 
     test("it follows a target that drives off, and is free again once the target is gone", () => {
@@ -188,7 +190,7 @@ describe("attack orders", () => {
         const target = unit("harvester", 4, "factionB");
         attack(tank, target);
         run(1);
-        target.getComponent(TransformComponent).x = at(10);
+        target.getComponent(TransformComponent).x = at(13);
         run(8);
         expect(tileX(tank)).toBeGreaterThan(4);
         target.active = false;

@@ -8,10 +8,13 @@
 
 import * as PIXI from "pixi.js";
 import { System } from "../ecs/System.js";
-import { BuildingComponent, MovementComponent } from "../ecs/Component.js";
+import { BuildingComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { isFieldHospitalEntity, isUnDoctorEntity } from "../ecs/economy/CrystalSicknessSystem.js";
 import { liftOf } from "../ecs/air/flightHeight.js";
+import { isComputingTruckEntity, resolveComputingTruckRules } from "../ecs/combat/rangefinderFireControl.js";
 import { halfSize } from "../ecs/combat/targeting.js";
 import { PROJECTILES, TRAJECTORIES } from "../ecs/combat/weapons.js";
+import { isRunningSilentBattery } from "../ecs/supply/crystalBattery.js";
 import { collapseBlasts, explosionPicture, impactPicture, muzzlePicture, pieceAt, puffPicture, shotPicture } from "./effectLooks.js";
 
 export const MAX_EFFECTS = 200;
@@ -60,6 +63,8 @@ export class BattleEffectsSystem extends System {
         this.stepSeconds = 0;
         this.container = new PIXI.Container();
         this.container.eventMode = "none";
+        this.warningGraphics = new PIXI.Graphics();
+        this.container.addChild(this.warningGraphics);
         application.addToLayer(this.container, "effects");
     }
 
@@ -126,6 +131,12 @@ export class BattleEffectsSystem extends System {
             const dx = ((entity?.id ?? 1) % 2 === 0 ? 10 : -10);
             this.add({ picture: secPicture, burst: secBurst, x: x + dx, y: y - 6, delay: 140, ms: secClear });
         }
+    }
+
+    /** An aircraft has hit the ground (C27). Without fuel, or in water, it only throws up what it lands in. */
+    crashed({ x, y, size = "medium", burns = true }) {
+        const { clear, burst, ...picture } = explosionPicture(burns ? size : "medium", { kind: burns ? "fire" : "ground", pick: this.nextVersion() });
+        this.add({ picture, burst: burns ? burst : undefined, x, y, ms: clear });
     }
 
     /** Which version of a picture comes next. It is only for show, so it need not be the same on every computer. */
@@ -243,7 +254,9 @@ export class BattleEffectsSystem extends System {
             );
             if (puff) puff.alpha = 0.65; // they lie over each other
         }
-        this.drawShots(now, (interpolation - 1) * this.stepSeconds);
+        // While the next step is worked out between pictures, shots may be one step ahead (P12)
+        const behind = this.world.hasTakenStep?.(this.projectiles) ? 2 : 1;
+        this.drawShots(now, (interpolation - behind) * this.stepSeconds);
         for (const effect of this.effects) {
             const { picture, x, y, start, ms } = effect;
             if (now < start) continue;
@@ -271,6 +284,86 @@ export class BattleEffectsSystem extends System {
             if (effect.burst) this.drawPieces(effect, now - start);
         }
         for (let i = this.used; i < this.sprites.length; i++) this.sprites[i].visible = false;
+        this.drawShellWarnings(now);
+        this.drawGenevaFieldOverlays(now);
+        this.drawMedicalAndSicknessOverlays(now);
+    }
+
+    /** Teal sickness rings, pale-blue UN Doctor care links, and Field Hospital ward auras (AB20; no protected emblems). */
+    drawMedicalAndSicknessOverlays(now) {
+        const entities = this.world?.entities;
+        if (!entities) return;
+        const g = this.warningGraphics;
+        const pulse = this.reducedMotion ? 1 : 0.76 + 0.24 * Math.sin(now / 170);
+        for (const entity of entities) {
+            if (!entity?.active || entity.destroyed) continue;
+            const pos = entity.getComponent?.(TransformComponent);
+            if (!pos || !this.isOnScreen(pos.x, pos.y)) continue;
+            const hp = entity.getComponent?.(HealthComponent);
+            const unit = entity.getComponent?.(UnitComponent);
+            if (unit && hp && !hp.isDead && (Number(hp.crystalSickHp) || 0) > 0) {
+                g.circle(pos.x, pos.y, this.tileSize * 0.34).stroke({ color: 0x2dd4bf, width: 2.2, alpha: 0.9 * pulse });
+            }
+            if (isUnDoctorEntity(entity)) {
+                g.circle(pos.x, pos.y, this.tileSize * 0.42).stroke({ color: 0x7dd3fc, width: 1.8, alpha: 0.85 * pulse });
+                if (unit?.treatingTargetId != null) {
+                    const patient = this.world?.getEntityById?.(unit.treatingTargetId);
+                    const pPos = patient?.getComponent?.(TransformComponent);
+                    if (pPos) {
+                        g.moveTo(pos.x, pos.y).lineTo(pPos.x, pPos.y).stroke({ color: 0x7dd3fc, width: 2, alpha: 0.85 * pulse });
+                        g.circle(pPos.x, pPos.y, this.tileSize * 0.38).stroke({ color: 0xf8fafc, width: 1.5, alpha: 0.8 * pulse });
+                    }
+                }
+            }
+            if (isFieldHospitalEntity(entity)) {
+                const b = entity.getComponent(BuildingComponent);
+                const radius = Math.max((b?.footprintWidth || 3 * this.tileSize) * 0.5, (b?.footprintHeight || 2 * this.tileSize) * 0.5) + this.tileSize * 2.2;
+                g.circle(pos.x, pos.y, radius).stroke({ color: 0x7dd3fc, width: 1.6, alpha: 0.34 * pulse });
+                g.circle(pos.x, pos.y, radius * 0.92).stroke({ color: 0xf8fafc, width: 1.1, alpha: 0.25 * pulse });
+            }
+        }
+    }
+
+    /** Cyan silent-battery ring and Computing Truck link aura (AB19). */
+    drawGenevaFieldOverlays(now) {
+        const entities = this.world?.entities;
+        if (!entities) return;
+        const g = this.warningGraphics;
+        const pulse = this.reducedMotion ? 1 : 0.78 + 0.22 * Math.sin(now / 180);
+        const ctRadiusPx = resolveComputingTruckRules(this.world).radiusTiles * this.tileSize;
+        for (const entity of entities) {
+            if (!entity?.active || entity.destroyed) continue;
+            const pos = entity.getComponent?.(TransformComponent);
+            if (!pos || !this.isOnScreen(pos.x, pos.y)) continue;
+            if (isRunningSilentBattery(entity)) {
+                g.circle(pos.x, pos.y, this.tileSize * 0.72).stroke({ color: 0x38bdf8, width: 2.2, alpha: 0.85 * pulse });
+            }
+            if (isComputingTruckEntity(entity)) {
+                g.circle(pos.x, pos.y, ctRadiusPx).stroke({ color: 0x67e8f9, width: 1.5, alpha: 0.32 * pulse });
+                g.circle(pos.x, pos.y, this.tileSize * 0.85).stroke({ color: 0x67e8f9, width: 2, alpha: 0.7 * pulse });
+            }
+        }
+    }
+
+    /** Incoming warning reticle for whistling stratospheric siege shells (AB12). */
+    drawShellWarnings(now) {
+        const g = this.warningGraphics;
+        g.clear();
+        const pulse = this.reducedMotion ? 1 : 0.72 + 0.28 * Math.sin(now / 90);
+        for (const shot of this.projectiles.getActiveProjectiles()) {
+            if (!shot.whistleWarned || !this.isOnScreen(shot.targetX, shot.targetY)) continue;
+            const radiusPx = Math.max(this.tileSize * 1.25, (shot.weapon?.splash?.radius ?? 2.5) * this.tileSize);
+            const rem = shot.speedPx > 0 ? Math.max(0, shot.totalDistance - shot.traveled) / shot.speedPx : 0;
+            const lead = Math.max(0.2, shot.weapon?.whistleLeadSeconds ?? 1.35);
+            const tighten = 1 + Math.min(1, rem / lead) * 0.35;
+            const x = shot.targetX;
+            const y = shot.targetY;
+            g.circle(x, y, radiusPx * tighten).stroke({ color: 0xf59e0b, width: 2.5, alpha: 0.75 * pulse });
+            g.circle(x, y, radiusPx * 0.45).stroke({ color: 0xef4444, width: 2, alpha: 0.9 * pulse });
+            const arm = Math.max(14, radiusPx * 0.25);
+            g.moveTo(x - arm, y).lineTo(x + arm, y).stroke({ color: 0xef4444, width: 2, alpha: 0.85 * pulse });
+            g.moveTo(x, y - arm).lineTo(x, y + arm).stroke({ color: 0xef4444, width: 2, alpha: 0.85 * pulse });
+        }
     }
 
     /** Shells, bombs and rockets in the air. `lag` is how many seconds the picture is behind the engine. */
@@ -344,6 +437,7 @@ export class BattleEffectsSystem extends System {
         this.effects.length = 0;
         this.puffs.length = 0;
         this.sprites.length = 0;
+        this.warningGraphics.destroy();
         this.container.destroy({ children: true });
     }
 }

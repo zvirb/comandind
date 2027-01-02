@@ -1,6 +1,6 @@
 import { TEAM_COLORS } from "../../theme/index.js";
 import { button, dropdown, el, panel, slider, tabs, toggle } from "../../ui/kit/controls.js";
-import { drawBuilding } from "./blockouts.js";
+import { titleBackdrop as backdrop, titlePlate } from "../../ui/MainMenu.js";
 import { hudScreen, mock } from "./hudSection.js";
 import { drawCrystals } from "./terrainArt.js";
 import { art, figure } from "./helpers.js";
@@ -10,33 +10,11 @@ const pick = (label, ...names) => dropdown({ label, options: names.map((n) => ({
 const field = (label, node) => [el("span", {}, label), node];
 const heading = (text, cls = "font-display-lg") => el("h2", { class: cls }, text);
 
-/** Dusk horizon with one silhouette per faction and a crystal ridge (DS23). */
-function backdrop() {
-    return art(W, H, (ctx) => {
-        const sky = ctx.createLinearGradient(0, 0, 0, H);
-        sky.addColorStop(0, "#1b242d");
-        sky.addColorStop(0.62, "#46525a");
-        sky.addColorStop(0.63, "#343a33");
-        sky.addColorStop(1, "#171b18");
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, W, H);
-        ctx.globalAlpha = 0.75;
-        for (const [x, faction, y] of [[110, "factionA", 330], [295, "factionB", 372], [960, "factionC", 330]]) drawBuilding(ctx, x, y, "hq", 3, 3, faction, { black: true });
-        ctx.globalAlpha = 1;
-        for (let i = 0; i < 9; i++) drawCrystals(ctx, 90 + i * 34, 590 + (i % 3) * 18, false, 1, i + 1);
-        const v = ctx.createRadialGradient(W / 2, H / 2, 200, W / 2, H / 2, 760);
-        v.addColorStop(0, "rgba(11, 13, 16, 0.25)");
-        v.addColorStop(1, "rgba(11, 13, 16, 0.85)");
-        ctx.fillStyle = v;
-        ctx.fillRect(0, 0, W, H);
-    }, "art world-art");
-}
-
 const screen = (...children) => el("div", { class: "mock__screen", style: `width:${W}px;height:${H}px` }, ...children);
 const centred = (width, ...children) => { const p = panel(null, ...children); p.style.width = width; return p; };
 
 const mainMenu = () => screen(backdrop(), el("div", { class: "screen", style: "background:none" }, el("div", { style: "display:grid;gap:1.5rem;justify-items:center" },
-    el("div", { class: "wordmark" }, el("b", {}, "COMMAND"), el("span", {}, "& INDEPENDENT THOUGHT")),
+    titlePlate(),
     centred("22rem", el("div", { class: "screen__stack" }, button({ label: "Skirmish", kind: "primary", wide: true }), ...["Multiplayer", "Map editor", "Tutorial", "Settings", "Credits and licences"].map((label) => button({ label, wide: true })))))));
 
 function playerRow(i, name, faction, team) {

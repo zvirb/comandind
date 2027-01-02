@@ -5,11 +5,16 @@
  * and every order slot rule are unit-tested directly in Node.
  */
 
-import { BuildingComponent, HealthComponent, UnitComponent } from "../ecs/Component.js";
+import { BuildingComponent, CommandComponent, HealthComponent, UnitComponent } from "../ecs/Component.js";
+import { describeTownPanel } from "../game/neutralTowns.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
+import { ATTACK_KITS, FRONT_ROAD_VEHICLE_IDS, discountedKitCost } from "../ecs/economy/VehicleConversionSystem.js";
+import { getSoldierAmmoModes } from "../ecs/combat/soldierTactics.js";
+import { drivesItself } from "../ecs/orders/groupOrders.js";
+import { canScout } from "../ecs/orders/ScoutSystem.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
-import { FuelComponent } from "../ecs/supply/fuel.js";
+import { FuelComponent, REFUEL_COMMAND, isLowOnFuel } from "../ecs/supply/fuel.js";
 
 /** Fixed 8-slot order layout on the unit card (DS29 / UI03). */
 export const UNIT_ORDER_SLOTS = Object.freeze([
@@ -20,7 +25,9 @@ export const UNIT_ORDER_SLOTS = Object.freeze([
     Object.freeze({ id: "unpack", elementId: "unpack-btn", label: "Unpack", iconId: "deploy", action: "unpack", title: "Unpack builder or mobile mine, or pack HQ" }),
     Object.freeze({ id: "refuel", elementId: "refuel-btn", label: "Refuel", iconId: "res-diesel", action: "refuel", title: "Send selected vehicles to the nearest fuel" }),
     Object.freeze({ id: "hunt", elementId: "hunt-btn", label: "Hunt", iconId: "attack", action: "hunt", title: "Send selected armed units to the nearest wild herd" }),
-    Object.freeze({ id: "airDrop", elementId: "air-drop-btn", label: "Air drop", iconId: "move", action: "airDrop", title: "A plane drops fuel where you click" })
+    Object.freeze({ id: "airDrop", elementId: "air-drop-btn", label: "Air drop", iconId: "move", action: "airDrop", title: "A plane drops fuel where you click" }),
+    Object.freeze({ id: "convoy", elementId: "order-convoy-btn", label: "Convoy", iconId: "convoy", action: "convoy", title: "Drive in a column to where you click. Shift-clicks add places, and one at the start makes a loop" }),
+    Object.freeze({ id: "scout", elementId: "order-scout-btn", label: "Scout", iconId: "scout", action: "scout", title: "Look at all the ground round a click or in an area that you drag, in pairs" })
 ]);
 
 function sideOfEntity(entity) {
@@ -69,6 +76,13 @@ export function describeSelectedUnit(entity, { unitDefs = null, simTimeMs = 0 } 
         }
     }
 
+    // An aircraft turns back by itself: say when that is near, and when it is on its way
+    let fuelNote = "";
+    if (fuel?.flight && !fuel.flight.isDown) {
+        if (entity.getComponent(CommandComponent)?.currentCommand === REFUEL_COMMAND) fuelNote = "Going back for fuel";
+        else if (isLowOnFuel(fuel)) fuelNote = "Low fuel: turns back soon";
+    }
+
     const rank = Math.max(0, Number(unit?.rank ?? unit?.veterancy ?? 0) | 0);
     const feeling = formatUnitPanicStatus(entity, simTimeMs) || "";
 
@@ -79,13 +93,14 @@ export function describeSelectedUnit(entity, { unitDefs = null, simTimeMs = 0 } 
         hpPct,
         hpState,
         fuelPct,
+        fuelNote,
         rank,
         feeling
     };
 }
 
 /**
- * Evaluate the 8 fixed order slots for the current unit selection.
+ * Evaluate the 10 fixed order slots for the current unit selection.
  * Unsupported orders return `supported: false` so their grid slot stays empty.
  */
 export function evaluateUnitOrders(units = [], { supply = null, playerId = null, keyMap = null } = {}) {
@@ -103,7 +118,8 @@ export function evaluateUnitOrders(units = [], { supply = null, playerId = null,
     return UNIT_ORDER_SLOTS.map((slot) => {
         let supported = false;
         let disabled = false;
-        let label = keyMap?.hint ? keyMap.hint(slot.label, slot.action) : slot.label;
+        // The title has the key in full; the small button has no room for it
+        let label = keyMap?.hint ? keyMap.hint(slot.label, slot.action).replace("Shift+", "⇧") : slot.label;
         const title = keyMap?.hint ? keyMap.hint(slot.title, slot.action) : slot.title;
         let opacity = "1";
 
@@ -116,6 +132,12 @@ export function evaluateUnitOrders(units = [], { supply = null, playerId = null,
             break;
         case "stop":
             supported = hasAny;
+            break;
+        case "convoy":
+            supported = list.some(drivesItself);
+            break;
+        case "scout":
+            supported = list.some(canScout);
             break;
         case "unpack":
             supported = canUnpack;
@@ -149,4 +171,110 @@ export function evaluateUnitOrders(units = [], { supply = null, playerId = null,
             airDropReady: slot.id === "airDrop" ? Boolean(airDropInfo?.base && waitSec === 0) : true
         };
     });
+}
+
+/**
+ * Pure summary for selecting a neutral town building (`townId`) in the UI (GM05).
+ * Returns null if the entity is not part of a neutral town.
+ */
+export function describeSelectedTown(entity, match, viewerSide = null) {
+    const building = entity?.getComponent?.(BuildingComponent);
+    if (!building?.townId || !Array.isArray(match?.neutralTowns)) return null;
+    const town = match.neutralTowns.find((t) => t && t.id === building.townId);
+    if (!town) return null;
+    return describeTownPanel(town, { viewerSide });
+}
+
+/**
+ * Pure model for Front civilian-bodied vehicle Attack Kit options (`AB31`).
+ * Returns compatible Attack Kits for a homogeneous unmodified selection,
+ * active refit progress, or installed kit / mortar ammo mode metadata.
+ */
+export function evaluateVehicleKitOptions(units = [], {
+    converterAvailable = true,
+    hasTech = () => true,
+    scrapCredits = 0
+} = {}) {
+    const list = Array.isArray(units) ? units : [];
+    if (list.length === 0) return null;
+
+    const unitComps = list.map((e) => e?.getComponent?.(UnitComponent)).filter(Boolean);
+    if (unitComps.length !== list.length) return null;
+
+    const chassis = unitComps[0].unitType;
+    if (unitComps.every((u) => u.unitType === chassis)) {
+        const ammoModes = getSoldierAmmoModes(list[0]);
+        if (ammoModes.length > 0) {
+            return {
+                mode: "converted",
+                chassis,
+                kitId: "rifle-grenade",
+                kitName: "Spigot Rifle-Grenade",
+                ammoModes,
+                activeAmmoMode: unitComps[0].ammoMode ?? ammoModes[0],
+                kits: []
+            };
+        }
+    }
+    if (!FRONT_ROAD_VEHICLE_IDS.has(chassis)) return null;
+    if (!unitComps.every((u) => u.unitType === chassis)) return null;
+
+    // Show active conversion progress if any selected vehicle is currently refitting.
+    const converting = unitComps.find((u) => u.conversionJob);
+    if (converting) {
+        const job = converting.conversionJob;
+        const kit = ATTACK_KITS[job.kitId];
+        return {
+            mode: "converting",
+            chassis,
+            kitId: job.kitId,
+            kitName: kit?.name ?? job.kitId,
+            remainingSec: Math.max(0, Math.ceil((Number(job.remainingMs) || 0) / 1000)),
+            kits: []
+        };
+    }
+
+    // If all selected vehicles already carry an Attack Kit, surface kit badge (+ mortar ammo pills).
+    if (unitComps.every((u) => Boolean(u.attackKitId))) {
+        const kitId = unitComps[0].attackKitId;
+        const kit = ATTACK_KITS[kitId];
+        const sameKit = unitComps.every((u) => u.attackKitId === kitId);
+        return {
+            mode: "converted",
+            chassis,
+            kitId: sameKit ? kitId : null,
+            kitName: sameKit ? (kit?.name ?? kitId) : "Mixed Attack Kits",
+            ammoModes: sameKit && Array.isArray(kit?.ammoModes) ? [...kit.ammoModes] : [],
+            activeAmmoMode: sameKit ? (unitComps[0].ammoMode ?? null) : null,
+            kits: []
+        };
+    }
+
+    // Unmodified chassis selection: expose compatible Attack Kits.
+    if (unitComps.some((u) => Boolean(u.attackKitId))) return null;
+    const kits = Object.values(ATTACK_KITS)
+        .filter((k) => k.chassis === chassis)
+        .map((k) => {
+            const techOk = !k.requiresTech || Boolean(hasTech(k.requiresTech));
+            const { cost, scrapUsed } = discountedKitCost(k, scrapCredits);
+            return {
+                id: k.id,
+                name: k.name,
+                tier: k.tier,
+                keepsSeats: k.keepsSeats,
+                cost,
+                scrapUsed,
+                disabled: !converterAvailable || !techOk,
+                disabledReason: !techOk
+                    ? `Requires ${k.requiresTech}`
+                    : (!converterAvailable ? "Move near a Desert Workshop or Salvage Mechanic" : undefined)
+            };
+        });
+
+    return {
+        mode: "options",
+        chassis,
+        converterAvailable: Boolean(converterAvailable),
+        kits
+    };
 }

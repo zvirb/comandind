@@ -1,6 +1,8 @@
 {
   "testEnvironment": "jsdom",
+  "sandboxInjectedGlobals": ["Math", "Number"],
   "rootDir": ".",
+  "modulePathIgnorePatterns": ["<rootDir>/_archive/"],
   "testMatch": [
     "<rootDir>/src/**/__tests__/**/*.(js|jsx|ts|tsx)",
     "<rootDir>/src/**/*.(test|spec).(js|jsx|ts|tsx)",
@@ -13,7 +15,8 @@
   "moduleFileExtensions": ["js", "jsx", "ts", "tsx", "json"],
   "moduleNameMapper": {
     "\\.(css|less|scss|sass)$": "identity-obj-proxy",
-    "\\.(jpg|jpeg|png|gif|eot|otf|webp|svg|ttf|woff|woff2|mp4|webm|wav|mp3|m4a|aac|oga)$": "<rootDir>/tests/__mocks__/fileMock.js"
+    "\\.(jpg|jpeg|png|gif|eot|otf|webp|svg|ttf|woff|woff2|mp4|webm|wav|mp3|m4a|aac|oga)$": "<rootDir>/tests/__mocks__/fileMock.js",
+    "createTerrainSurfaceWorker\\.js$": "<rootDir>/tests/terrainSurfaceWorkerStub.js"
   },
   "setupFilesAfterEnv": ["<rootDir>/tests/setupTests.js"],
   "collectCoverage": false,
@@ -33,6 +36,7 @@
   "clearMocks": true,
   "restoreMocks": true,
   "verbose": true,
+  "reporters": ["default", "github-actions"],
   "moduleDirectories": ["node_modules", "<rootDir>/src"],
   "extensionsToTreatAsEsm": [".ts"],
   "globals": {

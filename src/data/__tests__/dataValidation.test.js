@@ -173,7 +173,7 @@ describe("GameDataLoader validation and reload", () => {
 
     test("valid data loads with weapon stats resolved", async () => {
         const loader = await new GameDataLoader({ fetchFn: fetchFrom(loadAll) }).loadGameData();
-        expect(loader.getUnitInfo("main-tank")).toMatchObject({ weapon: "main-cannon", damage: 30, range: 5 });
+        expect(loader.getUnitInfo("main-tank")).toMatchObject({ weapon: "main-cannon", damage: 30, range: 8 });
         expect(loader.getUnitInfo("harvester").damage).toBe(0);
         expect(loader.getBuildingInfo("turret").damage).toBeGreaterThan(0);
         expect(loader.getWeaponInfo("main-cannon").reload).toBeGreaterThan(0);

@@ -2,12 +2,23 @@ import { log } from "../utils/logger.js";
 
 /** Default fixed simulation tick rate (Hz), decoupled from 60 FPS rendering (E01). */
 export const DEFAULT_SIM_TICK_HZ = 15;
+/** Consecutive failed draw frames before escalating to a step-level crash stop (E12). */
+export const MAX_CONSECUTIVE_RENDER_ERRORS = 30;
+
+/**
+ * Once the steps of a frame have taken this long, it is time to draw. Steps that are still due are left out, so the
+ * match runs slower but evenly, and the picture goes on moving (P10).
+ */
+export const MAX_STEP_TIME_PER_FRAME_MS = 50;
 
 export class GameLoop {
-    constructor(updateCallback, renderCallback, targetFPS = 60) {
+    constructor(updateCallback, renderCallback, targetFPS = 60, { onError = null, maxRenderErrors = MAX_CONSECUTIVE_RENDER_ERRORS } = {}) {
         this.updateCallback = updateCallback;
         this.renderCallback = renderCallback;
         this.targetFPS = targetFPS;
+        this.onError = onError;
+        this.maxRenderErrors = Math.max(1, Math.trunc(Number(maxRenderErrors) || MAX_CONSECUTIVE_RENDER_ERRORS));
+        this.consecutiveRenderErrors = 0;
         
         // Fixed timestep configuration
         this.fixedDeltaTime = 1000 / targetFPS; // In milliseconds
@@ -42,6 +53,7 @@ export class GameLoop {
         }
         
         this.isRunning = true;
+        this.consecutiveRenderErrors = 0;
         this.lastTime = performance.now();
         this.lastFPSUpdate = this.lastTime;
         this.accumulator = 0;
@@ -65,9 +77,18 @@ export class GameLoop {
         log.debug("Game loop stopped");
     }
     
+    // A visible child or the online clock can wake a throttled host.
+    // Replace its outstanding callback so there is still just one tick stream.
+    wake(timestamp = performance.now()) {
+        if (!this.isRunning || timestamp - this.lastTime < 15) return;
+        cancelAnimationFrame(this.rafId);
+        this.loop(timestamp);
+    }
+
     loop(timestamp) {
         if (!this.isRunning) return;
-        
+        timestamp = Math.max(timestamp, this.lastTime);
+
         try {
             // Calculate delta time
             const deltaTime = Math.min(timestamp - this.lastTime, 250); // Cap at 250ms to prevent huge jumps
@@ -81,18 +102,29 @@ export class GameLoop {
             
             // Fixed timestep update loop
             let updateSteps = 0;
+            const stepsStart = performance.now();
             while (this.accumulator >= this.fixedDeltaTime && updateSteps < this.maxUpdateSteps) {
+                let oneAPicture = false;
                 try {
-                    this.stepTick();
+                    oneAPicture = this.stepTick();
                 } catch (updateError) {
                     log.error("Error in update callback:", updateError);
-                    log.error("Stack trace:", updateError.stack);
-                    this.stop();
+                    log.error("Stack trace:", updateError?.stack);
+                    this._reportFatalError(updateError, {
+                        phase: "step",
+                        countAsStep: true,
+                        consecutiveRenderErrors: 0,
+                        tick: this.tickCount,
+                        frame: this.frameCount
+                    });
                     return;
                 }
                 
                 this.accumulator -= this.fixedDeltaTime;
                 updateSteps++;
+                if (this.accumulator >= this.fixedDeltaTime && (oneAPicture || performance.now() - stepsStart > MAX_STEP_TIME_PER_FRAME_MS)) {
+                    this.accumulator = this.fixedDeltaTime * 0.999; // the next step comes with the next frame
+                }
             }
             
             // Note when we're falling behind (debug only: a slow machine hits this every frame)
@@ -108,10 +140,23 @@ export class GameLoop {
             try {
                 // Render with interpolation
                 this.renderCallback(interpolation);
+                this.consecutiveRenderErrors = 0;
             } catch (renderError) {
-                log.error("Error in render callback:", renderError);
-                log.error("Stack trace:", renderError.stack);
-                this.stop();
+                this.consecutiveRenderErrors += 1;
+                log.error(`Error in render callback (${this.consecutiveRenderErrors}/${this.maxRenderErrors}):`, renderError);
+                if (this.consecutiveRenderErrors >= this.maxRenderErrors) {
+                    log.error("Stack trace:", renderError?.stack);
+                    this._reportFatalError(renderError, {
+                        phase: "render",
+                        countAsStep: true,
+                        consecutiveRenderErrors: this.consecutiveRenderErrors,
+                        tick: this.tickCount,
+                        frame: this.frameCount
+                    });
+                    return;
+                }
+                // Skip this broken frame and carry on
+                this.rafId = requestAnimationFrame(this.loop);
                 return;
             }
             
@@ -153,12 +198,27 @@ export class GameLoop {
         return this.frameTime;
     }
     
-    /** Execute exactly one fixed simulation tick and advance deterministic counters. */
+    _reportFatalError(error, info) {
+        this.accumulator = 0;
+        this.stop();
+        if (typeof this.onError === "function") {
+            try {
+                this.onError(error, info);
+            } catch (handlerError) {
+                log.error("Error in GameLoop onError handler:", handlerError);
+            }
+        }
+    }
+
+    /**
+     * Execute exactly one fixed simulation tick and advance deterministic counters. Returns whether a picture has to
+     * come before the next one: the match works its steps out between pictures (P12).
+     */
     stepTick() {
         const dtSeconds = this.fixedDeltaTime / 1000;
         this.tickCount++;
         this.simTimeMs = Math.round(this.tickCount * this.fixedDeltaTime);
-        this.updateCallback(dtSeconds);
+        return this.updateCallback(dtSeconds) === true;
     }
 
     getTickCount() {

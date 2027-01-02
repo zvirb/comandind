@@ -324,11 +324,11 @@ describe("C22 hit rates, miss scatter, dust impacts, and collateral safety", () 
         };
 
         const nearStill = measure(1.5, false, false);
-        const farStill = measure(3.0, false, false);
-        const shooterMove = measure(3.0, true, false);
-        const targetMove = measure(3.0, false, true);
+        const farStill = measure(4.8, false, false);
+        const shooterMove = measure(4.8, true, false);
+        const targetMove = measure(4.8, false, true);
         const nearMove = measure(1.5, true, true);
-        const farMove = measure(3.0, true, true);
+        const farMove = measure(4.8, true, true);
 
         expect(nearStill).toBe(1);
         expect(nearStill).toBeGreaterThan(farStill);
@@ -349,7 +349,7 @@ describe("C22 hit rates, miss scatter, dust impacts, and collateral safety", () 
         const { world, factory, projectiles } = rig;
 
         const shooter = factory.createPlayerUnit("rifle", centerOf(10, 10).x, centerOf(10, 10).y, "factionA");
-        const target = factory.createPlayerUnit("rifle", centerOf(13, 10).x, centerOf(13, 10).y, "factionB");
+        const target = factory.createPlayerUnit("rifle", centerOf(14.8, 10).x, centerOf(14.8, 10).y, "factionB");
         const targetPos = target.getComponent(TransformComponent);
         target.getComponent(HealthComponent).maxHealth = 100000;
         target.getComponent(HealthComponent).currentHealth = 100000;
@@ -571,13 +571,13 @@ describe("C22 determinism, balance tuning, performance, and tooltips", () => {
         };
 
         const rifleRoster = Array(8).fill("rifle");
-        const baseRifle = meanTicks(baselineData, rifleRoster, 5, false);
-        const c22Rifle = meanTicks(liveData, rifleRoster, 5, true);
+        const baseRifle = meanTicks(baselineData, rifleRoster, 8, false);
+        const c22Rifle = meanTicks(liveData, rifleRoster, 8, true);
         expect(Math.abs(c22Rifle - baseRifle) / baseRifle).toBeLessThanOrEqual(0.10);
 
         const tankRoster = Array(4).fill("main-tank");
-        const baseTank = meanTicks(baselineData, tankRoster, 6, false);
-        const c22Tank = meanTicks(liveData, tankRoster, 6, true);
+        const baseTank = meanTicks(baselineData, tankRoster, 10, false);
+        const c22Tank = meanTicks(liveData, tankRoster, 10, true);
         expect(Math.abs(c22Tank - baseTank) / baseTank).toBeLessThanOrEqual(0.10);
     });
 
@@ -620,7 +620,7 @@ describe("C22 determinism, balance tuning, performance, and tooltips", () => {
 
     test("weapon, build-card, and unit hover tooltips use plain tiles without percentages", async () => {
         const data = await loadData();
-        expect(formatWeaponAccuracyTooltip(data.weapons.get("main-cannon"))).toBe("Accurate up to 4 tiles");
+        expect(formatWeaponAccuracyTooltip(data.weapons.get("main-cannon"))).toBe("Accurate up to 6.4 tiles");
 
         for (const weapon of data.weapons.values()) {
             const tip = formatWeaponAccuracyTooltip(weapon);
@@ -640,7 +640,7 @@ describe("C22 determinism, balance tuning, performance, and tooltips", () => {
         const fakeStage = { children: [], addChild() {}, addChildAt() {}, removeChild() {}, getChildIndex: () => 0 };
         const selection = new SelectionSystem(rig.world, null, null, fakeStage, canvas, null, { tileSize: TILE });
         selection.updateHoverState(tank);
-        expect(canvas.title).toContain("Accurate up to 4 tiles");
+        expect(canvas.title).toContain("Accurate up to 6.4 tiles");
         expect(canvas.title).not.toContain("%");
         selection.updateHoverState(null);
         expect(canvas.title).toBe("");

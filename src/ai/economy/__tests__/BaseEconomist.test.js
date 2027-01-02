@@ -3,6 +3,7 @@ import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent, 
 import { MobileMineComponent } from "../../../ecs/economy/MobileMineSystem.js";
 import { MetalTruckComponent } from "../../../ecs/economy/MetalTruckSystem.js";
 import { createMatchState, getFactionResources } from "../../../game/matchState.js";
+import { TileMap } from "../../../map/TileMap.js";
 import { GameDataLoader } from "../../../rendering/GameDataLoader.js";
 import { BuildOrderExecutor, selectBuildOrder } from "../../buildOrders/buildOrders.js";
 import { LinePostComponent } from "../../../ecs/economy/NetworkLines.js";
@@ -125,6 +126,16 @@ describe("mines", () => {
         expect(choose([site("concrete", 5), site("steel", 18)], { steel: 4, concrete: 30 })).toBe("steel18");
     });
 
+    test("prefers an open haul route over a shortcut across another pit's walls", () => {
+        const tileMap = new TileMap({ width: 24, height: 24 });
+        const near = { ...site("steel", 10), ramps: [{ tiles: [{ x: 9, y: 0 }] }] };
+        const far = { ...site("steel", 12, { x: 0, y: 12 }), ramps: [{ tiles: [{ x: 0, y: 11 }] }] };
+        const pick = () => choose([near, far], {}, new Set(), { tileMap });
+        expect(pick()).toBe(near.id);
+        for (let x = 3; x <= 6; x++) tileMap.setHeight(x, 0, -2);
+        expect(pick()).toBe(far.id);
+    });
+
     test("leaves out exhausted finite seams and taken seams, while preferring higher yield/min and shorter refinery way", () => {
         const sites = [site("steel", 5, { finite: true, depleted: true, amount: 0 }), site("steel", 9), site("steel", 20)];
         expect(choose(sites, {})).toBe("steel9");
@@ -208,6 +219,31 @@ describe("trade", () => {
     const yard = { id: 7 };
     const trade = (stock) => economist.trade(yard, { food: 8, steel: 12, concrete: 10, "dirty-energy": 8, diesel: 0, ...stock });
 
+    test("puts surplus crystal toward a shortage even with building orders at the last tier", () => {
+        economist.baseSystem.currentTierOf = () => 4;
+        const stock = { food: 0, steel: 12, concrete: 10, "dirty-energy": 8, diesel: 8, crystal: 40 };
+        jest.spyOn(economist, "stockOf").mockReturnValue(stock);
+        jest.spyOn(economist, "nextOrder").mockReturnValue({ category: "unit", itemId: "mine-truck" });
+        expect(economist.nextCommand(yard, 0, {})).toMatchObject({
+            type: "trade_resources", payload: { giveType: "crystal", receiveType: "food", baseId: 7 }
+        });
+    });
+
+    test("rebalances overflowing diesel or concrete at Tier 3+ even while unit orders remain active", () => {
+        economist.baseSystem.currentTierOf = () => 3;
+        jest.spyOn(economist, "nextOrder").mockReturnValue({ category: "unit", itemId: "mine-truck" });
+
+        jest.spyOn(economist, "stockOf").mockReturnValue({ food: 12, steel: 12, concrete: 10, "dirty-energy": 8, diesel: 200, copper: 20, crystal: 4 });
+        expect(economist.nextCommand(yard, 0, {})).toMatchObject({
+            type: "trade_resources", payload: { giveType: "diesel", receiveType: "steel", baseId: 7 }
+        });
+
+        economist.stockOf.mockReturnValue({ food: 24, steel: 10, concrete: 160, "dirty-energy": 8, diesel: 30, copper: 20, crystal: 4 });
+        expect(economist.nextCommand(yard, 0, {})).toMatchObject({
+            type: "trade_resources", payload: { giveType: "concrete", receiveType: "steel", baseId: 7 }
+        });
+    });
+
     test("burns diesel when energy runs short, and buys diesel when there is none", () => {
         expect(trade({ "dirty-energy": 5, diesel: 2 })).toEqual({ type: "convert_energy", payload: { mode: "dirty", baseId: 7 } });
         expect(trade({ "dirty-energy": 5, steel: 40 })).toEqual({
@@ -269,6 +305,20 @@ test("no level has a largest army; the easier two add to theirs more slowly", ()
     expect(armyOrder("normal", 125)).not.toBeNull();
 });
 
+test("uses surplus clean energy for an army order while retaining one in reserve", () => {
+    ["hq", "power", "refinery", "barracks", "factory"].forEach(type => addBuilding(type));
+    economist.unlocked = new Set(unitDefs.keys());
+    const census = takeCensus(world, economist.baseSystem, FACTION);
+    const cost = (energy) => {
+        const stock = { ...PLENTY, copper: 60, diesel: 60, crystal: 60, "clean-energy": energy };
+        const choice = economist.armyOrder(census, stock, {}, {});
+        return unitDefs.get(choice.itemId).costs["clean-energy"] || 0;
+    };
+    expect(cost(3)).toBeGreaterThan(0);
+    expect(cost(3)).toBeLessThanOrEqual(2);
+    expect(cost(1)).toBe(0);
+});
+
 test("burns dirty coal while energy is short, and stops once there is plenty", () => {
     expect(economist.coalOrder({ "dirty-energy": 0 })).toBeNull(); // no plant
     const plant = addBuilding("power");
@@ -278,4 +328,30 @@ test("burns dirty coal while energy is short, and stops once there is plenty", (
     expect(economist.coalOrder({ "dirty-energy": 3 })).toBeNull();
     expect(economist.coalOrder({ "dirty-energy": 12 })).toBeNull();
     expect(economist.coalOrder({ "dirty-energy": 16 })?.payload.enabled).toBe(false);
+});
+
+test("after Tier 2 with 3 scouts and surplus concrete/crystal but no copper, trades for copper instead of spamming scouts (AI42)", () => {
+    const yard = addBuilding("hq");
+    ["power", "barracks", "refinery", "factory", "farm"].forEach((type) => addBuilding(type));
+    addMine("mining");
+    addMine("mining");
+    addMine("mining");
+    addUnit("mine-truck", new MetalTruckComponent());
+    addUnit("mine-truck", new MetalTruckComponent());
+    addUnit("mine-truck", new MetalTruckComponent());
+    addUnit("food-harvester", new MetalTruckComponent());
+    addUnit("harvester");
+    addUnit("supply-truck");
+    for (let i = 0; i < 3; i++) addUnit("wedge-raider-car");
+    addUnit("oil-rig", new MobileMineComponent({ unitType: "oil-rig", unpacked: true, state: "unpacked" }));
+    economist.executor.isComplete = () => true;
+    economist.executor.getNextStep = () => null;
+    economist.baseSystem.currentTierOf = () => 2;
+    economist.baseSystem.researchedTiersOf = () => [1, 2];
+    economist.stockOf = () => ({ food: 25, concrete: 110, steel: 40, diesel: 40, copper: 0, crystal: 40, "dirty-energy": 12, "clean-energy": 0 });
+    const cmd = economist.nextCommand(yard, 18 * 60000, { seen: null, hasSeam: false, hasSeep: false });
+    expect(cmd).toEqual({
+        type: "trade_resources",
+        payload: expect.objectContaining({ receiveType: "copper", baseId: yard.id })
+    });
 });

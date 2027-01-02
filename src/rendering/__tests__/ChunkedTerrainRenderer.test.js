@@ -19,7 +19,7 @@ jest.mock("pixi.js", () => {
         destroy() {}
     }
     class MockSprite {
-        constructor({ texture }) { this.texture = texture; this.x = 0; this.y = 0; this.visible = true; this.parent = null; this.anchor = { set: () => {} }; this.position = { set: (x, y) => { this.x = x; this.y = y; } }; }
+        constructor({ texture }) { this.texture = texture; this.x = 0; this.y = 0; this.visible = true; this.parent = null; this.anchor = { set: () => {} }; this.scale = { set: () => {} }; this.position = { set: (x, y) => { this.x = x; this.y = y; } }; }
         setSize() {}
         destroy() {}
     }
@@ -114,6 +114,35 @@ describe("terrainChunkMath (M02)", () => {
         const grid2 = mapDataToTileGrid(tileMap);
         expect(grid2.biome).toBe("desert");
         expect(grid2.tiles[1]).toBe(TERRAIN.ROAD);
+
+        // Uint8Array-backed playable mapData (pre-generated & editor maps) forwards economy layers
+        const pregenLike = {
+            width: 8,
+            height: 8,
+            tileSize: 48,
+            biome: "temperate",
+            terrain: new Uint8Array(64).fill(TERRAIN.GROUND),
+            flags: new Uint8Array(64),
+            resources: [[{ x: 3, y: 3, type: "green" }, { x: 4, y: 4, type: "blue", rich: true }]],
+            stripMines: [{ id: "steel-p0", resourceType: "steel", x: 1, y: 1, width: 2, height: 2 }],
+            dieselSeeps: [{ id: "diesel-p0", x: 5, y: 5 }],
+            marineOilSeeps: [{ id: "marine-oil-p0", x: 6, y: 6, width: 2, height: 2, isMarine: true }],
+            wildHerds: [{ id: "herd-p0", x: 2, y: 5, animalCount: 4 }],
+            blossomTrees: [{ id: "blossom-f0", x: 3, y: 3, fieldIndex: 0 }],
+            bolideCraters: [{ id: "bolide-0", centerX: 4, centerY: 4 }],
+            startingPositions: [{ x: 1, y: 6, player: 1, playerId: 0 }]
+        };
+        const grid3 = mapDataToTileGrid(pregenLike, 48);
+        expect(grid3.tiles[3 * 8 + 3]).toBe(TERRAIN.CRYSTAL);
+        expect(grid3.tiles[4 * 8 + 4]).toBe(TERRAIN.CRYSTAL);
+        expect(grid3.richMask[4 * 8 + 4]).toBe(1);
+        expect(grid3.stripMines).toHaveLength(1);
+        expect(grid3.dieselSeeps).toHaveLength(1);
+        expect(grid3.marineOilSeeps).toHaveLength(1);
+        expect(grid3.wildHerds).toHaveLength(1);
+        expect(grid3.blossomTrees).toHaveLength(1);
+        expect(grid3.bolideCraters).toHaveLength(1);
+        expect(grid3.startingPositions).toHaveLength(1);
     });
 
     test("computes chunk dimensions and clamps partial edge rects", () => {
@@ -513,5 +542,528 @@ describe("Drawn terrain tiles in a match", () => {
         terrain.invalidateTile(6, 6);
         terrain.updateViewport({ x: 0, y: 0, width: 700, height: 700 });
         expect(drawn.some((t) => /^n-quarry:seam-steel-floor:[45]$/.test(t))).toBe(true);
+    });
+
+    test("replaces coloured n-quarry seam tiles with GV69 n-ore-signs when present in atlas (GV69)", () => {
+        const atlases = new TextureAtlasManager();
+        const terrainAnims = {};
+        const terrainTextures = new Map();
+        for (const name of ["water", "shore", "ground", "earth", "road", "water-shore", "shore-ground", "ground-earth", "earth-road", "cliff"]) {
+            terrainTextures.set(terrainTextures.size, `${name}-base`);
+            terrainAnims[name] = { frames: [[terrainTextures.size - 1]] };
+        }
+        atlases.manifest = { sprites: { "terrain-temperate": { animations: terrainAnims } } };
+        atlases.sprites.set("terrain-temperate", terrainTextures);
+
+        const quarryAnims = {};
+        const quarryTextures = new Map();
+        const masks = Array.from({ length: 14 }, (_, i) => i + 1);
+        for (const name of [...masks.map((m) => `bench-m${m}`), ...masks.map((m) => `deep-m${m}`), "bench-flat", "deep-floor", "haul-track"]) {
+            const idx = quarryTextures.size;
+            quarryTextures.set(idx, `n-quarry:${name}:0`);
+            quarryAnims[name] = { frames: [[idx]] };
+        }
+        for (const name of ["ramp-north", "ramp-south", "ramp-east", "ramp-west"]) {
+            const frames = Array.from({ length: 12 }, (_, f) => {
+                const idx = quarryTextures.size;
+                quarryTextures.set(idx, `n-quarry:${name}:${f}`);
+                return idx;
+            });
+            quarryAnims[name] = { frames: [frames] };
+        }
+        for (const res of ["steel", "copper", "concrete"]) {
+            for (const place of ["wall", "floor"]) {
+                const idx = quarryTextures.size;
+                quarryTextures.set(idx, `n-quarry:seam-${res}-${place}:0`);
+                quarryAnims[`seam-${res}-${place}`] = { frames: [[idx]] };
+            }
+        }
+        atlases.manifest.sprites["n-quarry-temperate"] = { size: [48, 48], anchor: [0, 0], animations: quarryAnims };
+        atlases.sprites.set("n-quarry-temperate", quarryTextures);
+
+        const oreSignAnims = {};
+        const oreSignTextures = new Map();
+        for (const name of [
+            "stain-iron", "stain-copper", "stain-limestone",
+            "survey-stakes", "drill-rig",
+            "core-box-iron", "core-box-copper", "core-box-limestone", "core-box-rock",
+            "test-shaft", "patch-rock-floor", "overburden-clearing",
+            "band-iron-wall", "band-copper-wall", "band-limestone-wall", "band-coal-wall"
+        ]) {
+            const frames = [0, 1, 2, 3].map((f) => {
+                const idx = oreSignTextures.size;
+                oreSignTextures.set(idx, `n-ore-signs:${name}:${f}`);
+                return idx;
+            });
+            oreSignAnims[name] = { frames: [frames] };
+        }
+        atlases.manifest.sprites["n-ore-signs-temperate"] = { size: [64, 64], anchor: [0.5, 0.5], animations: oreSignAnims };
+        atlases.sprites.set("n-ore-signs-temperate", oreSignTextures);
+
+        const drawn = [];
+        const renderer = { render: ({ container }) => drawn.push(...(container.children || []).map((s) => s.texture).filter((t) => typeof t === "string")) };
+        const tiles = new Uint8Array(16 * 16).fill(TERRAIN.GROUND);
+        const pitTiles = [];
+        for (let y = 4; y <= 9; y++) {
+            for (let x = 4; x <= 9; x++) {
+                pitTiles.push({ x, y, depth: x >= 5 && x <= 8 && y >= 5 && y <= 8 ? 2 : 1 });
+            }
+        }
+        const seamTiles = [
+            { x: 6, y: 6, pocketId: "p1", resourceType: "copper", band: "floor", amount: 100, maxAmount: 100, depleted: false, surface: "copper" },
+            { x: 7, y: 6, pocketId: "p1", resourceType: "copper", band: "floor", amount: 100, maxAmount: 100, depleted: false, surface: "copper" },
+            { x: 6, y: 7, pocketId: "p1", resourceType: "copper", band: "floor", amount: 40, maxAmount: 100, depleted: false, surface: "copper" },
+            { x: 4, y: 5, pocketId: "p2", resourceType: "steel", band: "wall", amount: 100, maxAmount: 100, depleted: false, surface: "steel" }
+        ];
+        const grid = {
+            width: 16,
+            height: 16,
+            tileSize: 48,
+            biome: "temperate",
+            tiles,
+            stripMines: [{
+                id: "m1", x: 3, y: 3, width: 8, height: 8, centerX: 6, centerY: 6,
+                resourceType: "copper", rampDirection: "north",
+                coreBounds: { x: 5, y: 5, width: 3, height: 3 },
+                pitTiles,
+                ramps: [],
+                rampTiles: [],
+                seamTiles
+            }]
+        };
+        const terrain = new ChunkedTerrainRenderer(renderer, grid, { tileAtlas: new TerrainTileAtlas(atlases) });
+        terrain.updateViewport({ x: 0, y: 0, width: 700, height: 700 });
+
+        expect(drawn.some((t) => /^n-quarry:seam-/.test(t))).toBe(false);
+        expect(drawn.some((t) => /^n-ore-signs:patch-rock-floor:/.test(t))).toBe(true);
+        expect(drawn.some((t) => /^n-ore-signs:stain-copper:/.test(t))).toBe(true);
+        expect(drawn.some((t) => /^n-ore-signs:overburden-clearing:/.test(t))).toBe(true);
+        expect(drawn.some((t) => /^n-ore-signs:band-(iron|coal)-wall:/.test(t))).toBe(true);
+        expect(drawn.some((t) => /^n-ore-signs:survey-stakes:/.test(t))).toBe(true);
+        expect(drawn.some((t) => /^n-ore-signs:core-box-copper:/.test(t))).toBe(true);
+        expect(drawn.some((t) => /^n-ore-signs:(drill-rig|test-shaft):/.test(t))).toBe(true);
+    });
+
+    test("renders craters only at local-maximum shelled peaks to prevent honeycomb grids (M21)", () => {
+        const atlases = new TextureAtlasManager();
+        const cgTextures = new Map();
+        const cgAnims = {};
+        for (const anim of ["scorched", "ash-regrowth", "churned", "crater-small-dry", "crater-small-wet", "crater-large-dry", "crater-large-wet"]) {
+            const frames = [];
+            for (let f = 0; f < 12; f++) {
+                const idx = cgTextures.size;
+                cgTextures.set(idx, `cg:${anim}:${f}`);
+                frames.push(idx);
+            }
+            cgAnims[anim] = { frames: [frames] };
+        }
+        atlases.manifest = { sprites: { "changed-ground-temperate": { size: [64, 64], anchor: [0.5, 0.5], animations: cgAnims } } };
+        atlases.sprites.set("changed-ground-temperate", cgTextures);
+
+        const ground = {
+            blockCount: 1,
+            values: new Map(),
+            getBurnt: () => 0,
+            getCrystal: () => 0,
+            getWorn: () => 0,
+            getWet: () => 0,
+            getShelled(x, y) { return this.values.get(`${x},${y}`) || 0; },
+            hasDirtyTiles: () => false
+        };
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                ground.values.set(`${8 + dx},${8 + dy}`, dx === 0 && dy === 0 ? 190 : 120);
+            }
+        }
+        const grid = { width: 16, height: 16, tileSize: 48, biome: "temperate", tiles: new Uint8Array(16 * 16).fill(TERRAIN.GROUND) };
+        const renderer = { render: () => {} };
+        const terrain = new ChunkedTerrainRenderer(renderer, grid, { tileAtlas: new TerrainTileAtlas(atlases), ground });
+        const overlay = terrain._createBattleGroundOverlay({ x0: 0, y0: 0, width: 16, height: 16 }, 48);
+        const craterSprites = overlay.sprites.filter((s) => typeof s.texture === "string" && s.texture.includes("crater-"));
+        expect(craterSprites).toHaveLength(1);
+        expect(craterSprites[0].texture).toContain("crater-large-dry");
+    });
+});
+
+describe("ChunkedTerrainRenderer static cache & per-frame rebuild cap", () => {
+    beforeEach(() => jest.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+        createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+        putImageData: () => {}
+    }));
+    afterEach(() => jest.restoreAllMocks());
+
+    test("ground-only dirty invalidation reuses static caches while structural invalidation clears them", () => {
+        const tiles = new Uint8Array(32 * 32).fill(TERRAIN.GROUND);
+        for (let x = 0; x < 32; x++) tiles[5 * 32 + x] = TERRAIN.ROAD;
+        const grid = { width: 32, height: 32, tileSize: 48, biome: "temperate", tiles, stripMines: [] };
+        const renderer = createMockPixiRenderer();
+        const terrain = new ChunkedTerrainRenderer(renderer, grid, { chunkTiles: 16 });
+        const roadSpy = jest.spyOn(terrain, "_createRoadTextures");
+        const vp = { x: 0, y: 0, width: 32 * 48, height: 32 * 48 };
+
+        terrain.updateViewport(vp);
+        expect(roadSpy).toHaveBeenCalledTimes(4);
+
+        // Ground-only dirty marks must reuse cached static road textures
+        terrain.invalidateGroundTile(5, 5);
+        terrain.updateViewport(vp);
+        expect(roadSpy).toHaveBeenCalledTimes(4);
+
+        // Structural tile edit must clear the static cache and re-render affected road chunk(s)
+        terrain.invalidateTile(5, 5);
+        terrain.updateViewport(vp);
+        expect(roadSpy.mock.calls.length).toBeGreaterThan(4);
+
+        const afterTileCalls = roadSpy.mock.calls.length;
+        // Eviction must destroy cached textures cleanly without throwing
+        terrain._evictChunk(terrain._chunkKey(0, 0));
+        terrain.updateViewport(vp);
+        expect(roadSpy).toHaveBeenCalledTimes(afterTileCalls + 1);
+        terrain.destroy();
+    });
+
+    test("maxDirtyRebuildsPerFrame caps ground-dirty rebuilds while building uncached chunks immediately", () => {
+        const tiles = new Uint8Array(32 * 32).fill(TERRAIN.GROUND);
+        const grid = { width: 32, height: 32, tileSize: 48, biome: "temperate", tiles, stripMines: [] };
+        const renderer = createMockPixiRenderer();
+        const terrain = new ChunkedTerrainRenderer(renderer, grid, {
+            chunkTiles: 16,
+            maxDirtyRebuildsPerFrame: 1
+        });
+        const vp = { x: 0, y: 0, width: 32 * 48, height: 32 * 48 };
+
+        // All 4 uncached visible chunks build immediately on first view
+        terrain.updateViewport(vp);
+        expect(terrain.getStats().rebuilds).toBe(4);
+
+        // Mark all 4 chunks ground-dirty -> only 1 rebuilds per frame until caught up
+        terrain.invalidateGroundTile(15, 15);
+        expect(terrain.dirtyChunks.size).toBe(4);
+
+        terrain.updateViewport(vp);
+        expect(terrain.getStats().rebuilds).toBe(5);
+        expect(terrain.dirtyChunks.size).toBe(3);
+
+        terrain.updateViewport(vp);
+        expect(terrain.getStats().rebuilds).toBe(6);
+        expect(terrain.dirtyChunks.size).toBe(2);
+
+        terrain.updateViewport(vp);
+        expect(terrain.getStats().rebuilds).toBe(7);
+        expect(terrain.dirtyChunks.size).toBe(1);
+
+        terrain.updateViewport(vp);
+        expect(terrain.getStats().rebuilds).toBe(8);
+        expect(terrain.dirtyChunks.size).toBe(0);
+        terrain.destroy();
+    });
+
+    test("repaintShare leaves time between repaints, and every block gets its turn", () => {
+        const tiles = new Uint8Array(32 * 32).fill(TERRAIN.GROUND);
+        const grid = { width: 32, height: 32, tileSize: 48, biome: "temperate", tiles, stripMines: [] };
+        const terrain = new ChunkedTerrainRenderer(createMockPixiRenderer(), grid, { chunkTiles: 16, repaintShare: 0.1 });
+        const vp = { x: 0, y: 0, width: 32 * 48, height: 32 * 48 };
+        let now = 1000;
+        const clock = jest.spyOn(performance, "now").mockImplementation(() => now);
+        try {
+            terrain.updateViewport(vp);
+            const build = terrain._buildChunk.bind(terrain);
+            const painted = [];
+            terrain._buildChunk = (cx, cy, options) => {
+                painted.push(`${cx},${cy}`);
+                now += 15;
+                return build(cx, cy, options);
+            };
+            for (let picture = 0; picture < 60; picture++) {
+                terrain.invalidateGroundTile(15, 15); // on the corner of all four
+                terrain.updateViewport(vp);
+                now += 10;
+            }
+            expect(painted.length).toBeGreaterThanOrEqual(4);
+            expect(painted.length).toBeLessThanOrEqual(6); // 15 ms of every 150
+            expect(new Set(painted).size).toBe(4);
+        } finally {
+            clock.mockRestore();
+            terrain.destroy();
+        }
+    });
+
+    test("maxFullBuildsPerFrame builds burst chunks immediately then upgrades deferred static overlays", () => {
+        const tiles = new Uint8Array(48 * 48).fill(TERRAIN.GROUND);
+        // Paint roads across all 4 newly uncovered chunks so static road rasterization runs
+        for (let x = 0; x < 48; x++) {
+            tiles[20 * 48 + x] = TERRAIN.ROAD;
+            tiles[36 * 48 + x] = TERRAIN.ROAD;
+        }
+        const grid = { width: 48, height: 48, tileSize: 48, biome: "temperate", tiles, stripMines: [] };
+        const renderer = createMockPixiRenderer();
+        const terrain = new ChunkedTerrainRenderer(renderer, grid, {
+            chunkTiles: 16,
+            maxDirtyRebuildsPerFrame: 2,
+            maxFullBuildsPerFrame: 1
+        });
+        const roadSpy = jest.spyOn(terrain, "_createRoadTextures");
+
+        // Frame 1 (initial view load) builds chunk (0,0) in full (width/height < 16*48 stays inside chunk 0,0)
+        terrain.updateViewport({ x: 0, y: 0, width: 12 * 48, height: 12 * 48 });
+        expect(terrain.getStats().rebuilds).toBe(1);
+        expect(roadSpy).toHaveBeenCalledTimes(1);
+
+        // Frame 2 jumps to cover 4 uncached chunks (1,1), (2,1), (1,2), (2,2):
+        // all 4 render immediately (zero blank gap), only 1 gets full static overlays this frame
+        const burstVp = { x: 16 * 48 + 1, y: 16 * 48 + 1, width: 28 * 48, height: 28 * 48 };
+        terrain.updateViewport(burstVp);
+        expect(terrain.getStats().rebuilds).toBe(5);
+        expect(roadSpy).toHaveBeenCalledTimes(2);
+        expect(terrain.dirtyChunks.size).toBe(3);
+
+        // Each subsequent frame upgrades 1 deferred chunk without blocking
+        terrain.updateViewport(burstVp);
+        expect(roadSpy).toHaveBeenCalledTimes(3);
+        expect(terrain.dirtyChunks.size).toBe(2);
+
+        terrain.updateViewport(burstVp);
+        expect(roadSpy).toHaveBeenCalledTimes(4);
+        expect(terrain.dirtyChunks.size).toBe(1);
+
+        terrain.updateViewport(burstVp);
+        expect(roadSpy).toHaveBeenCalledTimes(5);
+        expect(terrain.dirtyChunks.size).toBe(0);
+        terrain.destroy();
+    });
+
+    test("staged prefetchMargin prewarms adjacent off-screen chunks across idle frames", () => {
+        const tiles = new Uint8Array(48 * 48).fill(TERRAIN.GROUND);
+        for (let y = 0; y < 48; y++) {
+            for (let x = 0; x < 48; x++) {
+                if (y === 8 || x === 24) tiles[y * 48 + x] = TERRAIN.ROAD;
+            }
+        }
+        const grid = { width: 48, height: 48, tileSize: 48, biome: "temperate", tiles, stripMines: [] };
+        const renderer = createMockPixiRenderer();
+        const terrain = new ChunkedTerrainRenderer(renderer, grid, {
+            chunkTiles: 16,
+            maxCachedChunks: 4,
+            maxFullBuildsPerFrame: 1,
+            prefetchMargin: 1
+        });
+        const roadSpy = jest.spyOn(terrain, "_createRoadTextures");
+        const vp = { x: 0, y: 0, width: 12 * 48, height: 12 * 48 };
+
+        // Frame 1 builds only visible chunk (0,0)
+        terrain.updateViewport(vp);
+        expect(terrain.getStats().cachedChunks).toBe(1);
+        expect(roadSpy).toHaveBeenCalledTimes(1);
+
+        // Idle frames advance pending prefetch stages until an adjacent chunk is cached hidden
+        let sawStaged = false;
+        for (let i = 0; i < 6; i++) {
+            terrain.updateViewport(vp);
+            if (terrain._pendingPrefetch) sawStaged = true;
+            expect(terrain.getStats().cachedChunks).toBeLessThanOrEqual(4);
+        }
+        expect(sawStaged || terrain.getStats().cachedChunks > 1).toBe(true);
+        expect(terrain.getStats().cachedChunks).toBeGreaterThan(1);
+        expect(terrain.getStats().cachedChunks).toBeLessThanOrEqual(4);
+        terrain.destroy();
+    });
+
+    test("asyncStaticOverlays offloads burst chunks to worker pool and stamps when ready", () => {
+        const tiles = new Uint8Array(48 * 48).fill(TERRAIN.GROUND);
+        for (let x = 0; x < 48; x++) tiles[20 * 48 + x] = TERRAIN.ROAD;
+        const grid = { width: 48, height: 48, tileSize: 48, biome: "temperate", tiles, stripMines: [] };
+        const renderer = createMockPixiRenderer();
+        const prevWorker = globalThis.Worker;
+        const fakeWorkers = [];
+        globalThis.Worker = class FakeWorker {};
+        const createSurfaceWorker = () => {
+            const w = {
+                messages: [],
+                onmessage: null,
+                onerror: null,
+                postMessage(msg) { this.messages.push(msg); },
+                terminate() { this.terminated = true; }
+            };
+            fakeWorkers.push(w);
+            return w;
+        };
+
+        try {
+            const terrain = new ChunkedTerrainRenderer(renderer, grid, {
+                chunkTiles: 16,
+                maxFullBuildsPerFrame: 1,
+                asyncStaticOverlays: true,
+                surfaceWorkerCount: 2,
+                createSurfaceWorker
+            });
+            const roadSpy = jest.spyOn(terrain, "_createRoadTextures");
+
+            // Frame 1 builds starting chunk synchronously so first frame is complete
+            terrain.updateViewport({ x: 0, y: 0, width: 12 * 48, height: 12 * 48 });
+            expect(roadSpy).toHaveBeenCalledTimes(1);
+            expect(fakeWorkers[0].messages.some((m) => m.type === "init")).toBe(true);
+
+            // Frame 2 uncovers chunk (1,1): base terrain draws immediately, road rasterizer is NOT called on main thread
+            terrain.updateViewport({ x: 16 * 48 + 1, y: 16 * 48 + 1, width: 12 * 48, height: 12 * 48 });
+            expect(roadSpy).toHaveBeenCalledTimes(1);
+            const renderMsg = fakeWorkers.flatMap((w) => w.messages).find((m) => m.type === "renderChunk");
+            expect(renderMsg).toBeDefined();
+            const ownerWorker = fakeWorkers.find((w) => w.messages.includes(renderMsg));
+            const key11 = terrain._chunkKey(1, 1);
+            expect(terrain.chunks.get(key11).staticPending).toBe(true);
+
+            // Worker returns finished static surfaces -> chunk is queued dirty for fast <1ms stamp
+            ownerWorker.onmessage({
+                data: {
+                    type: "chunkDone",
+                    reqId: renderMsg.reqId,
+                    epoch: renderMsg.epoch,
+                    key: renderMsg.key,
+                    cancelled: false,
+                    needBorder: renderMsg.needBorder,
+                    needRoad: renderMsg.needRoad,
+                    needStripMine: renderMsg.needStripMine,
+                    borderStatic: null,
+                    road: null,
+                    stripMine: null
+                }
+            });
+            expect(terrain.chunks.get(key11).staticPending).toBe(false);
+            expect(terrain.dirtyChunks.has(key11)).toBe(true);
+
+            terrain.updateViewport({ x: 16 * 48 + 1, y: 16 * 48 + 1, width: 12 * 48, height: 12 * 48 });
+            expect(terrain.dirtyChunks.has(key11)).toBe(false);
+            expect(roadSpy).toHaveBeenCalledTimes(1);
+
+            terrain.destroy();
+            expect(fakeWorkers.every((w) => w.terminated)).toBe(true);
+        } finally {
+            globalThis.Worker = prevWorker;
+        }
+    });
+
+    describe("painting in steps (P08)", () => {
+        const screen = (tx) => ({ x: tx * 48, y: 0, width: 16 * 48 - 1, height: 16 * 48 - 1 });
+        const key = (cx) => cx;
+        let clock;
+        let perRead;
+
+        beforeEach(() => {
+            clock = 0;
+            perRead = 1;
+            jest.spyOn(performance, "now").mockImplementation(() => { clock += perRead; return clock; });
+        });
+        afterEach(() => jest.restoreAllMocks());
+
+        function make(options = {}) {
+            const tiles = new Uint8Array(96 * 16).fill(TERRAIN.GROUND);
+            const grid = { width: 96, height: 16, tileSize: 48, biome: "temperate", tiles, stripMines: [] };
+            const terrain = new ChunkedTerrainRenderer(createMockPixiRenderer(), grid, { chunkTiles: 16, paintBudgetMs: 4, ...options });
+            terrain.updateViewport(screen(0));
+            return terrain;
+        }
+        const untilDone = (terrain, viewport) => {
+            let pictures = 0;
+            do { terrain.updateViewport(viewport); pictures++; } while (terrain._painting && pictures < 500);
+            return pictures;
+        };
+
+        test("a new chunk takes several pictures and shows plain ground until it is finished", () => {
+            const terrain = make();
+            terrain.updateViewport(screen(1));
+            expect(terrain.chunks.has(key(1))).toBe(false);
+            expect([...terrain._plainGround.keys()]).toEqual([key(1)]);
+            expect(untilDone(terrain, screen(1))).toBeGreaterThan(1);
+            expect(terrain.chunks.get(key(1)).sprite.visible).toBe(true);
+            expect(terrain._plainGround.size).toBe(0);
+            terrain.destroy();
+        });
+
+        test("a repaint is asked for once for many changes, and the old picture stays until the new one is finished", () => {
+            const terrain = make();
+            const paint = jest.spyOn(terrain, "_paintChunk");
+            const entry = terrain.chunks.get(key(0));
+            const old = entry.texture;
+            for (let x = 2; x < 12; x++) terrain.invalidateGroundTile(x, 5);
+            terrain.updateViewport(screen(0));
+            expect(terrain._painting).not.toBeNull();
+            expect(entry.sprite.texture).toBe(old);
+            untilDone(terrain, screen(0));
+            expect(entry.sprite.texture).not.toBe(old);
+            for (let i = 0; i < 20; i++) terrain.updateViewport(screen(0));
+            expect(paint).toHaveBeenCalledTimes(1);
+            terrain.destroy();
+        });
+
+        test("a change while a chunk is being painted asks for one more", () => {
+            const terrain = make();
+            const paint = jest.spyOn(terrain, "_paintChunk");
+            terrain.invalidateGroundTile(5, 5);
+            terrain.updateViewport(screen(0));
+            terrain.updateViewport(screen(0));
+            terrain.updateViewport(screen(0));
+            expect(terrain._painting).not.toBeNull();
+            terrain.invalidateGroundTile(6, 5);
+            for (let i = 0; i < 200; i++) terrain.updateViewport(screen(0));
+            expect(paint).toHaveBeenCalledTimes(2);
+            expect(terrain.dirtyChunks.size).toBe(0);
+            terrain.destroy();
+        });
+
+        test("the ring is painted ahead, first where the view is going", () => {
+            const terrain = make({ prefetchMargin: 1 });
+            terrain.updateViewport(screen(32)); // a jump
+            terrain.updateViewport(screen(31.9));
+            terrain.updateViewport(screen(32));
+            terrain.updateViewport(screen(32));
+            const order = [];
+            const start = terrain._startPainting;
+            terrain._dropPainting();
+            for (const k of [1, 3]) if (terrain.chunks.has(k)) terrain._evictChunk(k);
+            terrain._startPainting = function (c, ...rest) { order.push(c.cx); return start.call(this, c, ...rest); };
+            terrain.updateViewport(screen(32.01));
+            expect(order[0]).toBe(3);
+            terrain.destroy();
+        });
+
+        test("a jump paints the screen in one go", () => {
+            const terrain = make();
+            terrain.updateViewport(screen(64));
+            expect(terrain.chunks.has(key(4))).toBe(true);
+            expect(terrain._plainGround.size).toBe(0);
+            terrain.destroy();
+        });
+
+        test("new crystals repaint their chunk without working out the edges of the whole map again", () => {
+            const terrain = make();
+            const corners = jest.spyOn(terrain.waterSurface, "updateShoreField");
+            const grid = terrain._ensureAutotileGrid();
+            terrain.grid.tiles[5 * 96 + 5] = TERRAIN.CRYSTAL;
+            terrain.invalidateTile(5, 5);
+            expect(terrain.dirtyChunks.has(key(0))).toBe(true);
+            terrain.updateViewport(screen(0));
+            expect(terrain._ensureAutotileGrid()).toBe(grid);
+            expect(corners).not.toHaveBeenCalled();
+
+            terrain.grid.tiles[5 * 96 + 5] = TERRAIN.WATER;
+            terrain.invalidateTile(5, 5);
+            terrain.updateViewport(screen(0));
+            expect(terrain._ensureAutotileGrid()).not.toBe(grid);
+            expect(corners).toHaveBeenCalledTimes(1);
+            terrain.destroy();
+        });
+
+        test("a change of the ground drops a half painted chunk, and clearing the map leaves nothing behind", () => {
+            const terrain = make();
+            terrain.updateViewport(screen(1));
+            terrain.updateViewport(screen(1));
+            terrain.invalidateChunk(1, 0);
+            expect(terrain._painting).toBeNull();
+            untilDone(terrain, screen(1));
+            expect(terrain.chunks.has(key(1))).toBe(true);
+            terrain.clearChunks();
+            expect(terrain._plainGround.size).toBe(0);
+            terrain.destroy();
+        });
     });
 });

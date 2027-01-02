@@ -6,14 +6,18 @@
 
 import { CommandComponent, MovementComponent, TransformComponent } from "../ecs/Component.js";
 import { isBuildingEntity } from "../ecs/selectionMath.js";
-import { sideOf } from "../ecs/combat/targeting.js";
+import { areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
+import { columnUnits } from "../ecs/orders/ConvoySystem.js";
+import { canScout } from "../ecs/orders/ScoutSystem.js";
+import { canJoinTeam, freeTeamNumber, teamMates, teamOfUnit, teamWithNumber } from "../ecs/teams/teams.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
 import { HarvesterComponent } from "../ecs/ResourceComponents.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { basesOf } from "../game/baseStocks.js";
+import { nextAllBasesLightMode } from "../game/baseLights.js";
 import { STANCE_WORDS } from "../ui/cardKinds.js";
 import { SCROLL_AXES } from "./gameInput.js";
 
@@ -60,6 +64,8 @@ export class MatchShortcuts {
             pickGroup: (index) => this.pickGroup(index),
             setGroup: (index) => this.setGroup(index, false),
             addToGroup: (index) => this.setGroup(index, true),
+            makeTeam: () => this.makeTeam(),
+            splitTeam: () => this.splitTeam(),
             attackMove: () => this.orderAttackMove(),
             stop: () => this.orderStop(),
             guard: () => this.orderGuard(),
@@ -67,10 +73,16 @@ export class MatchShortcuts {
             stanceAggressive: () => this.orderStance("aggressive"),
             stanceGuard: () => this.orderStance("guard"),
             stanceReturnFire: () => this.orderStance("return_fire"),
+            holdFire: () => this.orderStance("hold_fire"),
+            patrol: () => this.orderPatrol(),
+            convoy: () => this.orderConvoy(),
+            scout: () => this.orderScout(),
+            scatter: () => this.orderScatter(),
             unpack: () => scene.orderUnpack(),
             refuel: () => scene.orderRefuel(),
             hunt: () => scene.orderHunt(),
             airDrop: () => scene.orderAirDrop(),
+            baseLights: () => this.cycleBaseLights(),
             pause: () => scene.togglePause(),
             quickSave: () => scene.quickSave(),
             keyList: () => scene.openKeyList(),
@@ -158,11 +170,18 @@ export class MatchShortcuts {
     }
 
     /** Something happened that the player may want to look at. */
-    alert({ x, y }) {
+    alert({ x, y, entityIds = null }) {
         const time = this.scene.world.simTimeMs;
-        const same = this.alerts.find((one) => Math.hypot(one.x - x, one.y - y) < ALERT_AREA_PX && time - one.time < ALERT_QUIET_MS);
-        if (same) same.time = time;
-        else this.alerts = [{ x, y, time }, ...this.alerts].slice(0, MAX_ALERTS);
+        const ids = Array.isArray(entityIds) && entityIds.length > 0 ? [...entityIds] : null;
+        const same = Number.isFinite(x) && Number.isFinite(y)
+            ? this.alerts.find((one) => Math.hypot(one.x - x, one.y - y) < ALERT_AREA_PX && time - one.time < ALERT_QUIET_MS)
+            : null;
+        if (same) {
+            same.time = time;
+            if (ids) same.entityIds = ids;
+        } else {
+            this.alerts = [{ x, y, time, ...(ids ? { entityIds: ids } : {}) }, ...this.alerts].slice(0, MAX_ALERTS);
+        }
         if (!same && this.jump?.kind === "alert") this.jump = null; // the newest one comes first again
     }
 
@@ -180,7 +199,11 @@ export class MatchShortcuts {
             return;
         }
         const index = this.step("alert", this.alerts.length);
-        this.goTo(this.alerts[index], "alert", index);
+        const chosen = this.alerts[index];
+        if (Number.isFinite(chosen.x) && Number.isFinite(chosen.y)) this.goTo(chosen, "alert", index);
+        if (Array.isArray(chosen.entityIds) && chosen.entityIds.length > 0) {
+            this.scene.selectEntitiesByIds?.(chosen.entityIds);
+        }
     }
 
     savePlace(index) {
@@ -224,6 +247,12 @@ export class MatchShortcuts {
             this.say("Pick some units first, then make them a group.");
             return;
         }
+        const team = this.teamAt(index);
+        if (team && add) {
+            this.joinTeam(team);
+            return;
+        }
+        if (team) this.send(COMMAND_TYPES.TEAM, { action: "number", teamId: team.id, number: null }); // the player wants it for this group
         this.selection.createControlGroup(index + 1, { add });
         this.say(add ? `Added to group ${index + 1}.` : `Group ${index + 1} is set. ${index + 1} picks it, twice goes there.`);
     }
@@ -232,7 +261,8 @@ export class MatchShortcuts {
         const time = this.now();
         const twice = this.group.index === index && time - this.group.time <= DOUBLE_PRESS_MS;
         this.group = { index, time };
-        const units = this.selection.selectControlGroup(index + 1);
+        const team = this.teamAt(index);
+        const units = team ? this.selection.selectTeam(team.id) : this.selection.selectControlGroup(index + 1);
         this.pick(units, `Group ${index + 1} is empty. Ctrl and ${index + 1} puts what you picked in it.`);
         if (!twice || units.length === 0) return;
         // The one nearest the middle, since the middle of two far-off halves shows neither
@@ -240,6 +270,52 @@ export class MatchShortcuts {
         const middle = { x: places.reduce((sum, { x }) => sum + x, 0) / places.length, y: places.reduce((sum, { y }) => sum + y, 0) / places.length };
         const off = ({ x, y }) => Math.hypot(x - middle.x, y - middle.y);
         this.goTo(places.reduce((best, place) => (off(place) < off(best) ? place : best)));
+    }
+
+    // ---- teams (U49) --------------------------------------------------------
+
+    teamAt(index) {
+        return teamWithNumber(this.scene.match, this.scene.playerId, index + 1);
+    }
+
+    makeTeam() {
+        if (this.selection.commandsDisabled) return;
+        const mates = teamMates([...this.selection.selectedEntities].filter(({ active }) => active));
+        if (mates.length === 0) {
+            this.say("Pick at least two units with guns first, then make them a team.");
+            return;
+        }
+        const groups = Array.from({ length: 9 }, (_, i) => i + 1).filter((number) => this.selection.controlGroup(number).length > 0);
+        const number = freeTeamNumber(this.scene.match, this.scene.playerId, groups);
+        this.send(COMMAND_TYPES.TEAM, { action: "make", entityIds: mates.map(({ id }) => id), number });
+        this.say(number ? `They are a team now. ${number} or a double-click picks all of it.` : "They are a team now. A double-click on one picks all of them.");
+    }
+
+    splitTeam() {
+        if (this.selection.commandsDisabled) return;
+        const teams = new Set([...this.selection.selectedEntities].map((entity) => teamOfUnit(this.scene.match, entity)).filter(Boolean));
+        for (const { id } of teams) this.send(COMMAND_TYPES.TEAM, { action: "split", teamId: id });
+        if (teams.size === 0) this.say("Pick a team first.");
+    }
+
+    joinTeam(team) {
+        const entityIds = this.ids(canJoinTeam, "Work vehicles and buildings can't join a team.");
+        if (!entityIds) return;
+        this.send(COMMAND_TYPES.TEAM, { action: "join", teamId: team.id, entityIds });
+        this.say(`Joined ${team.name}.`);
+    }
+
+    /** The next click picks the team to join. */
+    pickTeamToJoin() {
+        if (!this.ids(canJoinTeam, "Work vehicles and buildings can't join a team.")) return;
+        this.scene.baseControls?.endTool();
+        this.say("Click a member of the team to join. Right-click to cancel.");
+        this.selection.pickPoint(({ x, y }) => {
+            const hit = this.selection.getEntityAtPosition(x, y);
+            const team = hit && sideOf(hit) === this.scene.playerId ? teamOfUnit(this.scene.match, hit) : null;
+            if (team) this.joinTeam(team);
+            else this.say("That unit has no team.");
+        });
     }
 
     // ---- orders --------------------------------------------------------------
@@ -272,6 +348,32 @@ export class MatchShortcuts {
         }, mode);
     }
 
+    /** Trucks and guards in a column (U50). As long as Shift is held, each click adds a place. */
+    orderConvoy() {
+        const entityIds = this.ids((entity) => columnUnits([entity]).length > 0, "Pick the vehicles for the convoy first.");
+        if (!entityIds) return;
+        this.scene.baseControls?.endTool();
+        this.say("Click where the convoy drives. Shift-clicks add places, and one at the start makes a loop. Right-click to cancel.");
+        const choose = () => this.selection.pickPoint(({ x, y }, { shiftKey = false } = {}) => {
+            this.send(COMMAND_TYPES.CONVOY, { entityIds, x, y, queued: shiftKey });
+            this.selection.showCommandMarker(x, y, "move");
+            if (shiftKey) choose();
+        }, "convoy");
+        choose();
+    }
+
+    /** Look at all the ground round a click, or in the rectangle that is dragged (U50). */
+    orderScout() {
+        const entityIds = this.ids(canScout, "Pick units that can scout first. Aircraft, builders and trucks can't.");
+        if (!entityIds) return;
+        this.scene.baseControls?.endTool();
+        this.say("Click the middle of the ground to scout, or drag an area. Right-click to cancel.");
+        this.selection.pickPoint(({ x, y, endX, endY }) => {
+            this.send(COMMAND_TYPES.SCOUT, { entityIds, x, y, ...(endX === undefined ? {} : { endX, endY }) });
+            this.selection.showCommandMarker(endX === undefined ? x : (x + endX) / 2, endY === undefined ? y : (y + endY) / 2, "move");
+        }, "scout", { isArea: true });
+    }
+
     orderAttackMove() {
         const entityIds = this.armed();
         if (entityIds) this.choosePlace("Click where to go. Your units fight what they meet.", (place) => this.send(COMMAND_TYPES.ATTACK, { entityIds, ...place }), "attack-move");
@@ -279,7 +381,31 @@ export class MatchShortcuts {
 
     orderGuard() {
         const entityIds = this.armed();
-        if (entityIds) this.choosePlace("Click the place to guard.", (place) => this.send(COMMAND_TYPES.GUARD, { entityIds, ...place }), "guard");
+        if (!entityIds) return;
+        this.choosePlace("Click a place to guard or a friendly unit to escort.", (place) => {
+            const hit = this.selection.getEntityAtPosition?.(place.x, place.y);
+            const mySide = this.scene.playerId;
+            const isFriendly = hit
+                && hit.active
+                && !isBuildingEntity(hit)
+                && !entityIds.includes(hit.id)
+                && !areSidesEnemies(mySide, sideOf(hit), this.scene.world);
+            if (isFriendly) {
+                this.send(COMMAND_TYPES.GUARD, { entityIds, targetId: hit.id });
+            } else {
+                this.send(COMMAND_TYPES.GUARD, { entityIds, ...place });
+            }
+        }, "guard");
+    }
+
+    orderPatrol() {
+        const entityIds = this.ids((entity) => entity.hasComponent(MovementComponent), "Pick the units to patrol first.");
+        if (entityIds) this.choosePlace("Click where to patrol to.", (place) => this.send(COMMAND_TYPES.PATROL, { entityIds, ...place }), "patrol");
+    }
+
+    orderScatter() {
+        const entityIds = this.ids((entity) => entity.hasComponent(MovementComponent), "Pick the units to scatter first.");
+        if (entityIds) this.send(COMMAND_TYPES.SCATTER, { entityIds });
     }
 
     orderStop() {
@@ -305,5 +431,19 @@ export class MatchShortcuts {
         if (!entityIds) return;
         this.send(COMMAND_TYPES.STANCE, { entityIds, stance });
         this.say(STANCE_WORDS[stance].text);
+    }
+
+    /** Cycle lights across all of the player's bases: on -> auto -> off -> on (B12). */
+    cycleBaseLights() {
+        const { match, playerId } = this.scene;
+        if (!match) return;
+        const mode = nextAllBasesLightMode(match, playerId);
+        this.send(COMMAND_TYPES.SET_BASE_LIGHTS, { baseId: "all", mode });
+        const messages = {
+            on: "All bases: lights on.",
+            auto: "All bases: lights off when enemy aircraft approach.",
+            off: "All bases: going dark (5s)."
+        };
+        this.say(messages[mode]);
     }
 }

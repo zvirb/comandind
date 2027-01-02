@@ -81,8 +81,13 @@ async function setup({ withProjectiles = false } = {}) {
 
     const atX = (tiles) => (ORIGIN_X + tiles) * TILE;
     const atY = (tiles) => (ORIGIN_Y + tiles) * TILE;
-    const unit = (id, tilesX, side = "factionA", tilesY = 0) => factory.createUnit(id, atX(tilesX), atY(tilesY), side);
-    const playerUnit = (id, tilesX, side = "factionA", tilesY = 0) => factory.createPlayerUnit(id, atX(tilesX), atY(tilesY), side);
+    // The distances below are laid out for a tank that reaches 5 tiles, whatever its gun does in the data
+    const withTestRange = (entity, id) => {
+        if (id === "main-tank") entity.getComponent(CombatComponent).range = 5 * TILE;
+        return entity;
+    };
+    const unit = (id, tilesX, side = "factionA", tilesY = 0) => withTestRange(factory.createUnit(id, atX(tilesX), atY(tilesY), side), id);
+    const playerUnit = (id, tilesX, side = "factionA", tilesY = 0) => withTestRange(factory.createPlayerUnit(id, atX(tilesX), atY(tilesY), side), id);
     const setStance = (entities, stance, playerId = "factionA") => {
         const list = Array.isArray(entities) ? entities : [entities];
         commands.enqueue(COMMAND_TYPES.STANCE, { entityIds: list.map((e) => e.id), stance }, { tick: world.tick + 1, playerId });
@@ -108,7 +113,7 @@ async function setup({ withProjectiles = false } = {}) {
 
 describe("stance helpers and validation (U07)", () => {
     test("exports the four stances and normalizes space-separated return fire", () => {
-        expect(VALID_STANCES).toEqual(["aggressive", "guard", "hold", "return_fire"]);
+        expect(VALID_STANCES).toEqual(["aggressive", "guard", "hold", "return_fire", "hold_fire"]);
         expect(normalizeStance("return fire")).toBe(STANCES.RETURN_FIRE);
         expect(isValidStance("return fire")).toBe(true);
         expect(isValidStance("aggressive")).toBe(true);

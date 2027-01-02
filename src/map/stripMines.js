@@ -281,9 +281,9 @@ function buildOrganicPitMask(tx, ty, width, height, lobeMode = "wings") {
     inside[(height - 2) * width + 1] = 0;
     inside[(height - 2) * width + (width - 2)] = 0;
 
-    // Guarantee a solid inner pit floor so mobile mines & 2x trucks always fit cleanly
-    const coreW = Math.max(4, Math.floor(width * 0.42));
-    const coreH = Math.max(4, Math.floor(height * 0.42));
+    // Guarantee a solid inner pit floor so mobile mines, 2x trucks & 3x builders fit cleanly (M51)
+    const coreW = Math.max(6, Math.min(width - 6, Math.floor(width * 0.48)));
+    const coreH = Math.max(6, Math.min(height - 6, Math.floor(height * 0.48)));
     const coreLx = Math.floor((width - coreW) / 2);
     const coreLy = Math.floor((height - coreH) / 2);
     for (let ly = coreLy; ly < coreLy + coreH; ly++) {
@@ -395,6 +395,175 @@ function buildWideRamps(tx, ty, width, height, primaryDir, rampCount, coreBounds
 }
 
 /**
+ * Align `pitTiles` depths directly with each 4-wide ramp's grade (`stage 0`
+ * mouth at surface height `0`, `stage 1` bench at `depth = 1`, `stage 2` toe
+ * and 1-tile inner landing at `depth = 2`) so physics heights and 3D quarry
+ * sprites match seamlessly across every height step (M51).
+ */
+function gradePitTilesAlongRamps(pitTiles, ramps, rampTiles, rampDirection) {
+    const byKey = new Map();
+    for (const pt of pitTiles) byKey.set(keyOf(pt.x, pt.y), pt);
+    const { rampByKey } = planStripMineRampSteps({ ramps, rampTiles, rampDirection });
+    for (const info of rampByKey.values()) {
+        const k = keyOf(info.tx, info.ty);
+        if (info.stepCount >= 3) {
+            if (info.stage === 0) {
+                byKey.delete(k);
+            } else if (info.stage === 1) {
+                byKey.set(k, { x: info.tx, y: info.ty, depth: 1 });
+            } else {
+                byKey.set(k, { x: info.tx, y: info.ty, depth: 2 });
+                const lx = info.tx + info.inX;
+                const ly = info.ty + info.inY;
+                byKey.set(keyOf(lx, ly), { x: lx, y: ly, depth: 2 });
+            }
+        } else if (info.stepCount === 2) {
+            if (info.stepIdx === 0) byKey.delete(k);
+            else byKey.set(k, { x: info.tx, y: info.ty, depth: 1 });
+        } else {
+            byKey.set(k, { x: info.tx, y: info.ty, depth: 1 });
+        }
+    }
+    return [...byKey.values()].sort((a, b) => (a.y !== b.y ? a.y - b.y : a.x - b.x));
+}
+
+/**
+ * Self-contained local reachability solver (zero TileMap/NavMap imports) matching
+ * `TileMap.isCliffEdge` and `NavMap` clearance DP. Returns keys of pit tiles where
+ * both a 2x2 mobile mine can unpack centered on the tile AND a 3x3 widest vehicle
+ * can reach and stand flat on the tile's level without overhanging a pit edge.
+ */
+function computePatchEligibleTiles(tx, ty, width, height, pitTiles, ramps, rampTiles, rampDirection) {
+    const lw = width + 4;
+    const lh = height + 4;
+    const ox = tx - 2;
+    const oy = ty - 2;
+    const total = lw * lh;
+    const heights = new Int8Array(total);
+    const flags = new Uint8Array(total);
+
+    for (const pt of pitTiles) {
+        const lx = pt.x - ox;
+        const ly = pt.y - oy;
+        if (lx < 0 || lx >= lw || ly < 0 || ly >= lh) continue;
+        heights[ly * lw + lx] = pt.depth >= 2 ? -2 : -1;
+    }
+    const { rampByKey } = planStripMineRampSteps({ ramps, rampTiles, rampDirection });
+    for (const info of rampByKey.values()) {
+        const lx = info.tx - ox;
+        const ly = info.ty - oy;
+        if (lx < 0 || lx >= lw || ly < 0 || ly >= lh) continue;
+        const idx = ly * lw + lx;
+        const axisBit = (info.direction === "east" || info.direction === "west") ? 64 : 32;
+        flags[idx] |= 1 | axisBit;
+        if (info.stepCount >= 3) {
+            heights[idx] = info.stage === 0 ? 0 : (info.stage === 1 ? -1 : -2);
+        } else if (info.stepCount === 2) {
+            heights[idx] = info.stepIdx === 0 ? 0 : -1;
+        } else {
+            heights[idx] = -1;
+        }
+    }
+
+    const isEdge = (ax, ay, bx, by) => {
+        const aIdx = ay * lw + ax;
+        const bIdx = by * lw + bx;
+        const diff = Math.abs(heights[aIdx] - heights[bIdx]);
+        if (diff === 0) return false;
+        if (diff > 1) return true;
+        const fA = flags[aIdx];
+        const fB = flags[bIdx];
+        const rampA = (fA & 1) !== 0;
+        const rampB = (fB & 1) !== 0;
+        if (!rampA && !rampB) return true;
+        const axisBit = ax === bx ? 32 : 64;
+        const okA = (fA & 96) === 0 || (fA & axisBit) !== 0;
+        const okB = (fB & 96) === 0 || (fB & axisBit) !== 0;
+        return (rampA && !okA) || (rampB && !okB);
+    };
+
+    const edges = new Uint8Array(total);
+    for (let y = 0; y < lh; y++) {
+        for (let x = 0; x < lw; x++) {
+            let bits = 0;
+            if (x + 1 < lw && isEdge(x, y, x + 1, y)) bits |= 1;
+            if (y + 1 < lh && isEdge(x, y, x, y + 1)) bits |= 2;
+            edges[y * lw + x] = bits;
+        }
+    }
+    const clear = new Uint8Array(total);
+    for (let y = lh - 1; y >= 0; y--) {
+        for (let x = lw - 1; x >= 0; x--) {
+            const i = y * lw + x;
+            if (x === lw - 1 || y === lh - 1 || edges[i] !== 0 || (edges[i + 1] & 2) !== 0 || (edges[i + lw] & 1) !== 0) {
+                clear[i] = 1;
+            } else {
+                clear[i] = 1 + Math.min(7, clear[i + 1], clear[i + lw], clear[i + lw + 1]);
+            }
+        }
+    }
+
+    const flood = (w) => {
+        const reach = new Uint8Array(total);
+        if (clear[0] < w) return reach;
+        const q = [0];
+        reach[0] = 1;
+        for (let head = 0; head < q.length; head++) {
+            const cur = q[head];
+            const cx = cur % lw;
+            const cy = (cur - cx) / lw;
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    if (dx === 0 && dy === 0) continue;
+                    const nx = cx + dx;
+                    const ny = cy + dy;
+                    if (nx < 0 || nx >= lw || ny < 0 || ny >= lh) continue;
+                    const ni = ny * lw + nx;
+                    if (reach[ni] || clear[ni] < w) continue;
+                    if (dx !== 0 && dy !== 0 && (clear[cy * lw + nx] < w || clear[ny * lw + cx] < w)) continue;
+                    reach[ni] = 1;
+                    q.push(ni);
+                }
+            }
+        }
+        return reach;
+    };
+
+    const reach2 = flood(2);
+    const reach3 = flood(3);
+    const allSame = (ax, ay, size, h) => {
+        if (ax < 0 || ay < 0 || ax + size > lw || ay + size > lh) return false;
+        for (let dy = 0; dy < size; dy++) {
+            for (let dx = 0; dx < size; dx++) {
+                if (heights[(ay + dy) * lw + (ax + dx)] !== h) return false;
+            }
+        }
+        return true;
+    };
+
+    const eligible = new Set();
+    for (const pt of pitTiles) {
+        const lx = pt.x - ox;
+        const ly = pt.y - oy;
+        if (lx < 1 || ly < 1 || lx >= lw - 1 || ly >= lh - 1) continue;
+        const hT = heights[ly * lw + lx];
+        if (!reach2[ly * lw + lx] || !allSame(lx, ly, 2, hT)) continue;
+        if (!reach2[(ly - 1) * lw + (lx - 1)] || !allSame(lx - 1, ly - 1, 2, hT)) continue;
+        let ok3 = false;
+        for (let ay = ly - 2; ay <= ly && !ok3; ay++) {
+            for (let ax = lx - 2; ax <= lx; ax++) {
+                if (ax >= 0 && ay >= 0 && ax < lw && ay < lh && reach3[ay * lw + ax] && allSame(ax, ay, 3, hT)) {
+                    ok3 = true;
+                    break;
+                }
+            }
+        }
+        if (ok3) eligible.add(keyOf(pt.x, pt.y));
+    }
+    return eligible;
+}
+
+/**
  * Partition pit bench & floor tiles (excluding ramps) into 2 to 4 distinct
  * multi-tile seam pockets so multiple mobile mines can unpack in one pit.
  */
@@ -407,10 +576,12 @@ function buildSeamPockets(
     resourceType,
     maxAmount,
     desiredPockets = 2,
-    { finite = false, yieldPerMinute = null, rich = false } = {}
+    { finite = false, yieldPerMinute = null, rich = false, eligibleSet = null } = {}
 ) {
     const rampSet = new Set(rampTiles.map((t) => keyOf(t.x, t.y)));
-    const candidates = pitTiles.filter((t) => !rampSet.has(keyOf(t.x, t.y)));
+    const nonRamp = pitTiles.filter((t) => !rampSet.has(keyOf(t.x, t.y)));
+    const eligible = eligibleSet ? nonRamp.filter((t) => eligibleSet.has(keyOf(t.x, t.y))) : nonRamp;
+    const candidates = eligible.length >= 2 ? eligible : nonRamp;
     if (candidates.length === 0) return { seamPockets: [], seamTiles: [] };
 
     const targetPockets = clampInt(desiredPockets, 2, 4);
@@ -538,13 +709,15 @@ export function createStripMineSite({
     const centerY = ty + Math.floor(h / 2);
     const siteId = id || `mine-${type}-${tx}-${ty}`;
 
-    const { pitTiles, coreBounds } = buildOrganicPitMask(tx, ty, w, h, lobeMode);
+    const { pitTiles: rawPitTiles, coreBounds } = buildOrganicPitMask(tx, ty, w, h, lobeMode);
     const { ramps, rampTiles, rampWidth } = buildWideRamps(
         tx, ty, w, h, dir, rampCount, coreBounds, RAMP_WIDTH_TILES, mirrorSecondary
     );
+    const pitTiles = gradePitTilesAlongRamps(rawPitTiles, ramps, rampTiles, dir);
+    const eligibleSet = computePatchEligibleTiles(tx, ty, w, h, pitTiles, ramps, rampTiles, dir);
     const { seamPockets, seamTiles } = buildSeamPockets(
         siteId, pitTiles, rampTiles, centerX, centerY, type, maxAmount, pocketCount,
-        { finite: Boolean(finite), yieldPerMinute, rich: Boolean(rich) }
+        { finite: Boolean(finite), yieldPerMinute, rich: Boolean(rich), eligibleSet }
     );
     const siteYield = seamPockets.reduce((sum, p) => sum + (p.yieldPerMinute || 0), 0);
 
@@ -757,11 +930,18 @@ export function applyStripMineToTerrain(terrain, site) {
     };
 
     if (Array.isArray(site.pitTiles) && site.pitTiles.length > 0) {
-        // 1. Level buildable outer rim around every organic pit tile
+        // 1. Level buildable outer rim around every organic pit tile and ramp mouth (M51)
         for (const pt of site.pitTiles) {
             for (let dy = -1; dy <= 1; dy++) {
                 for (let dx = -1; dx <= 1; dx++) {
                     setTile(pt.x + dx, pt.y + dy, "sand-1");
+                }
+            }
+        }
+        for (const rt of site.rampTiles || []) {
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    setTile(rt.x + dx, rt.y + dy, "sand-1");
                 }
             }
         }
@@ -959,14 +1139,17 @@ export function placeStripMineSites(terrain, startingPositions = [], options = {
 
         // One copper pit near every start where the ring above is a long way off: past the steel, towards the centre
         if (minDim >= 192) {
+            const nearCopperDist = Number.isFinite(options.nearCopperTiles) && options.nearCopperTiles > 0
+                ? options.nearCopperTiles
+                : NEAR_COPPER_TILES;
             startingPositions.forEach((pos, i) => {
                 const away = (site) => Math.hypot(site.centerX - pos.x, site.centerY - pos.y);
-                if (sites.some((site) => site.resourceType === "copper" && away(site) <= NEAR_COPPER_TILES * 1.25)) return;
+                if (sites.some((site) => site.resourceType === "copper" && away(site) <= nearCopperDist * 1.25)) return;
                 const outwards = Math.atan2(pos.y - centerY, pos.x - centerX);
                 const angle = outwards + NEAR_COPPER_TURN;
                 tryPlace(
-                    pos.x + symRound(Math.cos(angle) * NEAR_COPPER_TILES),
-                    pos.y + symRound(Math.sin(angle) * NEAR_COPPER_TILES),
+                    pos.x + symRound(Math.cos(angle) * nearCopperDist),
+                    pos.y + symRound(Math.sin(angle) * nearCopperDist),
                     "copper",
                     "copper-near",
                     { id: `copper-near-${i}`, expansion: true, rampTargetX: pos.x, rampTargetY: pos.y }
@@ -1040,6 +1223,95 @@ export function isStripMineReachable(terrain, startPos, site) {
 }
 
 /**
+ * Verify that every seam pocket of `site` can be reached from `startPos` by a
+ * tracked vehicle of width `vehicleWidth` (default `3`, widest vehicle) across
+ * `>= 4`-tile-wide aligned ramps without crossing cliff walls or overhanging
+ * pit edges (M51).
+ */
+export function areStripMinePatchesReachable(tileMap, nav, startPos, site, vehicleWidth = 3) {
+    if (!tileMap || !nav || !startPos || !site) {
+        return { ok: false, unreachablePockets: ["invalid-args"] };
+    }
+    if ((site.rampWidth || 0) < RAMP_WIDTH_TILES) {
+        return { ok: false, unreachablePockets: (site.seamPockets || []).map((p) => p.id) };
+    }
+    const w = Math.max(1, Math.trunc(vehicleWidth));
+    const layer = nav.layer("tracked", w);
+    const sx = clampInt(Math.round(startPos.x), 0, tileMap.width - 1);
+    const sy = clampInt(Math.round(startPos.y), 0, tileMap.height - 1);
+    const startH = typeof tileMap.getHeight === "function" ? tileMap.getHeight(sx, sy) : 0;
+
+    let startAnchor = -1;
+    let bestDist = Infinity;
+    for (let dy = -6; dy <= 6; dy++) {
+        for (let dx = -6; dx <= 6; dx++) {
+            const ax = sx + dx;
+            const ay = sy + dy;
+            if (!layer.fits(ax, ay)) continue;
+            if (typeof tileMap.getHeight === "function" && tileMap.getHeight(ax, ay) !== startH) continue;
+            const d = dx * dx + dy * dy;
+            if (d < bestDist) {
+                bestDist = d;
+                startAnchor = tileMap.index(ax, ay);
+            }
+        }
+    }
+    if (startAnchor < 0) {
+        startAnchor = layer.nearestFit(sx, sy, -1, 8);
+    }
+    if (startAnchor < 0) {
+        return { ok: false, unreachablePockets: (site.seamPockets || []).map((p) => p.id) };
+    }
+    const startComp = layer.componentOf(startAnchor);
+    if (startComp < 0) {
+        return { ok: false, unreachablePockets: (site.seamPockets || []).map((p) => p.id) };
+    }
+
+    const pockets = Array.isArray(site.seamPockets) && site.seamPockets.length > 0
+        ? site.seamPockets
+        : (Array.isArray(site.seamTiles) && site.seamTiles.length > 0
+            ? [{ id: `${site.id || "site"}-seams`, tiles: site.seamTiles }]
+            : []);
+    if (pockets.length === 0) {
+        return { ok: false, unreachablePockets: [`${site.id || "site"}-empty`] };
+    }
+
+    const unreachablePockets = [];
+    for (const pocket of pockets) {
+        const tiles = Array.isArray(pocket?.tiles) ? pocket.tiles : [];
+        let reached = false;
+        for (const t of tiles) {
+            if (!t || !tileMap.inBounds(t.x, t.y)) continue;
+            const targetH = typeof tileMap.getHeight === "function" ? tileMap.getHeight(t.x, t.y) : 0;
+            for (let ay = t.y - w + 1; ay <= t.y && !reached; ay++) {
+                for (let ax = t.x - w + 1; ax <= t.x; ax++) {
+                    if (ax < 0 || ay < 0 || ax >= tileMap.width || ay >= tileMap.height) continue;
+                    if (!layer.fits(ax, ay)) continue;
+                    if (layer.componentOf(tileMap.index(ax, ay)) !== startComp) continue;
+                    let flat = true;
+                    for (let oy = 0; oy < w && flat; oy++) {
+                        for (let ox = 0; ox < w; ox++) {
+                            if (typeof tileMap.getHeight === "function" && tileMap.getHeight(ax + ox, ay + oy) !== targetH) {
+                                flat = false;
+                                break;
+                            }
+                        }
+                    }
+                    if (flat) {
+                        reached = true;
+                        break;
+                    }
+                }
+            }
+            if (reached) break;
+        }
+        if (!reached) unreachablePockets.push(pocket?.id || "unknown-pocket");
+    }
+
+    return { ok: unreachablePockets.length === 0, unreachablePockets };
+}
+
+/**
  * Evaluate strip mine fairness across all player starting positions by reachable
  * yield per minute (EC23 / HM06, <= tolerancePct).
  */
@@ -1107,3 +1379,68 @@ export function getVisibleStripMineSites(sites = [], exploredMask, mapWidth) {
     }
     return out;
 }
+
+/**
+ * Classify every tile of a site's haul ramps into deterministic step stages
+ * (`0 = mouth` strictly on the outermost step `stepIdx === 0`, `1 = grade` on
+ * every intermediate step, `2 = toe` on the innermost step when `stepCount >= 2`)
+ * plus structured ramp geometry for procedural surface rendering (M59).
+ */
+export function planStripMineRampSteps(site) {
+    const rampByKey = new Map();
+    const haulQueue = new Map();
+    const rampGeom = [];
+    const ramps = Array.isArray(site?.ramps) && site.ramps.length > 0
+        ? site.ramps
+        : [{ direction: site?.rampDirection || "south", tiles: site?.rampTiles || [] }];
+
+    for (const ramp of ramps) {
+        const tiles = Array.isArray(ramp?.tiles) ? ramp.tiles : [];
+        if (tiles.length === 0) continue;
+        const dir = CARDINAL_DIRS.includes(ramp.direction) ? ramp.direction : "south";
+        const horiz = dir === "east" || dir === "west";
+        const stepAsc = dir === "north" || dir === "west";
+        const inX = dir === "west" ? 1 : dir === "east" ? -1 : 0;
+        const inY = dir === "north" ? 1 : dir === "south" ? -1 : 0;
+        const laneCoords = [...new Set(tiles.map((t) => (horiz ? t.y : t.x)))].sort((a, b) => a - b);
+        const stepCoords = [...new Set(tiles.map((t) => (horiz ? t.x : t.y)))].sort((a, b) => (stepAsc ? a - b : b - a));
+        const stepCount = stepCoords.length;
+        if (stepCount > 0 && laneCoords.length > 0) {
+            rampGeom.push({ direction: dir, inX, inY, laneCoords, stepCoords, stepCount });
+        }
+        for (const t of tiles) {
+            const lane = Math.max(0, Math.min(3, laneCoords.indexOf(horiz ? t.y : t.x)));
+            const stepIdx = Math.max(0, stepCoords.indexOf(horiz ? t.x : t.y));
+            const stage = stepIdx === 0
+                ? 0
+                : (stepCount >= 2 && stepIdx === stepCount - 1 ? 2 : 1);
+            const depthT = stepCount > 1 ? stepIdx / (stepCount - 1) : 0;
+            const k = keyOf(t.x, t.y);
+            const prev = rampByKey.get(k);
+            if (!prev || stepIdx >= prev.stepIdx) {
+                rampByKey.set(k, {
+                    tx: t.x,
+                    ty: t.y,
+                    direction: dir,
+                    lane,
+                    laneCount: laneCoords.length,
+                    stepIdx,
+                    stepCount,
+                    stage,
+                    depthT,
+                    inX,
+                    inY
+                });
+            }
+            if (stepIdx === stepCount - 1 && (lane === 1 || lane === 2)) {
+                const hx = t.x + inX;
+                const hy = t.y + inY;
+                const haulFrame = dir === "north" ? 0 : dir === "south" ? 1 : dir === "west" ? 2 : 3;
+                haulQueue.set(keyOf(hx, hy), { tx: hx, ty: hy, frame: haulFrame });
+            }
+        }
+    }
+
+    return { rampByKey, haulQueue, rampGeom };
+}
+

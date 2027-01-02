@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "states": ["day", "lamp", "dark"],
+  "buildings": {
+    "n-1950-arcaded-shops": {
+      "workplaces": [
+        { "id": "n-workplace-shop-front", "anchor": [0, 0, 14] },
+        { "id": "n-workplace-shutters", "anchor": [-18, 0, 18] }
+      ]
+    },
+    "n-1950-bookshop": {
+      "workplaces": [
+        { "id": "n-workplace-shop-front", "anchor": [0, 0, 12] },
+        { "id": "n-workplace-shutters", "anchor": [16, 0, 14] }
+      ]
+    },
+    "n-1950-clothes-shop": {
+      "workplaces": [
+        { "id": "n-workplace-tailor-machine", "anchor": [0, 0, 12] },
+        { "id": "n-workplace-shop-front", "anchor": [12, 0, 12] }
+      ]
+    },
+    "n-1950-baker": {
+      "workplaces": [
+        { "id": "n-workplace-bakers-oven", "anchor": [0, 0, 10] },
+        { "id": "n-workplace-shop-front", "anchor": [-10, 0, 12] }
+      ]
+    },
+    "n-1950-bakery": {
+      "workplaces": [
+        { "id": "n-workplace-bakers-oven", "anchor": [0, 0, 12] },
+        { "id": "n-workplace-workbench", "anchor": [16, 0, 10] }
+      ]
+    },
+    "n-1950-barber": {
+      "workplaces": [
+        { "id": "n-workplace-barbers-chair", "anchor": [0, 0, 12] },
+        { "id": "n-workplace-shutters", "anchor": [14, 0, 14] }
+      ]
+    },
+    "n-1950-smithy": {
+      "workplaces": [
+        { "id": "n-workplace-anvil-smithy", "anchor": [0, 0, 10] },
+        { "id": "n-workplace-tool-chest", "anchor": [18, 0, 8] }
+      ]
+    },
+    "n-1950-market": {
+      "workplaces": [
+        { "id": "n-workplace-market-scales", "anchor": [0, 0, 10] },
+        { "id": "n-workplace-shop-front", "anchor": [-18, 0, 10] }
+      ]
+    },
+    "n-1950-bus-station": {
+      "workplaces": [
+        { "id": "n-workplace-ticket-window", "anchor": [0, 0, 14] },
+        { "id": "n-workplace-blackboard", "anchor": [18, 0, 12] }
+      ]
+    },
+    "n-1950-school": {
+      "workplaces": [
+        { "id": "n-workplace-teachers-yard", "anchor": [0, 0, 12] },
+        { "id": "n-workplace-blackboard", "anchor": [-16, 0, 16] }
+      ]
+    },
+    "a-factory": {
+      "workplaces": [
+        { "id": "n-workplace-factory-gate-crane", "anchor": [0, 0, 22] },
+        { "id": "n-workplace-workbench", "anchor": [24, 0, 12] },
+        { "id": "n-workplace-tool-chest", "anchor": [-24, 0, 10] }
+      ]
+    },
+    "a-repair": {
+      "workplaces": [
+        { "id": "n-workplace-repair-pit", "anchor": [0, 0, 16] },
+        { "id": "n-workplace-tool-chest", "anchor": [22, 0, 10] },
+        { "id": "n-workplace-ladder-scaffold", "anchor": [-22, 0, 14] }
+      ]
+    },
+    "a-hq": {
+      "workplaces": [
+        { "id": "n-workplace-map-table-awning", "anchor": [0, 0, 16] },
+        { "id": "n-workplace-sentry-box", "anchor": [-28, 0, 12] },
+        { "id": "n-workplace-cellar-door", "anchor": [26, 0, 8] }
+      ]
+    },
+    "a-radar": {
+      "workplaces": [
+        { "id": "n-workplace-plotting-table", "anchor": [0, 0, 14] },
+        { "id": "n-workplace-blackboard", "anchor": [16, 0, 14] }
+      ]
+    },
+    "a-naval-yard": {
+      "workplaces": [
+        { "id": "n-workplace-dock-hose-flap", "anchor": [0, 0, 18] },
+        { "id": "n-workplace-ladder-scaffold", "anchor": [-24, 0, 16] }
+      ]
+    },
+    "a-barracks": {
+      "workplaces": [
+        { "id": "n-workplace-field-kitchen", "anchor": [18, 0, 10] },
+        { "id": "n-workplace-sentry-box", "anchor": [-20, 0, 12] },
+        { "id": "n-workplace-trench-opening", "anchor": [0, 0, 8] }
+      ]
+    },
+    "a-airfield": {
+      "workplaces": [
+        { "id": "n-workplace-bomb-trolley", "anchor": [14, 0, 10] },
+        { "id": "n-workplace-workbench", "anchor": [-18, 0, 10] }
+      ]
+    }
+  }
+}

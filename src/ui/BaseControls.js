@@ -14,15 +14,31 @@ import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { FACTION_IDS, RESOURCE_IDS, canEndLine, producerCapabilityForUnit, resolveForFaction, rosterForFaction } from "../data/gameData.js";
 import { hasBuildingCapability } from "../data/capabilities.js";
 import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
+import { getBaseLightState } from "../game/baseLights.js";
 import { lineKey, lineOrder } from "../game/lineOrders.js";
+import { hasUpgrade, isUpgradeEnabled, upgradesFor } from "../game/upgrades.js";
+import { explainLinePanelReasons } from "../game/supplyReasons.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
-import { BuildingComponent, CommandComponent, HealthComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { AIComponent, BuildingComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { BUILD_MESSAGES } from "../ecs/building/BaseBuildingSystem.js";
 import { refundOf } from "../ecs/building/BuildingProgressSystem.js";
 import { REPAIR_STATES, repairCost } from "../ecs/combat/RepairSystem.js";
 import { sideOf } from "../ecs/combat/targeting.js";
+import {
+    SHELL_MODES,
+    computeIndirectAnnulusUnseenTiles,
+    isIndirectDefenceBuilding,
+    isOpenCrewDefence,
+    isShellModeUnlocked,
+    remanCostOf
+} from "../ecs/combat/indirectDefences.js";
+import { effectiveStratosphericMaxRangeTiles, getStratosphericGunSpec } from "../ecs/combat/stratosphericGun.js";
+import { SUPERWEAPON_META, isSuperweaponBuilding, resolveSuperweaponKind } from "../ecs/combat/SuperweaponSystem.js";
+import { TRAJECTORIES, weaponTrajectory } from "../ecs/combat/weapons.js";
+import { formatRankGlyphs, veterancyTierLabel } from "../ecs/combat/veterancy.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
-import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
+import { CrystalBatteryComponent } from "../ecs/supply/crystalBattery.js";
+import { MobileMineComponent, isOilRigEntity } from "../ecs/economy/MobileMineSystem.js";
 import { LinePostComponent, distanceToPath, isPumpingRig, linesOf } from "../ecs/economy/NetworkLines.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
@@ -32,21 +48,44 @@ import { networkAt } from "../ecs/economy/PowerNetwork.js";
 import { cleanEnergySpeed, dirtyPowerTrickleTooltip, isCleanPowerGenerator, isDirtyPowerGenerator, runningPowerOf } from "../ecs/economy/PowerGrid.js";
 import { SteppedValue } from "../rendering/steppedValue.js";
 import { PIXI_COLORS } from "../theme/pixi.js";
+import { prefersReducedMotion } from "../theme/css.js";
+import { isPointOnBuilding, isUnitProducerBuilding, selectedRallyProducers } from "../ecs/building/rallyPoints.js";
+import { RADAR_BUILDINGS } from "../ecs/building/radar.js";
 import { PlacementGhost } from "./PlacementGhost.js";
 import { LineTool } from "./lineTool.js";
 import { button, el, tabs } from "./kit/controls.js";
 import { createPanelFrame } from "./kit/panelFrame.js";
 import { hudLayout } from "../theme/layout.js";
 import { KeyMap, chordOf } from "../core/keyMap.js";
-import { CARD_KINDS, STANCE_WORDS, pageOf } from "./cardKinds.js";
+import { CarrierDismountSystem } from "../ecs/transport/CarrierDismountSystem.js";
+import { TransportComponent } from "../ecs/transport/UnitTransportSystem.js";
+import { CARD_KINDS, CARRIER_WORDS, ESCORT_WORDS, STANCE_WORDS, pageOf } from "./cardKinds.js";
 import { CardStrip } from "./CardStrip.js";
 import { cameo, formatCostTooltip } from "./kit/cameo.js";
 import { BuildTooltip, buildTooltipModel } from "./BuildTooltip.js";
 import { CameoSheet } from "./cameoAtlas.js";
-import { describeSelectedUnit, evaluateUnitOrders, selectCardMode } from "./selectionPanelModel.js";
+import { describeTeam, teamNodes } from "./teamCard.js";
+import { describeSelectedUnit, evaluateUnitOrders, evaluateVehicleKitOptions, selectCardMode } from "./selectionPanelModel.js";
+import { compassOf, nearestFreePit } from "./oreHint.js";
+import { seepsForSelection } from "./SeepOverlay.js";
 import { getFactionResources } from "../game/matchState.js";
-import { drawAirLink, drawLine, drawPickedLine } from "./kit/lineArt.js";
-import { drawNoPower, drawReach } from "./kit/worldOverlays.js";
+import { sightOf } from "../fog/RadarContacts.js";
+import { FLYING, STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
+import { buildRailwayCenterline, resolvePowerWireStretches, smoothLinePath } from "../ecs/economy/lineGeometry.js";
+import { drawAirLink, drawLine, drawPickedLine, drawPowerLine } from "./kit/lineArt.js";
+import { linedUpWays } from "../ecs/orders/commandQueue.js";
+import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawRangeCircle, drawReach, markerProgress } from "./kit/worldOverlays.js";
+import {
+    buildingMatchesParentRole,
+    canonicalBuildingRole,
+    getAirfieldPadSummary,
+    getEffectiveRunwayLength,
+    getEffectiveSlipwayLength,
+    getPierExpansionSummary,
+    getStationExpansionSummary,
+    isPartDefinition,
+    planLinearPartDrag
+} from "../ecs/building/BuildingParts.js";
 
 const YELLOW = 0xffd83d;
 /** A substation that no power plant feeds: it reaches, but there is nothing to hand on. */
@@ -89,8 +128,8 @@ export function powerReading(grid) {
 }
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOrder = null, onStance = () => {}, isRadarShown = () => false, keyMap = new KeyMap() }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOrder, onStance, isRadarShown, keyMap });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, dayNight = null, commandSystem, selectionSystem, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], onStance = () => {}, isRadarShown = () => false, isKnown = () => true, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, dayNight, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOpenBigMap, onOrder, onSendMine, getStripMines, getDieselSeeps, onStance, isRadarShown, isKnown, keyMap });
         this.buildTooltip = new BuildTooltip();
         this.tileKeyTimer = null; // runs while digits pick a tile
         this.pinned = false; // the card stays open without a selection, with the building used last
@@ -104,6 +143,17 @@ export class BaseControls {
         this.picked = null; // key of the line whose orders are open
         this.tool = null; // "place" or "line"
         this.lineTool = null;
+        this.rallyMarker = null;
+        this.rallyPickTargets = null;
+        this.bombardPickTargets = null;
+        this._rallyDrawn = false;
+        this._onRallySet = (point) => {
+            this.rallyMarker = point ? { x: point.x, y: point.y, atMs: this.nowMs() } : null;
+            this.refresh();
+        };
+        if (this.selectionSystem && !this.selectionSystem.onRallySet) {
+            this.selectionSystem.onRallySet = this._onRallySet;
+        }
         this.hoveredBuilding = null;
         this.pointer = null;
         this.frames = 0;
@@ -111,6 +161,8 @@ export class BaseControls {
         this.drawnCameos = [];
         this.cameos = new CameoSheet({
             manifest: textures?.manifest ?? null,
+            // The pages of the picture set the match uses (P06)
+            ...(textures?.basePath ? { baseUrl: textures.basePath } : {}),
             onLoad: () => this.repaintCameos()
         });
         this.cameos.preload();
@@ -123,12 +175,19 @@ export class BaseControls {
         this.tracks.eventMode = "none";
         this.tracks.zIndex = -1;
         application.addToLayer(this.tracks, "buildings");
+        this.overheadWires = new PIXI.Graphics(); // above ground/vehicles/low buildings, below aircraft/smoke/menus (B32)
+        this.overheadWires.eventMode = "none";
+        this.overheadWires.zIndex = FLYING - 20;
+        const wireLayer = application?.layers?.[STANDING_LAYER] ? STANDING_LAYER : "effects";
+        application.addToLayer(this.overheadWires, wireLayer);
+        this.lastLightSig = "";
         this.placeRange = new PIXI.Graphics();
         this.ghostGraphics = new PIXI.Graphics();
-        this.graphics = [this.rangeArea, this.rangeEdge, this.placeRange, this.lines, this.ghostGraphics];
+        this.rallyGraphics = new PIXI.Graphics();
+        this.graphics = [this.rangeArea, this.rangeEdge, this.placeRange, this.lines, this.rallyGraphics, this.ghostGraphics];
         for (const graphic of this.graphics) {
             graphic.eventMode = "none";
-            application.addToLayer(graphic, "effects");
+            application.addToLayer(graphic, "ui"); // the player put it there, so it shows above the fog too
         }
 
         this.ghost = new PlacementGhost({
@@ -136,13 +195,15 @@ export class BaseControls {
             graphics: this.ghostGraphics,
             rangeGraphics: this.placeRange,
             refine: (type, near, check) => this.base.explainOtherBase(this.playerId, type, this.base.checkUnits(this.playerId, type, this.base.refine(type, near, check)), this.placingFrom),
-            onConfirm: ({ buildingType, footprint }) => {
+            onConfirm: ({ buildingType, footprint, facing, placements }) => {
                 this.send(COMMAND_TYPES.PLACE_BUILDING, {
                     buildingType,
                     x: (footprint.tx + footprint.width / 2) * tileMap.tileSize,
                     y: (footprint.ty + footprint.height / 2) * tileMap.tileSize,
                     tileX: footprint.tx,
                     tileY: footprint.ty,
+                    ...(Number.isInteger(facing) ? { facing } : {}),
+                    ...(Array.isArray(placements) && placements.length > 0 ? { placements } : {}),
                     ...(this.placingFrom !== null && { buildingId: this.placingFrom })
                 });
                 this.endTool();
@@ -169,7 +230,7 @@ export class BaseControls {
             const tctx = thumb.getContext?.("2d");
             if (tctx && cameoId) this.cameos.draw(tctx, 28, 21, cameoId, this.teamColor);
             if (cameoId) this.lineThumbEntries.push({ canvas: thumb, cameoId, w: 28, h: 21 });
-            const node = button({ label: name, pressed: false, onClick: () => (this.lineTool?.kind === kind ? this.endTool() : this.beginLine(kind)) });
+            const node = button({ label: name, pressed: false, onClick: () => (this.lineTool?.kind === kind ? this.endTool() : this.beginLine(kind, { preselect: true })) });
             node.id = `${kind}-btn`;
             node.classList.add("base-line__btn");
             node.prepend(thumb);
@@ -204,6 +265,9 @@ export class BaseControls {
         const maker = ({ capability }) => roster.find(({ id }) => hasBuildingCapability(id, capability, this.base.buildingDefs));
         this.kinds = CARD_KINDS.filter((kind) => !kind.onlyWithYard || maker(kind))
             .map((kind) => ({ ...kind, makerName: maker(kind)?.name ?? kind.label }));
+        this.superweaponStrip = el("div", { class: "superweapon-strip", id: "superweapon-strip", role: "status", hidden: true });
+        this.superweaponStripKey = "";
+        this.aimingSuperweaponId = null;
         this.strip = new CardStrip({ kinds: this.kinds, onOpen: (id) => this.openKind(id) });
         if (this.panelManager) {
             this.frame = createPanelFrame({
@@ -214,7 +278,7 @@ export class BaseControls {
                 faction: this.faction,
                 closable: true,
                 resizable: true,
-                content: [this.strip.node, this.panel],
+                content: [this.superweaponStrip, this.strip.node, this.panel],
                 onDragStart: () => this.panelManager.beginDrag("build"),
                 onDragMove: (dx, dy) => this.panelManager.moveDrag("build", dx, dy),
                 onDragEnd: () => this.panelManager.endDrag("build"),
@@ -239,7 +303,7 @@ export class BaseControls {
             });
         } else {
             this.frame = null;
-            this.dock = el("div", { class: "card-dock", id: "card-dock" }, this.strip.node, this.panel);
+            this.dock = el("div", { class: "card-dock", id: "card-dock" }, this.superweaponStrip, this.strip.node, this.panel);
             document.body.appendChild(this.dock);
         }
         // Game keys are read from the canvas, so using the panel must not keep the focus
@@ -510,8 +574,13 @@ export class BaseControls {
         const { unitDefs, buildingDefs } = this.base;
         const options = !kind ? [] : isYard
             ? this.base.optionsOf(this.playerId).filter(({ id, missing }) => missing.length <= 1 && pageOf(buildingDefs.get(id), buildingDefs) === this.page)
-            : this.base.unitOptionsOf(this.playerId).filter(({ id }) => producerCapabilityForUnit(unitDefs.get(id)) === kind.capability);
+            : this.base.unitOptionsOf(this.playerId, entity?.id).filter(({ id }) => producerCapabilityForUnit(unitDefs.get(id)) === kind.capability);
         const upgrades = isYard && this.page === "buildings" ? this.base.upgradeOptionsOf(this.playerId).filter(({ missing }) => missing.length <= 1) : [];
+        const toggleUpgrades = isYard && this.page === "buildings"
+            ? upgradesFor(this.base.rules, this.faction)
+                .filter((u) => u.toggleable && hasUpgrade(this.base.match, this.playerId, u.id))
+                .map((u) => ({ id: u.id, name: u.name, text: u.text, enabled: isUpgradeEnabled(this.base.match, this.playerId, u.id) }))
+            : [];
         const researched = this.base.researchedTiersOf?.(this.playerId) ?? [1];
         const research = this.base.researchOf?.(this.playerId) ?? null;
         const nextResearch = this.base.nextResearchOf?.(this.playerId) ?? null;
@@ -523,13 +592,15 @@ export class BaseControls {
             ? { ...localGoods, "dirty-energy": pool["dirty-energy"], "clean-energy": pool["clean-energy"] }
             : pool;
         const otherStock = {};
+        const zeroOther = {};
         for (const rid of RESOURCE_IDS) {
+            zeroOther[rid] = 0;
             otherStock[rid] = !localGoods || rid === "dirty-energy" || rid === "clean-energy"
                 ? 0
                 : Math.max(0, Math.floor((pool[rid] ?? 0) - (localGoods[rid] ?? 0)));
         }
         const key = JSON.stringify([
-            entity?.id, entity?.getComponent(BuildingComponent).constructing, entity?.getComponent(BuildingComponent).powered, group.map(({ id }) => id), kind?.id, options, upgrades, line.map(({ id, itemId }) => [id, itemId]), queue.length, current?.pausedMessage,
+            entity?.id, entity?.getComponent(BuildingComponent).constructing, entity?.getComponent(BuildingComponent).powered, group.map(({ id }) => id), kind?.id, options, upgrades, toggleUpgrades.map(({ id, enabled }) => [id, enabled]), line.map(({ id, itemId }) => [id, itemId]), queue.length, current?.pausedMessage,
             makers.map((maker, i) => [maker.id, makerLines[i].map(({ id, pausedMessage }) => [id, pausedMessage]), isYard || this.base.producerPowerStatus(maker).online]),
             basesOf(this.base.match, this.playerId).map(({ id }) => id), mine, this.ghost.buildingType, this.placingFrom,
             researched, research?.id ?? null, research?.hqId ?? null, research?.pausedMessage ?? null, nextResearch,
@@ -548,14 +619,15 @@ export class BaseControls {
         const missingLabel = (missing) => missing
             .map((m) => name(resolveForFaction(m, "buildings", this.faction, buildingDefs) || m).toLowerCase())
             .join(" and ");
-        const lockReason = (missing, missingTier) => {
+        const lockReason = (missing, missingTier, heroLimitReached = false) => {
+            if (heroLimitReached) return "Limit 1";
             const parts = [];
             if (missing.length > 0) parts.push(missingLabel(missing));
             if (missingTier !== null && missingTier !== undefined) parts.push(`tier ${missingTier} research`);
             return parts.join(" and ");
         };
         let tiles = 0;
-        const item = (category) => ({ id, unlocked, missing, missingTier }) => {
+        const item = (category) => ({ id, unlocked, missing, missingTier, partReason, heroLimitReached = false }) => {
             tiles += 1;
             const def = category === "unit" ? unitDefs.get(id) : category === "building" ? buildingDefs.get(id) : this.base.itemOf(id);
             const tileCost = def?.costs || this.base.itemOf(id)?.costs || {};
@@ -572,14 +644,17 @@ export class BaseControls {
             const lowPower = Boolean(isActive && current.pausedMessage && /power/i.test(current.pausedMessage));
             const attr = category === "unit" ? "data-unit" : category === "upgrade" ? "data-upgrade" : "data-building";
             const cameoId = this.cameos.resolve(this.faction, id, def);
+            const isConnector = category === "building" && Boolean(this.base.joinsBases?.(id));
+            const itemStock = isConnector ? pool : tileStock;
+            const itemOtherStock = isConnector ? zeroOther : otherStock;
             const node = cameo({
                 name: name(id),
                 cost: tileCost,
-                stock: tileStock,
-                otherStock,
+                stock: itemStock,
+                otherStock: itemOtherStock,
                 showName: true,
                 unlocked: unlocked || isReady,
-                needs: lockReason(missing, missingTier),
+                needs: partReason || lockReason(missing, missingTier, heroLimitReached),
                 ready: isReady,
                 progress: isReady ? null : progress,
                 queue: waiting,
@@ -604,18 +679,20 @@ export class BaseControls {
                 : elsewhere
                     ? `${name(id)} — At another headquarters`
                     : `${name(id)}${desc ? `: ${desc}` : ""}`;
-            const costTip = formatCostTooltip(tileCost, tileStock, otherStock);
+            const costTip = formatCostTooltip(tileCost, itemStock, itemOtherStock);
             const tipModel = buildTooltipModel({
                 name: name(id),
                 cost: tileCost,
-                stock: tileStock,
-                otherStock,
+                stock: itemStock,
+                otherStock: itemOtherStock,
                 def,
                 category,
                 gameData: this.gameData,
                 description: desc,
                 needs: !unlocked && !isReady ? missingLabel(missing) : "",
-                statusNote: canCancel ? "Right-click or press × to cancel" : elsewhere ? "At another headquarters" : ""
+                statusNote: isActive && current.pausedMessage
+                    ? `${current.pausedMessage}. Right-click or press × to cancel`
+                    : (canCancel ? "Right-click or press × to cancel" : elsewhere ? "At another headquarters" : "")
             });
             node.removeAttribute("title");
             node.title = "";
@@ -632,7 +709,7 @@ export class BaseControls {
             if (band) {
                 if (isReady) band.textContent = "Ready: place it";
                 else if (elsewhere) band.textContent = "Other HQ";
-                else if (isActive && current.pausedMessage) band.textContent = current.pausedMessage;
+                else if (isActive && current.pausedMessage) band.textContent = current.supplyReasons?.[0] ?? current.pausedMessage;
             }
             const cancelSlot = node.querySelector(".ui-cameo__cancel");
             if (cancelSlot) {
@@ -675,8 +752,22 @@ export class BaseControls {
         this.list.replaceChildren(
             ...this.kindButtons(entity ? [] : group),
             ...gridOf(options, kind?.makes),
-            ...(upgrades.length > 0 ? [el("h3", {}, "Transport upgrades")] : []),
-            ...gridOf(upgrades, "upgrade")
+            ...(upgrades.length > 0 || toggleUpgrades.length > 0 ? [el("h3", {}, "Transport upgrades")] : []),
+            ...gridOf(upgrades, "upgrade"),
+            ...toggleUpgrades.map((u) => el(
+                "div",
+                { class: "base-item-row" },
+                el("button", {
+                    type: "button",
+                    class: `base-item${u.enabled ? " is-active" : ""}`,
+                    "data-toggle-upgrade": u.id,
+                    "aria-pressed": u.enabled ? "true" : "false",
+                    title: u.text || u.name,
+                    onclick: () => this.send(COMMAND_TYPES.SET_UPGRADE_ENABLED, { upgradeId: u.id, enabled: !u.enabled })
+                },
+                el("span", { class: "base-item__name" }, u.name),
+                el("span", { class: "base-item__note" }, u.enabled ? "On · uses crystal" : "Off · plain diesel"))
+            ))
         );
         this.showProgress();
     }
@@ -972,21 +1063,91 @@ export class BaseControls {
     beginPlacing(buildingType, yardId = null) {
         this.endTool();
         this.placingFrom = yardId;
-        const { width, height, range } = this.base.buildingDefs.get(buildingType);
+        const def = this.base.buildingDefs.get(buildingType);
+        const stratSpec = getStratosphericGunSpec(def);
+        const { width, height } = def;
+        const range = stratSpec ? effectiveStratosphericMaxRangeTiles(stratSpec, this.tileMap) : def.range;
+        const minRange = stratSpec ? stratSpec.minRangeTiles : (def.weaponInfo?.minRange ?? def.minRange ?? 0);
+        const isIndirect = Boolean(stratSpec) || weaponTrajectory(def.weaponInfo ?? def.weapon) === TRAJECTORIES.BALLISTIC;
+        const indirectSightCheck = isIndirect && this.dayNight?.visibilityGrid
+            ? (tx, ty) => this.dayNight.visibilityGrid.isTileVisible(this.playerId, tx, ty)
+            : null;
         this.tool = "place";
         this.selectionSystem.toolActive = true;
-        this.ghost.begin(buildingType, { width, height, weaponRangeTiles: range || 0 });
+        const buildRadiusTiles = this.base.effectiveBuildDistance?.(def) || null;
+        this.ghost.begin(buildingType, {
+            width,
+            height,
+            weaponRangeTiles: range || 0, weaponMinRangeTiles: minRange, indirectSightCheck,
+            coastalDef: def,
+            buildRadiusTiles,
+            partDef: def,
+            evaluatePart: isPartDefinition(def) ? (tx, ty, facing) => this.base.evaluateGround(this.playerId, buildingType, tx, ty, yardId, null, facing) : null,
+            planPartDrag: isPartDefinition(def) ? (sx, sy, ex, ey) => planLinearPartDrag({
+                world: this.world,
+                tileMap: this.tileMap,
+                side: this.playerId,
+                faction: this.faction,
+                buildingType,
+                def,
+                startTx: sx,
+                startTy: sy,
+                endTx: ex,
+                endTy: ey,
+                buildingDefs: this.base.buildingDefs
+            }) : null
+        });
         this.near = this.base.footprintsNear(this.playerId, buildingType, yardId);
         if (this.pointer) this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near);
         this.refresh();
     }
 
-    beginLine(kind) {
+    /** Line kinds that make sense to start from the currently selected card (B38). */
+    lineKindsForSelection(entity, units = []) {
+        const lines = this.base?.rules?.lines || {};
+        const hasSea = this.base?.hasMapSea ? this.base.hasMapSea() : true;
+        const mapAllowed = (kind) => hasSea || lines[kind]?.ground !== "water";
+
+        if (entity) {
+            const b = entity.getComponent(BuildingComponent);
+            if (!b || b.constructing) return [];
+            if (this.kindOf(entity)?.page && this.page === "buildings") {
+                return Object.keys(lines).filter(mapAllowed);
+            }
+            if (this.kindOf(entity)?.page) return [];
+            return Object.keys(lines).filter((kind) => mapAllowed(kind)
+                && canEndLine(b, lines[kind].ends, this.base.buildingDefs, b.faction));
+        }
+
+        if (Array.isArray(units) && units.length === 1 && units[0]?.hasComponent?.(MobileMineComponent)) {
+            return Object.keys(lines).filter((kind) => mapAllowed(kind) && isPumpingRig(units[0], lines[kind]));
+        }
+        return [];
+    }
+
+    beginLine(kind, { preselect: shouldPreselect = false } = {}) {
+        const { entity } = this.card();
+        const units = this.selectedUnits();
+        const rule = this.base.rules.lines[kind];
+        let preselect = null;
+        if (shouldPreselect && entity && rule && !this.kindOf(entity)?.page) {
+            const b = entity.getComponent(BuildingComponent);
+            if (b && !b.constructing && canEndLine(b, rule.ends, this.base.buildingDefs, b.faction)) {
+                preselect = entity;
+            }
+        } else if (shouldPreselect && units.length === 1 && rule && isPumpingRig(units[0], rule)) {
+            preselect = units[0];
+        }
         this.endTool();
         this.pickLine(null);
         this.tool = "line";
         this.selectionSystem.toolActive = true;
         this.lineTool = new LineTool(kind, (order) => this.base.planLine(this.playerId, order));
+        if (preselect) {
+            const tr = preselect.getComponent(TransformComponent);
+            const tileSize = this.tileMap?.tileSize || 48;
+            this.lineTool.press(preselect.id, tr ? { x: tr.x / tileSize, y: tr.y / tileSize } : { x: 0, y: 0 });
+        }
         this.lineButtons[kind].setAttribute("aria-pressed", "true");
         this.updateLineBox();
         this.refresh();
@@ -1135,14 +1296,211 @@ export class BaseControls {
         return [...nodes, el("div", { class: "base-panel__row", id: "unit-stances", role: "group", "aria-label": "How they act by themselves" }, ...buttons)];
     }
 
+    /** What the card says about escorts: the places of those who guard, and how much slower a guarded one is. */
+    escortOfUnits(units) {
+        const escorts = this.world?.escortSystem;
+        if (!escorts) return null;
+        const guards = units.filter((unit) => unit.getComponent(AIComponent)?.escortTargetId && unit.getComponent(CommandComponent)?.currentCommand === "guard");
+        const places = new Set(guards.map((unit) => unit.getComponent(AIComponent).escortPlace));
+        const wards = units.filter((unit) => unit.hasComponent(MovementComponent) && escorts.guardsOf.has(unit.id));
+        if (guards.length === 0 && wards.length === 0) return null;
+        const slowed = wards.map((unit) => unit.getComponent(MovementComponent)).find(({ escortCap }) => escortCap !== null);
+        const slowest = slowed && wards.find((unit) => unit.getComponent(MovementComponent) === slowed);
+        const waitsFor = slowed && this.world.getEntityById(slowed.escortWaitsFor);
+        const waitType = waitsFor?.getComponent(UnitComponent)?.unitType;
+        const share = slowed ? Math.round(slowed.escortCap / Math.max(1, escorts.speedOf(slowest)) * 20) * 5 : 100;
+        return {
+            place: guards.length === 0 ? undefined : places.size === 1 ? [...places][0] : null,
+            slows: wards.length === 0 ? undefined : wards.every((unit) => unit.getComponent(MovementComponent).slowsForGuards),
+            text: slowed && waitType ? `${share > 0 ? `Speed ${share}%` : "Stopped"}, waits for the ${(this.base?.unitDefs?.get(waitType)?.name ?? waitType).toLowerCase()}` : ""
+        };
+    }
+
+    escortNodes(units, escort) {
+        const order = (payload) => {
+            this.commandSystem?.enqueue?.(COMMAND_TYPES.ESCORT, { entityIds: units.map(({ id }) => id), ...payload }, { tick: (this.world?.tick ?? 0) + 1, playerId: this.playerId });
+        };
+        const nodes = [];
+        if (escort.place !== undefined) {
+            const buttons = Object.entries(ESCORT_WORDS).map(([place, { label, text }]) => {
+                const node = button({ label, pressed: escort.place === place, onClick: () => order({ place }) });
+                node.dataset.escortPlace = place;
+                node.title = text;
+                return node;
+            });
+            nodes.push(el("p", {}, "As an escort"));
+            nodes.push(el("div", { class: "base-panel__row", id: "unit-escort-places", role: "group", "aria-label": "Where they drive as an escort" }, ...buttons));
+        }
+        if (escort.slows !== undefined) {
+            const node = button({ label: "Slow down for guards", pressed: escort.slows, onClick: () => order({ slows: !escort.slows }) });
+            node.id = "unit-slows-for-guards";
+            node.title = "It drives slower until its guards are in front, for 10 seconds at most.";
+            nodes.push(el("div", { class: "base-panel__row" }, node));
+            if (escort.text) nodes.push(el("p", { id: "unit-escort-speed", role: "status" }, escort.text));
+        }
+        return nodes;
+    }
+
+    /** What the card says about troop carriers: the seats taken, how many on board have no weapon, and what they do by themselves. */
+    carriersOfUnits(units) {
+        const carriers = units.filter((unit) => CarrierDismountSystem.isCarrier(unit));
+        if (carriers.length === 0) return null;
+        const transports = carriers.map((unit) => unit.getComponent(TransportComponent));
+        const modes = new Set(transports.map(({ letOut }) => letOut));
+        const aboard = transports.flatMap(({ passengerIds }) => passengerIds);
+        const soldiersOut = transports.reduce((sum, { sortie }) => sum + (sortie?.outIds.length ?? 0), 0);
+        return {
+            ids: carriers.map(({ id }) => id),
+            mode: modes.size === 1 ? [...modes][0] : null,
+            taken: aboard.length,
+            seats: transports.reduce((sum, { capacity }) => sum + capacity, 0),
+            unarmed: aboard.filter((id) => !((this.world.getEntityById(id)?.getComponent(CombatComponent)?.damage ?? 0) > 0)).length,
+            soldiersOut,
+            isCallingBack: transports.some(({ sortie }) => sortie?.phase === "recall")
+        };
+    }
+
+    carrierNodes({ ids, mode, taken, seats, unarmed, soldiersOut, isCallingBack }) {
+        const order = (type, payload = {}) => {
+            this.commandSystem?.enqueue?.(type, { entityIds: ids, ...payload }, { tick: (this.world?.tick ?? 0) + 1, playerId: this.playerId });
+        };
+        const buttons = Object.entries(CARRIER_WORDS).map(([id, { label, text }]) => {
+            const node = button({ label, pressed: mode === id, onClick: () => order(COMMAND_TYPES.CARRIER_MODE, { mode: id }) });
+            node.dataset.carrierMode = id;
+            node.title = text;
+            return node;
+        });
+        const now = button({ label: "Unload now", disabled: taken === 0, onClick: () => order(COMMAND_TYPES.UNLOAD_TRANSPORT) });
+        now.id = "unit-unload-now";
+        now.title = "Everybody gets out here, also those without a weapon, and stays out.";
+        const notes = [`Seats ${taken} / ${seats}`];
+        if (unarmed > 0) notes.push(`${unarmed} without a weapon`);
+        if (soldiersOut > 0) notes.push(isCallingBack ? `calling ${soldiersOut} back` : `${soldiersOut} outside`);
+        return [
+            el("p", { id: "unit-carrier-seats", role: "status" }, notes.join(", ")),
+            el("div", { class: "base-panel__row", id: "unit-carrier-mode", role: "group", "aria-label": "What its soldiers do on patrol or as an escort" }, ...buttons, now)
+        ];
+    }
+
+    /** What the card says about helicopters that carry (U23): who or what is on board. */
+    helicoptersOfUnits(units) {
+        const lifts = this.world?.airLiftSystem;
+        const helicopters = units.filter((unit) => lifts?.handles(unit));
+        if (helicopters.length === 0) return null;
+        const transports = helicopters.map((unit) => unit.getComponent(TransportComponent));
+        const loads = helicopters.map((unit) => lifts.loadOf(unit)).filter(Boolean);
+        return {
+            ids: helicopters.map(({ id }) => id),
+            taken: transports.reduce((sum, { passengerIds }) => sum + passengerIds.length, 0) - loads.length,
+            seats: transports.reduce((sum, { capacity }) => sum + capacity, 0),
+            isFetching: transports.some(({ lift }) => lift?.job === "fetch"),
+            onHook: loads.map((load) => lifts.unitDefs?.get(load.getComponent(UnitComponent).unitType)?.name ?? "a vehicle")
+        };
+    }
+
+    helicopterNodes({ ids, taken, seats, onHook, isFetching }) {
+        const order = (place = {}) => {
+            this.commandSystem?.enqueue?.(COMMAND_TYPES.UNLOAD_TRANSPORT, { entityIds: ids, ...place }, { tick: (this.world?.tick ?? 0) + 1, playerId: this.playerId });
+        };
+        const isEmpty = taken + onHook.length === 0;
+        const here = button({ label: "Unload here", disabled: isEmpty || isFetching, onClick: () => order() });
+        here.id = "unit-unload-here";
+        here.title = "It lands on the nearest clear ground and everybody gets out. A vehicle on its hook is put down.";
+        const there = button({
+            label: "Unload at…",
+            disabled: isEmpty && !isFetching,
+            onClick: () => this.selectionSystem?.pickPoint(({ x, y }, { shiftKey = false } = {}) => order({ x, y, queued: isFetching || shiftKey }), "deploy")
+        });
+        there.id = "unit-unload-there";
+        there.title = "Choose on the map where it lands or puts the vehicle down. While it fetches somebody it goes there afterwards.";
+        return [
+            el("p", { id: "unit-helicopter-seats", role: "status" }, [`Seats ${taken} / ${seats}`, ...onHook.map((name) => `on the hook: ${name}`)].join(", ")),
+            el("div", { class: "base-panel__row", role: "group", "aria-label": "Unload the helicopter" }, here, there)
+        ];
+    }
+
     stanceOfUnits(units) {
         const stances = new Set(units.filter((unit) => isHunter(unit) && unit.hasComponent(MovementComponent))
             .map((unit) => unit.getComponent(CommandComponent)?.stance));
         return stances.size > 0 ? { shared: stances.size === 1 ? [...stances][0] : null } : null;
     }
 
+    nowMs() {
+        return typeof performance !== "undefined" ? performance.now() : Date.now();
+    }
+
+    toggleRallyPick(producers) {
+        const active = this.selectionSystem?.pointPickMode === "rally" || Boolean(this.rallyPickTargets);
+        if (active) {
+            this.rallyPickTargets = null;
+            if (this.selectionSystem?.pointPickMode === "rally") {
+                this.selectionSystem.onPointPicked = null;
+                this.selectionSystem.pointPickMode = null;
+            }
+            this.refresh();
+            return;
+        }
+        if (typeof this.selectionSystem?.pickPoint === "function") {
+            this.selectionSystem.pickPoint((worldPos) => this.applyPickedRally(producers, worldPos), "rally");
+        } else {
+            this.rallyPickTargets = producers;
+        }
+        this.refresh();
+    }
+
+    applyPickedRally(producers, worldPos) {
+        if (!producers?.length || !worldPos) return;
+        const clear = producers.some((p) => isPointOnBuilding(p, worldPos, this.tileMap.tileSize));
+        this.send(COMMAND_TYPES.SET_RALLY, {
+            entityIds: producers.map((p) => p.id),
+            x: clear ? null : worldPos.x,
+            y: clear ? null : worldPos.y
+        });
+        this.rallyMarker = clear ? null : { x: worldPos.x, y: worldPos.y, atMs: this.nowMs() };
+        this.refresh();
+    }
+
+    /** Summary and compatible expansion parts for the selected building (B20). */
+    expansionStatus(entity) {
+        const b = entity?.getComponent?.(BuildingComponent);
+        if (!b || b.constructing) return null;
+        const def = this.base.buildingDefs.get(b.buildingType);
+        const tileSize = this.tileMap?.tileSize || 48;
+        if (isPartDefinition(def)) {
+            return {
+                text: b.partIdle
+                    ? "Idle orphan part — build a matching main building beside it."
+                    : "Attached expansion module.",
+                parts: []
+            };
+        }
+        const role = canonicalBuildingRole(entity, this.base.buildingDefs, b.faction);
+        let text = "";
+        if (role === "airfield") {
+            const r = getEffectiveRunwayLength(this.world, entity, this.base.buildingDefs, tileSize);
+            const p = getAirfieldPadSummary(this.world, entity, this.base.buildingDefs);
+            text = `Runway: ${r.lengthTiles} tiles (${r.allowedClassesLabel}). Pads: ${p.usedPlanePads}/${p.totalPlanePads}${p.heliPads ? ` · Heli: ${p.usedHeliPads}/${p.heliPads}` : ""}${p.airRepairBays ? ` · ${p.airRepairBays} repair bay` : ""}${p.rearmMultiplier > 1 ? ` · ${p.rearmMultiplier}x rearm` : ""}.`;
+        } else if (role === "rail-station") {
+            const s = getStationExpansionSummary(this.world, entity, this.base.buildingDefs, tileSize);
+            text = `Platform: ${s.wagonSlots} ${s.wagonSlots === 1 ? "wagon" : "wagons"} (${s.wagonSlots * 12} cargo). Trains: ${1 + Math.min(2, s.extraTrains)}.${s.loadSpeedMultiplier > 1 ? ` Load ${s.loadSpeedMultiplier}x.` : ""}`;
+        } else if (role === "naval-yard") {
+            const s = getEffectiveSlipwayLength(this.world, entity, this.base.buildingDefs, tileSize);
+            text = `Slipway: ${s.lengthTiles} tiles (${s.allowedShipsLabel}).${s.hasDryDock ? " Dry dock ready (<50% HP)." : " No dry dock (<50% HP blocked)."}${s.buildSpeedMultiplier > 1 ? ` Build ${s.buildSpeedMultiplier}x.` : ""}`;
+        } else if (role === "pier") {
+            const s = getPierExpansionSummary(this.world, entity, this.base.buildingDefs);
+            text = `Pier berths: ${s.maxBerths}.${s.boardSpeedMultiplier > 1 ? ` Boarding ${3 * s.boardSpeedMultiplier}x.` : ""}`;
+        }
+        const compatible = [...this.base.buildingDefs.values()].filter((pDef) => {
+            if (!isPartDefinition(pDef)) return false;
+            if (Array.isArray(pDef.factions) && !pDef.factions.includes(this.faction)) return false;
+            return buildingMatchesParentRole(entity, pDef.partOf, this.base.buildingDefs, b.faction);
+        });
+        if (!text && compatible.length === 0) return null;
+        return { text, parts: compatible };
+    }
+
     updateBuildingBox() {
-        const { entity } = this.card();
+        const { entity, group } = this.card();
         const units = this.selectedUnits();
         const panicText = units.length === 1 ? formatUnitPanicStatus(units[0], this.world.simTimeMs) : null;
         const stance = this.stanceOfUnits(units);
@@ -1154,23 +1512,131 @@ export class BaseControls {
             return;
         }
         if (entity?.id !== this.sellAsked) this.sellAsked = null;
-        const { costs, repairing } = entity?.getComponent(BuildingComponent) ?? {};
+        const { buildingType, costs, repairing } = entity?.getComponent(BuildingComponent) ?? {};
         const canSell = Boolean(entity && this.progress?.canSell(entity));
         const canRepair = Boolean(entity && this.repairs?.isDamaged(entity));
         const price = canRepair ? this.costText(repairCost(entity, this.repairs.rules)) : "";
         const waiting = canRepair && this.repairs.states.get(entity) === REPAIR_STATES.WAITING;
         const farm = this.farmStatus(entity);
         const plant = this.powerPlantStatus(entity);
+        const expansion = this.expansionStatus(entity);
         const canTrade = this.canTradeAt(entity);
-        const key = JSON.stringify([entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, canTrade]);
+        const canOpenBigMap = Boolean(entity && RADAR_BUILDINGS.has(buildingType) && this.onOpenBigMap && this.isRadarShown());
+        const canRally = Boolean(entity && isUnitProducerBuilding(entity, this.base.buildingDefs));
+        const bldgComp = entity?.getComponent(BuildingComponent) ?? null;
+        const bldgDef = buildingType ? this.base.buildingDefs.get(buildingType) : null;
+        const isIndirectDef = Boolean(entity && (isIndirectDefenceBuilding(entity) || isOpenCrewDefence(bldgDef, buildingType)));
+        const rallyPoint = canRally ? entity.getComponent(CommandComponent)?.rallyPoint : null;
+        const hasRally = Boolean(rallyPoint && Number.isFinite(rallyPoint.x) && Number.isFinite(rallyPoint.y));
+        const pickingRally = Boolean(canRally && (this.selectionSystem?.pointPickMode === "rally" || this.rallyPickTargets));
+        const pickingBombard = Boolean(isIndirectDef && (this.selectionSystem?.pointPickMode === "bombard" || this.bombardPickTargets));
+        const bldgTr = entity?.getComponent?.(TransformComponent);
+        const isOwnBuilding = Boolean(entity && bldgComp && (bldgComp.playerId ?? bldgComp.faction) === this.playerId && !bldgComp.isTown && bldgComp.faction !== "neutral");
+        const lightBase = isOwnBuilding && bldgTr && this.base?.match
+            ? (baseAt(this.base.match, this.playerId, bldgTr.x, bldgTr.y, BASE_REACH_TILES * this.tileMap.tileSize) ?? basesOf(this.base.match, this.playerId)[0] ?? null)
+            : null;
+        const canControlLights = Boolean(isOwnBuilding && this.base?.match && bldgComp && !bldgComp.isLinePost && !bldgComp.isWall);
+        const lightState = canControlLights ? getBaseLightState(this.base.match, this.playerId, lightBase?.id ?? "all") : null;
+        const goingDarkSec = lightState && lightState.goingDarkMs > 0 ? Math.ceil(lightState.goingDarkMs / 1000) : 0;
+        const swSystem = this.world?.superweaponSystem ?? null;
+        const isSuperweaponBldg = Boolean(isOwnBuilding && swSystem && isSuperweaponBuilding(entity, this.base?.buildingDefs));
+        const swSlot = isSuperweaponBldg ? swSystem.getSlot(this.playerId) : null;
+        const swWeaponId = isSuperweaponBldg
+            ? (swSlot?.weaponId ?? resolveSuperweaponKind(entity, this.base?.buildingDefs, this.faction))
+            : null;
+        const swRemainSec = swSlot ? Math.max(0, Math.ceil((swSlot.requiredMs - swSlot.chargeMs) / 1000)) : 0;
+        const swAiming = Boolean(isSuperweaponBldg && this.selectionSystem?.pointPickMode === "target");
+        const key = JSON.stringify([
+            entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, expansion?.text ?? "", expansion?.parts?.map((p) => p.id) ?? [], canTrade,
+            canOpenBigMap, canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally,
+            isIndirectDef, bldgComp?.holdFire, bldgComp?.bombardSpot, bldgComp?.shellMode, bldgComp?.crewEmpty, Math.trunc(bldgComp?.crewHealth || 0), pickingBombard,
+            canControlLights, lightBase?.id ?? null, lightState?.mode ?? null, lightState?.lit ?? null, goingDarkSec,
+            isSuperweaponBldg, swWeaponId, swSlot?.ready ?? false, swSlot?.pausedLowPower ?? false, swRemainSec, swAiming
+        ]);
         if (key === this.boxKey) return;
         this.boxKey = key;
-        this.buildingBox.hidden = !canSell && !canRepair && !farm && !plant && !canTrade;
+        this.buildingBox.hidden = !expansion && !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally && !isIndirectDef && !canControlLights && !isSuperweaponBldg;
         if (this.buildingBox.hidden) return;
         const refund = this.costText(refundOf(costs));
         const asked = this.sellAsked === entity.id;
         const nodes = [];
         const tools = [];
+        if (expansion) {
+            if (expansion.text) nodes.push(el("p", { id: "expansion-status" }, expansion.text));
+            if (expansion.parts.length > 0) {
+                const { readyEntries } = this.base.yardOf(this.playerId);
+                const hq = this.base.yardsOf(this.playerId)[0] ?? null;
+                const row = el("div", { class: "base-panel__row", id: "expansion-parts" }, ...expansion.parts.map((pDef) => {
+                    const ready = readyEntries.find(({ itemId }) => itemId === pDef.id);
+                    const btn = button({
+                        label: ready ? `Place ${pDef.name}` : `+ ${pDef.name}`,
+                        pressed: this.ghost.buildingType === pDef.id,
+                        onClick: () => {
+                            if (ready) {
+                                this.beginPlacing(pDef.id, ready.payer);
+                            } else if (hq) {
+                                this.send(COMMAND_TYPES.BUILD, { itemId: pDef.id, category: "building", buildingId: hq.id });
+                            }
+                        }
+                    });
+                    btn.dataset.part = pDef.id;
+                    btn.title = pDef.description || "";
+                    return btn;
+                }));
+                nodes.push(row);
+            }
+        }
+        if (isSuperweaponBldg && swWeaponId) {
+            const label = SUPERWEAPON_META[swWeaponId]?.name ?? swWeaponId;
+            const statusText = swSlot?.ready
+                ? `${label}: READY`
+                : (swSlot?.pausedLowPower
+                    ? `${label}: Low power — paused`
+                    : `${label}: ${Math.floor(swRemainSec / 60)}:${String(swRemainSec % 60).padStart(2, "0")}`);
+            const fireBtn = button({
+                label: swAiming ? "Click target…" : `Fire ${label}`,
+                pressed: swAiming,
+                disabled: !swSlot?.ready,
+                wide: true,
+                onClick: () => this.beginSuperweaponAim(swSlot)
+            });
+            fireBtn.id = "superweapon-fire-btn";
+            nodes.push(el(
+                "div",
+                { class: "superweapon-controls", id: "superweapon-controls" },
+                el("p", { class: `superweapon-controls__status${swSlot?.ready ? " is-ready" : ""}` }, statusText),
+                fireBtn
+            ));
+        }
+        if (canControlLights && lightState) {
+            const targetBaseId = lightBase ? lightBase.id : "all";
+            const lightBtns = [
+                { id: "on", label: "On" },
+                { id: "auto", label: "Auto" },
+                { id: "off", label: "Off" }
+            ].map(({ id, label }) => {
+                const btn = button({
+                    label,
+                    pressed: lightState.mode === id,
+                    onClick: () => this.send(COMMAND_TYPES.SET_BASE_LIGHTS, { baseId: targetBaseId, mode: id })
+                });
+                btn.dataset.lightMode = id;
+                btn.title = this.keyMap.hint(`Base lights: ${label}`, "baseLights");
+                return btn;
+            });
+            const note = goingDarkSec > 0
+                ? `Going dark (${goingDarkSec}s)…`
+                : (!lightState.lit ? "Dark (25% slower work)" : (lightState.mode === "auto" ? "Auto blackout on air raid" : ""));
+            nodes.push(el(
+                "div",
+                { class: "base-lights-controls", id: "base-lights-controls", role: "group", "aria-label": "Base lights" },
+                el("span", { class: "base-lights-controls__label" }, "Lights:"),
+                ...lightBtns
+            ));
+            if (note) {
+                nodes.push(el("p", { class: "base-lights-controls__note", role: "status" }, note));
+            }
+        }
         if (farm) {
             nodes.push(el("p", { id: "farm-status" }, farm.text));
             if (farm.next) {
@@ -1183,6 +1649,102 @@ export class BaseControls {
             }
         }
         if (plant) nodes.push(...this.powerPlantNodes(entity, plant));
+        if (isIndirectDef && bldgComp) {
+            const targets = group.length > 0 ? group : [entity];
+            const targetIds = targets.map((t) => t.id);
+            if (bldgComp.crewEmpty) {
+                const reman = remanCostOf(bldgComp, bldgDef);
+                nodes.push(el("p", { id: "defence-crew-status", class: "is-refused", role: "status" }, "Pit is empty — crew lost."));
+                const remanBtn = button({
+                    label: `Man pit (${this.costText(reman.costs) || `${reman.credits} cr`})`,
+                    onClick: () => this.send(COMMAND_TYPES.DEFENCE_ORDER, { entityIds: [entity.id], order: "reman" })
+                });
+                remanBtn.id = "defence-reman-btn";
+                tools.push(remanBtn);
+            } else {
+                const holdBtn = button({
+                    label: bldgComp.holdFire ? "Fire at will" : "Hold fire",
+                    pressed: Boolean(bldgComp.holdFire),
+                    onClick: () => this.send(COMMAND_TYPES.DEFENCE_ORDER, {
+                        entityIds: targetIds,
+                        order: bldgComp.holdFire ? "free_fire" : "hold_fire"
+                    })
+                });
+                holdBtn.id = "defence-hold-fire-btn";
+                const bombardBtn = button({
+                    label: pickingBombard ? "Click spot…" : (bldgComp.bombardSpot ? "Stop shelling" : "Shell spot"),
+                    pressed: Boolean(pickingBombard || bldgComp.bombardSpot),
+                    onClick: () => {
+                        if (bldgComp.bombardSpot && !pickingBombard) {
+                            this.send(COMMAND_TYPES.DEFENCE_ORDER, { entityIds: targetIds, order: "free_fire" });
+                        } else if (typeof this.selectionSystem?.pickPoint === "function") {
+                            this.selectionSystem.pickPoint((pt) => {
+                                if (pt) this.send(COMMAND_TYPES.DEFENCE_ORDER, { entityIds: targetIds, order: "bombard", x: pt.x, y: pt.y });
+                                this.refresh();
+                            }, "bombard");
+                        } else {
+                            this.bombardPickTargets = pickingBombard ? null : targets;
+                        }
+                        this.refresh();
+                    }
+                });
+                bombardBtn.id = "defence-bombard-btn";
+                tools.push(holdBtn, bombardBtn);
+                if (isOpenCrewDefence(bldgDef, buildingType) || bldgDef?.effects?.shellModes) {
+                    const modeBtns = SHELL_MODES.map((mode) => {
+                        const unlocked = isShellModeUnlocked(mode, bldgComp, this.base?.rules);
+                        const btn = button({
+                            label: mode[0].toUpperCase() + mode.slice(1),
+                            pressed: (bldgComp.shellMode || "explosive") === mode,
+                            disabled: !unlocked,
+                            onClick: () => this.send(COMMAND_TYPES.DEFENCE_ORDER, { entityIds: targetIds, order: "shell_mode", shellMode: mode })
+                        });
+                        btn.dataset.shellMode = mode;
+                        return btn;
+                    });
+                    nodes.push(el("div", { class: "base-panel__row", id: "defence-shell-modes", role: "group", "aria-label": "Shell type" }, ...modeBtns));
+                }
+            }
+        }
+        if (canRally) {
+            const targets = group.length > 0 ? group : [entity];
+            const rallyBtn = button({
+                label: pickingRally ? "Click map…" : "Rally point",
+                iconId: "capture",
+                pressed: pickingRally,
+                onClick: () => this.toggleRallyPick(targets)
+            });
+            rallyBtn.id = "rally-btn";
+            rallyBtn.title = "Set where newly built units go. Right-click the ground directly, or right-click this building to clear.";
+            tools.push(rallyBtn);
+            if (hasRally) {
+                const clearBtn = button({
+                    label: "Clear rally",
+                    onClick: () => {
+                        this.rallyPickTargets = null;
+                        if (this.selectionSystem?.pointPickMode === "rally") {
+                            this.selectionSystem.onPointPicked = null;
+                            this.selectionSystem.pointPickMode = null;
+                        }
+                        this.send(COMMAND_TYPES.SET_RALLY, {
+                            entityIds: targets.map((p) => p.id),
+                            x: null,
+                            y: null
+                        });
+                        this.rallyMarker = null;
+                        this.refresh();
+                    }
+                });
+                clearBtn.id = "clear-rally-btn";
+                tools.push(clearBtn);
+            }
+        }
+        if (canOpenBigMap) {
+            const bigMapBtn = button({ label: "Big map", onClick: () => this.onOpenBigMap() });
+            bigMapBtn.id = "building-big-map-btn";
+            bigMapBtn.title = this.keyMap.hint("Expand radar to full-screen map", "bigMap");
+            tools.push(bigMapBtn);
+        }
         if (canTrade) {
             const trade = button({ label: "Trade goods", onClick: () => this.onTrade() });
             trade.id = "building-trade-btn";
@@ -1252,22 +1814,46 @@ export class BaseControls {
             return;
         }
         const { mode, stopped } = lineOrder(this.base.match, this.playerId, line);
-        const key = JSON.stringify([this.picked, mode, stopped, line.stands]);
+        const { points, rule } = line;
+        const fromRig = this.transport.rigOf(this.playerId, line) !== null;
+        const lineInfo = line.stands && !fromRig
+            ? explainLinePanelReasons({
+                world: this.world,
+                match: this.base.match,
+                side: this.playerId,
+                line,
+                rules: this.base.rules,
+                baseSystem: this.base,
+                tileSize: this.tileMap.tileSize
+            })
+            : null;
+        const reasonTexts = lineInfo?.reasons?.map((r) => `${r.blocked ? "!" : ""}${r.text}`) ?? [];
+        const key = JSON.stringify([this.picked, mode, stopped, line.stands, lineInfo?.fromName, lineInfo?.toName, reasonTexts]);
         if (key === this.orderKey) return;
         this.orderKey = key;
-        const { points, rule } = line;
         const [first, last] = [points[0], points[points.length - 1]];
         const set = (change) => {
             this.send(COMMAND_TYPES.SET_LINE, { kind: line.kind, fromId: line.from, toId: line.to, mode, stopped, ...change });
         };
-        const fromRig = this.transport.rigOf(this.playerId, line) !== null;
         const modes = fromRig ? { auto: "Pump", off: "Stop" }
             : { auto: "By itself", forward: `Only ${compass(first, last)}`, back: `Only ${compass(last, first)}`, off: "Stop" };
         const goods = rule.carries.length > 1 ? rule.carries : [];
+        const endsNode = lineInfo?.fromName && lineInfo?.toName
+            ? el("p", { class: "base-line__ends", id: "line-endpoints" }, `${lineInfo.fromName} ↔ ${lineInfo.toName}`)
+            : null;
+        const reasonsNode = lineInfo?.reasons?.length > 0
+            ? el(
+                "div",
+                { class: "base-line__reasons", id: "line-reasons", role: "status" },
+                ...lineInfo.reasons.map((r) => el("p", { class: `base-line__reason${r.blocked ? " is-refused" : ""}` }, r.text))
+            )
+            : null;
         this.lineBox.replaceChildren(
             el("strong", {}, rule.name),
+            endsNode,
             el("p", { class: line.stands ? undefined : "is-refused", role: "status" },
                 line.stands ? (fromRig ? "Oil runs from the rig to the base. No tanker needed." : "Which way do goods go?") : "This line is torn. Lay it again to mend it."),
+            reasonsNode,
             el("div", { class: "base-panel__row", id: "line-modes" }, ...Object.entries(modes).map(([id, label]) => {
                 const node = button({ label, pressed: id === mode, onClick: () => set({ mode: id }) });
                 node.dataset.mode = id;
@@ -1324,8 +1910,22 @@ export class BaseControls {
         const { x, y } = this.toWorld(event);
         if (this.tool === "place") {
             const before = this.ghost.lastEvaluation?.footprint;
-            const { footprint } = this.ghost.updateAtWorld(x, y, this.near);
-            if (this.placedRange > 0 && (before?.tx !== footprint.tx || before?.ty !== footprint.ty)) this.drawRange();
+            const prevSummary = this.ghost.lastEvaluation?.previewSummary ?? "";
+            if (this.ghost.dragStart) {
+                this.ghost.updateDragAtWorld(x, y, this.near);
+            } else {
+                this.ghost.updateAtWorld(x, y, this.near);
+            }
+            const nextEval = this.ghost.lastEvaluation;
+            const footprint = nextEval?.footprint;
+            if (this.placedRange > 0 && footprint && (before?.tx !== footprint.tx || before?.ty !== footprint.ty)) this.drawRange();
+            const summary = nextEval?.previewSummary ?? "";
+            if (summary && summary !== prevSummary && summary !== this.lastPreviewSummary) {
+                this.lastPreviewSummary = summary;
+                this.onNotice(summary);
+            } else if (!summary) {
+                this.lastPreviewSummary = "";
+            }
         } else if (this.tool === "line") {
             const { tileSize } = this.tileMap;
             if (this.lineTool.drag({ x: x / tileSize, y: y / tileSize })) this.updateLineBox();
@@ -1336,6 +1936,33 @@ export class BaseControls {
     onMouseDown(event) {
         const { x, y } = this.toWorld(event);
         if (!this.tool) {
+            if (this.bombardPickTargets) {
+                if (event.button === 0) {
+                    const targets = this.bombardPickTargets;
+                    this.bombardPickTargets = null;
+                    this.send(COMMAND_TYPES.DEFENCE_ORDER, { entityIds: targets.map((t) => t.id), order: "bombard", x, y });
+                    this.refresh();
+                    return;
+                }
+                if (event.button === 2) {
+                    this.bombardPickTargets = null;
+                    this.refresh();
+                    return;
+                }
+            }
+            if (this.rallyPickTargets) {
+                if (event.button === 0) {
+                    const targets = this.rallyPickTargets;
+                    this.rallyPickTargets = null;
+                    this.applyPickedRally(targets, { x, y });
+                    return;
+                }
+                if (event.button === 2) {
+                    this.rallyPickTargets = null;
+                    this.refresh();
+                    return;
+                }
+            }
             // A line ends at a building, and a click there means the building
             if (event.button === 0) {
                 const onThing = [...this.selectionSystem.selectedEntities].some((entity) => !entity.hasComponent(LinePostComponent));
@@ -1353,7 +1980,11 @@ export class BaseControls {
         } else if (event.button === 0) {
             if (this.tool === "place") {
                 this.ghost.updateAtWorld(x, y, this.near);
-                this.ghost.tryPlace();
+                if (["runway", "platform", "slipway"].includes(this.ghost.partDef?.partKind)) {
+                    this.ghost.beginDrag(x, y);
+                } else {
+                    this.ghost.tryPlace();
+                }
                 return;
             }
             const { tileSize } = this.tileMap;
@@ -1364,13 +1995,43 @@ export class BaseControls {
     }
 
     onMouseUp() {
+        if (this.tool === "place" && this.ghost.dragStart) {
+            const ok = this.ghost.tryPlace();
+            if (!ok) this.ghost.endDrag();
+            return;
+        }
         if (this.lineTool) this.lineTool.release();
+    }
+
+    /** The button was let go in another window: nothing is built where the pointer last was. */
+    cancelDrag() {
+        if (this.ghost.dragStart) this.ghost.endDrag();
+        this.lineTool?.release();
+    }
+
+    /** The tab was left: no building is carried along until the player is back. */
+    putAway() {
+        if (this.tool === "place") this.endTool();
     }
 
     onKeyDown(event) {
         if (this.locked) return false;
         if (event.key === "Escape" && this.tool) {
             this.endTool();
+            return true;
+        }
+        if ((event.key === "r" || event.key === "R") && this.tool === "place" && (this.ghost.coastalDef || this.ghost.partDef?.partKind === "coastal")) {
+            this.ghost.rotate();
+            if (this.pointer) this.ghost.updateAtWorld(this.pointer.x, this.pointer.y, this.near);
+            return true;
+        }
+        if (event.key === "Escape" && (this.rallyPickTargets || this.selectionSystem?.pointPickMode === "rally")) {
+            this.rallyPickTargets = null;
+            if (this.selectionSystem?.pointPickMode === "rally") {
+                this.selectionSystem.onPointPicked = null;
+                this.selectionSystem.pointPickMode = null;
+            }
+            this.refresh();
             return true;
         }
         if (event.key === "Escape" && this.picked) {
@@ -1433,7 +2094,15 @@ export class BaseControls {
     drawLines() {
         const g = this.lines.clear();
         const ground = this.tracks.clear();
+        const overhead = this.overheadWires.clear();
         const { tileSize } = this.tileMap;
+        const clock = this.dayNight?.lighting?.clock ?? this.dayNight?.getClock?.() ?? null;
+        const lighting = clock
+            ? (wx, wy) => ({
+                clock,
+                tileLight: this.dayNight.getTileLight(Math.floor(wx / tileSize), Math.floor(wy / tileSize))
+            })
+            : null;
         const at = (entity) => entity.getComponent(TransformComponent);
         for (const faction of (this.base?.sidesOfMatch?.() ?? FACTION_IDS)) {
             for (const line of linesOf(this.world, faction)) {
@@ -1443,16 +2112,46 @@ export class BaseControls {
                     this.world.getEntityById(line.from),
                     ...line.tiles.map((_, index) => line.posts.get(index)),
                     this.world.getEntityById(line.to)
-                ];
-                let stretch = [];
-                for (const part of [...chain, null]) {
+                ].map((part) => (!part || faction === this.playerId || this.isKnown(part) ? part : null));
+                // Where the player's knowledge ends, the line isn't torn
+                const isPartlyKnown = chain.some((part) => part === null);
+                if (line.kind === "power-line" && !buried) {
+                    const highlighted = this.rangeShown || this.picked === lineKey(line);
+                    const stretches = resolvePowerWireStretches(chain, {
+                        textures: this.textures,
+                        buildingDefs: this.base?.buildingDefs,
+                        tileSize
+                    });
+                    for (const stretch of stretches) {
+                        drawPowerLine(overhead, stretch.anchors, {
+                            live: line.stands,
+                            highlighted,
+                            lighting,
+                            shadowGraphics: ground,
+                            tornBefore: stretch.tornBefore && !isPartlyKnown,
+                            tornAfter: stretch.tornAfter && !isPartlyKnown
+                        });
+                    }
+                    continue;
+                }
+                let stretchEntities = [];
+                for (let i = 0; i <= chain.length; i++) {
+                    const part = i < chain.length ? chain[i] : null;
                     if (part?.active) {
-                        stretch.push(at(part));
+                        stretchEntities.push(part);
                         continue;
                     }
-                    // Wires hang above everything, the rest lies on the ground
-                    drawLine(line.kind === "power-line" && !buried ? g : ground, line.kind, stretch, { live: line.stands, buried });
-                    stretch = [];
+                    if (stretchEntities.length >= 2) {
+                        let pts = stretchEntities.map(at);
+                        if (line.kind === "railway" && !buried) {
+                            const start = stretchEntities[0];
+                            const end = stretchEntities[stretchEntities.length - 1];
+                            const mid = stretchEntities.slice(1, -1).map(at);
+                            pts = buildRailwayCenterline(start, mid, end, tileSize, this.base?.buildingDefs);
+                        }
+                        drawLine(ground, line.kind, pts, { live: line.stands, buried, lighting, tileSize });
+                    }
+                    stretchEntities = [];
                 }
             }
         }
@@ -1463,8 +2162,35 @@ export class BaseControls {
             drawPickedLine(g, picked.points, { forward: 1, back: -1, off: 0, auto: flow }[mode]);
         }
         const { dark, airLinks } = this.power.powerOf(this.playerId);
-        for (const pair of airLinks) drawAirLink(g, ...pair.map((id) => at(this.world.getEntityById(id))));
+        for (const pair of airLinks) drawAirLink(overhead, ...pair.map((id) => at(this.world.getEntityById(id))));
         for (const { x, y } of dark) drawNoPower(g, x, y);
+        for (const entity of this.selectedBuildings()) {
+            if (!isIndirectDefenceBuilding(entity)) continue;
+            const c = entity.getComponent("CombatComponent");
+            const pos = entity.getComponent(TransformComponent);
+            if (!c || !pos) continue;
+            const minR = (c.minRange || 0) / tileSize;
+            const maxR = (c.range || 0) / tileSize;
+            if (this.dayNight?.visibilityGrid) {
+                const unseen = computeIndirectAnnulusUnseenTiles({
+                    centerX: pos.x,
+                    centerY: pos.y,
+                    minRangeTiles: minR,
+                    maxRangeTiles: maxR,
+                    tileSize,
+                    mapWidth: this.tileMap.width,
+                    mapHeight: this.tileMap.height,
+                    isTileSeen: (tx, ty) => this.dayNight.visibilityGrid.isTileVisible(this.playerId, tx, ty)
+                });
+                for (let i = 0; i < unseen.length; i++) {
+                    g.rect(unseen[i].tx * tileSize, unseen[i].ty * tileSize, tileSize, tileSize);
+                }
+                if (unseen.length > 0) g.fill({ color: 0x0b0d10, alpha: 0.28 });
+            }
+            drawRangeCircle(g, pos.x, pos.y, maxR, "weapon");
+            if (minR > 0) drawRangeCircle(g, pos.x, pos.y, minR, "minimum");
+            drawRangeCircle(g, pos.x, pos.y, sightOf(entity, tileSize), "sight");
+        }
         this.drawWaitingSites(g, tileSize);
         if (this.lineTool) this.drawLineTool(g, tileSize);
     }
@@ -1479,15 +2205,18 @@ export class BaseControls {
     }
 
     drawLineTool(g, tileSize) {
-        const { plan, fromId, toId, via } = this.lineTool;
+        const { kind, plan, fromId, toId, via } = this.lineTool;
         const tint = color(plan && !plan.ok ? "signal-place-bad" : "signal-place-ok");
         const scaled = (p) => ({ x: p.x * tileSize, y: p.y * tileSize });
         let points = plan?.points.map(scaled) ?? [];
         if (toId === null && fromId !== null) {
             points = [this.world.getEntityById(fromId)?.getComponent(TransformComponent), ...via.map(([x, y]) => scaled({ x: x + 0.5, y: y + 0.5 })), this.pointer].filter(Boolean);
         }
+        const preview = (kind === "railway" || kind === "pipeline" || kind === "sea-pipe") && points.length >= 2
+            ? smoothLinePath(points, { kind, tileSize, stepPx: 10 })
+            : points;
         for (const [width, c, alpha] of [[7, 0x0b0d10, 0.6], [3.5, tint, 1]]) {
-            points.forEach(({ x, y }, i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)));
+            preview.forEach(({ x, y }, i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)));
             g.stroke({ width, color: c, alpha });
         }
         for (const { entity, x, y, halfWidth, halfHeight } of this.lineEnds()) {
@@ -1550,10 +2279,41 @@ export class BaseControls {
             keyMap: this.keyMap
         });
         const stance = this.stanceOfUnits(mode.units);
+        const escort = this.escortOfUnits(mode.units);
+        const carriers = this.carriersOfUnits(mode.units);
+        const helicopters = this.helicoptersOfUnits(mode.units);
+        const team = describeTeam(mode.units, { world: this.world, match: this.world?.teamSystem?.match });
+        const mineSummary = mode.units.map((u) => {
+            const m = u.getComponent(MobileMineComponent);
+            return m ? [m.unitType, m.unpacked, m.resourceType, Math.floor(m.storedAmount || 0), m.storeCapacity] : null;
+        });
+        const kitSummary = mode.units.map((u) => {
+            const unit = u.getComponent(UnitComponent);
+            if (!unit) return null;
+            const bat = u.getComponent(CrystalBatteryComponent);
+            return [
+                unit.attackKitId || "",
+                unit.ammoMode || "",
+                unit.conversionJob ? [unit.conversionJob.kitId, Math.ceil((unit.conversionJob.remainingMs || 0) / 1000)] : null,
+                bat ? [bat.active, Math.round(bat.level() * 100), bat.canActivate()] : null
+            ];
+        });
+        const convSystem = this.world?.vehicleConversionSystem ?? null;
+        const kitConverterOk = Boolean(convSystem && mode.units.every((u) => {
+            const found = convSystem.findConverterForVehicle(u);
+            return Boolean(found.workshop || found.mechanic);
+        }));
         const key = JSON.stringify([
-            infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.rank, i.feeling]),
+            infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.fuelNote, i.rank, i.feeling]),
             orders.map((o) => [o.id, o.supported, o.label, o.opacity, o.disabled]),
-            stance
+            stance,
+            escort,
+            carriers,
+            helicopters,
+            team,
+            mineSummary,
+            kitSummary,
+            kitConverterOk
         ]);
         if (key === this.unitCardKey) return;
         this.unitCardKey = key;
@@ -1570,7 +2330,7 @@ export class BaseControls {
                 el("span", { class: "unit-card__meter-val" }, `${info.hpPct}%`)
             ));
             if (info.fuelPct !== null) {
-                const fState = info.fuelPct > 40 ? "ok" : info.fuelPct > 15 ? "warn" : "low";
+                const fState = info.fuelNote ? "low" : info.fuelPct > 40 ? "ok" : info.fuelPct > 15 ? "warn" : "low";
                 stats.push(el(
                     "div",
                     { class: "unit-card__meter unit-card__meter--fuel", "data-state": fState, title: `Fuel ${info.fuelPct}%` },
@@ -1579,11 +2339,16 @@ export class BaseControls {
                     el("span", { class: "unit-card__meter-val" }, `${info.fuelPct}%`)
                 ));
             }
+            if (info.fuelNote) stats.push(el("p", { class: "unit-card__fuel-note", role: "status" }, `⚠ ${info.fuelNote}`));
             if (info.rank > 0) {
                 stats.push(el(
                     "div",
-                    { class: "unit-card__rank", "aria-label": `Rank ${info.rank}` },
-                    "★".repeat(Math.min(3, info.rank))
+                    {
+                        class: "unit-card__rank",
+                        title: `Rank ${info.rank} (${veterancyTierLabel(info.rank)})`,
+                        "aria-label": `Rank ${info.rank}`
+                    },
+                    formatRankGlyphs(info.rank)
                 ));
             }
             rosterNodes.push(el(
@@ -1598,13 +2363,14 @@ export class BaseControls {
         } else {
             const cells = infos.map((info, idx) => {
                 const entity = mode.units[idx];
+                const rankLabel = info.rank > 0 ? ` (${formatRankGlyphs(info.rank)} Rank ${info.rank})` : "";
                 const cell = el(
                     "button",
                     {
                         type: "button",
                         class: "unit-card__cell",
-                        title: `${info.name} — ${info.hpPct}% HP (click to select, Shift+click to remove)`,
-                        "aria-label": `${info.name}, ${info.hpPct}% health`,
+                        title: `${info.name}${rankLabel} — ${info.hpPct}% HP${info.fuelNote ? `, ${info.fuelNote.toLowerCase()}` : ""} (click to select, Shift+click to remove)`,
+                        "aria-label": `${info.name}${rankLabel}, ${info.hpPct}% health`,
                         onclick: (event) => {
                             if (event.shiftKey) {
                                 this.selectionSystem.deselectEntity?.(entity);
@@ -1615,7 +2381,8 @@ export class BaseControls {
                         }
                     },
                     this._makeUnitThumb(info, 40, 30),
-                    el("span", { class: "unit-card__cell-hp", "data-state": info.hpState }, el("i", { style: `width:${info.hpPct}%` }))
+                    el("span", { class: "unit-card__cell-hp", "data-state": info.hpState }, el("i", { style: `width:${info.hpPct}%` })),
+                    info.fuelNote ? el("span", { class: "unit-card__cell-fuel", "aria-hidden": "true" }, "⚠") : null
                 );
                 return cell;
             });
@@ -1640,9 +2407,233 @@ export class BaseControls {
         });
         const ordersGrid = el("div", { class: "unit-card__orders", role: "toolbar", "aria-label": "Unit orders" }, ...orderCells);
         const stanceNodes = stance ? this.unitNodes(null, stance) : [];
+        const escortNodes = escort ? this.escortNodes(mode.units, escort) : [];
+        const carrierNodes = carriers ? this.carrierNodes(carriers) : [];
+        const teamPart = team ? teamNodes(team, {
+            keyMap: this.keyMap,
+            make: () => this.onOrder?.("makeTeam"),
+            join: () => this.onOrder?.("joinTeam"),
+            order: (payload) => this.send(COMMAND_TYPES.TEAM, { ...(payload.action === "leave" ? { entityIds: mode.units.map(({ id }) => id) } : {}), ...payload })
+        }) : [];
+        const mineNodes = this._buildMineGuideNodes(mode.units);
+        const batteryNodes = this._buildCrystalBatteryNodes(mode.units);
+        const kitNodes = this._buildVehicleKitNodes(mode.units, convSystem, kitConverterOk);
 
-        this.unitCard.replaceChildren(...rosterNodes, ...stanceNodes, ordersGrid);
+        this.unitCard.replaceChildren(...rosterNodes, ...teamPart, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ...carrierNodes, ...(helicopters ? this.helicopterNodes(helicopters) : []), ordersGrid);
         this.unitCard.hidden = false;
+    }
+
+    _buildCrystalBatteryNodes(units) {
+        if (!Array.isArray(units) || units.length === 0) return [];
+        const carriers = units.filter((u) => u?.hasComponent?.(CrystalBatteryComponent));
+        if (carriers.length === 0) return [];
+        const batteries = carriers.map((u) => u.getComponent(CrystalBatteryComponent));
+        const anyActive = batteries.some((b) => b.active);
+        const anyCanActivate = batteries.some((b) => b.canActivate());
+        const avgPct = Math.round((batteries.reduce((sum, b) => sum + b.level(), 0) / batteries.length) * 100);
+        const entityIds = carriers.map((u) => u.id);
+        const btn = button({
+            label: anyActive ? `Battery on (${avgPct}%)` : `Crystal battery (${avgPct}%)`,
+            pressed: anyActive,
+            disabled: !anyActive && !anyCanActivate,
+            onClick: () => {
+                this.commandSystem?.enqueue?.(COMMAND_TYPES.SET_CRYSTAL_BATTERY, { entityIds, enabled: !anyActive }, {
+                    tick: this.world?.tick ?? 0,
+                    playerId: this.playerId
+                });
+                this.refresh();
+            }
+        });
+        btn.id = "crystal-battery-btn";
+        return [btn];
+    }
+
+    _buildVehicleKitNodes(units, convSystem, converterAvailable) {
+        if (!Array.isArray(units) || units.length === 0) return [];
+        const scrapCredits = convSystem?.wreckSalvage?.getScrapCredits?.(this.playerId) ?? 0;
+        const hasTech = convSystem?.hasTech
+            ? (tech) => convSystem.hasTech(this.playerId, tech)
+            : () => true;
+        const model = evaluateVehicleKitOptions(units, { converterAvailable, hasTech, scrapCredits });
+        if (!model) return [];
+
+        const entityIds = units.map((u) => u.id);
+        const enqueueConvert = (payload) => {
+            this.commandSystem?.enqueue?.(COMMAND_TYPES.CONVERT_VEHICLE, { entityIds, ...payload }, {
+                tick: this.world?.tick ?? 0,
+                playerId: this.playerId
+            });
+            this.refresh();
+        };
+
+        if (model.mode === "converting") {
+            return [
+                el(
+                    "p",
+                    { id: "vehicle-kit-status", role: "status", style: "margin:4px 0;font-size:12px;opacity:0.92;" },
+                    `Fitting ${model.kitName}… ${model.remainingSec}s`
+                )
+            ];
+        }
+
+        if (model.mode === "converted") {
+            const extra = [];
+            if (model.ammoModes.length > 0) {
+                const pills = model.ammoModes.map((mode) => {
+                    const btn = button({
+                        label: mode.toUpperCase(),
+                        kind: mode === model.activeAmmoMode ? "primary" : "secondary",
+                        onClick: () => enqueueConvert({ ammoMode: mode })
+                    });
+                    btn.dataset.ammoMode = mode;
+                    return btn;
+                });
+                extra.push(el("div", { class: "base-panel__row", style: "display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;" }, ...pills));
+            }
+            return [
+                el(
+                    "div",
+                    { id: "vehicle-kit-options", style: "margin:4px 0;" },
+                    el("p", { style: "margin:0;font-size:12px;opacity:0.92;" }, `Kit: ${model.kitName}`),
+                    ...extra
+                )
+            ];
+        }
+
+        const buttons = model.kits.map((kit) => {
+            const costText = Object.entries(kit.cost).map(([r, v]) => `${v} ${r}`).join(", ");
+            const btn = button({
+                label: `${kit.name} (T${kit.tier})`,
+                kind: kit.tier === 1 ? "primary" : "secondary",
+                disabledReason: kit.disabled ? kit.disabledReason : undefined,
+                onClick: () => enqueueConvert({ kitId: kit.id })
+            });
+            btn.dataset.kitId = kit.id;
+            btn.title = `${kit.name} — ${costText}${kit.scrapUsed > 0 ? ` (saved ${kit.scrapUsed} scrap)` : ""}${kit.keepsSeats > 0 ? ` · Keeps ${kit.keepsSeats} seats` : ""}`;
+            return btn;
+        });
+
+        return [
+            el(
+                "div",
+                { id: "vehicle-kit-options", style: "margin:6px 0 4px;" },
+                el(
+                    "p",
+                    { style: "margin:0 0 4px;font-size:11.5px;line-height:1.35;opacity:0.9;" },
+                    model.converterAvailable
+                        ? "Attack Kits (workshop 8s / mechanic 12s):"
+                        : "Attack Kits (move beside Desert Workshop or Salvage Mechanic):"
+                ),
+                el("div", { class: "base-panel__row", style: "display:flex;flex-wrap:wrap;gap:4px;" }, ...buttons)
+            )
+        ];
+    }
+
+    _buildMineGuideNodes(units) {
+        if (!Array.isArray(units) || units.length === 0) return [];
+        const mines = units.filter((u) => u.hasComponent(MobileMineComponent));
+        if (mines.length === 0) return [];
+
+        if (units.length === 1) {
+            const mine = units[0].getComponent(MobileMineComponent);
+            if (mine?.unpacked) {
+                const res = mine.resourceType || (isOilRigEntity(units[0]) ? "diesel" : "ore");
+                const label = res.charAt(0).toUpperCase() + res.slice(1);
+                const verb = isOilRigEntity(units[0]) ? "Pumping" : "Digging";
+                const haul = isOilRigEntity(units[0]) ? "oil tankers or pipes haul to base" : "mine trucks haul to base";
+                return [
+                    el(
+                        "p",
+                        { id: "mobile-mine-status", role: "status", style: "margin:4px 0;font-size:12px;opacity:0.92;" },
+                        `${verb} ${label} · ${Math.floor(mine.storedAmount || 0)} / ${mine.storeCapacity} stored (${haul}).`
+                    )
+                ];
+            }
+        }
+
+        const tileSize = this.tileMap?.tileSize || 48;
+        const packedSolid = mines.filter((u) => !isOilRigEntity(u) && !u.getComponent(MobileMineComponent)?.unpacked);
+        const packedRigs = mines.filter((u) => isOilRigEntity(u) && !u.getComponent(MobileMineComponent)?.unpacked);
+
+        if (packedSolid.length > 0 && this.onSendMine) {
+            const refPos = packedSolid[0].getComponent(TransformComponent);
+            const refTx = refPos ? refPos.x / tileSize : 0;
+            const refTy = refPos ? refPos.y / tileSize : 0;
+            const stripMines = this.getStripMines ? this.getStripMines() : [];
+            const SHORT_DIR = {
+                north: "N", "north-east": "NE", east: "E", "south-east": "SE",
+                south: "S", "south-west": "SW", west: "W", "north-west": "NW"
+            };
+            const buttons = ["copper", "steel", "concrete"].map((res) => {
+                const pit = nearestFreePit(this.world, stripMines, res, refTx, refTy);
+                const cap = res.charAt(0).toUpperCase() + res.slice(1);
+                const distTag = pit ? ` (${Math.max(1, Math.round(pit.distance))}t ${SHORT_DIR[compassOf(pit.dx, pit.dy)] || ""})` : "";
+                const btn = button({
+                    label: `${cap}${distTag}`,
+                    kind: res === "copper" ? "primary" : "secondary",
+                    disabledReason: pit ? undefined : `No free ${res} seam`,
+                    onClick: () => this.onSendMine(res, false)
+                });
+                btn.dataset.mineResource = res;
+                if (pit) {
+                    btn.title = `Click to send mobile mine to nearest free ${res} seam and unpack (${Math.round(pit.distance)} tiles ${compassOf(pit.dx, pit.dy)}). Right-click to view pit.`;
+                    btn.addEventListener("contextmenu", (event) => {
+                        event.preventDefault();
+                        this.onSendMine(res, true);
+                    });
+                }
+                return btn;
+            });
+            return [
+                el(
+                    "div",
+                    { id: "mobile-mine-guide", style: "margin:6px 0 4px;" },
+                    el(
+                        "p",
+                        { style: "margin:0 0 4px;font-size:11.5px;line-height:1.35;opacity:0.9;" },
+                        "Mine ore: drive onto a glowing pit seam and press Unpack, or send straight to:"
+                    ),
+                    el("div", { class: "base-panel__row", style: "display:flex;flex-wrap:wrap;gap:4px;" }, ...buttons)
+                )
+            ];
+        }
+
+        if (packedRigs.length > 0 && this.onSendMine) {
+            const refPos = packedRigs[0].getComponent(TransformComponent);
+            const refTx = refPos ? refPos.x / tileSize : 0;
+            const refTy = refPos ? refPos.y / tileSize : 0;
+            const seeps = seepsForSelection({
+                selected: packedRigs,
+                seeps: this.getDieselSeeps ? this.getDieselSeeps() : [],
+                entities: this.world?.entities || [],
+                isSeen: () => true
+            });
+            let nearest = null;
+            for (const s of seeps) {
+                const st = s.seepTile ?? s;
+                const d = Math.hypot(st.x - refTx, st.y - refTy);
+                if (!nearest || d < nearest.d) nearest = { st, d };
+            }
+            const btn = button({
+                label: nearest ? `Pump Diesel (${Math.max(1, Math.round(nearest.d))}t)` : "Pump Diesel",
+                kind: "primary",
+                disabledReason: nearest ? undefined : "No free oil seep",
+                onClick: () => this.onSendMine("diesel", false)
+            });
+            btn.dataset.mineResource = "diesel";
+            if (nearest) {
+                btn.title = "Click to send oil rig to nearest free oil seep and unpack. Right-click to view seep.";
+                btn.addEventListener("contextmenu", (event) => {
+                    event.preventDefault();
+                    this.onSendMine("diesel", true);
+                });
+            }
+            return [
+                el("div", { id: "mobile-mine-guide", style: "margin:6px 0 4px;" }, btn)
+            ];
+        }
+
+        return [];
     }
 
     /** Which parts of the card show: the line being laid or clicked, else the units, else the building, else nothing at all. */
@@ -1670,7 +2661,11 @@ export class BaseControls {
         this.panel.classList.toggle("is-unit", Boolean((hasUnits || unit) && !line));
         this.tierBox.hidden = !building || (!isYard && !isTechBuilding);
         this.list.hidden = Boolean(line || hasUnits || unit);
-        this.lineList.hidden = !building || !onBuildings;
+        const allowedLines = !line && !unit ? this.lineKindsForSelection(building, units) : [];
+        for (const [kind, node] of Object.entries(this.lineButtons)) {
+            node.hidden = allowedLines.length > 0 && !allowedLines.includes(kind);
+        }
+        this.lineList.hidden = allowedLines.length === 0;
         this.rangeButton.hidden = !building || !(onBuildings || this.base.buildingDefs.get(entity.getComponent(BuildingComponent).buildingType)?.powerRange);
         this.unitCard.hidden = !hasUnits || Boolean(line);
         if (hasUnits && !line) this.buildingBox.hidden = true;
@@ -1686,11 +2681,118 @@ export class BaseControls {
         }
     }
 
+    drawRallies() {
+        const selected = selectedRallyProducers(this.selectionSystem.selectedEntities, this.playerId, this.base.buildingDefs);
+        const { entity } = selected.length === 0 ? this.card() : { entity: null };
+        const shown = selected.length > 0
+            ? selected
+            : (entity && isUnitProducerBuilding(entity, this.base.buildingDefs) ? [entity] : []);
+        const pairs = [];
+        for (const producer of shown) {
+            const at = producer.getComponent(TransformComponent);
+            const rally = producer.getComponent(CommandComponent)?.rallyPoint;
+            if (at && rally && Number.isFinite(rally.x) && Number.isFinite(rally.y)) {
+                pairs.push([at, rally]);
+            }
+        }
+        const now = this.nowMs();
+        const reducedMotion = prefersReducedMotion();
+        let progress = null;
+        if (this.rallyMarker) {
+            progress = markerProgress("rally", now - this.rallyMarker.atMs, reducedMotion);
+            if (progress.done) {
+                this.rallyMarker = null;
+                progress = null;
+            }
+        }
+        const ways = linedUpWays([...this.selectionSystem.selectedEntities], this.world);
+        if (pairs.length === 0 && ways.length === 0 && !this.rallyMarker) {
+            if (this._rallyDrawn) {
+                this.rallyGraphics.clear();
+                this._rallyDrawn = false;
+            }
+            return;
+        }
+        this.rallyGraphics.clear();
+        this._rallyDrawn = true;
+        const offset = reducedMotion ? 0 : ((now / 1000) * 18) % 8;
+        for (const { points, kind } of ways) drawOrderPath(this.rallyGraphics, points, { kind, offset });
+        for (const [at, rally] of pairs) {
+            drawOrderPath(this.rallyGraphics, [[at.x, at.y], [rally.x, rally.y]], { kind: "rally", offset });
+            drawRallyFlag(this.rallyGraphics, rally.x, rally.y);
+        }
+        if (this.rallyMarker && progress) {
+            drawMoveMarker(this.rallyGraphics, this.rallyMarker.x, this.rallyMarker.y, progress.size, 1 - progress.t * 0.6);
+        }
+    }
+
+    beginSuperweaponAim(slot) {
+        if (!slot?.ready || typeof this.selectionSystem?.pickPoint !== "function") return;
+        this.aimingSuperweaponId = slot.weaponId;
+        this.selectionSystem.pickPoint((pt) => {
+            const weaponId = this.aimingSuperweaponId ?? slot.weaponId;
+            this.aimingSuperweaponId = null;
+            if (pt) {
+                this.send(COMMAND_TYPES.SUPERWEAPON, { weaponId, x: pt.x, y: pt.y });
+            }
+            this.refresh();
+        }, "target");
+        this.refresh();
+    }
+
+    updateSuperweaponStrip() {
+        const sw = this.world?.superweaponSystem ?? null;
+        if (!sw || !this.superweaponStrip) {
+            if (this.superweaponStrip) this.superweaponStrip.hidden = true;
+            return;
+        }
+        const slot = sw.getSlot(this.playerId);
+        const activeStrikes = sw.activeStrikes || [];
+        const aiming = this.selectionSystem?.pointPickMode === "target";
+        if (!aiming) this.aimingSuperweaponId = null;
+        const remainSec = slot ? Math.max(0, Math.ceil((slot.requiredMs - slot.chargeMs) / 1000)) : 0;
+        const strikeSig = activeStrikes.map((s) => `${s.strikeId}:${s.weaponId}:${s.phase}:${Math.ceil((s.raiseRemainingMs || 0) / 1000)}:${Math.ceil((s.flightRemainingMs || 0) / 1000)}`).join("|");
+        const key = `${slot?.weaponId ?? ""}:${slot?.ready ?? ""}:${slot?.pausedLowPower ?? ""}:${remainSec}:${aiming}:${strikeSig}`;
+        if (key === this.superweaponStripKey) return;
+        this.superweaponStripKey = key;
+
+        const children = [];
+        if (slot) {
+            const label = SUPERWEAPON_META[slot.weaponId]?.name ?? slot.weaponId;
+            const timeText = slot.ready
+                ? (aiming ? "Click target…" : "READY")
+                : (slot.pausedLowPower ? "Low power" : `${Math.floor(remainSec / 60)}:${String(remainSec % 60).padStart(2, "0")}`);
+            const btn = button({
+                label: `${label} — ${timeText}`,
+                pressed: aiming,
+                disabled: !slot.ready,
+                wide: true,
+                onClick: () => this.beginSuperweaponAim(slot)
+            });
+            btn.id = "superweapon-ready-btn";
+            btn.className += ` superweapon-strip__btn${slot.ready ? " is-ready" : ""}`;
+            children.push(btn);
+        }
+        for (const s of activeStrikes) {
+            if (s.dropped) continue;
+            const name = SUPERWEAPON_META[s.weaponId]?.name ?? s.weaponId;
+            const msg = s.phase === "raising"
+                ? `Warning: ${name} raising (${Math.max(1, Math.ceil(s.raiseRemainingMs / 1000))}s)`
+                : (s.weaponId === "atomic-bomber"
+                    ? `Warning: ${name} airborne!`
+                    : `Warning: ${name} incoming (${Math.max(1, Math.ceil((s.flightRemainingMs || 0) / 1000))}s)`);
+            children.push(el("p", { class: "superweapon-strip__warn" }, msg));
+        }
+        this.superweaponStrip.hidden = children.length === 0;
+        if (children.length > 0) this.superweaponStrip.replaceChildren(...children);
+    }
+
     refresh() {
         this.placeDock();
         this.updateLineButtons();
         this.updateUnitCard();
         this.updateBuildingBox();
+        this.updateSuperweaponStrip();
         this.updateOrders();
         this.hideLineParts();
         this.updateList();
@@ -1698,14 +2800,18 @@ export class BaseControls {
         this.showCard();
         this.drawRange();
         this.drawLines();
+        this.drawRallies();
         this.showDarkBuildings();
     }
 
     update() {
         const queueKey = this.queueKey();
         const selKey = [...(this.selectionSystem?.selectedEntities || [])].map((e) => e.id).join(",");
-        if (selKey !== this._lastSelKey) {
+        const lightClock = this.dayNight?.lighting?.clock ?? null;
+        const lightSig = lightClock ? `${Math.round(lightClock.sunlight * 40)}:${this.dayNight?.lighting?.sources?.length ?? 0}` : "day";
+        if (selKey !== this._lastSelKey || lightSig !== this.lastLightSig) {
             this._lastSelKey = selKey;
+            this.lastLightSig = lightSig;
             this.refresh();
         } else if (++this.frames % REFRESH_FRAMES === 0) {
             this.refresh();
@@ -1718,6 +2824,7 @@ export class BaseControls {
 
     render(interpolation) {
         this.showProgress(interpolation);
+        if (this._rallyDrawn || this.rallyMarker) this.drawRallies();
     }
 
     shiftPosition(shift) {
@@ -1731,10 +2838,13 @@ export class BaseControls {
         this.buildTooltip = null;
         this.useTileKeys(false);
         this.selectionSystem.toolActive = false;
+        if (this.selectionSystem?.onRallySet === this._onRallySet) {
+            this.selectionSystem.onRallySet = null;
+        }
         this.cameos?.destroy();
         if (this.panelManager) this.panelManager.unregister("build");
         this.frame?.destroy();
-        for (const graphic of [...this.graphics, this.tracks]) graphic.destroy();
+        for (const graphic of [...this.graphics, this.tracks, this.overheadWires]) graphic.destroy();
         this.dock.remove();
     }
 }

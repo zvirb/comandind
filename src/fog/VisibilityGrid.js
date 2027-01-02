@@ -12,6 +12,7 @@
 
 import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import {
+    anyHigherTile,
     effectiveCliffElevation,
     hasElevationData,
     hasSightLineToTile,
@@ -28,6 +29,8 @@ export const VISIBILITY_STATE = Object.freeze({
 });
 
 const circleCache = new Map();
+/** About 1 KB each. */
+const MAX_KEPT_SIGHTS = 8192;
 
 /**
  * Cached flat integer offset list `[dx0, dy0, dx1, dy1, ...]` for all tiles
@@ -205,23 +208,45 @@ export class VisibilityGrid {
         this.highGroundBonusTiles = Math.max(0, Math.floor(Number(highGroundBonusTiles) || 0));
         this.layers = new Map(); // playerId -> PlayerVisibilityLayer
         this.sources = new Map(); // entityId -> { playerId, tx, ty, radius, aerial, offsets }
+        this._sightGround = null;
+        this._sightFrom = new Map(); // tile and radius -> offsets, for the ground of `_sightGround`
     }
 
     setTileMap(tileMap) {
         this.tileMap = tileMap;
+        this._sightGround = null;
     }
 
     _offsetsForSource(cx, cy, r, aerial) {
         if (!hasElevationData(this.tileMap) || aerial) {
             return { offsets: circleOffsets(r), custom: false };
         }
+        // Columns of units drive over the same tiles, and the ground hardly ever changes
+        const ground = this.tileMap.terrainHeightVersion;
+        if (this._sightGround !== ground || this._sightFrom.size >= MAX_KEPT_SIGHTS) {
+            this._sightGround = ground;
+            this._sightFrom.clear();
+        }
+        const key = ground === undefined ? null : (cy * this.width + cx) * 256 + r;
+        const known = key === null ? undefined : this._sightFrom.get(key);
+        if (known) return { offsets: known, custom: true };
+        const offsets = this._findOffsets(cx, cy, r);
+        if (key !== null) this._sightFrom.set(key, offsets);
+        return { offsets, custom: true };
+    }
+
+    /** The tiles in sight from (cx, cy), as offsets from it. */
+    _findOffsets(cx, cy, r) {
         const obsElev = tileElevationOf(this.tileMap, cx, cy);
-        const bonus = (r > 0 && obsElev > 0) ? this.highGroundBonusTiles : 0;
+        const bonus = (r > 0 && obsElev > -3) ? this.highGroundBonusTiles : 0;
         const maxR = r + bonus;
         const baseRSq = r * r;
         const maxRSq = maxR * maxR;
         const raw = circleOffsets(maxR);
         const coords = [];
+        // On level ground nothing can stand in the way, so there is no line to follow to every tile
+        const hasCliffs = anyHigherTile(this.tileMap, obsElev, Math.max(0, cx - maxR), Math.max(0, cy - maxR),
+            Math.min(this.width - 1, cx + maxR), Math.min(this.height - 1, cy + maxR));
 
         for (let i = 0; i < raw.length; i += 2) {
             const dx = raw[i];
@@ -233,11 +258,11 @@ export class VisibilityGrid {
             if (distSq > baseRSq) {
                 if (distSq > maxRSq || obsElev <= effectiveCliffElevation(this.tileMap, tx, ty)) continue;
             }
-            if (!hasSightLineToTile(this.tileMap, cx, cy, obsElev, tx, ty)) continue;
+            if (hasCliffs && !hasSightLineToTile(this.tileMap, cx, cy, obsElev, tx, ty)) continue;
             coords.push(dx, dy);
         }
 
-        return { offsets: new Int16Array(coords), custom: true };
+        return new Int16Array(coords);
     }
 
     getPlayerLayer(playerId) {
@@ -260,13 +285,26 @@ export class VisibilityGrid {
         const r = Math.max(0, Math.floor(Number(radius) || 0));
         const aerial = Boolean(options?.aerial);
         const pid = String(playerId);
-        const { offsets, custom } = this._offsetsForSource(cx, cy, r, aerial);
-        this.sources.set(entityId, { playerId: pid, tx: cx, ty: cy, radius: r, aerial, offsets: custom ? offsets : null });
+        const hasExplicitOffsets = options?.offsets instanceof Int16Array;
+        const { offsets, custom } = hasExplicitOffsets
+            ? { offsets: options.offsets, custom: true }
+            : this._offsetsForSource(cx, cy, r, aerial);
+        const offsetsKey = hasExplicitOffsets ? (options.offsetsKey ?? null) : null;
+        this.sources.set(entityId, {
+            playerId: pid,
+            tx: cx,
+            ty: cy,
+            radius: r,
+            aerial,
+            offsets: custom ? offsets : null,
+            explicitOffsets: hasExplicitOffsets,
+            offsetsKey
+        });
         this.getPlayerLayer(pid).stampOffsets(cx, cy, offsets, 1);
     }
 
     /**
-     * Update a source's tile coordinates / radius / aerial flag.
+     * Update a source's tile coordinates / radius / aerial flag / explicit offsets.
      * Exact no-op (returns `false`) when nothing changed.
      * Stamps new area BEFORE removing old area so overlapping tiles never
      * momentarily dip to zero.
@@ -278,11 +316,36 @@ export class VisibilityGrid {
         const cy = Math.trunc(Number(ty) || 0);
         const r = radius === undefined ? src.radius : Math.max(0, Math.floor(Number(radius) || 0));
         const aerial = options?.aerial === undefined ? Boolean(src.aerial) : Boolean(options.aerial);
-        if (cx === src.tx && cy === src.ty && r === src.radius && aerial === Boolean(src.aerial)) {
+        const hasExplicitOffsets = options?.offsets instanceof Int16Array;
+        const nextKey = hasExplicitOffsets ? (options.offsetsKey ?? null) : null;
+
+        let offsetsChanged = Boolean(src.explicitOffsets) !== hasExplicitOffsets;
+        if (!offsetsChanged && hasExplicitOffsets) {
+            if (nextKey !== null && src.offsetsKey !== null) {
+                offsetsChanged = nextKey !== src.offsetsKey;
+            } else {
+                const prev = src.offsets;
+                const next = options.offsets;
+                if (!prev || prev.length !== next.length) {
+                    offsetsChanged = true;
+                } else {
+                    for (let i = 0; i < next.length; i++) {
+                        if (prev[i] !== next[i]) {
+                            offsetsChanged = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!offsetsChanged && cx === src.tx && cy === src.ty && r === src.radius && aerial === Boolean(src.aerial)) {
             return false;
         }
         const layer = this.getPlayerLayer(src.playerId);
-        const { offsets: nextOffsets, custom } = this._offsetsForSource(cx, cy, r, aerial);
+        const { offsets: nextOffsets, custom } = hasExplicitOffsets
+            ? { offsets: options.offsets, custom: true }
+            : this._offsetsForSource(cx, cy, r, aerial);
         const oldOffsets = src.offsets ?? circleOffsets(src.radius);
         layer.stampOffsets(cx, cy, nextOffsets, 1);
         layer.stampOffsets(src.tx, src.ty, oldOffsets, -1);
@@ -291,6 +354,8 @@ export class VisibilityGrid {
         src.radius = r;
         src.aerial = aerial;
         src.offsets = custom ? nextOffsets : null;
+        src.explicitOffsets = hasExplicitOffsets;
+        src.offsetsKey = nextKey;
         return true;
     }
 
@@ -382,6 +447,7 @@ export class VisibilityGrid {
 
     /** Resize all player layers and shift stored sources by `(shiftX, shiftY)`. */
     resize(newWidth, newHeight, shiftX = 0, shiftY = 0) {
+        this._sightGround = null;
         this.width = newWidth;
         this.height = newHeight;
         for (const layer of this.layers.values()) {

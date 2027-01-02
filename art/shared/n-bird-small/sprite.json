@@ -1,0 +1,41 @@
+{
+  "size": [
+    56,
+    56
+  ],
+  "anchor": [
+    0.5,
+    0.56
+  ],
+  "facings": 16,
+  "team": false,
+  "density": 2,
+  "displayScale": 0.5,
+  "animations": {
+    "idle": {
+      "frames": 2,
+      "fps": 1.8,
+      "loop": true
+    },
+    "takeoff": {
+      "frames": 4,
+      "fps": 11,
+      "loop": false
+    },
+    "flap": {
+      "frames": 4,
+      "fps": 12,
+      "loop": true
+    },
+    "glide": {
+      "frames": 2,
+      "fps": 3,
+      "loop": true
+    },
+    "land": {
+      "frames": 4,
+      "fps": 10,
+      "loop": false
+    }
+  }
+}
