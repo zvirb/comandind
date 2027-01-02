@@ -149,6 +149,7 @@ import { WreckLookSystem } from "../rendering/WreckLookSystem.js";
 import { ShipWreckLookSystem } from "../rendering/ShipWreckLookSystem.js";
 import { HaulageCrateLookSystem } from "../rendering/HaulageCrateLookSystem.js";
 import { StandingLayerSystem } from "../rendering/StandingLayerSystem.js";
+import { MineWorksLookSystem } from "../rendering/MineWorksLookSystem.js";
 import { NightLookSystem } from "../rendering/NightLookSystem.js";
 import { DayNightSystem } from "../ecs/DayNightSystem.js";
 import { StealthSystem } from "../ecs/StealthSystem.js";
@@ -1347,6 +1348,10 @@ export class GameScene {
         }));
         this.world.addSystem(new HaulageCrateLookSystem(this.world, {
             application, textures, camera, biome: this.mapBiome
+        }));
+        this.world.addSystem(new MineWorksLookSystem(this.world, {
+            application, textures, tileMap: this.tileMap, biome: this.mapBiome, reducedMotion,
+            getFaction: (entity) => this.match.players.find(({ id }) => id === sideOf(entity))?.faction
         }));
         if (this.economy?.haulageCrateSystem) {
             this.economy.haulageCrateSystem.onConvoyCrateRaided = (convoyId, count) => {

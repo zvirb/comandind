@@ -436,6 +436,16 @@
     "digIntervalMs": 2000,
     "rockSeconds": 20,
     "storeCapacity": 60,
+    "levels": [
+      { "name": "Cut", "output": 1, "store": 60 },
+      { "name": "Benches", "tier": 2, "output": 2, "store": 120, "seconds": 90, "costs": { "steel": 40, "concrete": 30 } },
+      { "name": "Deep pit", "tier": 3, "output": 3.5, "store": 180, "seconds": 150, "costs": { "steel": 80, "concrete": 60, "diesel": 40, "copper": 20 } },
+      { "name": "Shaft mine", "stoneName": "Second quarry face", "tier": 4, "output": 5, "store": 240, "seconds": 240, "costs": { "steel": 140, "concrete": 100, "diesel": 80, "copper": 60 } }
+    ],
+    "widenSpeed": 0.5,
+    "crampedGain": 0.75,
+    "reopenShare": 0.5,
+    "beltLevel": 3,
     "referencePatchAmount": 110,
     "referenceSeepAmount": 220,
     "crystalFieldUnits": 50,

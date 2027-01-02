@@ -11795,7 +11795,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["EC46", "U54", "U55"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U54", "U55"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11808,6 +11808,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "EC46": "the PR \"EC46: Dig deeper, a mine grows into a large operation\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
     "U49": "the PR \"U49: Teams that stay together, fill up and have a name\"",
     "U50": "the PR \"U50: Two more orders for groups, convoy and scout\"",
@@ -12348,4 +12349,46 @@ RUN_CHOICES.append({
     "chose": "Along the track beside it; without track, the way the player turned it with the turn key",
     "instead_of": ["Always the way the player turned it", "Always left to right, as now"],
     "why": "A station across its own line is never wanted, and the player should not have to notice it.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC46", "question": "How deep does the floor get under a patch that is dug deeper?",
+    "chose": "It stays at the depth it has (two steps down); each level digs a new ring, and the old top step goes down to the floor",
+    "instead_of": ["Lower the floor by another step for each level"],
+    "why": "Whoever takes the patch over has to drive down to it, and a step without a way down would lock them out.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC46", "question": "How many trucks load at a mine at once?",
+    "chose": "As many as get near it, as before; deeper mines hold and give more, so they need more trucks",
+    "instead_of": ["1, 2, 3 and 4 trucks for levels 1 to 4"],
+    "why": "Several trucks already load at once, so a limit would make mines at the first level slower than today.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC46", "question": "What does a ring of the pit keep clear of?",
+    "chose": "Three tiles beside water, roads, cliffs, buildings, posts, oil seeps and other pits, and the ground in front of the ways in",
+    "instead_of": ["Dig right up to them"],
+    "why": "The widest vehicles and the trucks still have to get past the pit.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC46", "question": "What happens to units that stand where the ring is dug?",
+    "chose": "They are put on the ground beside it at once, unharmed",
+    "instead_of": ["Wait until nobody stands there", "Let them fall in"],
+    "why": "Waiting would let one enemy soldier stop a paid level, and the ring has no way up.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC46", "question": "Does a mine that is taken over start at the old level?",
+    "chose": "No: the patch keeps its level, the new mine starts at level 1 and pays half the price and time for each level dug before",
+    "instead_of": ["Start at the old level for free"],
+    "why": "The queue row asks for half the price; level by level keeps the same button and the same rules.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "EC46", "question": "When does a computer player dig deeper?",
+    "chose": "On maps from 96 tiles, where its stock is shortest, one mine at a time, once it has the mines it wants; it saves up for at most three minutes at a time",
+    "instead_of": ["As soon as the tier is there", "On small maps too"],
+    "why": "Another mine costs less than a deeper one, and small maps keep their own slower plan.",
 })

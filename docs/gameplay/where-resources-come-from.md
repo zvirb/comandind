@@ -28,13 +28,26 @@ When something does run short, one warning names it (`EC52`), with a voice (`AU2
 
 ```mermaid
 flowchart LR
-  A["1 Cut<br>one shovel, 1 truck"] -->|tier 2| B["2 Benches<br>wider pit, 2 trucks"]
-  B -->|tier 3| C["3 Deep pit<br>pumps, crusher, 3 trucks"]
-  C -->|tier 4| D["4 Shaft mine<br>winding tower, 4 trucks"]
+  A["1 Cut<br>one shovel"] -->|tier 2| B["2 Benches<br>wider pit, second shovel"]
+  B -->|tier 3| C["3 Deep pit<br>drill, pump, crusher at the rim"]
+  C -->|tier 4| D["4 Shaft mine<br>winding tower"]
   C -->|water, slides| B
 ```
 
 Output is about 1, 2, 3.5 and 5 times the first level. Stone gets a second quarry face instead of a shaft. The mine never moves, and the pit keeps its depth for whoever holds it next.
+
+Select an unpacked mine and press "Dig deeper" (`EC46`, in the game since 2 January 2027). The prices, times and stores are in `rules.json` under `mining.levels`.
+
+| | What happens |
+|---|---|
+| Price | The base beside the mine pays: steel and concrete, from level 3 also diesel and copper, more for each level. It needs the tier of the same number |
+| While they dig | The crew clears the edge for 90 to 240 seconds, and the shovel works on at half speed |
+| The pit | A ring of two tiles is dug round that patch, and what was the top step goes down to the floor. Whoever stands there is moved to the ground beside it |
+| What stops a ring | Water, roads, cliffs, buildings, posts, oil seeps, other pits and the ways in: three tiles stay free beside each, so that the widest vehicle still gets by. The pit grows to the other sides |
+| No room at all | The panel says so, and the level gives three quarters of its gain |
+| Trucks | From level 3 a belt carries the ore up, and trucks load at the rim. Several load at once, as before: a deep mine needs more trucks, and a second refinery once they queue there |
+| A mine is lost | The patch keeps its level. Whoever unpacks there next starts at level 1 and pays half the price and time for each level that was dug before |
+| Computer players | On maps from 96 tiles they dig deeper where their stock is shortest, one mine at a time, once they have the mines they want |
 
 ## What the real world does, and what the game takes from it
 
