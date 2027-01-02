@@ -12,6 +12,7 @@ import { System } from "../System.js";
 import { sideOf } from "../combat/targeting.js";
 import { canReach } from "../economy/dockAccess.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
+import { forgetHalf } from "./teamwork.js";
 import { dropEmptyTeams, enterTeam, isAlive, teamById } from "./teams.js";
 
 const LOOK_STEPS = 15;
@@ -76,7 +77,10 @@ export class TeamSystem extends System {
             if (unit.teamId !== null && unit.teamId !== undefined) {
                 // Captured, or its team is gone
                 if (teamById(this.match, unit.teamId)?.side === sideOf(entity)) members.get(unit.teamId).push(entity);
-                else unit.teamId = unit.fillsTeamId = null;
+                else {
+                    unit.teamId = unit.fillsTeamId = null;
+                    forgetHalf(unit);
+                }
             }
             if (entity.active && (unit.newSinceMs ?? null) !== null) recruits.push(entity);
             else if (entity.active && (unit.fillsTeamId ?? null) !== null) recruits.push(entity);
@@ -216,8 +220,8 @@ export class TeamSystem extends System {
     }
 
     hash() {
-        return this.teams.map(({ id, side, number, name, shape, fillUp, kinds, gaps }) => [
-            id, side, number ?? 0, name, shape ?? "", fillUp ? 1 : 0, ...[kinds, gaps].map((list) => Object.keys(list).sort().map((key) => `${key}=${Math.trunc(list[key])}`).join("+"))
+        return this.teams.map(({ id, side, number, name, shape, fillUp, kinds, gaps, pace = "careful", off = [] }) => [
+            id, side, number ?? 0, name, shape ?? "", fillUp ? 1 : 0, `${pace}.${off.join(".")}`, ...[kinds, gaps].map((list) => Object.keys(list).sort().map((key) => `${key}=${Math.trunc(list[key])}`).join("+"))
         ].join(",")).join("/");
     }
 }

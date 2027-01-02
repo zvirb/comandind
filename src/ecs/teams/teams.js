@@ -13,8 +13,11 @@ import { sideOf } from "../combat/targeting.js";
 import { isHunter } from "../economy/HerdSystem.js";
 import { isWorkVehicle } from "../economy/workVehicleRules.js";
 import { VALID_FORMATIONS, classifyMarchRole } from "../formationMath.js";
+import { TEAM_BEHAVIOURS, TEAM_PACES, changeSettings, forgetHalf, standardOf } from "./teamwork.js";
 
-export const TEAM_ACTIONS = Object.freeze(["make", "join", "leave", "split", "name", "number", "shape", "fill"]);
+export const TEAM_ACTIONS = Object.freeze(["make", "join", "leave", "split", "name", "number", "shape", "fill", "pace", "behaviour"]);
+/** Without a team these set the standard of the side, for its new teams and for groups without one (U51). */
+const WITH_STANDARD = ["pace", "behaviour"];
 /** Armed units that it takes to make one. */
 export const TEAM_LEAST = 2;
 export const TEAM_NUMBERS = 9;
@@ -96,11 +99,12 @@ const change = (kinds, type, by) => {
     else delete kinds[type];
 };
 
-/** Take a unit out of its team on purpose: nobody fills its place. */
+/** Take a unit out of its team on purpose: nobody fills its place, and it keeps half of its teamwork. */
 export function leaveTeam(match, entity) {
     const unit = unitOf(entity);
     const team = teamById(match, unit.teamId);
     if (team) change(team.kinds, unit.unitType, -1);
+    if (team) forgetHalf(unit);
     unit.teamId = null;
 }
 
@@ -136,24 +140,26 @@ export function shapeOfMove(match, entities) {
 export function teamPayload(p) {
     const out = { action: p.action };
     if (Array.isArray(p.entityIds)) out.entityIds = p.entityIds;
-    for (const field of ["teamId", "number", "name", "shape", "enabled"]) if (p[field] !== undefined) out[field] = p[field];
+    for (const field of ["teamId", "number", "name", "shape", "enabled", "pace", "behaviour"]) if (p[field] !== undefined) out[field] = p[field];
     if (typeof out.name === "string") out.name = cleanTeamName(out.name);
     return out;
 }
 
-export function teamPayloadErrors({ action, entityIds, teamId, number, name, shape, enabled }) {
+export function teamPayloadErrors({ action, entityIds, teamId, number, name, shape, enabled, pace, behaviour }) {
     if (!TEAM_ACTIONS.includes(action)) return [`team action must be one of: ${TEAM_ACTIONS.join(", ")}`];
     const errors = [];
     const needsUnits = ["make", "join", "leave"].includes(action);
     if (needsUnits && !(entityIds?.length > 0)) errors.push(`team ${action} requires entityIds`);
-    if (!needsUnits || action === "join") {
+    if ((!needsUnits || action === "join") && !(WITH_STANDARD.includes(action) && (teamId ?? null) === null)) {
         if (!Number.isInteger(teamId) || teamId < 1) errors.push(`team ${action} requires teamId`);
     }
     if (number !== undefined && number !== null && !(Number.isInteger(number) && number >= 1 && number <= TEAM_NUMBERS)) errors.push("team number must be 1 to 9 or null");
     if (action === "number" && number === undefined) errors.push("team number requires number");
     if (action === "name" && !cleanTeamName(name)) errors.push("team name must not be empty");
     if (action === "shape" && shape !== null && !TEAM_SHAPES.includes(shape)) errors.push(`team shape must be null or one of: ${TEAM_SHAPES.join(", ")}`);
-    if (action === "fill" && typeof enabled !== "boolean") errors.push("team fill requires enabled");
+    if (["fill", "behaviour"].includes(action) && typeof enabled !== "boolean") errors.push(`team ${action} requires enabled`);
+    if (action === "pace" && !TEAM_PACES.includes(pace)) errors.push(`team pace must be one of: ${TEAM_PACES.join(", ")}`);
+    if (action === "behaviour" && !Object.hasOwn(TEAM_BEHAVIOURS, behaviour ?? "")) errors.push(`team behaviour must be one of: ${Object.keys(TEAM_BEHAVIOURS).join(", ")}`);
     return errors;
 }
 
@@ -163,7 +169,7 @@ export function teamPayloadErrors({ action, entityIds, teamId, number, name, sha
  * @param {{world: World, match: object, side: string, entities: Entity[]}} context - `entities` are those of the payload
  * @returns {{ok: boolean, affectedIds: number[], teamId?: number, reason?: string}}
  */
-export function applyTeamCommand({ action, teamId, number, name, shape = null, enabled }, { world, match, side, entities }) {
+export function applyTeamCommand({ action, teamId, number, name, shape = null, enabled, pace, behaviour }, { world, match, side, entities }) {
     const refuse = (reason) => ({ ok: false, affectedIds: [], reason });
     if (!match) return refuse("missing_match");
     const own = entities.filter((entity) => sideOf(entity) === side);
@@ -175,6 +181,7 @@ export function applyTeamCommand({ action, teamId, number, name, shape = null, e
         const teams = teamsOf(match);
         const team = {
             id: teams.nextId++, side, number: null, name: "", shape: null, fillUp: false,
+            pace: standardOf(match, side).pace, off: [...standardOf(match, side).off], // which behaviours are switched off (U51)
             kinds: {}, // how many of each kind it has places for
             gaps: {} // since when one of a kind is missing, in ms of the match
         };
@@ -194,6 +201,10 @@ export function applyTeamCommand({ action, teamId, number, name, shape = null, e
         return { ok: true, affectedIds: ids(members) };
     }
 
+    if (WITH_STANDARD.includes(action) && (teamId ?? null) === null) {
+        changeSettings(match, side, null, { pace, behaviour, enabled });
+        return { ok: true, affectedIds: [] };
+    }
     const team = teamById(match, teamId);
     if (!team || team.side !== side) return refuse("no_team");
     const done = (affected = membersOf(world, team.id)) => ({ ok: true, affectedIds: ids(affected), teamId: team.id });
@@ -206,13 +217,14 @@ export function applyTeamCommand({ action, teamId, number, name, shape = null, e
     }
     if (action === "split") {
         const members = membersOf(world, team.id);
-        for (const entity of members) unitOf(entity).teamId = null;
+        for (const entity of members) leaveTeam(match, entity);
         match.teams.list = match.teams.list.filter((other) => other !== team);
         return done(members);
     }
     if (action === "name") team.name = cleanTeamName(name);
     if (action === "shape") team.shape = shape;
     if (action === "fill") team.fillUp = enabled;
+    if (WITH_STANDARD.includes(action)) changeSettings(match, side, team, { pace, behaviour, enabled });
     if (action === "number") {
         if (number !== null && number !== team.number && teamWithNumber(match, side, number)) return refuse("number_taken");
         team.number = number;

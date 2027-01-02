@@ -378,6 +378,7 @@ export class UnitComponent extends Component {
         this.teamId = null; // U49: the team it belongs to (ecs/teams/teams.js)
         this.newSinceMs = null; // U49: came out of a factory at this time and has had no order of its own yet
         this.fillsTeamId = null; // U49: the team that it is driving to, to take a free place
+        this.teamwork = 0; // U51: how well it is used to acting with others, 0 to 1000 (ecs/teams/teamwork.js)
         this.fillAgainMs = 0; // U49: when it looks for a safe way there again
         this.embarkedInId = null; // transport entity id while carried (U09)
         this.inCrystalHazard = false; // EC09: standing on live Cherenkovite (blocks healing)

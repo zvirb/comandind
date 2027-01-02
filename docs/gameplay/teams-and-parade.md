@@ -68,6 +68,8 @@ Where it comes from: ten minutes of parade take a team from Fresh to As one, the
 
 These are first guesses in `rules.json`, to be tuned in `QA21`.
 
+In the game since `U51` (`src/ecs/teams/teamwork.js`, `TeamworkSystem.js`): who acts as a team, how well, and the common rules of section 4. Between two levels the chance and the time change in a straight line. About every 10 seconds a fight together adds 3 and an order together adds 1, so ten minutes of driving add 60. Whoever is in panic, in a carrier or in a building doesn't count while that lasts. A team comes before an order: its members act with their team, also when others drive in the same convoy. None of the ten behaviours is there yet, so nobody moves differently; each registers itself with `world.teamworkSystem.register()` and gets its turn from there.
+
 ## 4. The ten behaviours
 
 | Row | Behaviour | When | What they do |
@@ -86,7 +88,7 @@ These are first guesses in `rules.json`, to be tuned in `QA21`.
 Rules for all ten:
 
 1. **The player's order always wins.** They choose how to carry it out, never where to go or whom to attack. `Hold position` keeps everybody where they stand, and only turning and sharing targets go on.
-2. **Never slower than it is worth.** A move takes at most a quarter longer than without teamwork. The team's card has `Careful` (standard) and `Fast`, and `Fast` leaves out leapfrog and checking first.
+2. **Never slower than it is worth.** A move takes at most a quarter longer than without teamwork, except to get out of a minefield. The team's card has `Careful` (standard) and `Fast`, and `Fast` leaves out leapfrog and checking first.
 3. **One at a time.** When two apply, the first in this order wins: mines, retreat, umbrella, shield, turns at the front, check first, leapfrog. Thick side, sharing targets and moving after firing go along with any of them.
 4. **Only what they know.** They react to what their own side sees or was just hit by, never to what is hidden.
 5. **A switch for each** in the settings and on the team's card, all on at the start.

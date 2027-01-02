@@ -1272,6 +1272,20 @@
     "waitForMateSeconds": 8,
     "findsSeconds": 120
   },
+  "teamwork": {
+    "_note": "How units act as a team (U51, src/ecs/teams/TeamworkSystem.js). Teamwork goes from 0 to 1000. Between two levels chance and reactSeconds change in a straight line. A situation that misses isn't tried again for missSeconds. A move takes at most slowerShare longer. fightPoints and orderPoints come about every 10 seconds of a fight or an order together. hitSeconds is how long they know who shot at them without seeing it. First guesses, to be tuned in QA21.",
+    "levels": [
+      { "from": 0, "name": "Fresh", "chance": 0.4, "reactSeconds": 2.5 },
+      { "from": 300, "name": "Drilled", "chance": 0.6, "reactSeconds": 1.8 },
+      { "from": 600, "name": "Practised", "chance": 0.8, "reactSeconds": 1.1 },
+      { "from": 1000, "name": "As one", "chance": 0.95, "reactSeconds": 0.5 }
+    ],
+    "missSeconds": 20,
+    "slowerShare": 0.25,
+    "fightPoints": 3,
+    "orderPoints": 1,
+    "hitSeconds": 5
+  },
   "convoyRaiding": {
     "defaultCrateDropShare": 0.7,
     "harvesterDropShareByFaction": {
