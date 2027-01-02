@@ -41,6 +41,7 @@ import { smokeGeneratorOf } from "../ecs/combat/SmokeSystem.js";
 import { TRAJECTORIES, weaponTrajectory } from "../ecs/combat/weapons.js";
 import { formatRankGlyphs, veterancyTierLabel } from "../ecs/combat/veterancy.js";
 import { isHunter } from "../ecs/economy/HerdSystem.js";
+import { countsAsArmyUnit } from "../ecs/economy/VehicleConversionSystem.js";
 import { CrystalBatteryComponent } from "../ecs/supply/crystalBattery.js";
 import { MobileMineComponent, isOilRigEntity } from "../ecs/economy/MobileMineSystem.js";
 import { mineLevels } from "../ecs/economy/mineLevels.js";
@@ -286,7 +287,13 @@ export class BaseControls {
             .map((kind) => ({ ...kind, makerName: maker(kind)?.name ?? kind.label }));
         this.superweaponStrip = el("div", { class: "superweapon-strip", id: "superweapon-strip", role: "status", hidden: true });
         this.superweaponStripKey = "";
-        this.strip = new CardStrip({ kinds: this.kinds, onOpen: (id) => this.openKind(id) });
+        this.strip = new CardStrip({
+            kinds: this.kinds,
+            onOpen: (id) => this.openKind(id),
+            onArmy: () => this.selectArmyScreenFirst(),
+            onBox: () => this.toggleBoxSelect()
+        });
+        this.touchBoxArmed = false;
         if (this.panelManager) {
             this.frame = createPanelFrame({
                 id: "build",
@@ -490,11 +497,62 @@ export class BaseControls {
         return best;
     }
 
+    /** Pick own fighting units on screen; tap again (or if none in view) for all on the map (DS30 section 3). */
+    selectArmyScreenFirst() {
+        const sel = this.selectionSystem;
+        if (!sel || typeof sel.ownUnits !== "function" || typeof sel.selectOnly !== "function") return [];
+        const fighters = sel.ownUnits().filter((entity) => isHunter(entity) && countsAsArmyUnit(entity));
+        if (fighters.length === 0) {
+            this.onNotice("You have no units with guns yet.");
+            return [];
+        }
+        const view = typeof sel.getViewportWorldBounds === "function" ? sel.getViewportWorldBounds() : null;
+        const onScreen = view
+            ? fighters.filter((entity) => {
+                const pos = entity.getComponent?.(TransformComponent);
+                return pos && pos.x >= view.x && pos.x <= view.x + view.width && pos.y >= view.y && pos.y <= view.y + view.height;
+            })
+            : fighters;
+        const current = sel.selectedEntities || new Set();
+        const screenAlreadyPicked = onScreen.length > 0
+            && onScreen.length === current.size
+            && onScreen.every((entity) => current.has(entity));
+        const next = (screenAlreadyPicked || onScreen.length === 0) ? fighters : onScreen;
+        this.touchBoxArmed = false;
+        this.strip?.setBoxArmed(false);
+        if (this.selectionSystem) this.selectionSystem.touchBoxArmed = false;
+        sel.selectOnly(next);
+        this.refresh();
+        return next;
+    }
+
+    /** Toggle touch box-selection mode for players who prefer tapping a button instead of holding. */
+    toggleBoxSelect() {
+        this.touchBoxArmed = !this.touchBoxArmed;
+        if (this.selectionSystem) this.selectionSystem.touchBoxArmed = this.touchBoxArmed;
+        this.strip?.setBoxArmed(this.touchBoxArmed);
+        if (this.touchBoxArmed) {
+            this.onNotice("Drag across units to pick them.");
+        }
+        return this.touchBoxArmed;
+    }
+
     updateStrip() {
         const { entity } = this.card();
         const open = this.kindOf(entity)?.id;
         const { readyEntries } = this.base.yardOf(this.playerId);
         const research = this.base.researchOf?.(this.playerId) ?? null;
+        const sel = this.selectionSystem;
+        if (sel && typeof sel.touchBoxArmed === "boolean" && sel.touchBoxArmed !== this.touchBoxArmed) {
+            this.touchBoxArmed = sel.touchBoxArmed;
+        }
+        const fighters = typeof sel?.ownUnits === "function"
+            ? sel.ownUnits().filter((unit) => isHunter(unit) && countsAsArmyUnit(unit))
+            : [];
+        const current = sel?.selectedEntities || new Set();
+        const armyActive = fighters.length > 0 && fighters.every((unit) => current.has(unit));
+        this.strip.setArmyState({ count: fighters.length, active: armyActive });
+        this.strip.setBoxArmed(this.touchBoxArmed);
         this.strip.show(this.kinds.map((kind) => {
             const { id, label, action, page } = kind;
             const makers = this.makersOf(kind);
@@ -717,8 +775,13 @@ export class BaseControls {
             node.removeAttribute("title");
             node.title = "";
             node.setAttribute("aria-description", [header, costTip].filter(Boolean).join(". "));
-            node.addEventListener("mouseenter", () => this.buildTooltip?.schedule(node, tipModel, this.panel));
-            node.addEventListener("focus", () => this.buildTooltip?.schedule(node, tipModel, this.panel));
+            node._buildTipModel = tipModel;
+            const allowAutoTip = () => {
+                const ds = typeof document !== "undefined" ? document.documentElement?.dataset : null;
+                return ds?.controls !== "touch" && ds?.layout !== "phone";
+            };
+            node.addEventListener("mouseenter", () => { if (allowAutoTip()) this.buildTooltip?.schedule(node, tipModel, this.panel); });
+            node.addEventListener("focus", () => { if (allowAutoTip()) this.buildTooltip?.schedule(node, tipModel, this.panel); });
             node.addEventListener("mouseleave", () => this.buildTooltip?.hideSoon());
             node.addEventListener("blur", () => this.buildTooltip?.hideSoon());
             node.addEventListener("contextmenu", (event) => {

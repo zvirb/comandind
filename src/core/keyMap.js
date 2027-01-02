@@ -334,8 +334,12 @@ export class KeyMap {
         return keys.length > 1 ? `${first}–${chordLabel(keys.at(-1)).split("+").at(-1)}` : first;
     }
 
-    /** `text` with its key behind it, such as "Refuel (F)". */
+    /** `text` with its key behind it, such as "Refuel (F)". Keys are left out on touch/phone. */
     hint(text, id) {
+        if (typeof document !== "undefined") {
+            const ds = document.documentElement?.dataset;
+            if (ds?.controls === "touch" || ds?.layout === "phone") return text;
+        }
         const key = this.label(id);
         return key ? `${text} (${key})` : text;
     }
