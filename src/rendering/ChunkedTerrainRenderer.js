@@ -28,6 +28,7 @@ import {
     tileHash
 } from "./terrainChunkMath.js";
 import { VARIETY_REACH, bushOn, detailsOn, edgeVersion, patchPixels, plainVersion, rocksOn, ruinsOn, tileRandom, treesOn } from "./terrainVariety.js";
+import { pressPlant } from "./crushedPlants.js";
 import { multiplyTint } from "../game/dayNight.js";
 import { TerrainSurfacePool } from "./TerrainSurfacePool.js";
 import { drawGroundDebugChunk } from "../dev/groundDebug.js";
@@ -47,7 +48,8 @@ import {
 import {
     CROSSING_FLAGS,
     GroundSightMemory,
-    TRAIL_WORN_MIN
+    TRAIL_WORN_MIN,
+    getPressedPlants
 } from "../map/tracksAndTrails.js";
 import { windTreeSkewX } from "../map/wind.js";
 import {
@@ -951,13 +953,16 @@ export class ChunkedTerrainRenderer {
                 if (isWood && this.biome === "winter") {
                     for (const { x, y, scale } of treesOn(tx, ty, this.biome, seed)) drifts.push(this._snowDrift(x, y, rect, scale, 1.5));
                 }
+                const pressed = isWood ? null : this._pressedPlantsAt(tx, ty);
                 if (!(isWood && this.treesStand)) {
                     for (const plant of isWood ? this._treesOf(tx, ty) : detailsOn(tx, ty, this.biome, terrainAt, detailOpts)) {
-                        plants.push({ ...plant, sprite: isWood ? "n-trees" : "n-ground" });
+                        const stands = pressPlant(plant, pressed, tx, ty);
+                        if (stands) plants.push({ ...stands, sprite: isWood ? "n-trees" : "n-ground" });
                     }
                 }
                 const young = isWood ? null : this._youngPlantAt(tx, ty);
-                if (young) plants.push({ ...bushOn(tx, ty, this.biome, seed, young.size), sprite: "n-trees" });
+                const bush = young ? pressPlant(bushOn(tx, ty, this.biome, seed, young.size), pressed, tx, ty) : null;
+                if (bush) plants.push({ ...bush, sprite: "n-trees", groundFlat: bush.rotation !== undefined });
                 if (!isWood && (hasRocksSprite || hasRuinsSprite)) {
                     const placed = [
                         ...(hasRocksSprite ? rocksOn(tx, ty, this.biome, terrainAt, propOpts) : []),
@@ -989,7 +994,7 @@ export class ChunkedTerrainRenderer {
             const bGround = (b.sprite === "n-ground" || b.groundFlat) ? -1 : 1;
             return aGround === bGround ? a.y - b.y : aGround - bGround;
         });
-        return drifts.concat(plants.flatMap(({ sprite, animation, pick, x, y, scale, tint }) => {
+        return drifts.concat(plants.flatMap(({ sprite, animation, pick, x, y, scale, tint, rotation, stretch, petals = [] }) => {
             const art = sprite === SPORE_TREE_SPRITE_PREFIX
                 ? (() => {
                     const texture = this.tileAtlas.getSpriteTexture(SPORE_TREE_SPRITE_PREFIX, this.biome, animation, 0);
@@ -1003,10 +1008,29 @@ export class ChunkedTerrainRenderer {
                 picture.skew?.set?.(treeSkew, 0);
             }
             picture.position.set((x - rect.x0) * tileSize, (y - rect.y0) * tileSize);
+            if (rotation !== undefined) { // crushed (M25)
+                if (sprite === "n-ground") picture.alpha = LYING_ALPHA;
+                picture.skew?.set?.(0, 0);
+                picture.rotation = rotation;
+                picture.scale.set(scale * stretch.width, scale * stretch.length);
+                return [picture, ...petals.map((petal) => {
+                    const bit = new PIXI.Sprite({ texture: PIXI.Texture.WHITE, tint: petal.tint });
+                    bit.setSize(tileSize * 0.06, tileSize * 0.04);
+                    bit.rotation = petal.rotation;
+                    bit.position.set((petal.x - rect.x0) * tileSize, (petal.y - rect.y0) * tileSize);
+                    return bit;
+                })];
+            }
             if (sprite !== "n-ground") return [picture];
             picture.alpha = LYING_ALPHA;
             return this.biome === "winter" ? [picture, this._snowDrift(x, y, rect, scale, 0.5)] : [picture];
         }));
+    }
+
+    /** What went over the small plants of a tile (M25), as the player last saw that ground. */
+    _pressedPlantsAt(tx, ty) {
+        if (!this.ground) return null;
+        return this.sightMemory ? this.sightMemory.getPerceivedPlants(this.ground, tx, ty) : getPressedPlants(this.ground, this.grid.width, tx, ty);
     }
 
     /** What grows on a tile of a pit that was given back to nature (EC91), as `{ kind, size }`, or undefined. */

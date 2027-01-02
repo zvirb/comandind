@@ -38,6 +38,15 @@ flowchart LR
 - **Hunt (J)** sends the selected units with guns after the nearest wild herd, one animal after the other. A right click on an animal shoots only that one, also on a rival's farm.
 - Explosions hurt animals too.
 
+## Birds in the trees
+
+About one tree in eight has birds in it: 3 to 12 pigeons and small birds, crows in winter, or one big bird. The match seed decides which trees.
+
+- A soldier or vehicle that moves within 2 tiles wakes them, and so does a shot or blast within 8. They fly up, circle for 5 seconds and settle in trees further away. Trees within 6 tiles of the one they left stay empty for 90 seconds.
+- Whoever sees ground at most 6 tiles away sees them above it, computer players too. They show that something moves, not what or whose.
+- Guards on foot who stand still turn to look. A computer player sends one free armed unit when birds rise within 16 tiles of a building of its own, at most every 30 seconds.
+- Units that stand still, creep or are in the air wake none. At night only shots and blasts do. Burnt trees have none until they are green again.
+
 ## Food harvester
 
 A `food-harvester` (HM03) reaps ripe wheat fields (which grow back every 60 seconds) and collects farm livestock and wild herds while leaving two breeding animals in each herd, then unloads food at the nearest refinery or headquarters.

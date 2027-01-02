@@ -171,6 +171,8 @@ import { MineSignLookSystem } from "../rendering/MineSignLookSystem.js";
 import { SmokeLookSystem } from "../rendering/SmokeLookSystem.js";
 import { VehicleLookSystem } from "../rendering/VehicleLookSystem.js";
 import { WildlifeSystem } from "../ecs/economy/WildlifeSystem.js";
+import { TreeBirdsSystem } from "../ecs/TreeBirdsSystem.js";
+import { TreeBirdsLook } from "../rendering/TreeBirdsLook.js";
 import { WildlifeLook } from "../rendering/WildlifeLook.js";
 import { FarmLookSystem } from "../rendering/FarmLookSystem.js";
 import { RepairLookSystem } from "../rendering/RepairLookSystem.js";
@@ -873,6 +875,11 @@ export class GameScene {
             match: this.match, tileMap: this.tileMap, projectiles: this.projectileSystem, unitDefs: gameData.units, tileSize: gameData.getTileSize()
         });
         this.world.addSystem(this.smallThings);
+        if (this.tileMap && !isSpriteTest()) {
+            this.world.addSystem(new TreeBirdsSystem(this.world, {
+                match: this.match, tileMap: this.tileMap, projectiles: this.projectileSystem, unitDefs: gameData.units, seed: this.mapSeed ?? 1
+            }));
+        }
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
         this.world.addSystem(this.buildingDamageSystem);
         this.buildingFireSystem = new BuildingFireSystem(this.world, {
@@ -1652,6 +1659,14 @@ export class GameScene {
             makeSprite: (fall) => this.entityFactory.createFallingSprite(fall),
             getSunlight: () => this.dayNight?.lighting?.clock?.sunlight ?? 1
         }));
+        if (this.match.treeBirds) {
+            this.world.addSystem(new TreeBirdsLook(this.world, {
+                application, textures, match: this.match, tileSize, biome: this.mapBiome,
+                sight: () => ({ ...this.getLocalSightMode(), grid: this.sightGrid() }),
+                getQuality: () => loadSettings().display?.quality || "high",
+                onFlock: (at) => this.sounds?.flockRose(at)
+            }));
+        }
         if (this.economy) {
             this.world.addSystem(new WildlifeLook(this.world, {
                 application, textures, match: this.match, tileSize,
@@ -1883,6 +1898,7 @@ export class GameScene {
             getZoom: () => camera.scale ?? 1,
             isOnFoot: (unitType) => gameData.getUnitInfo(unitType)?.class === "infantry"
         });
+        if (this.match.treeBirds) this.sounds.letFlocksCall();
         this.commandSystem.onOrder = (order) => this.sounds?.ordered(order);
     }
 

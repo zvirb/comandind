@@ -35,6 +35,7 @@ import { isFiniteStripMineSite } from "../map/stripMines.js";
 import { areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
 import { VisibilityGrid } from "../fog/VisibilityGrid.js";
 import { sightOf } from "../fog/RadarContacts.js";
+import { SHOT_REACH, seesBirdsAt } from "../game/treeBirds.js";
 import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
 import { addFactionResource, getFactionResources } from "../game/matchState.js";
 import { hasBuildingCapability, resolveForFaction, roleOf } from "../data/capabilities.js";
@@ -61,6 +62,9 @@ const GATHERED_TILES = 6;
 const STAGE_TILES = 20;
 /** The gathering place is chosen anew this often, as the base grows and the enemy is found. */
 const RALLY_CHOICE_MS = 20000;
+/** Birds worth a look rise at most this far from a building of its own, and only so often (M34). */
+const BIRDS_NEAR_BASE_TILES = 16;
+const BIRDS_WAIT_MS = 30000;
 /** Around a wave, this far, enemies keep it from tearing down a building all together. */
 const FIGHT_TILES = 11;
 /** Wounded units of a wave get out of the fire, this far back, instead of driving home across the map. */
@@ -761,6 +765,8 @@ export class SkirmishMatchAI {
                 cadence,
                 executor,
                 scoutIntel: new ScoutIntel(),
+                lastBirdsId: 0, // the newest flock it has thought about (M34)
+                lastBirdsMs: -Infinity,
                 visibilityGrid: null,
                 ownVisibilityGrid: null,
                 logistics: new LineNetworkController({ faction: playerId, playerId }),
@@ -1764,6 +1770,8 @@ export class SkirmishMatchAI {
         });
         if (scout) this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [scout.id], x: scout.x, y: scout.y }, tick);
 
+        this._lookAtBirds(ctrl, free.filter((unit) => isIdle(unit) && unit.id !== ctrl.finder.scoutId && !ctrl.waves.waveIds.has(unit.id)), friendlyBuildings, simTimeMs, tick);
+
         const refuge = yard ? refugePlace(yard.getComponent(TransformComponent), rallyPoint, this.tileMap) : rallyPoint;
         const runMicro = () => {
             const microUnits = activeUnits.filter(({ id }) => !escortIds.has(id)
@@ -1861,6 +1869,34 @@ export class SkirmishMatchAI {
         ctrl.waveAim = { id: target.id, direct, wx, wy };
         const order = command?.type === COMMAND_TYPES.MOVE ? COMMAND_TYPES.MOVE : COMMAND_TYPES.ATTACK;
         this._enqueue(ctrl, order, { entityIds, ...(direct ? { targetId: target.id } : { x: dest.x, y: dest.y }) }, tick);
+    }
+
+    /**
+     * Birds that fly up near the base show that somebody is there (M34). One free
+     * unit goes to look, unless a friend of its own walks there. It sees a flock
+     * by the same rule as a person, and learns neither what nor whose it was.
+     */
+    _lookAtBirds(ctrl, free, friendlyBuildings, simTimeMs, tick) {
+        const news = (this.match.treeBirds?.flocks ?? []).filter(({ id }) => id > ctrl.lastBirdsId);
+        if (news.length === 0) return;
+        ctrl.lastBirdsId = Math.max(...news.map(({ id }) => id));
+        if (simTimeMs - ctrl.lastBirdsMs < BIRDS_WAIT_MS) return;
+        const { tileSize } = this.tileMap;
+        const isNear = (place, tiles) => ({ x, y }) => dist(x, y, place.x, place.y) <= tiles * tileSize;
+        for (const flock of news) {
+            const place = { x: (flock.x + 0.5) * tileSize, y: (flock.y + 0.5) * tileSize };
+            if (!friendlyBuildings.some(isNear(place, BIRDS_NEAR_BASE_TILES))) continue;
+            if (!seesBirdsAt(ctrl.visibilityGrid, [ctrl.playerId], flock.x, flock.y)) continue;
+            const isOwn = [...this.world.entities].some((entity) => isAlive(entity) && sideOf(entity) === ctrl.playerId
+                && entity.getComponent(UnitComponent) && isNear(place, SHOT_REACH)(entity.getComponent(TransformComponent)));
+            if (isOwn) continue;
+            const armed = free.filter(({ unitType }) => this.baseSystem.unitDefs.get(unitType)?.weapon);
+            const [nearest] = armed.sort((a, b) => dist(a.x, a.y, place.x, place.y) - dist(b.x, b.y, place.x, place.y) || a.id - b.id);
+            if (!nearest) return;
+            ctrl.lastBirdsMs = simTimeMs;
+            this._enqueue(ctrl, COMMAND_TYPES.MOVE, { entityIds: [nearest.id], ...place }, tick);
+            return;
+        }
     }
 
     /** Deterministic fog-honest flank waypoint during long marches so armies avoid head-on highway stalemates. */

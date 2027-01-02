@@ -51,6 +51,7 @@ export class AnimalSoundscape {
         this.wasFleeing = new WeakSet();
         this.lastCombatAt = -Infinity;
         this.lastFlockAt = -Infinity;
+        this.flocksAreShown = false; // then `flockRose` tells of each, and shots alone wake none (M34)
         this.pendingAnswers = []; // { dueMs, species, entityId, at, young }
         const startNow = audio?.now?.() ?? 0;
         this.nextCallAt = startNow + randRange(random, CALL_GAP_MS) * 0.5;
@@ -74,7 +75,7 @@ export class AnimalSoundscape {
         this.lastCombatAt = now;
         this.pendingAnswers = [];
 
-        if (!at || !this.tileMap || !this.audio?.playAnimal) return;
+        if (this.flocksAreShown || !at || !this.tileMap || !this.audio?.playAnimal) return;
         if ((now - this.lastFlockAt) < FLOCK_COOLDOWN_MS) return;
 
         const tileSize = this.tileMap.tileSize || 48;
@@ -97,6 +98,11 @@ export class AnimalSoundscape {
                 }
             }
         }
+    }
+
+    /** A flock that the player sees rises from its tree. */
+    flockRose(at) {
+        this.audio?.playAnimal?.("bird-flock", "burst", { at, zoom: this.getZoom(), priority: 2 });
     }
 
     /** Public fog-safe hook for future wildlife/sea/town events (M34/M35/M47/M49/TW12). */

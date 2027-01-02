@@ -56,8 +56,16 @@ export const HARD_RUT_WORN_FLOOR = 48;
 export const CROSSING_FLAGS = Object.freeze({
     VEHICLE_TRACK: 1,
     FOOTPRINTS: 2,
-    HARD_DRIED_RUTS: 4
+    HARD_DRIED_RUTS: 4,
+    /** Small plants lie flat here (M25): a vehicle or many soldiers came by in the last `trackFadeSeconds`. */
+    PRESSED: 8,
+    /** A tracked or heavy vehicle came by, so small bushes are broken as well (M25). */
+    PRESSED_HARD: 16
 });
+/** These two only change the look: no rule may find a track by them. */
+const LOOK_FLAGS = CROSSING_FLAGS.PRESSED | CROSSING_FLAGS.PRESSED_HARD;
+/** In the marks of a tile as somebody saw it: the ground is a bare trail, or was until now, and nothing grows on it. */
+const BARE_MARK = 32;
 
 export const DEFAULT_TRACKS_AND_TRAILS_RULES = Object.freeze({
     pieceStepTiles: 0.5,
@@ -798,6 +806,49 @@ export function addArrivalTracks(tileMap, entity, { tiles = 4, rules = DEFAULT_T
  * Called once per tile entered (never per simulation step).
  */
 export function recordTileCrossing(tileMap, tx, ty, mover, angleRad, nowMs = 0, rules = DEFAULT_TRACKS_AND_TRAILS_RULES) {
+    const crossed = markTileCrossing(tileMap, tx, ty, mover, angleRad, nowMs, rules);
+    if (crossed.surface) pressPlants(tileMap, tx, ty, mover, angleRad, nowMs, mergeRules(rules));
+    return crossed;
+}
+
+/** Small plants under a vehicle, or under many soldiers, lie flat the way it went (M25). */
+function pressPlants(tileMap, tx, ty, mover, angleRad, nowMs, cfg) {
+    const ground = tileMap.ground;
+    const entry = ground.trackStore.getCrossing(ty * tileMap.width + tx);
+    if (!entry) return;
+    const isInfantry = mover.weightClass === "infantry";
+    if (isInfantry && entry.footCount < mMax(1, mRound(cfg.mudFootprintMinSoldiers || 10))) return;
+    const flags = entry.flags | CROSSING_FLAGS.PRESSED | (mover.weightClass === "heavy" ? CROSSING_FLAGS.PRESSED_HARD : 0);
+    const dirByte = angleToByte(angleRad);
+    // The picture is only painted again where plants change: they fall, or turn by more than an eighth of a circle
+    const turned = mAbs(((dirByte - entry.dirByte + 384) & 255) - 128) > 32;
+    if (flags !== entry.flags || turned) ground.markDirtyTile?.(tx, ty);
+    entry.flags = flags;
+    entry.dirByte = dirByte;
+    entry.lastTimeMs = nowMs;
+}
+
+/** What plants show of a crossing: pressed, pressed hard, bare. 0 is untouched ground. */
+function plantMarks(crossing, worn) {
+    if (!crossing) return worn >= TRAIL_WORN_MIN ? BARE_MARK : 0;
+    const bare = worn >= TRAIL_WORN_MIN || (worn > 0 && crossing.peakWorn >= TRAIL_WORN_MIN);
+    return (crossing.flags & LOOK_FLAGS) | (bare ? BARE_MARK : 0);
+}
+
+const asPressed = (marks, dirByte) => (marks === 0 ? null : {
+    bare: (marks & BARE_MARK) !== 0,
+    hard: (marks & CROSSING_FLAGS.PRESSED_HARD) !== 0,
+    flat: (marks & CROSSING_FLAGS.PRESSED) !== 0,
+    direction: byteToAngle(dirByte)
+});
+
+/** How small plants on a tile stand (M25), as `{ flat, hard, bare, direction }`, or null where nothing went. */
+export function getPressedPlants(ground, width, tx, ty) {
+    const crossing = ground?.trackStore?.getCrossing(ty * width + tx) ?? null;
+    return asPressed(plantMarks(crossing, ground?.getWorn(tx, ty) ?? 0), crossing?.dirByte ?? 0);
+}
+
+function markTileCrossing(tileMap, tx, ty, mover, angleRad, nowMs = 0, rules = DEFAULT_TRACKS_AND_TRAILS_RULES) {
     if (!tileMap?.ground || !mover) return { marked: false, surface: null, emitPiece: false, density: "one" };
     const surface = resolveTrackSurface(tileMap, tx, ty);
     if (!surface) return { marked: false, surface: null, emitPiece: false, density: "one" };
@@ -1159,8 +1210,8 @@ export function getTileTrackInfo(tileMap, tx, ty) {
     const idx = ty * tileMap.width + tx;
     const worn = ground.getWorn(tx, ty);
     const crossing = ground.trackStore?.getCrossing(idx) || null;
-    if (worn === 0 && (!crossing || crossing.flags === 0)) return null;
-    const flags = crossing ? crossing.flags : 0;
+    const flags = crossing ? crossing.flags & ~LOOK_FLAGS : 0;
+    if (worn === 0 && flags === 0) return null;
     return {
         worn,
         direction: crossing ? byteToAngle(crossing.dirByte) : 0,
@@ -1339,7 +1390,7 @@ export function stepTracksAndTrails(tileMap, deltaSeconds, {
                         if (next === 0 && meta) {
                             meta.flags &= ~(CROSSING_FLAGS.VEHICLE_TRACK | CROSSING_FLAGS.FOOTPRINTS);
                             meta.footCount = 0;
-                            if (meta.trafficAcc <= 0) store.tileCrossings.delete(idx);
+                            if (meta.trafficAcc <= 0 && (meta.flags & LOOK_FLAGS) === 0) store.tileCrossings.delete(idx);
                         }
                         if (block.nonZero === 0) return;
                     }
@@ -1355,11 +1406,16 @@ export function stepTracksAndTrails(tileMap, deltaSeconds, {
             const tx = idx % w;
             const ty = (idx / w) | 0;
             const worn = ground.getWorn(tx, ty);
+            // Plants stand up again when nobody came by for as long as a track takes to fade
+            if ((meta.flags & LOOK_FLAGS) !== 0 && nowMs - meta.lastTimeMs >= trackFadeSec * 1000) {
+                meta.flags &= ~LOOK_FLAGS;
+                ground.markDirtyTile?.(tx, ty);
+            }
             if (worn === 0 && (meta.flags & (CROSSING_FLAGS.VEHICLE_TRACK | CROSSING_FLAGS.FOOTPRINTS)) === 0) {
                 if (nowMs <= 0 || nowMs - meta.lastTimeMs >= 2000) {
                     meta.trafficAcc = mMax(0, meta.trafficAcc - trafficDecay);
                 }
-                if (meta.trafficAcc === 0 && meta.footCount === 0) {
+                if (meta.trafficAcc === 0 && meta.footCount === 0 && (meta.flags & LOOK_FLAGS) === 0) {
                     store.tileCrossings.delete(idx);
                 }
             }
@@ -1392,6 +1448,8 @@ export class GroundSightMemory {
         const total = this.width * this.height;
         this.seenAtMs = new I32(total).fill(-1);
         this.seenWorn = new U8(total);
+        this.seenPlants = new U8(total);
+        this.seenDir = new U8(total);
         this.wholeMap = false;
         this._lastSyncMs = -1;
         this._lastVisVersion = -1;
@@ -1402,6 +1460,8 @@ export class GroundSightMemory {
         const nh = mMax(0, mTrunc(newHeight));
         const nextSeen = new I32(nw * nh).fill(-1);
         const nextWorn = new U8(nw * nh);
+        const nextPlants = new U8(nw * nh);
+        const nextDir = new U8(nw * nh);
         for (let y = 0; y < this.height; y++) {
             const ny = y + dy;
             if (ny < 0 || ny >= nh) continue;
@@ -1412,12 +1472,16 @@ export class GroundSightMemory {
                 const ni = ny * nw + nx;
                 nextSeen[ni] = this.seenAtMs[oi];
                 nextWorn[ni] = this.seenWorn[oi];
+                nextPlants[ni] = this.seenPlants[oi];
+                nextDir[ni] = this.seenDir[oi];
             }
         }
         this.width = nw;
         this.height = nh;
         this.seenAtMs = nextSeen;
         this.seenWorn = nextWorn;
+        this.seenPlants = nextPlants;
+        this.seenDir = nextDir;
         this._lastSyncMs = -1;
         this._lastVisVersion = -1;
     }
@@ -1446,6 +1510,7 @@ export class GroundSightMemory {
         const ground = tileMap.ground;
         const seenAt = this.seenAtMs;
         const seenWorn = this.seenWorn;
+        const { seenPlants, seenDir } = this;
         const stamp = mMax(0, mTrunc(nowMs));
         const crossings = ground?.trackStore?.tileCrossings || null;
         const hasCrossings = Boolean(crossings && crossings.size > 0);
@@ -1480,16 +1545,20 @@ export class GroundSightMemory {
                 const ty = (idx / w) | 0;
                 const prevSeen = seenAt[idx];
                 const curWorn = ground ? ground.getWorn(tx, ty) : 0;
-                const newCrossing = hasCrossings && prevSeen >= 0 && (crossings.get(idx)?.lastTimeMs ?? -1) > prevSeen;
+                const crossing = hasCrossings ? crossings.get(idx) : null;
+                const newCrossing = prevSeen >= 0 && (crossing?.lastTimeMs ?? -1) > prevSeen;
+                const marks = crossing || curWorn !== 0 ? plantMarks(crossing, curWorn) : 0;
                 const firstRevealHasTracks = prevSeen < 0 && (
-                    curWorn !== 0 || Boolean(ground?.trackStore?.hasPiecesInBlockForTile(tx, ty))
+                    curWorn !== 0 || marks !== 0 || Boolean(ground?.trackStore?.hasPiecesInBlockForTile(tx, ty))
                 );
-                if (firstRevealHasTracks || (prevSeen >= 0 && (seenWorn[idx] !== curWorn || newCrossing))) {
+                if (firstRevealHasTracks || (prevSeen >= 0 && (seenWorn[idx] !== curWorn || seenPlants[idx] !== marks || newCrossing))) {
                     changed = true;
                     ground?.markDirtyTile?.(tx, ty);
                 }
                 seenAt[idx] = stamp;
                 seenWorn[idx] = curWorn;
+                seenPlants[idx] = marks;
+                if (marks !== 0) seenDir[idx] = crossing?.dirByte ?? 0;
             }
             return changed;
         }
@@ -1508,16 +1577,20 @@ export class GroundSightMemory {
                 const idx = row + tx;
                 const prevSeen = seenAt[idx];
                 const curWorn = ground ? ground.getWorn(tx, ty) : 0;
-                const newCrossing = hasCrossings && prevSeen >= 0 && (crossings.get(idx)?.lastTimeMs ?? -1) > prevSeen;
+                const crossing = hasCrossings ? crossings.get(idx) : null;
+                const newCrossing = prevSeen >= 0 && (crossing?.lastTimeMs ?? -1) > prevSeen;
+                const marks = crossing || curWorn !== 0 ? plantMarks(crossing, curWorn) : 0;
                 const firstRevealHasTracks = prevSeen < 0 && (
-                    curWorn !== 0 || Boolean(ground?.trackStore?.hasPiecesInBlockForTile(tx, ty))
+                    curWorn !== 0 || marks !== 0 || Boolean(ground?.trackStore?.hasPiecesInBlockForTile(tx, ty))
                 );
-                if (firstRevealHasTracks || (prevSeen >= 0 && (seenWorn[idx] !== curWorn || newCrossing))) {
+                if (firstRevealHasTracks || (prevSeen >= 0 && (seenWorn[idx] !== curWorn || seenPlants[idx] !== marks || newCrossing))) {
                     changed = true;
                     ground?.markDirtyTile?.(tx, ty);
                 }
                 seenAt[idx] = stamp;
                 seenWorn[idx] = curWorn;
+                seenPlants[idx] = marks;
+                if (marks !== 0) seenDir[idx] = crossing?.dirByte ?? 0;
             }
         }
         return changed;
@@ -1531,6 +1604,13 @@ export class GroundSightMemory {
         const idx = ty * this.width + tx;
         if (this.seenAtMs[idx] < 0) return 0;
         return this.seenWorn[idx];
+    }
+
+    /** How small plants on a tile stood when it was last in sight (M25), see `getPressedPlants`. */
+    getPerceivedPlants(ground, tx, ty) {
+        if (this.wholeMap) return getPressedPlants(ground, this.width, tx, ty);
+        const idx = ty * this.width + tx;
+        return this.seenAtMs[idx] < 0 ? null : asPressed(this.seenPlants[idx], this.seenDir[idx]);
     }
 
     isPieceVisible(piece, tileMap) {

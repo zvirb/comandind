@@ -150,6 +150,16 @@ export class MatchSounds {
         if (entity) this.audio.play("unit-deploy", { at: placeOf(entity) });
     }
 
+    /** From now on wings are only heard where the picture shows a flock (M34). */
+    letFlocksCall() {
+        this.animals.flocksAreShown = true;
+    }
+
+    /** A flock came into view as it rose from its tree. */
+    flockRose(at) {
+        this.animals.flockRose(at);
+    }
+
     /** Play a fog-safe animal event for M34/M35/M47/M49/TW12 integrations. */
     playAnimalEvent(speciesOrSpriteId, event, at, opts) {
         return this.animals.playAnimalEvent(speciesOrSpriteId, event, at, opts);
