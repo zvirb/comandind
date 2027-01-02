@@ -41,6 +41,11 @@ const LocalSet = globalThis.Set;
 
 /** Extra tiles sampled around each chunk so outer tracks, shoulders, and wall rims match seamlessly. */
 export const STRIP_MINE_MARGIN_TILES = 3;
+/**
+ * Dots for each tile in the picture of light, dust and tracks: half of what the ground has. At full size one chunk took
+ * up to 2.6 s in the browser, so a pit stood unfinished after each jump (M109). The rock below keeps the full size.
+ */
+export const stripMinePaintSize = (tileSize) => Math.max(8, Math.round(tileSize / 2));
 
 /** Sun unit vector (upper-left NW light, matching terrain-art-spec.md and RA04). */
 const SUN_X = -0.7071;

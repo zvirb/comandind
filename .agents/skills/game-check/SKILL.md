@@ -21,6 +21,7 @@ It needs `npm ci` first. It finds a browser, serves `dist/`, clicks through the 
 | Battlefield windows | `game --check-views --out <folder>` checks shared orders, pause and window lifecycle and samples FPS and heap with 500 units. Add `--native-gl` for the default browser GPU backend. |
 | Battlefield window sync | Run `game --check-view-sync` separately to compare two online-mode clients using the lockstep client and server MatchState over a loopback WebSocket, including host reload and reopening. |
 | Edge scroll | `game --check-scroll` enters the building icons and resource bar from four sides and checks all four window edges. |
+| Unfinished ground | `game --check-ground` prints how long ground on the screen stays plain or without roads and edges after a jump, when zooming out and while scrolling, at full speed and with the CPU 4 times slower (M109). Nothing is drawn, so its picture is empty. |
 | Phone touch | `game --size 863x360 --touch --check-phone-still` uses real touch events and asserts the camera stands still on the base for 10 seconds after `Start match`. |
 | Wild animals | `game --climate wetland --wildlife n-jungle-parrot --zoom 3` reveals and centres a naturally spawned sprite. Kinds `bird`, `hunter`, `shy` and `swimmer` also work. |
 | A part of the map | `game` with `--look 128,90` (a tile) and optional `--zoom 0.5` (`0.25` to `4`) |

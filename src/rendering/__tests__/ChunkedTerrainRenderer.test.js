@@ -975,6 +975,7 @@ describe("ChunkedTerrainRenderer static cache & per-frame rebuild cap", () => {
 
         test("a new chunk takes several pictures and shows plain ground until it is finished", () => {
             const terrain = make();
+            perRead = 3;
             terrain.updateViewport(screen(1));
             expect(terrain.chunks.has(key(1))).toBe(false);
             expect([...terrain._plainGround.keys()]).toEqual([key(1)]);
@@ -1031,10 +1032,40 @@ describe("ChunkedTerrainRenderer static cache & per-frame rebuild cap", () => {
             terrain.destroy();
         });
 
-        test("a jump paints the screen in one go", () => {
+        test("a jump paints the screen in one picture on a fast computer, and in a few short ones on a slow one (M109)", () => {
+            perRead = 0.2;
+            const fast = make();
+            fast.updateViewport(screen(64));
+            expect(fast.chunks.has(key(4))).toBe(true);
+            expect(fast._plainGround.size).toBe(0);
+            fast.destroy();
+
+            const slow = make();
+            perRead = 5;
+            slow.updateViewport(screen(64));
+            expect([...slow._plainGround.keys()]).toEqual([key(4)]);
+            expect(untilDone(slow, screen(64))).toBeLessThan(12);
+            expect(slow._plainGround.size).toBe(0);
+            slow.destroy();
+        });
+
+        test("a chunk drawn without its roads and edges comes before new marks and does not wait for them (M109)", () => {
             const terrain = make();
-            terrain.updateViewport(screen(64));
-            expect(terrain.chunks.has(key(4))).toBe(true);
+            const entry = terrain.chunks.get(key(0));
+            entry.rough = true;
+            terrain.dirtyChunks.add(key(0));
+            terrain._repaintAfterMs = Infinity;
+            untilDone(terrain, screen(0));
+            expect(entry.rough).toBe(false);
+            terrain.destroy();
+        });
+
+        test("behind the loading picture the whole screen and the ring around it are painted to the end (M109)", () => {
+            const terrain = make({ prefetchMargin: 1 });
+            terrain.chunks.get(key(0)).rough = true;
+            terrain.finishView(screen(16), { ringMs: 10000 });
+            for (const k of [0, 1, 2]) expect(terrain.chunks.get(key(k))?.rough).toBe(false);
+            expect(terrain.chunks.get(key(1)).sprite.visible).toBe(true);
             expect(terrain._plainGround.size).toBe(0);
             terrain.destroy();
         });

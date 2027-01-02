@@ -11,7 +11,7 @@ import { createTerrainSurfaceWorker } from "./createTerrainSurfaceWorker.js";
 
 function defaultWorkerCount() {
     const cores = Number(globalThis.navigator?.hardwareConcurrency) || 4;
-    return Math.min(2, Math.max(1, cores >> 2));
+    return Math.min(3, Math.max(1, cores >> 1)); // a jump needs the parts of six and more chunks at once (M109)
 }
 
 export class TerrainSurfacePool {

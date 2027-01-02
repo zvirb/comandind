@@ -1461,6 +1461,15 @@ export class GameScene {
         }
         this.focusGame();
         this.setPerformanceMonitorVisible(this.services.debug);
+        if (this.terrainRenderer && camera) {
+            // Still behind the loading picture, so the first picture of the match has no unfinished ground (M109)
+            this.terrainRenderer.finishView({
+                x: camera.x,
+                y: camera.y,
+                width: camera.screenWidth / camera.scale,
+                height: camera.screenHeight / camera.scale
+            }, { ringMs: 400 });
+        }
     }
 
     /** The whole match as JSON, to go on with later through `enter({ savedMatch })`. */

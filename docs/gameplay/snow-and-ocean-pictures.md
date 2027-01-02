@@ -28,7 +28,7 @@ M52 (larger cliff pieces) and M83 (true slopes) come later.
 | Point | What is behind it | Row |
 |---|---|---|
 | Grey squares round the rim of pits, floor nearly black | The darkness of a pit is a black square over each tile, the rim is round | M108 |
-| Flat, hard-edged grey areas | Ground that was not painted yet, just after the start (most likely). Four new pictures at 2 and 22 seconds don't show it | M109 |
+| Flat, hard-edged grey areas | Ground that was not painted yet: one colour for each piece of 16 tiles. After a jump on the radar the roads, soft edges and pits were missing too, for 1 to 3 seconds, since finished pieces waited behind a brake meant for tyre tracks, and a piece with a pit took up to 2.6 s to work out. Mended with M109, see below | M109 |
 | Ring of rock round the islands, pits in the sea | Gone with the open shores | M92, M75 |
 | Straight coast, square islands, blocks on the radar | The map builder fills rectangles; the radar only draws the map | M82 |
 | Broken bank with pieces missing, grey squares behind it | Small cliff pieces that don't close; open shores replace most of them | M92, M52, M97 |
@@ -57,3 +57,16 @@ M52 (larger cliff pieces) and M83 (true slopes) come later.
 ## Only in these pictures
 
 "Enemy spotted" in the first second and the red rings on the radar come from the test command `reveal`, which shows the whole map at once. No player meets that. QA45 makes the command silent.
+
+## Unpainted ground after M109
+
+![Ground before it is painted: before (left) and after (right) M109](unpainted-ground-before-after-2027-01-02.jpg)
+
+Measured with `game-check.mjs --check-ground` on one winter map, computer without a graphics card, drawing calls left out. Times until the last piece on the screen was there.
+
+| | Before, CPU 4 times slower | After, CPU 4 times slower | After, full speed |
+|---|---|---|---|
+| Plain ground after a jump | none, but one picture of 91 to 116 ms | 0 to 0.15 s | none |
+| Roads and edges missing after a jump | more than 3 s | not seen | 0.13 to 0.45 s |
+| Plain ground when zooming out | 1.4 s | none | none |
+| Pictures with plain ground in 5 s of scrolling | 29 of 129 | none | none |

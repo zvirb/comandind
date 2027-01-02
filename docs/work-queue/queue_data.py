@@ -13171,7 +13171,7 @@ HOLDS = {
     ], _HOLD_CLAUDE_STATS),
     **dict.fromkeys(["M41", "AU27", "B21", "B22", "UI42"], _HOLD_CLAUDE_THREAD),
     **dict.fromkeys([
-        "M105", "M104", "M106", "B51", "M109", "M96", "M110", "M107", "M98", "M99", "M101",  # ground, water and light
+        "M105", "M104", "M106", "B51", "M96", "M110", "M107", "M98", "M99", "M101",  # ground, water and light
         "M73", "M75", "M78", "M80", "M82", "M85", "M52", "M83", "M93", "M94", "EC83",  # shapes of maps, crystals
         "UI90", "UI91", "UI92", "UI93", "UI94", "UI95", "UI96", "B49", "QA45", "C34",  # the screen in a match
     ], _HOLD_PICTURES),
@@ -13187,8 +13187,9 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
-    "M100": "the PR \"M100, M108: Rock on every step in height, and pits without grey squares\"",
-    "M108": "the PR \"M100, M108: Rock on every step in height, and pits without grey squares\"",
+    "M109": "the PR \"M100, M108, M109: Rock on every step in height, pits without grey squares, no unpainted ground\"",
+    "M100": "the PR \"M100, M108, M109: Rock on every step in height, pits without grey squares, no unpainted ground\"",
+    "M108": "the PR \"M100, M108, M109: Rock on every step in height, pits without grey squares, no unpainted ground\"",
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
     "M102": "the PR \"M102: Tanks flatten fences, stalls and lamp posts in a match\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
