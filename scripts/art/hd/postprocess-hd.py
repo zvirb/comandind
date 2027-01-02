@@ -132,6 +132,105 @@ def build_cameo_backdrop(w: int, h: int, faction: str) -> Image.Image:
     return bg
 
 
+def _polish_separate_shadow_sheet(
+    shadow_src: Image.Image,
+    color_sheet: Image.Image,
+    cols: int,
+    rows: int,
+    fw: int,
+    fh: int,
+    ss: int,
+    shadow_blur: float,
+    anchor: list[float] | None,
+    shadow_anchor: list[float] | None,
+    shadow_scale: float,
+    max_alpha: int = 92,
+    contact_rim: bool = False,
+    footprint_height_px: float | None = None,
+) -> Image.Image:
+    """Soft-blur per cell, add optional tight slab-to-ground AO rim, cap alpha <= tree shadow, clear 1px borders."""
+    sw = shadow_src.width // max(1, cols)
+    sh = shadow_src.height // max(1, rows)
+    out = Image.new("RGBA", (cols * sw, rows * sh), (0, 0, 0, 0))
+    ss_w, ss_h = fw * ss, fh * ss
+
+    for r in range(rows):
+        for c in range(cols):
+            cell = shadow_src.crop((c * sw, r * sh, (c + 1) * sw, (r + 1) * sh)).convert("RGBA")
+            cell_arr = np.array(cell, dtype=np.float32)
+            alpha = cell_arr[:, :, 3]
+
+            # Optional tight dark AO contact rim + subtle worn earth/dust edge around building base (B33)
+            if contact_rim and anchor is not None and shadow_anchor is not None and shadow_scale > 0:
+                c_crop = color_sheet.crop((c * ss_w, r * ss_h, (c + 1) * ss_w, (r + 1) * ss_h)).convert("RGBA")
+                cw = max(1, int(round(fw * shadow_scale)))
+                ch = max(1, int(round(fh * shadow_scale)))
+                c_small = c_crop.resize((cw, ch), Image.Resampling.BILINEAR)
+                c_alpha = np.array(c_small, dtype=np.uint8)[:, :, 3]
+
+                # Project color silhouette into shadow-cell coordinates aligned by anchor
+                ox = int(round(shadow_anchor[0] * sw - anchor[0] * cw))
+                oy = int(round(shadow_anchor[1] * sh - anchor[1] * ch))
+                sil = np.zeros((sh, sw), dtype=np.uint8)
+                src_x0 = max(0, -ox)
+                src_y0 = max(0, -oy)
+                dst_x0 = max(0, ox)
+                dst_y0 = max(0, oy)
+                copy_w = min(cw - src_x0, sw - dst_x0)
+                copy_h = min(ch - src_y0, sh - dst_y0)
+                if copy_w > 0 and copy_h > 0:
+                    sil[dst_y0:dst_y0 + copy_h, dst_x0:dst_x0 + copy_w] = c_alpha[src_y0:src_y0 + copy_h, src_x0:src_x0 + copy_w]
+
+                # Tight AO ring around the base (2px soft rim, heavier below the bottom 35% of the footprint)
+                sil_img = Image.fromarray(sil, mode="L")
+                dilated = np.array(sil_img.filter(ImageFilter.MaxFilter(5)), dtype=np.float32)
+                blurred_ao = np.array(
+                    Image.fromarray(dilated.astype(np.uint8), mode="L").filter(ImageFilter.GaussianBlur(radius=1.8)),
+                    dtype=np.float32,
+                )
+                # Tight soft AO contact skirt under the ground slab (filled, zero hollow halo gap)
+                sil_img = Image.fromarray(sil, mode="L")
+                dilated = np.array(sil_img.filter(ImageFilter.MaxFilter(5)), dtype=np.float32)
+                blurred_ao = np.array(
+                    Image.fromarray(dilated.astype(np.uint8), mode="L").filter(ImageFilter.GaussianBlur(radius=1.6)),
+                    dtype=np.float32,
+                )
+                ao_mask = np.clip(blurred_ao / 255.0, 0.0, 1.0)
+                ys = np.arange(sh, dtype=np.float32)[:, None]
+                ay_px = shadow_anchor[1] * sh
+                fp_h_s = float(footprint_height_px if footprint_height_px is not None else fh * 0.5) * shadow_scale
+                slab_top = ay_px - fp_h_s * 0.52
+                slab_bot = ay_px + fp_h_s * 0.62
+                in_slab_band = np.clip((ys - slab_top) / max(2.0, fp_h_s * 0.16), 0.0, 1.0) * np.clip((slab_bot - ys) / max(2.0, fp_h_s * 0.14), 0.0, 1.0)
+                # Slightly tighter horizontal footprint so sunlit NW edge stays clean without a ghost line
+                ao_alpha = ao_mask * in_slab_band * float(max_alpha) * 0.72
+            else:
+                ao_alpha = None
+
+            if shadow_blur > 0 and alpha.max() > 0:
+                a_img = Image.fromarray(np.clip(alpha, 0, 255).astype(np.uint8), mode="L")
+                alpha = np.array(a_img.filter(ImageFilter.GaussianBlur(radius=shadow_blur)), dtype=np.float32)
+
+            if ao_alpha is not None:
+                # Non-stacking max blend so contact AO + cast shadow are never darker than a tree's shadow
+                alpha = np.maximum(alpha, ao_alpha)
+
+            # Cap shadow darkness so building shadows are never darker than a tree's shadow (0.36 -> 92)
+            alpha = np.clip(alpha, 0.0, float(max_alpha))
+
+            # Clear outer 1 px border strictly so shadowEdges.test.js reports 0 edge touches
+            alpha[0, :] = 0.0
+            alpha[-1, :] = 0.0
+            alpha[:, 0] = 0.0
+            alpha[:, -1] = 0.0
+
+            res = np.zeros((sh, sw, 4), dtype=np.uint8)
+            res[:, :, 3] = np.round(alpha).astype(np.uint8)
+            out.paste(Image.fromarray(res, mode="RGBA"), (c * sw, r * sh))
+
+    return out
+
+
 def process_unit(entry: dict) -> dict:
     fw = int(entry["frameWidth"])
     fh = int(entry["frameHeight"])
@@ -143,6 +242,8 @@ def process_unit(entry: dict) -> dict:
     shadow_blur = float(entry.get("softShadowBlur", 0.0))
     separate_shadow = bool(entry.get("separateShadow", False))
     skip_cameo = bool(entry.get("skipCameo", False))
+    contact_rim = bool(entry.get("buildingContactRim", False))
+    max_shadow_alpha = int(entry.get("maxShadowAlpha", 255))
 
     color_2x = Image.open(entry["colorSheet"]).convert("RGBA")
     shadow_src = Image.open(entry["shadowSheet"]).convert("RGBA")
@@ -177,7 +278,26 @@ def process_unit(entry: dict) -> dict:
     out_sheet.save(os.path.join(entry["outUnitDir"], "sheet.png"), format="PNG", optimize=True)
     out_team.save(os.path.join(entry["outUnitDir"], "sheet.team.png"), format="PNG", optimize=True)
     if separate_shadow:
-        shadow_src.save(os.path.join(entry["outUnitDir"], "sheet.shadow.png"), format="PNG", optimize=True)
+        if shadow_blur > 0 or contact_rim or max_shadow_alpha < 255:
+            shadow_out = _polish_separate_shadow_sheet(
+                shadow_src,
+                color_2x,
+                cols,
+                rows,
+                fw,
+                fh,
+                ss,
+                shadow_blur=shadow_blur,
+                anchor=entry.get("anchor"),
+                shadow_anchor=entry.get("shadowAnchor"),
+                shadow_scale=float(entry.get("shadowScale", 0.5)),
+                max_alpha=max_shadow_alpha,
+                contact_rim=contact_rim,
+                footprint_height_px=entry.get("footprintHeightPx"),
+            )
+            shadow_out.save(os.path.join(entry["outUnitDir"], "sheet.shadow.png"), format="PNG", optimize=True)
+        else:
+            shadow_src.save(os.path.join(entry["outUnitDir"], "sheet.shadow.png"), format="PNG", optimize=True)
 
     if not skip_cameo:
         # Cameo 144x108

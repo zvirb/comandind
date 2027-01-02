@@ -100,8 +100,9 @@ function createSceneAndLights() {
     const hemiLight = new THREE.HemisphereLight(0xc2d0df, 0x625a4e, 1.12);
     scene.add(hemiLight);
 
+    // B33: unified sun direction matching trees (render-nature / RA02) & vehicles (render-hd-units)
     const dirLight = new THREE.DirectionalLight(0xfff5e4, 2.25);
-    dirLight.position.set(-10, 14, -8);
+    dirLight.position.set(-8, 12, -8);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.width = 1024;
     dirLight.shadow.mapSize.height = 1024;
@@ -113,13 +114,14 @@ function createSceneAndLights() {
     dirLight.shadow.camera.top = d;
     dirLight.shadow.camera.bottom = -d;
     dirLight.shadow.bias = -0.0005;
+    dirLight.shadow.normalBias = 0.03;
     scene.add(dirLight);
 
     const rimLight = new THREE.DirectionalLight(0xbad0eb, 0.85);
     rimLight.position.set(10, 7, 12);
     scene.add(rimLight);
 
-    return scene;
+    return { scene, dirLight };
 }
 
 function makeBuildingCamera(frameW, frameH, anchorY, tilePx) {
@@ -135,12 +137,13 @@ function makeBuildingCamera(frameW, frameH, anchorY, tilePx) {
     return cam;
 }
 
-const shadowOnlyMat = new THREE.ShadowMaterial({ opacity: 0.42 });
+const shadowOnlyMat = new THREE.ShadowMaterial({ opacity: 0.36, color: 0x000000 });
+const casterOnlyMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const occluderMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true });
 
 window.renderHdBuilding = async (cfg) => {
     const mod = await import("/hd/buildings/" + cfg.id + ".mjs");
-    const scene = createSceneAndLights();
+    const { scene, dirLight } = createSceneAndLights();
 
     const paletteKey = cfg.faction === "factionB" ? "nod"
         : cfg.faction === "factionC" ? "voltaic"
@@ -157,8 +160,9 @@ window.renderHdBuilding = async (cfg) => {
     const root = built.root;
     root.traverse((obj) => {
         if (!obj.isMesh) return;
-        obj.castShadow = true;
-        obj.receiveShadow = true;
+        const isTransparent = Boolean(obj.material && obj.material.transparent && obj.material.opacity < 0.85);
+        obj.castShadow = !isTransparent;
+        obj.receiveShadow = !isTransparent;
     });
 
     // CV34: unstretch Z_DEPTH_SCALE -> rotate around Y -> restretch Z_DEPTH_SCALE
@@ -176,16 +180,51 @@ window.renderHdBuilding = async (cfg) => {
         scene.add(root);
     }
 
+    // B33: Lit team-colour mask matching render-hd-units.mjs so large team areas keep directional light & shade
     const meshStates = [];
     root.traverse((obj) => {
         if (!obj.isMesh) return;
         const isTeam = Boolean(obj.userData && obj.userData.team);
         const origMat = obj.material;
-        const teamMat = isTeam ? new THREE.MeshBasicMaterial({ color: 0xffffff }) : occluderMat;
-        meshStates.push({ mesh: obj, isTeam, origMat, teamMat });
+        const isTransparent = Boolean(origMat && origMat.transparent && origMat.opacity < 0.85);
+        const teamMat = isTeam ? new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            bumpMap: origMat?.bumpMap || null,
+            bumpScale: origMat?.bumpScale || 0.03,
+            roughness: 0.55,
+            metalness: 0.14
+        }) : occluderMat;
+        meshStates.push({ mesh: obj, isTeam, isTransparent, origMat, teamMat });
     });
 
-    const planeSpan = Math.max(cfg.widthTiles, cfg.heightTiles) * 1.6 + 10;
+    // B33: dynamically widen directional light shadow frustum & ground plane so tall/wide buildings never clip shadows
+    root.updateMatrixWorld(true);
+    const boundsBox = new THREE.Box3().setFromObject(root);
+    let neededExtent = 8.5;
+    if (!boundsBox.isEmpty()) {
+        const bSize = new THREE.Vector3();
+        boundsBox.getSize(bSize);
+        const maxHoriz = Math.max(
+            Math.abs(boundsBox.min.x),
+            Math.abs(boundsBox.max.x),
+            Math.abs(boundsBox.min.z),
+            Math.abs(boundsBox.max.z)
+        );
+        neededExtent = Math.max(8.5, Math.ceil(maxHoriz + bSize.y * 1.45 + 3));
+        if (neededExtent > 8.5) {
+            dirLight.shadow.camera.left = -neededExtent;
+            dirLight.shadow.camera.right = neededExtent;
+            dirLight.shadow.camera.top = neededExtent;
+            dirLight.shadow.camera.bottom = -neededExtent;
+            dirLight.shadow.camera.far = Math.max(48, neededExtent * 4);
+            dirLight.shadow.camera.updateProjectionMatrix();
+            const mapDim = neededExtent > 14 ? 2048 : 1024;
+            dirLight.shadow.mapSize.width = mapDim;
+            dirLight.shadow.mapSize.height = mapDim;
+        }
+    }
+
+    const planeSpan = Math.max(Math.max(cfg.widthTiles, cfg.heightTiles) * 2.2 + 16, neededExtent * 4);
     const shadowPlane = new THREE.Mesh(
         new THREE.PlaneGeometry(planeSpan, planeSpan * Math.SQRT2),
         shadowOnlyMat
@@ -201,7 +240,7 @@ window.renderHdBuilding = async (cfg) => {
             for (const st of meshStates) st.mesh.material = st.origMat;
         } else if (mode === "shadow") {
             shadowPlane.visible = true;
-            for (const st of meshStates) st.mesh.material = shadowOnlyMat;
+            for (const st of meshStates) st.mesh.material = st.isTransparent ? occluderMat : casterOnlyMat;
         } else if (mode === "team") {
             shadowPlane.visible = false;
             for (const st of meshStates) st.mesh.material = st.isTeam ? st.teamMat : occluderMat;
@@ -215,23 +254,24 @@ window.renderHdBuilding = async (cfg) => {
     const ssH = fh * ss;
     const cols = cfg.columns.length;
     const rows = cfg.rows || 1;
+    const emitShadow = cfg.emitShadow !== false;
 
     glCanvas.width = ssW;
     glCanvas.height = ssH;
     renderer.setSize(ssW, ssH, false);
     const camera = makeBuildingCamera(fw, fh, cfg.anchorY, cfg.tilePx);
 
-    const makeSheetCanvas = () => {
+    const makeSheetCanvas = (w = cols * ssW, h = rows * ssH) => {
         const c = document.createElement("canvas");
-        c.width = cols * ssW;
-        c.height = rows * ssH;
+        c.width = w;
+        c.height = h;
         return c;
     };
     const colorSheet = makeSheetCanvas();
-    const shadowSheet = makeSheetCanvas();
+    const shadowSheet = emitShadow ? null : makeSheetCanvas();
     const teamSheet = makeSheetCanvas();
     const cCtx = colorSheet.getContext("2d");
-    const sCtx = shadowSheet.getContext("2d");
+    const sCtx = shadowSheet ? shadowSheet.getContext("2d") : null;
     const tCtx = teamSheet.getContext("2d");
 
     for (let r = 0; r < rows; r++) {
@@ -247,10 +287,12 @@ window.renderHdBuilding = async (cfg) => {
             renderer.render(scene, camera);
             cCtx.drawImage(glCanvas, c * ssW, r * ssH);
 
-            setPassMode("shadow");
-            renderer.clear();
-            renderer.render(scene, camera);
-            sCtx.drawImage(glCanvas, c * ssW, r * ssH);
+            if (!emitShadow && sCtx) {
+                setPassMode("shadow");
+                renderer.clear();
+                renderer.render(scene, camera);
+                sCtx.drawImage(glCanvas, c * ssW, r * ssH);
+            }
 
             if (slot.animation !== "destroyed") {
                 setPassMode("team");
@@ -259,6 +301,115 @@ window.renderHdBuilding = async (cfg) => {
                 tCtx.drawImage(glCanvas, c * ssW, r * ssH);
             }
         }
+    }
+
+    // B33: Separate full-room ground shadow sheet matching GV138 format (shadowScale = 0.5)
+    let outShadowDataUrl = null;
+    let shadowMeta = null;
+    if (emitShadow) {
+        const shadowScale = 0.5;
+        const padPx = 6;
+        let padFactor = 2.6;
+        let fit = null;
+
+        for (let attempt = 0; attempt < 3; attempt++) {
+            const gw = Math.ceil((fw * padFactor * shadowScale) / 2) * 2;
+            const gh = Math.ceil((fh * padFactor * shadowScale) / 2) * 2;
+            // shadowSs = 1 is crisp enough because postprocess applies a soft Gaussian penumbra blur
+            const shadowSs = 1;
+            const glW = gw * shadowSs;
+            const glH = gh * shadowSs;
+            glCanvas.width = glW;
+            glCanvas.height = glH;
+            renderer.setSize(glW, glH, false);
+            const shadowCam = makeBuildingCamera(gw, gh, 0.5, cfg.tilePx * shadowScale);
+
+            const rawShadow = makeSheetCanvas(cols * gw, rows * gh);
+            const rsCtx = rawShadow.getContext("2d");
+            rsCtx.imageSmoothingEnabled = true;
+            rsCtx.imageSmoothingQuality = "high";
+
+            for (let r = 0; r < rows; r++) {
+                if (facingPivot && Array.isArray(cfg.facingAngles)) {
+                    facingPivot.rotation.y = cfg.facingAngles[r] || 0;
+                }
+                for (let c = 0; c < cols; c++) {
+                    const slot = cfg.columns[c];
+                    built.applyPose(slot.animation, slot.frame, slot.totalFrames, r);
+                    setPassMode("shadow");
+                    renderer.clear();
+                    renderer.render(scene, shadowCam);
+                    rsCtx.drawImage(glCanvas, c * gw, r * gh, gw, gh);
+                }
+            }
+
+            const imgData = rsCtx.getImageData(0, 0, rawShadow.width, rawShadow.height).data;
+            const stride = rawShadow.width;
+            let minX = gw, minY = gh, maxX = -1, maxY = -1;
+            let hitBorder = false;
+
+            for (let r = 0; r < rows; r++) {
+                const rowBase = r * gh;
+                for (let c = 0; c < cols; c++) {
+                    const colBase = c * gw;
+                    for (let ly = 0; ly < gh; ly++) {
+                        const yOff = (rowBase + ly) * stride;
+                        for (let lx = 0; lx < gw; lx++) {
+                            if (imgData[(yOff + colBase + lx) * 4 + 3] === 0) continue;
+                            if (lx < minX) minX = lx;
+                            if (lx > maxX) maxX = lx;
+                            if (ly < minY) minY = ly;
+                            if (ly > maxY) maxY = ly;
+                            if (lx < padPx || ly < padPx || lx >= gw - padPx || ly >= gh - padPx) {
+                                hitBorder = true;
+                            }
+                        }
+                    }
+                }
+            }
+
+            fit = { rawShadow, gw, gh, minX, minY, maxX, maxY, hitBorder };
+            if (!hitBorder) break;
+            padFactor = Math.min(6.0, padFactor * 1.6);
+        }
+
+        const { rawShadow, gw, gh, minX, minY, maxX, maxY } = fit;
+        const ox = gw * 0.5;
+        const oy = gh * 0.5;
+        // Keep enough room around the ground slab footprint for the tight contact AO rim (not sky masts)
+        const halfFootW = Math.max(cfg.widthTiles, cfg.heightTiles) * cfg.tilePx * 0.5 * shadowScale;
+        const bodyTopS = Math.floor(oy - halfFootW) - 5;
+        const bodyBotS = Math.ceil(oy + halfFootW) + 5;
+        const bodyLeftS = Math.floor(ox - halfFootW) - 5;
+        const bodyRightS = Math.ceil(ox + halfFootW) + 5;
+        const x0 = maxX < minX ? Math.max(0, bodyLeftS) : Math.max(0, Math.min(bodyLeftS, minX - padPx));
+        const y0 = maxY < minY ? Math.max(0, bodyTopS) : Math.max(0, Math.min(bodyTopS, minY - padPx));
+        const x1 = maxX < minX ? Math.min(gw, bodyRightS) : Math.min(gw, Math.max(bodyRightS, maxX + 1 + padPx));
+        const y1 = maxY < minY ? Math.min(gh, bodyBotS) : Math.min(gh, Math.max(bodyBotS, maxY + 1 + padPx));
+        const cropW = Math.max(2, x1 - x0);
+        const cropH = Math.max(2, y1 - y0);
+        const sw = cropW % 2 === 0 ? cropW : cropW + 1;
+        const sh = cropH % 2 === 0 ? cropH : cropH + 1;
+
+        const cropped = makeSheetCanvas(cols * sw, rows * sh);
+        const csCtx = cropped.getContext("2d");
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                csCtx.drawImage(rawShadow, c * gw + x0, r * gh + y0, cropW, cropH, c * sw, r * sh, cropW, cropH);
+            }
+        }
+        outShadowDataUrl = cropped.toDataURL("image/png");
+        shadowMeta = {
+            shadowSize: [sw, sh],
+            shadowAnchor: [
+                Math.round(((ox - x0) / sw) * 10000) / 10000,
+                Math.round(((oy - y0) / sh) * 10000) / 10000
+            ],
+            shadowScale,
+            shadowHitBorder: fit.hitBorder
+        };
+    } else {
+        outShadowDataUrl = shadowSheet.toDataURL("image/png");
     }
 
     // DS14 section 7 cameo: 144x108 (2x = 288x216 -> 144x108), building fits middle 100x90 px
@@ -302,8 +453,9 @@ window.renderHdBuilding = async (cfg) => {
 
     return {
         colorSheet: colorSheet.toDataURL("image/png"),
-        shadowSheet: shadowSheet.toDataURL("image/png"),
+        shadowSheet: outShadowDataUrl,
         teamSheet: teamSheet.toDataURL("image/png"),
+        shadowMeta,
         cameoColor,
         cameoShadow,
         cameoTeam
@@ -773,7 +925,20 @@ async function main() {
         await runRecipeMode(rawArgs);
         return;
     }
-    const args = rawArgs.filter((a) => !a.startsWith("--"));
+    const workersArg = Number(parseFlag(rawArgs, "--workers") || 1);
+    const workers = Math.max(1, Math.min(8, Number.isFinite(workersArg) ? Math.floor(workersArg) : 1));
+    const idsFile = parseFlag(rawArgs, "--ids-file");
+    const skipFlags = new Set(["--workers", "--ids-file", "--out", "--recipe", "--count", "--seed"]);
+    const args = [];
+    for (let i = 0; i < rawArgs.length; i++) {
+        if (skipFlags.has(rawArgs[i])) { i++; continue; }
+        if (rawArgs[i].startsWith("--")) continue;
+        args.push(rawArgs[i]);
+    }
+    if (idsFile) {
+        const listed = JSON.parse(fs.readFileSync(idsFile, "utf8"));
+        if (Array.isArray(listed)) args.push(...listed);
+    }
     const targets = resolveTargets(args);
     if (targets.length === 0) {
         console.error("No matching model files found under scripts/art/hd/buildings/ for args:", args);
@@ -790,123 +955,188 @@ async function main() {
 
     const manifest = [];
     const outBuildingDirs = [];
-    try {
-        const page = await browser.newPage({ viewport: { width: 512, height: 512 } });
-        page.on("pageerror", (err) => console.error("[PAGEERROR]", err.message));
-        page.on("console", (msg) => {
-            if (msg.type() === "error") console.error("[CONSOLE]", msg.text());
+    const errors = [];
+    let nextIdx = 0;
+    let doneCount = 0;
+    const totalCount = targets.length;
+    const runStart = Date.now();
+
+    const flushBatch = (batchEntries, batchDirs) => {
+        if (batchEntries.length === 0) return;
+        const manifestPath = path.join(tmpDir, `manifest-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.json`);
+        fs.writeFileSync(manifestPath, JSON.stringify(batchEntries, null, 2));
+        const py = spawnSync("python", [path.join(__dirname, "postprocess-hd.py"), "--manifest", manifestPath], {
+            stdio: "inherit"
         });
-        await page.goto(url, { waitUntil: "domcontentloaded" });
-
-        for (const t of targets) {
-            const t0 = Date.now();
-            const spec = buildingSpec(t.role);
-            const spriteJson = spriteJsonForBuilding(t.role);
-            const isNeutral = t.faction === "neutral" || spriteJson.team === false;
-            const layout = getBuildingSheetLayout(spriteJson);
-            const [cw, ch] = CAMEO_SPEC.size;
-            const sheetPixelsBytes = layout.rows * layout.cols * spriteJson.size[0] * spriteJson.size[1] * 4 * 4;
-            const supersample = sheetPixelsBytes > 40_000_000 ? 1 : 2;
-
-            const facingIds = Array.isArray(spriteJson.facingIds) ? spriteJson.facingIds : Array.from({ length: spriteJson.facings || 1 }, (_, i) => i * (8 / Math.max(1, spriteJson.facings || 1)));
-            const facingAngles = facingIds.map((f) => (f * Math.PI) / 4);
-            const isCivilian = t.faction === "neutral" && t.id.startsWith("n-1950-");
-
-            const result = await page.evaluate((cfg) => window.renderHdBuilding(cfg), {
-                id: t.id,
-                role: t.role,
-                faction: t.faction,
-                widthTiles: spec.width,
-                heightTiles: spec.height,
-                frameWidth: spriteJson.size[0],
-                frameHeight: spriteJson.size[1],
-                anchorY: spriteJson.anchor[1],
-                tilePx: TILE,
-                supersample,
-                cameoWidth: cw,
-                cameoHeight: ch,
-                columns: layout.columns,
-                rows: layout.rows,
-                facingAngles,
-                rotateInHarness: isCivilian
-            });
-
-            const bTmp = path.join(tmpDir, t.id);
-            fs.mkdirSync(bTmp, { recursive: true });
-            const colorSheet = path.join(bTmp, "color.png");
-            const shadowSheet = path.join(bTmp, "shadow.png");
-            const teamSheet = path.join(bTmp, "team.png");
-            const cameoColor = path.join(bTmp, "cameo_color.png");
-            const cameoShadow = path.join(bTmp, "cameo_shadow.png");
-            const cameoTeam = path.join(bTmp, "cameo_team.png");
-
-            saveDataUrl(result.colorSheet, colorSheet);
-            saveDataUrl(result.shadowSheet, shadowSheet);
-            saveDataUrl(result.teamSheet, teamSheet);
-            if (!isNeutral) {
-                saveDataUrl(result.cameoColor, cameoColor);
-                saveDataUrl(result.cameoShadow, cameoShadow);
-                saveDataUrl(result.cameoTeam, cameoTeam);
-            }
-
-            const outBuildingDir = path.join(ROOT, "art/buildings", t.id);
-            const outCameoDir = path.join(ROOT, "art/cameos", `cameo-${t.id}`);
-            fs.mkdirSync(outBuildingDir, { recursive: true });
-            if (!isNeutral) fs.mkdirSync(outCameoDir, { recursive: true });
-
-            fs.writeFileSync(path.join(outBuildingDir, "sprite.json"), JSON.stringify(spriteJson, null, 2) + "\n");
-            fs.writeFileSync(
-                path.join(outBuildingDir, "draw.js"),
-                `import { createSheetDrawer } from "../../../scripts/art/sliceSheet.js";\n` +
-                `import { spriteJsonForBuilding } from "../../../scripts/art/buildingCatalog.js";\n\n` +
-                `export const drawFrame = createSheetDrawer("${t.id}", spriteJsonForBuilding("${t.role}"), "buildings");\n`
-            );
-            if (!isNeutral) {
-                fs.writeFileSync(path.join(outCameoDir, "sprite.json"), JSON.stringify(spriteJsonForCameo(), null, 2) + "\n");
-            } else if (spriteJson.team === false) {
-                outBuildingDirs.push(outBuildingDir);
-            }
-
-            manifest.push({
-                id: t.id,
-                faction: t.faction,
-                frameWidth: spriteJson.size[0],
-                frameHeight: spriteJson.size[1],
-                supersample,
-                density: 1,
-                cols: layout.cols,
-                rows: layout.rows,
-                cameoWidth: cw,
-                cameoHeight: ch,
-                colorSheet,
-                shadowSheet,
-                teamSheet,
-                ...(isNeutral ? {} : { cameoColor, cameoShadow, cameoTeam, outCameoDir }),
-                outUnitDir: outBuildingDir,
-                skipCameo: isNeutral
-            });
-
-            console.log(`Rendered building ${t.id} (${layout.cols}x${layout.rows}, ${spriteJson.size[0]}x${spriteJson.size[1]}) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+        for (const dir of batchDirs) {
+            const unusedTeam = path.join(dir, "sheet.team.png");
+            if (fs.existsSync(unusedTeam)) fs.unlinkSync(unusedTeam);
         }
+        for (const entry of batchEntries) {
+            try { fs.rmSync(path.dirname(entry.colorSheet), { recursive: true, force: true }); } catch { /* ignore */ }
+        }
+        try { fs.unlinkSync(manifestPath); } catch { /* ignore */ }
+        if (py.status !== 0) {
+            throw new Error(`postprocess-hd.py failed with status ${py.status}`);
+        }
+    };
+
+    try {
+        const pageCount = Math.min(workers, targets.length);
+        const pages = await Promise.all(Array.from({ length: pageCount }, async () => {
+            const page = await browser.newPage({ viewport: { width: 512, height: 512 } });
+            page.on("pageerror", (err) => console.error("[PAGEERROR]", err.message));
+            page.on("console", (msg) => {
+                if (msg.type() === "error") console.error("[CONSOLE]", msg.text());
+            });
+            await page.goto(url, { waitUntil: "domcontentloaded" });
+            return page;
+        }));
+
+        const workerRun = async (page) => {
+            const localManifest = [];
+            const localUnusedDirs = [];
+            while (true) {
+                const idx = nextIdx++;
+                if (idx >= targets.length) break;
+                const t = targets[idx];
+                const t0 = Date.now();
+                try {
+                    const spec = buildingSpec(t.role);
+                    const spriteJson = spriteJsonForBuilding(t.role);
+                    const isNeutral = t.faction === "neutral" || spriteJson.team === false;
+                    const layout = getBuildingSheetLayout(spriteJson);
+                    const [cw, ch] = CAMEO_SPEC.size;
+                    const sheetPixelsBytes = layout.rows * layout.cols * spriteJson.size[0] * spriteJson.size[1] * 4 * 4;
+                    const supersample = sheetPixelsBytes > 40_000_000 ? 1 : 2;
+
+                    const facingIds = Array.isArray(spriteJson.facingIds) ? spriteJson.facingIds : Array.from({ length: spriteJson.facings || 1 }, (_, i) => i * (8 / Math.max(1, spriteJson.facings || 1)));
+                    const facingAngles = facingIds.map((f) => (f * Math.PI) / 4);
+                    const isCivilian = t.faction === "neutral" && t.id.startsWith("n-1950-");
+
+                    const result = await page.evaluate((cfg) => window.renderHdBuilding(cfg), {
+                        id: t.id,
+                        role: t.role,
+                        faction: t.faction,
+                        widthTiles: spec.width,
+                        heightTiles: spec.height,
+                        frameWidth: spriteJson.size[0],
+                        frameHeight: spriteJson.size[1],
+                        anchorY: spriteJson.anchor[1],
+                        tilePx: TILE,
+                        supersample,
+                        cameoWidth: cw,
+                        cameoHeight: ch,
+                        columns: layout.columns,
+                        rows: layout.rows,
+                        facingAngles,
+                        rotateInHarness: isCivilian,
+                        emitShadow: true
+                    });
+
+                    const bTmp = path.join(tmpDir, t.id);
+                    fs.mkdirSync(bTmp, { recursive: true });
+                    const colorSheet = path.join(bTmp, "color.png");
+                    const shadowSheet = path.join(bTmp, "shadow.png");
+                    const teamSheet = path.join(bTmp, "team.png");
+                    const cameoColor = path.join(bTmp, "cameo_color.png");
+                    const cameoShadow = path.join(bTmp, "cameo_shadow.png");
+                    const cameoTeam = path.join(bTmp, "cameo_team.png");
+
+                    saveDataUrl(result.colorSheet, colorSheet);
+                    saveDataUrl(result.shadowSheet, shadowSheet);
+                    saveDataUrl(result.teamSheet, teamSheet);
+                    if (!isNeutral) {
+                        saveDataUrl(result.cameoColor, cameoColor);
+                        saveDataUrl(result.cameoShadow, cameoShadow);
+                        saveDataUrl(result.cameoTeam, cameoTeam);
+                    }
+
+                    const outBuildingDir = path.join(ROOT, "art/buildings", t.id);
+                    const outCameoDir = path.join(ROOT, "art/cameos", `cameo-${t.id}`);
+                    fs.mkdirSync(outBuildingDir, { recursive: true });
+                    if (!isNeutral) fs.mkdirSync(outCameoDir, { recursive: true });
+
+                    if (result.shadowMeta) {
+                        if (result.shadowMeta.shadowHitBorder) {
+                            console.warn(`WARNING: ${t.id} shadow still touched pad border!`);
+                        }
+                        spriteJson.shadow = true;
+                        spriteJson.shadowSize = result.shadowMeta.shadowSize;
+                        spriteJson.shadowAnchor = result.shadowMeta.shadowAnchor;
+                        spriteJson.shadowScale = result.shadowMeta.shadowScale;
+                    }
+
+                    fs.writeFileSync(path.join(outBuildingDir, "sprite.json"), JSON.stringify(spriteJson, null, 2) + "\n");
+                    fs.writeFileSync(
+                        path.join(outBuildingDir, "draw.js"),
+                        `import { createSheetDrawer } from "../../../scripts/art/sliceSheet.js";\n` +
+                        `import { spriteJsonForBuilding } from "../../../scripts/art/buildingCatalog.js";\n\n` +
+                        `export const drawFrame = createSheetDrawer("${t.id}", spriteJsonForBuilding("${t.role}"), "buildings");\n`
+                    );
+                    if (!isNeutral) {
+                        fs.writeFileSync(path.join(outCameoDir, "sprite.json"), JSON.stringify(spriteJsonForCameo(), null, 2) + "\n");
+                    } else if (spriteJson.team === false) {
+                        localUnusedDirs.push(outBuildingDir);
+                    }
+
+                    localManifest.push({
+                        id: t.id,
+                        faction: t.faction,
+                        frameWidth: spriteJson.size[0],
+                        frameHeight: spriteJson.size[1],
+                        supersample,
+                        density: 1,
+                        cols: layout.cols,
+                        rows: layout.rows,
+                        cameoWidth: cw,
+                        cameoHeight: ch,
+                        colorSheet,
+                        shadowSheet,
+                        teamSheet,
+                        separateShadow: Boolean(result.shadowMeta),
+                        softShadowBlur: 1.2,
+                        buildingContactRim: true,
+                        maxShadowAlpha: 92,
+                        anchor: spriteJson.anchor,
+                        shadowAnchor: result.shadowMeta?.shadowAnchor ?? null,
+                        shadowScale: result.shadowMeta?.shadowScale ?? 0.5,
+                        footprintHeightPx: spec.height * TILE,
+                        ...(isNeutral ? {} : { cameoColor, cameoShadow, cameoTeam, outCameoDir }),
+                        outUnitDir: outBuildingDir,
+                        skipCameo: isNeutral
+                    });
+
+                    doneCount++;
+                    const shInfo = result.shadowMeta ? ` shadow=${result.shadowMeta.shadowSize.join("x")}` : "";
+                    const elapsed = ((Date.now() - runStart) / 1000).toFixed(0);
+                    console.log(`[${doneCount}/${totalCount} ${elapsed}s] Rendered building ${t.id} (${layout.cols}x${layout.rows}, ${spriteJson.size[0]}x${spriteJson.size[1]})${shInfo} in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+
+                    if (localManifest.length >= 20) {
+                        flushBatch(localManifest.splice(0), localUnusedDirs.splice(0));
+                    }
+                } catch (err) {
+                    console.error(`[ERROR] ${t.id}: ${err.message}`);
+                    errors.push(`${t.id}: ${err.message}`);
+                }
+            }
+            if (localManifest.length > 0) {
+                flushBatch(localManifest.splice(0), localUnusedDirs.splice(0));
+            }
+        };
+
+        await Promise.all(pages.map((p) => workerRun(p)));
     } finally {
         await browser.close();
         server.close();
+        fs.rmSync(tmpDir, { recursive: true, force: true });
     }
 
-    const manifestPath = path.join(tmpDir, "manifest.json");
-    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
-
-    const py = spawnSync("python", [path.join(__dirname, "postprocess-hd.py"), "--manifest", manifestPath], {
-        stdio: "inherit"
-    });
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-    for (const dir of outBuildingDirs) {
-        const unusedTeam = path.join(dir, "sheet.team.png");
-        if (fs.existsSync(unusedTeam)) fs.unlinkSync(unusedTeam);
+    if (errors.length > 0) {
+        console.error(`Finished with ${errors.length} errors:\n` + errors.join("\n"));
+        process.exit(1);
     }
-    if (py.status !== 0) {
-        process.exit(py.status || 1);
-    }
+    console.log(`All ${totalCount} buildings rendered & post-processed in ${((Date.now() - runStart) / 1000).toFixed(1)}s.`);
 }
 
 main().catch((err) => {

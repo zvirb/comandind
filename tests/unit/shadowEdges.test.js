@@ -1,12 +1,11 @@
 /** @jest-environment node */
 /**
- * GV138 gate test: verifies EVERY unit and building sprite sheet has zero
+ * GV138 / B33 gate test: verifies EVERY unit and building sprite sheet has zero
  * cut shadows reaching the edge of its cell.
  *
  * - Units: strictly 0 cut shadows across ALL frames (both in `sheet.shadow.png`
  *   when present and in `sheet.png` for legacy/aircraft/turret sheets).
- * - Buildings: checked against the documented baseline fixture until B33 adds
- *   separate building shadow sheets (no NEW building regressions allowed).
+ * - Buildings: strictly 0 cut shadows across ALL frames (baseline cleared to [] in B33).
  */
 import fs from "fs";
 import path from "path";
@@ -96,7 +95,7 @@ describe("GV138 shadow-edge audit over all units and buildings", () => {
         expect(failures).toEqual([]);
     }, 120000);
 
-    test("building sheets have no new cut shadows beyond the pre-B33 baseline", async () => {
+    test("all building sheets have zero cut shadows across every frame (B33 baseline cleared)", async () => {
         const ids = fs.readdirSync(BUILDINGS_DIR)
             .filter((name) => fs.statSync(path.join(BUILDINGS_DIR, name)).isDirectory())
             .sort();
