@@ -47,6 +47,7 @@ All sound runs through Web Audio gain/compressor buses exposed cleanly in Settin
 | Event | Core sound design | Faction flavour nuance |
 |---|---|---|
 | **Button / tab click** | Snappy bakelite switch / toggle detent | `A`: heavier brass thock · `B`: crisp light micro-switch · `C`: clean ceramic click |
+| **Menu that comes in** | Steel plate that lands and rings, a panel on rails, clamps, bolts that shoot home (DS17, section 9) | The same on all sides |
 | **Build queued / start** | Mechanical card punch + short relay clack | Shared core + subtle metallic pitch shift |
 | **Build complete** | Twin muted brass chime / vacuum relay release | Distinct from error buzz |
 | **Building place confirm** | Heavy hydraulic lock + dust thud | Scales slightly by footprint (`1×1` vs `3×3`) |

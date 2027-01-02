@@ -18,6 +18,7 @@ import { GameScene } from './scenes/GameScene.js';
 import { GameAudio } from "./audio/GameAudio.js";
 import { CrashRecoveryController } from "./core/crashRecovery.js";
 import { listSaveMetas, loadMatchSlot } from "./core/saveStore.js";
+import { warmScene } from "./ui/kit/sceneBackdrop.js";
 import { MatchCrashDialog } from "./ui/MatchCrashDialog.js";
 import { downloadCrashReport, openProblemReport } from "./ui/problemReport.js";
 import { isChristmasLink } from "./christmas/ChristmasMode.js";
@@ -57,6 +58,8 @@ class CommandAndIndependentThought {
             installTheme();
             this.updateLoadingProgress(10, "Creating application...");
             
+            warmScene("crater"); // the video behind the main menu loads while the game does
+
             // Initialize PixiJS application
             this.application = new Application({
                 width: window.innerWidth,

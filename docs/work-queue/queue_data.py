@@ -6617,6 +6617,14 @@ CV("CV41", "1950s civilian waterfront: marina, marine fire/police pier and cruis
     "`n-1950-marine-fire-police-pier` (3x2, brick boathouse with twin arched water bays, hose tower and radio mast).",
     "`n-1950-cruise-terminal` (6x3, art-deco passenger pier hall, covered gangways, baggage shed, taxi rank and deep-water berth).",
     "Four states (`lit`, `dark`, `damaged`, `ruined`), `team: false`, `nightMask: true`, desert, green and Alpine variants with snow.", CITY_LOOK, ERA_1950], read=(CIVIL,))
+GFX_IDS += ["CV42"]
+CV("CV42", "Side views for the town buildings drawn from the front only", "S", ["CV34"],
+   "Markus, 2 Jan 2027: \"Are there vertical orientation versions of all these or at least queued?\" Nearly all have one. These eight have a front and a side in real life but only a front picture.",
+   ["Draw the quarter turn (facing 2) and the back and other side (4 and 6), from the same model as the front, for `n-1950-sports-ground` (5x3), `n-1950-swimming-pool` (3x2), `n-1950-scrapyard` (3x3), `n-1950-camp-site`, `n-1950-coal-merchant`, `n-1950-builders-yard` (2x2), `n-1950-culvert` and `n-1950-utility-poles` (1x1), with their desert and snow versions where they exist.",
+    "A turned building stands on the turned footprint: the 5x3 sports ground becomes 3x5. Wires of the poles and water of the culvert leave at the edge where the next tile goes on.",
+    "`facings` and `facingIds` in each `sprite.json` name what was drawn. The front stays as it is.",
+    "Look at the other front-only ones too (cemetery wall, ox waterwheel, threshing floor, park, botanical garden) and turn those where a straight edge shows. Round ones (windmill, well, lighthouse, siren, radio mast) keep one picture.", CITY_LOOK, ERA_1950],
+   gate="A sheet with front and side of each, whole and ruined, beside its footprint; 0 clipped cells; a street of utility poles and a stream through culverts that both run from top to bottom without a gap.", read=(PLOTS,))
 J("M58", "Town buildings turn to the street they stand on", "Map", "src/mapgen, src/ecs/building, src/rendering, public/assets/data", "M", ["CV34", "CV09"],
   read=[PLOTS, "src/mapgen/townRules.js", "docs/gameplay/life-in-towns.md"],
   goal="Houses on both sides of a street look at each other across it, and a town no longer looks like an audience.",
@@ -6629,6 +6637,23 @@ J("M58", "Town buildings turn to the street they stand on", "Map", "src/mapgen, 
       "Mission files and the map editor can turn a building with a key. Old maps and saves get facing 0. A building that lacks a picture for its facing takes the nearest one it has.",
       "`checkTown` learns it: every door on a street or square, and no more than half of a town looking the same way."],
   gate="Tests: footprints for eight facings and four sizes, doors on streets on 20 seeds, routes for foot, tank and builder past diagonal houses, clicking and hitting a diagonal house, nearest picture, editor, old saves, replays. 60 FPS with 7 towns and one city. Pictures of a village, a big town and a square with a star of streets.")
+J("TW48", "A match shows town buildings turned to their street", "Map", "src/mapgen, src/ecs, src/rendering, src/scenes, public/assets/data", "M", ["M58", "CV34", "TW33"],
+  read=[PLOTS, "src/mapgen/townBuildingFacing.js", "src/game/townStreets.js", "src/scenes/skirmishCivilians.js"],
+  goal="Markus, 2 Jan 2027: \"Are there vertical orientation versions of all these or at least queued?\" The pictures exist (226 of 269 town buildings on 2 Jan), but a match shows every one from the front: the rules of M58 run only in their tests.",
+  do=["The town layout calls `pickBuildingFacing` and `getOrientedFootprint` from `townBuildingFacing.js`, and every building carries its facing from the layout to the entity. Towns that grow (`_spawnCompletedTownBuilding`) and the mayor's own plots (`townStreets.js`, which stores letters and degrees) use the same number from 0 to 7.",
+      "`EntityFactory.js` sets facing 0 for every `n-1950-` building in three places, and `skirmishCivilians.js` once more. They take the building's facing instead, by `pickNearestFacingSprite`. A change of owner keeps it.",
+      "`TextureAtlasManager._neededPagesForSprite` loads only the pages of facing 0. It loads the facings that the match's towns use, and another one when a new building needs it. Measure the memory before and after.",
+      "Turned a quarter, blocked tiles, clicking, hitting, selection frame, doors, lights, fire and rubble follow the turned footprint.",
+      "Saves keep the facing; old saves get 0."],
+  gate="Tests on a real match, not only on the functions: on 10 seeds no more than half of a town looks the same way, every door is on a street, a turned 3x2 blocks 2x3 tiles, and owner change, growth, saves and replays keep the facing. Picture of a street from left to right and one from top to bottom in a running match. Memory and load time in the PR.")
+J("TW49", "The mayor's tools work in a match: roads, track, stations and mines in any direction", "Map", "src/scenes, src/ui, src/game", "M", ["UI64", "TW36", "TW37", "TW38", "GM39", "TW48"],
+  read=[PLAYTOWN, "src/ui/MayorBuildCard.js", "src/game/townRoads.js", "src/game/townRailway.js", "src/game/townMine.js"],
+  goal="Markus, 29 Dec 2026: \"Build roads, train stations and let them have their own mines\", and 2 Jan 2027: \"Are there vertical orientation versions of all these\". The parts are built and tested, but on 2 Jan no scene opens the mayor's card or calls the road and railway code.",
+  do=["A civilian player gets `MayorBuildCard` in `GameScene`. Its tools reach `startTownRoad`, `layTrackSegment`, `buildTownStation` and `openTownMine` through the same commands as all other orders, and `tickTownRoads` and `tickTownRailway` run with the match.",
+      "A station, goods platform or siding takes its direction from the track it stands at. `buildTownStation` has an `axis` that is \"horizontal\" unless somebody sets it: with track from north or south it is vertical, with the side picture and the turned footprint. Without track nearby the player's choice counts.",
+      "The turn key of `PlacementGhost` turns the mayor's buildings too, and the ghost shows the turned picture and footprint. The card offers the key only for buildings that have more than one facing.",
+      "Roads and track run and join in all four directions, with bends, crossings and ends. Use the joining rules of the armies' railway if they are there; do not write a second set."],
+  gate="Tests on a real match with a civilian player: road, track, station and mine ordered from the card and finished; a station on a line from the south stands upright and a train stops at it; both directions of road and track join; refused orders say why; saves, replays and multiplayer commands. Recording of a town that builds a road, a mine and a station on a line from top to bottom.")
 J("TW27", "Plots with fences: gardens, farmyards and paddocks", "Map", "src/mapgen, src/game, public/assets/data", "M", ["M58", "CV35", "M44"],
   read=[PLOTS, "docs/gameplay/farms-and-herds.md", "docs/gameplay/small-things.md"],
   goal="Markus, 28 Dec 2026: \"do we have fenced houses and paddocks and other features like it?\" A house belongs to a piece of land, and you can see where it ends.",
@@ -12316,4 +12341,11 @@ RUN_CHOICES.append({
     "chose": "Where its power reaches; in the dark only if there is no other place",
     "instead_of": ["At the place nearest to the middle of the base, as before"],
     "why": "In a two-hour trial one put its barracks beyond its last power plant and trained no soldier for the whole match.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "TW49", "question": "Which way does a town's station stand when it is placed?",
+    "chose": "Along the track beside it; without track, the way the player turned it with the turn key",
+    "instead_of": ["Always the way the player turned it", "Always left to right, as now"],
+    "why": "A station across its own line is never wanted, and the player should not have to notice it.",
 })
