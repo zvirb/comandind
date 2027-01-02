@@ -11853,7 +11853,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U57", "U62"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AB04", "U62"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11869,6 +11869,7 @@ CLOSED = {
     "EC46": "the PR \"EC46: Dig deeper, a mine grows into a large operation\"",
     "U56": "the PR \"U56: Anti-aircraft guns spread out over the whole team\"",
     "U60": "the PR \"U60: Teams share out their targets\"",
+    "U57": "the PR \"U57: Half a team moves while the other half covers it\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
@@ -12586,4 +12587,39 @@ RUN_CHOICES.append({
     "chose": "Where ten tanks meet many small enemies, and for shots at somebody whom the shells in the air destroy in all fights",
     "instead_of": ["All damage beyond what was needed in every kind of fight"],
     "why": "Between equal teams most of it is the rest of the last shot, which nobody can save: over all four kinds together it fell by 18%.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U57", "question": "Where may enemies be hidden, so that a team moves by halves?",
+    "chose": "Where somebody of their side was hit in the last three minutes by an enemy that it didn't see",
+    "instead_of": ["Near all woods and houses", "On all ground that nobody has seen"],
+    "why": "Otherwise teams would crawl over half of the map and use up the time that they may lose far from any danger.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U57", "question": "How does the time that they may lose fit, when half of them always stands?",
+    "chose": "They go by halves for 40% of the time that the rest of the way takes, from where the danger begins",
+    "instead_of": ["All the way near danger, however long it takes"],
+    "why": "One half standing costs a little more than half of the time, so this is just under the quarter that the row allows.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U57", "question": "How far ahead of the other half does a half go?",
+    "chose": "Each drives 6.5 tiles, from half of that behind to half of that ahead",
+    "instead_of": ["6.5 tiles ahead of those who stand"],
+    "why": "Those who stand still reach what shoots at the others.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U57", "question": "What does a team do in contact on its way?",
+    "chose": "Whoever has an enemy in range stands and shoots and the others come up, if they would win against those enemies and two more; if not, all drive on",
+    "instead_of": ["Those who drive look for cover first", "Always stop and fight"],
+    "why": "Ground gives no cover in the game yet, and cover by vehicles is shielding (U53), which takes over here. Light tanks that stopped for heavier ones lost nearly twice as much.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U57", "question": "May leapfrog run beside shielding?",
+    "chose": "No, as the order of the behaviours says",
+    "instead_of": ["Yes, both at once"],
+    "why": "With both at once staged teams did only a little better.",
 })
