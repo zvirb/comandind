@@ -1,8 +1,3 @@
-/**
- * GV27 (WL20) — Trophy (Pennant & Plaque).
- */
-import { drawTwentyIdeasFrame } from "../../../scripts/art/twentyIdeasArt.js";
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-export function drawFrame(ctx, info) {
-    drawTwentyIdeasFrame(ctx, "n-wl-trophy", info);
-}
+export const drawFrame = createRowDrawer("n-wl-trophy");
