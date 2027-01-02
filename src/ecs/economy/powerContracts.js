@@ -3,9 +3,12 @@
  *
  * Pure deterministic module: no PIXI, DOM, or JSON imports (Node v20 worker safe).
  * Mirrors `genevaPowerContract` in `public/assets/data/rules.json` (verified in Jest).
+ * `stepNeutralTowns` steps it with the line that really feeds each town.
  * Only clean power counts; dirty power or a cut line stops billing immediately.
  * Works whether or not Win the towns is enabled.
  */
+
+import { addFactionResource } from "../../game/matchState.js";
 
 export const GENEVA_CONTRACT_DEFAULTS = Object.freeze({
     freePeriodSec: 180,
@@ -19,18 +22,18 @@ function clamp(v, lo, hi) {
     return v < lo ? lo : (v > hi ? hi : v);
 }
 
-function getPool(match, faction) {
-    if (!match) return null;
-    if (!match.resources) match.resources = {};
-    if (!match.resources[faction]) match.resources[faction] = {};
-    return match.resources[faction];
-}
-
 function adjustTrust(town, faction, delta) {
     if (!town || !faction) return;
     if (!town.trust) town.trust = {};
-    const cur = typeof town.trust[faction] === "number" ? town.trust[faction] : 50;
-    town.trust[faction] = clamp(cur + delta, 0, 100);
+    town.trust[faction] = clamp((Number(town.trust[faction]) || 0) + delta, 0, 100);
+}
+
+/** Trust that grows slowly: towns keep two decimals, so the crumbs of each step are saved up first. */
+function growTrust(town, c, side, delta) {
+    c.trustCarry = (c.trustCarry || 0) + delta;
+    if (c.trustCarry < 0.1) return;
+    adjustTrust(town, side, c.trustCarry);
+    c.trustCarry = 0;
 }
 
 export function initGenevaContract(town, config = GENEVA_CONTRACT_DEFAULTS) {
@@ -38,6 +41,8 @@ export function initGenevaContract(town, config = GENEVA_CONTRACT_DEFAULTS) {
     const contract = {
         providerSide: null,
         freeRemainingSec: cfg.freePeriodSec,
+        bonusSec: 0,
+        trustCarry: 0,
         switchedOff: false,
         billingActive: false,
         delivering: false,
@@ -72,12 +77,27 @@ export function setGenevaTownPower(town, enabled, {
             c.delivering = false;
             c.streetLightsPowered = false;
             c.timesSwitchedOff += 1;
+            c.switchedOffBy = genevaFaction;
+            Object.assign(town, { power: 0, powered: false, poweredBy: null, lit: false });
             adjustTrust(town, genevaFaction, -cfg.cutoffTrustPenalty);
         }
     } else {
         c.switchedOff = false;
     }
     return c;
+}
+
+/** The side that switched this town off and so sends it no power, or null. */
+export function switchedOffBy(town) {
+    return town?.powerContract?.switchedOff ? town.powerContract.switchedOffBy : null;
+}
+
+/** An order of a Geneva side: only the side whose contract it is can switch. */
+export function orderGenevaTownPower(town, side, enabled, config) {
+    const c = town?.powerContract;
+    if (!c || (c.switchedOff ? c.switchedOffBy : c.delivering && c.providerSide) !== side) return { ok: false, reason: "no_contract" };
+    setGenevaTownPower(town, enabled, { genevaFaction: side, config });
+    return { ok: true, townId: town.id, enabled: Boolean(enabled) };
 }
 
 /**
@@ -106,8 +126,8 @@ export function stepGenevaPowerContracts(match, dtSec, {
             c.delivering = false;
             c.billingActive = false;
             c.streetLightsPowered = false;
-            if (feed && feed.lineIntact !== false && feed.cleanPowerDelivered && feed.providerSide && feed.providerSide !== genevaFaction) {
-                adjustTrust(town, feed.providerSide, cfg.freeTrustPerMin * minutes);
+            if (feed && feed.lineIntact !== false && feed.cleanPowerDelivered && feed.providerSide && feed.providerSide !== (c.switchedOffBy ?? genevaFaction)) {
+                growTrust(town, c, feed.providerSide, cfg.freeTrustPerMin * minutes);
                 c.providerSide = feed.providerSide;
             }
             updated.push(c);
@@ -115,7 +135,7 @@ export function stepGenevaPowerContracts(match, dtSec, {
         }
 
         // Only clean power over an intact line qualifies for Geneva's contract
-        const cleanOn = Boolean(feed && feed.providerSide === genevaFaction && feed.cleanPowerDelivered === true && feed.lineIntact !== false);
+        const cleanOn = Boolean(feed && (feed.isGeneva ?? feed.providerSide === genevaFaction) && feed.cleanPowerDelivered === true && feed.lineIntact !== false);
         if (!cleanOn) {
             c.delivering = false;
             c.billingActive = false;
@@ -124,24 +144,32 @@ export function stepGenevaPowerContracts(match, dtSec, {
             continue;
         }
 
-        c.providerSide = genevaFaction;
+        const side = feed.providerSide;
+        c.providerSide = side;
         c.delivering = true;
         c.streetLightsPowered = true;
 
+        // A sales representative in the town wins it some more free time (TW11).
+        const bonusSec = town.influenceState?.powerFreePeriodBonusSec || 0;
+        if (bonusSec > (c.bonusSec || 0)) {
+            c.freeRemainingSec += bonusSec - (c.bonusSec || 0);
+            c.bonusSec = bonusSec;
+        }
+
         if (c.freeRemainingSec > 0) {
             const freeSlice = Math.min(c.freeRemainingSec, dt);
-            c.freeRemainingSec = Math.max(0, Math.round((c.freeRemainingSec - freeSlice) * 100) / 100);
+            c.freeRemainingSec = Math.max(0, Math.round((c.freeRemainingSec - freeSlice) * 1e6) / 1e6);
             c.billingActive = false;
-            adjustTrust(town, genevaFaction, cfg.freeTrustPerMin * (freeSlice / 60));
+            growTrust(town, c, side, cfg.freeTrustPerMin * (freeSlice / 60));
 
             const billSlice = dt - freeSlice;
             if (billSlice > 0) {
                 c.billingActive = true;
-                applyBill(match, c, genevaFaction, cfg, billSlice / 60);
+                applyBill(match, c, side, cfg, billSlice / 60);
             }
         } else {
             c.billingActive = true;
-            applyBill(match, c, genevaFaction, cfg, minutes);
+            applyBill(match, c, side, cfg, minutes);
         }
         updated.push(c);
     }
@@ -150,20 +178,19 @@ export function stepGenevaPowerContracts(match, dtSec, {
 
 function applyBill(match, c, faction, cfg, minutes) {
     if (minutes <= 0) return;
-    const pool = getPool(match, faction);
     c.accumFood += cfg.foodPerMin * minutes;
     c.accumCopper += cfg.copperPerMin * minutes;
     if (c.accumFood >= 1) {
         const pay = Math.floor(c.accumFood);
         c.accumFood -= pay;
         c.paidFood += pay;
-        pool.food = (Number(pool.food) || 0) + pay;
+        addFactionResource(match, faction, "food", pay);
     }
     if (c.accumCopper >= 1) {
         const pay = Math.floor(c.accumCopper);
         c.accumCopper -= pay;
         c.paidCopper += pay;
-        pool.copper = (Number(pool.copper) || 0) + pay;
+        addFactionResource(match, faction, "copper", pay);
     }
 }
 

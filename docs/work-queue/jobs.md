@@ -9749,7 +9749,7 @@ _Queue position 554 · size S · area src/ecs/economy_
 
 **Gate:** Through the real GameScene: free time, bill, switched off, won over by another side; picture of the town's card.
 
-**Starts after:** EC24, TW61
+**Starts after:** EC24
 
 _Queue position 555 · size S · area src/scenes, src/ecs/economy, src/ui_
 
@@ -12198,7 +12198,7 @@ _Queue position 640 · size S · area src/game, src/ai, src/ui_
 
 **Gate:** Through the real GameScene: a match won by each way, one where a lost town runs the clock back, save and load halfway. Pictures of setup and of a running clock.
 
-**Starts after:** GM06, GM34, GM27, TW61
+**Starts after:** GM06, GM34, GM27
 
 _Queue position 641 · size M · area src/scenes, src/game, src/ui_
 
@@ -34754,7 +34754,7 @@ _Queue position 1887 · size S · area src/audio, public/assets/audio_
 
 **Gate:** Through the real GameScene: a hungry and a happy town say different things, and both true; with talk off the state hash is the same. Picture.
 
-**Starts after:** VO01, VO03, TW61
+**Starts after:** VO01, VO03
 
 _Queue position 1888 · size S · area src/scenes, src/game, src/ui_
 
