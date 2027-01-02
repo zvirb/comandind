@@ -45,5 +45,15 @@
       "fps": 5,
       "loop": false
     }
-  }
+  },
+  "shadow": true,
+  "shadowSize": [
+    90,
+    88
+  ],
+  "shadowAnchor": [
+    0.3222,
+    0.3295
+  ],
+  "shadowScale": 0.5
 }

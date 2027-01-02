@@ -80,6 +80,28 @@ export function createConcreteSlabMaterial(THREE, baseHex = "#63676C", seed = 10
     ctx.fillRect(x, y, 2, 2);
   }
 
+  // B33: weathered edge dust/earth vignette so slabs blend naturally onto grass, sand & snow
+  const edgeGrad = ctx.createRadialGradient(
+    size * 0.5, size * 0.5, size * 0.28,
+    size * 0.5, size * 0.5, size * 0.72
+  );
+  edgeGrad.addColorStop(0, "rgba(0, 0, 0, 0)");
+  edgeGrad.addColorStop(0.75, "rgba(56, 48, 36, 0.12)");
+  edgeGrad.addColorStop(1, "rgba(28, 24, 18, 0.34)");
+  ctx.fillStyle = edgeGrad;
+  ctx.fillRect(0, 0, size, size);
+
+  // Trodden dust speckles along slab perimeter
+  for (let i = 0; i < 240; i++) {
+    const side = Math.floor(rng() * 4);
+    const inset = rng() * 22;
+    const along = rng() * size;
+    const x = side === 0 ? inset : side === 1 ? size - inset - 4 : along;
+    const y = side === 2 ? inset : side === 3 ? size - inset - 4 : along;
+    ctx.fillStyle = rng() > 0.45 ? "rgba(88, 76, 56, 0.22)" : "rgba(22, 20, 18, 0.26)";
+    ctx.fillRect(x, y, 2 + rng() * 4, 2 + rng() * 4);
+  }
+
   const map = new THREE.CanvasTexture(canvas);
   if (THREE.SRGBColorSpace) map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = THREE.RepeatWrapping;
@@ -104,8 +126,19 @@ export function createGroundPlate(THREE, materials, wTiles, hTiles, {
   const curbMat = materials.createMetalMaterial(curbColor, { seed: seed + 1, roughness: 0.72, metalness: 0.35 });
 
   // Slight inset (0.04) so 1px contour stays cleanly inside the exact tile footprint
+  // B33: tight dark contact footing skirt seats the concrete slab firmly into the ground
+  const aoSkirtMat = new THREE.MeshStandardMaterial({
+    color: "#221E18",
+    roughness: 0.96,
+    metalness: 0.04
+  });
+  const aoSkirt = new THREE.Mesh(new THREE.BoxGeometry(wTiles, 0.03, depth), aoSkirtMat);
+  aoSkirt.position.set(0, 0.015, 0);
+  aoSkirt.receiveShadow = true;
+  plate.add(aoSkirt);
+
   const baseH = 0.08;
-  const base = new THREE.Mesh(new THREE.BoxGeometry(wTiles, baseH, depth), curbMat);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(wTiles - 0.04, baseH, depth - 0.04), curbMat);
   base.position.set(0, baseH * 0.5, 0);
   base.receiveShadow = true;
   plate.add(base);
