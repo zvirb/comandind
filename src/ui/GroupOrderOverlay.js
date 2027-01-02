@@ -1,17 +1,20 @@
 /**
- * The way of a selected convoy, the area of selected scouts, and the enemies that scouts of the player's side have
+ * The places of an order while they are laid, the ways of picked units with a flag at each place (U84), the way of a selected convoy, the area of selected scouts, and the enemies that scouts of the player's side have
  * found (U50, docs/gameplay/teams-and-parade.md). Everything comes from `match.convoys` and `match.scouting`.
  */
 
 import * as PIXI from "pixi.js";
 import { MovementComponent, TransformComponent } from "../ecs/Component.js";
+import { placesBefore, waysOf } from "../ecs/orders/places.js";
 import { SQUARE } from "../ecs/orders/ScoutSystem.js";
+import { sideOf } from "../ecs/combat/targeting.js";
 import { PIXI_COLORS, pixiTextStyle } from "../theme/pixi.js";
 import { cutLine } from "./FuelRangeOverlay.js";
 
 const token = (name) => PIXI_COLORS[name].color;
 const MOVE = "signal-move";
 const ENEMY = "signal-attack";
+const COLORS = { move: MOVE, attack: ENEMY, guard: "signal-ally" };
 const DASH = [10, 8];
 const ROUND_POINTS = 64;
 
@@ -64,8 +67,8 @@ export function areaOutline({ box, round }, tileSize) {
 }
 
 export class GroupOrderOverlay {
-    constructor(application, { world, match, selection, playerId, unitDefs = null, buildingDefs = null }) {
-        Object.assign(this, { world, match, selection, playerId, unitDefs, buildingDefs });
+    constructor(application, { world, match, selection, playerId, places = null, unitDefs = null, buildingDefs = null }) {
+        Object.assign(this, { world, match, selection, playerId, places, unitDefs, buildingDefs });
         this.container = new PIXI.Container();
         this.container.label = "group-orders";
         this.graphics = new PIXI.Graphics();
@@ -107,7 +110,13 @@ export class GroupOrderOverlay {
         g.clear();
         this.used = 0;
         const { convoys, parties } = this.selected();
-        for (const convoy of convoys) this.drawConvoy(convoy, interpolation, zoom);
+        const flags = [];
+        for (const convoy of convoys) this.drawConvoy(convoy, interpolation, zoom, flags);
+        for (const way of waysOf(this.ownPicked(), this.world)) this.drawWay(way, zoom, flags);
+        if (this.places) {
+            this.places.flags = flags;
+            if (this.places.laying) this.drawLaying(this.places.laying, interpolation, zoom);
+        }
         for (const party of parties) this.drawParty(party, interpolation, zoom);
         for (const find of this.finds()) this.drawFind(find, zoom);
         for (const text of this.texts.slice(this.used)) text.visible = false;
@@ -138,17 +147,72 @@ export class GroupOrderOverlay {
         text.visible = true;
     }
 
-    drawConvoy(convoy, interpolation, zoom) {
+    ownPicked() {
+        return [...this.selection.selectedEntities].filter((entity) => entity?.active && sideOf(entity) === this.playerId);
+    }
+
+    /** A numbered flag on its place. */
+    flag({ x, y }, label, zoom, color, { isHeld = false } = {}) {
+        const u = 1 / zoom;
+        const up = y - 28 * u;
+        for (const line of [{ width: 5 * u, color: token("color-void") }, { width: 2.5 * u, color: token(color) }]) {
+            this.graphics.ellipse(x, y, 6 * u, 3.5 * u).moveTo(x, y).lineTo(x, up).stroke(line);
+        }
+        this.graphics.poly([x, up, x + 24 * u, up, x + 19 * u, up + 9 * u, x + 24 * u, up + 18 * u, x, up + 18 * u])
+            .fill({ color: token("color-void"), alpha: 0.9 }).stroke({ width: (isHeld ? 3 : 1.75) * u, color: token(isHeld ? "signal-select" : color) });
+        this.write(String(label), x + 10 * u, up + 9 * u, zoom);
+    }
+
+    /** Where a place is now: a flag that the player drags goes with the mouse. */
+    shown(place, ids) {
+        const held = this.places?.held;
+        const isHeld = Boolean(held) && held.flag.fromEnd === place.fromEnd && held.flag.ids[0] === ids[0];
+        return isHeld ? { x: held.x, y: held.y, isHeld } : { x: place.x, y: place.y, isHeld };
+    }
+
+    drawWay({ kind, from, next, places, isRound, isPatrol, ids }, zoom, flags) {
+        const color = COLORS[kind];
+        const at = places.map((place) => this.shown(place, ids));
+        const path = at.map(({ x, y }) => [x, y]);
+        if (isPatrol) {
+            this.lines(dashed(pairsOf(isRound ? [...path, path[0]] : path), DASH[0] / zoom, DASH[1] / zoom), zoom, { color: token(color), alpha: 0.8 });
+            this.lines([[from.x, from.y, ...path[next]]], zoom, { color: token(color) });
+        } else {
+            const [now, ...later] = pairsOf([[from.x, from.y], ...path]);
+            this.lines([now], zoom, { color: token(color) });
+            this.lines(dashed(later, DASH[0] / zoom, DASH[1] / zoom), zoom, { color: token(color), alpha: 0.8 });
+        }
+        places.forEach((place, i) => {
+            if (place.canMove) flags.push({ x: place.x, y: place.y, fromEnd: place.fromEnd, ids });
+            this.flag(at[i], i + 1, zoom, color, at[i]);
+        });
+    }
+
+    /** The places so far. Nobody drives there yet, so the line is dashed from the start. */
+    drawLaying({ kind, entityIds, places, canClose }, interpolation, zoom) {
+        const units = entityIds.map((id) => this.world.getEntityById(id)).filter((entity) => entity?.active);
+        if (units.length === 0 || places.length === 0) return;
+        const from = units.map((entity) => entity.getComponent(TransformComponent).getInterpolated(interpolation))
+            .reduce((sum, { x, y }) => [sum[0] + x / units.length, sum[1] + y / units.length], [0, 0]);
+        this.lines(dashed(pairsOf([from, ...places.map(({ x, y }) => [x, y])]), DASH[0] / zoom, DASH[1] / zoom), zoom, { color: token(COLORS[kind]) });
+        if (canClose && places.length > 1) this.graphics.ellipse(places[0].x, places[0].y, 16 / zoom, 9 / zoom).stroke({ width: 2 / zoom, color: token("signal-select") });
+        places.forEach((place, i) => this.flag(place, i + 1, zoom, COLORS[kind]));
+    }
+
+    drawConvoy(convoy, interpolation, zoom, flags) {
         const leader = this.world.getEntityById(convoy.leaderId ?? convoy.order[0]);
         if (!leader?.active) return;
-        const { now, later, marks } = convoyLines(convoy, leader, interpolation);
+        const ids = [leader.id];
+        // The flags are the places that a drag can move, so a flag that is held shows where its line will go
+        const ahead = placesBefore(leader, this.world).filter((place) => place.convoy === convoy);
+        const held = ahead.findIndex((_, i) => this.shown({ fromEnd: ahead.length - 1 - i }, ids).isHeld);
+        const first = convoy.places.length - ahead.length;
+        const shownConvoy = held < 0 ? convoy : { ...convoy, places: convoy.places.map((place, i) => (i === first + held ? { ...place, x: this.places.held.x, y: this.places.held.y } : place)) };
+        const { now, later, marks } = convoyLines(shownConvoy, leader, interpolation);
         this.lines(dashed(later, DASH[0] / zoom, DASH[1] / zoom), zoom, { alpha: 0.8 });
         this.lines(now, zoom);
-        const r = 11 / zoom;
-        for (const { x, y, label } of marks) {
-            this.graphics.poly([x, y - r, x + r, y, x, y + r, x - r, y]).fill({ color: token("color-void"), alpha: 0.85 }).stroke({ width: 2 / zoom, color: token(MOVE) });
-            this.write(label, x, y, zoom);
-        }
+        ahead.forEach(({ x, y }, i) => flags.push({ x, y, fromEnd: ahead.length - 1 - i, ids }));
+        marks.forEach((mark, i) => this.flag(mark, mark.label, zoom, MOVE, { isHeld: i === held }));
     }
 
     drawParty(party, interpolation, zoom) {

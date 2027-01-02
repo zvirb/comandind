@@ -12,6 +12,7 @@ import {
     TransformComponent
 } from "../Component.js";
 import { areSidesEnemies, sideOf } from "../combat/targeting.js";
+import { pointToSegmentDistSq } from "../combat/infantryCrush.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 
 export const DEFAULT_SCATTER_RADIUS_TILES = 3;
@@ -163,9 +164,15 @@ export function buildPatrolLegs(startPos, destPos, existingLegs = null, queued =
     ];
 }
 
+/** How far a place is from the legs of a patrol, so that a scout that drives off doesn't lure it away (U84). */
+export function distanceFromPatrol({ patrolLegs: legs, patrolIsOpen }, { x, y }) {
+    const way = patrolIsOpen ? legs : [...legs, legs[0]];
+    return Math.sqrt(Math.min(...way.slice(1).map((leg, i) => pointToSegmentDistSq(x, y, way[i].x, way[i].y, leg.x, leg.y))));
+}
+
 /**
  * Advance or resume a unit's looping patrol order (U24).
- * - 2 legs ping-pong (`A -> B -> A -> ...`).
+ * - 2 legs, or more with `patrolIsOpen`, ping-pong (`A -> B -> A -> ...`).
  * - 3+ legs loop cyclically (`A -> B -> C -> A -> ...`).
  * - While engaging an enemy in stance range, movement yields to combat and
  *   resumes the current patrol leg once combat clears.
@@ -196,7 +203,7 @@ export function advancePatrolStep(entity, ai, orders, movement, combat, {
     const arrived = dist <= arrivalRadiusPx || (!movement?.isMoving && dist <= arrivalRadiusPx * 1.5);
 
     if (arrived) {
-        if (len === 2) {
+        if (len === 2 || ai.patrolIsOpen) {
             if (index === len - 1) dir = -1;
             else if (index === 0) dir = 1;
             index += dir;
