@@ -87,6 +87,16 @@ There is no limit on how many a side may build. Price, material for each missile
 - **Buried Tank (Front)** turns a wreck of any side into a gun position. Who loses tanks at the Front's gates makes them stronger.
 - **Rising Turret (Geneva)** can hardly be hurt while it is down. Shells and bombs on it are wasted. Tanks that wait for it to come up, or a power cut, beat it.
 
+## Walls of computer players
+
+Computer players of the UN and Geneva set walls in rows, never piece by piece (`src/ai/economy/wallRows.js`, AI62):
+
+- A row has 4 to 10 pieces that join. It stands in front of a gun, on the side where the last attack came from, or else towards the middle of the map.
+- Both ends meet a building, rock or water. On open ground the ends turn back to the gun. One end may stop beside a way instead.
+- Ways stay open five tiles wide, so that two trucks can pass: from headquarters, refinery and factory to the crystals, the mines, the rigs and towards the enemy.
+- No piece stands within two tiles of a refinery.
+- A row that has begun is finished first, and mended when pieces are shot away. Where no row fits, the concrete goes into other buildings.
+
 ## The Front's one-shot defences
 
 Crate Rockets, Fuel Drum Trap and Torpedo Boathouse work once. For that they are very cheap and wreck what they catch. For comparison: a main tank costs 900 and has 450 health, a factory has 1000, and the standard gun turret costs 600.
