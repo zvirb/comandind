@@ -17,7 +17,7 @@ Causes marked "most likely" come from reading the code. Nobody has made the case
 | "Scrub" in rows in the desert | No plants: patches of cracked dry ground, one in the middle of a tile, on 28% of tiles | M85 |
 | Brown puddle with a hard edge | An oil seep without a soft edge (most likely) | M85 |
 | Steep bank with the same piece over and over | The rim of a strip mine | M59, GV121 |
-| Black stripes from base to mine | Marks are limited on grass only. On mud, sand and snow each pass adds one | M105 |
+| Black stripes from base to mine | Marks are limited on grass only. On mud, sand and snow each pass adds one. Mended with M105, see below | M105 |
 | Farms like stamps | One picture in the middle of a square field | EC87, GV148 |
 | Crystals in rows | Every field has the same shape | M93, M94, GV132, EC83 |
 | Water in flat steps, straight coast | Three values for the depth | M96, M97, M78, M29 |
@@ -89,3 +89,9 @@ The map maker clears a round place at each start and so cuts the road there. In 
 Around a building that stands on or beside a road lies worn ground which covers the wheel tracks. It goes when the building goes. Computer players now rather build beside a road than on it; in 10 matches of 10 minutes they built exactly as many buildings as before (272).
 
 On wetland maps pits, cliffs, rocks and ruins had no pictures of their own and were drawn as flat squares with orange dashes. They now use the temperate ones (part of M87).
+
+### Wheel tracks (M105)
+
+![Above: a base after 8 minutes before, left, and after, right. Below: one, five and 22 passes on mud and on sand](wheel-tracks-before-after-2027-01-02.jpg)
+
+One truck leaves its marks as before. At each place only the newest two passes are drawn, and the more often a way is used, the fainter they get and the paler and smoother the ground below becomes (`wornTracks.js`). The marks of a pass last up to 300 seconds, and the worn track fades with them. Only the picture has a limit: soldiers still notice every track. Vehicles that stand ready at the start of a match have four tiles of their own track behind them.

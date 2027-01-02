@@ -196,6 +196,7 @@ import { ResourceIncomeTracker, countPlayerArmy, detectActiveIncomeSources } fro
 import { currentTier, ownedBuildings } from "../ecs/building/techTree.js";
 import { Minimap } from "../ui/Minimap.js";
 import { BigMapOverlay } from "../ui/BigMapOverlay.js";
+import { addArrivalTracks } from "../map/tracksAndTrails.js";
 import { generateCampaignGround, growMap, growMapAsync } from "../map/growMap.js";
 import { shiftStripMineSite } from "../map/stripMines.js";
 import { compassOf, nearestFreePit, oreHint, oreWaitedFor } from "../ui/oreHint.js";
@@ -2098,6 +2099,7 @@ export class GameScene {
                     ? this.entityFactory.createPlayerUnit(spec.unitId, spec.x, spec.y, sideId)
                     : this.entityFactory.createUnit(spec.unitId, spec.x, spec.y, sideId);
                 if (entity) spawned.push(entity);
+                if (entity && this.tileMap) addArrivalTracks(this.tileMap, entity);
             }
             if (this.params?.skirmishMode === "across-the-water" && this.tileMap) {
                 const waterSpot = findStartingLandingCraftSpot(this.tileMap, starts[startIdx]);

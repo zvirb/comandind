@@ -61,7 +61,8 @@ import {
 } from "./sporeTreeRendering.js";
 import { WaterSurface, getWaterCutoutTextures } from "./WaterSurface.js";
 import { isWaterAnimated } from "./waterMath.js";
-import { renderRoadChunk } from "./roadSurface.js";
+import { renderRoadChunk, ROAD_CLIMATE_PALETTES } from "./roadSurface.js";
+import { paintWornPatch, planTracks, TRACK_MARGIN_PX, TRACK_REACH_PX } from "./wornTracks.js";
 import { renderStripMineChunk, stripMinePaintSize } from "./stripMineSurface.js";
 import { GROUND_BORDER_PALETTES, prepareGroundBorderStaticChunk, groundBorderChunkSteps } from "./groundBorderSurface.js";
 
@@ -350,6 +351,8 @@ export class ChunkedTerrainRenderer {
      */
     restoreAfterContextLoss() {
         if (this.destroyed) return this.stats;
+        for (const texture of this._wornPatches?.values() ?? []) texture?.destroy(true);
+        this._wornPatches = null;
         this.patches?.texture.destroy(true);
         this.patches = null;
         this.waterSurface?.restoreAfterContextLoss();
@@ -769,7 +772,9 @@ export class ChunkedTerrainRenderer {
     _createPatches(rect, width, height) {
         const seed = this.grid.seed ?? 0;
         if (this.patches?.biome !== this.biome || this.patches?.seed !== seed) {
-            this.patches?.texture.destroy(true);
+            for (const texture of this._wornPatches?.values() ?? []) texture?.destroy(true);
+        this._wornPatches = null;
+        this.patches?.texture.destroy(true);
             const resource = document.createElement("canvas");
             resource.width = resource.height = PATCH_PX;
             const context = resource.getContext("2d");
@@ -1224,6 +1229,19 @@ export class ChunkedTerrainRenderer {
             : null;
     }
 
+    /** One of a few soft patches of worn ground in the colours of this climate (M105). */
+    _wornPatchTexture({ x, y, snow }) {
+        const variant = Math.abs(Math.floor(x * 0.37 + y * 0.53)) % 3;
+        const key = `${this.biome}:${snow}:${variant}`;
+        this._wornPatches ??= new Map();
+        if (!this._wornPatches.has(key)) {
+            const size = 72;
+            const land = ROAD_CLIMATE_PALETTES[this.biome] || ROAD_CLIMATE_PALETTES.temperate;
+            this._wornPatches.set(key, this._pixelsToTexture(paintWornPatch(snow ? [150, 156, 164] : land.dirtEdge, size, variant), size, size, "linear"));
+        }
+        return this._wornPatches.get(key);
+    }
+
     /**
      * Render M23 tracks, footprints, hard dried ruts, and worn bare trail accents
      * into this chunk texture (below roads, craters, and trees).
@@ -1300,36 +1318,34 @@ export class ChunkedTerrainRenderer {
         if (trackStore && trackStore.pieceBlocks.size > 0) {
             const gridAdapter = { width: mapW, height: mapH, tileSize };
             const pieces = trackStore.getPiecesForTileRect(gridAdapter, rect.x0, rect.y0, rect.width, rect.height, {
-                marginPx: 36,
+                marginPx: TRACK_MARGIN_PX * tileSize / 48,
                 nowMs,
                 sightMemory: this.sightMemory,
                 skipKinds: SKIP_PIECE_KINDS
             });
-            const keepGrass = new Uint8Array(pieces.length);
-            const grassBuckets = new Map();
-            for (let i = pieces.length - 1; i >= 0; i--) {
-                const p = pieces[i];
-                if (p.surface !== "grass") {
-                    keepGrass[i] = 1;
-                    continue;
-                }
-                const bk = (Math.floor(p.x / 16) * 65536) + Math.floor(p.y / 16);
-                const cnt = grassBuckets.get(bk) || 0;
-                if (cnt < 2) {
-                    grassBuckets.set(bk, cnt + 1);
-                    keepGrass[i] = 1;
-                }
+            const { marks, patches } = planTracks(pieces);
+            const reach = TRACK_REACH_PX * scale;
+            const near = ({ x, y }) => x > originX - reach && x < originX + rect.width * tileSize + reach
+                && y > originY - reach && y < originY + rect.height * tileSize + reach;
+            for (const patch of patches) {
+                const texture = near(patch) ? this._wornPatchTexture(patch) : null;
+                if (!texture) continue;
+                const s = new PIXI.Sprite({ texture });
+                s.anchor.set(0.5, 0.5);
+                s.position.set(patch.x - originX, patch.y - originY);
+                s.scale.set(scale);
+                s.alpha = patch.wear * 0.55;
+                sprites.push(s);
             }
-            for (let i = 0; i < pieces.length; i++) {
-                if (!keepGrass[i]) continue;
-                const p = pieces[i];
+            for (const { piece: p, strength } of marks) {
+                if (!near(p)) continue;
                 const lx = p.x - originX;
                 const ly = p.y - originY;
                 const isFoot = p.kind === "footprints";
                 const isGrass = p.surface === "grass";
                 const trackSurface = p.surface === "snow" ? "snow" : ((p.surface === "sand" || isGrass) ? "sand" : "mud");
-                const alphaBase = isGrass ? 0.24 : (trackSurface === "sand" ? 0.72 : (trackSurface === "snow" ? 0.90 : 0.86));
-                const alpha = alphaBase * p.alphaFactor;
+                const alphaBase = isGrass ? 0.24 : (trackSurface === "sand" ? 0.72 : (trackSurface === "snow" ? 0.85 : 0.68));
+                const alpha = alphaBase * p.alphaFactor * strength;
 
                 if (hasTracksArt) {
                     const anim = isFoot
@@ -3377,6 +3393,8 @@ export class ChunkedTerrainRenderer {
         this.surfacePool = null;
         this.waterSurface?.destroy();
         this.waterSurface = null;
+        for (const texture of this._wornPatches?.values() ?? []) texture?.destroy(true);
+        this._wornPatches = null;
         this.patches?.texture.destroy(true);
         this.patches = null;
         this.scratch.destroy();
