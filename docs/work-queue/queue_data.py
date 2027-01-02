@@ -6096,6 +6096,7 @@ J("GV111", "Directional 1950s wall sections, corner posts, 3-tile gates and gun-
   goal="Draw the walls of all three 1950s sides so that they join up: straight pieces in all four directions, and corners, bends, T-pieces, crosses and ends that look different from the straight pieces, plus gates of 3 tiles. Markus, 2 Jan 2027: \"I want them to join up and I want corners to look different to straight bits\".",
   do=["The game picks the picture by itself from what stands beside a piece (`src/data/wallShapes.js`, 47 shapes). Each wall gets a new sheet with one row for each shape: `a-1950-blast-wall-joined`, `a-1950-dragons-teeth-joined`, `b-1950-rubble-barricade-joined` and `c-1950-perimeter-fence-joined`. Size, rows and animations stand in `WALL_SPECS_1950` (`scripts/art/buildingCatalog.js`). No change to game code is needed: a sheet shows in matches as soon as it is in `art/buildings`.",
       "One model per wall, `scripts/art/hd/buildings/<id>.mjs`, built as `The drawing contract` in `docs/gameplay/walls-and-gates.md` says: one arm for each of the eight directions that runs on past the edge of the tile, and a post that hides in straight pieces. The script cuts neighbours to fit, so outlines and shadows meet without a seam. Real 3D for every direction, never a turned or mirrored picture.",
+      "Match the painted story pictures as `The look to match` in `docs/gameplay/walls-and-gates.md` says (`art/story/storyboard-1/plates/panel-2-1.webp`, `panel-2-3.webp`, `panel-3-1.webp`, `panel-4-6.webp`), and show the story picture beside the drawing in the PR.",
       "Straight pieces are plain wall: no gate leaf, no barrier boom, no bollards, no post. Posts are a bolted concrete pier (UNCC), a pile of stone, timber and oil drums (NALF) and a chamfered granite pylon (GEC), only a little taller than the wall.",
       "Render with `node scripts/art/hd/render-hd-buildings.mjs <id>`, then look at all 47 shapes and a sample fort with `node scripts/art/hd/preview-wall.mjs <id without -joined> <out.png> [idle|damaged|critical|destroyed]`. Put that picture into the PR for every wall.",
       "Gates of 3 tiles: `a-1950-blast-gate` (two riveted steel leaves that slide), `b-1950-barricade-gate` (scrap iron and timber that swings) and `c-1950-perimeter-gate` (red and ivory barrier boom, dragon's teeth that sink into the road). Row 0 stands in a wall that runs east to west, row 1 in one that runs north to south. `idle` is shut, `opening` runs to fully open, and then the whole middle is free for a wide lorry. Their two ends meet the wall of that side.",
@@ -12883,6 +12884,28 @@ J("TW63", "Water queues, families on the move and the press in towns", "Map", "s
       "Herders lead flocks between pasture and town by day. The press turns up after large battles and at a wall that breaks, takes pictures with a flash, and leaves; harming them costs trust in every town.",
       "The existing limits for people on the screen and on phones hold."],
   gate="Real match: a town loses its water and then ten houses, and the families arrive at the next one. Tests for the queue, the walk and the limits; frame time before and after. GIF.")
+J("GV162", "Garden fences: a corner and a gate for every kind of fence", "Graphics: shared", "scripts/art/hd, art/shared", "S", ["DS-OK", "F09"],
+  read=["docs/gameplay/small-things.md", "scripts/art/hd/small-things-catalog.mjs", "scripts/art/hd/small-things-models.mjs", "src/mapgen/smallThingPlaces.js"],
+  goal="Markus, 2 Jan 2027, after the walls: \"The same for fences or all types and shapes\" and \"And the gates as well need to integrate properly\". Gardens in towns have corner pieces and gates now, but only the picket, the wire mesh and the green wattle fence have drawings of their own for them. Every other fence borrows one of those.",
+  do=["For each straight fence without its own set, two sheets named after it: `<id>-corner` and `<id>-gate`, for `n-small-fence-wood-rail`, `-wood-board`, `-wood-winter`, `-wattle-desert`, `-wattle-winter`, `-wire-farm` and `-wire-winter`. The models take the variant and the climate already, so this is mostly lines in the catalog and a careful look. The game uses such a sheet as soon as it exists.",
+      "The post of a corner and both posts of a gate are clearly thicker and a little taller than the posts in between, for the old sets too: `n-small-fence-wood-corner`, `-wire-corner`, `-wattle-corner` and their gates.",
+      "Ends of a straight piece, a corner and a gate meet at the same height, rail on rail, with no gap and no doubled post. Snow lies on winter ones. 4 directions; whole, bent and flat, and open for gates."],
+  gate="A picture of one closed garden for each fence in each of its climates, whole, with one piece flat and with the gate open, without a gap; the same in a town in a match. 0 clipped cells.")
+J("GV163", "Fences of parks, paddocks, cemeteries, yards, estates and fairs that join like the walls", "Graphics: shared", "scripts/art/hd/buildings, art/buildings", "M", ["DS-OK", "F09"],
+  read=[WALLS, "src/data/wallShapes.js", PLOTS, "scripts/art/buildingCatalog.js"],
+  goal="Markus, 2 Jan 2027, after the walls: \"The same for fences or all types and shapes\". The cemetery wall, the yard wall, the park railings, the estate gate and the fair fence are each one finished little building, and the pieces of CV35 each stand on a green square of their own, so none of them can close a place of any size.",
+  do=["Nine fences drawn by the drawing contract of the walls, 47 shapes each, with no ground under them: `n-1950-fence-cemetery-joined`, `-brick-`, `-railings-`, `-estate-`, `-fair-`, `-post-rail-`, `-farm-wire-`, `-hedge-` and `-drystone-`. Sizes, rows and animations stand in `WALL_SPECS_1950` (`scripts/art/buildingCatalog.js`).",
+      "A gate for each, `n-1950-fence-<name>-gate`: 1 tile wide, 3 for the estate. Row 0 in a fence that runs east to west, row 1 north to south. Both ends meet the fence.",
+      "Match the painted story pictures as `The look to match` in `docs/gameplay/walls-and-gates.md` says (`art/story/storyboard-1/plates/panel-2-1.webp`, `panel-2-3.webp`, `panel-3-1.webp`, `panel-4-6.webp`), and show the story picture beside the drawing in the PR.",
+      "Colours and materials from the old drawings, which stay as they are. Broken ones are made of what the fence was: no red bricks from a hedge."],
+  gate="`preview-wall.mjs` pictures of all nine, whole and destroyed, without gap, seam or doubled shadow; 0 clipped cells; the gates in both directions; the texture budget holds.")
+J("TW64", "Parks, paddocks, cemeteries and estates with fences that close, in matches", "Map", "src/mapgen, src/scenes, src/rendering, public/assets/data", "M", ["TW27", "GV163", "B06"],
+  read=[PLOTS, WALLS, "src/mapgen/fencedPlots.js", "src/mapgen/townLayout.js", "src/data/wallShapes.js"],
+  goal="TW27 is done, but no match loads `fencedPlots.js`: a town gets one ready-made cemetery of two tiles at its edge and no paddock at all. Markus, 2 Jan 2027, after the walls: \"The same for fences or all types and shapes\" and \"And the gates as well need to integrate properly\".",
+  do=["Towns get paddocks, a park, a cemetery and fenced yards from the seed of the map, each closed by one kind of fence of GV163 with at least one gate towards the nearest street. Neighbours share the fence between them.",
+      "Each tile of fence picks its picture by `wallShapeIndex`, as the walls of a base do, and a gate turns with its line. A broken piece leaves the others joined.",
+      "Vehicles go through them by the rules of M44. Nothing stands on roads, ore, water or a player's start, and no unit or building is ever shut in."],
+  gate="On 12 seeds every fence closes and has a gate to a street; saved and loaded; no slower than 0.2 ms a step. Before and after pictures of one town in three climates.")
 J("M103", "Generated towns use the harbour, stone village and river city", "Map", "src/mapgen, public/assets/data", "M", ["CV09", "CV18", "CV43", "CV45", "CV46"],
   read=[PANELS, "docs/gameplay/civilian-buildings.md", "docs/gameplay/map-quality.md"],
   goal="Drawings that no map places are never seen. New maps get villages of pale stone, harbours with a breakwater, and cities with a river front.",
@@ -13002,7 +13025,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "P12", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
          "F24",
          "GB-V34", "GC-V32", "SB-V34", "SC-V32", "GV143", "GV144", "GV145", "GV146", "GV147", "CV43", "CV44", "CV45", "CV46",  # seen on the painted story panels (2 Jan 2027)
-         "EC85", "B50", "TW62", "EC86", "TW63", "M103", "CM25"]
+         "EC85", "B50", "TW62", "EC86", "TW63", "M103", "CM25", "GV162", "GV163", "TW64"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
 SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
@@ -14811,6 +14834,34 @@ RUN_CHOICES.append({
     "chose": "One for each of the 47 ways its neighbours can stand, drawn in real 3D and cut where two pieces meet",
     "instead_of": ["Only the 4 straight directions, with a post on top of every join"],
     "why": "A post of its own on a join hides the seam but not the shadow, and corners would look like straight pieces with a lump.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B06", "question": "How does a gate look until it has a drawing of its own?",
+    "chose": "Three pieces of its own wall side by side with a striped bar across, which fade while the gate is open",
+    "instead_of": ["Keep one small picture in the middle of three tiles", "Wait for the drawings"],
+    "why": "A gate has to close the line today. As soon as a sheet with an `opening` row exists, the game uses that instead.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B06", "question": "Which way does a gate face, and who decides?",
+    "chose": "It turns with the wall it is placed in, so both ends always meet the line. The player can turn one that stands alone",
+    "instead_of": ["The player turns every gate by hand"],
+    "why": "A gate across the line of its wall is never what the player wants.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B06", "question": "Who may drive through a gate, and when does it shut?",
+    "chose": "The owner's side and its allies. It opens as they come near, shuts once nobody is in it, and the owner can lock it",
+    "instead_of": ["Open for everybody until it is locked", "Shut after a fixed time"],
+    "why": "A gate that an enemy can use is a hole in the wall, and one that shuts on a truck would trap it.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GV163", "question": "Do the fences of parks and paddocks get drawings of their own kind, or those of the walls?",
+    "chose": "Those of the walls: 47 shapes for each fence, with no ground under it, picked by the same code",
+    "instead_of": ["Straight, corner and gate pieces on a square of grass, as CV35 drew them"],
+    "why": "Three pieces can't make a T, a slanted side or an end, and the green square shows on every other ground.",
 })
 
 RUN_CHOICES.append({
