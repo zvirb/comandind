@@ -16,7 +16,9 @@ import { isComputingTruckEntity, resolveComputingTruckRules } from "../ecs/comba
 import { halfSize } from "../ecs/combat/targeting.js";
 import { PROJECTILES, TRAJECTORIES } from "../ecs/combat/weapons.js";
 import { isRunningSilentBattery } from "../ecs/supply/crystalBattery.js";
-import { collapseBlasts, explosionPicture, impactPicture, muzzlePicture, pieceAt, puffPicture, shotPicture } from "./effectLooks.js";
+import { isInfantryUnit } from "../ecs/economy/CrystalHazardSystem.js";
+import { TERRAIN } from "../map/TileMap.js";
+import { TRAIL_EVERY, TRAILS, collapseBlasts, explosionPicture, flashGrowth, impactPicture, muzzleDust, muzzlePicture, pieceAt, puffPicture, shotPicture, trailOf } from "./effectLooks.js";
 
 export const MAX_EFFECTS = 200;
 /** A bullet hits at once in the engine; its streak takes this long at most, and the hit shows when it arrives. */
@@ -34,6 +36,10 @@ const PIECE = 0x2b2622;
 const HOT_PIECE = 0xffa040;
 /** The light a fire throws on the ground around it: how strong, and how many radii wide. */
 const GLOW = Object.freeze({ id: "fx-explosions", animation: "glow", tint: 0xff8a30, strength: 0.55, radii: 2.2, artRadius: 64 });
+/** How long the line of a beam shows, in ms. */
+const BEAM_MS = 180;
+/** Dark edge round a trail, so that it stands out on snow and sand: how much wider than the trail, in px on the screen. */
+const TRAIL_EDGE = Object.freeze({ tint: 0x1c120a, alpha: 0.4, px: 1.6 });
 /** How far outside the screen a picture may start and still reach into it. */
 const MARGIN = 200;
 
@@ -51,6 +57,23 @@ export function shotLift({ attacker, target, trajectory, traveled = 0, totalDist
     return [from + (to - from) * part, (to - from) * pace];
 }
 
+/** A white streak that is solid at its right end, the head, and fades out to the left, with soft long edges. */
+function makeStreak() {
+    const canvas = document.createElement("canvas");
+    [canvas.width, canvas.height] = [64, 8];
+    const context = canvas.getContext("2d");
+    if (!context?.createImageData) return PIXI.Texture.WHITE;
+    const image = context.createImageData(canvas.width, canvas.height);
+    for (let y = 0; y < canvas.height; y++) {
+        const side = Math.min(1, 2.4 * (1 - Math.abs((y + 0.5) / canvas.height - 0.5) * 2));
+        for (let x = 0; x < canvas.width; x++) {
+            image.data.set([255, 255, 255, Math.round(255 * side * Math.min(1, ((x + 1) / canvas.width) ** 0.8 * 1.3))], (y * canvas.width + x) * 4);
+        }
+    }
+    context.putImageData(image, 0, 0);
+    return new PIXI.Texture({ source: new PIXI.CanvasSource({ resource: canvas }) });
+}
+
 export class BattleEffectsSystem extends System {
     constructor(world, { application, textures, camera = null, projectiles, tileSize = 48, reducedMotion = false, getWind = () => world?.getWind?.() ?? null }) {
         super(world);
@@ -66,6 +89,12 @@ export class BattleEffectsSystem extends System {
         this.container.eventMode = "none";
         this.warningGraphics = new PIXI.Graphics();
         this.container.addChild(this.warningGraphics);
+        // Trails lie below everything else of a fight and share one picture, so the graphics card draws them in one go
+        this.trailLayer = new PIXI.Container();
+        this.container.addChild(this.trailLayer);
+        this.trails = [];
+        this.trailsUsed = 0;
+        this.shotsOf = new WeakMap(); // how often each soldier has fired
         application.addToLayer(this.container, "effects");
     }
 
@@ -98,12 +127,36 @@ export class BattleEffectsSystem extends System {
         const flash = muzzlePicture(weapon, this.nextVersion());
         if (flash) {
             const { ms, burst, ...picture } = flash;
-            this.add({ picture, burst, ...from, rotation: angle, ms });
+            this.add({ picture, burst, ...from, rotation: angle, ms, weapon });
         }
+        this.blowDust(weapon, attacker, x + Math.cos(angle) * reach, groundY + Math.sin(angle) * reach);
         if (type !== PROJECTILES.INSTANT) return;
         const ms = Math.min(MAX_TRACER_MS, Math.max(0, Math.hypot(targetX - x, targetY - y) - reach) / TRACER_PX_PER_MS);
         this.tracerMs = ms;
-        if (ms > 0) this.add({ picture: shotPicture(weapon), ...from, toX: targetX, toY: targetY, rotation: angle, ms, minor: true });
+        if (ms <= 0) return;
+        const trail = this.hasTrail(attacker) ? trailOf(weapon) : null;
+        const line = { ...from, toX: targetX, toY: targetY, rotation: angle, trail, minor: true };
+        if (trail === TRAILS.beam) this.add({ ...line, picture: null, ms: BEAM_MS });
+        else this.add({ ...line, picture: shotPicture(weapon), ms });
+    }
+
+    /** Every shot of a vehicle or building has a trail, and every third one of a soldier (C34). */
+    hasTrail(attacker) {
+        if (!isInfantryUnit(attacker)) return true;
+        const before = this.shotsOf.get(attacker) ?? Math.abs(attacker.id ?? 0) % TRAIL_EVERY; // not all at once in a group
+        this.shotsOf.set(attacker, (before + 1) % TRAIL_EVERY);
+        return before === 0;
+    }
+
+    /** A large gun blows up dust where it stands on dry ground. */
+    blowDust(weapon, attacker, x, y) {
+        if (this.reducedMotion || liftOf(attacker) > 0 || !this.isOnScreen(x, y)) return;
+        const { tileMap } = this.world;
+        if (tileMap?.getTerrain?.(Math.floor(x / this.tileSize), Math.floor(y / this.tileSize)) === TERRAIN.WATER) return;
+        const dust = muzzleDust(weapon, this.nextVersion());
+        if (!dust) return;
+        const { ms, ...picture } = dust;
+        this.add({ picture, x, y: y + 6 - this.liftAt(null, x, y), ms, minor: true });
     }
 
     /** An instant shot lands within the same call that fired it, so its hit waits for the streak that was just added. */
@@ -241,6 +294,38 @@ export class BattleEffectsSystem extends System {
         }
     }
 
+    nextTrailSprite(x, y, rotation, length, width, tint, alpha) {
+        let sprite = this.trails[this.trailsUsed];
+        if (!sprite) {
+            this.streak ??= makeStreak();
+            sprite = new PIXI.Sprite(this.streak);
+            sprite.anchor.set(1, 0.5);
+            this.trails.push(this.trailLayer.addChild(sprite));
+        }
+        this.trailsUsed++;
+        sprite.visible = true;
+        sprite.position.set(x, y);
+        sprite.rotation = rotation;
+        sprite.scale.set(length / (sprite.texture.width || 1), width / (sprite.texture.height || 1));
+        sprite.tint = tint;
+        sprite.alpha = alpha;
+    }
+
+    /**
+     * The trail behind a shot whose head is at (x, y) and which has flown `flown` px: a dark edge, the coloured tail
+     * and a hot head. It never reaches back past the muzzle, and never gets too small to see on the screen (C34).
+     */
+    drawTrail({ long, wide, minLong, minWide, tint, hot }, x, y, rotation, flown, alpha = 1) {
+        if (!this.isOnScreen(x, y)) return;
+        const unit = 1 / (this.camera?.scale || 1);
+        const length = Math.min(flown, Math.max(long, minLong * unit));
+        if (!(length > 0)) return;
+        const width = Math.max(wide, minWide * unit);
+        this.nextTrailSprite(x, y, rotation, length, width + TRAIL_EDGE.px * unit, TRAIL_EDGE.tint, TRAIL_EDGE.alpha * alpha);
+        this.nextTrailSprite(x, y, rotation, length, width, tint, alpha);
+        this.nextTrailSprite(x, y, rotation, long === Infinity ? length : length * 0.45, width * 0.7, hot, alpha);
+    }
+
     framesOf({ id, animation }) {
         return this.textures?.getSpriteConfig(id)?.animations[animation]?.frames[0].length ?? 1;
     }
@@ -254,6 +339,7 @@ export class BattleEffectsSystem extends System {
         const vx = wind?.vx ?? 0;
         const vy = wind?.vy ?? 0;
         this.used = 0;
+        this.trailsUsed = 0;
         this.pieces = 0;
         const running = (effect) => now < effect.start + effect.ms;
         this.effects = this.effects.filter(running);
@@ -278,7 +364,14 @@ export class BattleEffectsSystem extends System {
             if (now < start) continue;
             const part = (now - start) / ms;
             if (effect.toX !== undefined) {
-                this.draw(picture, picture.frame, x + (effect.toX - x) * part, y + (effect.toY - y) * part, effect.rotation);
+                const [dx, dy] = [effect.toX - x, effect.toY - y];
+                const way = Math.hypot(dx, dy);
+                if (!picture) {
+                    this.drawTrail(effect.trail, effect.toX, effect.toY, effect.rotation, way, 1 - part * part);
+                    continue;
+                }
+                if (effect.trail) this.drawTrail(effect.trail, x + dx * part, y + dy * part, effect.rotation, way * part);
+                this.draw(picture, picture.frame, x + dx * part, y + dy * part, effect.rotation);
                 continue;
             }
             if (effect.burst) this.drawGlow(effect, now - start);
@@ -294,12 +387,14 @@ export class BattleEffectsSystem extends System {
                 y + vy * ageSec * 11,
                 effect.rotation
             );
+            if (sprite && effect.weapon) sprite.scale.set(picture.scale * flashGrowth(effect.weapon, this.camera?.scale ?? 1));
             if (sprite && drifts) {
                 sprite.skew?.set?.(-vx * 0.25 * part, 0);
             }
             if (effect.burst) this.drawPieces(effect, now - start);
         }
         for (let i = this.used; i < this.sprites.length; i++) this.sprites[i].visible = false;
+        for (let i = this.trailsUsed; i < this.trails.length; i++) this.trails[i].visible = false;
         this.drawShellWarnings(now);
         this.drawGenevaFieldOverlays(now);
         this.drawMedicalAndSicknessOverlays(now);
@@ -393,10 +488,13 @@ export class BattleEffectsSystem extends System {
             const y = shot.y + shot.vy * lag;
             let { rotation } = shot;
             const { arc = 1 } = picture;
+            const trail = trailOf(shot.weapon);
+            const behind = flown - this.tileSize * 0.3;
             const [high, rise] = shotLift(shot, lag);
             if (high > 0) {
                 if (shot.z > 0) this.drawShadow(x, y);
                 rotation = Math.atan2(shot.vy - rise, shot.vx);
+                if (trail) this.drawTrail(trail, x, y - high, rotation, behind);
                 this.draw(picture, frame, x, y - high, rotation);
                 continue;
             }
@@ -406,6 +504,7 @@ export class BattleEffectsSystem extends System {
                 const climb = 4 * shot.peakHeight * arc * (1 - 2 * shot.traveled / shot.totalDistance) * shot.speedPx / shot.totalDistance;
                 rotation = Math.atan2(shot.vy - climb, shot.vx);
             }
+            if (trail) this.drawTrail(trail, x, y - shot.z * arc, rotation, behind);
             this.draw(picture, frame, x, y - shot.z * arc, rotation);
         }
     }
@@ -453,6 +552,8 @@ export class BattleEffectsSystem extends System {
         this.effects.length = 0;
         this.puffs.length = 0;
         this.sprites.length = 0;
+        this.trails.length = 0;
+        if (this.streak && this.streak !== PIXI.Texture.WHITE) this.streak.destroy(true);
         this.warningGraphics.destroy();
         this.container.destroy({ children: true });
     }

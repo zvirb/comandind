@@ -82,7 +82,7 @@ beforeEach(() => {
     };
     const key = (letter, more = {}) => controls.onKeyDown({ key: letter, ...more });
     const open = () => [...selection.selectedEntities].map(({ id }) => id);
-    game = { world, base, controls, selection, camera, enqueue, onNotice, run, put, lose, mouse, key, open };
+    game = { world, factory: entityFactory, base, controls, selection, camera, enqueue, onNotice, run, put, lose, mouse, key, open };
 });
 afterEach(() => game.controls.destroy());
 
@@ -164,14 +164,14 @@ test("a key opens the building used last, the same key the next one, and an orde
 
 test("the strip counts what works, warns of what stands still, and says which building is missing", () => {
     game.key("q");
-    expect(game.onNotice).toHaveBeenLastCalledWith(expect.stringContaining("Unpack your builder"));
+    expect(game.onNotice).toHaveBeenLastCalledWith("No builder and no headquarters left");
     game.put("hq", 2, 10);
     const plant = game.put("power-adv", 8, 10);
     const barracks = game.put("barracks", 11, 10);
     game.run(0.7);
     expect(strip("vehicles").getAttribute("aria-disabled")).toBe("true");
     strip("vehicles").click();
-    expect(game.onNotice).toHaveBeenLastCalledWith("You have no uncc tank works yet.");
+    expect(game.onNotice).toHaveBeenLastCalledWith("Needs tank works");
     expect(title()).toBeNull();
 
     strip("infantry").click();
@@ -292,4 +292,57 @@ test("after the key of a card, digits pick a tile for three seconds, and V and C
     } finally {
         jest.useRealTimers();
     }
+});
+
+test("the strip says what comes first: unpack the builder, then the building each kind needs (UI94)", () => {
+    const note = () => find(".card-strip__note");
+    const start = () => find("#strip-start-btn");
+    game.run(0.7);
+    // No builder and no headquarters: nothing to press, only the reason
+    expect(start().hidden).toBe(true);
+    expect(note().textContent).toBe("No builder and no headquarters left");
+
+    const builder = game.factory.createUnit("builder", 5 * T, 5 * T, "factionA");
+    game.run(0.7);
+    expect(start().hidden).toBe(false);
+    expect(note().hidden).toBe(true);
+    expect(start().textContent).toBe("Unpack your builder to start");
+    start().click();
+    expect(game.open()).toEqual([builder.id]);
+
+    builder.active = false;
+    game.selection.selectedEntities.clear();
+    game.put("hq", 2, 10);
+    game.run(0.7);
+    expect(start().hidden).toBe(true);
+    expect(note().hidden).toBe(true);
+    for (const kind of ["infantry", "vehicles"]) {
+        expect(strip(kind).getAttribute("aria-disabled")).toBe("true");
+        expect(strip(kind).textContent).toMatch(/^Needs /);
+        expect(strip(kind).querySelector(".card-strip__lock svg")).not.toBeNull();
+    }
+    game.put("power-adv", 8, 10);
+    game.put("barracks", 11, 10);
+    game.run(0.7);
+    expect(strip("infantry").getAttribute("aria-disabled")).toBe("false");
+    expect(strip("infantry").textContent).toBe("");
+});
+
+test("power through the air shows only when the player asks for it (B49)", () => {
+    const [a, b] = [game.put("substation", 20, 10), game.put("substation", 40, 10)];
+    game.run(0.2);
+    const real = game.controls.power.powerOf.bind(game.controls.power);
+    jest.spyOn(game.controls.power, "powerOf").mockImplementation((side) => ({ ...real(side), airLinks: [[a.id, b.id]] }));
+    expect(game.controls.shownAirLinks()).toEqual([]);
+    game.controls.toggleRange();
+    expect(game.controls.shownAirLinks()).toHaveLength(1);
+    game.controls.toggleRange();
+    expect(game.controls.shownAirLinks()).toEqual([]);
+    game.controls.select(b);
+    expect(game.controls.shownAirLinks()).toHaveLength(1);
+    game.controls.select(game.put("hq", 2, 10));
+    expect(game.controls.shownAirLinks()).toEqual([]);
+    game.controls.tool = "line";
+    expect(game.controls.shownAirLinks()).toHaveLength(1);
+    game.controls.tool = null;
 });

@@ -179,7 +179,7 @@ html:not([data-motion="reduced"]) .ui-cameo.is-ready { animation: ui-ready var(-
 .card-dock > * { pointer-events: auto; }
 .card-strip { flex: none; align-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 3px; }
 .card-strip__btn {
-  position: relative; display: flex; align-items: center; justify-content: center; width: 36px; height: 28px; padding: 0; cursor: pointer;
+  position: relative; display: flex; align-items: center; justify-content: center; flex: 0 1 36px; min-width: 30px; height: 28px; padding: 0; cursor: pointer;
   background: var(--hud-surface); border: var(--border-hairline) solid var(--hud-ink-muted); border-radius: var(--radius-sm);
 }
 .card-strip__btn:hover { border-color: var(--hud-bezel-trim); background: var(--hud-surface-elevated); }

@@ -20,18 +20,22 @@ export const LINE_FILLET_TILES = Object.freeze({
     "sea-pipe": 0.65
 });
 
-/** Rendered substation gantry anchor offsets at 48 px tile scale. */
+/**
+ * The insulators of each side's drawn substation at 48 px tile scale: the outer two
+ * hang `halfSpan` left and right of the middle, `yOffset` above the ground point (B49).
+ */
 export const SUBSTATION_GANTRY_OFFSETS = Object.freeze({
-    factionA: Object.freeze({ yOffset: -53, halfSpan: 18, approachNudge: 6 }),
-    factionB: Object.freeze({ yOffset: -39, halfSpan: 16, approachNudge: 6 }),
-    factionC: Object.freeze({ yOffset: -55, halfSpan: 18, approachNudge: 6 }),
-    default: Object.freeze({ yOffset: -53, halfSpan: 18, approachNudge: 6 })
+    factionA: Object.freeze({ yOffset: -56, halfSpan: 22 }),
+    factionB: Object.freeze({ yOffset: -42, halfSpan: 19 }),
+    factionC: Object.freeze({ yOffset: -57, halfSpan: 22 }),
+    default: Object.freeze({ yOffset: -56, halfSpan: 22 })
 });
 
-/** Default pylon wire attachment offsets at 48 px tile scale (GA-B23 / GB-B23 / GC-B23). */
+/** Where wires hang on a pylon: the tips of its cross-arm at 48 px tile scale (GA-B23 / GB-B23 / GC-B23). */
 export const PYLON_WIRE_DEFAULTS = Object.freeze({
-    yOffset: -14,
-    halfSpan: 8
+    yOffset: -20,
+    halfSpan: 11,
+    halfDepth: 4
 });
 
 function normalizeVec(dx, dy) {
@@ -441,15 +445,16 @@ export function resolvePowerWireAnchors(entities, {
         if (isSub) {
             const b = entity?.getComponent?.(BuildingComponent);
             const spec = SUBSTATION_GANTRY_OFFSETS[b?.faction] || SUBSTATION_GANTRY_OFFSETS.default;
-            // Nudge toward the arriving span side so wires land on the gantry facing the line
-            const arriveVec = vOut && !vIn ? vOut : vIn ? { x: -vIn.x, y: -vIn.y } : { x: 0, y: 0 };
-            const cx = pos.x + arriveVec.x * spec.approachNudge * scale;
-            const cy = pos.y + (spec.yOffset + arriveVec.y * spec.approachNudge * 0.4) * scale;
+            const cx = pos.x;
+            const cy = pos.y + spec.yOffset * scale;
             const half = spec.halfSpan * scale;
-            // Substation gantries align gently perpendicular to the line without dipping sharply into the pad
-            const armX = nx;
-            const armY = ny * 0.35;
-            const armNorm = normalizeVec(armX, armY);
+            // The gantry never turns, so a wire ends at the insulator on its own side of the line
+            const other = next ?? prev;
+            const otherUp = other && !isSubstationEntity(entities[next ? i + 1 : i - 1], buildingDefs)
+                ? PYLON_WIRE_DEFAULTS.yOffset * scale : 0;
+            const away = other ? normalizeVec(other.x - cx, other.y + otherUp - cy) : fwd;
+            const lean = -away.y * (nx * -away.y + ny * away.x < 0 ? -1 : 1);
+            const armX = lean < 0 ? -half : half;
             anchors.push({
                 entityId: entity?.id ?? null,
                 kind: "substation",
@@ -457,15 +462,15 @@ export function resolvePowerWireAnchors(entities, {
                 groundY: pos.y,
                 x: cx,
                 y: cy,
-                left: { x: cx + armNorm.x * half, y: cy + armNorm.y * half },
-                right: { x: cx - armNorm.x * half, y: cy - armNorm.y * half }
+                left: { x: cx + armX, y: cy },
+                right: { x: cx - armX, y: cy }
             });
         } else {
             const cx = pos.x;
             const cy = pos.y + PYLON_WIRE_DEFAULTS.yOffset * scale;
-            const half = PYLON_WIRE_DEFAULTS.halfSpan * scale;
-            // Pylon cross-arm turns perpendicular to the line (slightly foreshortened in Y under 3/4 view)
-            const arm = normalizeVec(nx, ny * 0.45);
+            // The cross-arm turns with the line and is seen from above at a slant, so it is short in depth
+            const armX = nx * PYLON_WIRE_DEFAULTS.halfSpan * scale;
+            const armY = ny * PYLON_WIRE_DEFAULTS.halfDepth * scale;
             anchors.push({
                 entityId: entity?.id ?? null,
                 kind: "pylon",
@@ -473,8 +478,8 @@ export function resolvePowerWireAnchors(entities, {
                 groundY: pos.y,
                 x: cx,
                 y: cy,
-                left: { x: cx + arm.x * half, y: cy + arm.y * half },
-                right: { x: cx - arm.x * half, y: cy - arm.y * half }
+                left: { x: cx + armX, y: cy + armY },
+                right: { x: cx - armX, y: cy - armY }
             });
         }
     }

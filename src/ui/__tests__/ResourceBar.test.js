@@ -163,6 +163,16 @@ describe("ResourceBar DOM (UI01)", () => {
         const globalRow = bar.barEl.querySelector("[data-power-scope='global']");
         expect(localRow.dataset.state).toBe("none");
         expect(localRow.querySelector(".resource-bar__power-val").textContent).toBe("–");
+        // A dash, not a word: the bar has no room for sentences (UI92)
+        expect(bar.barEl.textContent).not.toMatch(/none|nothing/i);
+        // Figures shrink step by step until the bar fits, and no further
+        const fits = [];
+        Object.defineProperty(bar.barEl, "clientWidth", { value: 800, configurable: true });
+        Object.defineProperty(bar.barEl, "scrollWidth", { configurable: true, get: () => { fits.push(bar.barEl.dataset.fit); return fits.length < 2 ? 900 : 780; } });
+        bar.fitKey = "";
+        bar._fit();
+        expect(fits).toHaveLength(2);
+        expect(bar.barEl.dataset.fit).toBe(fits[1]);
         expect(globalRow.dataset.state).toBe("low");
         expect(globalRow.querySelector(".resource-bar__low-badge").hidden).toBe(false);
 

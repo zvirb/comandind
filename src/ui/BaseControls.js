@@ -76,7 +76,7 @@ import { getFactionResources } from "../game/matchState.js";
 import { sightOf } from "../fog/RadarContacts.js";
 import { FLYING, STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
 import { buildRailwayCenterline, resolvePowerWireStretches, smoothLinePath } from "../ecs/economy/lineGeometry.js";
-import { drawAirLink, drawLine, drawPickedLine, drawPowerLine } from "./kit/lineArt.js";
+import { drawAirLink, drawLine, drawPickedLine, drawPowerLine, wireUnit } from "./kit/lineArt.js";
 import { groundLiftAt } from "../map/groundLift.js";
 import { linedUpWays } from "../ecs/orders/commandQueue.js";
 import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawRangeCircle, drawReach, markerProgress } from "./kit/worldOverlays.js";
@@ -193,11 +193,13 @@ export class BaseControls {
         this.overheadWires.zIndex = FLYING - 20;
         const wireLayer = application?.layers?.[STANDING_LAYER] ? STANDING_LAYER : "effects";
         application.addToLayer(this.overheadWires, wireLayer);
+        this.airLinkGraphics = new PIXI.Graphics();
+        this._airLinksDrawn = false;
         this.lastLightSig = "";
         this.placeRange = new PIXI.Graphics();
         this.ghostGraphics = new PIXI.Graphics();
         this.rallyGraphics = new PIXI.Graphics();
-        this.graphics = [this.rangeArea, this.rangeEdge, this.placeRange, this.lines, this.rallyGraphics, this.ghostGraphics];
+        this.graphics = [this.rangeArea, this.rangeEdge, this.placeRange, this.airLinkGraphics, this.lines, this.rallyGraphics, this.ghostGraphics];
         for (const graphic of this.graphics) {
             graphic.eventMode = "none";
             application.addToLayer(graphic, "ui"); // the player put it there, so it shows above the fog too
@@ -2187,6 +2189,7 @@ export class BaseControls {
         const g = this.lines.clear();
         const ground = this.tracks.clear();
         const overhead = this.overheadWires.clear();
+        this.drawnWireUnit = wireUnit(this.camera?.scale);
         const { tileSize } = this.tileMap;
         const clock = this.dayNight?.lighting?.clock ?? this.dayNight?.getClock?.() ?? null;
         const lighting = clock
@@ -2220,6 +2223,7 @@ export class BaseControls {
                             highlighted,
                             lighting,
                             shadowGraphics: ground,
+                            unit: this.drawnWireUnit,
                             tornBefore: stretch.tornBefore && !isPartlyKnown,
                             tornAfter: stretch.tornAfter && !isPartlyKnown
                         });
@@ -2253,8 +2257,7 @@ export class BaseControls {
             const flow = Math.sign(this.transport.flows.get(this.picked) ?? 0);
             drawPickedLine(g, picked.points, { forward: 1, back: -1, off: 0, auto: flow }[mode]);
         }
-        const { dark, airLinks } = this.power.powerOf(this.playerId);
-        for (const pair of airLinks) drawAirLink(overhead, ...pair.map((id) => at(this.world.getEntityById(id))));
+        const { dark } = this.power.powerOf(this.playerId);
         for (const { x, y } of dark) drawNoPower(g, x, y);
         for (const entity of this.selectedBuildings()) {
             if (!isIndirectDefenceBuilding(entity)) continue;
@@ -2285,6 +2288,30 @@ export class BaseControls {
         }
         this.drawWaitingSites(g, tileSize);
         if (this.lineTool) this.drawLineTool(g, tileSize);
+    }
+
+    /**
+     * Power through the air has no cable, so nothing shows until the player asks for it: with the key for the
+     * power range, while power or a line is being placed, or for a picked substation (B49).
+     */
+    shownAirLinks() {
+        const { airLinks } = this.power.powerOf(this.playerId);
+        if (airLinks.length === 0 || this.rangeShown) return airLinks;
+        const picked = new Set(this.selectedBuildings().map(({ id }) => id));
+        return airLinks.filter((pair) => pair.some((id) => picked.has(id)));
+    }
+
+    drawAirLinks() {
+        const g = this.airLinkGraphics;
+        const links = this.shownAirLinks();
+        if (links.length === 0 && !this._airLinksDrawn) return;
+        g.clear();
+        this._airLinksDrawn = links.length > 0;
+        const atMs = this.camera?.reducedMotion ? null : this.nowMs();
+        for (const pair of links) {
+            const ends = pair.map((id) => this.world.getEntityById(id)?.getComponent(TransformComponent));
+            if (ends.every(Boolean)) drawAirLink(g, ...ends, atMs);
+        }
     }
 
     /** The buildings the player has put down whose ground units still have to leave. */
@@ -2972,6 +2999,9 @@ export class BaseControls {
 
     render(interpolation) {
         this.showProgress(interpolation);
+        this.drawAirLinks();
+        // Cables keep their width on the screen
+        if (wireUnit(this.camera?.scale) !== this.drawnWireUnit) this.drawLines();
         if (this._rallyDrawn || this.rallyMarker) this.drawRallies();
     }
 

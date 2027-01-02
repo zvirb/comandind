@@ -16,7 +16,10 @@ import {
     drawLine,
     drawPowerLine,
     lineSunShadowAlpha,
-    shadeLineColor
+    shadeLineColor,
+    WIRE_PX,
+    wireSag,
+    wireUnit
 } from "../kit/lineArt.js";
 import { BuildingComponent, SpriteComponent, TransformComponent, UnitComponent } from "../../ecs/Component.js";
 import { Entity } from "../../ecs/Entity.js";
@@ -123,8 +126,11 @@ describe("resolvePowerWireAnchors & stretches (B32)", () => {
             const p0 = makeBuildingEntity(1, "pylon", "factionA", 0, 0, 1, 1);
             const p1 = makeBuildingEntity(2, "pylon", "factionA", dx, dy, 1, 1);
             const [a0, a1] = resolvePowerWireAnchors([p0, p1], { tileSize: T });
-            expect(Math.hypot(a0.left.x - a0.right.x, a0.left.y - a0.right.y)).toBeCloseTo(16, 1);
-            expect(a0.y).toBe(-14);
+            // The arm is 22 wide across the screen and, seen from above at a slant, 8 in depth
+            const width = Math.hypot(a0.left.x - a0.right.x, a0.left.y - a0.right.y);
+            expect(width).toBeGreaterThanOrEqual(7.99);
+            expect(width).toBeLessThanOrEqual(22.01);
+            expect(a0.y).toBe(-20);
             // Twin vectors stay parallel (never cross between a0 and a1)
             const vL = { x: a1.left.x - a0.left.x, y: a1.left.y - a0.left.y };
             const vR = { x: a1.right.x - a0.right.x, y: a1.right.y - a0.right.y };
@@ -138,9 +144,9 @@ describe("resolvePowerWireAnchors & stretches (B32)", () => {
         const subC = makeBuildingEntity(3, "substation", "factionC", 0, 0, 2, 2);
         const end = makeBuildingEntity(4, "pylon", "factionA", 300, 0, 1, 1);
 
-        expect(resolvePowerWireAnchors([subA, end], { tileSize: T })[0].y).toBe(-53);
-        expect(resolvePowerWireAnchors([subB, end], { tileSize: T })[0].y).toBe(-39);
-        expect(resolvePowerWireAnchors([subC, end], { tileSize: T })[0].y).toBe(-55);
+        expect(resolvePowerWireAnchors([subA, end], { tileSize: T })[0].y).toBe(-56);
+        expect(resolvePowerWireAnchors([subB, end], { tileSize: T })[0].y).toBe(-42);
+        expect(resolvePowerWireAnchors([subC, end], { tileSize: T })[0].y).toBe(-57);
 
         const textures = {
             getSpriteConfig: (id) => (id === "a-pylon" ? { wirePoints: { left: [-12, -20], right: [12, -20] } } : null)
@@ -149,6 +155,34 @@ describe("resolvePowerWireAnchors & stretches (B32)", () => {
         const [a] = resolvePowerWireAnchors([p, end], { textures, tileSize: T });
         expect(a.left).toEqual({ x: 88, y: 80 });
         expect(a.right).toEqual({ x: 112, y: 80 });
+    });
+
+    test("wires end at the substation's outer insulators and never cross on the way to the first pylon (B49)", () => {
+        for (let i = 0; i < 16; i++) {
+            const angle = (i / 16) * Math.PI * 2;
+            const sub = makeBuildingEntity(1, "substation", "factionA", 0, 0, 2, 2);
+            const post = makeBuildingEntity(2, "pylon", "factionA", Math.cos(angle) * 280, Math.sin(angle) * 280, 1, 1);
+            for (const pair of [[sub, post], [post, sub]]) {
+                const anchors = resolvePowerWireAnchors(pair, { tileSize: T });
+                const gantry = anchors.find((a) => a.kind === "substation");
+                const pylon = anchors.find((a) => a.kind === "pylon");
+                expect([gantry.left.x, gantry.right.x].sort((a, b) => a - b)).toEqual([-22, 22]);
+                expect([gantry.left.y, gantry.right.y]).toEqual([-56, -56]);
+                const side = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+                const cross = side(gantry.left, pylon.left, gantry.right) !== side(gantry.left, pylon.left, pylon.right)
+                    && side(gantry.right, pylon.right, gantry.left) !== side(gantry.right, pylon.right, pylon.left);
+                expect(cross).toBe(false);
+            }
+        }
+    });
+
+    test("wires keep 1 to 1.5 px on the screen at every zoom and hang between pylons (B49)", () => {
+        for (const zoom of [0.5, 0.83, 1, 2]) {
+            const onScreen = WIRE_PX * wireUnit(zoom) * zoom;
+            expect(onScreen).toBeGreaterThanOrEqual(1);
+            expect(onScreen).toBeLessThanOrEqual(1.5);
+        }
+        expect(wireSag(288)).toBeGreaterThan(20);
     });
 
     test("flags torn stretches so severed wires droop from surviving pylons", () => {

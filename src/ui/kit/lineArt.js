@@ -16,6 +16,8 @@ import { dashes } from "./worldOverlays.js";
 
 const HALO = 0x0b0d10;
 const TORN = 0x6c737c;
+/** Width of an overhead cable on the screen, in px. */
+export const WIRE_PX = 1.3;
 const SIGNAL_YELLOW = 0xf4d35e;
 
 /** Day/night tint and sun-shadow strength for a single world-pixel position. */
@@ -143,10 +145,16 @@ function sampleMarks(samples, step, offset = step / 2) {
     return out;
 }
 
+/** How far the middle of a span hangs below its ends, in px of the map: enough to see that it hangs (B49). */
+export function wireSag(span) {
+    return Math.min(34, span * 0.15);
+}
+
 /**
  * Draw twin overhead hanging conductors between pylon cross-arm / substation
  * gantry anchors, plus a soft sun-fading catenary ground shadow and drooping
- * severed tails on torn ends (B32).
+ * severed tails on torn ends (B32). `unit` is one px of the screen in px of the map: a cable is as wide
+ * as `WIRE_PX` on the screen at every zoom (B49).
  */
 export function drawPowerLine(g, anchors, {
     live = true,
@@ -154,7 +162,8 @@ export function drawPowerLine(g, anchors, {
     lighting = null,
     shadowGraphics = null,
     tornBefore = false,
-    tornAfter = false
+    tornAfter = false,
+    unit = 1
 } = {}) {
     if (!anchors || anchors.length === 0) return;
 
@@ -176,7 +185,7 @@ export function drawPowerLine(g, anchors, {
             const shadowAlpha = lineSunShadowAlpha(midL, 0.22);
             if (shadowAlpha <= 0.01) continue;
             const spanLen = Math.hypot(b.x - a.x, b.y - a.y);
-            const sag = Math.min(20, spanLen * 0.085);
+            const sag = wireSag(spanLen) * 0.9;
             drawCatenary(shadowGraphics, a.left, b.left, sag * 0.65, 10, 16);
             drawCatenary(shadowGraphics, a.right, b.right, sag * 0.65, 10, 16);
             shadowGraphics.stroke({ width: 2.2, color: HALO, alpha: shadowAlpha, cap: "round" });
@@ -189,7 +198,7 @@ export function drawPowerLine(g, anchors, {
         const b = anchors[i];
         const midL = sampleLighting(lighting, (a.x + b.x) / 2, (a.y + b.y) / 2);
         const spanLen = Math.hypot(b.x - a.x, b.y - a.y);
-        const sag = Math.min(22, spanLen * 0.095);
+        const sag = wireSag(spanLen);
 
         const coreColor = highlighted && live
             ? shadeLineColor(0xb89624, midL)
@@ -201,17 +210,17 @@ export function drawPowerLine(g, anchors, {
         // Subtle dark halo for crisp readability over grass/sand/snow without neon bloom
         drawCatenary(g, a.left, b.left, sag);
         drawCatenary(g, a.right, b.right, sag);
-        g.stroke({ width: highlighted ? 4.2 : 3.2, color: HALO, alpha: highlighted ? 0.5 : 0.34, cap: "round" });
+        g.stroke({ width: (WIRE_PX + (highlighted ? 2 : 1.2)) * unit, color: HALO, alpha: highlighted ? 0.45 : 0.25, cap: "round" });
 
         // Primary cable body
         drawCatenary(g, a.left, b.left, sag);
         drawCatenary(g, a.right, b.right, sag);
-        g.stroke({ width: highlighted ? 2.4 : 1.9, color: coreColor, alpha: live ? 0.96 : 0.72, cap: "round" });
+        g.stroke({ width: (highlighted ? 1.5 : WIRE_PX) * unit, color: coreColor, alpha: live ? 0.96 : 0.72, cap: "round" });
 
         // Thin upper-left metallic sheen (or signal-yellow overlay when power range / tool is active)
-        drawCatenary(g, a.left, b.left, sag, -0.4, -0.6);
-        drawCatenary(g, a.right, b.right, sag, -0.4, -0.6);
-        g.stroke({ width: highlighted ? 1.5 : 0.9, color: glintColor, alpha: highlighted ? 0.95 : 0.7, cap: "round" });
+        drawCatenary(g, a.left, b.left, sag, -0.25 * unit, -0.35 * unit);
+        drawCatenary(g, a.right, b.right, sag, -0.25 * unit, -0.35 * unit);
+        g.stroke({ width: (highlighted ? 1 : 0.5) * unit, color: glintColor, alpha: highlighted ? 0.95 : 0.7, cap: "round" });
     }
 
     // 3. Drooping severed conductor tails hanging from surviving end pylons
@@ -222,9 +231,9 @@ export function drawPowerLine(g, anchors, {
             const tx = tip.x + dirX * 9;
             const ty = tip.y + 18;
             g.moveTo(tip.x, tip.y).quadraticCurveTo(tip.x + dirX * 3, tip.y + 12, tx, ty);
-            g.stroke({ width: 2.6, color: HALO, alpha: 0.45, cap: "round" });
+            g.stroke({ width: (WIRE_PX + 1.2) * unit, color: HALO, alpha: 0.4, cap: "round" });
             g.moveTo(tip.x, tip.y).quadraticCurveTo(tip.x + dirX * 3, tip.y + 12, tx, ty);
-            g.stroke({ width: 1.4, color, alpha: 0.9, cap: "round" });
+            g.stroke({ width: WIRE_PX * unit, color, alpha: 0.9, cap: "round" });
         }
     };
     if (tornBefore && anchors[0]?.kind === "pylon") drawTail(anchors[0], -1);
@@ -474,10 +483,28 @@ export function drawPickedLine(g, points, direction = 0) {
     }
 }
 
-/** Two substations joined through the air. */
-export function drawAirLink(g, a, b) {
-    for (const [width, color, alpha] of [[8, 0x5eead4, 0.18], [2, 0xa7f3ff, 0.9]]) {
-        for (const [x1, y1, x2, y2] of dashes(a.x, a.y, b.x, b.y, 6, 12)) g.moveTo(x1, y1).lineTo(x2, y2);
-        g.stroke({ width, color, alpha });
+/** How many px of the map one px of the screen is, in steps of a tenth, so that a slow zoom draws seldom. */
+export function wireUnit(scale) {
+    if (!Number.isFinite(scale) || scale <= 0) return 1;
+    return Math.exp(-Math.round(Math.log(scale) * 10) / 10);
+}
+
+const AIR_BAND = [[22, 0.05], [14, 0.08], [7, 0.14], [2.5, 0.3]];
+const AIR_LIGHT_MS = 5200; // how long a light takes from one end to the other
+
+/**
+ * Two substations joined through the air: a soft glowing band with lights that drift along it (B49).
+ * `atMs` null holds the lights still, for reduced motion.
+ */
+export function drawAirLink(g, a, b, atMs = null) {
+    for (const [width, alpha] of AIR_BAND) {
+        g.moveTo(a.x, a.y).lineTo(b.x, b.y);
+        g.stroke({ width, color: 0x5eead4, alpha, cap: "round" });
+    }
+    for (let i = 0; i < 3; i++) {
+        const part = ((i + 0.5) / 3 + (atMs === null ? 0 : atMs / AIR_LIGHT_MS)) % 1;
+        const [x, y] = [a.x + (b.x - a.x) * part, a.y + (b.y - a.y) * part];
+        const strength = Math.sin(Math.PI * part); // comes and goes at the ends
+        for (const [radius, alpha] of [[13, 0.08], [8, 0.14], [3.5, 0.5]]) g.circle(x, y, radius).fill({ color: 0xa7f3ff, alpha: alpha * strength });
     }
 }
