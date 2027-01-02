@@ -251,7 +251,7 @@ export class StandingLayerSystem extends System {
             sprite.rotation = piece.rotation;
             sprite.position.set(piece.x, piece.y);
             sprite.tint = piece.tint;
-            sprite.zIndex = Math.round(piece.y);
+            sprite.zIndex = Math.round(piece.sortY ?? piece.y);
             sprite.visible = true;
             return sprite;
         });

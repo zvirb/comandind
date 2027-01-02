@@ -13,6 +13,9 @@ const GROWN_STAGE = 5;
 const SIZES = [[0.78, 0.5], [0.67, 0.1], [0.47, 0.08], [0.56, 0.1], [0.38, 0.08]];
 /** Tiles less than this far apart never have crystals of the same size, so that no picture shows twice. */
 const APART = 4;
+/** How far the roots of a spore tree reach, and how close to its middle a crystal may grow, in tiles. */
+const ROOTS = 1.6;
+const TRUNK = 0.48;
 const AROUND = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
 
 /** The way the seam runs through a tile, always pointing up the screen, or `null` for a lone crystal. */
@@ -65,9 +68,10 @@ export function crystalSpot(tx, ty, seed = 0) {
  * the large one first, `x` and `y` in tiles from the tile's corner.
  *
  * `stage` is 0 to 11: of a harvested tile the small ones go first, then the
- * large one shrinks.
+ * large one shrinks. `neighbours` is how many of the 8 tiles round it have
+ * crystal: in a knot the crystals tower, at the ends of a seam they stay low.
  */
-export function crystalCluster({ tx, ty, seed = 0, stage = 11, frames = 12, axis = null, canMirror = true }) {
+export function crystalCluster({ tx, ty, seed = 0, stage = 11, frames = 12, axis = null, neighbours = 4, canMirror = true }) {
     const spot = crystalSpot(tx, ty, seed);
     const rng = createRngFn(deriveSeed(seed, 31 * (ty * 65537 + tx) + 5));
     const last = frames - 1;
@@ -83,6 +87,7 @@ export function crystalCluster({ tx, ty, seed = 0, stage = 11, frames = 12, axis
         shade: 0.84 + rng() * 0.16
     });
     const large = look(0, (last - rng() * 4) * grown, spot.x, spot.y);
+    large.scale *= 0.8 + 0.05 * neighbours;
     const list = [large];
     const room = 1 + Math.floor(rng() * 4);
     const small = Math.round(room * Math.max(0, stage - GROWN_STAGE) / (last - GROWN_STAGE));
@@ -91,12 +96,64 @@ export function crystalCluster({ tx, ty, seed = 0, stage = 11, frames = 12, axis
         const way = (i % 2 ? -1 : 1) * (0.34 + rng() * 0.3);
         const aside = (rng() - 0.5) * 0.5;
         const dir = axis ?? { x: 0.8, y: -0.6 };
-        list.push(look(
+        const piece = look(
             i + 1,
             3 + rng() * 6,
             spot.x + dir.x * way - dir.y * aside,
             spot.y + (dir.y * way + dir.x * aside) * 0.85
-        ));
+        );
+        piece.rotation += (piece.x - spot.x) * 0.5; // away from the large one, as they push out of one root
+        list.push(piece);
+    }
+    return list;
+}
+
+/**
+ * Where a crystal at `x, y` stands when spore trees are near: off the trunk,
+ * and behind the tree if it grows among the roots, so that no crystal hides the
+ * tree. `sortY` is the height on the screen that it is sorted by. All in tiles.
+ */
+export function besideTrunk(x, y, trees) {
+    let sortY = y;
+    for (const tree of trees) {
+        let dx = x - tree.x;
+        const dy = y - tree.y;
+        if (dx * dx + dy * dy > ROOTS * ROOTS) continue;
+        if (Math.abs(dx) < TRUNK && dy > -0.3) {
+            dx = dx < 0 ? -TRUNK : TRUNK;
+            x = tree.x + dx;
+        }
+        sortY = Math.min(sortY, tree.y - 0.04);
+    }
+    return { x, y, sortY };
+}
+
+/** How many of the 8 tiles round a tile have crystal. */
+export function crystalNeighbours(tx, ty, isCrystal) {
+    return AROUND.reduce((count, [dx, dy]) => count + (isCrystal(tx + dx, ty + dy) ? 1 : 0), 0);
+}
+
+/**
+ * Splinters that come up out of the cracks of a tile, between its crystals and
+ * the next: the same kind of list as `crystalCluster`. The more crystal is left
+ * (`stage`), the more of them.
+ */
+export function crystalSplinters({ tx, ty, seed = 0, stage = 11, frames = 12, isCrystal, canMirror = true }) {
+    const rng = createRngFn(deriveSeed(seed, 43 * (ty * 65537 + tx) + 11));
+    const list = [];
+    for (const line of cracksFrom(tx, ty, isCrystal, seed)) {
+        for (let i = 1; i + 1 < line.length; i++) {
+            const isThere = rng() < 0.45 * (stage + 1) / frames;
+            const aside = (rng() - 0.5) * 0.16;
+            const size = rng();
+            const turn = (rng() - 0.5) * 0.7;
+            const frame = 1 + Math.floor(rng() * 6);
+            const mirror = canMirror && rng() < 0.5;
+            const shade = 0.72 + rng() * 0.22;
+            if (!isThere) continue;
+            const scale = (0.2 + 0.2 * size * size) * (0.6 + 0.4 * line[i].width);
+            list.push({ frame, x: line[i].x - tx + aside, y: line[i].y - ty + aside * 0.5, scale, rotation: turn, mirror, shade });
+        }
     }
     return list;
 }
@@ -115,12 +172,12 @@ export function cracksFrom(tx, ty, isCrystal, seed = 0) {
     const bent = (a, b, wa, wb) => {
         const nx = a.y - b.y;
         const ny = b.x - a.x;
-        const steps = 5;
-        const bow = (rng() - 0.5) * 0.5;
+        const steps = 6;
+        const bow = (rng() - 0.5) * 0.6;
         const points = [{ ...a, width: wa }];
         for (let i = 1; i < steps; i++) {
             const along = (i + (rng() - 0.5) * 0.6) / steps;
-            const off = bow * 4 * along * (1 - along) + (rng() - 0.5) * 0.26;
+            const off = bow * 4 * along * (1 - along) + (rng() - 0.5) * 0.2;
             const point = {
                 x: a.x + (b.x - a.x) * along + nx * off,
                 y: a.y + (b.y - a.y) * along + ny * off,
@@ -145,6 +202,9 @@ export function cracksFrom(tx, ty, isCrystal, seed = 0) {
         points.push({ ...b, width: wb });
         return points;
     };
+    /** Wide in the knots, thin where a seam runs out. */
+    const widthAt = (x, y) => Math.min(1, 0.5 + 0.1 * crystalNeighbours(x, y, isCrystal));
+    const here = widthAt(tx, ty);
     let count = 0;
     let sumX = 0;
     let sumY = 0;
@@ -154,12 +214,18 @@ export function cracksFrom(tx, ty, isCrystal, seed = 0) {
         sumX += dx;
         sumY += dy;
         if (d > 3) return; // the neighbour draws that one
-        // A corner is only joined where no straight neighbour does it
-        if (dx !== 0 && dy !== 0 && (isCrystal(tx + dx, ty) || isCrystal(tx, ty + dy))) return;
-        // In a thick knot not every pair
-        if (dx === 0 && isCrystal(tx + 1, ty) && isCrystal(tx + 1, ty + 1) && rng() < 0.6) return;
         const to = crystalSpot(tx + dx, ty + dy, seed);
-        lines.push(bent(start, { x: tx + dx + to.x, y: ty + dy + to.y }, 1, 1));
+        const end = { x: tx + dx + to.x, y: ty + dy + to.y };
+        // No crack where a detour over a third crystal is made of two shorter ones: so a seam branches like a tree, without rungs
+        const far = (end.x - start.x) ** 2 + (end.y - start.y) ** 2;
+        for (const [ax, ay] of AROUND) {
+            if (Math.max(Math.abs(ax - dx), Math.abs(ay - dy)) !== 1 || !isCrystal(tx + ax, ty + ay)) continue;
+            const third = crystalSpot(tx + ax, ty + ay, seed);
+            const px = tx + ax + third.x;
+            const py = ty + ay + third.y;
+            if ((px - start.x) ** 2 + (py - start.y) ** 2 < far && (px - end.x) ** 2 + (py - end.y) ** 2 < far) return;
+        }
+        lines.push(bent(start, end, here, widthAt(tx + dx, ty + dy)));
     });
     if (count <= 2) {
         const length = Math.sqrt(sumX * sumX + sumY * sumY);
@@ -168,7 +234,7 @@ export function cracksFrom(tx, ty, isCrystal, seed = 0) {
         lines.push(bent(start, {
             x: start.x + (out.x + (rng() - 0.5) * 0.6) * reach,
             y: start.y + (out.y + (rng() - 0.5) * 0.6) * reach
-        }, count === 0 ? 0.6 : 0.9, 0));
+        }, here, 0));
     }
     return lines;
 }

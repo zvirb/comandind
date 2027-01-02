@@ -1,5 +1,5 @@
 /** Gate tests for M94: crystals of many sizes that stand on no grid, and cracks through the whole seam. */
-import { cracksFrom, crystalCluster, crystalSpot, seamAxis } from "../crystalClusters.js";
+import { besideTrunk, cracksFrom, crystalCluster, crystalNeighbours, crystalSplinters, crystalSpot, seamAxis } from "../crystalClusters.js";
 
 const SIZE = 50;
 const everywhere = [];
@@ -99,4 +99,42 @@ test("one crack runs through a seam without a break, and thins out at its ends",
     for (const tile of found) for (const next of joined.get(tile)) found.add(next);
     expect(found.size).toBe(tiles.length);
     expect(ends).toBeGreaterThanOrEqual(2);
+});
+
+test("no crystal stands on the trunk of a spore tree or in front of the tree", () => {
+    const trees = [{ x: 5.5, y: 5.5 }];
+    for (let y = 4; y < 7; y += 0.1) {
+        for (let x = 4; x < 7; x += 0.1) {
+            const place = besideTrunk(x, y, trees);
+            if (Math.hypot(x - 5.5, y - 5.5) < 1.5) expect(place.sortY).toBeLessThan(5.5);
+            if (y > 5.5 && y < 6.5) expect(Math.abs(place.x - 5.5)).toBeGreaterThan(0.45);
+        }
+    }
+    expect(besideTrunk(9, 9, trees)).toEqual({ x: 9, y: 9, sortY: 9 });
+});
+
+test("crystals tower in the knots of a seam and stay low at its ends", () => {
+    const sizeAt = (neighbours) => crystalCluster({ tx: 4, ty: 4, seed: 5, neighbours })[0].scale;
+    expect(sizeAt(8) / sizeAt(1)).toBeGreaterThan(1.3);
+    expect(crystalNeighbours(4, 4, isCrystal)).toBe(8);
+});
+
+test("splinters come up along the cracks and get fewer as the crystal is harvested", () => {
+    const inLine = (x, y) => y === 4;
+    const count = (stage) => everywhere.reduce((sum, { tx }) => sum + crystalSplinters({ tx, ty: 4, seed: 6, stage, isCrystal: inLine }).length, 0);
+    expect(count(11)).toBeGreaterThan(everywhere.length);
+    expect(count(2)).toBeLessThan(count(11) / 2);
+    for (const { scale } of crystalSplinters({ tx: 9, ty: 4, seed: 6, isCrystal: inLine })) expect(scale).toBeLessThan(0.45);
+});
+
+test("a thick knot is joined like a tree, without a rung between every pair", () => {
+    let joins = 0;
+    for (let ty = 0; ty < 10; ty++) {
+        for (let tx = 0; tx < 10; tx++) {
+            const inBlock = (x, y) => x >= 0 && y >= 0 && x < 10 && y < 10;
+            joins += cracksFrom(tx, ty, inBlock, 8).filter((line) => line.length === 7 && line[6].width > 0).length;
+        }
+    }
+    expect(joins).toBeGreaterThanOrEqual(99); // everything hangs together
+    expect(joins).toBeLessThan(150);
 });
