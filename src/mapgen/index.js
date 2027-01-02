@@ -124,6 +124,9 @@ export function getMapSizeForPlayers(playerCount, mapSizes, requestedTiles) {
     return { width: tiles, height: tiles };
 }
 
+export { MAP_LAYOUTS, MAP_LAYOUT_LABELS, normalizeMapLayout } from './NaturalTerrain.js';
+export { measureMapFairness } from './mapFairness.js';
+
 // Main exports
 export {
     AdvancedMapGenerator,
@@ -209,7 +212,9 @@ export const createCompetitiveGenerator = (playerCount = 2, options = {}) => {
         symmetricStartingResources: true,
         optimizeForPerformance: true,
         ...options,
-        playerCount: PLAYER_COUNTS.includes(playerCount) ? playerCount : 2,
+        playerCount: PLAYER_COUNTS.includes(playerCount) || (options.layout === 'natural' && playerCount >= 2 && playerCount <= 8)
+            ? playerCount
+            : 2,
         seed: options.seed !== undefined ? normalizeSeed(options.seed) : undefined
     });
 };

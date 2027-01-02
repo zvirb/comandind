@@ -269,6 +269,13 @@ describe("trade", () => {
         expect(trade({ "dirty-energy": 0 })).toBeNull();
     });
 
+    test("gives several batches at once of what lies far above the liked stock, and never more than four", () => {
+        const counts = [40, 55, 60, 64, 300].map((concrete) => trade({ food: 0, concrete }).payload);
+        expect(counts.map(({ giveType, receiveType }) => `${giveType} > ${receiveType}`)).toEqual(Array(5).fill("concrete > food"));
+        expect(counts.map(({ count = 1 }) => count)).toEqual([1, 1, 2, 3, 4]);
+        expect(trade({ "dirty-energy": 0, concrete: 300 }).payload.count).toBeUndefined();
+    });
+
     test("does nothing while the base has enough of everything", () => {
         expect(trade({ steel: 90 })).toBeNull();
         expect(getFactionResources(economist.match, FACTION)).toBeDefined();
