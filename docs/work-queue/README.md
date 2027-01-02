@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2400 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2404 rows.
 
 | File | What it is |
 |---|---|
@@ -121,6 +121,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Towns on the sea (TW58, TW54, TW50):** growing towns that build in the water, and people and cars on it. Seen by Markus, 2 January 2027.
 - **Problem reports of 2 January 2027 (M92, B47, E14, QA40):** walls along the water, superweapons that leave from the wrong building, a picture lost after loading, and better reports. Sent by Markus with the Report button.
 - **Helicopters that land (U83) and order buttons (UI78):** landing on order, on any own airfield and by themselves while they wait; buttons for patrol, scatter and hold fire, which have only keys.
+- **Crystal seams (M93, M94, GV132, EC83):** crystals grow along cracks in the ground, each field in a shape of its own, in many sizes and at least ten different clumps of each kind, and spread along the crack. Today every common field is the same diamond of 25 full grown crystals. Asked for by Markus, 2 January 2027.
 - **Start, finish and cancel (UI79 to UI86, U84, QA41):** one set of rules for every order, tool and window, with the mouse, the keys or a finger, on [its own page](../design-system/start-finish-cancel.md): a bar with Done, Undo and Cancel that stays until the task ends, one way to lay several places, maps that obey the running order, windows that all close alike, and the same question before anything that can't be undone. Asked for by Markus, 2 January 2027.
 - **Stopped builds stand out (UI56):** a build that lacks material gets a strong edge and the icon of what is missing, in the menu and over the building. Asked for by Markus, 28 December 2026.
 - **Units that block each other (U64, B34, QA27, and an edit to UI05):** groups that wait for each other in a pass or a base, buildings that go up over units, a count of stuck units in real matches, and alerts that no longer wait for the voices. Seen in real matches; asked for by Markus, 28 December 2026.
