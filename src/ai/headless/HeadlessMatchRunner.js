@@ -66,6 +66,7 @@ import { WeatherSystem } from "../../ecs/WeatherSystem.js";
 import { WindSystem } from "../../ecs/WindSystem.js";
 import { createMatchState, getFactionResources, getStartingUnitSpecs } from "../../game/matchState.js";
 import { ShortageTracker } from "../../game/shortageWarnings.js";
+import { SetEndSystem } from "../../ecs/SetEndSystem.js";
 import { NON_VITAL_BUILDING_IDS, evaluateMatchOutcome } from "../../game/winConditions.js";
 import { placeMapFeatures } from "../../map/mapFeatures.js";
 import { placeStripMineSites } from "../../map/stripMines.js";
@@ -356,6 +357,7 @@ export function runHeadlessMatch({
     timeOfDay = "cycle",
     weather = false,
     winCondition = "destroy-buildings",
+    setEndMinutes = 0,
     stopAfterTier2Minutes = null,
     stopWhen = null
 } = {}) {
@@ -394,7 +396,9 @@ export function runHeadlessMatch({
         startingResources: gameData.rules.startingResources,
         factions,
         timeOfDay,
-        weather
+        weather,
+        setEndMinutes,
+        setEndRules: gameData.rules.setEnd
     });
     const commandSystem = new CommandSystem({ defaultPlayerId: factions[0] });
     const entityFactory = new EntityFactory(world, gameData, null, { headless: true });
@@ -547,6 +551,9 @@ export function runHeadlessMatch({
         onEvent: (event) => shortageTracker.notifySupplyEvent(event, match, world.simTimeMs)
     });
     world.addSystem(supplySystem);
+    world.addSystem(new SetEndSystem(world, {
+        match, tileSize, buildingDefs: gameData.buildings, unitDefs: gameData.units, rules: gameData.rules.setEnd
+    }));
 
     // Spawn starting loadout for every faction (builder/MCV + mobile-mine + mine-truck).
     const startingUnitIds = new Set();
@@ -825,6 +832,7 @@ export function runHeadlessMatch({
 
     const durationMs = Math.round(world.simTimeMs);
     const ticks = world.tick;
+    const setEnd = match.setEnd;
     skirmishAI.destroy();
     world.destroy();
 
@@ -838,6 +846,7 @@ export function runHeadlessMatch({
         ticks,
         factions: [...factions],
         stats,
+        ...(setEnd ? { setEnd } : {}),
         warningsByFaction
     };
 }

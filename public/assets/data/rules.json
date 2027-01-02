@@ -980,6 +980,17 @@
       "prizesNeeded": 4
     }
   ],
+  "setEnd": {
+    "normalMinutes": 120,
+    "countMinutes": 10,
+    "leadSeconds": 60,
+    "allyMinutes": 10,
+    "townTrust": 50,
+    "landBlockTiles": 8,
+    "headquartersLand": 4,
+    "points": { "land": 33, "goods": 15, "losses": 20, "towns": 20, "promises": 12 },
+    "fullPointsFrom": { "land": 10, "goods": 1000, "losses": 2000, "towns": 1, "promises": 1 }
+  },
   "supplyDump": {
     "capacity": 60,
     "footprint": 3,

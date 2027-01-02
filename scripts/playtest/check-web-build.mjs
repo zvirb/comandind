@@ -94,6 +94,12 @@ try {
     await page.goto(address);
     await click("Campaign");
     await click("Start campaign");
+    // The opening, and the scene before the first mission
+    const story = page.locator(".cutscene");
+    for (const title of ["The night it fell", "The red ring"]) {
+        await story.filter({ hasText: title }).waitFor({ timeout: 30000 });
+        await page.keyboard.press("Escape");
+    }
     await page.locator("#report-problem-btn").waitFor({ timeout: 120000 });
     await page.waitForTimeout(3000);
     await picture("campaign");
