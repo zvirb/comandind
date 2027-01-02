@@ -7,7 +7,8 @@ import { mapDataToTileGrid } from "../../rendering/terrainChunkMath.js";
 import { layoutForCheck } from "../../mapgen/townLayout.js";
 import { checkTown } from "../../mapgen/townRules.js";
 import { createTownRecord } from "../neutralTowns.js";
-import { LEVEL_MAX_TILES, TOWN_START_CLEAR, levelTownGround, settleTowns } from "../townBuildUp.js";
+import { settleTowns } from "../townBuildUp.js";
+import { LEVEL_MAX_TILES, TOWN_START_CLEAR, levelTownGround } from "../townGround.js";
 import { evaluateTownPlot } from "../townPlotRules.js";
 
 const rules = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public/assets/data/town-rules.json"), "utf8"));

@@ -9,6 +9,7 @@ import { getFactionResources } from "../../game/matchState.js";
 import { TERRAIN } from "../../map/TileMap.js";
 import { mapDataToTileGrid } from "../../rendering/terrainChunkMath.js";
 import { createCompetitiveGenerator } from "../../mapgen/index.js";
+import { paintMapPicture } from "../../mapgen/mapPicture.js";
 import { GameDataLoader } from "../../rendering/GameDataLoader.js";
 import { GameScene } from "../GameScene.js";
 
@@ -73,6 +74,10 @@ test("every town stands whole, and the trees cleared for it are gone from the pi
         }
     }
     expect(cleared).toBeGreaterThan(0);
+});
+
+test("the small map before the match shows the towns where they stand (UI99, TW51)", () => {
+    expect(paintMapPicture(mapData, { width: 64, height: 64, townRules: gameData.townRules }).towns).toEqual(scene.match.neutralTowns.map(({ x, y }) => ({ x, y })));
 });
 
 test("Geneva lights a town for free, sends the bill, switches it off, and another side wins it", () => {

@@ -21,7 +21,6 @@ import {
 } from "../campaign/campaignStore.js";
 import { deserializeCampaignCarryOver } from "../campaign/carryOver.js";
 import { buildStartingMap } from "../campaign/missions/index.js";
-import { FIRST_CAMPAIGN_MAP_SIZE } from "../map/growMap.js";
 import {
     FALLBACK_ACROSS_WATER_MAP_SIZES,
     buildMatchLaunchParams,
@@ -36,13 +35,14 @@ import {
     DEFAULT_WATER_MODE,
     PLAYER_COUNTS,
     SKIRMISH_BIOMES,
-    getMapSizeForPlayers,
     normalizeMapLayout,
     normalizeSeed,
     normalizeWaterMode,
     randomSeed
 } from "../mapgen/index.js";
+import { mapRequestOf } from "../game/mapRequest.js";
 import { generateInBackground } from "../mapgen/generateInBackground.js";
+import { MapPreviewMaker } from "../mapgen/MapPreviewMaker.js";
 import { RANDOM_MAP_ID, loadHandmadeMapData } from "../map/mapPool.js";
 import { formatUserRefusal } from "../core/formatEnvelope.js";
 import { deleteMatchSlot, listSaveMetas, loadMatchSlot } from "../core/saveStore.js";
@@ -423,7 +423,15 @@ export class SkirmishSetupScene extends ScreenScene {
         const mapSizes = this.services.gameData?.rules?.mapSizes || [];
         const acrossTheWaterMapSizes = this.services.gameData?.rules?.acrossTheWater?.mapSizes
             || FALLBACK_ACROSS_WATER_MAP_SIZES;
+        this.mapMaker = new MapPreviewMaker();
         return new SkirmishSetupScreen(setup, {
+            drawMap: (next, size, onPicture) => {
+                const launch = buildMatchLaunchParams(next, { mapSizes, acrossTheWaterMapSizes });
+                return this.mapMaker.ask(mapRequestOf(launch, { rules: this.services.gameData?.rules, services: this.services }), { ...size, townRules: this.services.gameData?.townRules }, ({ key, map, picture, error }) => {
+                    this.services.madeMap = map ? { key, map } : null;
+                    onPicture({ picture: picture ?? null, error: error ?? null });
+                });
+            },
             factions: this.services.gameData?.factions,
             mapSizes,
             acrossTheWaterMapSizes,
@@ -440,9 +448,15 @@ export class SkirmishSetupScene extends ScreenScene {
             },
             onBack: () => {
                 this.syncServiceFields(setup);
+                this.services.madeMap = null;
                 this.go(SCENES.MENU);
             }
         });
+    }
+
+    exit() {
+        this.mapMaker?.stop();
+        super.exit();
     }
 }
 
@@ -615,46 +629,17 @@ export class LoadingScene extends ScreenScene {
                 progress.map = 1;
                 report("Map loaded");
             } else {
-                const seed = normalizeSeed(nextParams.seed ?? this.services.mapSeed);
-                const playerCount = nextParams.playerCount ?? 2;
-                const mapPlayerCount = nextParams.mapPlayerCount ?? (PLAYER_COUNTS.find((n) => playerCount <= n) ?? 8);
-                const biome = nextParams.biome ?? "temperate";
-                const waterMode = normalizeWaterMode(nextParams.waterMode ?? this.services.waterMode);
+                const { settings, playerCount, options, key } = mapRequestOf(nextParams, { rules: this.services.gameData?.rules, services: this.services });
                 if (!nextParams.tutorial && !nextParams.campaign) {
-                    this.services.mapSeed = seed;
-                    this.services.waterMode = waterMode;
+                    this.services.mapSeed = settings.seed;
+                    this.services.waterMode = settings.waterMode;
                 }
-                nextParams.seed = seed;
-                nextParams.biome = biome;
-                nextParams.waterMode = waterMode;
-                // Missions and the tutorial are written for the mirrored land
-                const mapLayout = nextParams.tutorial || nextParams.campaign
-                    ? "mirrored"
-                    : normalizeMapLayout(nextParams.mapLayout ?? this.services.mapLayout);
-                nextParams.mapLayout = mapLayout;
-                nextParams.playerCount = playerCount;
-                nextParams.mapPlayerCount = mapPlayerCount;
-                const isAcrossWater = normalizeSkirmishMode(nextParams.skirmishMode) === "across-the-water";
-                const acrossWaterKind = isAcrossWater
-                    ? normalizeAcrossWaterKind(nextParams.acrossWaterKind)
-                    : undefined;
-                nextParams.skirmishMode = isAcrossWater ? "across-the-water" : "normal";
-                nextParams.acrossWaterKind = acrossWaterKind ?? null;
+                Object.assign(nextParams, settings);
+                // The setup screen has made this map already, for its small picture
+                const { madeMap } = this.services;
+                this.services.madeMap = null;
                 try {
-                    const sizeTable = isAcrossWater
-                        ? (this.services.gameData?.rules?.acrossTheWater?.mapSizes || FALLBACK_ACROSS_WATER_MAP_SIZES)
-                        : this.services.gameData.rules.mapSizes;
-                    const size = nextParams.campaign
-                        ? { width: FIRST_CAMPAIGN_MAP_SIZE, height: FIRST_CAMPAIGN_MAP_SIZE }
-                        : getMapSizeForPlayers(mapPlayerCount, sizeTable, nextParams.mapSize?.width);
-                    const genOptions = { ...size, seed, biome, waterMode, layout: mapLayout };
-                    if (isAcrossWater) {
-                        genOptions.acrossWaterKind = acrossWaterKind;
-                        if (Array.isArray(nextParams.alliances)) {
-                            genOptions.alliances = nextParams.alliances;
-                        }
-                    }
-                    nextParams.mapData = await generateInBackground(mapPlayerCount, genOptions, (done) => {
+                    nextParams.mapData = madeMap?.key === key ? madeMap.map : await generateInBackground(playerCount, options, (done) => {
                         progress.map = done;
                         report(`Generating battlefield: ${Math.round(done * 100)}%`);
                     });

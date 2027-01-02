@@ -253,6 +253,61 @@ describe("P11 runtime wiring", () => {
         sprite.destroy({ children: true });
     });
 
+    describe("a change of picture set in the middle of a match (UI98)", () => {
+        const url = { low: "/assets/atlases/low/low-0.png", tiny: "/assets/atlases/very-low/vl-0.png" };
+        let pages;
+        let unloadTexture;
+        let manager;
+        let release;
+        async function start(loadNew) {
+            const manifests = {
+                "/assets/atlases/low/manifest.json": makeManifest("low", "low-0.png", 512, 512),
+                "/assets/atlases/very-low/manifest.json": makeManifest("very-low", "vl-0.png", 256, 256)
+            };
+            pages = { [url.low]: makeFakeTexture("low"), [url.tiny]: makeFakeTexture("very-low") };
+            unloadTexture = jest.fn(async (path) => pages[path].destroy(true));
+            manager = new TextureAtlasManager({
+                fetchFn: async (path) => (manifests[path] ? { ok: true, json: async () => manifests[path] } : { ok: false, status: 404 }),
+                loadTexture: async (path) => (path === url.tiny ? loadNew() : pages[path]),
+                unloadTexture,
+                pictureSet: "low"
+            });
+            await manager.initialize();
+            await manager.loadSprites(["a-main-tank"]);
+        }
+        const settle = () => new Promise((resolve) => { setTimeout(resolve, 5); });
+
+        test("the old pictures stay on the screen until the new ones are there, and nothing ever holds a dropped one", async () => {
+            await start(() => new Promise((resolve) => { release = () => resolve(pages[url.tiny]); }));
+            const sprite = manager.createAnimatedSprite("a-main-tank");
+            const shadow = new PIXI.Sprite(manager.getFrameTexture("a-main-tank", "idle"));
+            const swap = manager.setPictureSet("very-low", { reloadActive: true });
+            await settle();
+            expect(unloadTexture).not.toHaveBeenCalled();
+            expect(manager.pictureSet).toBe("low");
+            expect(sprite.texture.source.destroyed).toBe(false);
+            expect(manager.createAnimatedSprite("a-main-tank")).not.toBeNull();
+
+            release();
+            expect(await swap).toEqual({ changed: true, pictureSet: "very-low" });
+            expect(unloadTexture).toHaveBeenCalledWith(url.low);
+            for (const drawn of [sprite, shadow]) {
+                expect(drawn.texture.source.label).toBe("very-low");
+                expect(drawn.texture.source.style).toBeTruthy();
+            }
+        });
+
+        test("when the new pictures can't be loaded, the match keeps the ones it has", async () => {
+            const silent = jest.spyOn(console, "error").mockImplementation(() => {});
+            await start(() => Promise.reject(new Error("offline")));
+            const sprite = manager.createAnimatedSprite("a-main-tank");
+            expect(await manager.setPictureSet("very-low", { reloadActive: true })).toEqual({ changed: false, pictureSet: "low" });
+            expect(unloadTexture).not.toHaveBeenCalledWith(url.low);
+            expect(sprite.texture.source.style).toBeTruthy();
+            silent.mockRestore();
+        });
+    });
+
     test("SkirmishSetupScreen caps phone rows to 4 sides and confirms large matches before starting", () => {
         const restore = setPhoneViewport(true, 863, 360);
         try {
