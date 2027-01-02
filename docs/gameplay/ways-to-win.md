@@ -4,7 +4,7 @@
 
 In one sentence: **every way to win works with 2 to 8 sides, some of them without a last battle, and everybody can always see who is close to winning and how to stop it.**
 
-Today a match only ends by destruction (`GM02`). Everything else on this page is planned. All minutes, shares and numbers are first guesses for `rules.json`, to be tuned in play. Page to try: https://claude.ai/artifact/6zrdi3GjvYfWDWN7P3BiYK (private to Markus).
+Today a match can end by destruction (`GM02`), on points at a set end (`GM35`), by the towns (`GM06`) and by the cure (`GM34`). Everything else on this page is planned. All minutes, shares and numbers are first guesses for `rules.json`, to be tuned in play. Page to try: https://claude.ai/artifact/6zrdi3GjvYfWDWN7P3BiYK (private to Markus).
 
 ## What was missing
 
@@ -34,7 +34,7 @@ flowchart TD
 |---|---|---|---|
 | **Destruction** (`GM02`, `GM17`) | Be the last side or alliance standing | Survive | Side or alliance |
 | **Junctions** (`GM07`) | Hold the most linked prizes until your points are full | Cut one line | Side or alliance |
-| **Towns** (`GM06`) | Keep enough towns fed and lit for 20 minutes | Stop the trains, do better for the towns | Side or alliance |
+| **Towns** (`GM06`) | Keep enough towns fed and lit for 20 minutes | Stop its food and power on the way, do better for the towns | Side or alliance |
 | **Own win of a side** (`GM08` to `GM10`) | UN ring, Front rising, Geneva's ninety seconds | A breach, a search, a cut line | That side and its allies |
 | **Council vote** (`GM30`) | Two thirds of the votes, twice in a row | Win votes away, or strike in the 20 minutes between | Side or alliance |
 | **Lasting peace** (`GM31`) | All living sides keep peace and a deal for 20 minutes | Any single side breaks it | Everybody, ranked |
@@ -59,6 +59,24 @@ flowchart TD
 | Contracts for the trade league, in at least 4 kinds of goods | 6 | 8 | 10 | 12 |
 
 An alliance counts as one side. The numbers follow the number of sides at the start, and don't drop when somebody is beaten.
+
+Where the land has no room for all the towns, the same share of them is needed: three of five instead of four of seven. With fewer than three towns neither the towns nor the cure can be ticked.
+
+## The towns, step by step
+
+- A town joins the side it trusts most, from 60 trust on, and leaves it again below 40. It counts while it has food and light.
+- **Food:** select a goods truck and right-click the town. It loads 60 food at the nearest own base, unloads at the town's station, and goes again until it gets another order.
+- **Light:** a power line or a power plant near the town.
+- With enough towns, and two more than the next side, a clock of 20 minutes runs. Without them it runs back as fast.
+
+## The cure, step by step
+
+1. **Samples:** an engineer stands beside crystals for 10 seconds, in three places at least 16 tiles apart. An engineer or a doctor does the same beside a soldier with crystal sickness.
+2. **Laboratory:** any research building with power works for 15 minutes, for 120 crystal and 80 copper in ten parts.
+3. **Trials:** in three towns with 50 trust or more, a doctor and an armed guard stay for 5 minutes each. Only the UN has doctors; the other two sides send an engineer. An attack starts the trial again, and costs the attacker 25 trust in every town.
+4. **Medicine:** goods trucks bring it to two thirds of the towns. From here on the side's own sick soldiers heal twice as fast.
+
+A saboteur who stands at the laboratory of a side that is further for 10 seconds copies its notes, once in a match, and saves one step. In a campaign nobody finds the cure, as the story has it. The numbers are `winWays` and `winScaling` in `rules.json`.
 
 ## Who shares a win
 

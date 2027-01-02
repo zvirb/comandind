@@ -85,10 +85,10 @@ export function recordEnemyLoss(match, side, value) {
 }
 
 /** Keep in mind since when sides are allies. Teams from the setup have been allies from the start. */
-export function noteAlliances(match, sides, nowMs) {
-    const since = match.setEnd.alliedSince;
+export function noteAlliances(match, sides, nowMs, holder = match.setEnd) {
+    const since = holder.alliedSince;
     const before = { ...since };
-    const from = match.setEnd.told.length === 0 ? 0 : nowMs;
+    const from = holder.told.length === 0 ? 0 : nowMs;
     for (const key of Object.keys(since)) delete since[key];
     for (const side of sides) {
         for (const ally of getAlliedSides(match, side)) {
@@ -98,9 +98,9 @@ export function noteAlliances(match, sides, nowMs) {
 }
 
 /** The sides that win and lose together: teams of the setup, and alliances that are old enough. */
-export function groupsOf(match, sides, nowMs, rules = DEFAULT_SET_END_RULES) {
+export function groupsOf(match, sides, nowMs, rules = DEFAULT_SET_END_RULES, holder = match.setEnd) {
     const groupOf = new Map(sides.map((side) => [side, [side]]));
-    for (const [pair, since] of Object.entries(match.setEnd.alliedSince)) {
+    for (const [pair, since] of Object.entries(holder.alliedSince)) {
         const [a, b] = pair.split("|");
         const first = groupOf.get(a);
         const second = groupOf.get(b);
