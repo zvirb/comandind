@@ -12,6 +12,7 @@ import {
     CAMPAIGN_DIFFICULTY_IDS,
     SAMPLE_TEST_MISSION,
     loadCampaignContinue,
+    buildCampaignLaunchParams,
     loadCampaignMissionStart,
     loadCampaignProgress,
     recordCampaignDefeat,
@@ -247,7 +248,11 @@ describe("Campaign difficulty resolution and rules table (CM13)", () => {
         expect(restartLaunch.campaign.difficulty).toBe("easy");
         expect(restartLaunch.campaign.mode).toBe("fresh-start");
         expect(restartLaunch.savedMatch).toBeNull();
-        expect(restartLaunch.players.find((p) => !p.isHuman).aiDifficulty).toBe("easy");
+        // The script leads the enemy of UN 1, so the level scales the mission and no computer player.
+        expect(restartLaunch.mission.resolvedDifficulty).toBe("easy");
+        expect(restartLaunch.players.find((p) => !p.isHuman)).toMatchObject({ type: "script" });
+        const frontLaunch = buildCampaignLaunchParams({ campaignId: "front", missionNumber: 1, difficulty: "easy", rules });
+        expect(frontLaunch.players.find((p) => !p.isHuman).aiDifficulty).toBe("easy");
 
         // Winning M1 on Easy records Easy; changing to Brutal for M2 carries over cleanly.
         await recordCampaignVictory({ campaignId: "un", missionNumber: 1, carryOver: "{\"carry\":1}", difficulty: "easy" }, opts);

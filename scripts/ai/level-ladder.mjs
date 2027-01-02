@@ -6,6 +6,7 @@
  *   node scripts/ai/level-ladder.mjs --pairs easy:normal,normal:hard,hard:brutal --seeds 1-12 --minutes 14
  *   options: --tiles 72, --factions factionA,factionB, --concurrency 4, --json <file with every match>
  *
+ * "Lost alone" counts armed units that fell with fewer than two armed comrades within eight tiles (AI60).
  * Exits with 1 when a level wins fewer than `--times` (2) times as many matches as the one below it.
  */
 import fs from "node:fs";
@@ -36,15 +37,16 @@ const results = await runHeadlessMatchesParallel(jobs, { concurrency: Number(opt
 
 const mean = (list) => (list.length ? list.reduce((sum, n) => sum + n, 0) / list.length : 0);
 let isLadder = true;
-console.log("| Lower : higher | Matches | Lower wins | Higher wins | No winner | Mean length |");
-console.log("|---|---|---|---|---|---|");
+console.log("| Lower : higher | Matches | Lower wins | Higher wins | No winner | Mean length | Lost alone, lower and higher |");
+console.log("|---|---|---|---|---|---|---|");
 for (const [lower, higher] of pairs) {
     const played = results.map((res, i) => ({ ...res, levels: jobs[i].difficulties }))
         .filter(({ levels }) => Object.values(levels).includes(lower) && Object.values(levels).includes(higher));
     const winsOf = (level) => played.filter(({ winner, levels }) => winner && levels[winner] === level).length;
     const [low, high] = [winsOf(lower), winsOf(higher)];
+    const lostAlone = (level) => played.reduce((sum, { stats, levels }) => sum + stats[factions.find((f) => levels[f] === level)].unitsLostAlone, 0);
     if (high < low * times || high === 0) isLadder = false;
-    console.log(`| ${lower} : ${higher} | ${played.length} | ${low} | ${high} | ${played.length - low - high} | ${(mean(played.map(({ durationMs }) => durationMs)) / 60000).toFixed(1)} min |`);
+    console.log(`| ${lower} : ${higher} | ${played.length} | ${low} | ${high} | ${played.length - low - high} | ${(mean(played.map(({ durationMs }) => durationMs)) / 60000).toFixed(1)} min | ${lostAlone(lower)}, ${lostAlone(higher)} |`);
     for (const level of [lower, higher]) {
         const of = (key) => mean(played.map(({ stats, levels }) => stats[factions.find((f) => levels[f] === level)][key])).toFixed(0);
         console.log(`<!-- ${level}: ${["unitsBuilt", "unitsLost", "damageDealt", "buildingsBuilt", "buildingsLost", "resourcesGathered", "resourcesSpent"].map((key) => `${key} ${of(key)}`).join(", ")} -->`);

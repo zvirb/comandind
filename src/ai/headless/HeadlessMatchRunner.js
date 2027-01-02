@@ -83,6 +83,9 @@ const DEFAULT_MAP_TILES = 72;
 const STARTING_AREA_SIZE = 8;
 const STARTING_EDGE_MARGIN = 14;
 const MINE_CLEAR_MARGIN = 4;
+/** An armed unit falls alone when fewer than so many armed comrades are this near. */
+const COMRADES_LEAST = 2;
+const COMRADE_TILES = 8;
 const NON_VITAL_SET = new Set(NON_VITAL_BUILDING_IDS);
 
 class ActorTrackerSystem extends System {
@@ -300,6 +303,7 @@ function createEmptyStats(openingId) {
         buildingsLost: 0,
         unitsBuilt: 0,
         unitsLost: 0,
+        unitsLostAlone: 0, // armed ones with hardly a comrade around
         damageDealt: 0,
         commandsIssued: 0,
         attacksIssued: 0,
@@ -636,6 +640,19 @@ export function runHeadlessMatch({
         statsByFaction.get(building.faction).buildingsLost++;
         lossThisTick = true;
     };
+    const isArmed = (unit) => !!gameData.units.get(unit.unitType)?.weapon;
+    /** An armed unit that falls with hardly a comrade around it was fed into the fight on its own. */
+    const noteLoss = (entity, u) => {
+        if (!isArmed(u)) return;
+        const at = entity.getComponent(TransformComponent);
+        const comrades = [...actorTracker.entities].filter((other) => {
+            const unit = other.getComponent(UnitComponent);
+            if (!unit || other === entity || !other.active || sideOf(other) !== u.faction || !isArmed(unit)) return false;
+            const { x, y } = other.getComponent(TransformComponent);
+            return !other.getComponent(HealthComponent)?.isDead && Math.hypot(x - at.x, y - at.y) <= COMRADE_TILES * tileSize;
+        });
+        if (comrades.length < COMRADES_LEAST) statsByFaction.get(u.faction).unitsLostAlone++;
+    };
     projectileSystem.onImpact = (impact) => {
         const attackerSide = impact.attackerSide;
         const attackerStats = attackerSide ? statsByFaction.get(attackerSide) : null;
@@ -665,6 +682,7 @@ export function runHeadlessMatch({
             }
             const u = hit.target.getComponent(UnitComponent);
             if (u && statsByFaction.has(u.faction) && !deadUnits.has(hit.target.id)) {
+                noteLoss(hit.target, u);
                 deadUnits.add(hit.target.id);
                 statsByFaction.get(u.faction).unitsLost++;
             }
@@ -752,6 +770,7 @@ export function runHeadlessMatch({
                 }
                 const hp = entity.getComponent(HealthComponent);
                 if (hp?.isDead && !deadUnits.has(entity.id)) {
+                    noteLoss(entity, unit);
                     deadUnits.add(entity.id);
                     st.unitsLost++;
                     lossThisTick = true;
