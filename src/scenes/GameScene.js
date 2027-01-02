@@ -188,7 +188,7 @@ import { WeatherLook } from "../rendering/WeatherLook.js";
 import { TOWN_WEATHER } from "../map/weather.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
 import { BaseControls, powerReading } from "../ui/BaseControls.js";
-import { MatchTaskController, TASKS_COPY } from "../ui/matchTask.js";
+import { MatchTaskController, TASKS_COPY, endlessWords } from "../ui/matchTask.js";
 import { TaskBar } from "../ui/TaskBar.js";
 import { PanelManager } from "../ui/PanelManager.js";
 import { ResourceBar } from "../ui/ResourceBar.js";
@@ -1040,6 +1040,7 @@ export class GameScene {
             });
         }
         this.groupOrders = new GroupOrderOverlay(application, {
+            places: this.shortcuts.placeTool,
             world: this.world, match: this.match, selection: this.selectionSystem, playerId: this.playerId, unitDefs: gameData.units, buildingDefs: gameData.buildings
         });
         // Sprites go into the Application's layers for correct z-order
@@ -2668,6 +2669,7 @@ export class GameScene {
                     this.resourceBar.closeDrawer();
                     return;
                 }
+                if (event.shiftKey && !this.matchTask?.active && !this.inGameMenu?.isOpen() && !this.settingsOverlay && !this.surrenderDialog && this.shortcuts?.takeBack()) return;
                 const busy = this.matchTask?.active || this.baseControls?.tool || this.bigMap?.isOpen();
                 if (this.hintCard?.isOpen() && !busy && !this.settingsOverlay && !this.inGameMenu?.isOpen() && !this.surrenderDialog && !hasOpenDialog()) {
                     this.hintCard.finish();
@@ -4746,6 +4748,7 @@ export class GameScene {
             });
             for (const res of results) {
                 if (res.playerId === this.playerId && (res.refusedIds || res.riskyFuelIds)) this.tellFlightFuel(res);
+                if (res.playerId === this.playerId && (res.endedEndless || res.endless)) this.showNotice(endlessWords(res));
                 if (!res.ok && res.playerId === this.playerId && res.reason === NO_LANDING_PLACE) {
                     this.services.audio?.play("ui-blocked");
                     this.showNotice(NO_LANDING_WORDS);

@@ -688,6 +688,7 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
   padding-top: 4px; border-top: var(--border-hairline) solid var(--hud-border);
 }
+.unit-card__order-btn--wide { grid-column: 1 / -1; }
 .unit-card__order-btn {
   min-height: 26px !important; padding: 0 6px !important;
   font-size: 11px !important; justify-content: flex-start !important; gap: 4px !important;

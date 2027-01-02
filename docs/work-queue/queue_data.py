@@ -13292,7 +13292,7 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["AU27", "U84"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AU27", "TW51", "EC91"], _HOLD_CLAUDE_THREAD),
     **dict.fromkeys(["B06", "B35"], _HOLD_WALLS),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
@@ -13306,6 +13306,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "U84": "the PR \"U84: Lay several places for one order\"",
     "CM20": "the PR \"CM20, CM21: The first two UN missions\"",
     "CM21": "the PR \"CM20, CM21: The first two UN missions\"",
     "U38": "the PR \"U38 and U83: Helicopters work by themselves, and land on order\"",
@@ -14627,6 +14628,34 @@ RUN_CHOICES.append({
     "chose": "Shift+F, beside F for refuel. With less than 15% fuel it lands where it is, and a fuel truck can fill it there",
     "instead_of": ["A plain letter", "Flying on until it falls"],
     "why": "All plain letters are taken. A landed helicopter can be saved, a fallen one can't.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U84", "question": "What does guarding several places mean, when a guard never ends by itself?",
+    "chose": "They clear one place after the other like an attack-move, and stay at the last",
+    "instead_of": ["Going round between the places", "One group at each place"],
+    "why": "The row asks for one place after the other. Going round is what a patrol is for.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U84", "question": "When is a round closed, and what happens then?",
+    "chose": "With a place within 3 tiles of the first, as for a convoy. That click finishes the order",
+    "instead_of": ["Done is needed after it too"],
+    "why": "Nothing can come after a closed round, so waiting for one more click would only hold the units up.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U84", "question": "What happens to an order with Shift behind a patrol, a guard or harvesting?",
+    "chose": "It starts at once and ends them, as before, and the game says so. Behind one that waits in line nothing is added, and the game says that too",
+    "instead_of": ["It waits for ever", "It is refused both times"],
+    "why": "The first is how players send a resting guard off. The second would never start.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U84", "question": "How far does a patrol follow an enemy?",
+    "chose": "As far from its way as a guard from its post. Aggressive units follow without a limit",
+    "instead_of": ["As far as the enemy drives, as before"],
+    "why": "In a real match one scout led three tanks 40 tiles away from their patrol.",
 })
 
 RUN_CHOICES.append({
