@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" data-overlay="theater-map-2049" role="img" aria-label="Animated 1956-2049 global jet-stream spore dispersal overlay">
+<style>
+  @media (prefers-reduced-motion: reduce) {
+    .anim-dash, .anim-pulse, .anim-spin, .anim-blink, .anim-sweep { animation: none !important; }
+  }
+  .anim-dash { stroke-dasharray: 12 8; animation: dashFlow 8s linear infinite; }
+  .anim-dash-slow { stroke-dasharray: 18 10; animation: dashFlow 14s linear infinite; }
+  .anim-pulse { animation: pulseRing 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .anim-spin { animation: slowSpin 18s linear infinite; transform-box: fill-box; transform-origin: center; }
+  .anim-blink { animation: lampBlink 2.2s steps(2, end) infinite; }
+  .anim-sweep { animation: radarSweep 6s linear infinite; transform-origin: 640px 360px; }
+  @keyframes dashFlow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -120; } }
+  @keyframes pulseRing { 0%, 100% { opacity: 0.42; transform: scale(0.96); } 50% { opacity: 0.92; transform: scale(1.06); } }
+  @keyframes slowSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes lampBlink { 0%, 49% { opacity: 0.9; } 50%, 100% { opacity: 0.25; } }
+  @keyframes radarSweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+</style>
+  <g opacity="0.88">
+    <!-- Animated jet-stream spore ribbons carrying Cherenkovite dust globally -->
+    <g fill="none" stroke-linecap="round">
+      <path d="M635 288 C745 268, 860 250, 1020 278 C1110 294, 1185 265, 1250 252" stroke="#67E8F9" stroke-width="2.5" opacity="0.72" class="anim-dash"/>
+      <path d="M635 288 C510 272, 390 282, 240 258 C155 244, 90 266, 28 282" stroke="#4CB8FF" stroke-width="2.2" opacity="0.65" class="anim-dash-slow"/>
+      <path d="M640 318 C750 385, 890 420, 1055 462 C1120 480, 1175 500, 1242 520" stroke="#38BDF8" stroke-width="2" opacity="0.58" class="anim-dash"/>
+      <path d="M620 312 C515 380, 395 435, 310 510" stroke="#E89D24" stroke-width="1.8" opacity="0.52" class="anim-dash-slow"/>
+    </g>
+    <!-- 50th parallel safety band indicator -->
+    <line x1="20" y1="204" x2="1260" y2="204" stroke="#C4E8FF" stroke-width="1" stroke-dasharray="10 6" opacity="0.48"/>
+    <text x="34" y="196" font-family="'IBM Plex Mono', monospace" font-size="10.5" fill="#C4E8FF" opacity="0.78">50°N — NORTHERN SANCTUARY BAND</text>
+    <!-- Expanding spore bloom pulses -->
+    <g fill="none" stroke="#67E8F9" class="anim-pulse">
+      <circle cx="640" cy="296" r="24" stroke-width="1.5"/>
+      <circle cx="885" cy="298" r="32" stroke-width="1.2" opacity="0.55"/>
+      <circle cx="290" cy="316" r="26" stroke-width="1.2" opacity="0.55"/>
+    </g>
+    <!-- Time-lapse year ticker indicator -->
+    <g font-family="'IBM Plex Mono', monospace" font-size="12" letter-spacing="1.5">
+      <rect x="1002" y="28" width="242" height="26" fill="#0B0D10" fill-opacity="0.86" stroke="#4CB8FF" stroke-width="1.2"/>
+      <circle cx="1018" cy="41" r="4" fill="#4CB8FF" class="anim-blink"/>
+      <text x="1030" y="45" fill="#E0F7FF">1956 → 2049 DISPERSION</text>
+    </g>
+  </g>
+</svg>
