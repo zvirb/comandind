@@ -826,7 +826,11 @@ export class GameScene {
                 playerId: this.playerId,
                 playerFaction: this.playerFaction,
                 onRefused: toPlayer((message) => {
-                    this.services.audio?.play("ui-blocked");
+                    const cue = /not enough|insufficient|need\b/i.test(String(message || ""))
+                        ? "announcer-insufficient-funds"
+                        : "announcer-cannot-deploy";
+                    if (this.services.audio?.hasSound?.(cue)) this.services.audio.play(cue);
+                    else this.services.audio?.play("ui-blocked");
                     return message;
                 }),
                 onReady: (faction, id, category) => {
@@ -859,7 +863,8 @@ export class GameScene {
                 pathfinding: this.pathfindingSystem,
                 onRefused: (faction, message) => {
                     if (faction !== this.playerId) return;
-                    this.services.audio?.play("ui-blocked");
+                    if (this.services.audio?.hasSound?.("announcer-cannot-deploy")) this.services.audio.play("announcer-cannot-deploy");
+                    else this.services.audio?.play("ui-blocked");
                     this.showNotice(message);
                 },
                 onDeployed: (entityId, event) => {
