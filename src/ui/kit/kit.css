@@ -796,6 +796,7 @@ html:not([data-motion="reduced"]) .card-strip__btn.is-ready { animation: ui-read
   position: fixed; left: 50%; bottom: 48px; transform: translateX(-50%); z-index: 901; max-width: calc(100vw - 32px); padding: 8px 16px;
   border-color: var(--hud-accent); font: 500 0.875rem/1.3 var(--font-ui); pointer-events: none;
 }
+button.match-notice { pointer-events: auto; cursor: pointer; }
 .pause-banner {
   position: fixed; top: 48px; left: 50%; transform: translateX(-50%); z-index: 901; padding: 6px 18px; pointer-events: none;
   border: 2px solid var(--hud-accent); font: 700 1.125rem/1.3 var(--font-display); letter-spacing: 0.1em;
@@ -2169,3 +2170,93 @@ html[data-layout="phone"] .base-tile__another {
     }
 }
 
+
+/* ---- Technology tree (UI101) ---- */
+.ui-dialog.tech-tree { width: min(84rem, calc(100vw - 2rem)); height: calc(100vh - 2rem); overflow: hidden; gap: var(--space-2); padding: var(--space-3); }
+.tech-tree > h2 { min-height: 2rem; }
+.tech-tree > .ui-dialog__actions { position: absolute; top: var(--space-2); right: var(--space-3); z-index: 4; margin: 0; padding: 0; border: 0; }
+.tech-tree > .ui-dialog__body { flex: 1 1 auto; min-height: 0; }
+.tech-tree__filters { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.tech-tree__filters .ui-button { min-height: 1.75rem; padding: 0 var(--space-2); font-size: 0.8125rem; }
+.tech-tree__key { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin-left: auto; font-size: 0.75rem; color: var(--hud-ink-secondary); }
+.tech-tree__key > span { display: inline-flex; align-items: center; gap: 4px; }
+.tech-tree svg { width: 12px; height: 12px; flex: none; }
+.tech-tree .is-have > svg, .tech-tree .is-have > .tech-tree__mark, .tech-tree__state.is-have { color: var(--status-hp-high); }
+.tech-tree__key .is-open, .tech-tree .is-open > .tech-tree__mark, .tech-tree__state.is-open { color: var(--hud-accent); }
+.tech-tree__main { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--space-3); }
+.tech-tree__grid { overflow: auto; display: grid; grid-template-columns: repeat(4, minmax(10.5rem, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 0 var(--space-2); outline: none; }
+.tech-tree__tier {
+  position: sticky; top: 0; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 2.75rem; padding: 5px var(--space-2); text-align: left;
+  background: var(--hud-surface-elevated); border: var(--border-hairline) solid var(--hud-border); border-bottom: 2px solid var(--hud-ink-muted); color: var(--hud-ink-primary);
+}
+.tech-tree__tier strong { font: 600 0.875rem/1.1 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; }
+.tech-tree__tier span { font: 500 0.75rem/1.2 var(--font-ui); color: var(--hud-ink-secondary); }
+.tech-tree__tier.is-have { border-bottom-color: var(--status-hp-high); }
+.tech-tree__tier.is-open { border-bottom-color: var(--hud-accent); }
+.tech-tree button { cursor: pointer; }
+.tech-tree .tech-tree__group { grid-column: 1 / -1; margin: var(--space-3) 0 var(--space-1); font: 600 0.8125rem/1.2 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--hud-accent); }
+.tech-tree__cell { display: flex; flex-direction: column; gap: 4px; }
+.tech-tree__tile {
+  position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 6px; min-height: 40px; padding: 2px 6px 2px 2px; text-align: left;
+  background: var(--hud-surface); border: var(--border-hairline) solid var(--hud-border); border-radius: var(--radius-sm); color: var(--hud-ink-primary);
+}
+.tech-tree__tile:hover, .tech-tree__tier:is(button):hover { border-color: var(--hud-bezel-trim); }
+.tech-tree__picture { width: 48px; height: 36px; background: var(--hud-surface-elevated); }
+.tech-tree__sign { display: grid; place-items: center; }
+.tech-tree .tech-tree__sign svg { width: 60%; height: 80%; }
+.tech-tree__dot { font-size: 1.25rem; line-height: 0.6; }
+.tech-tree__name { font: 500 0.8125rem/1.15 var(--font-ui); overflow-wrap: anywhere; }
+.tech-tree__mark { display: inline-flex; align-items: center; gap: 2px; font: 600 0.75rem/1 var(--font-mono); color: var(--hud-ink-secondary); }
+.tech-tree__tile.is-have { border-left: 3px solid var(--status-hp-high); }
+.tech-tree__tile.is-open { border-left: 3px solid var(--hud-accent); }
+.tech-tree__tile.is-locked { border-style: dashed; background: var(--hud-surface-sunken); }
+.tech-tree__tile.is-locked .tech-tree__picture { filter: grayscale(1) brightness(0.85); }
+.tech-tree__tile.is-locked .tech-tree__name { color: var(--hud-ink-secondary); }
+.tech-tree .is-way { border: 2px solid var(--status-power-warn); }
+.tech-tree .is-opened { box-shadow: inset 0 0 0 1px var(--hud-ink-secondary); }
+.tech-tree__step { position: absolute; left: -2px; top: -2px; min-width: 18px; padding: 3px 4px; text-align: center; font: 700 0.75rem/1 var(--font-mono); background: var(--status-power-warn); color: var(--color-void); }
+.tech-tree__tier .tech-tree__step { left: auto; right: -2px; }
+.tech-tree__tile[aria-pressed="true"], .tech-tree__tier[aria-pressed="true"] { border: 2px solid var(--hud-ink-primary); background: var(--hud-tab-active-bg); }
+.tech-tree__details { overflow-y: auto; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); padding-left: var(--space-3); border-left: var(--border-hairline) solid var(--hud-border); outline: none; }
+.tech-tree__details > * { margin: 0; flex: none; }
+.tech-tree__title { display: flex; gap: var(--space-2); align-items: center; }
+.tech-tree__title h3 { margin: 0 0 4px; font: 600 1rem/1.2 var(--font-display); }
+.tech-tree__portrait { width: 96px; height: 72px; flex: none; background: var(--hud-surface-elevated); }
+.tech-tree__state { display: flex; align-items: center; gap: 4px; margin: 0; font: 500 0.8125rem/1.25 var(--font-ui); color: var(--hud-ink-secondary); }
+.tech-tree__text, .tech-tree__hint { font: 400 0.8125rem/1.4 var(--font-ui); color: var(--hud-ink-secondary); }
+.tech-tree .tech-tree__costs { display: flex; flex-wrap: wrap; gap: 4px var(--space-2); font: 500 0.8125rem/1.2 var(--font-ui); }
+.tech-tree__costs span { display: inline-flex; align-items: center; gap: 3px; }
+.tech-tree__costs svg { width: 16px; height: 16px; }
+.tech-tree__actions { display: flex; flex-direction: column; gap: 4px; }
+.tech-tree__actions:empty { display: none; }
+.tech-tree h4 { margin: 0 0 4px; font: 600 0.75rem/1.2 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--hud-accent); }
+.tech-tree__links { display: flex; flex-wrap: wrap; gap: 4px; }
+.tech-tree .tech-tree__link { display: inline-flex; align-items: center; gap: 4px; min-height: 1.625rem; padding: 2px 6px; text-align: left; font: 500 0.8125rem/1.15 var(--font-ui); color: var(--hud-ink-primary); background: var(--hud-surface-elevated); border: var(--border-hairline) solid var(--hud-ink-muted); border-radius: var(--radius-sm); }
+.tech-tree__link:hover { border-color: var(--hud-accent); text-decoration: underline; }
+.tech-tree__steps { margin: 0; padding-left: 1.5rem; display: flex; flex-direction: column; gap: 4px; font: 600 0.8125rem/1.6 var(--font-mono); }
+.tech-tree__steps .is-done { color: var(--hud-ink-secondary); }
+.tech-tree__steps .is-done .tech-tree__link { opacity: 0.75; }
+.ui-cameo.leads-to-tree { cursor: help; }
+.ui-cameo.is-pointed { border: 2px solid var(--hud-accent); box-shadow: 0 0 0 2px var(--hud-accent); }
+html[data-layout="tablet"] .tech-tree :is(.ui-button, .tech-tree__tile, .tech-tree__tier, .tech-tree__link) { min-height: 44px; }
+html[data-layout="phone"] .tech-tree :is(.ui-button, .tech-tree__tile, .tech-tree__tier, .tech-tree__link) { min-height: 48px; }
+html[data-layout="phone"] .ui-dialog-backdrop#tech-tree { padding: 0; }
+html[data-layout="phone"] .ui-dialog.tech-tree { width: 100vw; height: 100dvh; max-height: none; padding: var(--space-2); border-radius: 0; }
+html[data-layout="phone"] .tech-tree__filters { flex-wrap: nowrap; overflow-x: auto; }
+html[data-layout="phone"] .tech-tree__filters .ui-button { flex: none; }
+html[data-layout="phone"] .tech-tree__key { display: none; }
+html[data-layout="phone"] .tech-tree > .ui-dialog__actions { top: var(--space-2); right: var(--space-2); }
+html[data-layout="phone"] .tech-tree > h2 { min-height: 48px; display: flex; align-items: center; padding: 0; border: 0; }
+@media (orientation: landscape) {
+  /* Every line counts: the filters stand beside Close, and the tiers keep only their names */
+  html[data-layout="phone"] .tech-tree > h2 { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+  html[data-layout="phone"] .tech-tree__filters { margin-right: 6rem; }
+  html[data-layout="phone"] .tech-tree__tier { flex-direction: row; align-items: center; justify-content: flex-start; }
+  html[data-layout="phone"] .tech-tree__tier > span:not(.tech-tree__step) { display: none; }
+  html[data-layout="phone"] .tech-tree__portrait { width: 64px; height: 48px; }
+}
+@media (max-width: 62rem) { .tech-tree__main { grid-template-columns: minmax(0, 1fr) 16rem; } }
+@media (max-width: 40rem) {
+  .tech-tree__main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .tech-tree__details { padding: var(--space-2) 0 0; border-left: 0; border-top: var(--border-hairline) solid var(--hud-border); }
+}
