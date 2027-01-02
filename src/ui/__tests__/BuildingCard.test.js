@@ -12,6 +12,7 @@ import { BuildingProgressSystem } from "../../ecs/building/BuildingProgressSyste
 import { BUILD_MESSAGES, BaseBuildingSystem } from "../../ecs/building/BaseBuildingSystem.js";
 import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../../ecs/Component.js";
 import { MobileMineComponent } from "../../ecs/economy/MobileMineSystem.js";
+import { PadWorkSystem } from "../../ecs/air/PadWorkSystem.js";
 import { FuelComponent } from "../../ecs/supply/fuel.js";
 import { EntityFactory } from "../../ecs/EntityFactory.js";
 import { PathfindingSystem } from "../../ecs/PathfindingSystem.js";
@@ -382,6 +383,24 @@ test("the card of a helipad says where helicopters come in, and what the buildin
     game.run(0.7);
     game.controls.select(shut);
     expect(text()).toContain("Tall buildings on all sides: helicopters can't come in any more.");
+});
+
+test("the card of a helipad says what its helicopters do by themselves, and changes it (U38)", () => {
+    game.put("hq", 10, 10);
+    const pad = game.put("helipad", 15, 10);
+    new PadWorkSystem(game.world, { match: game.match, buildingDefs, unitDefs });
+    game.run(0.7);
+    game.controls.select(pad);
+    const words = () => find("#pad-work-status").textContent;
+    const pressed = () => [...document.querySelectorAll("#pad-work [aria-pressed=true]")].map(({ dataset }) => dataset.padWork);
+    expect(words()).toContain("Brings other bases the crates that they lack");
+    expect(pressed()).toEqual(["auto"]);
+    find("#pad-work [data-pad-work=wounded]").click();
+    game.run(0.7);
+    expect([words(), pressed()]).toEqual(["Fetches badly wounded soldiers out of the fight. Without a hospital, medics treat them beside the pad.", ["wounded"]]);
+    find("#pad-work [data-pad-work=none]").click();
+    game.run(0.7);
+    expect([words(), pad.getComponent(BuildingComponent).padWork]).toEqual(["Its helicopters wait for your orders.", { work: "none", toId: null }]);
 });
 
 describe("the card of what is not the player's (UI42)", () => {

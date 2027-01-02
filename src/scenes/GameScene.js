@@ -156,6 +156,7 @@ import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
 import { OrderQueueSystem } from "../ecs/orders/OrderQueueSystem.js";
 import { AirLiftSystem, NO_LANDING_PLACE } from "../ecs/air/AirLiftSystem.js";
+import { PadWorkSystem } from "../ecs/air/PadWorkSystem.js";
 import { AircraftLookSystem } from "../rendering/AircraftLookSystem.js";
 import { FallingAircraftLookSystem } from "../rendering/FallingAircraftLookSystem.js";
 import { MineSignLookSystem } from "../rendering/MineSignLookSystem.js";
@@ -1019,6 +1020,10 @@ export class GameScene {
                 onEvent: (event) => this.onSupplyEvent(event)
             });
             this.world.addSystem(this.supply);
+            this.world.addSystem(new PadWorkSystem(this.world, {
+                match: this.match, rules: rules.padWork, buildingDefs: gameData.buildings, unitDefs: gameData.units, base: this.base,
+                transport: this.transport, supply: this.supply, getNav: () => this.pathfindingSystem?.nav, tileSize: this.tileMap.tileSize
+            }));
             this.offshoreOilSystem = new OffshoreOilSystem(this.world, {
                 match: this.match,
                 tileSize: this.tileMap.tileSize,
