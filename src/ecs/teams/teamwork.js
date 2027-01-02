@@ -32,7 +32,8 @@ export const TEAMWORK_DEFAULTS = Object.freeze({
 /**
  * The ten behaviours. Of those with a place only one runs at a time, the lowest place first; the others go along with
  * any of them. `isCareful` ones are left out by a team that is set to `fast`, and those that don't `move` go on while
- * everybody holds position. `goesWith` names those that it can run beside, since only a few members take part. Only a mine stops a move for as long as it takes.
+ * everybody holds position. `goesWith` names those that it can run beside, since only a few members take part. Only a mine and a place
+ * to check stop a move for as long as they take; the check has a limit of its own.
  */
 export const TEAM_BEHAVIOURS = Object.freeze({
     mines: { place: 1, moves: true, takesItsTime: true },
@@ -40,7 +41,7 @@ export const TEAM_BEHAVIOURS = Object.freeze({
     umbrella: { place: 3, moves: true },
     shield: { place: 4, moves: true },
     turns: { place: 5, moves: true, goesWith: ["shield"] },
-    check: { place: 6, moves: true, isCareful: true },
+    check: { place: 6, moves: true, isCareful: true, takesItsTime: true },
     leapfrog: { place: 7, moves: true, isCareful: true },
     armour: { place: null, moves: false },
     targets: { place: null, moves: false },

@@ -295,7 +295,7 @@ export function updateMarchGroups(groups, plans, world, tileMap, knots = null) {
             if (!movement || !transform) continue;
             if (!movement.isMoving) continue;
             movingCount++;
-            if (movement.teamHold) { // nobody waits for those who stand, nor they for the others
+            if (movement.teamHold || movement.teamFree) { // nobody waits for those who stand, nor they for the others
                 plan.speedCap = null;
                 continue;
             }
