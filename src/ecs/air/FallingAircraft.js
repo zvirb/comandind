@@ -29,6 +29,7 @@ import { recordTownAttack } from "../../game/neutralTowns.js";
 import { applyExplosionGroundMark, applyFireGroundMark } from "../../map/shelledAndBurntGround.js";
 import { TERRAIN } from "../../map/TileMap.js";
 import { AIR_STATES, AircraftComponent } from "./AirUnits.js";
+import { isLandedInField } from "./fieldLanding.js";
 import { isOnAirfield } from "./flightHeight.js";
 
 export const FALL_CAUSES = Object.freeze({ SHOT: "shot-down", NO_FUEL: "out-of-fuel" });
@@ -105,6 +106,7 @@ export function isAirborne(entity, world) {
     if (!isAircraft(entity)) return false;
     const ac = entity.getComponent(AircraftComponent);
     if (ac) return !ON_GROUND.has(ac.state);
+    if (isLandedInField(entity)) return false;
     const flight = entity.getComponent(FuelComponent)?.flight;
     return flight ? !flight.isDown && !isOnAirfield(entity, world) : !isOnAirfield(entity, world);
 }

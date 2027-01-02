@@ -8,6 +8,8 @@ import * as PIXI from "pixi.js";
 import { MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { System } from "../ecs/System.js";
 import { flightKindOf, isOnAirfield, liftOf, setLift, shadowOffset, stepLift, wantedLift } from "../ecs/air/flightHeight.js";
+import { liftJobHeight } from "../ecs/air/fieldLanding.js";
+import { TransportComponent, isSlungLoad } from "../ecs/transport/UnitTransportSystem.js";
 import { FLYING, STANDING_LAYER } from "./StandingLayerSystem.js";
 
 const SHADOW_ALPHA = 0.36;
@@ -15,6 +17,9 @@ const SHADOW_ALPHA = 0.36;
 const NIGHT_SHARE = 0.4;
 /** From high up a shadow is a little smaller than the aircraft (docs/design-system/unit-art-spec.md). */
 const SHADOW_SCALE = 0.94;
+/** A vehicle hangs this many px under the helicopter, on four ropes. */
+const ROPE = 46;
+const ROPE_ENDS = [[-11, -7], [11, -7], [-11, 7], [11, 7]];
 
 export class AircraftLookSystem extends System {
     /** @param {() => number} options.getSunlight - 1 by day, 0 at night */
@@ -23,6 +28,7 @@ export class AircraftLookSystem extends System {
         this.priority = 10.2; // after RenderingSystem, which puts sprites on their place on the ground
         Object.assign(this, { application, getSunlight });
         this.shadows = new Map(); // entity -> sprite
+        this.loads = new Map(); // entity -> { look, picture, rope } of the vehicle on its hook (U23)
         this.shownAt = null;
         this.stepSeconds = 0;
     }
@@ -41,6 +47,7 @@ export class AircraftLookSystem extends System {
     onEntityRemoved(entity) {
         this.shadows.get(entity)?.destroy();
         this.shadows.delete(entity);
+        this.changeLoad(entity, null);
     }
 
     update(deltaTime) {
@@ -56,7 +63,7 @@ export class AircraftLookSystem extends System {
         const alpha = SHADOW_ALPHA * (NIGHT_SHARE + (1 - NIGHT_SHARE) * this.getSunlight());
         for (const entity of this.entities) {
             if (!entity.active || entity.destroyed) continue;
-            const wanted = wantedLift(flightKindOf(entity.getComponent(UnitComponent)), isOnAirfield(entity, this.world));
+            const wanted = liftJobHeight(entity) ?? wantedLift(flightKindOf(entity.getComponent(UnitComponent)), isOnAirfield(entity, this.world));
             const isNew = this.shadows.get(entity) === null;
             const lift = isNew ? wanted : stepLift(liftOf(entity), wanted, seconds);
             setLift(entity, lift);
@@ -64,6 +71,8 @@ export class AircraftLookSystem extends System {
             if (!sprite || sprite.destroyed) continue;
             const shadow = this.shadows.get(entity) ?? this.addShadow(entity);
             shadow.visible = visible && sprite.visible;
+            const load = shadow.visible ? this.loadUnder(entity) : null;
+            if ((this.loads.get(entity)?.look ?? null) !== load) this.changeLoad(entity, load);
             if (!shadow.visible) continue;
             const { x, y } = entity.getComponent(TransformComponent).getInterpolated(interpolation);
             const offset = shadowOffset(lift);
@@ -74,7 +83,44 @@ export class AircraftLookSystem extends System {
             shadow.rotation = sprite.rotation;
             shadow.alpha = alpha * sprite.alpha;
             sprite.y = y - lift;
+            if (load) this.showLoad(entity, x, y, lift);
         }
+    }
+
+    /** The SpriteComponent of the vehicle on its hook, or null. */
+    loadUnder(entity) {
+        const transport = entity.getComponent(TransportComponent);
+        if (!transport?.sling || transport.passengerIds.length !== 1) return null;
+        const load = this.world.getEntityById(transport.passengerIds[0]);
+        const look = isSlungLoad(transport, load) ? load.getComponent(SpriteComponent) : null;
+        return look?.texture && !look.texture.destroyed ? look : null;
+    }
+
+    /** RenderingSystem takes the picture of a vehicle away when it is lifted, and shows it again when it is put down. */
+    changeLoad(entity, look) {
+        const before = this.loads.get(entity);
+        if (before && !before.look.sprite && !before.picture.destroyed) before.picture.parent?.removeChild(before.picture);
+        before?.rope.destroy();
+        if (!look) {
+            this.loads.delete(entity);
+            return;
+        }
+        const rope = new PIXI.Graphics({ eventMode: "none" });
+        this.application.addToLayer(look.texture, STANDING_LAYER);
+        this.application.addToLayer(rope, STANDING_LAYER);
+        this.loads.set(entity, { look, picture: look.texture, rope });
+    }
+
+    showLoad(entity, x, y, lift) {
+        const { picture, rope } = this.loads.get(entity);
+        const loadY = y - Math.max(0, lift - ROPE);
+        picture.visible = true;
+        picture.position.set(x, loadY);
+        picture.zIndex = FLYING - 0.5;
+        rope.zIndex = FLYING - 0.4;
+        rope.clear();
+        for (const [dx, dy] of ROPE_ENDS) rope.moveTo(x, y - lift).lineTo(x + dx, loadY + dy);
+        rope.stroke({ width: 1.5, color: 0x1c1917, alpha: 0.85 });
     }
 
     /** It falls on everything that stands, and lies under every aircraft. */
@@ -88,6 +134,8 @@ export class AircraftLookSystem extends System {
     destroy() {
         for (const shadow of this.shadows.values()) shadow?.destroy();
         this.shadows.clear();
+        for (const { rope } of this.loads.values()) rope.destroy();
+        this.loads.clear();
         super.destroy();
     }
 }

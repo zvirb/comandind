@@ -57,6 +57,7 @@ Row `FU02`. Code: `src/ecs/air/AircraftFuel.js`. `range` in `units.json` is tile
 - Off-map planes, such as the one that brings a fuel crate, need no fuel.
 - One that runs dry in the air falls from the sky and hurts what it lands on, without a fire: see [aircraft-crashes.md](aircraft-crashes.md).
 - **On the map** (`FU04`, `src/ui/FuelRangeOverlay.js`): selected aircraft show three lines. Inside the solid green one they get back with the reserve, inside the dashed yellow one with nothing to spare, and the dotted red one is as far as they get at all. Over their airfield these are circles; away from it they reach farther on the airfield's side, because the way back is shorter there. For a group the tightest aircraft counts. At the pointer a label says when an order leaves no fuel to spare or is refused, and the cursor is `blocked` when none of the selected units can go.
+- A helicopter that has landed to let soldiers in or out burns nothing meanwhile: see [helicopters-carry.md](helicopters-carry.md).
 - The panel and the sign over an aircraft warn a little before it turns back, not at a fixed part of the tank.
 
 ## In the code

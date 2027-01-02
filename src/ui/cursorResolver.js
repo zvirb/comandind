@@ -23,10 +23,10 @@ const EDGE_SCROLL_MAP = Object.freeze({
     "-1,-1": "scroll-nw"
 });
 
-const MODE_CURSORS = new Set(["sell", "repair", "rally", "target", "attack-move", "guard", "convoy", "scout"]);
+const MODE_CURSORS = new Set(["sell", "repair", "rally", "target", "attack-move", "guard", "convoy", "scout", "deploy"]);
 const ORDER_CURSORS = new Set(["capture", "attack", "harvest", "enter", "deploy", "waypoint", "blocked", "move", "rally"]);
 // Modes that must not leak unexplored terrain or enemies via `blocked`.
-const FOG_SAFE_MODES = new Set(["target", "attack-move", "guard", "rally", "convoy", "scout"]);
+const FOG_SAFE_MODES = new Set(["target", "attack-move", "guard", "rally", "convoy", "scout", "deploy"]);
 
 /**
  * Map an edge-scroll velocity vector `{ x, y }` to a DS07 `scroll-*` cursor id,

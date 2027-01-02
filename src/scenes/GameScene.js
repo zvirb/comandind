@@ -131,6 +131,7 @@ import { getSpeedPreset } from "../core/gameSpeed.js";
 import { StepPacer } from "../core/StepPacer.js";
 import { ChunkedTerrainRenderer } from "../rendering/ChunkedTerrainRenderer.js";
 import { InfantryLookSystem } from "../rendering/InfantryLookSystem.js";
+import { AirLiftSystem, NO_LANDING_PLACE } from "../ecs/air/AirLiftSystem.js";
 import { AircraftLookSystem } from "../rendering/AircraftLookSystem.js";
 import { FallingAircraftLookSystem } from "../rendering/FallingAircraftLookSystem.js";
 import { VehicleLookSystem } from "../rendering/VehicleLookSystem.js";
@@ -239,8 +240,9 @@ import { log } from "../utils/logger.js";
 /** How long a message to the player stays on the screen. */
 const NOTICE_MS = 4000;
 /** Clicks and modes that send aircraft somewhere, so that their fuel counts. */
+const NO_LANDING_WORDS = "No clear ground there for the helicopter.";
 const FLIGHT_ORDERS = new Set(["move", "attack", "waypoint"]);
-const FLIGHT_MODES = new Set(["attack-move", "guard"]);
+const FLIGHT_MODES = new Set(["attack-move", "guard", "deploy"]);
 const ORE_HINT_MS = 10000;
 
 /**
@@ -297,6 +299,7 @@ export class GameScene {
         this.unitDeathSystem = null;
         this.fallingAircraft = null;
         this.transportSystem = null;
+        this.airLiftSystem = null;
         this.emotionSystem = null;
         this.christmas = null; // only while params.christmas is set
         this.playerId = FACTION_IDS[0];
@@ -625,6 +628,15 @@ export class GameScene {
             tileSize: gameData.getTileSize()
         });
         this.world.addSystem(this.transportSystem);
+        this.airLiftSystem = new AirLiftSystem(this.world, {
+            unitDefs: gameData.units,
+            getNav: () => this.pathfindingSystem?.nav,
+            tileSize: gameData.getTileSize(),
+            onBlocked: (entity) => {
+                if (sideOf(entity) === this.playerId) this.showNotice(NO_LANDING_WORDS);
+            }
+        });
+        this.world.addSystem(this.airLiftSystem);
         this.navalCombatSystem = new NavalCombatSystem(this.world, {
             unitDefs: gameData.units,
             seed: this.match?.seed ?? 1
@@ -4182,6 +4194,10 @@ export class GameScene {
             });
             for (const res of results) {
                 if (res.playerId === this.playerId && (res.refusedIds || res.riskyFuelIds)) this.tellFlightFuel(res);
+                if (!res.ok && res.playerId === this.playerId && res.reason === NO_LANDING_PLACE) {
+                    this.services.audio?.play("ui-blocked");
+                    this.showNotice(NO_LANDING_WORDS);
+                }
                 if (!res.ok && res.playerId === this.playerId && res.type === COMMAND_TYPES.SCOUT) {
                     if (res.reason === SCOUT_REASONS.IN_SIGHT) this.showNotice("You can see all of that already.");
                     else if (res.reason === SCOUT_REASONS.NO_WAY) this.showNotice("These units can't get there.");
@@ -4802,6 +4818,7 @@ export class GameScene {
         this.unitDeathSystem = null;
         this.fallingAircraft = null;
         this.transportSystem = null;
+        this.airLiftSystem = null;
         this.navalCombatSystem = null;
         this.airUnitSystem = null;
         this.superweaponSystem = null;

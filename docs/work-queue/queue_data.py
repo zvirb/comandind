@@ -11209,7 +11209,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U23"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["M54"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11227,6 +11227,7 @@ CLOSED = {
     "U50": "the PR \"U50: Two more orders for groups, convoy and scout\"",
     "U51": "the PR \"U51: Teamwork, who may act as a team and how well\"",
     "U53": "the PR \"U53: Teammates shield each other\"",
+    "U23": "the PR \"U23: Helicopters carry squads and lift vehicles\"",
     "C27": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
     "FU03": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
     "FU02": "the PR \"FU02: Aircraft burn fuel and turn back while they can still land\"",
@@ -11668,4 +11669,32 @@ RUN_CHOICES.append({
     "chose": "No, they keep the place that their order gives them",
     "instead_of": ["They shield each other as well"],
     "why": "The player's order comes first, and both orders are about places.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U23", "question": "Who uses the hook as long as the heavy lifters aren't in units.json?",
+    "chose": "The UN's Tandem-Rotor Helicopter lifts one light vehicle. A heavy hook is ready in the data for the lifters",
+    "instead_of": ["Add the lifters as units now"],
+    "why": "New units are for the artwork rows, and like this the hook can be used in a match at once.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U23", "question": "Who walks or flies when soldiers are sent to a helicopter?",
+    "chose": "The helicopter comes to clear ground near them, and they wait beside it",
+    "instead_of": ["The soldiers walk to below the helicopter, as to a truck"],
+    "why": "It may hover over water or a wall, where nobody can walk.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U23", "question": "Where does it come down when the chosen place isn't clear?",
+    "chose": "On the nearest clear ground within 5 tiles. Without any the order is refused and the player is told",
+    "instead_of": ["Hover there until the player chooses again"],
+    "why": "A click on a tree or a roof still does what was meant.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U23", "question": "What happens to a helicopter that is shot at on the ground?",
+    "chose": "Every gun can hit it there, and destroyed on the ground it takes its passengers with it",
+    "instead_of": ["Only anti-aircraft guns can hit it, as in the air"],
+    "why": "Landing in front of the enemy should be a risk.",
 })

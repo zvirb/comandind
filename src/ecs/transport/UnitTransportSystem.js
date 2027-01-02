@@ -6,6 +6,7 @@
  */
 
 import {
+    AIComponent,
     CommandComponent,
     Component,
     HealthComponent,
@@ -131,6 +132,14 @@ export function findBeachLandSpot({
     return best;
 }
 
+/** Cargo space of the heaviest vehicle that each kind of hook takes (cargoWeightOf). */
+export const SLING_LOADS = Object.freeze({ light: 2, any: Infinity });
+
+/** Whether a transport takes this unit on its hook and not inside. */
+export function isSlungLoad(transportComp, unit, unitDefs = null) {
+    return Boolean(transportComp?.sling && unit) && unitClassOf(unit, unitDefs) === "vehicle";
+}
+
 function distanceBetween(a, b) {
     if (!a || !b) return Infinity;
     return Math.hypot(a.x - b.x, a.y - b.y);
@@ -145,7 +154,8 @@ export class TransportComponent extends Component {
         capacity = 5,
         allowedClasses = ["infantry"],
         loadRadiusTiles = DEFAULT_LOAD_RADIUS_TILES,
-        unloadRadiusTiles = DEFAULT_UNLOAD_RADIUS_TILES
+        unloadRadiusTiles = DEFAULT_UNLOAD_RADIUS_TILES,
+        sling = null
     } = {}) {
         super();
         this.capacity = Math.max(1, Math.trunc(Number(capacity) || 1));
@@ -154,8 +164,10 @@ export class TransportComponent extends Component {
             : ["infantry"];
         this.loadRadiusTiles = Number(loadRadiusTiles) > 0 ? Number(loadRadiusTiles) : DEFAULT_LOAD_RADIUS_TILES;
         this.unloadRadiusTiles = Number(unloadRadiusTiles) > 0 ? Number(unloadRadiusTiles) : DEFAULT_UNLOAD_RADIUS_TILES;
+        this.sling = Object.hasOwn(SLING_LOADS, sling) ? sling : null; // what it lifts on a hook, one at a time (U23)
         this.passengerIds = [];
         this.unloadTarget = null;
+        this.lift = null; // what a helicopter is doing to fetch or unload (see air/AirLiftSystem.js)
         // Soldiers that get out by themselves (U48, see CarrierDismountSystem.js)
         this.letOut = "auto"; // or "stay", as the player chose
         this.sortie = null; // what it is doing about an enemy now
@@ -178,6 +190,7 @@ export class TransportComponent extends Component {
         if (this.unloadTarget) {
             this.unloadTarget = shift.point(this.unloadTarget);
         }
+        if (this.lift) this.lift = shift.point(this.lift);
         if (this.sortie) {
             this.sortie.threat = shift.point(this.sortie.threat);
             this.sortie.goal = shift.point(this.sortie.goal);
@@ -206,11 +219,17 @@ export function canCarryUnit(transport, passenger, unitDefs = null, world = null
     if (passengerHealth?.isDead) return false;
 
     // Ships never board other transports.
-    if (passenger.getComponent?.(MovementComponent)?.movementClass === "naval") return false;
+    if (passenger.getComponent?.(MovementComponent)?.movementClass?.startsWith("naval")) return false;
 
     const tSide = sideOf(transport);
     const pSide = sideOf(passenger);
     if (tSide && pSide && tSide !== pSide) return false;
+
+    // One vehicle on the hook, or soldiers inside
+    if (isSlungLoad(transportComp, passenger, unitDefs)) {
+        return transportComp.passengerIds.length === 0 && cargoWeightOf(passenger, unitDefs) <= SLING_LOADS[transportComp.sling];
+    }
+    if (transportComp.sling && world && transportComp.passengerIds.some((id) => isSlungLoad(transportComp, world.getEntityById?.(id), unitDefs))) return false;
 
     const cls = unitClassOf(passenger, unitDefs);
     if (!transportComp.allowedClasses.includes(cls)) return false;
@@ -267,6 +286,7 @@ export function setDown(world, passenger, spot) {
     const sprite = passenger.getComponent(SpriteComponent);
     if (sprite) sprite.visible = true;
     passenger.getComponent(MovementComponent)?.stop();
+    passenger.getComponent(AIComponent)?.setPost(spot); // or it would walk back to where it got in
 }
 
 /** Everybody that stands near enough to be in the way of who gets out. */
@@ -380,6 +400,7 @@ export function killPassengers(world, transport) {
         const pUnit = passenger.getComponent?.(UnitComponent);
         const pHealth = passenger.getComponent?.(HealthComponent);
         const pSprite = passenger.getComponent?.(SpriteComponent);
+        killedIds.push(...killPassengers(world, passenger).killedIds); // a carrier on a hook has its own
         if (pHealth) {
             pHealth.currentHealth = 0;
             pHealth.isDead = true;
@@ -434,6 +455,20 @@ export class UnitTransportSystem extends System {
         return killPassengers(this.world, entity);
     }
 
+    /** Whoever is on board is where the transport is, also in a carrier that hangs on a hook. */
+    takeAlong({ passengerIds }, { x, y }) {
+        for (const id of passengerIds) {
+            const passenger = this.world.getEntityById(id);
+            const pos = passenger?.getComponent?.(TransformComponent);
+            if (!pos) continue;
+            pos.x = x;
+            pos.y = y;
+            pos.storePrevious();
+            const inside = passenger.getComponent(TransportComponent);
+            if (inside) this.takeAlong(inside, pos);
+        }
+    }
+
     update(deltaTime = 0) {
         if (this.destroyed || !this.world) return;
         const nav = this.getNav ? this.getNav() : null;
@@ -478,16 +513,8 @@ export class UnitTransportSystem extends System {
                 continue;
             }
 
-            // Keep embarked passengers positioned at the transport.
-            for (const id of transportComp.passengerIds) {
-                const passenger = this.world.getEntityById(id);
-                const pPos = passenger?.getComponent?.(TransformComponent);
-                if (pPos) {
-                    pPos.x = tPos.x;
-                    pPos.y = tPos.y;
-                    pPos.storePrevious();
-                }
-            }
+            this.takeAlong(transportComp, tPos);
+            if (this.world.airLiftSystem?.handles(transport)) continue; // it lands first
 
             // Process units moving to board this transport.
             const waiters = waitingByTransport.get(transport.id) || [];

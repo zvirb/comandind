@@ -21,6 +21,7 @@ import { findAirfieldSpot } from "../building/unitExit.js";
 import { sideOf } from "../combat/targeting.js";
 import { REFUEL_COMMAND, FuelComponent } from "../supply/fuel.js";
 import { AIR_STATES, AircraftComponent, HelipadComponent, getRunwayLength } from "./AirUnits.js";
+import { isLandedInField } from "./fieldLanding.js";
 import { FALL_CAUSES } from "./FallingAircraft.js";
 
 export const OUT_OF_FUEL_RANGE = "out-of-fuel-range";
@@ -237,6 +238,7 @@ export class AircraftFuel {
             return;
         }
 
+        if (isLandedInField(entity)) return; // engines idle while soldiers get in or out (U23)
         this.burn(entity, fuel, ac, moved, deltaTime);
         if (fuel.amount <= 0) {
             if (this.world.fallingAircraft) {
