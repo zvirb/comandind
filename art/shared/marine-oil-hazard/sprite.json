@@ -1,11 +1,29 @@
 {
-  "size": [64, 64],
-  "anchor": [0.5, 0.5],
+  "size": [
+    64,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
   "facings": 1,
   "team": false,
   "animations": {
-    "marine-seep": { "frames": 6, "fps": 6, "loop": true },
-    "burning-slick": { "frames": 8, "fps": 10, "loop": true },
-    "oil-fire": { "frames": 8, "fps": 10, "loop": true }
+    "marine-seep": {
+      "frames": 6,
+      "fps": 3,
+      "loop": true
+    },
+    "burning-slick": {
+      "frames": 8,
+      "fps": 10,
+      "loop": true
+    },
+    "oil-fire": {
+      "frames": 8,
+      "fps": 10,
+      "loop": true
+    }
   }
 }

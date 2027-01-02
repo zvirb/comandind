@@ -14,6 +14,7 @@ import { mapFrom } from "./testMaps.js";
 import { createMatchState } from "../game/matchState.js";
 import { ConvoySystem } from "../ecs/orders/ConvoySystem.js";
 import { EscortSystem } from "../ecs/orders/EscortSystem.js";
+import { OrderQueueSystem } from "../ecs/orders/OrderQueueSystem.js";
 import { ScoutSystem } from "../ecs/orders/ScoutSystem.js";
 import { TeamSystem } from "../ecs/teams/TeamSystem.js";
 import { TeamworkSystem } from "../ecs/teams/TeamworkSystem.js";
@@ -43,6 +44,7 @@ export function game({ rows = null, walls = [], water = [], width = 80, height =
     world.addSystem(new ScoutSystem(world, { match, tileMap: map }));
     world.addSystem(new WorkDangerSystem(world, { match, tileMap: map, pathfinding: pathfindingSystem }));
     if (withSight) world.addSystem(new DayNightSystem(world, { match, tileMap: map, factions: ["a", "b"] }));
+    world.addSystem(new OrderQueueSystem(world, { tileSize: T }));
     world.addSystem(pathfindingSystem);
     world.addSystem(new UnitMovementSystem(world));
     world.addSystem(new CombatSystem(world));

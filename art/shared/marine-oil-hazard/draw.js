@@ -1,9 +1,6 @@
 /**
- * Marine oil seeps, burning water-slicks, and oil-fire column animations (GT08 / Q68 / HM08 / EC16).
+ * 3D HD PBR marine oil seep plus burning water-slick and oil-fire column animations (RA03 / GT08 / HM08).
  */
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-import { drawMarineOilHazard } from "../../../scripts/art/marineOilArt.js";
-
-export function drawFrame(ctx, info) {
-    drawMarineOilHazard(ctx, info);
-}
+export const drawFrame = createRowDrawer("marine-oil-hazard");

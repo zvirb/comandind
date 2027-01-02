@@ -928,7 +928,7 @@ export class CombatSystem extends System {
         if (target?.id !== targetId || !target.active || !canAffect(combat, target, entity)
             || (stratSpec?.buildingsOnly && !target.hasComponent?.(BuildingComponent))
             || (isAlpineMarksmanEntity(entity) && !canAlpineMarksmanTarget(target))) {
-            if (!command.nextCommand()) command.clearCommands();
+            command.finishCommand(this.world);
             return false;
         }
 
@@ -1409,7 +1409,7 @@ export class AISystem extends System {
         if (!enemy && (distance <= ATTACK_MOVE_ARRIVED_PX || (!movement.isMoving && distance <= ATTACK_MOVE_CROWD_PX))) {
             ai.behaviorType = "guard";
             ai.setPost(place);
-            if (!orders.nextCommand()) orders.clearCommands();
+            orders.finishCommand(this.world);
             return false;
         }
         if (combat?.target?.active) {
