@@ -14,6 +14,7 @@ import * as PIXI from "pixi.js";
 import { System } from "../ecs/System.js";
 import {
     BuildingComponent,
+    HealthComponent,
     MovementComponent,
     SpriteComponent,
     TransformComponent,
@@ -28,6 +29,7 @@ import {
     terrainHeightLevelAt,
     terrainTintAt
 } from "../game/dayNight.js";
+import { sicknessOf } from "../ecs/selectionMath.js";
 import { traceGridRay } from "../ecs/combat/lineOfFire.js";
 import { AnimalComponent, FarmComponent } from "../ecs/ResourceComponents.js";
 import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSystem.js";
@@ -35,6 +37,7 @@ import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSyste
 const LIGHT_TEX_W = 128;
 const LIGHT_TEX_H = 64;
 const UNPOWERED_TINT = 0x7a8290;
+const SICK_TINT = 0xbdf2e2;
 const MARGIN = 240;
 
 const LIGHT_COLORS = Object.freeze({
@@ -349,6 +352,11 @@ export class NightLookSystem extends System {
     }
 
     /** The colour that something takes on from the time of day and the lamps around it. */
+    /** A soldier with crystal sickness looks a little green (UI97). */
+    healthyTint(entity, baseTint) {
+        return sicknessOf(entity.getComponent(HealthComponent)) > 0 ? multiplyTint(baseTint, SICK_TINT) : baseTint;
+    }
+
     tintAt({ x, y }, baseTint = 0xffffff) {
         const clock = this.dayNight.lighting?.clock;
         if (!clock || clock.sunlight >= 1) return baseTint;
@@ -422,7 +430,7 @@ export class NightLookSystem extends System {
             const spriteComp = entity.getComponent(SpriteComponent);
             const transform = entity.getComponent(TransformComponent);
             const building = entity.getComponent(BuildingComponent);
-            const baseTint = (building && this.lookOf(entity))?.powered === false ? UNPOWERED_TINT : spriteComp.baseTint ?? 0xffffff;
+            const baseTint = (building && this.lookOf(entity))?.powered === false ? UNPOWERED_TINT : this.healthyTint(entity, spriteComp.baseTint ?? 0xffffff);
 
             if (!isDark) {
                 spriteComp.tint = baseTint;

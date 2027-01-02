@@ -3,6 +3,7 @@
  * section 3). No DOM, PIXI, wall-clock timers, Math.random, or Math.pow.
  */
 import {
+    AIComponent,
     BuildingComponent,
     CommandComponent,
     MovementComponent,
@@ -73,6 +74,7 @@ export function buildSavedUnitOrder(type, payload = {}, entityId) {
         if (p.x !== undefined) out.x = p.x;
         if (p.y !== undefined) out.y = p.y;
         if (p.hunt) out.hunt = true;
+        if (p.places) out.places = p.places;
         return { type: "attack", payload: out };
     }
     case "stop":
@@ -82,6 +84,7 @@ export function buildSavedUnitOrder(type, payload = {}, entityId) {
         const out = { entityIds: ids, queued: false };
         if (p.x !== undefined) out.x = p.x;
         if (p.y !== undefined) out.y = p.y;
+        if (p.places) out.places = p.places;
         return { type: "guard", payload: out };
     }
     case "convoy":
@@ -90,7 +93,7 @@ export function buildSavedUnitOrder(type, payload = {}, entityId) {
     case "patrol":
         return {
             type: "patrol",
-            payload: { entityIds: ids, x: p.x, y: p.y, queued: false }
+            payload: { entityIds: ids, x: p.x, y: p.y, queued: false, ...(p.places ? { places: p.places } : {}) }
         };
     case "harvest": {
         const out = { entityIds: ids, queued: false };
@@ -112,6 +115,13 @@ export function buildSavedUnitOrder(type, payload = {}, entityId) {
     }
 }
 
+/** All places of a patrol with three or more, as they were laid: a round ends on its first one (U84). */
+function laidPatrol(entity) {
+    const ai = entity.getComponent(AIComponent);
+    if (!(ai?.patrolLegs?.length > 2)) return undefined;
+    return (ai.patrolIsOpen ? ai.patrolLegs : [...ai.patrolLegs, ai.patrolLegs[0]]).map(({ x, y }) => ({ x, y }));
+}
+
 /** Snapshot a unit's current `CommandComponent` order before entering panic. */
 export function snapshotCurrentOrder(entity) {
     const cmd = entity?.getComponent?.(CommandComponent);
@@ -128,7 +138,7 @@ export function snapshotCurrentOrder(entity) {
         return buildSavedUnitOrder("guard", t, entity.id);
     case "patrol":
         if (!Number.isFinite(t.x) || !Number.isFinite(t.y)) return null;
-        return buildSavedUnitOrder("patrol", { x: t.x, y: t.y }, entity.id);
+        return buildSavedUnitOrder("patrol", { x: t.x, y: t.y, places: laidPatrol(entity) }, entity.id);
     case "harvest":
         if (t.targetId === undefined && !(Number.isFinite(t.x) && Number.isFinite(t.y))) return null;
         return buildSavedUnitOrder("harvest", t, entity.id);

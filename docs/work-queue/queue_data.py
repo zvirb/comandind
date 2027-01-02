@@ -12161,6 +12161,16 @@ J("UI96", "Panel buttons with signs in place of letters", "Interface", "src/ui/k
       "Look for other bare letters in the HUD that stand for an action and replace them. Letters that name a key stay and look like a key."],
   gate="Pictures pinned, not pinned, pointed at and on a phone, for the skins of three sides. A test finds no frame button whose content is a single letter.")
 
+# Markus, 2 Jan 2027: "please consider adding a technology tree menu"
+J("UI101", "A technology tree that leads to everything and back", "Interface", "src/ui, src/scenes/GameScene.js, src/core/keyMap.js", "M", ["UI02", "B10"],
+  read=["src/ecs/building/techTree.js", "src/ui/BaseControls.js", "docs/design-system/tech-tree.md"],
+  goal="Markus, 2 Jan 2027: \"please consider adding a technology tree menu, that shows how to get access to different units buildings and abilities, with links to each and to where they can be built.\" A locked tile only says what it needs next, and nothing in a match shows the whole way or where a unit is made.",
+  do=["One window for the player's own side with everything that can be built, trained, bought or used, in columns for the four tiers and rows for each kind. What the player has, what can be made now and what is locked differ by shape and sign, not by colour alone.",
+      "Picking a thing lights the whole way to it and numbers the steps that are missing. Beside it: cost, time, where it is made, what it makes and opens, each one a link, with a way back.",
+      "A button opens the build card at that tile, another goes to the building on the map. A locked tile on the build card opens the tree at that thing.",
+      "It opens with F6, from the strip of build buttons and from the match menu, and follows the match while it is open. Mouse, keys and fingers."],
+  gate="Tests: for all three sides every link leads somewhere, and doing the steps in order opens every single thing by the rules of the match. Pictures on a computer and on a phone both ways up.")
+
 # Markus, 2 Jan 2027: "can we also add weather report radios about wether upcoming?"
 J('AU44', 'Weather on local radio stations, before the weather comes', 'Audio', 'src/audio, src/ui, src/scenes, public/locales', 'M', ['M15', 'AU05'],
   read=['docs/gameplay/local-radio.md', 'docs/gameplay/weather.md', 'src/map/weather.js', 'src/audio/AnnouncerVoice.js', 'docs/design-system/audio-language.md'],
@@ -13258,7 +13268,7 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["AU27", "U84"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AU27", "TW51", "EC91"], _HOLD_CLAUDE_THREAD),
     **dict.fromkeys(["B06", "B35"], _HOLD_WALLS),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
@@ -13272,6 +13282,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "U84": "the PR \"U84: Lay several places for one order\"",
     "CM20": "the PR \"CM20, CM21: The first two UN missions\"",
     "CM21": "the PR \"CM20, CM21: The first two UN missions\"",
     "U38": "the PR \"U38 and U83: Helicopters work by themselves, and land on order\"",
@@ -13401,6 +13412,7 @@ CLOSED = {
     **dict.fromkeys([
         "UI92", "UI95", "UI96", "UI93", "UI91", "UI94", "UI90", "B49", "QA45", "C34",
     ], "the PR \"UI92, UI95, UI96, UI93, UI91, UI94, UI90, B49, QA45, C34: Top bar, alerts and panels that say what they mean\""),
+    "UI101": "the PR \"UI101: A technology tree that leads to everything and back\"",
     "EC14": "Farms with herds that walk, breed and are hunted",
     "GV12": "PR \"GV12: Realistic explosions, fire and smoke, in many versions\"",
     "GV13": "PR \"GV13: Realistic gun flashes, shells and rockets\"",
@@ -14442,6 +14454,34 @@ RUN_CHOICES.append({
 })
 
 RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI101", "question": "Does the match stand still while the technology tree is open?",
+    "chose": "No, it goes on, as with the big map",
+    "instead_of": ["Pausing it"],
+    "why": "It works the same with other players, and the tree follows what is being built.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI101", "question": "Whose technology does the tree show?",
+    "chose": "Only the player's own side",
+    "instead_of": ["A switch between all three sides"],
+    "why": "It answers how to get something in this match. Comparing sides is for the encyclopaedia (UI89).",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI101", "question": "What does a click on a locked tile of the build card do?",
+    "chose": "It opens the tree at that thing",
+    "instead_of": ["Nothing, as before"],
+    "why": "The question at that moment is how to get it. The digit keys still skip locked tiles.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI101", "question": "Which key opens the technology tree?",
+    "chose": "F6, which was free",
+    "instead_of": ["A letter"],
+    "why": "Every letter has an order or a card already.",
+})
+
+RUN_CHOICES.append({
     "date": "2027-01-02", "job": "C34", "question": "Does every shot get a trail?",
     "chose": "Every shot of a vehicle and every third of a soldier; none for lobbed shells, bombs, torpedoes and flames",
     "instead_of": ["Every shot"],
@@ -14593,4 +14633,32 @@ RUN_CHOICES.append({
     "chose": "Shift+F, beside F for refuel. With less than 15% fuel it lands where it is, and a fuel truck can fill it there",
     "instead_of": ["A plain letter", "Flying on until it falls"],
     "why": "All plain letters are taken. A landed helicopter can be saved, a fallen one can't.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U84", "question": "What does guarding several places mean, when a guard never ends by itself?",
+    "chose": "They clear one place after the other like an attack-move, and stay at the last",
+    "instead_of": ["Going round between the places", "One group at each place"],
+    "why": "The row asks for one place after the other. Going round is what a patrol is for.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U84", "question": "When is a round closed, and what happens then?",
+    "chose": "With a place within 3 tiles of the first, as for a convoy. That click finishes the order",
+    "instead_of": ["Done is needed after it too"],
+    "why": "Nothing can come after a closed round, so waiting for one more click would only hold the units up.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U84", "question": "What happens to an order with Shift behind a patrol, a guard or harvesting?",
+    "chose": "It starts at once and ends them, as before, and the game says so. Behind one that waits in line nothing is added, and the game says that too",
+    "instead_of": ["It waits for ever", "It is refused both times"],
+    "why": "The first is how players send a resting guard off. The second would never start.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U84", "question": "How far does a patrol follow an enemy?",
+    "chose": "As far from its way as a guard from its post. Aggressive units follow without a limit",
+    "instead_of": ["As far as the enemy drives, as before"],
+    "why": "In a real match one scout led three tanks 40 tiles away from their patrol.",
 })

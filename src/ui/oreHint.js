@@ -7,14 +7,10 @@
 import { BuildingComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { MobileMineComponent, SOLID_SEAM_RESOURCES, isSeamPocketOccupied } from "../ecs/economy/MobileMineSystem.js";
 import { getResourceDisplayName } from "../ecs/economy/StockpileSpending.js";
+import { compassOf } from "../game/placeWords.js";
 import { isFiniteStripMineSite } from "../map/stripMines.js";
 
-const COMPASS = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"];
-
-/** Which way (dx, dy) points on the map, where y grows downwards. */
-export function compassOf(dx, dy) {
-    return COMPASS[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8];
-}
+export { compassOf };
 
 /** The nearest pit of `resourceType` with a patch that nobody digs: { site, dx, dy, distance } in tiles, or null. */
 export function nearestFreePit(world, stripMines, resourceType, tx, ty) {

@@ -285,6 +285,44 @@ describe("SkirmishSetupScreen DOM", () => {
         expect(onBack).toHaveBeenCalledTimes(1);
     });
 
+    test("the small map of a random map: the old one stays paler, and its numbers wait for the new one", () => {
+        const setup = createDefaultSkirmishSetup({ seed: 10 });
+        let arrive = null;
+        let asked = 0;
+        const drawMap = (next, size, onPicture) => {
+            arrive = onPicture;
+            return ++asked !== 3; // the third change doesn't touch the map
+        };
+        const screen = new SkirmishSetupScreen(setup, { factions: SAMPLE_FACTIONS, mapSizes: SAMPLE_MAP_SIZES, drawMap });
+        screen.show();
+        const canvas = document.querySelector(".skirmish-preview");
+        const note = document.querySelector(".skirmish-preview-note");
+        expect([canvas.classList.contains("is-old"), note.textContent]).toEqual([true, "Drawing the map…"]);
+
+        const picture = { mapWidth: 256, mapHeight: 256, starts: [{ x: 41, y: 96 }, { x: 215, y: 157 }], towns: [] };
+        jest.spyOn(canvas, "getContext").mockReturnValue(null);
+        jest.spyOn(canvas, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, width: canvas.width, height: canvas.height });
+        const press = () => {
+            const [, { x, y }] = getPreviewStartPoints(setup, canvas.width, canvas.height, picture);
+            canvas.dispatchEvent(new MouseEvent("click", { clientX: x, clientY: y, bubbles: true }));
+        };
+        press();
+        expect(setup.slots[0].startIndex).toBeNull();
+        arrive({ picture });
+        expect([canvas.classList.contains("is-old"), note.hidden]).toEqual([false, true]);
+        screen.notifyChange(); // another map
+        expect(canvas.classList.contains("is-old")).toBe(true);
+        press();
+        expect(setup.slots[0].startIndex).toBeNull();
+        arrive({ picture });
+        press();
+        expect(setup.slots[0].startIndex).toBe(1);
+
+        arrive({ picture: null });
+        expect(note.textContent).toContain("No picture of this map");
+        screen.destroy();
+    });
+
     test("clicking a numbered start marker on the preview assigns it to the selected player", () => {
         const setup = createDefaultSkirmishSetup({ mapId: "four-corners", seed: 10 });
         const screen = new SkirmishSetupScreen(setup, {
@@ -294,8 +332,7 @@ describe("SkirmishSetupScreen DOM", () => {
         screen.show();
 
         const canvas = document.querySelector(".skirmish-preview");
-        expect(canvas.width).toBe(148);
-        expect(canvas.height).toBe(148);
+        expect([canvas.width, canvas.height]).toEqual([400, 400]); // two pixels for each of the page
 
         jest.spyOn(canvas, "getBoundingClientRect").mockReturnValue({
             left: 0, top: 0, width: canvas.width, height: canvas.height, right: canvas.width, bottom: canvas.height
