@@ -448,14 +448,32 @@ export function validateMissionFile(missionInput, options = {}) {
             errors.push({ path: `${basePath}.area`, message: "bring goal requires area" });
         } else if (goal.type === "convoy-escort" || goal.type === "convoy-ambush") {
             const convoyIds = new Set((mission.convoys || []).map((c) => c?.id).filter(Boolean));
-            if (!goal.convoyId || !convoyIds.has(goal.convoyId)) {
-                errors.push({ path: `${basePath}.convoyId`, message: `references unknown convoy id "${goal.convoyId}"` });
+            for (const id of goal.convoyIds ?? [goal.convoyId]) {
+                if (!id || !convoyIds.has(id)) errors.push({ path: `${basePath}.convoyId`, message: `references unknown convoy id "${id}"` });
             }
             if (goal.type === "convoy-escort" && !(Number(goal.minArrived) >= 1)) {
                 errors.push({ path: `${basePath}.minArrived`, message: "convoy-escort goal requires minArrived >= 1" });
             }
             if (goal.type === "convoy-ambush" && !(Number(goal.minDestroyed) >= 1) && !(Number(goal.minRaidedCrates) >= 1)) {
                 errors.push({ path: basePath, message: "convoy-ambush goal requires minDestroyed >= 1 or minRaidedCrates >= 1" });
+            }
+        } else if (goal.type === "evacuate") {
+            const groupIds = new Set((mission.evacuees || []).map(({ id }) => id));
+            const asked = goal.groupIds ?? (goal.groupId ? [goal.groupId] : []);
+            if (groupIds.size === 0) errors.push({ path: basePath, message: "evacuate goal needs mission.evacuees" });
+            for (const id of asked.filter((groupId) => !groupIds.has(groupId))) {
+                errors.push({ path: basePath, message: `references unknown evacuee group "${id}"` });
+            }
+        } else if ((goal.type === "seal" || goal.type === "clear-crystal") && !goal.area) {
+            errors.push({ path: `${basePath}.area`, message: `${goal.type} goal requires area` });
+        } else if (goal.type === "keep-out") {
+            if (!goal.area) errors.push({ path: `${basePath}.area`, message: "keep-out goal requires area" });
+            if (!goal.targetTag && !goal.targetSide) {
+                errors.push({ path: basePath, message: "keep-out goal must specify targetTag or targetSide" });
+            }
+            const allGoals = new Set((mission.goals || []).map((other) => other?.id));
+            if (!goal.until?.length || goal.until.some((id) => !allGoals.has(id))) {
+                errors.push({ path: `${basePath}.until`, message: "keep-out goal must list the goals in until after which it is done" });
             }
         } else if (goal.type === "power-ring-finale" && !mission.powerRingFinale && !goal.perspective) {
             errors.push({ path: basePath, message: "power-ring-finale goal requires mission.powerRingFinale or goal.perspective" });
@@ -469,6 +487,7 @@ export function validateMissionFile(missionInput, options = {}) {
         }
     }
 
+    const evacueeIds = new Set((mission.evacuees || []).map((group) => group?.id));
     const eventIds = new Set();
     for (let i = 0; i < (mission.events || []).length; i++) {
         const ev = mission.events[i];
@@ -486,6 +505,16 @@ export function validateMissionFile(missionInput, options = {}) {
             errors.push({ path: `${basePath}.trigger.area`, message: "enter-area trigger requires area" });
         } else if (tr?.type === "goal-done" && (!tr.goalId || !goalIds.has(tr.goalId))) {
             errors.push({ path: `${basePath}.trigger.goalId`, message: `references unknown goal id "${tr.goalId}"` });
+        } else if (tr?.type === "evacuees" && (!tr.stage || (tr.groupId && !evacueeIds.has(tr.groupId)))) {
+            errors.push({ path: `${basePath}.trigger`, message: "evacuees trigger requires a stage and a known groupId" });
+        }
+        for (const [j, action] of (ev.actions || []).entries()) {
+            if (action?.type === "release-evacuees" && !evacueeIds.has(action.groupId)) {
+                errors.push({ path: `${basePath}.actions[${j}].groupId`, message: `references unknown evacuee group "${action.groupId}"` });
+            }
+            if (action?.type === "reveal-goal" && !goalIds.has(action.goalId)) {
+                errors.push({ path: `${basePath}.actions[${j}].goalId`, message: `references unknown goal id "${action.goalId}"` });
+            }
         }
     }
 
@@ -521,6 +550,7 @@ export function spawnEntitySpec(spec, {
     entityFactory = null,
     defaultOwner = "factionA",
     fallbackTile = null,
+    playerSide = null,
     rules = null
 } = {}) {
     if (!world || !spec) return [];
@@ -570,13 +600,13 @@ export function spawnEntitySpec(spec, {
                 if (tileMap && b.blocksGround !== false) {
                     const fw = Math.max(1, Math.round((b.footprintWidth || tileSize) / tileSize));
                     const fh = Math.max(1, Math.round((b.footprintHeight || tileSize) / tileSize));
-                    tileMap.setBuildingOccupancy(
-                        entity.id,
-                        Math.round(wx / tileSize - fw / 2),
-                        Math.round(wy / tileSize - fh / 2),
-                        fw,
-                        fh
-                    );
+                    const left = Math.round(wx / tileSize - fw / 2);
+                    const top = Math.round(wy / tileSize - fh / 2);
+                    tileMap.setBuildingOccupancy(entity.id, left, top, fw, fh);
+                    // Stand on the tiles it takes up: a building two tiles wide has its middle between them
+                    const at = entity.getComponent(TransformComponent);
+                    at.x = (left + fw / 2) * tileSize;
+                    at.y = (top + fh / 2) * tileSize;
                 }
             }
         } else {
@@ -607,6 +637,7 @@ export function spawnEntitySpec(spec, {
             const u = entity.getComponent?.(UnitComponent);
             if (u) {
                 if (spec.tag) u.missionTag = spec.tag;
+                if (playerSide && owner === playerSide) u.playerControlled = true;
                 if (spec.paintVariant && !u.paintVariant) u.paintVariant = spec.paintVariant;
             }
             if (Number.isInteger(spec.rank) && spec.rank > 0) {

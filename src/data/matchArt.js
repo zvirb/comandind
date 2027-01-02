@@ -216,6 +216,16 @@ export function civilianBuildingClimates(spriteId) {
     return def.climate === "shared" ? null : [def.climate];
 }
 
+/** The drawings of the towns' things that a mission puts on its map or brings in later. */
+export function missionArtIds(mission) {
+    const specs = [
+        ...(mission?.map?.startingBuildings || []),
+        ...(mission?.spawns || []),
+        ...(mission?.events || []).flatMap(({ actions }) => (actions || []).flatMap(({ spawns }) => spawns || []))
+    ];
+    return [...new Set(specs.map(({ type }) => type).filter((type) => type.startsWith("n-1950-")))];
+}
+
 /**
  * The civilian unit (`n-civilian`) and `n-1950-*` civilian town/mayor building
  * sprites that a match should load for its climate, sea presence, and active sides.

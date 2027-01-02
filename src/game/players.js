@@ -78,10 +78,13 @@ export function normalizeMatchPlayers(
         usedIds.add(id);
 
         const faction = PLAYABLE_FACTION_SET.has(p.faction) ? p.faction : FACTION_IDS[i % FACTION_IDS.length];
-        const aiDifficulty = p.aiDifficulty
+        // A side that only does what the mission's script says has no computer player
+        const isScript = p.type === "script";
+        const aiDifficulty = isScript ? null : p.aiDifficulty
             || (p.type && p.type !== "human" && p.type !== "open" ? p.type : null);
         let isHuman;
-        if (typeof p.isHuman === "boolean") isHuman = p.isHuman;
+        if (isScript) isHuman = false;
+        else if (typeof p.isHuman === "boolean") isHuman = p.isHuman;
         else if (p.type === "human") isHuman = true;
         else if (aiDifficulty) isHuman = false;
         else isHuman = undefined;
