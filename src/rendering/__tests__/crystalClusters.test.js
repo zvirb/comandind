@@ -119,12 +119,11 @@ test("crystals tower in the knots of a seam and stay low at its ends", () => {
     expect(crystalNeighbours(4, 4, isCrystal)).toBe(8);
 });
 
-test("splinters come up along the cracks and get fewer as the crystal is harvested", () => {
+test("splinters come up along the cracks, all of them small", () => {
     const inLine = (x, y) => y === 4;
-    const count = (stage) => everywhere.reduce((sum, { tx }) => sum + crystalSplinters({ tx, ty: 4, seed: 6, stage, isCrystal: inLine }).length, 0);
-    expect(count(11)).toBeGreaterThan(everywhere.length);
-    expect(count(2)).toBeLessThan(count(11) / 2);
-    for (const { scale } of crystalSplinters({ tx: 9, ty: 4, seed: 6, isCrystal: inLine })) expect(scale).toBeLessThan(0.45);
+    const list = everywhere.flatMap(({ tx }) => crystalSplinters({ tx, ty: 4, seed: 6, isCrystal: inLine }));
+    expect(list.length).toBeGreaterThan(everywhere.length);
+    for (const { scale } of list) expect(scale).toBeLessThan(0.45);
 });
 
 test("a thick knot is joined like a tree, without a rung between every pair", () => {

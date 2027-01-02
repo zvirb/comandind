@@ -12,6 +12,8 @@ const { min, max, floor, sqrt } = Math;
 const BED_TILES = 1.25;
 /** The bed is worked out for blocks of this many pixels and softened between them. */
 const BLOCK = 6;
+/** How far the pale ash round a spore tree reaches, in tiles. */
+const ASH_TILES = 2.6;
 /** Rows of pixels painted in one step. */
 const ROWS = 160;
 /** Half the width of the widest crack, and how far its torn edges reach, in pixels of a 48 pixel tile. */
@@ -56,7 +58,9 @@ const smooth = (v) => {
 
 /**
  * Paint `rect` (`{ x0, y0, width, height }` in tiles). `seams` are
- * `[{ points: [{ x, y, width }], isRich }]` as `cracksFrom` gives them. Returns
+ * `[{ points: [{ x, y, width }], isRich }]` as `cracksFrom` gives them. Round
+ * the feet of spore trees (`trees`, `[{ x, y }]`) the earth is pale ash, so that
+ * the dark tree stands out. Returns
  * `{ pixels, width, height }` with plain (not premultiplied) alpha, or null.
  */
 export function renderSeamGround(job) {
@@ -68,7 +72,7 @@ export function renderSeamGround(job) {
 }
 
 /** The same in steps of a few milliseconds each, so that no single picture of the game has to wait for all of it. */
-export function* seamGroundSteps({ rect, tileSize = 48, seams, biome = "temperate" }) {
+export function* seamGroundSteps({ rect, tileSize = 48, seams, trees = [], biome = "temperate" }) {
     const width = rect.width * tileSize;
     const height = rect.height * tileSize;
     const unit = tileSize / 48;
@@ -158,8 +162,19 @@ export function* seamGroundSteps({ rect, tileSize = 48, seams, biome = "temperat
             // Clods: the light comes from the upper left
             const relief = (fine - noise((wx + 1.6) / 5.5, (wy + 1.6) / 5.5, 2)) * 1.5 + (grain - 0.5) * 0.3;
             const tone = 1 + relief * 0.55;
+            let ash = 0;
+            for (const tree of trees) {
+                // The crown stands up the screen from the foot
+                const ax = (x + ox) / tileSize - tree.x;
+                const ay = ((y + oy) / tileSize - tree.y + 0.7) * 1.15;
+                const here = 1 - sqrt(ax * ax + ay * ay) / ASH_TILES + (broad - 0.5) * 0.3;
+                if (here > ash) ash = here;
+            }
+            ash = smooth(ash * 1.9) * 0.62;
             lay(i, earth.dead[0] * tone, earth.dead[1] * tone, earth.dead[2] * tone, dead);
-            if (torn > 0.01) lay(i, earth.bed[0] * (1 + relief), earth.bed[1] * (1 + relief), earth.bed[2] * (1 + relief), torn);
+            if (torn <= 0.01) continue;
+            const mix = (k) => (earth.bed[k] * (1 - ash) + earth.stone[k] * ash) * (1 + relief * (1 - ash * 0.5));
+            lay(i, mix(0), mix(1), mix(2), torn);
         }
     }
 

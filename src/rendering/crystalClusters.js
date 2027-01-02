@@ -135,15 +135,14 @@ export function crystalNeighbours(tx, ty, isCrystal) {
 
 /**
  * Splinters that come up out of the cracks of a tile, between its crystals and
- * the next: the same kind of list as `crystalCluster`. The more crystal is left
- * (`stage`), the more of them.
+ * the next: the same kind of list as `crystalCluster`.
  */
-export function crystalSplinters({ tx, ty, seed = 0, stage = 11, frames = 12, isCrystal, canMirror = true }) {
+export function crystalSplinters({ tx, ty, seed = 0, isCrystal, canMirror = true }) {
     const rng = createRngFn(deriveSeed(seed, 43 * (ty * 65537 + tx) + 11));
     const list = [];
     for (const line of cracksFrom(tx, ty, isCrystal, seed)) {
         for (let i = 1; i + 1 < line.length; i++) {
-            const isThere = rng() < 0.45 * (stage + 1) / frames;
+            const isThere = rng() < 0.45;
             const aside = (rng() - 0.5) * 0.16;
             const size = rng();
             const turn = (rng() - 0.5) * 0.7;

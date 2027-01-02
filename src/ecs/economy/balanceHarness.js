@@ -314,8 +314,8 @@ export function usedResourcesByTier(buildingDefs, unitDefs, rules = {}, faction 
     };
 }
 
-/** A place as a computer player would choose it: with a street to its neighbours, so that metal trucks still get through. */
-function findFreeBuildSpot(world, tileMap, buildingDefs, type, originTx, originTy) {
+/** The nearest free place, `lane` tiles away from every other building. */
+function findFreeBuildSpot(world, tileMap, buildingDefs, type, originTx, originTy, lane = 1) {
     const def = buildingDefs.get(type);
     if (!def) return null;
     const w = def.width || 2;
@@ -343,10 +343,10 @@ function findFreeBuildSpot(world, tileMap, buildingDefs, type, originTx, originT
                 const tx = originTx + dx;
                 const ty = originTy + dy;
                 if (tx < 2 || ty < 2 || tx + w >= tileMap.width - 2 || ty + h >= tileMap.height - 2) continue;
-                const x0 = tx - STREET_TILES;
-                const y0 = ty - STREET_TILES;
-                const x1 = tx + w + STREET_TILES;
-                const y1 = ty + h + STREET_TILES;
+                const x0 = tx - lane;
+                const y0 = ty - lane;
+                const x1 = tx + w + lane;
+                const y1 = ty + h + lane;
                 if (occupied.some((o) => x0 < o.x1 && x1 > o.x0 && y0 < o.y1 && y1 > o.y0)) continue;
                 // A driveable pit or haul ramp is not a legal building site.
                 // Keep the two-tile truck approach clear when forcing a tier open.
@@ -615,7 +615,8 @@ export function runBalanceSimulation({
         for (const role of needed) {
             if (owned.has(role)) continue;
             const bType = resolveForFaction(role, "buildings", faction, gameData.buildings) ?? role;
-            const spot = findFreeBuildSpot(world, tileMap, gameData.buildings, bType, origin.tx, origin.ty);
+            // With a street to its neighbours, as a computer player would build it, so that metal trucks still get through
+            const spot = findFreeBuildSpot(world, tileMap, gameData.buildings, bType, origin.tx, origin.ty, STREET_TILES);
             if (!spot) continue;
             const created = entityFactory.createBuilding(bType, spot.x, spot.y, faction);
             if (created) {

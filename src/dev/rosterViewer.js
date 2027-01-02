@@ -52,6 +52,7 @@ import { REGIONAL_CLOTH_PALETTES, applyClothTintPixels } from "../rendering/clot
 import { BIOME_COLORS, TEAM_COLORS } from "../theme/colors.js";
 import { hasGrassFireSprites, renderGrassFireView } from "./grassFireViewer.js";
 import { hasPollutionSprites, renderPollutionView } from "./pollutionViewer.js";
+import { hasAcidRainSmogSprites, renderAcidRainSmogView } from "./acidRainSmogViewer.js";
 
 const FACTION_META = [
     { prefix: "a", id: "factionA", label: "UN Containment Command" },
@@ -197,6 +198,10 @@ export async function openRosterViewer() {
             root._gv28Cleanup();
             root._gv28Cleanup = null;
         }
+        if (typeof root._gv81Cleanup === "function") {
+            root._gv81Cleanup();
+            root._gv81Cleanup = null;
+        }
     };
 
     const root = document.createElement("div");
@@ -278,6 +283,7 @@ export async function openRosterViewer() {
         const hasGrassFire = hasGrassFireSprites(manifest);
         const hasBushFire = hasBushFireSprites(manifest);
         const hasPollution = hasPollutionSprites(manifest);
+        const hasAcidSmog = hasAcidRainSmogSprites(manifest);
         const hasIdeas = GV27_GROUPS.every((g) => g.sprites.every((id) => Boolean(manifest.sprites[id])));
         const hasFlood = hasFloodSprites(manifest);
         const viewItems = [
@@ -295,6 +301,7 @@ export async function openRosterViewer() {
             ...(hasIdeas ? [["ideas", "20 Ideas (GV27)"]] : []),
             ...(hasFlood ? [["flood", "Floods (GV73)"]] : []),
             ...(hasPollution ? [["pollution", "Pollution (GV28)"]] : []),
+            ...(hasAcidSmog ? [["acid-smog", "Acid & Smog (GV81)"]] : []),
             ...(hasShared ? [["shared", "Shared Art"]] : [])
         ];
         const animalAnims = [["graze", "Graze"], ["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["death", "Death"]];
@@ -914,6 +921,13 @@ export async function openRosterViewer() {
         if (state.view === "pollution" && hasPollution) {
             root._gv28Cleanup = renderPollutionView({
                 root, manifest, pages, params, state, mkGroup, drawCompositeFrame, tintHex, rerender: render
+            });
+            return;
+        }
+
+        if (state.view === "acid-smog" && hasAcidSmog) {
+            root._gv81Cleanup = renderAcidRainSmogView({
+                root, manifest, pages, params, state, mkGroup, rerender: render
             });
             return;
         }
