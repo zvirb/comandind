@@ -29,6 +29,7 @@ import {
     SMOG_GLOW_FRAMES
 } from "../data/smogCatalog.js";
 import { GV27_GROUPS, getGv27SpriteSpec } from "../data/twentyIdeasCatalog.js";
+import { hasFloodSprites, renderFloodViewer } from "./floodViewer.js";
 import { turretScreenOffset } from "../ecs/combat/turretAndFlank.js";
 import { REGIONAL_CLOTH_PALETTES, applyClothTintPixels } from "../rendering/clothTint.js";
 import { BIOME_COLORS, TEAM_COLORS } from "../theme/colors.js";
@@ -158,10 +159,15 @@ export async function openRosterViewer() {
         ideasPage: ["all", "1", "2", "3"].includes(params.get("page")) ? params.get("page") : "all"
     };
     let activeRaf = null;
+    let cleanupExtraView = null;
     const stopLoop = () => {
         if (activeRaf !== null) {
             cancelAnimationFrame(activeRaf);
             activeRaf = null;
+        }
+        if (cleanupExtraView) {
+            cleanupExtraView();
+            cleanupExtraView = null;
         }
     };
 
@@ -241,6 +247,7 @@ export async function openRosterViewer() {
         );
         const hasSmog = Boolean(manifest.sprites["n-smog-chimney"] && manifest.sprites["n-smog-bank-4"] && manifest.sprites["n-smog-glow"]);
         const hasIdeas = GV27_GROUPS.every((g) => g.sprites.every((id) => Boolean(manifest.sprites[id])));
+        const hasFlood = hasFloodSprites(manifest);
         const viewItems = [
             ["overview", "Overview"],
             ["facings", "All Facings"],
@@ -251,6 +258,7 @@ export async function openRosterViewer() {
             ...(hasMines ? [["mines", "Mines (GV66)"]] : []),
             ...(hasSmog ? [["smog", "Smog (GV17)"]] : []),
             ...(hasIdeas ? [["ideas", "20 Ideas (GV27)"]] : []),
+            ...(hasFlood ? [["flood", "Floods (GV73)"]] : []),
             ...(hasShared ? [["shared", "Shared Art"]] : [])
         ];
         const animalAnims = [["graze", "Graze"], ["idle", "Idle"], ["walk", "Walk"], ["run", "Run"], ["death", "Death"]];
@@ -854,6 +862,11 @@ export async function openRosterViewer() {
                 dy: (opts?.dy ?? 0) + (sprite.anchor[1] * sprite.size[1] + off.y) * scale - turret.anchor[1] * turret.size[1] * tScale
             });
         };
+
+        if (state.view === "flood" && hasFlood) {
+            cleanupExtraView = renderFloodViewer({ root, state, manifest, pages, mkGroup, urlParams: params, onRerender: render });
+            return;
+        }
 
         if (state.view === "ideas" && hasIdeas) {
             const ctrlBar = document.createElement("div");

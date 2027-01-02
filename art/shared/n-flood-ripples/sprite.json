@@ -1,0 +1,29 @@
+{
+  "size": [
+    64,
+    48
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "wall": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "tree": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "vehicle": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    }
+  }
+}
