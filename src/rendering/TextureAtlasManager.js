@@ -1,11 +1,7 @@
 import * as PIXI from "pixi.js";
 import { AtlasSprite } from "./AtlasSprite.js";
 import { fetchWithRetries, withRetries } from "../utils/retry.js";
-<<<<<<< HEAD
-import { borrowedLandIds, civilianMatchArtIds, matchArtIds, suitsShared } from "../data/matchArt.js";
-=======
-import { civilianMatchArtIds, matchArtIds, missionArtIds, suitsShared } from "../data/matchArt.js";
->>>>>>> origin/master
+import { borrowedLandIds, civilianMatchArtIds, matchArtIds, missionArtIds, suitsShared } from "../data/matchArt.js";
 import { ATLAS_BASE_PATH, ATLAS_MANIFEST_VERSION, frameGeometry, spriteFrameIndexes, spritePages, spritePagesForFacings } from "./atlasManifest.js";
 import { FULL_PICTURE_SET, pictureSetFallbacks, pictureSetFolder, resolvePictureSet } from "./pictureSets.js";
 
@@ -84,12 +80,8 @@ export class TextureAtlasManager {
         const shared = ids.filter((id) => this.manifest.sprites[id].group === "shared" && suitsShared(id, match));
         const faction = matchArtIds(ids, match);
         const civilian = civilianMatchArtIds(ids, match);
-<<<<<<< HEAD
-        return [...new Set([...shared, ...borrowedLandIds(ids, match.climate), ...faction, ...civilian])];
-=======
         const ofMission = missionArtIds(match.mission).filter((id) => this.manifest.sprites[id]);
-        return [...new Set([...shared, ...faction, ...civilian, ...ofMission])];
->>>>>>> origin/master
+        return [...new Set([...shared, ...borrowedLandIds(ids, match.climate), ...faction, ...civilian, ...ofMission])];
     }
 
     _neededPagesForSprite(id, sprite) {
