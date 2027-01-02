@@ -34825,14 +34825,15 @@ _Queue position 1890 · size S · area src/audio_
 
 **Goal:** When the view is over a town you hear its radios: news of this very match, the weather and a bit of the time (Markus chose broadcasts in place of music).
 
-**Read first:** `docs/gameplay/war-and-life.md`; `docs/design-system/audio-language.md`
+**Read first:** `docs/gameplay/war-and-life.md`; `docs/gameplay/local-radio.md`; `docs/design-system/audio-language.md`
 
 **Do:**
-1. Sound comes from cafes, open windows and the loudspeaker on the square, thin and crackling. It fades in when a town comes into view, is loudest at close zoom, and stops when the town is dark, in a fight or abandoned. The soundtrack goes a little quieter meanwhile.
-2. What is said follows the match and only tells what everybody may know: a lost town, a big battle, the weather to come (the report of AU44), bread prices, a missing cat, football, a radio play, a time signal. Nothing a player could use to spy.
-3. Each side colours it: a town that trusts the UN hears its careful announcements, the Front's hidden station talks fast and moves its place on the dial, Geneva pays for programmes with advertising between (TW11). The side that holds the radio station of GM07 is heard in towns that trust nobody.
-4. Write at least 120 short items per side and 60 neutral ones, with gaps for names and places, all from the language files. VO02 and VO06 write and voice them; until then a murmuring radio voice without words and the caption do. A caption shows the text; a setting turns broadcasts off.
-5. Opinions too (Markus: "you should be able to hear sentiment for all sorts of things from the radio"): callers, letters read aloud, a street poll and a sour commentator say what the town thinks, by VO01. A town that is angry with a side sounds like it.
+1. Local stations, not announcements (Markus, 2 Jan 2027): the sixteen stations and hosts of the page, which AU44 brings in with the weather, get the rest of their programme here. Every kind of item has at least eight versions.
+2. Sound comes from cafes, open windows and the loudspeaker on the square, thin and crackling. It fades in when a town comes into view, is loudest at close zoom, and stops when the town is dark, in a fight or abandoned. The soundtrack goes a little quieter meanwhile.
+3. What is said follows the match and only tells what everybody may know: a lost town, a big battle, the weather to come (the report of AU44), bread prices, a missing cat, football, a radio play, a time signal. Nothing a player could use to spy.
+4. Each side colours it: a town that trusts the UN hears its careful announcements, the Front's hidden station talks fast and moves its place on the dial, Geneva pays for programmes with advertising between (TW11). The side that holds the radio station of GM07 is heard in towns that trust nobody.
+5. Write at least 120 short items per side and 60 neutral ones, with gaps for names and places, all from the language files. VO02 and VO06 write and voice them; until then a murmuring radio voice without words and the caption do. A caption shows the text; a setting turns broadcasts off.
+6. Opinions too (Markus: "you should be able to hear sentiment for all sorts of things from the radio"): callers, letters read aloud, a street poll and a sour commentator say what the town thinks, by VO01. A town that is angry with a side sounds like it.
 
 **Gate:** Tests: starts and stops with the view, power and fights, items fit what happened, no secret told, no repeat within 20 items, captions, setting; loudness measured beside music and gunfire. A recording of one minute over three towns.
 
@@ -35131,45 +35132,46 @@ _Queue position 1907 · size S · area src/audio_
 
 _Queue position 1908 · size S · area src/audio, public/assets/audio_
 
-## AU44 | Weather reports on the radio, before the weather comes
+## AU44 | Weather on local radio stations, before the weather comes
 
-**Goal:** Markus, 2 Jan 2027: "can we also add weather report radios about wether upcoming?" The game knows its weather in advance, but tells it only by a small yellow word in the top bar, up to three minutes ahead. Nobody hears it.
+**Goal:** Markus, 2 Jan 2027: "The radio should be less of an announcement and more like local radio stations. And I want to see a whole bunch of versions, not just 3 or 4". The game knows its weather in advance, but tells it only by a small yellow word in the top bar. Now a host on a local station mentions it, in the middle of something else.
 
-**Read first:** `docs/gameplay/weather.md`; `src/map/weather.js`; `src/audio/AnnouncerVoice.js`; `src/audio/announcerCatalog.js`; `docs/design-system/audio-language.md`
+**Read first:** `docs/gameplay/local-radio.md`; `docs/gameplay/weather.md`; `src/map/weather.js`; `src/audio/AnnouncerVoice.js`; `docs/design-system/audio-language.md`
 
 **Do:**
-1. Three short reports for each spell of weather, spoken over a field radio: one when the forecast starts (about three minutes ahead), one half a minute before, and one when it clears. The first names what comes, when, for how long about, and the one thing that matters: `Sandstorm in three minutes. Bring your aircraft home.`
-2. It sounds like a radio: a click and a little crackle as it tunes in, a narrow voice, a click at the end, by the radio filter of VO05. Each side has its own station: a calm UN weather officer, a fast voice from the hidden station of the Front, and a Geneva scientist who gives exact numbers.
-3. The words come from the plan in `src/map/weather.js`, the same that the top bar reads, so that voice and bar never disagree. It tells only what everybody may know, and the same to all sides.
-4. It never talks over the fight: lower than every alert of AU05. While one speaks the report waits, for at most 20 seconds, and then gives up, except that the sandstorm one is tried again. At most one report a minute, and no wording twice in a row.
-5. A caption with a small radio sign shows the same text. A click on it or on the weather in the top bar says the latest report again. The settings have `Weather reports: voice and text, text only, off`.
-6. One function takes reports from others too: disasters in their three stages (PL13, PL15, PL31), acid rain, smog and the steps of a warmer world, each in the row that builds it. Towns play the same report from their radios (WL10).
-7. While a recording is missing (AU45) the crackle and the caption come alone. It lives outside the state of the match, so that a muted player stays in step with the others.
+1. Sixteen stations, four for each climate, as on the page. Each town of the map gets one from the seed and keeps it. The player hears the station of the town nearest to the middle of the view; with no town near the last one goes on, fainter. A town that is dark, in a fight or destroyed is off the air, and the next nearest takes over.
+2. A report comes about three minutes before each spell, half a minute before, and when it clears. It starts in the programme: the dial turns, the end of a song or the sound of the place, then the host, then the programme again, which fades out. Not through the announcer of AU05 and not in its voice.
+3. The facts come from the plan in `src/map/weather.js`, the same that the top bar reads. A caption with the name of the station shows them in plain words, whatever the host makes of them. A click on it or on the weather in the top bar says the latest report again.
+4. Lower than every alert: while one speaks the report waits, at most 20 seconds, and then gives up; the sandstorm one is tried once more. No report twice in a match, and not the same station more than three times in a row where the map has others.
+5. The settings have `Local radio: voice and text, text only, off`, with its own loudness.
+6. One function takes reports from others too: disasters in their three stages (PL13, PL15, PL31), acid rain, smog and the steps of a warmer world, each in the row that builds it. WL10 builds the rest of the programme on the same stations.
+7. While a recording is missing (AU45) the sound of the station and the caption come alone. It lives outside the state of the match, so that a muted player stays in step with the others.
 
-**Gate:** Tests: each kind of weather gives its three reports at the right second for 20 seeds, none with weather off, after loading none twice, lower than an alert, waits and gives up, settings, two players with different settings in step. Played in a match with a sandstorm: recording with sound, and a screenshot of the caption.
+**Gate:** Tests: three reports at the right second for 20 seeds in each climate, none with weather off, none twice in two hours, station follows view, power, fights and ruins, lower than an alert, settings, loading a save, two players with different settings in step, memory. Played in a match over three towns: a recording with sound, and a screenshot of the caption.
 
 **Starts after:** M15, AU05
 
-_Queue position 1909 · size S · area src/audio, src/ui, src/scenes, public/locales_
+_Queue position 1909 · size M · area src/audio, src/ui, src/scenes, public/locales_
 
-## AU45 | Write and record the weather reports for the three stations
+## AU45 | Write and record 512 weather reports for sixteen local stations
 
-**Goal:** The words and voices for AU44, as a 1950s station would have read them.
+**Goal:** Markus, 2 Jan 2027: "The radio should be less of an announcement and more like local radio stations. And I want to see a whole bunch of versions, not just 3 or 4". The words and voices for AU44: sixteen hosts whom a player knows after one match.
 
-**Read first:** `docs/gameplay/weather.md`; `docs/gameplay/what-people-say.md`; `docs/design-system/audio-language.md`; `scripts/audio/voices.mjs`; `docs/expansion-2050/storyboard-1950-first-war.md`
+**Read first:** `docs/gameplay/local-radio.md`; `docs/gameplay/weather.md`; `docs/gameplay/what-people-say.md`; `docs/design-system/audio-language.md`; `scripts/audio/voices.mjs`
 
 **Do:**
-1. For each side and each of rain, snow, sandstorm and overcast: three versions of `is coming`, two of `any moment now`, two of `clearing`. That is 84 reports, each under 8 seconds and the one half a minute before under 4.
-2. Say the advice in the words of the side: what it means for wheels, tracks, aircraft, sight and crystal, as in the table of the weather page. Dry humour now and then, never in place of the fact. No real people or stations.
-3. Times as whole words that are recorded (`in three minutes`, `in half a minute`), no gaps that are glued together.
-4. Add one role for each station to the cast and make the files with the tool of VO05, by its rules for key, cost and terms. This part is for Antigravity. Listen to all of them.
-5. Text in the language files, English first. The id of a line is the name of its file.
+1. For each station and each of the two kinds of weather of its climate: 8 reports for `coming` (8 to 20 seconds), 4 for `any moment now` (under 5) and 4 for `clearing` (under 10). That is 32 a station and 512 in all. The page has the stations, their hosts and examples of the tone.
+2. Each of the 8 starts from something else: a letter, a song, a quarrel, a recipe, a football result, a lost dog, an advertisement, a story. No two with the same opening or the same joke, and no host who could be swapped for another. What comes and when is in the first half.
+3. The advice is true to the table of the weather page: wheels, tracks, aircraft, sight, crystal. Warm and funny, never at the cost of a people or faith. No real people, stations or songs.
+4. Times are spoken whole (`in three minutes`), nothing glued together. Under each host its place: kettle, goods yard, coffee house, fire, river. These beds are files of their own, so that they repeat without the words.
+5. Add the sixteen hosts to the cast, each with a voice and accent of its own, and make the files with the tool of VO05, by its rules for key, cost and terms. This part is for Antigravity. Record one station first and let Markus hear it, but go on meanwhile. Listen to at least one in four, and to every odd length.
+6. Text in the language files, English first. The id of a line is the name of its file. Files are loaded by climate, inside the 15 MB of VO06.
 
-**Gate:** Test: every kind, stage and side has its lines, each line a file, lengths and loudness. A page to listen to all of them.
+**Gate:** Test: every station, kind and stage has its number of lines, each line a file, no two lines alike (shared word count), what and when in the first half, lengths, loudness, sizes. A page to listen to all of them, by station.
 
 **Starts after:** VO05
 
-_Queue position 1910 · size S · area public/locales, public/assets/audio, scripts/audio_
+_Queue position 1910 · size L · area public/locales, public/assets/audio, scripts/audio_
 
 ## VO12 | Townspeople say what they think, in a match
 
