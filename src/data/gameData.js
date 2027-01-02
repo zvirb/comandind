@@ -135,9 +135,10 @@ export function matchSpriteIds(factionId, entityId, def = null) {
         fallbackSprite,
         ...(def?.standIn ? matchSpriteIds(factionId, def.standIn.unit) : [])
     ].filter(Boolean))];
-    // A wall's drawing with every way to join comes before the one with a single picture (GV111)
+    // A wall's drawing with every way to join comes before the one with a single picture (GV111). A gate that has no sheet
+    // of its own yet, which is the first here, borrows its wall's
     const isWall = entityId === "wall" || def?.effects?.wallFamily;
-    return isWall ? ids.flatMap((id) => [joinedSpriteId(id), id]) : ids;
+    return isWall ? ids.flatMap((id, i) => (def?.effects?.isGate && i === 0 ? [id] : [joinedSpriteId(id), id])) : ids;
 }
 
 /**

@@ -32,6 +32,22 @@ Behind the table:
 
 On a phone **Done** reads **Build here** for a building or a line, as in [Playing on a phone](phone-controls.md).
 
+### Several places for one order
+
+In the game since `U84`, for patrol, attack-move, guard and convoy.
+
+| | |
+|---|---|
+| Lay them | `Shift` + left click for each, the last one without `Shift`, or **Done** or `Enter`. By touch every tap adds one, and **Done** finishes. At most 64 |
+| While they are laid | A dashed line in the colour of the order, and a numbered flag on each place. The units go on with what they did |
+| Patrol | One place: from where they stand to there and back. More: there and back along all of them. The last one within 3 tiles of the first: round and round, and the order is finished with that click |
+| Convoy | The same round. Also closed by a place where the convoy started |
+| Attack-move | One place after the other |
+| Guard | They clear one place after the other and stay at the last. A friendly unit among them is the last one, and they escort it |
+| Afterwards | The ways of picked units show the same lines and flags. Drag a flag to move its place |
+| Orders in line | `Shift` + right click still adds an order behind the others. `Shift` + `Esc`, or **Undo last order** on the card, takes back the last one that has not started |
+| Orders without an end | Guard, patrol and harvesting go on until you stop them. An order behind one that runs starts at once and ends it; behind one that waits in line nothing is added. The game says so both times |
+
 ## 2. Who breaks which rule today
 
 Tried on 2 January 2027 (mouse and keys at 1280 x 800, touch on a phone screen of 863 x 400), unless it says read.
@@ -39,10 +55,7 @@ Tried on 2 January 2027 (mouse and keys at 1280 x 800, touch on a phone screen o
 | Task | Start | How it ends today | What is unclear | Row |
 |---|---|---|---|---|
 | Attack-move, guard, patrol, scout, air drop, mark the map | Key or button | Left click; right click or `Esc` cancels | The line `Right-click to cancel` is gone after 4 seconds while the order still waits. After cancelling it still stands there. The button never lights up, and pressing it again starts over | `UI79` |
-| Patrol, attack-move, guard with `Shift` | | The first click ends it | `Shift` adds nothing, while it does for a convoy | `U84` |
-| Convoy | `Shift` + `L` | Last click without `Shift` | Each place is ordered at once, so after `Esc` the trucks still drive the first ones. No way to take back one place | `U84` |
-| Orders in line | `Shift` + right click | Ends by itself | A third way to lay places. A wrong one can't be taken back | `U84` |
-| Power line, pipe, railway | Button | `Enter` or Build line; right click takes back a place | The only tool with lasting words and a Cancel button, but the other way round from the rest: clicks add places without `Shift` | `UI79`, `U84` |
+| Power line, pipe, railway | Button | `Enter` or Build line; right click takes back a place | The only tool with lasting words and a Cancel button, but the other way round from the rest: clicks add places without `Shift` | `UI79` |
 | Placing a building | Button | Left click; right click or `Esc` | Not a word about either. After a click on bad ground only the reason shows | `UI79` |
 | `Unload at…`, a superweapon, shelling a spot, a rally point (read) | Button | Left click; right click | `Unload at…` says nothing at all, the others only change the word on their button | `UI79` |
 | Any task, with the radar or big map | | | A right click there sends the units off and the task stays open. A left click moves the view and doesn't set the place | `UI80` |
