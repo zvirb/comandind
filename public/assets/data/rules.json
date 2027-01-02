@@ -1341,6 +1341,23 @@
     "standShare": 1.5,
     "unseenEnemies": 2
   },
+  "mines": {
+    "_note": "What a team does about mines (U59, src/ecs/teams/Mines.js). When something blows up within nearTiles of its vehicles they back out backTiles in their own tracks, at backShare of their speed and for backSeconds at most; for freshSeconds a blast is news. Whoever was shot at in the last fireSeconds goes straight on if that is the shorter way out. Who finds mines clears those within clearTiles of the middle of the lane, for clearSeconds at most; with more mines ahead the lane grows to laneMostTiles. Then they drive in one line, gapTiles apart, until all are pastTiles clear of the place; whoever waits goes too if the one before is stuck for stuckSeconds, and after fileSeconds each drives alone. With a known minefield in the next aheadTiles and no other way they stop.",
+    "freshSeconds": 6,
+    "nearTiles": 8,
+    "backTiles": 6,
+    "backShare": 0.6,
+    "backSeconds": 15,
+    "aheadTiles": 5,
+    "fireSeconds": 5,
+    "clearTiles": 1.7,
+    "laneMostTiles": 24,
+    "clearSeconds": 90,
+    "gapTiles": 1.8,
+    "stuckSeconds": 2.5,
+    "pastTiles": 1,
+    "fileSeconds": 120
+  },
   "retreat": {
     "_note": "A team covers its own retreat (U62, src/ecs/teams/Retreat.js). An order is a retreat when enemies reach the team, or would within spareTiles more, and the next lookTiles of the way gain awayShare of their length on them. Who has hurtShare of the health or less, or less than slowShare of the usual speed, drives at once. The others change every holdSeconds between driving and standing to shoot, if they would win that fight. A tank's puff of smoke is puffTiles in radius, lasts puffSeconds, is ready again after puffAgainSeconds and comes up puffAheadTiles in front of itself or of a comrade up to puffReachTiles away. Carriers wait up to waitSeconds for soldiers up to boardTiles away.",
     "spareTiles": 1,
