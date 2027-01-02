@@ -9,6 +9,7 @@
     "aspectRatio": "16:9",
     "format": "webp",
     "quality": 92,
+    "gv160RepaintQuality": 98,
     "method": 6
   },
   "panels": [
@@ -23,10 +24,11 @@
     {
       "id": "1.2",
       "slug": "panel-1-2",
-      "sourceFile": "panel_1_2_floating_magnet_v2_1798874920139.jpg",
+      "sourceFile": "gv160_panel_1_2_1798891964574.jpg",
+      "repaintedIn": "GV160",
       "plate": "plates/panel-1-2.webp",
       "motifs": ["white-coat"],
-      "brief": "1947 Geneva university chemistry lab under overcast window light; a steel horseshoe magnet levitates above glowing cyan Cherenkovite in a lead tray, crystal dust sprouts on the windowsill, and the older chief chemist drapes his white coat over his young assistant's burned sleeve."
+      "brief": "1947 Geneva university chemistry lab under overcast window light; a steel horseshoe magnet levitates above glowing cyan Cherenkovite in a lead tray, crystal dust sprouts on the windowsill, and Dr. Viktor Senn (chief chemist, matching GV31 senn-chemist.png) drapes his white coat over the Young Chemist's (woman, matching GV31 young-chemist.png) burned sleeve."
     },
     {
       "id": "1.3",
@@ -127,18 +129,20 @@
     {
       "id": "4.2",
       "slug": "panel-4-2",
-      "sourceFile": "panel_4_2_one_day_of_peace_1798874695163.jpg",
+      "sourceFile": "gv160_panel_4_2_1798892409235.jpg",
+      "repaintedIn": "GV160",
       "plate": "plates/panel-4-2.webp",
       "motifs": ["three-chairs-occupied", "theater-map", "compass"],
-      "brief": "Inside a sunlit white canvas truce tent with parked tanks in the desert haze outside; all three wooden chairs occupied by the UN commander, veiled desert elder, and Geneva diplomat leaning over a glowing blue-marked theater map with a tea glass and brass compass."
+      "brief": "Inside a sunlit white canvas truce tent with parked tanks in the desert haze outside; all three wooden chairs occupied by Dr. Ruth Lindqvist (white coat, plain pale-blue armband, matching GV31 lindqvist.png), Father Boutros Hanna (black cassock and Coptic cap with wooden book, matching GV31 boutros.png), and the Young Chemist (woman in white coat, matching GV31 young-chemist.png) leaning over overlapping glowing blue-marked theater maps with a tea glass and brass compass."
     },
     {
       "id": "4.3",
       "slug": "panel-4-3",
-      "sourceFile": "panel_4_3_good_customers_1798875416625.jpg",
+      "sourceFile": "gv160_panel_4_3_1798893142790.jpg",
+      "repaintedIn": "GV160",
       "plate": "plates/panel-4-3.webp",
       "motifs": [],
-      "brief": "Symmetrical split interior of the Grand Hotel Zurich: twin paneled suites on left and right where UN and desert buyers sign over identical glowing cyan fuel crates while in the red-carpeted center corridor a Geneva salesman swaps his lapel pin under the young chemist's gaze."
+      "brief": "Symmetrical split interior of the Grand Hotel Zurich: twin paneled suites on left and right where UN and desert buyers sign over identical glowing cyan fuel crates while in the red-carpeted center corridor Marcel Rochat (matching GV31 rochat.png) swaps his lapel pin under the Young Chemist's (woman in white coat, matching GV31 young-chemist.png) gaze."
     },
     {
       "id": "4.4",
@@ -199,10 +203,11 @@
     {
       "id": "5.1",
       "slug": "panel-5-1",
-      "sourceFile": "panel_5_1_the_night_europe_lit_up_v3_1798876008222.jpg",
+      "sourceFile": "gv160_panel_5_1_1798894294490.jpg",
+      "repaintedIn": "GV160",
       "plate": "plates/panel-5-1.webp",
       "motifs": [],
-      "brief": "Split gallery-and-valley night panorama: left, the young chemist in white coat stares at relentless ticker tape spilling from a warning printer; right, twelve massive Alpine towers blaze bright cyan-white across snowy mountain valleys."
+      "brief": "Split gallery-and-valley night panorama: left, the Young Chemist (woman in white coat, matching GV31 young-chemist.png) stares at relentless ticker tape spilling from a warning printer; right, twelve massive Alpine towers blaze bright cyan-white across snowy mountain valleys."
     },
     {
       "id": "5.2",
@@ -223,10 +228,11 @@
     {
       "id": "5.4",
       "slug": "panel-5-4",
-      "sourceFile": "panel_5_4_three_front_pages_1798876195923.jpg",
+      "sourceFile": "gv160_panel_5_4_1798894322584.jpg",
+      "repaintedIn": "GV160",
       "plate": "plates/panel-5-4.webp",
       "motifs": ["white-coat"],
-      "brief": "Split night interior: left, the older Geneva chairman locks the rolled warning tape inside a heavy brass wall vault above three blank broadsheets under a green banker's lamp; right, in a vaulted Basel brick cellar the young chemist hides a metal tin behind a loose brick beside a white coat draped over a wooden chair."
+      "brief": "Split night interior: left, Dr. Viktor Senn (chairman with glasses, matching GV31 senn-chairman.png) locks the rolled warning tape inside a heavy brass wall vault above three blank broadsheets under a green banker's lamp; right, in a vaulted Basel brick cellar the Young Chemist (woman, matching GV31 young-chemist.png) hides a metal tin behind a loose brick beside the white coat with its burned sleeve draped over a wooden chair."
     },
     {
       "id": "5.5",

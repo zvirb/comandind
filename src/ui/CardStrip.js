@@ -9,8 +9,8 @@ import { TAB_ICONS } from "../theme/tabIcons.js";
 import { button, el, icon } from "./kit/controls.js";
 
 export class CardStrip {
-    /** @param {{ kinds: object[], onOpen: (id: string) => void, onStart?: () => void, onArmy?: () => void, onBox?: () => void }} options */
-    constructor({ kinds, onOpen, onStart = () => {}, onArmy = null, onBox = null }) {
+    /** @param {{ kinds: object[], onOpen: (id: string) => void, onStart?: () => void, onArmy?: () => void, onBox?: () => void, onTree?: () => void }} options */
+    constructor({ kinds, onOpen, onStart = () => {}, onArmy = null, onBox = null, onTree = null }) {
         this.shown = "";
         this.buttons = Object.fromEntries(kinds.map(({ id }) => {
             const picture = el("span", { class: "card-strip__icon", "aria-hidden": "true" });
@@ -62,10 +62,18 @@ export class CardStrip {
             }, picture);
             touchButtons.push(this.boxBtn);
         }
+        this.treeBtn = null;
+        if (typeof onTree === "function") {
+            const picture = el("span", { class: "card-strip__icon", "aria-hidden": "true" });
+            picture.innerHTML = TAB_ICONS.tree;
+            this.treeBtn = el("button", {
+                type: "button", id: "strip-tree-btn", class: "card-strip__btn", "data-hint": "Technology tree: how to get everything", onclick: () => onTree()
+            }, picture);
+        }
         this.node = el("div", { class: "ui card-strip", id: "card-strip", role: "toolbar", "aria-label": "Open a building" },
             this.startButton, this.startNote,
             ...touchButtons,
-            ...Object.values(this.buttons).map(({ node }) => node));
+            ...Object.values(this.buttons).map(({ node }) => node), this.treeBtn);
     }
 
     setArmyState({ count = 0, active = false } = {}) {
@@ -73,6 +81,13 @@ export class CardStrip {
         this.armyBtn.setAttribute("aria-pressed", String(Boolean(active)));
         this.armyBtn.setAttribute("aria-disabled", String(count === 0));
         if (this.armyBadge) this.armyBadge.textContent = count > 0 ? String(count) : "";
+    }
+
+    /** `text` names the tree and the player's key for it. */
+    setTreeText(text) {
+        if (!this.treeBtn || this.treeBtn.title === text) return;
+        this.treeBtn.title = text;
+        this.treeBtn.setAttribute("aria-label", text);
     }
 
     setBoxArmed(armed) {
