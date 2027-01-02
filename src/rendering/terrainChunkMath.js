@@ -7,6 +7,7 @@
 
 import { DEFAULT_TILE_SIZE, TERRAIN, BIOMES } from "../map/TileMap.js";
 import { computeWaterDepth } from "../map/waterDepth.js";
+import { buildMiningDistricts } from "../map/miningDistricts.js";
 
 /** Tiles per chunk edge. 16x16 tiles @ 48px = 768x768px RenderTexture chunks. */
 export const DEFAULT_CHUNK_TILES = 16;
@@ -189,7 +190,8 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
             bolideCraters: Array.isArray(mapData.bolideCraters) ? mapData.bolideCraters : [],
             startingPositions: Array.isArray(mapData.startingPositions)
                 ? mapData.startingPositions.map((p) => ({ ...p }))
-                : []
+                : [],
+            miningDistricts: districtsOf(mapData)
         };
     }
 
@@ -253,8 +255,19 @@ export function mapDataToTileGrid(mapData, tileSize = DEFAULT_TILE_SIZE) {
         roamingHerds: Array.isArray(mapData.roamingHerds) ? mapData.roamingHerds : [],
         blossomTrees: Array.isArray(mapData.blossomTrees) ? mapData.blossomTrees : [],
         bolideCraters: Array.isArray(mapData.bolideCraters) ? mapData.bolideCraters : [],
-        startingPositions: Array.isArray(mapData.startingPositions) ? mapData.startingPositions.map((p) => ({ ...p })) : []
+        startingPositions: Array.isArray(mapData.startingPositions) ? mapData.startingPositions.map((p) => ({ ...p })) : [],
+        miningDistricts: districtsOf(mapData)
     };
+}
+
+/** The kinds of country on a map (M53): as generated, or rebuilt from its pits and seeps. */
+function districtsOf(mapData) {
+    if (Array.isArray(mapData.miningDistricts)) return mapData.miningDistricts;
+    return buildMiningDistricts({
+        stripMines: mapData.stripMines,
+        dieselSeeps: mapData.dieselSeeps,
+        startingPositions: mapData.startingPositions
+    });
 }
 
 /** Generated stepped heights and ramps (M70), when the map data has them at the right size. */

@@ -205,7 +205,7 @@ describe("Strip mine sites and seams (HM01 / HM06 gate)", () => {
         expect(finite.amount).toBe(120 - fSeam.maxAmount);
     });
 
-    test("placeStripMineSites gives 2 players 6 sites on 48x36, 8 on 256x256, and more above", () => {
+    test("placeStripMineSites gives 2 players 6 sites on 48x36, 8 and a limestone pit per oil basin on 256x256, and more above", () => {
         const makeTerrain = (w, h) => Array.from({ length: h }, () => Array(w).fill("sand-1"));
 
         const small = placeStripMineSites(
@@ -220,14 +220,16 @@ describe("Strip mine sites and seams (HM01 / HM06 gate)", () => {
             [{ playerId: 0, x: 48, y: 128 }, { playerId: 1, x: 208, y: 128 }],
             { width: 256, height: 256 }
         );
-        expect(medium).toHaveLength(8);
+        // 8 pits, and the limestone at the edge of each of the two oil basins (M53)
+        expect(medium).toHaveLength(10);
+        expect(medium.filter((s) => s.id.startsWith("oil-limestone-"))).toHaveLength(2);
 
         const large = placeStripMineSites(
             makeTerrain(384, 384),
             [{ playerId: 0, x: 64, y: 192 }, { playerId: 1, x: 320, y: 192 }],
             { width: 384, height: 384 }
         );
-        expect(large.length).toBeGreaterThan(8);
+        expect(large.length).toBeGreaterThan(10);
     });
 
     test("seams survive SaveLoad, mapFormat (without minePad), and growMap shift", () => {

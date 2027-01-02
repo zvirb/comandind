@@ -25,6 +25,7 @@ import { MIN_NATURAL_SIZE, drawNaturalTerrain, planNaturalMap } from './NaturalT
 import { measureMapFairness } from './mapFairness.js';
 import { createRngFn, generateFreshSeed } from '../core/seededRandom.js';
 import { placeStripMineSites } from '../map/stripMines.js';
+import { buildMiningDistricts, ensureDeepShore } from '../map/miningDistricts.js';
 import { placeMapFeatures } from '../map/mapFeatures.js';
 import { computeWaterDepth } from '../map/waterDepth.js';
 import { connectMapRoads } from '../map/roadNetwork.js';
@@ -54,7 +55,23 @@ function flatSpotsFor({ resources = [], stripMines = [], features = {} }) {
         spots.push({ x: item.x + w / 2, y: item.y + h / 2, radius: r + pad });
     };
     for (const field of resources || []) for (const node of (Array.isArray(field) ? field : [])) add(node, 3);
-    for (const site of stripMines || []) add(site, 4);
+    for (const site of stripMines || []) {
+        add(site, 4);
+        // Copper mountains stand one step up (M53)
+        // The wide outer copper canyons lie in the low ground, as canyons do
+        if (site.districtKind === 'copper' && !String(site.id).startsWith('copper-outer-') && spots.length > 0) {
+            // Copper mountains stand one step up (M53), inside level ground that a ramp can climb from
+            // The top reaches well past the pit, so a 3-wide truck gets round it to the plateau's ramp
+            const around = spots[spots.length - 1];
+            const b = site.pitBounds || site;
+            const top = Math.hypot(b.width, b.height) / 2 + 5;
+            around.radius = Math.max(around.radius, top + 5);
+            around.aroundRise = true;
+            spots.push({ x: around.x, y: around.y, radius: top, level: 1 });
+        }
+    }
+    // Oil basins lie on flat plains (M53)
+    for (const basin of stripMines?.oilBasins || []) spots.push({ x: basin.centerX, y: basin.centerY, radius: basin.radius + 2 });
     for (const key of ['towns', 'dieselSeeps', 'wildHerds', 'blossomTrees', 'marineOilSeeps', 'bolideCraters']) {
         for (const item of features?.[key] || []) add(item, 4);
     }
@@ -378,10 +395,17 @@ class AdvancedMapGenerator {
                 climate: config.climate,
                 resources,
                 stripMines,
+                oilBasins: stripMines.oilBasins || [],
                 avoidRoads: Boolean(plan),
                 seed: config.seed ?? 1
             })
             : { dieselSeeps: [], wildHerds: [], roamingHerds: [], blossomTrees: [], marineOilSeeps: [], bolideCraters: [] };
+        // Step 5c2: The kinds of country the pits and seeps lie in (M53)
+        const miningDistricts = buildMiningDistricts({
+            stripMines,
+            dieselSeeps: features.dieselSeeps || [],
+            startingPositions
+        });
         if (config.algorithm === 'skirmish' && waterMode === 'land' && !acrossWaterKind) {
             connectMapRoads(finalizedMap, {
                 startingPositions,
@@ -423,6 +447,13 @@ class AdvancedMapGenerator {
             seed: config.seed ?? 1,
             addSandbanks: true
         });
+        // Deep shore for a container quay near every start and near the districts (M53, NV17)
+        if (config.algorithm === 'skirmish') {
+            ensureDeepShore({ width: config.width, height: config.height, terrain: finalizedMap, waterDepth }, [
+                ...startingPositions,
+                ...miningDistricts.filter((d) => d.kind !== 'ironstone').map((d) => ({ x: d.centerX, y: d.centerY }))
+            ]);
+        }
         
         // Step 6: Create complete result
         const acrossWaterResources = acrossWaterKind
@@ -444,6 +475,7 @@ class AdvancedMapGenerator {
             acrossWaterResources: acrossWaterResources,
             coastOf: coastOf,
             stripMines: stripMines,
+            miningDistricts: miningDistricts,
             dieselSeeps: features.dieselSeeps,
             wildHerds: features.wildHerds,
             roamingHerds: features.roamingHerds || [],

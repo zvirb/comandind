@@ -14,6 +14,7 @@
 
 import { TERRAIN } from "../map/TileMap.js";
 import { borderHash2D, groundMacroFieldAt, seedSalt } from "../map/groundBorder.js";
+import { districtTintRgb } from "../map/miningDistricts.js";
 
 // Capture TERRAIN ids, Math methods, and typed-array constructors at module scope
 // so Jest's vm.Context property interceptor is never hit inside hot loops.
@@ -198,6 +199,37 @@ function sampleBilinear(buf, pw, ph, fx, fy) {
 
 const MINE_SETS_CACHE = new WeakMap();
 
+/** How strongly the ground shows its kind of country (M53): rust-red ironstone, grey copper hills, pale oil plains. */
+export const DISTRICT_GROUND_ALPHA = 0.16;
+
+/** The mining districts that reach into a chunk, with their tints, or null. */
+export function districtTintsFor(districts, rect) {
+    if (!Array.isArray(districts) || districts.length === 0) return null;
+    const list = [];
+    for (const d of districts) {
+        const rgb = districtTintRgb(d?.kind);
+        if (!rgb || !(d.radius > 0)) continue;
+        if (d.centerX + d.radius < rect.x0 - PAD_TILES || d.centerX - d.radius > rect.x0 + rect.width + PAD_TILES) continue;
+        if (d.centerY + d.radius < rect.y0 - PAD_TILES || d.centerY - d.radius > rect.y0 + rect.height + PAD_TILES) continue;
+        list.push({ x: d.centerX + 0.5, y: d.centerY + 0.5, r: d.radius, r2: d.radius * d.radius, rgb });
+    }
+    return list.length > 0 ? list : null;
+}
+
+/** The tint over world point `(wx, wy)` in tiles: fades out over the outer third of a district. */
+export function districtGroundTintAt(list, wx, wy) {
+    if (!list) return null;
+    for (const dt of list) {
+        const dx = wx - dt.x;
+        const dy = wy - dt.y;
+        const q = dx * dx + dy * dy;
+        if (q >= dt.r2) continue;
+        const edge = 1 - smoothstep(0.66, 1, LocalMath.sqrt(q) / dt.r);
+        return { rgb: dt.rgb, alpha: DISTRICT_GROUND_ALPHA * edge };
+    }
+    return null;
+}
+
 function getCachedMineSets(mines, mapW) {
     if (!mines || mines.length === 0) return { pitRock: null, mineInterior: null };
     const cached = MINE_SETS_CACHE.get(mines);
@@ -248,6 +280,7 @@ export function prepareGroundBorderStaticChunk(grid, rect, {
     if (!tiles || mapW <= 0 || mapH <= 0 || rect.width <= 0 || rect.height <= 0) return null;
 
     const palette = GROUND_BORDER_PALETTES[biome] || GROUND_BORDER_PALETTES.temperate;
+    const districtTints = districtTintsFor(grid.miningDistricts, rect);
     const seed = grid.seed ?? 1;
     const s1 = seedSalt(seed, 1201);
     const s2 = seedSalt(seed, 1217);
@@ -424,6 +457,10 @@ export function prepareGroundBorderStaticChunk(grid, rect, {
                 }
             }
 
+            if (districtTints) {
+                const dt = districtGroundTintAt(districtTints, wx, wy);
+                if (dt && dt.alpha > 0.002) blend(dt.rgb[0], dt.rgb[1], dt.rgb[2], dt.alpha);
+            }
             const finalA = accA * openGate;
             if (finalA > 0.002) {
                 staticPixels[pi4] = mRound(clamp(accR, 0, 255));
@@ -484,6 +521,7 @@ export function* groundBorderChunkSteps(grid, rect, {
     if (!tiles || mapW <= 0 || mapH <= 0 || rect.width <= 0 || rect.height <= 0) return null;
 
     const palette = GROUND_BORDER_PALETTES[biome] || GROUND_BORDER_PALETTES.temperate;
+    const districtTints = districtTintsFor(grid.miningDistricts, rect);
     const useStatic = Boolean(
         staticChunk
         && staticChunk.sub === sub
@@ -808,6 +846,10 @@ export function* groundBorderChunkSteps(grid, rect, {
                     }
                 }
 
+                if (districtTints) {
+                    const dt = districtGroundTintAt(districtTints, wx, wy);
+                    if (dt && dt.alpha > 0.002) blend(dt.rgb[0], dt.rgb[1], dt.rgb[2], dt.alpha);
+                }
                 const finalA = accA * openGate;
                 if (finalA <= 0.002) {
                     pixels[pi4] = 0;
@@ -1144,6 +1186,10 @@ export function* groundBorderChunkSteps(grid, rect, {
                 }
             }
 
+            if (districtTints) {
+                const dt = districtGroundTintAt(districtTints, wx, wy);
+                if (dt && dt.alpha > 0.002) blend(dt.rgb[0], dt.rgb[1], dt.rgb[2], dt.alpha);
+            }
             const finalA = accA * openGate;
             if (finalA <= 0.002) continue;
             const pi4 = outRow + ix * 4;
