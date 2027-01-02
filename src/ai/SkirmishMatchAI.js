@@ -24,7 +24,7 @@ import { canDeployMcv, isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
 import { ResourceNodeComponent } from "../ecs/ResourceComponents.js";
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
 import { blocksHaulRamp } from "../ecs/keepClearZones.js";
-import { NavMap } from "../pathfinding/NavMap.js";
+import { NavMap, navClassOf } from "../pathfinding/NavMap.js";
 import {
     MobileMineComponent,
     isMobileMineEntity,
@@ -182,7 +182,7 @@ export function findMcvUnpackSpot(entity, tileMap, {
     const startTx = Math.floor(t.x / tileSize);
     const startTy = Math.floor(t.y / tileSize);
     const move = entity.getComponent(MovementComponent);
-    const movementClass = move?.movementClass || "tracked";
+    const movementClass = move ? navClassOf(move) : "tracked";
     const navWidth = move?.navWidth || 3;
     const ownerSide = playerId ?? sideOf(entity);
 
@@ -355,7 +355,7 @@ export function findExpansionBaseSpot(entity, tileMap, {
         ? maxHqTiles
         : Math.max(56, Math.round(Math.min(width, height) * 0.42));
     const move = entity.getComponent(MovementComponent);
-    const movementClass = move?.movementClass || "tracked";
+    const movementClass = move ? navClassOf(move) : "tracked";
     const navWidth = move?.navWidth || 3;
     const ownerSide = playerId ?? sideOf(entity);
     const refs = hqs.length > 0 ? hqs : [t];

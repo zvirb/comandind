@@ -60,7 +60,7 @@ function setUp(stock = { concrete: 200, steel: 200 }) {
     const click = (tx, ty, button, more) => { press(tx, ty, button, more); controls.onMouseUp(at(tx, ty, button)); run(); };
     const walls = () => [...world.entities.values()].filter((e) => e.getComponent(BuildingComponent)?.buildingType === "blast-wall")
         .map((e) => { const { x, y } = e.getComponent(TransformComponent); return `${Math.floor(x / T)},${Math.floor(y / T)}`; });
-    return { controls, run, at, press, click, walls, notices, matchTask };
+    return { controls, hqId: hq.id, run, at, press, click, walls, notices, matchTask };
 }
 
 let game;
@@ -106,4 +106,34 @@ test("without the goods nothing is built and the player is told what is short", 
     game.click(14, 10);
     expect(game.walls()).toEqual(["10,10"]);
     expect(game.notices[0]).toMatch(/concrete/);
+});
+
+test("a gate turns with the wall it goes into and takes the place of its pieces, and its box locks it", () => {
+    game = setUp();
+    const { controls } = game;
+    game.click(10, 10);
+    game.click(10, 17);
+    game.click(20, 20, 2);
+    const yard = controls.base.yardOf("factionA");
+    yard.ready.push("blast-gate");
+    yard.readyEntries.push({ itemId: "blast-gate", payer: game.hqId, paid: {} });
+    controls.beginPlacing("blast-gate", yard.readyEntries[0].payer);
+    controls.onMouseMove(game.at(10, 13));
+    expect([controls.ghost.width, controls.ghost.height]).toEqual([1, 3]);
+    controls.ghost.rotate();
+    controls.onMouseMove(game.at(10, 13));
+    expect([controls.ghost.width, controls.ghost.height]).toEqual([3, 1]);
+    controls.ghost.rotate();
+    game.click(10, 13);
+    game.run(4);
+    expect(game.walls().sort()).toEqual(["10,10", "10,11", "10,15", "10,16", "10,17"]);
+    const gate = [...controls.world.entities.values()].find((e) => e.getComponent(BuildingComponent)?.buildingType === "blast-gate");
+    const building = gate.getComponent(BuildingComponent);
+    expect([building.footprintWidth / T, building.footprintHeight / T]).toEqual([1, 3]);
+    building.constructing = false;
+    expect(controls.gateStatus(gate)).toEqual({ lock: null });
+    const [, choices] = controls.gateNodes(gate, controls.gateStatus(gate));
+    choices.querySelector("#gate-shut-btn").click();
+    game.run();
+    expect(building.gateLock).toBe("shut");
 });

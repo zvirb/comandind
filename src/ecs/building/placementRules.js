@@ -103,7 +103,7 @@ export function evaluateHeightRules({ tileMap, footprint, guardsRim: isGuard = f
  * `site` is the key of the waiting site that asks: its own reservation is not in its way.
  * Returns `{ tx, ty, free, reason, elevation }`.
  */
-export function evaluateTileBuildability(tileMap, tx, ty, expectedElevation = null, site = null) {
+export function evaluateTileBuildability(tileMap, tx, ty, expectedElevation = null, site = null, replaces = null) {
     if (!tileMap || !tileMap.inBounds(tx, ty)) {
         return { tx, ty, free: false, reason: PLACEMENT_REASONS.OUT_OF_BOUNDS, elevation: null };
     }
@@ -122,7 +122,8 @@ export function evaluateTileBuildability(tileMap, tx, ty, expectedElevation = nu
         return { tx, ty, free: false, reason: PLACEMENT_REASONS.ELEVATION_MISMATCH, elevation };
     }
 
-    if (tileMap.getBuildingAt(tx, ty) !== 0) {
+    const building = tileMap.getBuildingAt(tx, ty);
+    if (building !== 0 && !replaces?.has(building)) {
         return { tx, ty, free: false, reason: PLACEMENT_REASONS.OCCUPIED_BUILDING, elevation };
     }
 
@@ -193,7 +194,8 @@ export function evaluateBuildingPlacement({
     friendlyBuildings = [],
     buildRadiusTiles = DEFAULT_BUILD_RADIUS_TILES,
     allowInitialBase = false,
-    site = null
+    site = null,
+    replaces = null // ids of buildings that make room for this one
 }) {
     const w = Math.max(1, Math.trunc(Number(width) || 1));
     const h = Math.max(1, Math.trunc(Number(height) || 1));
@@ -221,7 +223,7 @@ export function evaluateBuildingPlacement({
         for (let dx = 0; dx < w; dx++) {
             const cx = gx + dx;
             const cy = gy + dy;
-            const result = evaluateTileBuildability(tileMap, cx, cy, expectedElevation, site);
+            const result = evaluateTileBuildability(tileMap, cx, cy, expectedElevation, site, replaces);
             if (expectedElevation === null && result.elevation !== null) {
                 expectedElevation = result.elevation;
             }

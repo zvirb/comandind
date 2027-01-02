@@ -28,6 +28,7 @@ import {
 } from "./economy/RefineryDockQueue.js";
 import { resolveDockApproachDir } from "./economy/haulage.js";
 import { getWorldEntityPools } from "./worldPools.js";
+import { navClassOf } from "../pathfinding/NavMap.js";
 
 const ZONE_PRIORITY = Object.freeze({
     dock: 7,
@@ -614,7 +615,7 @@ export function findClearParkingSpot({
     const ts = map?.tileSize ?? zones?.tileSize ?? DEFAULT_TILE_SIZE;
     const size = Math.max(1, Math.ceil(movement.navWidth || 1));
     const selfRadius = bodyRadius(movement, ts);
-    const layer = nav ? nav.layer(movement.movementClass, size) : null;
+    const layer = nav ? nav.layer(navClassOf(movement), size) : null;
     const anchor = (px) => Math.round(px / ts - size / 2);
     const startIdx = layer ? layer.nearestFit(anchor(x), anchor(y)) : -1;
     const startComp = layer && startIdx >= 0 ? layer.componentOf(startIdx) : -1;

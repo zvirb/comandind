@@ -11,7 +11,8 @@ export const SMALL_THINGS_DATA = {
     maxTrustLossPerMinute: 4,
     items: [
         { id: "fence", label: "Garden fence", bendWeight: 2, flattenWeight: 4, debris: "wood", townRepairSeconds: 900, trustCost: 1, sprites: { temperate: ["n-small-fence-wood-picket", "n-small-fence-wood-rail"], desert: ["n-small-fence-wattle-desert", "n-small-fence-wood-board"], winter: ["n-small-fence-wood-winter", "n-small-fence-wattle-winter"] } },
-        { id: "gate", label: "Garden gate", bendWeight: 2, flattenWeight: 4, debris: "wood", townRepairSeconds: 900, trustCost: 1, sprites: { temperate: ["n-small-fence-wood-gate"], desert: ["n-small-fence-wattle-gate"], winter: ["n-small-fence-wood-gate"] } },
+        { id: "fence-corner", label: "Corner of a garden fence", bendWeight: 2, flattenWeight: 4, debris: "wood", townRepairSeconds: 900, trustCost: 1, sprites: { temperate: ["n-small-fence-wood-corner"], desert: ["n-small-fence-wattle-corner", "n-small-fence-wood-corner"], winter: ["n-small-fence-wood-corner", "n-small-fence-wattle-corner"] } },
+        { id: "gate", label: "Garden gate", bendWeight: 2, flattenWeight: 4, debris: "wood", townRepairSeconds: 900, trustCost: 1, sprites: { temperate: ["n-small-fence-wood-gate"], desert: ["n-small-fence-wattle-gate", "n-small-fence-wood-gate"], winter: ["n-small-fence-wood-gate", "n-small-fence-wattle-gate"] } },
         { id: "low-wall", label: "Low garden wall", bendWeight: 12, flattenWeight: 12, debris: "masonry", townRepairSeconds: 1350, trustCost: 1, sprites: { temperate: ["n-small-wall-stone", "n-small-wall-brick"], desert: ["n-small-wall-mud"], winter: ["n-small-wall-stone-winter"] } },
         { id: "lamp-post", label: "Lamp post", bendWeight: 2, flattenWeight: 8, debris: "metal", townRepairSeconds: 1350, trustCost: 2, sprites: { temperate: ["n-small-lamppost-green"], desert: ["n-small-lamppost-desert"], winter: ["n-small-lamppost-winter"] } },
         { id: "signpost", label: "Signpost", bendWeight: 2, flattenWeight: 6, debris: "wood", townRepairSeconds: 900, trustCost: 1, sprites: { temperate: ["n-small-signpost-green"], desert: ["n-small-signpost-desert"], winter: ["n-small-signpost-winter"] } },
@@ -40,6 +41,8 @@ export const getSmallThingDef = (type) => DEFS.get(type) ?? null;
 
 /** Fences, gates and walls fall away from who drives through them; what stands on a post falls the way it was pushed. */
 const PANELS = new Set(["fence", "gate", "low-wall"]);
+/** What belongs to a fence or wall, and is drawn to meet the next piece. */
+export const isFencePiece = (type) => PANELS.has(type) || type === "fence-corner";
 
 export function createSmallThings(places = []) {
     return {
@@ -54,6 +57,7 @@ export const conditionOf = (state, place) => state.changed[place]?.to ?? "whole"
 
 /** The picture's direction once something was pushed by (dx, dy). Panels are drawn from above, posts from the side. */
 export function fallFacing(type, facing, dx, dy) {
+    if (type === "fence-corner") return facing; // it breaks where it stands, and still shows which way its fence ran
     if (PANELS.has(type)) return facing % 2 === 0 ? (dy >= 0 ? 0 : 2) : (dx >= 0 ? 1 : 3);
     if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 0 : 2;
     return dy >= 0 ? 3 : 1;

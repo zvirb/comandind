@@ -364,9 +364,8 @@ export class Umbrella {
     }
 
     canGo(entity, place) {
-        const { movementClass, navWidth } = movementOf(entity);
         const paths = this.pathfinding;
-        return !paths?.nav || paths.canDrive({ movementClass, navWidth }, at(entity), place);
+        return !paths?.nav || paths.canDrive(movementOf(entity), at(entity), place);
     }
 }
 

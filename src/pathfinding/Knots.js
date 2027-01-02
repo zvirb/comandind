@@ -18,7 +18,7 @@
  * Only plain arithmetic and square roots, and units in order of their ids, so
  * every computer in a match gets the same answer.
  */
-import { BucketQueue, DIR_X, DIR_Y, OPPOSITE } from "./NavMap.js";
+import { BucketQueue, DIR_X, DIR_Y, OPPOSITE, navClassOf } from "./NavMap.js";
 
 /** Seconds between two looks at the traffic. */
 const LOOK_EVERY = 0.5;
@@ -442,7 +442,7 @@ export class Knots {
      */
     findPlace(body, lane, taken, stream, fellows) {
         const { movement } = body;
-        const layer = this.nav.layer(movement.movementClass, movement.navWidth);
+        const layer = this.nav.layer(navClassOf(movement), movement.navWidth);
         const half = layer.width / 2;
         const size = this.tileSize;
         const start = this.tileOf(layer, body);

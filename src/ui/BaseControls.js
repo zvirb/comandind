@@ -61,6 +61,7 @@ import { PIXI_COLORS } from "../theme/pixi.js";
 import { prefersReducedMotion } from "../theme/css.js";
 import { isPointOnBuilding, isUnitProducerBuilding, selectedRallyProducers } from "../ecs/building/rallyPoints.js";
 import { RADAR_BUILDINGS } from "../ecs/building/radar.js";
+import { gateFootprint, isGateDef } from "../ecs/building/gates.js";
 import { WallTool } from "./wallTool.js";
 import { PlacementGhost } from "./PlacementGhost.js";
 import { LineTool } from "./lineTool.js";
@@ -245,7 +246,7 @@ export class BaseControls {
             tileMap,
             graphics: this.ghostGraphics,
             rangeGraphics: this.placeRange,
-            refine: (type, near, check) => this.base.explainOtherBase(this.playerId, type, this.base.checkUnits(this.playerId, type, this.base.refine(type, near, check)), this.placingFrom),
+            refine: (type, near, check) => this.base.explainOtherBase(this.playerId, type, this.base.checkUnits(this.playerId, type, this.base.refine(type, near, check, this.playerId)), this.placingFrom),
             onConfirm: ({ buildingType, footprint, facing, placements }) => {
                 this.send(COMMAND_TYPES.PLACE_BUILDING, {
                     buildingType,
@@ -1318,6 +1319,11 @@ export class BaseControls {
             weaponRangeTiles: range || 0, weaponMinRangeTiles: minRange, indirectSightCheck,
             coastalDef: def,
             buildRadiusTiles,
+            gate: isGateDef(def) ? {
+                facingAt: (tx, ty) => this.base.gateFacing(this.playerId, buildingType, tx, ty),
+                footprint: (facing) => gateFootprint(def, facing),
+                evaluate: (tx, ty, facing) => this.base.evaluate(this.playerId, buildingType, tx, ty, yardId, facing)
+            } : null,
             partDef: def,
             evaluatePart: isPartDefinition(def) ? (tx, ty, facing) => this.base.evaluateGround(this.playerId, buildingType, tx, ty, yardId, null, facing) : null,
             planPartDrag: isPartDefinition(def) ? (sx, sy, ex, ey) => planLinearPartDrag({
@@ -1345,7 +1351,7 @@ export class BaseControls {
             ? new WallTool({ base: this.base, playerId: this.playerId, buildingType, yardId, onPlace: (order) => this.send(COMMAND_TYPES.PLACE_WALL_SPAN, order) })
             : null;
         this.moveGhost();
-        const canRotate = Boolean(this.ghost.coastalDef || this.ghost.partDef?.partKind === "coastal");
+        const { canRotate } = this.ghost;
         const placeCopy = TASKS_COPY.tasks.placing;
         this._activeToolToken = this.matchTask.start({
             id: taskId,
@@ -1648,6 +1654,30 @@ export class BaseControls {
             };
         }
         return null;
+    }
+
+    /** What the box of an own gate says, and how it is locked. */
+    gateStatus(entity) {
+        const building = entity?.getComponent(BuildingComponent);
+        if (!building || building.constructing || (building.playerId ?? building.faction) !== this.playerId
+            || !this.base.buildingDefs.get(building.buildingType)?.effects?.lockable) return null;
+        return { lock: building.gateLock ?? null };
+    }
+
+    gateNodes(entity, { lock }) {
+        const choices = [
+            [null, "By itself", "Opens for your units and your allies'."],
+            ["open", "Keep open", "Stays open. Enemies can drive through too."],
+            ["shut", "Keep shut", "Stays shut. Nobody gets through, your own units neither."]
+        ];
+        return [
+            el("p", { id: "gate-status" }, choices.find(([value]) => value === lock)[2]),
+            el("div", { class: "base-lights-controls", role: "group", "aria-label": "Gate" }, ...choices.map(([value, label]) => {
+                const choice = button({ label, pressed: value === lock, onClick: () => this.send(COMMAND_TYPES.LOCK_GATE, { entityId: entity.id, lock: value }) });
+                choice.id = `gate-${value ?? "auto"}-btn`;
+                return choice;
+            }))
+        ];
     }
 
     powerPlantNodes(entity, { text, coal, diesel }) {
@@ -2058,6 +2088,7 @@ export class BaseControls {
         const waiting = canRepair && this.repairs.states.get(entity) === REPAIR_STATES.WAITING;
         const farm = this.farmStatus(entity);
         const plant = this.powerPlantStatus(entity);
+        const gate = this.gateStatus(entity);
         const expansion = this.expansionStatus(entity);
         const supplies = this.landings?.depotLines(entity) ?? null;
         const padStatus = this.padStatus(entity);
@@ -2090,7 +2121,7 @@ export class BaseControls {
         const swRemainSec = swSlot ? Math.max(0, Math.ceil((swSlot.requiredMs - swSlot.chargeMs) / 1000)) : 0;
         const swAiming = Boolean(isSuperweaponBldg && swWeaponId && (this.matchTask?.is(`superweapon:${swWeaponId}`) || this.selectionSystem?.pointPickMode === "target"));
         const key = JSON.stringify([
-            entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, supplies, expansion?.text ?? "", padStatus, this.matchTask?.is("padRoute") ?? false, expansion?.parts?.map((p) => p.id) ?? [], planes.map(({ id }) => id), canTrade,
+            entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, gate, supplies, expansion?.text ?? "", padStatus, this.matchTask?.is("padRoute") ?? false, expansion?.parts?.map((p) => p.id) ?? [], planes.map(({ id }) => id), canTrade,
             canOpenBigMap, canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally,
             isIndirectDef, bldgComp?.holdFire, bldgComp?.bombardSpot, bldgComp?.shellMode, bldgComp?.crewEmpty, Math.trunc(bldgComp?.crewHealth || 0), pickingBombard,
             canControlLights, lightBase?.id ?? null, lightState?.mode ?? null, lightState?.lit ?? null, goingDarkSec,
@@ -2098,7 +2129,7 @@ export class BaseControls {
         ]);
         if (key === this.boxKey) return;
         this.boxKey = key;
-        this.buildingBox.hidden = !supplies && !expansion && !canSell && !canRepair && !farm && !plant && !canTrade && !canOpenBigMap && !canRally && !isIndirectDef && !canControlLights && !isSuperweaponBldg;
+        this.buildingBox.hidden = !supplies && !expansion && !canSell && !canRepair && !farm && !plant && !gate && !canTrade && !canOpenBigMap && !canRally && !isIndirectDef && !canControlLights && !isSuperweaponBldg;
         if (this.buildingBox.hidden) return;
         const refund = this.costText(refundOf(costs, refundShareOf(entity, this.base.buildingDefs)));
         const asked = this.sellAsked === entity.id;
@@ -2204,6 +2235,7 @@ export class BaseControls {
             }
         }
         if (plant) nodes.push(...this.powerPlantNodes(entity, plant));
+        if (gate) nodes.push(...this.gateNodes(entity, gate));
         if (isIndirectDef && bldgComp) {
             const targets = group.length > 0 ? group : [entity];
             const targetIds = targets.map((t) => t.id);
@@ -2674,7 +2706,7 @@ export class BaseControls {
             else this.endTool();
             return true;
         }
-        if ((event.key === "r" || event.key === "R") && this.tool === "place" && (this.ghost.coastalDef || this.ghost.partDef?.partKind === "coastal")) {
+        if ((event.key === "r" || event.key === "R") && this.tool === "place" && this.ghost.canRotate) {
             this.ghost.rotate();
             this.moveGhost();
             return true;

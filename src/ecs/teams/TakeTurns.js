@@ -343,7 +343,6 @@ export class TakeTurns {
     }
 
     canDrive(entity, from, to) {
-        const { movementClass, navWidth } = movementOf(entity);
-        return !this.pathfinding?.nav || this.pathfinding.canDrive({ movementClass, navWidth }, from, to);
+        return !this.pathfinding?.nav || this.pathfinding.canDrive(movementOf(entity), from, to);
     }
 }
