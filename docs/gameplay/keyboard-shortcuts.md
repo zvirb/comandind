@@ -21,7 +21,7 @@ A row in brackets behind a key means that its action isn't built yet. The key is
 | **Going inside** | right click goes inside a building, `Ctrl` + right click goes to the roof (`U39`) |
 | **Orders in line** | `Shift` + right click adds an order behind the others: places to drive to, targets, mines, loading. Each unit starts the next one when it is done, and a line shows what is still ahead while it is selected. An order without `Shift`, or `S`, takes the place of them all (`U68`). `Shift` + `Esc` takes back the last one that has not started, and `Shift` + left click lays several places for one patrol, attack, guard or convoy (`U84`, [how](../design-system/start-finish-cancel.md)) |
 | **After a defeat** | `X` marks the map for an ally |
-| **Free** | `F6`, `F7`, `F10` |
+| **Free** | `F7`, `F10` |
 
 ## 3. Rules
 

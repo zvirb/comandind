@@ -11,6 +11,7 @@
  */
 
 import { HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
+import { markCrystalGround } from "./crystalGroundCost.js";
 import { ResourceNodeComponent } from "../ResourceComponents.js";
 import { System } from "../System.js";
 import { getWorldEntityPools } from "../worldPools.js";
@@ -211,6 +212,8 @@ export class CrystalHazardSystem extends System {
             const code = node.rich ? 2 : 1;
             if (code > prev) crystalMap.set(key, code);
         }
+
+        markCrystalGround(this.world.pathfindingSystem?.nav, crystalMap);
 
         const ordered = [...this.entities]
             .filter((entity) => entity?.active && !entity.destroyed)

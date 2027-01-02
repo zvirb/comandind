@@ -19,6 +19,9 @@ const CLEAR_TILES = 6;
 const TURN_COST = 8;
 const FAR_COST = 0.5;
 const IN_THE_WAY_COST = 30;
+/** In the crystals themselves soldiers get sick (U87): worse than in the way, and worst in their middle. */
+const IN_CRYSTALS_COST = 60;
+const IN_CRYSTALS_TILES = 3;
 
 /**
  * @param {object} base
@@ -36,7 +39,6 @@ export function findRallyPoint({ yard, buildings = [], enemy, keepClear = [], st
     const areaAt = (tx, ty) => (layer.fits(tx, ty) ? layer.componentOf(ty * tileMap.width + tx) : -1);
     const homeTile = layer ? layer.nearestFit(Math.floor(yard.x / tileSize), Math.floor(yard.y / tileSize), -1, 8) : -1;
     const homeArea = homeTile >= 0 ? layer.componentOf(homeTile) : -1;
-    const clear = CLEAR_TILES * tileSize;
 
     let best = null;
     for (const turn of TURNS) {
@@ -61,10 +63,13 @@ export function findRallyPoint({ yard, buildings = [], enemy, keepClear = [], st
             for (let oy = -ROOM; oy <= ROOM; oy++) {
                 for (let ox = -ROOM; ox <= ROOM; ox++) if (tileMap.isPassable(tx + ox, ty + oy, "tracked")) open++;
             }
-            const isInTheWay = keepClear.some((at) => Math.hypot(at.x - x, at.y - y) < clear)
+            let nearest = Infinity;
+            for (const at of keepClear) nearest = Math.min(nearest, Math.hypot(at.x - x, at.y - y) / tileSize);
+            const isInTheWay = nearest < CLEAR_TILES
                 || stripMines.some((site) => tx >= site.x - CLEAR_TILES && tx < site.x + site.width + CLEAR_TILES
                     && ty >= site.y - CLEAR_TILES && ty < site.y + site.height + CLEAR_TILES);
-            const score = open - Math.abs(turn) * TURN_COST - beyond * FAR_COST - (isInTheWay ? IN_THE_WAY_COST : 0);
+            const score = open - Math.abs(turn) * TURN_COST - beyond * FAR_COST - (isInTheWay ? IN_THE_WAY_COST : 0)
+                - Math.max(0, 1 - nearest / IN_CRYSTALS_TILES) * IN_CRYSTALS_COST;
             if (!best || score > best.score) best = { x, y, score };
         }
     }
