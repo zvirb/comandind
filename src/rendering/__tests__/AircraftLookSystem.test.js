@@ -1,7 +1,10 @@
 import * as PIXI from "pixi.js";
 import { World } from "../../ecs/World.js";
-import { MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../../ecs/Component.js";
-import { FLIGHT_HEIGHTS, liftOf, setLift } from "../../ecs/air/flightHeight.js";
+import { BuildingComponent, HealthComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../../ecs/Component.js";
+import { FLIGHT_HEIGHTS, MIN_CLEARANCE, liftOf, setLift } from "../../ecs/air/flightHeight.js";
+import { TransportComponent } from "../../ecs/transport/UnitTransportSystem.js";
+import { LIFT_PHASES } from "../../ecs/air/fieldLanding.js";
+import { configureGroundLift, groundLiftAt } from "../../map/groundLift.js";
 import { AircraftLookSystem } from "../AircraftLookSystem.js";
 import { shotLift } from "../BattleEffectsSystem.js";
 import { FLYING } from "../StandingLayerSystem.js";
@@ -65,6 +68,61 @@ describe("AircraftLookSystem", () => {
         expect(shown).toHaveLength(0);
         expect(sprite.y).toBe(0);
         expect(liftOf(entity)).toBe(0);
+    });
+});
+
+describe("aircraft over and on plateaus (U67)", () => {
+    /** Level 0, with a +3 plateau from tile 4 to 12 and a +6 mountain from tile 20 to 24. */
+    const map = () => {
+        const width = 30;
+        const height = 16;
+        const terrainHeight = new Int8Array(width * height);
+        for (let y = 0; y < height; y++) {
+            for (let x = 4; x < 12; x++) terrainHeight[y * width + x] = 3;
+            for (let x = 20; x < 24; x++) terrainHeight[y * width + x] = 6;
+        }
+        return { width, height, tileSize: 48, terrainHeight };
+    };
+
+    beforeEach(() => configureGroundLift(null));
+
+    test("one parked on a plateau airfield sits on the plateau, and its shadow lies right under it", () => {
+        const { world, looks, entity, sprite, shown } = setUp();
+        world.tileMap = map();
+        const field = world.createEntity();
+        const building = new BuildingComponent("airfield", "factionA");
+        Object.assign(building, { footprintWidth: 144, footprintHeight: 96 });
+        field.addComponent(new TransformComponent(300, 400));
+        field.addComponent(building);
+        field.addComponent(new HealthComponent(500));
+        entity.getComponent(UnitComponent).parkedAirfieldId = field.id;
+        looks.render(1);
+        const plateau = groundLiftAt(world.tileMap, 300, 400);
+        expect(plateau).toBe(48);
+        expect(liftOf(entity)).toBe(plateau);
+        expect(sprite.y).toBe(400 - plateau);
+        expect(shown[0].y - sprite.y).toBeLessThan(10);
+    });
+
+    test("one flying towards a mountain climbs clear of it before it gets there", () => {
+        const { world, looks, entity } = setUp();
+        world.tileMap = map();
+        const at = entity.getComponent(TransformComponent);
+        at.x = 17 * 48;
+        const movement = entity.getComponent(MovementComponent);
+        Object.assign(movement, { isMoving: true, targetX: 28 * 48, targetY: 400, speed: 190 });
+        looks.render(1);
+        expect(liftOf(entity)).toBe(6 * 16 + MIN_CLEARANCE.air);
+    });
+
+    test("a transport helicopter lands on the plateau it was sent to", () => {
+        const { world, looks, entity } = setUp();
+        world.tileMap = map();
+        const transport = new TransportComponent();
+        transport.lift = { phase: LIFT_PHASES.GROUND };
+        entity.addComponent(transport);
+        looks.render(1);
+        expect(liftOf(entity)).toBe(48);
     });
 });
 
