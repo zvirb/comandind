@@ -13,10 +13,14 @@ import { DIR_X, DIR_Y } from "../../pathfinding/NavMap.js";
 
 /** The shortest row worth its concrete, and the longest. */
 export const MIN_ROW_TILES = 4;
+/** So many of its pieces at least face the enemy; the others are ends that turn back. */
+const MIN_FRONT_TILES = 3;
 const MAX_ROW_TILES = 10;
 /** Free tiles between a gun and its row that are looked at, and the one liked best: room for a crew to get round. */
 const MAX_GAP_TILES = 3;
 const BEST_GAP_TILES = 1;
+/** A row may begin this far to the side of its gun, where the gun itself stands beside a way. */
+const SHIFTS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5];
 /** An end on open ground turns back towards the base, at most this many tiles. */
 const MAX_TURN_TILES = 4;
 /** Vehicles that take the way out of the base are three tiles wide at most. */
@@ -70,6 +74,15 @@ function endsFrom(ground, start, along, back, room) {
     return ends;
 }
 
+/** Whether a gun stands on the enemy's side of a row, where the row would only be in its way back. */
+function hasGunInFront(tiles, guns, front) {
+    return guns.some((gun) => tiles.some(({ tx, ty }) => {
+        const forward = front.x ? (gun.tx - tx) * front.x : (gun.ty - ty) * front.y;
+        const inLine = front.x ? ty >= gun.ty && ty < gun.ty + gun.height : tx >= gun.tx && tx < gun.tx + gun.width;
+        return inLine && forward > 0 && forward <= GUN_AHEAD_TILES;
+    }));
+}
+
 /**
  * The best row of walls as tiles in the order to build them, from a shut end on, or null where none makes sense.
  * `ground` answers `canStand(tx, ty)`, `isWay(tx, ty)` and `isClosed(tx, ty, nx, ny)`: whether the step to the
@@ -88,30 +101,27 @@ export function planWallRow({ ground, guns, allGuns = guns, dir, home, room = MA
         const ahead = (gun.tx + gun.width / 2 - home.tx) * dir.x + (gun.ty + gun.height / 2 - home.ty) * dir.y;
         if (ahead < 0) continue;
         const span = facesX ? gun.height : gun.width;
-        const hasGunAhead = allGuns.some((next) => {
-            const forward = (next.tx - gun.tx) * front.x + (next.ty - gun.ty) * front.y;
-            return forward > 0 && forward <= GUN_AHEAD_TILES && Math.abs((next.tx - gun.tx) * side.x + (next.ty - gun.ty) * side.y) <= MIN_ROW_TILES;
-        });
-        if (hasGunAhead) continue;
         for (let gap = 0; gap <= MAX_GAP_TILES; gap++) {
-            const start = {
-                tx: facesX ? (front.x > 0 ? gun.tx + gun.width + gap : gun.tx - 1 - gap) : gun.tx + Math.floor(span / 2),
-                ty: facesX ? gun.ty + Math.floor(span / 2) : (front.y > 0 ? gun.ty + gun.height + gap : gun.ty - 1 - gap)
-            };
-            // Nothing but open ground between the gun and its row, else another row or a building is there already
-            if (!ground.canStand(start.tx, start.ty)) break;
-            const one = endsFrom(ground, start, side, back, most);
-            const two = endsFrom(ground, start, other, back, most);
-            for (const a of one) {
-                for (const b of two) {
-                    const count = a.tiles.length + b.tiles.length + 1;
-                    const wide = count - a.turn - b.turn;
-                    if (count < MIN_ROW_TILES || count > most || wide < MIN_ROW_TILES || !(a.isShut || b.isShut)) continue;
-                    const score = count * 0.5 + (a.turn + b.turn) + Math.abs(gap - BEST_GAP_TILES) * 1.5 - ahead * 0.2
-                        + Math.abs((a.tiles.length - a.turn) - (b.tiles.length - b.turn)) * 0.5;
-                    if (best && score >= best.score - 1e-6) continue;
-                    const [from, to] = a.isShut ? [a, b] : [b, a];
-                    best = { score, tiles: [...from.tiles].reverse().concat(start, to.tiles) };
+            for (const shift of SHIFTS) {
+                const start = {
+                    tx: facesX ? (front.x > 0 ? gun.tx + gun.width + gap : gun.tx - 1 - gap) : gun.tx + Math.floor(span / 2) + shift,
+                    ty: facesX ? gun.ty + Math.floor(span / 2) + shift : (front.y > 0 ? gun.ty + gun.height + gap : gun.ty - 1 - gap)
+                };
+                if (!ground.canStand(start.tx, start.ty)) continue;
+                const one = endsFrom(ground, start, side, back, most);
+                const two = endsFrom(ground, start, other, back, most);
+                for (const a of one) {
+                    for (const b of two) {
+                        const count = a.tiles.length + b.tiles.length + 1;
+                        const wide = count - a.turn - b.turn;
+                        if (count < MIN_ROW_TILES || count > most || wide < MIN_FRONT_TILES || !(a.isShut || b.isShut)) continue;
+                        const score = count * 0.5 + (a.turn + b.turn) + Math.abs(gap - BEST_GAP_TILES) * 1.5 - ahead * 0.2
+                            + Math.abs((a.tiles.length - a.turn) - (b.tiles.length - b.turn) + 2 * shift) * 0.5;
+                        if (best && score >= best.score - 1e-6) continue;
+                        const [from, to] = a.isShut ? [a, b] : [b, a];
+                        const tiles = [...from.tiles].reverse().concat(start, to.tiles);
+                        if (!hasGunInFront(tiles, allGuns, front)) best = { score, tiles };
+                    }
                 }
             }
         }

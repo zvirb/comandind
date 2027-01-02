@@ -76,3 +76,10 @@ test("no row stands behind one of the guns: it goes in front of the foremost", (
     const lines = ["~......~", "~......~", "~......~", "~...G..~", "~......~", "~......~", "~..G...~", "~......~"];
     expect(plan(lines).every(({ ty }) => ty < 3)).toBe(true);
 });
+
+test("a gun beside the way out gets its row next to the way", () => {
+    const lines = ["~....wwwww....", "~....wwwww....", "~....wwwww....", "~....wGwww....", "~....wwwww...."];
+    const row = plan(lines, { home: { tx: 6, ty: 9 } });
+    expect(row).toHaveLength(MIN_ROW_TILES);
+    expect(row.every(({ tx }) => tx < 5)).toBe(true);
+});
