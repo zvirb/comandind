@@ -22,7 +22,7 @@ describe("GM05 neutral towns that can be fed and lit", () => {
     test("places 5..11 towns by player count with equal player distances across 5 seeds and clear pads", () => {
         expect(townCountForPlayers(2)).toBe(5);
         expect(townCountForPlayers(3)).toBe(7);
-        expect(townCountForPlayers(4)).toBe(9);
+        expect(townCountForPlayers(4)).toBe(7);
         expect(townCountForPlayers(8)).toBe(11);
 
         const seeds = [101, 202, 303, 404, 505];

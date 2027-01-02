@@ -45,10 +45,13 @@ import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
 import { MissionHud } from "../ui/MissionHud.js";
 import { PointsBoard, pointsBoardModel, setEndMessage } from "../ui/PointsBoard.js";
+import { WinWaysBoard, winWaysBoardModel, winWaysMessage } from "../ui/WinWaysBoard.js";
 import { ShortageTracker, playShortageAudio } from "../game/shortageWarnings.js";
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { SetEndSystem } from "../ecs/SetEndSystem.js";
+import { WinWaysSystem } from "../ecs/WinWaysSystem.js";
+import { TownRunSystem } from "../ecs/supply/TownRunSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
 import { PollutionSystem } from "../ecs/economy/PollutionSystem.js";
 import { TransportSystem } from "../ecs/economy/TransportSystem.js";
@@ -471,6 +474,8 @@ export class GameScene {
             weather: params.weather === true,
             setEndMinutes: params.setEndMinutes ?? 0,
             setEndRules: gameData.rules.setEnd,
+            winWays: params.campaign ? [] : params.extraWinConditions, // in the story nobody finds the cure
+            rules: gameData.rules,
             online: Boolean(params.online)
         });
         if (campaignDifficulty && !saved && !carryData && this.match.resources?.[this.playerId]) {
@@ -666,6 +671,7 @@ export class GameScene {
             .register(new ThickSide(this.world, { eyes: shield, tileMap: this.tileMap, rules: gameData.rules.thickSide, combatRules, hitSeconds: teamworkRules?.hitSeconds })));
         this.world.addSystem(new ConvoySystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.convoy }));
         this.world.addSystem(new ScoutSystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.scouting }));
+        this.world.addSystem(new TownRunSystem(this.world, { match: this.match, tileSize: gameData.getTileSize(), rules: gameData.rules.winWays?.goodsTruck }));
         this.world.addSystem(new OrderQueueSystem(this.world, { tileSize: gameData.getTileSize() }));
         this.world.addSystem(this.pathfindingSystem);
         this.world.addSystem(new UnitMovementSystem(this.world));
@@ -676,7 +682,7 @@ export class GameScene {
             application.stage,
             application.view,
             this.commandSystem,
-            { playerFaction: this.playerId, unitsLayer: application.layers?.units, tileSize: gameData.getTileSize(), onNotice: (message) => this.showNotice(message), isShown: (entity) => this.isInSight(entity) }
+            { playerFaction: this.playerId, match: this.match, unitsLayer: application.layers?.units, tileSize: gameData.getTileSize(), onNotice: (message) => this.showNotice(message), isShown: (entity) => this.isInSight(entity) }
         );
         this.selectionSystem.deferEscape = true;
         this.world.addSystem(this.selectionSystem);
@@ -790,6 +796,14 @@ export class GameScene {
                 const message = setEndMessage(this.match.setEnd, news);
                 if (message) this.showNotice(message, 6000);
             }
+        }));
+        this.world.addSystem(new WinWaysSystem(this.world, {
+            match: this.match,
+            tileSize: gameData.getTileSize(),
+            buildingDefs: gameData.buildings,
+            unitDefs: gameData.units,
+            rules: gameData.rules.winWays,
+            onNews: (news) => this.tellWinWays(news)
         }));
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
         this.world.addSystem(this.buildingDamageSystem);
@@ -1803,6 +1817,7 @@ export class GameScene {
                     acrossWaterKind: this.params?.acrossWaterKind || null,
                     winCondition,
                     setEndMinutes: this.match?.setEnd?.minutes ?? 0,
+                    extraWinConditions: this.params?.extraWinConditions ?? [],
                     superweapons: superweaponsEnabled,
                     players: matchPlayers,
                     timeOfDay: this.match?.timeOfDay || "cycle",
@@ -3349,6 +3364,34 @@ export class GameScene {
         this.pointsBoard.render(this.pointsModel());
     }
 
+    /** News about the towns and the cure (GM47): told in words, and heard. */
+    tellWinWays(news) {
+        const message = winWaysMessage(this.match, news, {
+            playerId: this.playerId, nameOfSide: (side) => labelOfSide(this.match, side), rules: this.services.gameData.rules.winWays
+        });
+        if (!message) return;
+        const town = this.match.neutralTowns.find(({ id }) => id === message.townId);
+        const tileSize = this.tileMap?.tileSize ?? 48;
+        this.emitAlert({
+            kind: "custom", key: `win-ways:${news.kind}:${news.side}:${news.townId ?? news.step ?? ""}`, title: message.text, durationMs: 9000,
+            severity: message.isAlarm ? "critical" : "info", priority: message.isAlarm ? 0 : 1, soundId: message.isAlarm ? "ui-alarm" : "ui-ready",
+            ...(town ? { x: (town.x + 0.5) * tileSize, y: (town.y + 0.5) * tileSize, ping: true } : {})
+        });
+    }
+
+    refreshWinWaysBoard() {
+        if (!this.match?.winWays || typeof document === "undefined" || !document.body) return;
+        const model = winWaysBoardModel(this.match, {
+            playerId: this.playerId,
+            rules: this.services.gameData.rules.winWays,
+            describe: (side) => ({
+                name: side === this.playerId ? "You" : labelOfSide(this.match, side),
+                colorIndex: this.matchPlayers.find(({ id }) => id === side)?.colorIndex ?? 0
+            })
+        });
+        if (model) (this.winWaysBoard ??= new WinWaysBoard()).render(model);
+    }
+
     refreshAlertFeed() {
         if (!this.alertFeed || !this.alertManager) return;
         this.alertFeed.render(this.alertManager.getVisible());
@@ -4454,6 +4497,7 @@ export class GameScene {
         this.refreshAlertFeed();
         if (this.missionHud) this.refreshMissionHud(this.match.paused ? 0 : deltaTime);
         this.refreshPointsBoard();
+        this.refreshWinWaysBoard();
         this.tellWhereToDig();
         if (this.baseControls) this.baseControls.update();
         if (stepCameraInUpdate) this.cursorController?.update();
@@ -5325,6 +5369,8 @@ export class GameScene {
         this.acrossWaterHints = null;
         this.pointsBoard?.destroy();
         this.pointsBoard = null;
+        this.winWaysBoard?.destroy();
+        this.winWaysBoard = null;
         this.alertFeed?.destroy();
         this.alertFeed = null;
         this.alertManager?.clear();
