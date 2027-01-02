@@ -1,6 +1,7 @@
 /* DS08 controls, DS10 production tiles and DS09 HUD blocks. Every colour, size and time is a theme token. */
-.ui { color: var(--hud-ink-primary); font: 400 0.875rem/1.45 var(--font-ui); }
+.ui { color: var(--hud-ink-primary); font: 400 0.875rem/1.45 var(--font-ui); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .ui *, .ui *::before, .ui *::after { box-sizing: border-box; }
+.ui input, .ui textarea, .ui [contenteditable="true"] { user-select: text; -webkit-user-select: text; touch-action: manipulation; }
 .ui button, .ui input { font: inherit; color: inherit; margin: 0; }
 .ui svg { display: block; width: 1.25rem; height: 1.25rem; }
 .ui h1, .ui h2, .ui h3, .ui p, .ui ul, .ui dl, .ui dd { margin: 0; padding: 0; }

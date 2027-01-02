@@ -192,6 +192,7 @@ import { hasSea, matchFactions, needsSea } from "../data/matchArt.js";
 import { isSpriteTest, spawnSpriteTest } from "../dev/spriteTest.js";
 import { GroundDebugController, isGroundDebug, seedGroundDebugSample } from "../dev/groundDebug.js";
 import { cameraScroll } from "./cameraScroll.js";
+import { getActiveControls, getDeviceProfile, setControlModePreference } from "../core/deviceProfile.js";
 import { MatchAttention } from "./matchAttention.js";
 import { SCROLL_AXES, edgeScrollVelocity, resolveEscapeAction } from "./gameInput.js";
 import { CursorController, edgeScrollCursor, resolveMatchCursor } from "../ui/cursorResolver.js";
@@ -2360,6 +2361,7 @@ export class GameScene {
             () => Boolean(this.settingsOverlay || this.bigMap?.isOpen()) || hasOpenDialog());
         this.setupCursorController(bind, camera);
         bind("mousemove", (event) => {
+            if (getActiveControls() === "touch" || getDeviceProfile()?.isSyntheticTouchMouse(event)) return;
             this.baseControls?.onMouseMove(event);
             this.cursorController?.setPointer({
                 clientX: event.clientX,
@@ -2534,6 +2536,7 @@ export class GameScene {
             };
             const onKey = (event) => {
                 if (typeof event.shiftKey === "boolean") {
+                    this.baseControls?.setWallToWall(event.shiftKey);
                     this.cursorController?.setShift(event.shiftKey);
                     this.cursorController?.update();
                 }
@@ -2674,7 +2677,7 @@ export class GameScene {
         if (isPanning) return resolveMatchCursor({ isPanning: true });
 
         let edgeScroll = null;
-        if (state.hasPointer && camera?.edgeScrollEnabled !== false && rect.width > 0 && rect.height > 0) {
+        if (state.hasPointer && getActiveControls() !== "touch" && camera?.edgeScrollEnabled !== false && rect.width > 0 && rect.height > 0) {
             const vel = edgeScrollVelocity(localX, localY, rect.width, rect.height, 1, camera?.edgeScrollMarginPx);
             edgeScroll = edgeScrollCursor(vel.x, vel.y);
         }
@@ -3542,6 +3545,7 @@ export class GameScene {
             camera.setEdgeScrollEnabled?.(settings.controls?.edgeScroll !== false);
             camera.setReducedMotion?.(reducedMotion);
         }
+        setControlModePreference(settings.controls?.mode);
         this.invertZoom = Boolean(settings.controls?.invertZoom);
         this.pauseWhenHidden = settings.controls?.pauseWhenHidden !== false;
 
