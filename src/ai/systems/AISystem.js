@@ -6,7 +6,6 @@
 
 import { System } from "../../ecs/System.js";
 import { TransformComponent } from "../../ecs/Component.js";
-import { TensorFlowManager } from "../TensorFlowManager.js";
 import { QLearningComponent } from "../components/QLearningComponent.js";
 import { TreeNode, NodeStatus, createNodeFromConfigSync } from "../behaviorTree/TreeNode.js";
 import { SelectorNode, SequenceNode, ActionNode } from "../behaviorTree/BasicNodes.js";
@@ -124,13 +123,14 @@ class AIPerformanceMonitor {
  * Coordinates TensorFlow, Q-learning, and Behavior Trees within frame budget
  */
 export class AISystem extends System {
-    constructor(world) {
+    constructor(world, { enableLearning = true } = {}) {
         super(world);
         this.requiredComponents = [TransformComponent, AIComponent];
         this.priority = 15; // Run after most other systems
         
-        // Initialize AI managers
-        this.tensorFlowManager = new TensorFlowManager();
+        // Initialize AI managers lazily so phones never load TensorFlow.js (P11)
+        this.enableLearning = enableLearning !== false;
+        this.tensorFlowManager = null;
         this.isAIInitialized = false;
         this.initializationAttempts = 0;
         this.maxInitAttempts = 3;
@@ -158,20 +158,30 @@ export class AISystem extends System {
         // Default behavior trees
         this.behaviorTreeTemplates = this.createDefaultBehaviorTrees();
         
-        // Start initialization
-        this.initializeAISystem();
+        // Start initialization only when learning is enabled
+        if (this.enableLearning) {
+            this.initializeAISystem();
+        } else {
+            this.isAIInitialized = true;
+            this.gracefulDegradation = true;
+        }
     }
     
     /**
      * Initialize the AI system asynchronously
      */
     async initializeAISystem() {
-        if (this.isAIInitialized) return;
+        if (this.isAIInitialized || !this.enableLearning || this.destroyed) return;
         
         this.initializationAttempts++;
         console.log(`🤖 Initializing AI System (attempt ${this.initializationAttempts}/${this.maxInitAttempts})`);
         
         try {
+            if (!this.tensorFlowManager) {
+                const { TensorFlowManager } = await import("../TensorFlowManager.js");
+                if (this.destroyed) return;
+                this.tensorFlowManager = new TensorFlowManager();
+            }
             // Initialize TensorFlow
             const tfInitialized = await this.tensorFlowManager.initialize();
             
@@ -213,7 +223,7 @@ export class AISystem extends System {
     async validateAISystem() {
         try {
             // Test TensorFlow if available
-            if (this.tensorFlowManager.isInitialized) {
+            if (this.tensorFlowManager?.isInitialized) {
                 const testResult = await this.tensorFlowManager.testInference();
                 if (!testResult.success) {
                     console.warn("⚠️ TensorFlow test failed, disabling ML features");
@@ -773,7 +783,9 @@ export class AISystem extends System {
                 ...this.stats,
                 uptime: Date.now() - this.stats.systemUptime
             },
-            tensorFlow: this.tensorFlowManager.getStatus()
+            tensorFlow: this.tensorFlowManager
+                ? this.tensorFlowManager.getStatus()
+                : { enabled: false, initialized: false, backend: null }
         };
     }
     
