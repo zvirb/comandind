@@ -54,13 +54,6 @@ function openWindow() {
         }) === 0;
         if (leave) event.preventDefault();
     });
-    if (process.env.BEAT) { // DEBUG: a beat twice a second from the page; gaps show that the page stands still
-        window.webContents.once("dom-ready", () => window.webContents.executeJavaScript("{let n=0;setInterval(()=>fetch('/beat?'+(++n)+'&'+Math.round(performance.now())),500);let f=0;const c=()=>{f++;requestAnimationFrame(c)};c();setInterval(()=>fetch('/frames?'+f),5000)}"));
-        setTimeout(() => {
-            require("fs").writeFileSync(process.env.BEAT, JSON.stringify(globalThis.beats));
-            app.exit(0);
-        }, 45000);
-    }
     window.loadURL(HOME);
 }
 
@@ -86,31 +79,7 @@ if (!app.requestSingleInstanceLock()) {
         window.focus();
     });
     app.whenReady().then(() => {
-        const open = globalThis.openRequests = {}; // DEBUG
-        let id = 0;
-        protocol.handle("app", async (request) => {
-            if (/\/(beat|frames)\?/.test(request.url)) {
-                (globalThis.beats ??= []).push([Math.round(performance.now()), request.url.slice(10)]);
-                return new Response("ok");
-            }
-            const key = `${++id} ${request.url} ${request.headers.get("Range")}`;
-            open[key] = "asked";
-            const reply = await answer(root, request);
-            if (!reply.body) { delete open[key]; return reply; }
-            let bytes = 0;
-            open[key] = "answered";
-            const reader = reply.body.getReader();
-            return new Response(new ReadableStream({
-                async pull(to) {
-                    const { done, value } = await reader.read();
-                    if (done) { delete open[key]; to.close(); return; }
-                    bytes += value.length;
-                    open[key] = `${bytes} of ${reply.headers.get("Content-Length")} at ${Math.round(performance.now())}`;
-                    to.enqueue(value);
-                },
-                cancel(why) { open[key] += " cancelled"; return reader.cancel(why); }
-            }), { status: reply.status, headers: reply.headers });
-        });
+        protocol.handle("app", (request) => answer(root, request));
         const allowed = new Set(["fullscreen", "pointerLock"]);
         session.defaultSession.setPermissionRequestHandler((contents, permission, done) => done(allowed.has(permission)));
         // No menu: its shortcuts, such as Ctrl+R and Ctrl+W, would end a match. A Mac needs one to quit and to copy text
