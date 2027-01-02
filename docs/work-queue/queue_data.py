@@ -8108,6 +8108,12 @@ NOT_NEEDED = {
 # {"date": "2026-12-24", "job": "E01", "question": "...", "chose": "...", "instead_of": ["..."], "why": "..."}
 RUN_CHOICES = [
     {
+        "date": "2027-01-02", "job": "U44", "question": "Bend the existing pictures on slopes, or draw extra pictures for the four slopes?",
+        "chose": "Bend the existing pictures: every point of the picture is drawn as high as the ground under it (a skew along the slope and a squeeze across it), eased in and out over a third of a second",
+        "instead_of": ["Extra rendered pictures for uphill, downhill and the two sideways leans"],
+        "why": "The job says to use bending if it looks right at game size, because it costs no memory. On the one- and two-level ramps of the generated maps, bending is already clear. Extra pictures would quadruple every vehicle sheet and need the art pipeline, which is not for Claude sessions.",
+    },
+    {
         "date": "2027-01-02", "job": "UR103", "question": "What should selection show for automatic trains?",
         "chose": "Keep the station selectable and the train automatic. Show each wagon loaded while it carries goods",
         "instead_of": ["Make engines and wagons separately selectable"],
