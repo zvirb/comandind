@@ -13258,7 +13258,7 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["AU27", "M105"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AU27", "TW51", "EC91"], _HOLD_CLAUDE_THREAD),
     **dict.fromkeys(["B06", "B35"], _HOLD_WALLS),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
