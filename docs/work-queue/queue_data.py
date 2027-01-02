@@ -13135,6 +13135,7 @@ _HOLD_CLAUDE_THREAD = {
     "reason": "Being built since 1 Jan 2027 in the Claude project thread \"Build gameplay and engine queue rows\"",
     "until": None,
 }
+_HOLD_PICTURES = {"reason": "Being built since 2 Jan 2027 in the Claude project threads that fix the faults of Markus's four picture reviews", "until": None}
 _HOLD_REVIEW = {"reason": "Built in the project thread of the review of 2 Jan 2027, which puts them into CLOSED"}
 _HOLD_REVIEW_THREADS = {"reason": "Built in a project thread of its own, which puts it into CLOSED"}
 # Markus, 2 Jan 2027, on a card: "Park them until 1.0 is out". The plans stay; nobody works on 2050 until the 1950s game is finished.
@@ -13160,6 +13161,11 @@ HOLDS = {
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
     **dict.fromkeys(["M41", "AU27", "B21", "B22", "UI42"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys([
+        "M100", "M108", "M105", "M104", "M106", "B51", "M109", "M96", "M110", "M107", "M98", "M99", "M101",  # ground, water and light
+        "M73", "M75", "M78", "M80", "M82", "M85", "M52", "M83", "M93", "M94", "EC83",  # shapes of maps, crystals
+        "UI90", "UI91", "UI92", "UI93", "UI94", "UI95", "UI96", "B49", "QA45", "C34",  # the screen in a match
+    ], _HOLD_PICTURES),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
