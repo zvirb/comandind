@@ -603,7 +603,7 @@ export class CarrierDismountSystem extends System {
             if (command.currentCommand && !(command.currentCommand === "load_transport" && command.commandTarget?.targetId === carrier.id)) continue;
             this.standAt(soldier, pointOf(soldier));
             if (duty === "patrol") {
-                Object.assign(own, { behaviorType: "patrol", patrolLegs: ai.patrolLegs.map((leg) => ({ ...leg })), patrolIndex: ai.patrolIndex, patrolDirection: ai.patrolDirection });
+                Object.assign(own, { behaviorType: "patrol", patrolLegs: ai.patrolLegs.map((leg) => ({ ...leg })), patrolIndex: ai.patrolIndex, patrolDirection: ai.patrolDirection, patrolIsOpen: ai.patrolIsOpen });
                 command.issueCommand("patrol", { ...ai.patrolLegs[ai.patrolIndex] });
             } else if (duty === "escort") {
                 own.escortTargetId = ai.escortTargetId;
