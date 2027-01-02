@@ -1,6 +1,6 @@
 # Work queue
 
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2428 rows.
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2465 rows.
 
 | File | What it is |
 |---|---|
@@ -125,6 +125,7 @@ When Markus signs off the design system (`DS-OK`), add it to `CLOSED`, or every 
 - **Crystal seams (M93, M94, GV132, EC83):** crystals grow along cracks in the ground, each field in a shape of its own, in many sizes and at least ten different clumps of each kind, and spread along the crack. Today every common field is the same diamond of 25 full grown crystals. Asked for by Markus, 2 January 2027.
 - **Crystal cores (GV133, M95):** the middle of a crystal crater becomes a great crystal mass in shattered, melted rock with a rim of thrown-up earth, in place of flat blue circles and cut blocks. Asked for by Markus, 2 January 2027.
 - **A base at the coast by night (M96-M101, B48, B49, GV134-GV139, QA42, and edits to M40, M78, M83, B22, B33, UR97 and AI46):** water without lines and bands, one night for ground and buildings, searchlights that throw shadows, cliffs that stand in the sea, paths between buildings, whole shadows, taller pylons, and a measure for every building ([each point with its cause](../gameplay/base-at-the-coast.md)). From a review that Markus passed on, 2 January 2027.
+- **Faults in nine pictures of matches (M104, M105, B51, EC87, NV23, GV148-GV151, C34, UI90-UI95, QA45, and edits to M40, M80, M85, M96, M98-M100, B43 and QA42):** roads without ribs, wheel tracks that never turn black, docks that stand in the water, dark parts that show their shape, explosions, and a calmer screen ([each point with its cause](../gameplay/nine-match-pictures.md)). From a review that Markus passed on, 2 January 2027.
 - **Start, finish and cancel (UI79 to UI86, U84, QA41):** one set of rules for every order, tool and window, with the mouse, the keys or a finger, on [its own page](../design-system/start-finish-cancel.md): a bar with Done, Undo and Cancel that stays until the task ends, one way to lay several places, maps that obey the running order, windows that all close alike, and the same question before anything that can't be undone. Asked for by Markus, 2 January 2027.
 - **Stopped builds stand out (UI56):** a build that lacks material gets a strong edge and the icon of what is missing, in the menu and over the building. Asked for by Markus, 28 December 2026.
 - **Units that block each other (U64, B34, QA27, and an edit to UI05):** groups that wait for each other in a pass or a base, buildings that go up over units, a count of stuck units in real matches, and alerts that no longer wait for the voices. Seen in real matches; asked for by Markus, 28 December 2026.
