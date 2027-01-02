@@ -83,7 +83,7 @@ import { FLYING, STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
 import { buildRailwayCenterline, resolvePowerWireStretches, smoothLinePath } from "../ecs/economy/lineGeometry.js";
 import { drawAirLink, drawLine, drawPickedLine, drawPowerLine, wireUnit } from "./kit/lineArt.js";
 import { groundLiftAt } from "../map/groundLift.js";
-import { linedUpWays } from "../ecs/orders/commandQueue.js";
+import { canTakeBack } from "../ecs/orders/places.js";
 import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawRangeCircle, drawReach, markerProgress } from "./kit/worldOverlays.js";
 import {
     buildingMatchesParentRole,
@@ -2798,8 +2798,10 @@ export class BaseControls {
             return Boolean(found.workshop || found.mechanic);
         }));
         const activeTaskId = this.matchTask?.active?.id ?? "";
+        const hasWaiting = mode.units.some((unit) => canTakeBack(unit, this.world));
         const key = JSON.stringify([
             activeTaskId,
+            hasWaiting,
             infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.fuelNote, i.rank, i.feeling]),
             orders.map((o) => [o.id, o.supported, o.label, o.opacity, o.disabled]),
             stance,
@@ -2904,6 +2906,13 @@ export class BaseControls {
             return btn;
         });
         const ordersGrid = el("div", { class: "unit-card__orders", role: "toolbar", "aria-label": "Unit orders" }, ...orderCells);
+        if (hasWaiting) {
+            const back = button({ label: this.keyMap?.hint ? `${TASKS_COPY.buttons.takeBack} (⇧Esc)` : TASKS_COPY.buttons.takeBack, onClick: () => this.onOrder?.("takeBack") });
+            back.id = "take-back-btn";
+            back.title = "Takes back the last order in line that has not started (Shift+Esc)";
+            back.classList.add("unit-card__order-btn", "unit-card__order-btn--wide");
+            ordersGrid.append(back);
+        }
         const stanceNodes = stance ? this.unitNodes(null, stance) : [];
         const escortNodes = escort ? this.escortNodes(mode.units, escort) : [];
         const carrierNodes = carriers ? this.carrierNodes(carriers) : [];
@@ -3250,8 +3259,7 @@ export class BaseControls {
                 progress = null;
             }
         }
-        const ways = linedUpWays([...this.selectionSystem.selectedEntities], this.world);
-        if (pairs.length === 0 && ways.length === 0 && !this.rallyMarker) {
+        if (pairs.length === 0 && !this.rallyMarker) {
             if (this._rallyDrawn) {
                 this.rallyGraphics.clear();
                 this._rallyDrawn = false;
@@ -3261,7 +3269,6 @@ export class BaseControls {
         this.rallyGraphics.clear();
         this._rallyDrawn = true;
         const offset = reducedMotion ? 0 : ((now / 1000) * 18) % 8;
-        for (const { points, kind } of ways) drawOrderPath(this.rallyGraphics, points, { kind, offset });
         for (const [at, rally] of pairs) {
             // Both ends sit on the ground as it is shown, up on a plateau or down in a pit (M69)
             const atY = at.y - groundLiftAt(this.tileMap, at.x, at.y);
