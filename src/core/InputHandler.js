@@ -240,8 +240,8 @@ export class InputHandler {
         }
         
         // Other browser shortcuts we shouldn't interfere with
-        if (ctrl && ["d", "f", "g", "h", "j", "k", "o", "p", "u", "y", "z"].includes(key)) {
-            return true; // Various browser shortcuts
+        if (ctrl && ["d", "f", "h", "j", "k", "o", "p", "u", "y", "z"].includes(key)) {
+            return true; // Various browser shortcuts, but not G: a match makes teams with it (U49)
         }
         
         // Developer tools

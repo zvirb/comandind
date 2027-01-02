@@ -64,6 +64,7 @@ import { CardStrip } from "./CardStrip.js";
 import { cameo, formatCostTooltip } from "./kit/cameo.js";
 import { BuildTooltip, buildTooltipModel } from "./BuildTooltip.js";
 import { CameoSheet } from "./cameoAtlas.js";
+import { describeTeam, teamNodes } from "./teamCard.js";
 import { describeSelectedUnit, evaluateUnitOrders, evaluateVehicleKitOptions, selectCardMode } from "./selectionPanelModel.js";
 import { compassOf, nearestFreePit } from "./oreHint.js";
 import { seepsForSelection } from "./SeepOverlay.js";
@@ -2242,6 +2243,7 @@ export class BaseControls {
         const stance = this.stanceOfUnits(mode.units);
         const escort = this.escortOfUnits(mode.units);
         const carriers = this.carriersOfUnits(mode.units);
+        const team = describeTeam(mode.units, { world: this.world, match: this.world?.teamSystem?.match });
         const mineSummary = mode.units.map((u) => {
             const m = u.getComponent(MobileMineComponent);
             return m ? [m.unitType, m.unpacked, m.resourceType, Math.floor(m.storedAmount || 0), m.storeCapacity] : null;
@@ -2268,6 +2270,7 @@ export class BaseControls {
             stance,
             escort,
             carriers,
+            team,
             mineSummary,
             kitSummary,
             kitConverterOk
@@ -2366,11 +2369,17 @@ export class BaseControls {
         const stanceNodes = stance ? this.unitNodes(null, stance) : [];
         const escortNodes = escort ? this.escortNodes(mode.units, escort) : [];
         const carrierNodes = carriers ? this.carrierNodes(carriers) : [];
+        const teamPart = team ? teamNodes(team, {
+            keyMap: this.keyMap,
+            make: () => this.onOrder?.("makeTeam"),
+            join: () => this.onOrder?.("joinTeam"),
+            order: (payload) => this.send(COMMAND_TYPES.TEAM, { ...(payload.action === "leave" ? { entityIds: mode.units.map(({ id }) => id) } : {}), ...payload })
+        }) : [];
         const mineNodes = this._buildMineGuideNodes(mode.units);
         const batteryNodes = this._buildCrystalBatteryNodes(mode.units);
         const kitNodes = this._buildVehicleKitNodes(mode.units, convSystem, kitConverterOk);
 
-        this.unitCard.replaceChildren(...rosterNodes, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ...carrierNodes, ordersGrid);
+        this.unitCard.replaceChildren(...rosterNodes, ...teamPart, ...mineNodes, ...batteryNodes, ...kitNodes, ...stanceNodes, ...escortNodes, ...carrierNodes, ordersGrid);
         this.unitCard.hidden = false;
     }
 

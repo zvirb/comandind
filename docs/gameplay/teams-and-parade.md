@@ -31,6 +31,8 @@ A numbered group (`Ctrl` + `1` to `9`) is a quick way to select, and may hold an
 
 A unit is in one team at a time. A tenth team and later ones have no number, and are found on the map and in the list.
 
+In the game since `U49`: all of the table. Trucks, harvesters and builders are left out of a team, while units without guns that go along with fighters, such as medics, may join. A unit that fills up goes only when nobody gave it an order yet and when its side knows of no enemy gun that covers its way; otherwise it waits and tries again. `Ctrl` + a number takes that number from the team and gives it to a group. The list of all teams and the marks on the map come with `UI57`.
+
 ## 2. Orders that work without a team (`U50`)
 
 At least two units that got the same order together act as a team for as long as it lasts.

@@ -53,6 +53,7 @@ import { resolveSideId } from "../game/players.js";
 import { CIVILIAN_SIDE_ID, applyCivilianOrder } from "../game/civilianSide.js";
 import { getOwnerTechState, startOrQueuePlan } from "../game/townTechTree.js";
 import { applyTownRequestCommand } from "../game/townRequests.js";
+import { applyTeamCommand, shapeOfMove, teamPayload, teamPayloadErrors } from "../ecs/teams/teams.js";
 import { areSidesEnemies, sideOf } from "../ecs/combat/targeting.js";
 import { buildPatrolLegs, computeScatterTargets } from "../ecs/orders/unitCommands.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
@@ -111,6 +112,7 @@ export const COMMAND_TYPES = Object.freeze({
     CARRIER_MODE: "carrier_mode", // whether a troop carrier lets its soldiers out by itself (U48)
     ESCORT: "escort", // where guards drive, and whether the unit that they guard slows down for them (U47)
     PATROL: "patrol",
+    TEAM: "team", // make, join, leave, split, name, number, shape or fill up (U49, ecs/teams/teams.js)
     SCATTER: "scatter",
     STANCE: "stance",
     BUILD: "build",
@@ -297,6 +299,8 @@ function sanitizePayload(type, rawPayload = {}) {
             y: p.y,
             queued: Boolean(p.queued)
         };
+    case COMMAND_TYPES.TEAM:
+        return teamPayload({ ...p, ...(Array.isArray(p.entityIds) ? { entityIds: normalizeEntityIds(p.entityIds) } : {}) });
     case COMMAND_TYPES.CARRIER_MODE:
         return { entityIds: normalizeEntityIds(p.entityIds), mode: p.mode };
     case COMMAND_TYPES.ESCORT:
@@ -639,6 +643,9 @@ export function validateCommand(cmd) {
         if ((p.x !== undefined || p.y !== undefined) && (!isFiniteNum(p.x) || !isFiniteNum(p.y))) {
             errors.push("guard coordinates must both be finite numbers when provided");
         }
+        break;
+    case COMMAND_TYPES.TEAM:
+        errors.push(...teamPayloadErrors(p));
         break;
     case COMMAND_TYPES.CARRIER_MODE:
         validateEntityIds(p, errors);
@@ -1091,6 +1098,11 @@ export function executeCommand(command, context = {}) {
         if (risky.length > 0) base.riskyFuelIds = risky;
     }
 
+    // A new unit with an order of its own doesn't go to a team by itself any more (U49)
+    if (world.teamSystem && type !== COMMAND_TYPES.TEAM && type !== COMMAND_TYPES.STANCE && payload.entityIds) {
+        for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) world.teamSystem.orderGiven(entity);
+    }
+
     if (NEW_ORDERS.has(type) && world.carrierDismountSystem) {
         for (const entity of resolveEntities(world, payload.entityIds, playerId, enforceOwnership)) world.carrierDismountSystem.orderGiven(entity);
     }
@@ -1115,6 +1127,8 @@ export function executeCommand(command, context = {}) {
         const steadyEntities = [];
         const affectedIds = [];
         const nav = pathfindingSystem?.nav ?? null;
+        const teamShape = payload.formation ? null : shapeOfMove(match, entities);
+        if (teamShape) payload = { ...payload, formation: teamShape };
         for (const entity of entities) {
             if (deferOrderIfPanicking(entity, type, payload)) {
                 affectedIds.push(entity.id);
@@ -1486,6 +1500,11 @@ export function executeCommand(command, context = {}) {
             affectedIds.push(entity.id);
         }
         return { ...base, ok: affectedIds.length > 0, affectedIds };
+    }
+
+    case COMMAND_TYPES.TEAM: {
+        const entities = resolveEntities(world, payload.entityIds ?? [], playerId, enforceOwnership);
+        return { ...base, ...applyTeamCommand(payload, { world, match, side: commandSide, entities }) };
     }
 
     case COMMAND_TYPES.CARRIER_MODE: {

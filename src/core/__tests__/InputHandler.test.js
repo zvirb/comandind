@@ -1,5 +1,6 @@
 import { InputConfig } from "../InputConfig.js";
 import { InputHandler } from "../InputHandler.js";
+import { KEY_ACTIONS } from "../keyMap.js";
 
 function makeWheelEvent(overrides = {}) {
     return {
@@ -119,4 +120,23 @@ describe("InputHandler mouse wheel zoom and InputConfig trackpad detection", () 
         handler.handleWheel(makeWheelEvent({ deltaX: 40, deltaY: 0 }));
         expect(wheelzoom).not.toHaveBeenCalled();
     });
+});
+
+test("every Ctrl key of the game's own table reaches the game, and those of the browser don't", () => {
+    const handler = new InputHandler(document.createElement("canvas"));
+    const heard = [];
+    handler.on("keydown", ({ code }) => heard.push(code));
+    const press = (chord) => {
+        const code = chord.split("+").at(-1);
+        const key = code.replace(/^(Key|Digit)/, "");
+        const shiftKey = chord.includes("Shift");
+        handler.eventListeners.get("keydown")({ code, key: shiftKey ? key : key.toLowerCase(), ctrlKey: true, shiftKey, altKey: false, metaKey: false });
+    };
+    const chords = KEY_ACTIONS.flatMap(({ keys = [], alt = [] }) => [...keys, ...alt]).filter((chord) => chord.startsWith("Ctrl+"));
+    expect(chords).toContain("Ctrl+KeyG");
+    chords.forEach(press);
+    expect(heard).toHaveLength(chords.length);
+    ["Ctrl+KeyF", "Ctrl+KeyT"].forEach(press);
+    expect(heard).toHaveLength(chords.length);
+    handler.destroy();
 });

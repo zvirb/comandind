@@ -1338,6 +1338,7 @@ export class BaseBuildingSystem extends System {
             : this.entityFactory.createUnit(itemId, spot.x, spot.y, faction);
         if (unit && producer) {
             const unitComp = unit.getComponent("UnitComponent");
+            if (unitComp) unitComp.newSinceMs = this.world?.simTimeMs ?? 0;
             if (isAir && unitComp) {
                 unitComp.parkedAirfieldId = producer.id;
             } else if (!isAir && !isNaval && unitComp) {
