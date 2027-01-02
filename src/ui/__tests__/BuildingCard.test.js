@@ -10,7 +10,8 @@ import { createMatchState } from "../../game/matchState.js";
 import { TileMap } from "../../map/TileMap.js";
 import { BuildingProgressSystem } from "../../ecs/building/BuildingProgressSystem.js";
 import { BUILD_MESSAGES, BaseBuildingSystem } from "../../ecs/building/BaseBuildingSystem.js";
-import { BuildingComponent, HealthComponent } from "../../ecs/Component.js";
+import { BuildingComponent, HealthComponent, UnitComponent } from "../../ecs/Component.js";
+import { FuelComponent } from "../../ecs/supply/fuel.js";
 import { EntityFactory } from "../../ecs/EntityFactory.js";
 import { PathfindingSystem } from "../../ecs/PathfindingSystem.js";
 import { BaseStockSystem } from "../../ecs/economy/BaseStockSystem.js";
@@ -292,4 +293,39 @@ test("after the key of a card, digits pick a tile for three seconds, and V and C
     } finally {
         jest.useRealTimers();
     }
+});
+
+test("the card of a hangar lists the planes in it, and a button selects them", () => {
+    game.put("airfield", 20, 23);
+    const hangar = game.put("airfield-hangar", 20, 20);
+    game.run(0.7);
+    game.controls.select(hangar);
+    expect(find("#base-panel").textContent).toContain("Room for 2 aircraft.");
+    expect(find("#select-aircraft-btn")).toBeNull();
+    const jets = [100, 40].map((health, index) => {
+        const jet = game.base.entityFactory.createUnit("jet-fighter", 22 * T, 21 * T, "factionA");
+        jet.getComponent(UnitComponent).airPlace = { partId: hangar.id, index };
+        jet.getComponent(FuelComponent).flight.isDown = true;
+        jet.getComponent(HealthComponent).currentHealth = (jet.getComponent(HealthComponent).maxHealth * health) / 100;
+        return jet;
+    });
+    game.controls.refresh();
+    expect(find("#base-panel").textContent).toContain("2 of 2 places under the roof taken.");
+    expect(find("#base-panel").textContent).toContain("40% health");
+    find("#select-aircraft-btn").click();
+    expect(game.open()).toEqual(jets.map(({ id }) => id));
+});
+
+test("the card of a helipad says where helicopters come in, and what the building beside it does (B22)", () => {
+    const text = () => find("#base-panel").textContent;
+    game.put("repair", 20, 20);
+    const pad = game.put("helipad", 25, 20);
+    game.run(0.7);
+    game.controls.select(pad);
+    expect(text()).toContain("Helicopters come in from the south. Fills them slowly, without a fuel store. The repair building mends them here. Room for 1 aircraft.");
+    for (const [x, y] of [[30, 32], [32, 30], [28, 30], [30, 28]]) game.put("radar", x, y);
+    const shut = game.put("helipad", 30, 30);
+    game.run(0.7);
+    game.controls.select(shut);
+    expect(text()).toContain("Tall buildings on all sides: helicopters can't come in any more.");
 });

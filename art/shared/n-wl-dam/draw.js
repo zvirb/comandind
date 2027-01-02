@@ -1,8 +1,3 @@
-/**
- * GV27 (WL14) — Hydro Dam (Whole / Cracked / Broken).
- */
-import { drawTwentyIdeasFrame } from "../../../scripts/art/twentyIdeasArt.js";
+import { createRowDrawer } from "../../../scripts/art/sliceSheet.js";
 
-export function drawFrame(ctx, info) {
-    drawTwentyIdeasFrame(ctx, "n-wl-dam", info);
-}
+export const drawFrame = createRowDrawer("n-wl-dam");

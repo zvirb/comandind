@@ -13096,6 +13096,83 @@ RUN_CHOICES.append({
     "why": "These are the numbers of U29, and a jet with a hole in its runway has no time to earn trust.",
 })
 
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M41", "question": "Which land does a random match use when nobody chooses?",
+    "chose": "The natural land; the mirrored one is a choice called Mirrored (tournament)",
+    "instead_of": ["Mirrored stays the usual one"],
+    "why": "The row calls the mirrored maps the option.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M41", "question": "Which maps stay mirrored besides tournaments?",
+    "chose": "Coast and island maps, missions, the tutorial, and maps under 192 tiles",
+    "instead_of": ["All maps change at once"],
+    "why": "Sea maps lay out their own shores, missions are written for known places, and small maps have no room for equal pits.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M41", "question": "What does every start get, when the land differs?",
+    "chose": "The same kinds of pits and fields at the same distances, in directions the seed decides",
+    "instead_of": ["Seams anywhere, then moved until the sums agree"],
+    "why": "Fair at once on most seeds, so a map takes one or two tries.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M41", "question": "How many starts has a map for three, five or seven players?",
+    "chose": "As many as players",
+    "instead_of": ["The next even number, with a start left empty"],
+    "why": "An empty start gives one neighbour free ground and seams.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M41", "question": "What happens when no try is fair?",
+    "chose": "After 24 tries the fairest map is taken",
+    "instead_of": ["The match does not start"],
+    "why": "600 of 600 measured maps were fair within a few tries, so this is a last resort.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B21", "question": "When does a parked plane catch fire?",
+    "chose": "Any hit by a fire weapon, and any hit that leaves it below half its health. It burns 10 seconds and explodes",
+    "instead_of": ["Every hit sets it on fire"],
+    "why": "The same rule as other things with fuel (C20), and one stray bullet does not cost a whole row.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B21", "question": "What happens to planes when only the airfield falls, or a hangar is sold?",
+    "chose": "They stay where they stand. Only a hangar that is destroyed takes its planes with it",
+    "instead_of": ["All planes of the airfield are lost"],
+    "why": "The row says safe until the hangar falls, and nobody expects to lose planes by selling a building.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B21", "question": "Does a damaged plane wait for a free place in the hangar?",
+    "chose": "It changes places with a sound one that stands still",
+    "instead_of": ["It waits outside"],
+    "why": "The row sends damaged ones to a hangar first, and the sound one loses nothing.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B21", "question": "How do the Front's nets work?",
+    "chose": "The stand and its plane are hidden until a soldier is beside them, a lookout is near, or they are hit or on fire",
+    "instead_of": ["Nets only make shots miss"],
+    "why": "The same rule as its dug-in guns, so a player learns it once.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B22", "question": "How slowly does a helipad without a fuel store fill a helicopter?",
+    "chose": "At half speed. Beside an airfield or a fuel depot at full speed",
+    "instead_of": ["No fuel at all without a store"],
+    "why": "The row asks for slow fuel, and half speed is easy to see and to remember.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B22", "question": "What happens to a pad that is built in on all sides later?",
+    "chose": "It takes no more helicopters until a side is free. The one that stands there can still leave",
+    "instead_of": ["Forbid buildings that close a pad"],
+    "why": "Closing a base is the player's choice, and the card of the pad says what is wrong.",
+})
+
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
@@ -13125,7 +13202,7 @@ _HOLD_CLAUDE_STATS = {
 }
 HOLDS = {
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
-    **dict.fromkeys(["M102", "UI88", "VO12"], _HOLD_REVIEW),
+    **dict.fromkeys(["UI88", "VO12"], _HOLD_REVIEW),
     **dict.fromkeys(["CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
     **dict.fromkeys([
         "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
@@ -13134,7 +13211,7 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["M41", "AU27", "B21", "B22", "UI42"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AI42", "AU27", "UI42"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -13148,6 +13225,7 @@ HOLDS = {
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
+    "M102": "the PR \"M102: Tanks flatten fences, stalls and lamp posts in a match\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "NV22": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "U85": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
@@ -13184,6 +13262,9 @@ CLOSED = {
     "GM35": "the PR \"GM35: A match with a set end, won by points\"",
     "U37": "the PR \"U37: The length of a runway decides which planes can use it\"",
     "E14": "the PR \"E14: No picture is lost after loading a match\"",
+    "M41": "the PR \"M41: Fair maps without mirrors\"",
+    "B21": "the PR \"B21 and B22: Hangars, and helipads on other buildings\"",
+    "B22": "the PR \"B21 and B22: Hangars, and helipads on other buildings\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
@@ -14161,6 +14242,20 @@ RUN_CHOICES.append({
     "chose": "The same share of them, at least two; with fewer than three towns neither way can be ticked. Chosen for Markus by Claude",
     "instead_of": ["Always the number in the table"],
     "why": "Island maps have four towns where the table says seven, so four of four would have been needed.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M102", "question": "Which small things does a town get, as no map had any?",
+    "chose": "Fenced gardens in front of most homes, lamps and signposts along the streets, stalls, benches and bins on the square. No low walls or monuments. Chosen for Markus by Claude",
+    "instead_of": ["Only what the plots of TW27 will bring"],
+    "why": "The drawings were there, but the generator placed none of them. Low walls would stop cars, which needs other routes.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M102", "question": "How long until townspeople mend a fence or a lamp post?",
+    "chose": "Half a day to two days of 14 minutes, by thing. Chosen for Markus by Claude",
+    "instead_of": ["An hour or two of play"],
+    "why": "small-things.md says a day or two, and the first numbers were longer than most matches.",
 })
 
 RUN_CHOICES.append({
