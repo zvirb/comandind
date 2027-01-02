@@ -14,6 +14,8 @@
  * - Input lag minimization
  */
 
+import { createGestureState, shouldDropSyntheticMouse, stepTouchGesture } from "./touchGestures.js";
+
 export class InputBatcher {
     constructor(inputHandler, camera, canvasElement = null, options = {}) {
         this.inputHandler = inputHandler;
@@ -81,8 +83,10 @@ export class InputBatcher {
             maxProcessTime: 0
         };
         
-        // Touch gesture state
+        // Touch gesture state (delegated to pure touchGestures.js)
         this.gestureState = {
+            machine: createGestureState(),
+            lastTouchTimeMs: -Infinity,
             pinchStart: null,
             pinchScale: 1,
             rotationStart: null,
@@ -326,6 +330,7 @@ export class InputBatcher {
         const now = performance.now();
         
         if (event.sourceType === "mouse") {
+            if (shouldDropSyntheticMouse(this.gestureState.lastTouchTimeMs, now)) return;
             this.inputState.mouse.x = event.x;
             this.inputState.mouse.y = event.y;
             this.inputState.mouse.buttons = event.buttons || 0;
@@ -349,7 +354,7 @@ export class InputBatcher {
         }
         
         if (event.sourceType === "touch") {
-            // Update touch state
+            this.gestureState.lastTouchTimeMs = now;
             event.touches.forEach(touch => {
                 if (event.type === "touchstart") {
                     this.inputState.touches.set(touch.id, {
@@ -368,29 +373,6 @@ export class InputBatcher {
                         existing.y = touch.y;
                     }
                 } else if (event.type === "touchend" || event.type === "touchcancel") {
-                    // Detect tap
-                    const touchData = this.inputState.touches.get(touch.id);
-                    if (touchData) {
-                        const dx = Math.abs(touch.x - touchData.startX);
-                        const dy = Math.abs(touch.y - touchData.startY);
-                        const duration = now - touchData.startTime;
-                        
-                        if (dx < this.config.touchThreshold && dy < this.config.touchThreshold && duration < 300) {
-                            // It's a tap - check for double tap
-                            if (this.inputState.lastTap && (now - this.inputState.lastTap.time) < this.config.doubleTapTime) {
-                                // Double tap detected
-                                this.dispatchCustomEvent("doubletap", {
-                                    x: touch.x,
-                                    y: touch.y,
-                                    worldX: this.screenToWorld(touch.x, touch.y).x,
-                                    worldY: this.screenToWorld(touch.x, touch.y).y
-                                });
-                            } else {
-                                this.inputState.lastTap = { x: touch.x, y: touch.y, time: now };
-                            }
-                        }
-                    }
-                    
                     this.inputState.touches.delete(touch.id);
                     this.inputState.activePointers.delete(touch.id);
                 }
@@ -429,57 +411,38 @@ export class InputBatcher {
     }
     
     /**
-     * Process touch gestures
+     * Process touch gestures through the shared pure recogniser (`touchGestures.js`).
      */
     processGestures(event) {
         if (event.sourceType !== "touch") return;
-        
-        const touches = Array.from(this.inputState.touches.values());
-        
-        // Two-finger gestures (pinch, rotate, pan)
-        if (touches.length === 2) {
-            const [touch1, touch2] = touches;
-            const currentDistance = Math.hypot(touch2.x - touch1.x, touch2.y - touch1.y);
-            const currentAngle = Math.atan2(touch2.y - touch1.y, touch2.x - touch1.x);
-            const centerX = (touch1.x + touch2.x) / 2;
-            const centerY = (touch1.y + touch2.y) / 2;
-            
-            if (event.type === "touchstart" && !this.gestureState.twoFingerStart) {
-                // Start two-finger gesture
-                this.gestureState.twoFingerStart = {
-                    distance: currentDistance,
-                    angle: currentAngle,
-                    centerX: centerX,
-                    centerY: centerY
-                };
-                this.gestureState.pinchStart = currentDistance;
-                this.gestureState.rotationStart = currentAngle;
-            } else if (event.type === "touchmove" && this.gestureState.twoFingerStart) {
-                // Pinch detection
-                const scaleChange = currentDistance / this.gestureState.pinchStart;
-                if (Math.abs(scaleChange - 1) > 0.1) { // 10% threshold
-                    this.dispatchCustomEvent("pinch", {
-                        scale: scaleChange,
-                        centerX: centerX,
-                        centerY: centerY,
-                        worldCenterX: this.screenToWorld(centerX, centerY).x,
-                        worldCenterY: this.screenToWorld(centerX, centerY).y
-                    });
-                }
-                
-                // Rotation detection
-                const rotationChange = currentAngle - this.gestureState.rotationStart;
-                if (Math.abs(rotationChange) > 0.2) { // ~11 degrees threshold
-                    this.dispatchCustomEvent("rotate", {
-                        rotation: rotationChange,
-                        centerX: centerX,
-                        centerY: centerY
-                    });
-                }
-            } else if (event.type === "touchend") {
-                this.gestureState.twoFingerStart = null;
-                this.gestureState.pinchStart = null;
-                this.gestureState.rotationStart = null;
+        const activeTouches = Array.from(this.inputState.touches.entries()).map(([id, t]) => ({
+            id,
+            x: t.x,
+            y: t.y
+        }));
+        const changedTouches = Array.isArray(event.touches) ? event.touches.map((t) => ({ id: t.id, x: t.x, y: t.y })) : [];
+        const { state, actions } = stepTouchGesture(this.gestureState.machine, {
+            type: event.type,
+            touches: activeTouches,
+            changedTouches,
+            timeMs: event.timestamp ?? performance.now(),
+            boxArmed: Boolean(this.inputHandler?.isTouchBoxArmed?.())
+        });
+        this.gestureState.machine = state;
+        for (const action of actions) {
+            this.dispatchCustomEvent("touchgesture", action);
+            if (action.type === "doubleTap") {
+                const world = this.screenToWorld(action.x, action.y);
+                this.dispatchCustomEvent("doubletap", { x: action.x, y: action.y, worldX: world.x, worldY: world.y });
+            } else if (action.type === "pinchPan") {
+                const world = this.screenToWorld(action.cx, action.cy);
+                this.dispatchCustomEvent("pinch", {
+                    scale: action.scaleFactor,
+                    centerX: action.cx,
+                    centerY: action.cy,
+                    worldCenterX: world.x,
+                    worldCenterY: world.y
+                });
             }
         }
     }

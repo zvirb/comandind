@@ -106,3 +106,54 @@ One truck leaves its marks as before. At each place only the newest two passes a
 - **Oil seeps** are drawn into the water: a ragged dark patch, a thin film of colour, a bubble now and then, and no glow at night. At most eight are drawn at once. With still water (the lowest two graphics levels) the old picture stays.
 - **Bands.** Half a step of noise on the screen hides steps in dark water. The edge of the fog goes from clear to black within one tile, about five steps of brightness for each pixel, so it can't show bands in the game and has no noise; the rings in the review were the 256 colours of the GIF.
 - **Cost.** Noise comes from one small picture in place of being worked out for each pixel. Not measured on a real graphics card: the cloud container has none.
+
+### One night for everything (M98)
+
+![By dusk, at night, at night in winter and without power: before, left, and after, right](night-before-after-2027-01-02.jpg)
+
+There were two rules for the night: the ground turned blue, and buildings hardly changed. Lamps then laid a grey veil over both. Now the ground is painted in the colours of the day and multiplied with one small picture of the light (`GroundLight.js`): dark blue where no lamp reaches, nearly white where one does. Buildings, trees and small things take the same colour (`groundTintAt` in `dayNight.js`), so grass under a lamp is green and a roof has its own colour.
+
+| At midnight, share of the brightness by day | Before | After |
+|---|---|---|
+| Lit ground | 1.47 | 0.94 |
+| Lit factory roof | 2.26 | 0.93 |
+| Ground without light | 0.54 | 0.54 |
+
+Units stay a little lighter than the ground, as before, so that they are easy to find. How far anyone sees at night has not changed. Without a graphics card that can draw into a picture, the old way stays.
+
+### Searchlights and headlamps (M99)
+
+![A searchlight that turns in a base](searchlight-2027-01-02.gif)
+
+A beam is now a fan of rays that lies on the land (`lightRays.js`). Each ray ends at a cliff or at a building taller than the lamp, and leaves a short dark stretch behind a lower one. From a plateau it is dark right below the edge and light farther out. Headlamps follow the same rules. What the fog hides throws no shadow, as that would give it away. Working out the rays of twenty searchlights takes 0.5 ms (0.8 ms in the slowest 5% of pictures).
+
+![Placing a searchlight tower beside a factory: the light part is what it will reach](searchlight-preview-2027-01-02.jpg)
+
+While such a tower is placed, the ground that its beam will reach shows in a pale yellow, with the shadows cut out. The ring in which the tower lets you see is wider than that and stays as it was: it follows the rules of sight (M16, M72), not the picture.
+
+### Fine grain of the ground (M107)
+
+![Temperate, desert, winter and wetland at 150% zoom: before, left, and after, right](ground-grain-before-after-2027-01-02.jpg)
+
+Blades, crumbs, sand ripples and snow crust of 1 to 3 pixels lie over the painted ground (`GroundGrain.js`, `grainMath.js`). It is one rectangle over the view, so no ground is painted again, and it takes 1.5 MB of graphics memory. Two turned looks at one picture take turns in patches, so no repeat shows. Grass runs out into bare earth in single blades. The grain fades from 86% to 60% zoom and is gone below; only the high graphics level has it. The ground is as light as before (41.0 against 40.9 of 100), so units stand out as they did.
+
+Pebbles and tufts let a little of the ground through, which makes their shadow paler. In winter small drifts lie at the foot of stones and trees. Snow on top of trees and rocks needs new drawings. The time for a picture was not measured on a real graphics card.
+
+### Ground, rock, water and roads apart (M101)
+
+![Three coasts in colour and in grey: each time before, then after](lightness-before-after-2027-01-02.jpg)
+
+Lightness from 0 (black) to 100 (white), measured in real pictures at the same places:
+
+| By day | Temperate, before | after | Winter, before | after | Desert, before | after |
+|---|---|---|---|---|---|---|
+| Water | 43 | 25 | 46 | 34 | 50 | 35 |
+| Rock, on average | 38 | 37 | 48 | 47 | 45 | 43 |
+| Rock, its dark side | 33 | 28 | 41 | 37 | 38 | 34 |
+| Ground | 41 | 41 | 67 | 68 | 56 | 56 |
+| Road | 44 | 53 | 47 | 47 | 54 | 65 |
+| Power plant of a base | 23 | 23 | 23 | 23 | 23 | 23 |
+
+At night, without lamps, the water lies at 12, 18 and 18, and the ground at 21, 37 and 29. Before, temperate water was lighter than the ground at night (23 against 21).
+
+Every pair that touches is now at least 8 apart: water and rock by the lit top of the rock, rock and ground by its dark side. The colour tokens stay: they are the colour of water in the light. Not reached: concrete and steel should be lighter than the ground, but the buildings are painted nearly black. That needs new drawings or a lighter render of the old ones, which is a job for the drawing queue.

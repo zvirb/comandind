@@ -15,10 +15,12 @@ import { FACTION_IDS, RESOURCE_IDS, canEndLine, producerCapabilityForUnit, resol
 import { hasBuildingCapability } from "../data/capabilities.js";
 import { BASE_REACH_TILES, baseAt, baseOfDepot, basesOf } from "../game/baseStocks.js";
 import { getBaseLightState } from "../game/baseLights.js";
+import { DAY_NIGHT_DEFAULTS, isSearchlightType } from "../game/dayNight.js";
 import { lineKey, lineOrder } from "../game/lineOrders.js";
 import { hasUpgrade, isUpgradeEnabled, upgradesFor } from "../game/upgrades.js";
 import { explainLinePanelReasons } from "../game/supplyReasons.js";
 import { AtlasSprite } from "../rendering/AtlasSprite.js";
+import { buildingHeightTiles, searchCircle, searchLamp, standingOnTiles } from "../rendering/lightRays.js";
 import { AIComponent, BuildingComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { aircraftAt } from "../ecs/air/airfieldPlaces.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
@@ -369,6 +371,24 @@ export class BaseControls {
         // Game keys are read from the canvas, so using the panel must not keep the focus
         this.dock.addEventListener("mousedown", (event) => event.preventDefault());
         this.dock.addEventListener("click", () => this.onFocus());
+        this._dockPointerDownUntil = 0;
+        const markPressed = () => {
+            this._dockPointerDownUntil = (typeof performance !== "undefined" ? performance.now() : Date.now()) + 600;
+        };
+        const clearPressed = () => {
+            this._dockPointerDownUntil = 0;
+        };
+        this.dock.addEventListener("touchstart", markPressed, { passive: true });
+        this.dock.addEventListener("pointerdown", markPressed, { passive: true });
+        this.dock.addEventListener("touchend", clearPressed, { passive: true });
+        this.dock.addEventListener("touchcancel", clearPressed, { passive: true });
+        this.dock.addEventListener("pointerup", clearPressed, { passive: true });
+        this.dock.addEventListener("pointercancel", clearPressed, { passive: true });
+    }
+
+    _isDockPressed() {
+        const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+        return this._dockPointerDownUntil > now;
     }
 
     /** Under the map, or at the top while there is no radar to draw one. */
@@ -1260,6 +1280,17 @@ export class BaseControls {
 
     // ---- tools -----------------------------------------------------------
 
+    /** For a tower with a searchlight: which ground it will light from a place, by night as it turns (M99). */
+    lightPreview(buildingType) {
+        if (!isSearchlightType(buildingType)) return null;
+        const { tileSize } = this.tileMap;
+        const { lamp, reach } = searchLamp(this.dayNight?.lighting?.rules?.searchlightTiles ?? DAY_NIGHT_DEFAULTS.searchlightTiles, buildingType);
+        return (x, y) => searchCircle({
+            tileMap: this.tileMap, x, y, lamp, reach,
+            standing: standingOnTiles(this.world.entities, tileSize, (building) => buildingHeightTiles(building.buildingType, this.base.buildingDefs.get(building.buildingType)))
+        });
+    }
+
     /** `yardId` is the headquarters that built it, and in whose base it goes. */
     beginPlacing(buildingType, yardId = null) {
         const taskId = `place:${buildingType}`;
@@ -1302,6 +1333,7 @@ export class BaseControls {
                 endTy: ey,
                 buildingDefs: this.base.buildingDefs
             }) : null,
+            lightAt: this.lightPreview(buildingType),
             streets: {
                 neighbours: extractFriendlyBuildingFootprints(this.world, this.playerId, this.tileMap.tileSize, this.base.buildingDefs),
                 buildingDefs: this.base.buildingDefs,
@@ -2521,6 +2553,25 @@ export class BaseControls {
         }
     }
 
+    handleTouchTap(worldPos) {
+        if (this.tool || !worldPos) return false;
+        const { x, y } = worldPos;
+        if (this.matchTask?.is("bombard") && this.matchTask.active.meta?.targets) {
+            const targets = this.matchTask.active.meta.targets;
+            this.matchTask.complete();
+            this.send(COMMAND_TYPES.DEFENCE_ORDER, { entityIds: targets.map((t) => t.id), order: "bombard", x, y });
+            this.refresh();
+            return true;
+        }
+        if (this.matchTask?.is("rally") && this.matchTask.active.meta?.targets) {
+            const targets = this.matchTask.active.meta.targets;
+            this.matchTask.complete();
+            this.applyPickedRally(targets, { x, y });
+            return true;
+        }
+        return false;
+    }
+
     onMouseDown(event) {
         const { x, y } = this.toWorld(event);
         if (!this.tool) {
@@ -2961,6 +3012,7 @@ export class BaseControls {
             kitConverterOk
         ]);
         if (key === this.unitCardKey) return;
+        if (this._isDockPressed?.()) return;
         this.unitCardKey = key;
 
         const rosterNodes = [];

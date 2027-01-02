@@ -58,6 +58,9 @@ export class Camera {
         this.followTarget = null;
         this.followOffset = { x: 0, y: 0 };
         this.followDeadzone = { width: 100, height: 100 };
+
+        // Touch flick inertia in screen px/s (UI16 / DS30 §3)
+        this.flickVelocity = { x: 0, y: 0 };
     }
 
     /** Configure scroll speed multiplier (DS19: clamped to 0.5..2.0). */
@@ -95,6 +98,55 @@ export class Camera {
         return worldPanSpeed(EDGE_PAN_SPEED_PX_S, this.scale, this.scrollSpeedMultiplier) / 60;
     }
 
+    /** Stop any active touch flick inertia. */
+    stopFlick() {
+        this.flickVelocity.x = 0;
+        this.flickVelocity.y = 0;
+    }
+
+    /** Move camera 1:1 with a screen-space finger drag delta `(dxPx, dyPx)`. */
+    panByScreenDelta(dxPx, dyPx) {
+        this.stopFlick();
+        const wx = dxPx / this.scale;
+        const wy = dyPx / this.scale;
+        this.x -= wx;
+        this.y -= wy;
+        this.targetX = this.x;
+        this.targetY = this.y;
+        if (this.bounds) this.applyBounds();
+        this.updateStagePosition();
+    }
+
+    /** Start exponential flick inertia from a screen-space release velocity `(vxPxS, vyPxS)`. */
+    startFlick(vxPxS, vyPxS) {
+        if (this.reducedMotion || !Number.isFinite(vxPxS) || !Number.isFinite(vyPxS)) {
+            this.stopFlick();
+            return;
+        }
+        this.flickVelocity.x = vxPxS;
+        this.flickVelocity.y = vyPxS;
+    }
+
+    /** Continuously zoom around `(anchorScreenX, anchorScreenY)` and pan by `(panDxPx, panDyPx)`. */
+    pinchPan(scaleFactor, anchorScreenX, anchorScreenY, panDxPx = 0, panDyPx = 0) {
+        this.stopFlick();
+        if (panDxPx !== 0 || panDyPx !== 0) {
+            this.x -= panDxPx / this.scale;
+            this.y -= panDyPx / this.scale;
+            this.targetX = this.x;
+            this.targetY = this.y;
+        }
+        if (Number.isFinite(scaleFactor) && scaleFactor > 0 && Math.abs(scaleFactor - 1) > 1e-4) {
+            const nextScale = clampZoom(this.scale * scaleFactor, this.minScale, this.maxScale, this.scale);
+            this._applyScaleAt(nextScale, anchorScreenX, anchorScreenY);
+            this.targetScale = this.scale;
+            this.zoomAnchor = null;
+        } else if (this.bounds) {
+            this.applyBounds();
+        }
+        this.updateStagePosition();
+    }
+
     update(deltaTime) {
         // Smooth zoom damping toward targetScale while pinning cursor anchor (DS19)
         if (Math.abs(this.targetScale - this.scale) > 1e-4) {
@@ -111,10 +163,28 @@ export class Camera {
             }
         }
 
-        // Update position based on velocity
+        // Update position based on keyboard/edge velocity
         if (this.velocity.x !== 0 || this.velocity.y !== 0) {
+            this.stopFlick();
             this.targetX += this.velocity.x * deltaTime * 60;
             this.targetY += this.velocity.y * deltaTime * 60;
+        }
+
+        // Apply decaying touch flick inertia (half-life ~180 ms)
+        if (this.flickVelocity.x !== 0 || this.flickVelocity.y !== 0) {
+            const dt = Number.isFinite(deltaTime) && deltaTime > 0 ? deltaTime : (1 / 60);
+            const moveX = (this.flickVelocity.x * dt) / this.scale;
+            const moveY = (this.flickVelocity.y * dt) / this.scale;
+            this.x -= moveX;
+            this.y -= moveY;
+            this.targetX = this.x;
+            this.targetY = this.y;
+            const decay = Math.pow(0.5, dt / 0.18);
+            this.flickVelocity.x *= decay;
+            this.flickVelocity.y *= decay;
+            if (Math.hypot(this.flickVelocity.x, this.flickVelocity.y) < 12) {
+                this.stopFlick();
+            }
         }
 
         // Follow target if set
