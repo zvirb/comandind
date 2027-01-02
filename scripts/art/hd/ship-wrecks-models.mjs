@@ -53,7 +53,9 @@ function instantiateShipModel(THREE, materials, spec) {
     }
     if (spec.source === "salvage") {
         const ss = SALVAGE_SPECS.find((s) => s.id === spec.sourceId);
-        return buildSalvageAsset(THREE, materials, ss);
+        const built = buildSalvageAsset(THREE, materials, ss);
+        built.root.rotation.y = Math.PI;
+        return built;
     }
     throw new Error(`Unknown ship wreck source: ${spec.source} (${spec.sourceId})`);
 }

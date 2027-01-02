@@ -12,6 +12,7 @@
  * Pure deterministic module: no DOM, PIXI, wall-clock timers, or Math.random.
  */
 
+import { facingAngle } from "./stripMines.js";
 import { DEFAULT_TILE_SIZE } from "./TileMap.js";
 
 export const DIESEL_SEEP_DEFAULTS = Object.freeze({
@@ -1169,7 +1170,7 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
 
     for (const pos of startingPositions) {
         const pid = pos.playerId ?? pos.id ?? 0;
-        const baseAngle = Math.atan2(pos.y - centerY, pos.x - centerX);
+        const baseAngle = facingAngle(pos, centerX, centerY);
 
         // 1. Diesel seep (single tile centered inside a 3x3 level clearing)
         const dAngle = baseAngle + Math.PI * 0.78;

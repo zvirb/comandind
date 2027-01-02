@@ -3,9 +3,10 @@
  */
 import fs from "fs";
 import path from "path";
-import { createCanvas } from "canvas";
+import { createCanvas, Image } from "canvas";
 import { expectedFrames, normalizeSpriteConfig } from "../scripts/atlas/pack.js";
 import { climatesOf } from "../src/data/matchArt.js";
+import { GV131_3D_IDS } from "../scripts/art/hd/nature/gv131Catalog.mjs";
 import {
     FLOOD_BUILDING_STATES,
     FLOOD_CLIMATES,
@@ -30,12 +31,28 @@ import { drawFloodFrame } from "../scripts/art/floodArt.js";
 
 const ROOT = process.cwd();
 const SHARED_DIR = path.join(ROOT, "art/shared");
+const GV131_3D_SET = new Set(GV131_3D_IDS);
+const sheetCache = new Map();
+
+function loadSheet(id) {
+    if (!sheetCache.has(id)) {
+        const img = new Image();
+        img.src = fs.readFileSync(path.join(SHARED_DIR, id, "sheet.png"));
+        sheetCache.set(id, img);
+    }
+    return sheetCache.get(id);
+}
 
 function renderFrame(id, spec, animation, frame) {
     const [width, height] = spec.size;
-    const frames = spec.animations[animation].frames;
     const canvas = createCanvas(width, height);
     const ctx = canvas.getContext("2d");
+    if (GV131_3D_SET.has(id)) {
+        const row = Object.keys(spec.animations).indexOf(animation);
+        ctx.drawImage(loadSheet(id), frame * width, row * height, width, height, 0, 0, width, height);
+        return ctx.getImageData(0, 0, width, height).data;
+    }
+    const frames = spec.animations[animation].frames;
     drawFloodFrame(ctx, id, {
         animation,
         frame,
@@ -166,7 +183,7 @@ describe("GV73: Flood effects — rising brown water, driftwood, mud and dikes",
             const dir = path.join(SHARED_DIR, spec.id);
             expect(fs.existsSync(path.join(dir, "sprite.json"))).toBe(true);
             expect(fs.existsSync(path.join(dir, "draw.js"))).toBe(true);
-            expect(fs.existsSync(path.join(dir, "sheet.png"))).toBe(false);
+            expect(fs.existsSync(path.join(dir, "sheet.png"))).toBe(GV131_3D_SET.has(spec.id));
             expect(climatesOf(spec.id)).toBeNull();
 
             const raw = JSON.parse(fs.readFileSync(path.join(dir, "sprite.json"), "utf8"));
