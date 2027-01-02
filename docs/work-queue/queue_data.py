@@ -1527,6 +1527,25 @@ J("EC47", "What holds a big mine back: water, waste rock and slides", "Economy",
       "A shaft mine keeps its tunnels when bombed: only the winding tower has to be rebuilt. Buildings right above old tunnels may crack slowly, and a town nearby gets angry about it.",
       "Dust and dirty water count as pollution (PL01) if that is built. All of it can be read on the mine's panel, and the computer player protects its pumps and repairs them first."],
   gate="Tests: flood and pump out, rain, desert, heaps and sight, warning always before a slide, blocked ramp with a second one free, trucks caught below, tower rebuilt, cracks, computer player, saves and replays. GIF of a flood and of a slide.")
+# Markus, 2 Jan 2027, on PR 1054: "the mobile mine should unpack to look more permenent, and each upgrade should alter it to look
+# more permenent.  Also add other upgrades that reflect what a real mine might have that improve efficiency or capacity.  Also,
+# allow us to shut the mine down after (i.e. re-wild the area)"
+J("EC90", "Works a mine can add: power shovel, blasting, sorting, lamps, workshop", "Economy", "src/ecs/economy, src/ui, src/ai, public/assets/data", "M", ["EC46", "GV150"],
+  read=[LASTING, "docs/gameplay/buildings-from-parts.md"],
+  goal="Besides its four depths (EC46) a mine gets works of its own, each from a real mine, that make it faster or let it hold more. The player chooses which ones a mine is worth.",
+  do=["Works bought on the mine's own panel, each once per mine, data in rules.json: power shovel (digs faster, needs a power line), blasting crew (digs faster, a warning horn and then a short halt with every blast), sorting plant (throws stone out, so a truckload brings more), bigger bunker (holds more and fills a truck faster), truck workshop (trucks that load there are repaired a little), lamps (full output at night, and seen from far away).",
+      "Each has a price, a building time, the depth from which it can be bought and one drawback. First guesses go in the data; the PR measures the income of each and of all together for 5 seeds, and no single one may always be the best buy.",
+      "Works stand on the rim and never in the way of the trucks. Where there is no room, the panel says so before the player pays. A work that is hit stops alone while the mine digs on, and can be repaired.",
+      "The panel lists what the mine has, what each work brings in numbers a minute and what stops it. The computer player buys them for its best mine when it runs short of that metal."],
+  gate="Tests: each work's effect, price, needed depth and drawback, no power, no room, broken and repaired, taken over, computer player, saves and replays. Income table for 5 seeds in the PR. Screenshot of a mine with all works and of its panel.")
+J("EC91", "Close a mine and give the land back to nature", "Economy", "src/ecs/economy, src/map, src/ui, src/ai", "M", ["EC46"],
+  read=[LASTING, "docs/gameplay/pollution.md"],
+  goal="A player who no longer needs a mine can shut it down for good, and the ground around it turns green again.",
+  do=["\"Close the mine\" on the mine's panel, with what it costs and brings written beside it and a second press to confirm. The crew takes the machines down over about a minute and a part of their price comes back. A mine closes only on that order, never by itself.",
+      "Then the land recovers in steps over several minutes: the pit's edge is made gentle, soil is spread, grass comes, then bushes and young trees of that climate, and in a wet climate a lake at the bottom. Steps show on the map, and the same seed gives the same plants.",
+      "It is worth doing: smog and dirty ground near by fall faster (PL01, where it is built), towns near by trust the side a little more, and animals come back. Fighting or driving over young ground holds it up.",
+      "The metal stays below (EC23). Any side may unpack a mine there again, which ends the recovery, and it starts from the first level. Ground that has recovered can be driven over, and a lake can not."],
+  gate="Tests: close and confirm, refund, each step of the recovery in every climate, lake and dry pit, units inside the pit, opened again by the same side and by a rival, trust and smog, saves and replays. GIF of a pit from closing to young wood.")
 J("EC48", "Oil wells that settle, and fields that grow", "Economy", "src/ecs/economy, src/ui, src/ai, public/assets/data", "M", ["EC51", "EC23", "GV67"],
   read=[LASTING, "docs/design-system/resources-economy.md"],
   goal="Oil behaves like oil: it gushes at first, settles, and then goes on for ever. A rig becomes an oil field by upgrades and never runs dry in a match.",
@@ -6001,6 +6020,7 @@ GSH = [
     ("GV64", "Sharks, dolphins, orcas and seals", "For M47 and M48: shark as a fin, a shadow and a rush; dolphins that leap, circle and tow a swimmer; orcas as tall fins, breathing out, and one that slides up a beach on a wave and back; seals on rocks. In the manner of the other animals (`scripts/art/hd/animals/`), 16 directions, with splashes. No blood.", []),
     ("GV65", "Drop bears, boxing kangaroos and kookaburras", "For M49: a drop bear (like a koala, twice the size, with small fangs and a hurt look) that sits in a gum tree, falls, holds on, is shaken off and climbs; the kangaroo of `n-animal-kangaroo` standing up to box, kick and be knocked back, alone and as a pair; a kookaburra sitting, laughing with its head thrown back, flying, and stealing a sausage. Gum trees with a fork to sit in come from RA11.", []),
     ("GV66", "Mines that grow: benches, deep pit, shaft mine, pumps and waste heaps", "For EC46 and EC47, by docs/gameplay/where-resources-come-from.md. Pit pieces that fit round what is already drawn: a new ring of benches in steel, copper and stone colours, a longer ramp, the edge being cleared, for all climates. Works for the three sides at levels 2, 3 and 4: second shovel, drill rig, crusher and conveyor at the rim, pump raft with hoses, winding tower with a turning wheel, second quarry face. Water that rises in the pit, waste heaps in four sizes, cracks and a slide on a ramp, pumps and tower broken. 1950s machines first, with 2050 versions named but not drawn. The mobile mine itself stays as it is.", []),
+    ("GV150", "The mine that settles in: a lasting look from unpacking to level 4, and its works", "Markus, 2 Jan 2027, on PR 1054: \"the mobile mine should unpack to look more permenent, and each upgrade should alter it to look more permenent\". For the mobile mine of the three sides, 1950s, beside the pit pieces of GV66. Unpacked it no longer looks like a parked vehicle: wheels off or behind a skirt, a laid foundation, a fixed shovel and a site hut. Level 2 adds a fence, a timber or brick office and a loading bunker; level 3 a concrete crusher house, a conveyor on posts and a fuel tank; level 4 the winding tower with an engine house, a paved yard and a sign. Each level built up in three steps, whole, damaged, broken, and stopped without power. The works of EC90 as pieces on the rim: power shovel, blasting store, sorting plant, bunker, workshop, lamps. For EC91 the same mine being taken down in three steps.", []),
     ("GV67", "Oil fields that grow, resting fields and crystal roots", "For EC48 and EC49. Oil: extra pump beams beside the rig, pipes between them, pump house for water, deep well tower, gas flare by day and night, the same at sea, each running, stopped and on fire, for the three sides. Farm: a resting brown field, a sown one, a tired thin one, a muck heap. Crystal: low glowing roots for common fields, clearly different from an empty field.", []),
     ("GV68", "Cliff pieces: rock faces several tiles large", "For M52, by docs/gameplay/cliffs-and-slopes.md. One rock face over several tiles, not one lump per tile: straight pieces 2, 3 and 4 tiles long, slanted ones in both directions, outer and inner corners, two ends, a gap and a ramp with shoulders, plus stackable terrace/ledge transitions so multi-step cliffs across the up-to-10-level height scale stack cleanly without 1x1 pipe lumps, each in at least three versions, for sides that face the viewer, the left, the right and away. Light turf or sand edge on top, broken upright rock with ledges and cracks, dark foot with fallen stones and a shadow on the ground, light from the upper left. Sheets for grass, sand and snow, and for pit walls with shovel marks at two depths. Our own drawings: learn the method of the original games, copy no picture.", []),
     ("GV69", "Signs of ore below the ground", "For M53 and M54, by docs/gameplay/where-ore-lies.md. Stained and bleached ground for iron, copper and limestone, survey stakes with ribbons, a small drill rig, open boxes of round stone cores, an old test shaft with a wooden frame, plain rock floor over a patch, rock on top being cleared, broken ore bands for the lowest pit wall. Rocks and soil for ironstone country, copper mountain and oil basin in three climates. Nothing may look like a crystal field. It replaces the coloured seam tiles of `n-quarry-*` in matches; the old files stay.", []),
@@ -7986,7 +8006,7 @@ unit_field_job("UR96", "Surface wear that follows the terrain under each unit", 
     "Show the same vehicles and infantry crossing surfaces and stopping. Check effect cleanup, draw calls and texture use.")
 unit_field_job("UR97", "Ground contact, sky fill and cast shadows at match zoom", UNIT_REFS,
     "Seat units on the terrain under the same sun as nearby vegetation and buildings.",
-    ["Keep DS13 light direction and dark contact at boots and tracks. Soften far shadow edges, preserve detail on near-black sides with subtle surface bounce, and avoid double shadows.",
+    ["A soft dark patch lies tight under tracks, wheels and boots, also when a vehicle stands still: today all vehicles have only the crisp shadow to the lower right and seem to float. The far end of a shadow is softer than its start. Keep DS13 light direction and dark contact at boots and tracks. Soften far shadow edges, preserve detail on near-black sides with subtle surface bounce, and avoid double shadows.",
      "Shadows cut off at the edge of the picture are GV138's job. Separate airborne shadows from ground contact. Vary softness with altitude and limit rotor or jet wash to near-ground flight."],
     "Show parked, turning, landing and airborne examples with adjacent vegetation. Check for floating feet and shadow seams.")
 unit_field_job("UR98", "Readable team markings and production portraits", UNIT_REFS,
@@ -8003,9 +8023,9 @@ unit_field_job("UR99", "Infantry weight, stance and role recognition", UNIT_REFS
 # Existing first-drawing jobs own the models. Verify their in-game use and finish the missing details.
 for uid, role, original, detail in [
     ("UR100", "mobile-mine", ["GA-U23", "GB-U25", "GC-U23"],
-     "Make the stowed digging gear readable before deployment. Show the folded mast on a drill, jack pads and short conveyor where fitted. Keep the steam shovel and bucket excavator distinct. Show the transition into a working mine."),
+     "Seen close, nobody can tell the front of the UN mine from its back (docs/gameplay/start-of-a-match-close-up.md): give it one clear nose with the bucket, a closed rear, a boom lighter than the hull and without thin struts that flicker, and blue only on small parts in place of the whole roof. Draw it as long as the metal truck: both are set to twice the harvester, but the mine is drawn about a fifth shorter (96 to 116 px from the side). Make the stowed digging gear readable before deployment. Show the folded mast on a drill, jack pads and short conveyor where fitted. Keep the steam shovel and bucket excavator distinct. Show the transition into a working mine."),
     ("UR101", "mine-truck", ["GA-U22", "GB-U24", "GC-U22"],
-     "Show a deep tipping bed, dusty empty state and visible load below the rim. Match actual cargo, using blue only for Cherenkovite, never for steel or copper. Show tipping at the receiver."),
+     "The UN truck looks like a toy close up (docs/gameplay/start-of-a-match-close-up.md): narrow the blue stripes, give cab and sides bevelled edges, scratches and dust, lighten the inside of the bed, and fill it with a heap of many small pieces of the real ore in place of three grey blocks. Show a deep tipping bed, dusty empty state and visible load below the rim. Match actual cargo, using blue only for Cherenkovite, never for steel or copper. Show tipping at the receiver."),
     ("UR102", "supply-truck", ["GA-U31", "GB-U33", "GC-U31"],
      "Separate the supply silhouette from the mine tipper. Use a high canvas bow and strapped crates for dry stores, with hose reels, tanks or secured cans for the actual fuel variants."),
     ("UR103", "train", ["GA-U32", "GB-U34", "GC-U32"],
@@ -11889,7 +11909,7 @@ J("QA42", "Measure every building for detail, outline, light and colour, and lis
   goal="Side by side, some buildings are full of fine parts and others nearly empty. Eight hundred drawings can't be compared by eye each time.",
   do=["A script reads each drawing that a match can show and measures: fine detail for its area, width of the dark outline, darkest and lightest tenth, strongest colour, large areas without any detail, share of team colour, height of the front edge of its slab, direction of the light.",
       "The measure is the middle of the 1950s set, with the substation and the turbine hall as good examples. What lies far off goes on a list, worst first, with pictures beside a good one.",
-      "Measure too how much of the drawing is nearly black (GV150), how strongly a roof shines against its neighbours (the Front's hangar looks like a mirror beside its tents), and whether tents and crates reach over the edge of their slab.",
+      "Measure too how much of the drawing is nearly black (GV153), how strongly a roof shines against its neighbours (the Front's hangar looks like a mirror beside its tents), and whether tents and crates reach over the edge of their slab.",
       "Look at the worst thirty yourself: a plain blast wall may be plain. Put the reason beside each.",
       "Add one art row for each group that should be drawn again, unless there is one. Change no art here. Write the limits into DS14's checks as a proposal."],
   gate="The list with pictures in the docs, for 1950s, 2050 and neutral apart. The bomb store as drawn before GV136 comes out among the worst. The script runs in under 2 minutes.")
@@ -11901,7 +11921,9 @@ J("M104", "Roads without ribs: two worn wheel tracks, soft edges, crossings that
   goal="In the pictures of grass, desert, snow and night alike, dirt roads look like ribbed rock or corduroy. `roadSurface.js` paints two pairs of wheel tracks, each groove with a dark line and a light lip, so eight hard lines run side by side. At a crossing they fan out and stop.",
   do=["Each lane is one pair of broad, soft, shallow ruts, 15 to 25% of the lane wide, a little darker than the road, without a light lip. Their strength changes along the way and fades out in places. Between them a paler crown with a few stones.",
       "The edge wanders by up to a quarter of a tile and runs out into the ground over half a tile, with tufts of grass, sand or snow reaching in. No even dark band along it.",
-      "At bends the ruts turn in a curve, not in steps from tile to tile. At junctions and crossings the ruts of each way run through and cross. At a dead end they thin out over two tiles.",
+      "At bends the ruts turn in a curve, not in steps from tile to tile. At junctions and crossings the ruts of each way run through and cross. At a dead end they thin out over two tiles. Today they follow the rim of the end and turn back in tight loops, like the lines of a small racetrack.",
+      "Where a road climbs the map in steps of one tile, the ruts run through as one line. Today they jump sideways at each step.",
+      "The dark olive rim with a ditch round every road goes (`vergeShade`, `ditch`): it makes the road look sunk into the ground. A ditch is drawn only here and there, on one side.",
       "All four climates, paved roads untouched. This doesn't wait for M80 (where roads lead) or GV121 (better pictures): both build on it. What a road does for speed stays."],
   gate="Pictures before and after for straight, bend, T, crossing and dead end in four climates at 50 and 100% zoom. At 50% no more than two lines can be counted in a lane. Painting a block of ground takes no longer than before.")
 J("M105", "Fault: wheel tracks pile up until the ground is black", "Map", "src/map/tracksAndTrails.js, src/map/GroundState.js, src/rendering/ChunkedTerrainRenderer.js", "S", [],
@@ -11910,6 +11932,7 @@ J("M105", "Fault: wheel tracks pile up until the ground is black", "Map", "src/m
   do=["Limit the marks on a spot on every kind of ground. A further pass makes them wider and smoother, at most 30% darker than the bare ground, never black.",
       "A way that is used all the time turns into a worn track, pale and trodden, as paths of soldiers do. It fades when nobody uses it.",
       "Markus wants tracks in mud and always in snow: a single truck stays as easy to see as today, and soldiers still notice tracks.",
+      "Vehicles that stand ready at the start of a match have a few tiles of their own track behind them and trodden ground below, as if they had just driven in. Snow shows it clearly, grass hardly.",
       "The limit counts the same for all players of a shared match and after loading."],
   gate="Test: 1, 5 and 100 passes on grass, mud, sand and snow; after 100 the darkest point is at most 30% below the bare ground. The case of the picture after 8 and 20 minutes. Saves load. Frame time no higher than before.")
 J("B51", "No road painted under a slab: roads end at the edge of a building", "Base building", "src/rendering/ChunkedTerrainRenderer.js, src/rendering/roadSurface.js, src/ecs/building", "S", ["M104"],
@@ -11950,10 +11973,10 @@ J("GV149", "Piers, slipways and docks on piles, with wet feet", "Graphics: share
       "The data beside each sheet names the water line and which tiles lie over water, for four directions.",
       "Pieces join without a seam."],
   gate="The checks for drawings are green. Pictures of each on the water with NV23, at 50 and 100% zoom.")
-J("GV150", "Dark parts that still show their shape", "Graphics: shared", "scripts/art/hd, scripts/atlas, docs/design-system", "M", ["DS-OK", "F09"],
+J("GV153", "Dark parts that still show their shape", "Graphics: shared", "scripts/art/hd, scripts/atlas, docs/design-system", "M", ["DS-OK", "F09"],
   read=[NINE, "docs/design-system/unit-art-spec.md", "docs/design-system/building-art-spec.md", "scripts/art/hd/render-hd-units.mjs"],
-  goal="Hulls, tracks and wheels run together into a black block. Measured on 2 Jan 2027, in the first picture of each: a third of a typical 1950s unit is nearly black (below 20 of 255), and 41 of 72 have more than 30%. Worst: the Geneva automatic guard with 58%, the UN builder 46%, the UN line tank 42%. Nine of 92 buildings are above 30%, the coal power station and the radar station first.",
-  do=["More light from the sky and from the ground in the shared lighting of the drawing scripts, so that parts in shade keep a cool, readable tone. Black is left for gaps and openings. Sun side, direction and contrast of the whole stay.",
+  goal="Hulls, tracks and wheels run together into a black block. Measured on 2 Jan 2027, in the first picture of each: a third of a typical 1950s unit is nearly black (below 20 of 255), and 41 of 72 have more than 30%. Worst: the Geneva automatic guard with 58%, the UN builder 46%, the UN line tank 42%. Of all pictures of the UN metal truck 48% is nearly black, of the mobile mine 38%. Nine of 92 buildings are above 30%, the coal power station and the radar station first.",
+  do=["More light from the sky and from the ground in the shared lighting of the drawing scripts, so that parts in shade keep a cool, readable tone. Rims, tyres and wheels are told apart from the gap behind them. Black is left for gaps and openings. Sun side, direction and contrast of the whole stay.",
       "A thin lighter edge on upper edges of tracks, wheels and hull sides where they meet.",
       "Make five units and two buildings first and look at them on grass, sand, snow and at night. Then render the rest in groups, with no change to outline, size or frame count.",
       "The limit goes into the checks: at most 20% nearly black for a unit, 15% for a building, with a list of reasoned exceptions.",
@@ -11997,6 +12020,9 @@ J("UI92", "A top bar that can be read at a glance", "Interface", "src/ui/Resourc
   do=["Figures larger and lighter than their icons, contrast at least 7:1, equal width for digits so that nothing jumps. Clear gaps between goods, pollution, power and time.",
       "Without a power plant: one grey lightning mark with `No power plant yet`, and no empty bars. A tap opens what helps.",
       "What is running out or full stands out by colour and shape, and what is fine stays quiet.",
+      "Follow the type page (docs/design-system/typography.md): values are meant to be 18 px, but the bar draws them at 11 and power at 9. Words such as the weather stand in IBM Plex Sans like the buttons, and only figures in IBM Plex Mono.",
+      "Icons of one weight and size. Smog says what it is: today a blue cloud, four bars and a 0 look like a signal meter. At 0 it is quiet.",
+      "`Pause`, `Report` and `Menu` get a softer edge than the values beside them, and a clear one under the pointer and with the keyboard.",
       "The bar stays one line at 1280 px. On phones it folds as the layout page says."],
   gate="Pictures with nothing, with plenty and in want, at 1280, 1920 and 2560 px and on a phone. Text checks are green. Nobody reads `none` anywhere in the bar.")
 J("UI93", "A calmer radar: pale ground, clear units", "Interface", "src/ui/minimapMath.js, src/ui", "S", ["DS-OK"],
@@ -12012,6 +12038,7 @@ J("UI94", "The BUILD strip says why it is empty, and what to do", "Interface", "
   goal="Without a building, all six buttons of the strip have dashed edges and look broken or switched off. The reason shows only when one points at or presses a button.",
   do=["While nothing can be built, the strip shows one line with a button: `Unpack your builder to start`. Pressing it picks the builder and shows the way. If there is no builder any more, it says so.",
       "A group that can't be used yet shows a small lock and, in a few words, the building it needs: `Needs barracks`. The dashed edge goes.",
+      "The empty dark bar above the buttons shows only when something is being built.",
       "The line comes from the same rules as the notice of today, so that both never differ. All languages.",
       "Agrees with the short list of UI70, if that is done."],
   gate="Test for each group: no building, building without power, building ready, builder lost. Pictures on computer and phone.")
@@ -12032,6 +12059,41 @@ J("QA45", "Test cheats that build what a player would get", "Quality", "src/dev/
       "The console says in one line what it really placed. Check that old test scripts still run, or add `raw` and `force` to them.",
       "A short page on how to take pictures for reviews: a real match first, cheats only if needed, and then say so below the picture."],
   gate="Test for each side: general names give its own things, no stand-in on the map. The commands for the airfield and harbour place nothing that a player couldn't.")
+
+# Markus passed on a review of one close-up at the start of a match, 2 Jan 2027. Point by point: docs/gameplay/start-of-a-match-close-up.md
+CLOSE_UP = "docs/gameplay/start-of-a-match-close-up.md"
+J("M106", "The road reaches the base: no hole in it at the start", "Map", "src/mapgen/AdvancedMapGenerator.js, src/rendering/roadSurface.js", "S", ["M104"],
+  read=[CLOSE_UP, "src/mapgen/AdvancedMapGenerator.js", "docs/gameplay/map-quality.md"],
+  goal="Each match opens on a road that stops dead on the left of the builder and goes on to the right. `clearStartingAreas` turns every tile within 3.5 tiles of the start into plain ground, and cuts the road that runs through the start.",
+  do=["Keep the place for the headquarters free, but give it a worn forecourt: trodden ground that the roads from all sides run into, with wheel marks across it and an uneven edge.",
+      "When the headquarters stands, its slab lies on the forecourt and the roads end at its gate or go round it (B51).",
+      "The forecourt is ground to build on, as now. Starts stay equal for all players, and the map check (M73) knows it as a place where a road may end.",
+      "Maps from the editor and old saves stay as they are."],
+  gate="Pictures of the start on 5 seeds in four climates, before and after unpacking the builder. Building places and ways of 20 maps are the same as before. Every start can still be reached by the builder.")
+J("M107", "Ground with a fine grain, so that grass and stones belong to it", "Map", "scripts/art/terrainTiles.js, src/rendering/ChunkedTerrainRenderer.js", "M", ["M60"],
+  read=[CLOSE_UP, "docs/design-system/terrain-art-spec.md", "scripts/art/terrainTiles.js"],
+  goal="Close up, the ground is a soft blur, while the tufts and pebbles on it are sharp with hard shadows. They look like stickers on a canvas out of focus.",
+  do=["Ground for each climate gets fine detail of 1 to 3 px: blades, crumbs, small stones, sand ripples, snow crust. Strong enough to see at 100% zoom, weak enough that units still stand out. It must not repeat to the eye (M85).",
+      "Tufts and stones get a little of the ground's colour at their foot and a softer, paler shadow of the same length as now.",
+      "The detail fades below 60% zoom, so that nothing flickers while moving, and stays away on the lowest two graphics levels.",
+      "Borders between kinds of ground (M60) use the grain: grass thins out in blades and not as a mist."],
+  gate="Side by side at 50, 100 and 150% zoom in four climates. No flicker in a slow scroll. Contrast of units against the ground no lower than before, measured. No more than 8 MB of graphics memory extra, same frame time.")
+J("GV154", "Construction crawler, second pass: one machine and not parts from two", "Graphics: shared", "art/units/a-1950-builder, scripts/art/hd", "S", ["DS-OK", "F09", "GV153"],
+  read=[CLOSE_UP, "docs/design-system/unit-art-spec.md", "docs/gameplay/units-1950.md"],
+  goal="UR01 (done) gave the crawler a fine lattice crane. Beside it lie large plain light grey blocks and flat blue corners, so the detail is uneven, and the blocks are the brightest thing on the machine.",
+  do=["The concrete forms get joints, lifting eyes, chipped edges and dust, and a darker, warmer grey. Blue parts get bolts and worn edges.",
+      "Hull sides and skirts get seams, bolts, scratches and dry mud that is thicker towards the bottom. Road wheels can be counted, with the light of GV153.",
+      "Look at the crane too: struts thinner than 2 px at match size flicker when it turns. Fewer and stronger ones are better.",
+      "Same for the builders of the Front and Geneva where they show the same faults. Size, frames and roles stay."],
+  gate="Before and after at 50, 100 and 200% zoom, turning once round, on grass, sand and snow. The checks for drawings are green.")
+J("UI96", "Panel buttons with signs in place of letters", "Interface", "src/ui/kit/panelFrame.js, src/theme/icons.js", "S", ["DS-OK"],
+  read=[CLOSE_UP, "src/ui/kit/panelFrame.js", "src/theme/icons.js", "docs/design-system/hud-layout.md"],
+  goal="Every panel has a button with a bare letter P. It means `pin`, but reads like a key or a mistake.",
+  do=["A pushpin drawn in the line style of the other icons: upright and filled when the panel is pinned, tilted and empty when it isn't. Close and resize get drawn signs too, not typed characters.",
+      "All three the same size and weight, with a place to press of at least 24 px, 44 px on touch. They step back until the pointer is over the panel, and always show on touch.",
+      "The name for screen readers and the help text stay: `Pin BUILD panel`.",
+      "Look for other bare letters in the HUD that stand for an action and replace them. Letters that name a key stay and look like a key."],
+  gate="Pictures pinned, not pinned, pointed at and on a phone, for the skins of three sides. A test finds no frame button whose content is a single letter.")
 
 J('U69', 'Animation: the builder unfolds into the headquarters, and packs up again', 'Unit behaviour', 'src/ecs/building, src/rendering', 'M', ['U34'],
   read=['docs/gameplay/things-that-appear.md', 'src/ecs/building/BaseBuildingSystem.js', 'src/rendering/VehicleLookSystem.js'],
@@ -12730,7 +12792,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "TW58", "TW54", "TW50", "GV128", "GV129", "NV21", "M92",  # Markus saw these while playing, 2 Jan 2027: houses and cars on the sea, boats that face the wrong way
          "GC-W17", "SC-W17", "GB-W18", "SB-W18", "GA-W18", "SA-W18", "B47", "E14", "UI78", "U83",
          "M93", "M94", "GV132", "EC83", "GV133", "M95",  # crystals that look copied and pasted, and their cores (2 Jan 2027)
-         "M105", "M104", "UI95", "UI92", "B51",  # faults in nine pictures of matches (2 Jan 2027)
+         "M105", "M104", "M106", "UI95", "UI92", "UI96", "B51",  # faults in nine pictures of matches (2 Jan 2027)
          "M100", "B49", "M96", "M98", "M99", "GV138", "B33",  # a base at the coast by night: stray lines, water, light and shadow (2 Jan 2027)
          "UI81", "UI80", "UI79", "U84",  # orders that are hard to finish or cancel (2 Jan 2027); before them: no button for patrol, helicopters that can't land; his problem reports of the same day: superweapons without their own building
          # the review of the whole game, 2 Jan 2027: "please fix all of the issues identified"
@@ -12928,6 +12990,55 @@ RUN_CHOICES.append({
     "why": "Nobody should join the leader in the last minute.",
 })
 
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U37", "question": "How long does a start or landing take up the runway?",
+    "chose": "1.5 seconds and an eighth of a second for each tile the plane needs: 2.3 for light planes, 3.8 for jets, 4.5 for big bombers",
+    "instead_of": ["The same for every plane"],
+    "why": "A line of bombers then takes a while to get up, as the design says, and light planes hardly wait.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U37", "question": "What does a plane do whose fuel runs out while it waits to land?",
+    "chose": "It comes down at once, beside the one before it",
+    "instead_of": ["It falls", "Every plane keeps more fuel for waiting"],
+    "why": "Nobody should lose planes to a queue, and a bigger reserve would shorten the reach of every aircraft.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U37", "question": "What does a plane do on the ground when its runway has become too short?",
+    "chose": "It waits there with its order and its owner is told once",
+    "instead_of": ["It starts all the same"],
+    "why": "Otherwise a hole would stop nothing.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U37", "question": "What does an emergency landing on too short a strip cost?",
+    "chose": "15% of its health and up to 45% more, and it ends behind the strip, never by chance",
+    "instead_of": ["A chance to lose the plane"],
+    "why": "The player can see beforehand what it costs, and the same match always plays the same.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U37", "question": "When is the Front's strip mud?",
+    "chose": "While the ground is wet after rain, for as long as the map's own wet ground lasts",
+    "instead_of": ["A timer of its own"],
+    "why": "What the player sees on the ground and what the planes can do are then the same.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U37", "question": "What does Geneva get back for mats it picks up?",
+    "chose": "All that they cost while they are whole, half when they are torn",
+    "instead_of": ["Half, as for all buildings"],
+    "why": "The row says that they can be picked up again.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U37", "question": "When does a town let a side land?",
+    "chose": "Unless it trusts it less than 20, or trusts another side with 60 or more; a town that never met it lets it land",
+    "instead_of": ["Only after the side has earned trust"],
+    "why": "These are the numbers of U29, and a jet with a hole in its runway has no time to earn trust.",
+})
+
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
@@ -12966,7 +13077,7 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["U37", "M41", "AU27"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["M41", "AU27", "E14"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -12994,6 +13105,7 @@ CLOSED = {
     "U66": "the PR \"U66: Groups keep to their right in a narrow pass, or wait outside it\"",
     "B19": "the PR \"B19: Streets between the buildings of a base\"",
     "GM35": "the PR \"GM35: A match with a set end, won by points\"",
+    "U37": "the PR \"U37: The length of a runway decides which planes can use it\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",

@@ -79,10 +79,11 @@ export function findFreeGround({ nav, movement, x, y, taken = [] }) {
 /**
  * First free parking spot inside an airfield's footprint or any attached
  * hangar / open-stand / helipad footprints, closest to the airfield centre.
- * Returns null when every pad tile holds a live aircraft.
+ * Returns null when every pad tile holds a live aircraft or is in `promised`,
+ * the places that others are on their way to.
  */
-export function findAirfieldSpot({ building: { tx, ty, width, height }, tileSize = 48, entities = [], extraFootprints = [] }) {
-    const aircraft = [];
+export function findAirfieldSpot({ building: { tx, ty, width, height }, tileSize = 48, entities = [], extraFootprints = [], promised = [] }) {
+    const aircraft = [...promised];
     for (const entity of entities) {
         if (!entity?.active || entity.destroyed || entity.getComponent(HealthComponent)?.isDead) continue;
         const movement = entity.getComponent(MovementComponent);

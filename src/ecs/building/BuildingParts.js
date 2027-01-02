@@ -13,6 +13,7 @@
  */
 
 import { TERRAIN, TILE_FLAGS, DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
+import { WET_STEPS, getWetStepAt } from "../../map/wetGround.js";
 import { roleOf } from "../../data/capabilities.js";
 import { definitionForFaction } from "../../data/gameData.js";
 import {
@@ -39,6 +40,12 @@ export const DEFAULT_SLIPWAY_BASE_TILES = 4;
 export const DEFAULT_SLIPWAY_PIECE_TILES = 2;
 export const CIVILIAN_GRAVEL_RUNWAY_TILES = 16;
 export const CIVILIAN_CONCRETE_RUNWAY_TILES = 24;
+/** What a light plane needs, and all that still gets through the mud of an earth strip (U37). */
+export const LIGHT_RUNWAY_TILES = 6;
+/** At this share of its health or less a piece of runway has a hole in it. Light alloy mats tear early. */
+const HOLED_AT = Object.freeze({ "alloy-mat": 0.5 });
+/** What a side's strips are made of where its airfield doesn't say so, as the airbases of old saves. */
+const FACTION_SURFACES = Object.freeze({ factionB: "earth", factionC: "alloy-mat" });
 
 export const PART_REASONS = Object.freeze({
     NO_PARENT: "no-matching-parent",
@@ -100,6 +107,12 @@ export const SHIP_SLIPWAY_LENGTHS = Object.freeze({
     "aircraft-carrier": 10
 });
 
+/** Places for planes at a town's airport (U29). */
+const CIVILIAN_AIRPORT_PADS = Object.freeze({ "n-1950-airport-terminal": 6, "n-1950-concrete-runway": 6 });
+
+/** Whether a building is a town's airport or its runway. */
+export const isCivilianAirport = (entity) => Object.hasOwn(CIVILIAN_AIRPORT_RUNWAYS, entity?.getComponent?.(BuildingComponent)?.buildingType ?? "");
+
 const CARDINAL_DIRS = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0]]);
 const BLOCKING_FLAGS = TILE_FLAGS.UNBUILDABLE | TILE_FLAGS.IMPASSABLE | TILE_FLAGS.RAMP;
 
@@ -139,12 +152,12 @@ function isFinishedBuilding(entity) {
     return !b.constructing;
 }
 
-function isOperationalBuilding(entity) {
+function isOperationalBuilding(entity, brokenAt = 0.25) {
     if (!isFinishedBuilding(entity)) return false;
     const b = entity.getComponent(BuildingComponent);
     if (b.damageState === "critical" || b.damageState === "destroyed") return false;
     const h = entity.getComponent?.(HealthComponent);
-    if (h && h.maxHealth > 0 && h.currentHealth / h.maxHealth <= 0.25) return false;
+    if (h && h.maxHealth > 0 && h.currentHealth / h.maxHealth <= brokenAt) return false;
     return true;
 }
 
@@ -667,12 +680,30 @@ function isPierBerthAligned(fp, pierFp, existingFps) {
     return existingFps.some((ex) => sharesOrthogonalEdge(fp, ex) && fp.tx !== undefined && pierFp.tx !== undefined);
 }
 
+/** What the runway of an airfield is made of: `concrete`, `earth`, `alloy-mat` or a town's `gravel`. */
+export function runwaySurfaceOf(airfieldEntity, buildingDefs = null) {
+    const b = airfieldEntity?.getComponent?.(BuildingComponent);
+    if (!b) return "concrete";
+    if (isCivilianAirport(airfieldEntity)) return CIVILIAN_AIRPORT_RUNWAYS[b.buildingType] < CIVILIAN_CONCRETE_RUNWAY_TILES ? "gravel" : "concrete";
+    return effectiveDef(buildingDefs, b.buildingType, b.faction)?.runwaySurface ?? FACTION_SURFACES[b.faction] ?? "concrete";
+}
+
+/** Whether this is a laid mat of light alloy, which can be rolled up again for all that it cost, as long as it is whole. */
+export function isLiftableMat(entity, buildingDefs = null) {
+    const b = entity?.getComponent?.(BuildingComponent);
+    if (lookupDef(buildingDefs, b?.buildingType)?.partKind !== "runway" || FACTION_SURFACES[b.faction] !== "alloy-mat") return false;
+    const health = entity.getComponent(HealthComponent);
+    return !health || health.currentHealth / health.maxHealth > HOLED_AT["alloy-mat"];
+}
+
 /**
  * Compute longest unbroken contiguous runway length (tiles) for an airfield or
  * civilian airport, breaking the strip wherever a `runway-piece` is destroyed,
- * still constructing, or critically damaged (`<= 25%` HP / cratered).
+ * still constructing, or critically damaged (`<= 25%` HP / cratered; mats at half).
+ * A strip of rolled earth is mud while the ground is wet: then `lengthTiles` is
+ * what light planes need, and `dryLengthTiles` what it will be again.
  */
-function computeRunwaySummary(airfieldEntity, parts = [], buildingDefs = null, tileSize = DEFAULT_TILE_SIZE) {
+function computeRunwaySummary(airfieldEntity, parts = [], buildingDefs = null, tileSize = DEFAULT_TILE_SIZE, tileMap = null) {
     const afp = footprintOfEntity(airfieldEntity, buildingDefs, tileSize);
     const baseTiles = baseRunwayTilesForBuilding(airfieldEntity, buildingDefs);
     const b = airfieldEntity?.getComponent?.(BuildingComponent);
@@ -680,7 +711,8 @@ function computeRunwaySummary(airfieldEntity, parts = [], buildingDefs = null, t
 
     const runwayParts = parts.filter((p) => lookupDef(buildingDefs, p.getComponent(BuildingComponent).buildingType)?.partKind === "runway");
     const totalPieces = runwayParts.length;
-    const opParts = runwayParts.filter((p) => isOperationalBuilding(p));
+    const surface = runwaySurfaceOf(airfieldEntity, buildingDefs);
+    const opParts = runwayParts.filter((p) => isOperationalBuilding(p, HOLED_AT[surface]));
     const brokenPieces = totalPieces - opParts.length;
 
     const segments = [];
@@ -730,8 +762,15 @@ function computeRunwaySummary(airfieldEntity, parts = [], buildingDefs = null, t
     const extraRunways = parts.filter((p) => isFinishedBuilding(p))
         .reduce((sum, p) => sum + (Number(lookupDef(buildingDefs, p.getComponent(BuildingComponent).buildingType)?.partEffects?.extraRunwaySlot) || 0), 0);
 
+    const isMud = surface === "earth" && Boolean(tileMap && afp) && getWetStepAt(
+        tileMap, Math.floor((bestMinTx + bestMaxTx) / 2), Math.floor(afp.ty + afp.height / 2)
+    ) >= WET_STEPS.WET;
+    const usableTiles = isMud ? Math.min(bestTiles, LIGHT_RUNWAY_TILES) : bestTiles;
     return {
-        lengthTiles: bestTiles,
+        lengthTiles: usableTiles,
+        dryLengthTiles: bestTiles,
+        surface,
+        isMud,
         baseTiles,
         totalPieces,
         operationalPieces: opParts.length,
@@ -740,7 +779,7 @@ function computeRunwaySummary(airfieldEntity, parts = [], buildingDefs = null, t
         eastX: bestMaxTx * tileSize,
         centerlineY: afp ? (afp.ty + afp.height * 0.72) * tileSize : 0,
         simultaneousRunways: 1 + extraRunways,
-        allowedClassesLabel: allowedAircraftLabel(bestTiles)
+        allowedClassesLabel: allowedAircraftLabel(usableTiles)
     };
 }
 
@@ -749,7 +788,7 @@ export function getEffectiveRunwayLength(world, airfieldEntity, buildingDefs = n
     if (!airfieldEntity) return computeRunwaySummary(null, [], buildingDefs, tileSize);
     const side = sideOf(airfieldEntity);
     const parts = partsOfParent(world, side, airfieldEntity.id, buildingDefs);
-    return computeRunwaySummary(airfieldEntity, withoutBlockedRunway(world, parts, buildingDefs, tileSize), buildingDefs, tileSize);
+    return computeRunwaySummary(airfieldEntity, withoutBlockedRunway(world, parts, buildingDefs, tileSize), buildingDefs, tileSize, world?.tileMap ?? null);
 }
 
 /** A runway piece with the wreck of an aircraft on it is shut until the wreck is gone (C27). */
@@ -779,7 +818,7 @@ export function getAirfieldPadSummary(world, airfieldEntity, buildingDefs = null
     const b = airfieldEntity.getComponent?.(BuildingComponent);
     const side = sideOf(airfieldEntity);
     const def = effectiveDef(buildingDefs, b?.buildingType, b?.faction);
-    const baseAirPads = Number.isFinite(def?.baseAirPads) ? def.baseAirPads : 2;
+    const baseAirPads = Number.isFinite(def?.baseAirPads) ? def.baseAirPads : CIVILIAN_AIRPORT_PADS[b?.buildingType] ?? 2;
     const parts = partsOfParent(world, side, airfieldEntity.id, buildingDefs).filter(isFinishedBuilding);
 
     let shelteredPads = baseAirPads;
@@ -845,6 +884,9 @@ export function checkAircraftEligibilityAtAirfield(world, airfieldEntity, unitDe
     const pads = getAirfieldPadSummary(world, airfieldEntity, buildingDefs);
     const isHeli = unitDef?.id === "transport-helicopter" || unitDef?.id === "light-helicopter" || unitDef?.id === "four-rotor-lifter";
 
+    if (runway.isMud && runway.dryLengthTiles >= reqRunway && runway.lengthTiles < reqRunway) {
+        return { ok: false, missingRunwayTiles: 0, missingPieces: 0, noFreePad: false, isMud: true, reason: "The strip is mud after the rain: light planes only until it dries" };
+    }
     if (runway.lengthTiles < reqRunway) {
         const missingRunwayTiles = reqRunway - runway.lengthTiles;
         const missingPieces = Math.ceil(missingRunwayTiles / DEFAULT_RUNWAY_PIECE_TILES);
@@ -886,7 +928,7 @@ function computeSlipwaySummary(yardEntity, parts = [], buildingDefs = null, tile
     // Walk contiguous operational slipway pieces seaward from the yard's outer edge
     const { dx, dy } = seawardVector(yfp?.facing ?? 2);
     let edge = yfp ? (dy > 0 ? yfp.ty + yfp.height : dy < 0 ? yfp.ty : dx > 0 ? yfp.tx + yfp.width : yfp.tx) : 0;
-    const remaining = slipwayParts.filter(isOperationalBuilding).map((p) => ({
+    const remaining = slipwayParts.filter((p) => isOperationalBuilding(p)).map((p) => ({
         p,
         fp: footprintOfEntity(p, buildingDefs, tileSize),
         tiles: Number(lookupDef(buildingDefs, p.getComponent(BuildingComponent).buildingType)?.partEffects?.slipwayTiles) || DEFAULT_SLIPWAY_PIECE_TILES

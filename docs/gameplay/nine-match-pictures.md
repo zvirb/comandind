@@ -42,7 +42,7 @@ Causes marked "most likely" come from reading the code. Nobody has made the case
 
 | Point | What is behind it | Row |
 |---|---|---|
-| Hulls are black blocks | A third of a typical 1950s unit is nearly black; 41 of 72 have more than 30% | GV150 |
+| Hulls are black blocks | A third of a typical 1950s unit is nearly black; 41 of 72 have more than 30% | GV153 |
 | Shadows of aircraft hide tanks | Each shadow is added to the others, with a hard edge | M40 |
 | Flat red and orange explosions | Small ones spend about half their time in one even colour | GV151 |
 | Shots can't be seen | Specks of a few pixels when zoomed out | C34 |
