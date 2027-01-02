@@ -1,0 +1,34 @@
+{
+  "size": [
+    112,
+    104
+  ],
+  "anchor": [
+    0.48,
+    0.6
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "wall": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "car": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "roof": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    },
+    "crater": {
+      "frames": 3,
+      "fps": 1,
+      "loop": false
+    }
+  }
+}
