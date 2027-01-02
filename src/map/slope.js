@@ -14,6 +14,14 @@
  */
 
 import { groundLevelAt, groundLiftAt } from "./groundLift.js";
+import { TILE_FLAGS } from "./TileMap.js";
+
+const isRampAt = (tileMap, tx, ty) => {
+    if (typeof tileMap.hasFlag === "function") return tileMap.hasFlag(tx, ty, TILE_FLAGS.RAMP);
+    const w = tileMap.width | 0;
+    if (!tileMap.flags || tx < 0 || ty < 0 || tx >= w || ty >= (tileMap.height | 0)) return false;
+    return (tileMap.flags[ty * w + tx] & TILE_FLAGS.RAMP) !== 0;
+};
 
 /** Speed shares on a full slope (half a level a tile or steeper): `rules.terrainHeight.slopeSpeed`. */
 export const DEFAULT_SLOPE_SPEED = Object.freeze({ uphill: 0.8, uphillLoaded: 0.65, downhill: 1.1 });
@@ -83,7 +91,21 @@ export function slopeGradient(tileMap, x, y, heading, { halfLength = 20, halfWid
     if (!tileMap) return { gx: 0, gy: 0, along: 0, across: 0 };
     const ux = Math.cos(heading);
     const uy = Math.sin(heading);
-    const lift = (dx, dy) => groundLiftAt(tileMap, x + dx, y + dy);
+    // A sample beyond a cliff edge is not ground the vehicle stands on: it reads as the height under its middle
+    const size = tileMap.tileSize || 48;
+    const middleTx = Math.floor(x / size);
+    const middleTy = Math.floor(y / size);
+    const middle = groundLevelAt(tileMap, x, y);
+    const middleLift = groundLiftAt(tileMap, x, y);
+    const lift = (dx, dy) => {
+        const sx = x + dx;
+        const sy = y + dy;
+        const tx = Math.floor(sx / size);
+        const ty = Math.floor(sy / size);
+        if ((tx !== middleTx || ty !== middleTy) && Math.abs(groundLevelAt(tileMap, sx, sy) - middle) >= 0.999
+            && !isRampAt(tileMap, tx, ty) && !isRampAt(tileMap, middleTx, middleTy)) return middleLift;
+        return groundLiftAt(tileMap, sx, sy);
+    };
     const along = (lift(ux * halfLength, uy * halfLength) - lift(-ux * halfLength, -uy * halfLength)) / (2 * halfLength);
     // Left of the heading on the screen, y pointing down
     const lx = uy;
@@ -108,7 +130,9 @@ export const FLAT_TILT = Object.freeze({ gx: 0, gy: 0, lean: 0 });
  */
 export function tiltFromGradient({ gx = 0, gy = 0, lean = 0 } = {}) {
     const skewY = Math.atan(-gx);
-    return { skewX: lean, skewY: skewY === 0 ? 0 : skewY, scaleX: 1 / Math.cos(skewY), scaleY: 1 - gy };
+    // PIXI moves the top of a picture west for a positive skew.x, so a lean forward to the east is negative
+    const skewX = lean === 0 ? 0 : -lean;
+    return { skewX, skewY: skewY === 0 ? 0 : skewY, scaleX: 1 / Math.cos(skewY), scaleY: 1 - gy };
 }
 
 /** One frame of easing a shown tilt towards the wanted one; stands still when no match time passed. */

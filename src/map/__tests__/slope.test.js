@@ -6,6 +6,8 @@ import { World } from "../../ecs/World.js";
 import { MovementSystem, UnitMovementSystem, groundSlopeMultiplier, slopeTiltFor } from "../../ecs/System.js";
 import { MovementComponent, TransformComponent, UnitComponent, VelocityComponent } from "../../ecs/Component.js";
 import { HarvesterComponent } from "../../ecs/ResourceComponents.js";
+import { MetalTruckComponent } from "../../ecs/economy/MetalTruckSystem.js";
+import { FoodHarvesterComponent } from "../../ecs/economy/FoodHarvesterSystem.js";
 import { hashSimState } from "../../core/fixedPoint.js";
 import { TILE_FLAGS } from "../TileMap.js";
 import { configureGroundLift, groundLiftAt } from "../groundLift.js";
@@ -136,6 +138,21 @@ describe("ground under a ramp (U44)", () => {
         expect(south.skewY).toBe(0);
         expect(south.scaleY).toBeCloseTo(2 / 3);
         expect(tiltFromGradient({})).toEqual({ skewX: 0, skewY: 0, scaleX: 1, scaleY: 1 });
+        // A soldier leaning forward to the east has its head moved east: PIXI shifts the top by -sin(skew.x)
+        const lean = tiltFromGradient({ lean: infantryLean(0.5, EAST) });
+        expect(-Math.sin(lean.skewX)).toBeGreaterThan(0);
+    });
+});
+
+describe("beside a cliff (U44 review)", () => {
+    test("a vehicle on flat ground next to a wall does not tilt, one on a ramp does", () => {
+        const walls = rampMap({ axis: "ew", steps: 3 });
+        walls.flags.fill(0); // the same steps as cliffs
+        const flat = slopeGradient(walls, 10.5 * TS, 20.5 * TS, EAST, { halfLength: 38, halfWidth: 23 });
+        expect(flat.gx).toBe(0);
+        expect(flat.gy).toBe(0);
+        const ramp = rampMap({ axis: "ew", steps: 3 });
+        expect(slopeGradient(ramp, 11.5 * TS, 20.5 * TS, EAST, { halfLength: 38, halfWidth: 23 }).gx).toBeGreaterThan(0);
     });
 });
 
@@ -211,9 +228,17 @@ describe("speed on slopes (U44)", () => {
         const at = (e) => e.getComponent(TransformComponent);
         const empty = vehicle(world, 11.5 * TS, 20.5 * TS, { cls: "wheeled" });
         const full = vehicle(world, 11.5 * TS, 20.5 * TS, { cls: "wheeled", loaded: true });
+        const helium = vehicle(world, 11.5 * TS, 20.5 * TS, { cls: "wheeled" });
+        helium.addComponent(Object.assign(new MetalTruckComponent(), { currentLoad: 0, bonusHeliumLoad: 5 }));
+        world.refreshEntity?.(helium);
+        const food = vehicle(world, 11.5 * TS, 20.5 * TS, { cls: "wheeled" });
+        food.addComponent(new FoodHarvesterComponent({ currentLoad: 10 }));
+        world.refreshEntity?.(food);
         const share = (e) => groundSlopeMultiplier(e, e.getComponent(MovementComponent), map, at(e), 1, 0);
         expect(share(empty)).toBeCloseTo(0.8);
         expect(share(full)).toBeCloseTo(0.65);
+        expect(share(helium)).toBeCloseTo(0.65);
+        expect(share(food)).toBeCloseTo(0.65);
         expect(groundSlopeMultiplier(empty, empty.getComponent(MovementComponent), map, at(empty), -1, 0)).toBeCloseTo(1.1);
         for (const cls of ["infantry", "air", "naval"]) {
             const other = vehicle(world, 11.5 * TS, 20.5 * TS, { cls });

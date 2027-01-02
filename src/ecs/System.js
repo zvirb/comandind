@@ -254,7 +254,9 @@ const isGroundVehicle = (entity, movement) => (movement?.movementClass === "whee
     && !entity.hasComponent("TrainCarComponent") && !entity.hasComponent("TrainComponent");
 
 const isLoaded = (entity) => (entity.getComponent("HarvesterComponent")?.currentLoad ?? 0) > 0
-    || (entity.getComponent("MetalTruckComponent")?.currentLoad ?? 0) > 0;
+    || (entity.getComponent("FoodHarvesterComponent")?.currentLoad ?? 0) > 0
+    || (entity.getComponent("MetalTruckComponent")?.currentLoad ?? 0) > 0
+    || (entity.getComponent("MetalTruckComponent")?.bonusHeliumLoad ?? 0) > 0;
 
 /** Share of its speed a ground vehicle has on the slope along its way (U44); 1 for everything else. Part of the match. */
 export function groundSlopeMultiplier(entity, movement, tileMap, transform, dirX, dirY) {

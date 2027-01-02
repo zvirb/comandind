@@ -24,6 +24,14 @@ const CORNER_TILES = 3;
  * RoutePlanner). Without one (Christmas mode, sprite test) units go straight.
  * Units on the way keep clear of each other (see Crowd).
  */
+/** Unit vector of the way a unit went in its last step, else towards its waypoint. */
+function travelDirection(velocity, towardX, towardY) {
+    const vx = velocity?.vx || 0;
+    const vy = velocity?.vy || 0;
+    const speed = Math.hypot(vx, vy);
+    return speed > 1e-6 ? [vx / speed, vy / speed] : [towardX, towardY];
+}
+
 export class PathfindingSystem extends System {
     constructor(world, tileMap = null) {
         super(world);
@@ -698,8 +706,8 @@ export class PathfindingSystem extends System {
         const baseSpeed = (typeof this.world?.getSpeedMultiplier === "function"
             ? movement.speed * this.world.getSpeedMultiplier(entity, movement, transform)
             : movement.speed) * getRaidLeaderSpeedMultiplier(entity, this.world, this.tileMap?.tileSize ?? 48)
-            // Slower uphill, a little faster downhill (U44)
-            * groundSlopeMultiplier(entity, movement, this.tileMap ?? this.world?.tileMap, transform, dx / distance, dy / distance);
+            // Slower uphill, a little faster downhill (U44), along the way it actually goes: handling may drive along the hull or back up
+            * groundSlopeMultiplier(entity, movement, this.tileMap ?? this.world?.tileMap, transform, ...travelDirection(velocity, dx / distance, dy / distance));
         const speedCap = this.plans.get(entity.id)?.speedCap;
         const effectiveSpeed = Math.min(baseSpeed, speedCap ?? Infinity, movement.escortCap ?? Infinity, movement.teamCap ?? Infinity);
         if (velocity && hasHandling(movement)) {

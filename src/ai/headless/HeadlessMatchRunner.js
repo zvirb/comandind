@@ -53,6 +53,7 @@ import { MineSystem } from "../../ecs/combat/MineSystem.js";
 import { sideOf } from "../../ecs/combat/targeting.js";
 import { resolveWeapons } from "../../ecs/combat/weapons.js";
 import { DayNightSystem } from "../../ecs/DayNightSystem.js";
+import { configureSlopeSpeed } from "../../map/slope.js";
 import { StealthSystem } from "../../ecs/StealthSystem.js";
 import { BaseStockSystem } from "../../ecs/economy/BaseStockSystem.js";
 import { WildlifeSystem } from "../../ecs/economy/WildlifeSystem.js";
@@ -374,6 +375,8 @@ export function runHeadlessMatch({
         buildOrders
     });
     const tileSize = gameData.getTileSize();
+    // The same slope speeds as a match in the game (U44)
+    configureSlopeSpeed(gameData.rules?.terrainHeight);
     const mapData = providedMapData || generateHeadlessSkirmishMap({
         seed,
         factionCount: factions.length,

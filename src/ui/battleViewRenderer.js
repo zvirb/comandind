@@ -3,25 +3,47 @@ import { SpriteComponent, TransformComponent, UnitComponent, BuildingComponent }
 
 // The atlas packs trimmed rectangles. Restore each part's offset in the
 // untrimmed image before applying its anchor and the parent's display scale.
-export function spriteLayers(sprite, layers = [], px = 0, py = 0, parentScale = 1) {
+export function spriteLayers(sprite, layers = [], px = 0, py = 0, parentScale = 1, bend = null) {
     if (!sprite.visible) return layers;
     const x = px + sprite.x * parentScale, y = py + sprite.y * parentScale;
     const scale = parentScale * sprite.scale.x;
+    // A vehicle bent onto a slope or a soldier leaning (U44): skew and a height unlike the width, about its place
+    const skewX = sprite.skew?.x || 0, skewY = sprite.skew?.y || 0;
+    const depth = sprite.scale.x ? sprite.scale.y / sprite.scale.x : 1;
+    if (!bend && (skewX || skewY || Math.abs(depth - 1) > 1e-6)) {
+        bend = { ox: x, oy: y, a: Math.cos(skewY), b: Math.sin(skewY), c: Math.sin(skewX) * depth, d: Math.cos(skewX) * depth };
+    }
     const { source, frame, trim, orig } = sprite.texture;
     if (source?.resource && frame.width && frame.height) {
         layers.push({
             image: source.resource, frame, tint: sprite.tint ?? 0xffffff,
             width: frame.width * scale, height: frame.height * scale,
             x: x + ((trim?.x || 0) - orig.width * sprite.anchor.x) * scale,
-            y: y + ((trim?.y || 0) - orig.height * sprite.anchor.y) * scale
+            y: y + ((trim?.y || 0) - orig.height * sprite.anchor.y) * scale,
+            bend
         });
     }
-    if (sprite.teamLayer) spriteLayers(sprite.teamLayer, layers, x, y, scale);
-    for (const gun of sprite.turretSprites || []) spriteLayers(gun, layers, x, y, scale);
+    if (sprite.teamLayer) spriteLayers(sprite.teamLayer, layers, x, y, scale, bend);
+    for (const gun of sprite.turretSprites || []) spriteLayers(gun, layers, x, y, scale, bend);
     return layers;
 }
 
+const sameBend = (a, b) => a === b || (Boolean(a) && Boolean(b)
+    && a.ox === b.ox && a.oy === b.oy && a.a === b.a && a.b === b.b && a.c === b.c && a.d === b.d);
+
 function paintLayer(ctx, layer, view) {
+    const { bend } = layer;
+    if (bend) {
+        ctx.save();
+        ctx.transform(bend.a, bend.b, bend.c, bend.d, bend.ox - bend.a * bend.ox - bend.c * bend.oy, bend.oy - bend.b * bend.ox - bend.d * bend.oy);
+        paintFlat(ctx, layer, view);
+        ctx.restore();
+        return;
+    }
+    paintFlat(ctx, layer, view);
+}
+
+function paintFlat(ctx, layer, view) {
     const f = layer.frame;
     if (layer.tint === 0xffffff) {
         ctx.drawImage(layer.image, f.x, f.y, f.width, f.height, layer.x, layer.y, layer.width, layer.height);
@@ -106,7 +128,8 @@ function sameFrames(frames, previous) {
             && item.layers.every((layer, j) => {
                 const old = prior.layers[j];
                 return layer.frame === old.frame && layer.image === old.image && layer.tint === old.tint
-                    && layer.x === old.x && layer.y === old.y && layer.width === old.width && layer.height === old.height;
+                    && layer.x === old.x && layer.y === old.y && layer.width === old.width && layer.height === old.height
+                    && sameBend(layer.bend, old.bend);
             });
     });
 }
