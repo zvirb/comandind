@@ -13254,7 +13254,7 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["AI42", "AU27", "U38"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AU27", "U84"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -13269,6 +13269,8 @@ HOLDS = {
 CLOSED = {
     "CM20": "the PR \"CM20, CM21: The first two UN missions\"",
     "CM21": "the PR \"CM20, CM21: The first two UN missions\"",
+    "U38": "the PR \"U38 and U83: Helicopters work by themselves, and land on order\"",
+    "U83": "the PR \"U38 and U83: Helicopters work by themselves, and land on order\"",
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
     "M102": "the PR \"M102: Tanks flatten fences, stalls and lamp posts in a match\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
@@ -14544,4 +14546,25 @@ RUN_CHOICES.append({
     "chose": "No. Easy is played to the end on every pull request, and the parts one at a time. Hard is played by hand with UN2_LEVELS and UN2_CAREFUL",
     "instead_of": ["All levels on every pull request"],
     "why": "Each play-through takes one to two minutes, and a small change anywhere in the match can tip a close one.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U38", "question": "How much does a helicopter bring, and what does a side without a hospital do with its wounded?",
+    "chose": "Crates of 2 or 4, so a tenth to a sixth of what a train brings. Medics at the pad treat the wounded of a side without a hospital",
+    "instead_of": ["Larger crates", "Fetching wounded only for sides with a hospital"],
+    "why": "The row asks for a tenth of a train's load. Without medics at the pad one side could not use that work at all.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U38", "question": "Which works can a pad do, and which vehicles get a mechanic?",
+    "chose": "Any work at any pad; by itself what the building beside it is for. A mechanic comes to vehicles under half of their health",
+    "instead_of": ["Only the work of the building beside the pad", "Also pulling out vehicles that are stuck"],
+    "why": "The player is asked to choose, and a helicopter with a mechanic has nothing to pull a tank with.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U83", "question": "Which key lands a helicopter, and what does one do whose fuel reaches no airfield?",
+    "chose": "Shift+F, beside F for refuel. With less than 15% fuel it lands where it is, and a fuel truck can fill it there",
+    "instead_of": ["A plain letter", "Flying on until it falls"],
+    "why": "All plain letters are taken. A landed helicopter can be saved, a fallen one can't.",
 })

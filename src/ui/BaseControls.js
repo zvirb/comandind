@@ -13,7 +13,7 @@ import * as PIXI from "pixi.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
 import { FACTION_IDS, RESOURCE_IDS, canEndLine, producerCapabilityForUnit, resolveForFaction, rosterForFaction } from "../data/gameData.js";
 import { hasBuildingCapability } from "../data/capabilities.js";
-import { BASE_REACH_TILES, baseAt, basesOf } from "../game/baseStocks.js";
+import { BASE_REACH_TILES, baseAt, baseOfDepot, basesOf } from "../game/baseStocks.js";
 import { getBaseLightState } from "../game/baseLights.js";
 import { lineKey, lineOrder } from "../game/lineOrders.js";
 import { hasUpgrade, isUpgradeEnabled, upgradesFor } from "../game/upgrades.js";
@@ -98,7 +98,8 @@ import {
     isPartDefinition,
     planLinearPartDrag
 } from "../ecs/building/BuildingParts.js";
-import { padWork, waysOfPad } from "../ecs/building/helipads.js";
+import { PAD_CHOICES, PAD_WORKS, padChoiceOf, workOfPad } from "../ecs/air/padWorks.js";
+import { isHelipad, padWork, waysOfPad } from "../ecs/building/helipads.js";
 import { keepFocus } from "./kit/keepPlace.js";
 
 const YELLOW = 0xffd83d;
@@ -142,6 +143,17 @@ export function powerReading(grid) {
     const state = used > made ? "low" : used > made * 0.8 && used > 0 ? "warn" : "ok";
     return { text: `${used} / ${made}`, fill: made > 0 ? Math.min(1, used / made) : used > 0 ? 1 : 0, state };
 }
+
+/** What a helipad's helicopters do by themselves (U38). */
+const PAD_WORK_WORDS = Object.freeze({
+    auto: { label: "By itself", text: "What the building beside it is for: crates at a headquarters, squads at barracks, wounded at a hospital, a mechanic at a repair building, fuel at a supply depot." },
+    freight: { label: "Crates", text: "Brings other bases the crates that they lack, and takes some back." },
+    squads: { label: "Squads", text: "Flies new soldiers of the barracks beside it to their rally point." },
+    wounded: { label: "Wounded", text: "Fetches badly wounded soldiers out of the fight." },
+    mechanic: { label: "Mechanic", text: "Brings a mechanic to vehicles that stand broken." },
+    fuel: { label: "Fuel", text: "Brings a crate of fuel to vehicles that ran dry." },
+    none: { label: "Nothing", text: "Its helicopters wait for your orders." }
+});
 
 export class BaseControls {
     constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, dayNight = null, commandSystem, selectionSystem, matchTask = null, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], foundThings = null, onStance = () => {}, isRadarShown = () => false, isKnown = () => true, keyMap = new KeyMap() }) {
@@ -1645,12 +1657,13 @@ export class BaseControls {
             ids: helicopters.map(({ id }) => id),
             taken: transports.reduce((sum, { passengerIds }) => sum + passengerIds.length, 0) - loads.length,
             seats: transports.reduce((sum, { capacity }) => sum + capacity, 0),
+            landed: transports.filter(({ landed }) => landed).length,
             isFetching: transports.some(({ lift }) => lift?.job === "fetch"),
             onHook: loads.map((load) => lifts.unitDefs?.get(load.getComponent(UnitComponent).unitType)?.name ?? "a vehicle")
         };
     }
 
-    helicopterNodes({ ids, taken, seats, onHook, isFetching }) {
+    helicopterNodes({ ids, taken, seats, onHook, isFetching, landed }) {
         const order = (place = {}) => {
             this.commandSystem?.enqueue?.(COMMAND_TYPES.UNLOAD_TRANSPORT, { entityIds: ids, ...place }, { tick: (this.world?.tick ?? 0) + 1, playerId: this.playerId });
         };
@@ -1685,7 +1698,7 @@ export class BaseControls {
         there.id = "unit-unload-there";
         there.title = "Choose on the map where it lands or puts the vehicle down. While it fetches somebody it goes there afterwards.";
         return [
-            el("p", { id: "unit-helicopter-seats", role: "status" }, [`Seats ${taken} / ${seats}`, ...onHook.map((name) => `on the hook: ${name}`)].join(", ")),
+            el("p", { id: "unit-helicopter-seats", role: "status" }, [`Seats ${taken} / ${seats}`, ...onHook.map((name) => `on the hook: ${name}`), ...(landed > 0 ? [ids.length === 1 ? "landed" : `${landed} landed`] : [])].join(", ")),
             el("div", { class: "base-panel__row", role: "group", "aria-label": "Unload the helicopter" }, here, there)
         ];
     }
@@ -1776,6 +1789,64 @@ export class BaseControls {
         return { text, parts: compatible };
     }
 
+    /** What the helicopters of an own helipad do by themselves (U38), or null. */
+    padStatus(entity) {
+        const building = entity?.getComponent?.(BuildingComponent);
+        const { buildingDefs, match } = this.base;
+        if (!building || building.constructing || !this.world?.padWorkSystem || !isHelipad(entity, buildingDefs)) return null;
+        if ((building.playerId ?? building.faction) !== this.playerId) return null;
+        const work = workOfPad(this.world, entity, buildingDefs);
+        const { toId = null } = building.padWork ?? {};
+        const flying = aircraftAt(this.world, entity).filter((one) => one.getComponent(TransportComponent)?.errand).length;
+        const bases = basesOf(match, this.playerId);
+        const fixed = toId === null ? null : baseOfDepot(match, this.playerId, toId);
+        return {
+            choice: padChoiceOf(entity), work, toId: fixed ? toId : null, canFix: work === PAD_WORKS.FREIGHT && bases.length > 1,
+            text: [
+                PAD_WORK_WORDS[work ?? "none"].text,
+                fixed ? `Always to base ${bases.indexOf(fixed) + 1}.` : "",
+                work === PAD_WORKS.WOUNDED && !this.world.padWorkSystem.hospitalFor(this.playerId, entity.getComponent(TransformComponent)) ? "Without a hospital, medics treat them beside the pad." : "",
+                work === PAD_WORKS.FREIGHT && bases.length < 2 ? "It needs a second base." : "",
+                flying > 0 ? "On its way now." : ""
+            ].filter(Boolean).join(" ")
+        };
+    }
+
+    padNodes(entity, { choice, toId, canFix, text }) {
+        const order = (work, to = null) => this.send(COMMAND_TYPES.PAD_WORK, { entityIds: [entity.id], work, toId: to });
+        const buttons = PAD_CHOICES.map((id) => {
+            const node = button({ label: PAD_WORK_WORDS[id].label, pressed: choice === id, onClick: () => order(id) });
+            node.dataset.padWork = id;
+            node.title = PAD_WORK_WORDS[id].text;
+            return node;
+        });
+        const nodes = [
+            el("p", { id: "pad-work-status", role: "status" }, text),
+            el("div", { class: "base-panel__row", id: "pad-work", role: "group", "aria-label": "What its helicopters do by themselves" }, ...buttons)
+        ];
+        if (canFix) {
+            const isPicking = Boolean(this.matchTask?.is("padRoute"));
+            const route = button({
+                label: toId === null ? "Fix the route…" : "To any base",
+                pressed: isPicking,
+                onClick: () => {
+                    if (toId !== null) order(choice);
+                    else if (isPicking) this.matchTask.cancel({ reason: "toggle" });
+                    else this.selectionSystem?.pickPoint(({ x, y }) => {
+                        const base = baseAt(this.base.match, this.playerId, x, y, BASE_REACH_TILES * this.tileMap.tileSize);
+                        if (base) order(choice, base.depots[0].id);
+                        this.refresh();
+                    }, "deploy", { task: { id: "padRoute", ...TASKS_COPY.tasks.padRoute } });
+                    this.refresh();
+                }
+            });
+            route.id = "pad-route-btn";
+            route.title = toId === null ? "Choose one of your bases on the map. Its crates then always go there." : "Crates go to the base that needs them most again.";
+            nodes.push(el("div", { class: "base-panel__row" }, route));
+        }
+        return nodes;
+    }
+
     /** Who stands in a hangar, on a stand or on a helipad, and who has the place while in the air (B21). */
     placesText(entity, places, def) {
         if (def.partEffects?.heliPads) return `${this.wayInText(entity)} ${this.tenantsText(entity, places, def)}`;
@@ -1829,6 +1900,7 @@ export class BaseControls {
         const farm = this.farmStatus(entity);
         const plant = this.powerPlantStatus(entity);
         const expansion = this.expansionStatus(entity);
+        const padStatus = this.padStatus(entity);
         const isOwnField = Boolean(expansion) && canonicalBuildingRole(entity, this.base.buildingDefs, entity.getComponent(BuildingComponent).faction) === "airfield";
         const planes = expansion ? aircraftAt(this.world, entity, { isField: isOwnField }) : [];
         const canTrade = this.canTradeAt(entity);
@@ -1858,7 +1930,7 @@ export class BaseControls {
         const swRemainSec = swSlot ? Math.max(0, Math.ceil((swSlot.requiredMs - swSlot.chargeMs) / 1000)) : 0;
         const swAiming = Boolean(isSuperweaponBldg && swWeaponId && (this.matchTask?.is(`superweapon:${swWeaponId}`) || this.selectionSystem?.pointPickMode === "target"));
         const key = JSON.stringify([
-            entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, expansion?.text ?? "", expansion?.parts?.map((p) => p.id) ?? [], planes.map(({ id }) => id), canTrade,
+            entity?.id, this.sellAsked, canSell, canRepair, price, waiting, repairing, farm, plant, expansion?.text ?? "", padStatus, this.matchTask?.is("padRoute") ?? false, expansion?.parts?.map((p) => p.id) ?? [], planes.map(({ id }) => id), canTrade,
             canOpenBigMap, canRally, hasRally ? Math.round(rallyPoint.x) : null, hasRally ? Math.round(rallyPoint.y) : null, pickingRally,
             isIndirectDef, bldgComp?.holdFire, bldgComp?.bombardSpot, bldgComp?.shellMode, bldgComp?.crewEmpty, Math.trunc(bldgComp?.crewHealth || 0), pickingBombard,
             canControlLights, lightBase?.id ?? null, lightState?.mode ?? null, lightState?.lit ?? null, goingDarkSec,
@@ -1897,6 +1969,7 @@ export class BaseControls {
                 nodes.push(row);
             }
         }
+        if (padStatus) nodes.push(...this.padNodes(entity, padStatus));
         if (planes.length > 0) {
             const planesBtn = button({
                 label: planes.length === 1 ? "Select its aircraft" : `Select its ${planes.length} aircraft`,
