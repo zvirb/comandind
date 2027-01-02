@@ -13156,3 +13156,10 @@ RUN_CHOICES.append({
     "instead_of": ["As long as one sign"],
     "why": "In deep fields the team came out of the lane onto the next mine.",
 })
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M92", "question": "Which water counts for a harbour and offshore oil?",
+    "chose": "Count open banks on the main sea for naval construction. Give each side a deposit off a viable yard on that water, or omit offshore deposits for all sides. Land maps keep lakes and land oil. Only a naval yard launches the offshore rig.",
+    "instead_of": ["Dig a small oil pond for each start", "Allow a deposit on any water tile"],
+    "why": "Markus wants offshore rigs built at naval bases with enough room and a water route to the oil. An isolated pond offers neither.",
+})

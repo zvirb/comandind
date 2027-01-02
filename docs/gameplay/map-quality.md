@@ -84,6 +84,25 @@ Measured on 2 January 2027 on 61 generated maps (four climates; land, coast, isl
 
 ![A base on flat land behind a wall of rock, with the sea on the other side](shore-wall-2027-01-02.jpg)
 
+### Open banks and working harbours
+
+Count the four sides of each land tile that touch water. A corner can contribute two borders. Split shared land between starts by distance over land, excluding neutral islands. A low bank is sand, earth, road or shore at water level. Each home needs at least 60% open. A cliff needs a raised back at least three tiles deep and a face 6 to 20 tiles long.
+
+These are two-player temperate maps, 384 tiles square, seeds 1 to 5, first generation attempt. For naval maps the percentages count only the main water body where the yard can be placed. Counting inland oil ponds used to overstate access. For land maps the count includes every lake.
+
+| Map | Open before | Open now | Lowest berth coverage of open bank |
+|---|---:|---:|---:|
+| Land with lakes | 96.1% | 96.1% | No naval economy |
+| Coast | 89.8% | 99.3% | 36.3% |
+| Local islands | 100% | 100% | 54.2% |
+| Two shores | 21.3% | 95.6% | 96.0% |
+| Across the water, islands | 10.0% | 96.4% | 54.8% |
+| Great river | 99.3% | 94.8% | 48.8% |
+
+A berth covers a straight eight-tile stretch with three clear rows of level ground, two water rows for a quay and twelve more for the longest ship. At least half its frontage reaches deep water within ten tiles of the quay. Count overlapping stretches once. Each naval start needs a berth within 40 tiles and coverage of at least one third of its open bank. Bridges count against the open share. The river test also keeps the narrows and steel bridges apart.
+
+Run `node .agents/skills/terrain-tile-fitting/scripts/check-open-shores.mjs` to repeat the count. To measure an earlier build, pass its checkout path as the first argument.
+
 Already in the queue: both halves of a map are mirrored (M41), cliff faces (M52), pits by ironstone and copper (M53), fields further out (M56).
 
 ### Towns

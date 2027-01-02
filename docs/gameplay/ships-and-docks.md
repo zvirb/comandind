@@ -8,9 +8,11 @@ Rules and target bands for ships, the naval yard and the pier across the 1950s b
 
 - **Only offered on maps with a sea (`Q75`):** `naval-yard`, `pier` and all `"movementClass": "naval"` ships appear in the build menu only when the map has a sea (`hasSea` in `src/data/matchArt.js`, a connected body of water covering at least 5% of the map). On land-only maps with small ponds, neither the naval yard nor ships clutter the build cards.
 - **Basic ships from the start (`Q75`):** `naval-yard` (`tier 1`, requires only `hq`), `gunboat` (`tier 1`, requires only `naval-yard`) and `landing-craft` (`tier 1`, requires only `naval-yard`) need **no building or research above Tier 1** and cost only Tier 1 resources (`food`, `concrete`, `steel`, `dirty-energy`).
-- **Hover barges (`EC16` / `Q68`):** The amphibious offshore oil rig (`offshore-oil-rig`) and hover-tanker barge (`tanker-barge`) remain amphibious vehicles built without a naval yard or pier.
+- **Hover barges (`EC16` / `Q68`)** Only a naval yard launches the tier 3 offshore rig (`offshore-oil-rig`). It needs a clear water exit and remains amphibious after launch. The tanker barge keeps its existing producer. Land oil rigs still use the factory.
 
 ---
+
+Generated land maps keep their natural lakes and use land oil. On naval maps each side gets a four-by-four deposit in existing water off a [usable berth](map-quality.md#open-banks-and-working-harbours). It sits 10 to 13 tiles out, with two clear lanes on either side. If any start lacks room, all sides use land oil alone. Authored deposits and existing saves are preserved.
 
 ## 2. Coastal buildings (`buildings.json`)
 
