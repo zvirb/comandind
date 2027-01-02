@@ -48,6 +48,8 @@ export const REFUSAL_MESSAGES = Object.freeze({
     [DEPLOY_REASONS.OUT_OF_BOUNDS]: "Too close to the edge of the map.",
     [DEPLOY_REASONS.BLOCKED_TERRAIN]: "The headquarters needs 5 x 5 tiles of clear ground.",
     [DEPLOY_REASONS.ELEVATION_MISMATCH]: "The headquarters needs level ground.",
+    [DEPLOY_REASONS.PIT_FLOOR]: "Pit floors are for mobile mines; unpack on flat ground or a plateau.",
+    [DEPLOY_REASONS.CLIFF_RIM]: "Too close to the cliff edge: leave a tile of flat ground before the drop.",
     [DEPLOY_REASONS.OCCUPIED_BUILDING]: "A building is in the way.",
     [DEPLOY_REASONS.OCCUPIED_UNIT]: "Another unit is in the way.",
     [DEPLOY_REASONS.OCCUPIED_SITE]: "Something is about to be built here.",

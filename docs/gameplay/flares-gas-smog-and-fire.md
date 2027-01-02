@@ -43,3 +43,9 @@ Computer players use them by the same rules (`AI16`), and each has its own sound
 Trip flares (`AB17`), star shells (`AB18`) and flares from aircraft (`C12`) were planned before and share the light and the pictures.
 
 Broken oil and diesel pipelines burn too (`C23`): see [war-and-life.md](war-and-life.md).
+
+## Smoke screens (`AB04`)
+
+In the game since `AB04` (`src/ecs/combat/smoke.js` and `SmokeSystem.js`, numbers under `smokeScreenGenerator` of the Smoke Truck in `units.json`). The Smoke Truck lays a wall of thick smoke towards the nearest enemy that it knows of, about 10 tiles wide and 4 deep, for 10 seconds. It does so with `Lay smoke` on its card, or by itself when it is hit, and is ready again after 30 seconds. A Mortar Nest's smoke shells make the same smoke where they land.
+
+Nobody can aim into thick smoke, out of it or through it, your own units included, and whoever stands in it is hidden. Three things still go: shots that are in the air already land, mortars, howitzers and aircraft aim past it at what somebody else sees, and units within 1.5 tiles see each other. A rifle grenade's smoke stays thin: hits through it are only less likely.

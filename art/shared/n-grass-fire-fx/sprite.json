@@ -1,0 +1,13 @@
+{
+  "size": [48, 48],
+  "anchor": [0.5, 0.5],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "smoke-low": { "frames": 6, "fps": 6, "loop": true },
+    "smoke-thin": { "frames": 6, "fps": 6, "loop": true },
+    "embers-air": { "frames": 6, "fps": 10, "loop": true },
+    "foam": { "frames": 6, "fps": 6, "loop": true },
+    "rain-steam": { "frames": 6, "fps": 10, "loop": true }
+  }
+}

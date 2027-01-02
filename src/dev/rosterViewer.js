@@ -33,6 +33,7 @@ import { hasBushFireSprites, renderBushFireView } from "./bushFireViewer.js";
 import { turretScreenOffset } from "../ecs/combat/turretAndFlank.js";
 import { REGIONAL_CLOTH_PALETTES, applyClothTintPixels } from "../rendering/clothTint.js";
 import { BIOME_COLORS, TEAM_COLORS } from "../theme/colors.js";
+import { hasGrassFireSprites, renderGrassFireView } from "./grassFireViewer.js";
 
 const FACTION_META = [
     { prefix: "a", id: "factionA", label: "UN Containment Command" },
@@ -164,6 +165,10 @@ export async function openRosterViewer() {
             cancelAnimationFrame(activeRaf);
             activeRaf = null;
         }
+        if (typeof root._gv18Cleanup === "function") {
+            root._gv18Cleanup();
+            root._gv18Cleanup = null;
+        }
     };
 
     const root = document.createElement("div");
@@ -241,6 +246,7 @@ export async function openRosterViewer() {
             || manifest.sprites["n-mine-growth-water"]
         );
         const hasSmog = Boolean(manifest.sprites["n-smog-chimney"] && manifest.sprites["n-smog-bank-4"] && manifest.sprites["n-smog-glow"]);
+        const hasGrassFire = hasGrassFireSprites(manifest);
         const hasBushFire = hasBushFireSprites(manifest);
         const hasIdeas = GV27_GROUPS.every((g) => g.sprites.every((id) => Boolean(manifest.sprites[id])));
         const viewItems = [
@@ -252,6 +258,7 @@ export async function openRosterViewer() {
             ...(hasCivilians ? [["civilians", "Civilians"]] : []),
             ...(hasMines ? [["mines", "Mines (GV66)"]] : []),
             ...(hasSmog ? [["smog", "Smog (GV17)"]] : []),
+            ...(hasGrassFire ? [["grass-fire", "Grass Fire (GV18)"]] : []),
             ...(hasBushFire ? [["bush-fire", "Bush Fires (GV19)"]] : []),
             ...(hasIdeas ? [["ideas", "20 Ideas (GV27)"]] : []),
             ...(hasShared ? [["shared", "Shared Art"]] : [])
@@ -857,6 +864,13 @@ export async function openRosterViewer() {
                 dy: (opts?.dy ?? 0) + (sprite.anchor[1] * sprite.size[1] + off.y) * scale - turret.anchor[1] * turret.size[1] * tScale
             });
         };
+
+        if (state.view === "grass-fire" && hasGrassFire) {
+            root._gv18Cleanup = renderGrassFireView({
+                root, manifest, pages, params, state, mkGroup, drawCompositeFrame, tintHex, rerender: render
+            });
+            return;
+        }
 
         if (state.view === "ideas" && hasIdeas) {
             const ctrlBar = document.createElement("div");

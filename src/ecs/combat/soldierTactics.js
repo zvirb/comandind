@@ -19,6 +19,7 @@ import { NEUTRAL_FACTION } from "../../data/gameData.js";
 import { teamOfSide } from "../../game/players.js";
 import { hasElevationData, hasSightLineToTile, isAerialSpotter, isAirEntity, tileElevationOf } from "./lineOfFire.js";
 import { isOpenCrewDefence } from "./indirectDefences.js";
+import { addSmoke } from "./smoke.js";
 
 /** All 14 new 1950s soldier IDs covered by AB32. */
 export const NEW_1950_SOLDIER_IDS = Object.freeze([
@@ -282,46 +283,11 @@ export function setSoldierAmmoMode(entity, mode) {
 export function addTacticalSmokePatch(world, x, y, {
     radiusTiles = 1.6,
     durationMs = 6000,
+    thick = false,
     tileSize = DEFAULT_TILE_SIZE,
     nowMs = world?.simTimeMs ?? 0
 } = {}) {
-    if (!world || !Number.isFinite(x) || !Number.isFinite(y)) return null;
-    const active = Array.isArray(world.tacticalSmokePatches)
-        ? world.tacticalSmokePatches.filter((p) => p.untilMs > nowMs)
-        : [];
-    const patch = {
-        x,
-        y,
-        radiusPx: Math.max(1, radiusTiles) * tileSize,
-        untilMs: nowMs + Math.max(1, durationMs)
-    };
-    active.push(patch);
-    world.tacticalSmokePatches = active;
-    return patch;
-}
-
-function pointToSegmentDistSq(px, py, ax, ay, bx, by) {
-    const dx = bx - ax;
-    const dy = by - ay;
-    const lenSq = dx * dx + dy * dy;
-    if (lenSq <= 1e-6) return (px - ax) * (px - ax) + (py - ay) * (py - ay);
-    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
-    const projX = ax + dx * t;
-    const projY = ay + dy * t;
-    return (px - projX) * (px - projX) + (py - projY) * (py - projY);
-}
-
-/** Accuracy multiplier (`0.55`) when a direct-fire sightline crosses active smoke. */
-export function smokeAccuracyMultiplier(attackerPos, targetPos, world, nowMs = world?.simTimeMs ?? 0) {
-    const patches = world?.tacticalSmokePatches;
-    if (!Array.isArray(patches) || patches.length === 0 || !attackerPos || !targetPos) return 1;
-    for (let i = 0; i < patches.length; i++) {
-        const p = patches[i];
-        if (!p || nowMs >= p.untilMs) continue;
-        const distSq = pointToSegmentDistSq(p.x, p.y, attackerPos.x, attackerPos.y, targetPos.x, targetPos.y);
-        if (distSq <= p.radiusPx * p.radiusPx) return 0.55;
-    }
-    return 1;
+    return addSmoke(world, x, y, { radiusPx: Math.max(1, radiusTiles) * tileSize, durationMs, thick, nowMs });
 }
 
 /**
