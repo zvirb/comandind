@@ -4002,6 +4002,44 @@
         }
       }
     },
+    "thickSide": {
+      "type": "object",
+      "description": "Tanks in a team turn their front to the guns and back away from them (U54).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "backShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "backTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "noticeTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "leastShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "gainShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "squareDeg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 180
+        }
+      }
+    },
     "scouting": {
       "type": "object",
       "description": "Units that look at all the ground of an area in pairs (U50).",

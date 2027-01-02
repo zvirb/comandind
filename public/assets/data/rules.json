@@ -1314,6 +1314,15 @@
     "coverTiles": 3.5,
     "fightSeconds": 3
   },
+  "thickSide": {
+    "_note": "Tanks in a team turn their front to the guns and back away from them (U54, src/ecs/teams/ThickSide.js). backShare is how fast they drive backwards, backTiles how far at most. A gun counts when a hit costs at least leastShare of the tank's health and it is at most noticeTiles out of reach. They turn for a place that saves at least gainShare, or to have the front less than squareDeg away from the gun.",
+    "backShare": 0.7,
+    "backTiles": 8,
+    "noticeTiles": 1,
+    "leastShare": 0.02,
+    "gainShare": 0.03,
+    "squareDeg": 45
+  },
   "convoyRaiding": {
     "defaultCrateDropShare": 0.7,
     "harvesterDropShareByFaction": {

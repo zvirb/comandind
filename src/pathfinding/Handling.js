@@ -51,27 +51,30 @@ export function steer(movement, transform, { dx, dy, distance, speed, next, isCl
     const { hullX, hullY } = hullOf(movement, transform);
     const ux = dx / distance;
     const uy = dy / distance;
-    movement.aimX = ux;
-    movement.aimY = uy;
-    const ahead = hullX * ux + hullY * uy; // cosine between the hull and the way
+    // A tank that backs away from a gun (U54) has its tail where others have their nose
+    const nose = movement.backShare > 0 ? -1 : 1;
+    if (nose < 0) speed *= movement.backShare;
+    movement.aimX = ux * nose;
+    movement.aimY = uy * nose;
+    const ahead = (hullX * ux + hullY * uy) * nose; // cosine between the hull and the way
     const isTracked = movement.movementClass === "tracked"; // wheels and wings go in curves
 
     let share = 1;
-    let [wayX, wayY, back] = [ux, uy, 1];
+    let [wayX, wayY, back] = [ux, uy, nose];
     if (ahead < SAME_WAY) {
         const reach = Math.max(speed * CURVE * deltaTime, 1);
         if (isTracked && ahead < PIVOT) share = 0;
         else if (distance <= CLOSE) share = ahead < PIVOT ? 0 : CURVE;
         else {
             share = Math.max(CURVE, ahead);
-            [wayX, wayY] = [hullX, hullY];
-            if (!isClear(hullX * reach * 4, hullY * reach * 4)) {
+            [wayX, wayY] = [hullX * nose, hullY * nose];
+            if (!isClear(wayX * reach * 4, wayY * reach * 4)) {
                 // No room for the curve: tracks keep to the route, wheels back up while they turn, or turn where they stand
                 [wayX, wayY] = [ux, uy];
                 share = CURVE;
                 if (ahead < PIVOT) {
-                    const canReverse = isClear(-hullX * reach * 4, -hullY * reach * 4);
-                    [wayX, wayY, back] = [-hullX, -hullY, -1];
+                    [wayX, wayY, back] = [-hullX * nose, -hullY * nose, -nose];
+                    const canReverse = isClear(wayX * reach * 4, wayY * reach * 4);
                     share = canReverse ? REVERSE : 0;
                 }
             }
@@ -119,8 +122,9 @@ export function lookAlong(movement, dx, dy) {
     const [bothX, bothY] = [movement.askedX + x, movement.askedY + y];
     const both = Math.sqrt(bothX * bothX + bothY * bothY);
     if (both < 0.1) return; // straight back: it backs up
-    movement.aimX = bothX / both;
-    movement.aimY = bothY / both;
+    const nose = movement.backShare > 0 ? -1 : 1;
+    movement.aimX = bothX / both * nose;
+    movement.aimY = bothY / both * nose;
 }
 
 /** Turn the hull one step towards where the unit is going, and take away the speed of one that is held up. */

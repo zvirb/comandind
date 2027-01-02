@@ -20,7 +20,7 @@
  * was sent or whom to attack.
  */
 
-import { AIComponent, CombatComponent, CommandComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
+import { CombatComponent, CommandComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { System } from "../System.js";
 import { sideOf } from "../combat/targeting.js";
 import { teamById } from "./teams.js";
@@ -161,8 +161,8 @@ export class TeamworkSystem extends System {
     }
 
     wasHitBy(entity, id, now) {
-        const ai = entity.getComponent(AIComponent);
-        return ai?.lastAttackerId === id && now - ai.lastAttackedAtMs <= this.rules.hitSeconds * 1000;
+        const combat = entity.getComponent(CombatComponent);
+        return combat?.lastAttackerId === id && now - combat.lastAttackedAtMs <= this.rules.hitSeconds * 1000;
     }
 
     /** Rolled once for each situation. It is the same one while one of its enemies is still there, or what it is about. */
