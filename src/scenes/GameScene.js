@@ -49,6 +49,7 @@ import { ShortageTracker, playShortageAudio } from "../game/shortageWarnings.js"
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
 import { SetEndSystem } from "../ecs/SetEndSystem.js";
+import { SmallThingsSystem } from "../ecs/SmallThingsSystem.js";
 import { WinWaysSystem } from "../ecs/WinWaysSystem.js";
 import { TownRunSystem } from "../ecs/supply/TownRunSystem.js";
 import { PowerSystem } from "../ecs/economy/PowerSystem.js";
@@ -89,6 +90,8 @@ import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { packInBackground } from "../core/packInBackground.js";
 import { captureFastCheckpoint, deserializeMatch, materializeCheckpoint } from "../core/SaveLoad.js";
+import { createSmallThings } from "../map/smallThings.js";
+import { placeSmallThings } from "../mapgen/smallThingPlaces.js";
 import { placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
 import { initTownResidents, stepTownspeople } from "../game/townspeople.js";
 import { initTownReaction, stepTownReactions } from "../game/townReactions.js";
@@ -164,6 +167,7 @@ import { BattleEffectsSystem } from "../rendering/BattleEffectsSystem.js";
 import { SuperweaponLookSystem } from "../rendering/SuperweaponLookSystem.js";
 import { SuperweaponSystem } from "../ecs/combat/SuperweaponSystem.js";
 import { BuildingLookSystem } from "../rendering/BuildingLookSystem.js";
+import { SmallThingsLookSystem } from "../rendering/SmallThingsLookSystem.js";
 import { CivilianLookSystem } from "../rendering/CivilianLookSystem.js";
 import { WreckLookSystem } from "../rendering/WreckLookSystem.js";
 import { ShipWreckLookSystem } from "../rendering/ShipWreckLookSystem.js";
@@ -180,6 +184,8 @@ import { WeatherLook } from "../rendering/WeatherLook.js";
 import { TOWN_WEATHER } from "../map/weather.js";
 import { TerrainTileAtlas } from "../rendering/TerrainTileAtlas.js";
 import { BaseControls, powerReading } from "../ui/BaseControls.js";
+import { MatchTaskController, TASKS_COPY } from "../ui/matchTask.js";
+import { TaskBar } from "../ui/TaskBar.js";
 import { PanelManager } from "../ui/PanelManager.js";
 import { ResourceBar } from "../ui/ResourceBar.js";
 import { ResourceIncomeTracker, countPlayerArmy, detectActiveIncomeSources } from "../ui/resourceVisibility.js";
@@ -387,7 +393,8 @@ export class GameScene {
         this.postDefeatOverlay = null;
         this.mapMarksGraphic = null;
         this._sightRoleKey = null;
-        this._markArmed = false;
+        this.matchTask = null;
+        this.taskBar = null;
         this.invertZoom = false;
         this.fpsCounterEl = null;
         this.fpsFrames = 0;
@@ -445,7 +452,9 @@ export class GameScene {
         this.eliminatedSides = new Set();
         this.result = null;
         this._sightRoleKey = null;
-        this._markArmed = false;
+        this.taskBar?.destroy?.();
+        this.matchTask = new MatchTaskController();
+        this.taskBar = new TaskBar({ matchTask: this.matchTask });
         this.contextLost = Boolean(application?.isContextLost?.());
         this.autoPausedForContextLoss = false;
         if (textureAtlasManager && typeof application?.setTextureAtlasManager === "function") {
@@ -702,7 +711,7 @@ export class GameScene {
             application.stage,
             application.view,
             this.commandSystem,
-            { playerFaction: this.playerId, match: this.match, unitsLayer: application.layers?.units, tileSize: gameData.getTileSize(), onNotice: (message) => this.showNotice(message), isShown: (entity) => this.isInSight(entity) }
+            { playerFaction: this.playerId, match: this.match, unitsLayer: application.layers?.units, tileSize: gameData.getTileSize(), matchTask: this.matchTask, onNotice: (message) => this.showNotice(message), isShown: (entity) => this.isInSight(entity) }
         );
         this.selectionSystem.deferEscape = true;
         this.world.addSystem(this.selectionSystem);
@@ -825,6 +834,10 @@ export class GameScene {
             rules: gameData.rules.winWays,
             onNews: (news) => this.tellWinWays(news)
         }));
+        this.smallThings = new SmallThingsSystem(this.world, {
+            match: this.match, tileMap: this.tileMap, projectiles: this.projectileSystem, unitDefs: gameData.units, tileSize: gameData.getTileSize()
+        });
+        this.world.addSystem(this.smallThings);
         this.buildingDamageSystem = new BuildingDamageSystem(this.world);
         this.world.addSystem(this.buildingDamageSystem);
         this.buildingFireSystem = new BuildingFireSystem(this.world, {
@@ -1188,6 +1201,7 @@ export class GameScene {
                 }
                 initTownResidents(t, { seed, tileMap: this.tileMap, allTowns: towns });
             });
+            this.match.smallThings = createSmallThings(placeSmallThings({ towns, seed, isFree: (tx, ty) => this.isFreeForSmallThings(tx, ty) }));
             this.match.civilianSide = createCivilianSide({
                 mode: this.match.civilianMode,
                 towns,
@@ -1339,6 +1353,7 @@ export class GameScene {
                 dayNight: this.dayNight,
                 commandSystem: this.commandSystem,
                 selectionSystem: this.selectionSystem,
+                matchTask: this.matchTask,
                 faction: this.playerFaction,
                 playerId: this.playerId,
                 textures: this.services.textureAtlasManager,
@@ -1572,6 +1587,11 @@ export class GameScene {
             isTileSeen: (tx, ty) => this.isTileSeen(tx, ty)
         });
         this.world.addSystem(this.civilianLooks);
+        this.world.addSystem(new SmallThingsLookSystem(this.world, {
+            application, things: this.smallThings, textures, camera, dayNight: this.dayNight, audio: this.services.audio, tileSize, reducedMotion,
+            getClimate: () => this.mapBiome || this.tileMap?.biome || "temperate",
+            isTileSeen: (tx, ty) => this.isTileSeen(tx, ty)
+        }));
         if (this.repairs) this.world.addSystem(new RepairLookSystem(this.world, { application, repairs: this.repairs, reducedMotion }));
         const effects = new BattleEffectsSystem(this.world, {
             application,
@@ -1604,7 +1624,9 @@ export class GameScene {
             camera,
             superweaponSystem: this.superweaponSystem,
             selectionSystem: this.selectionSystem,
-            getAimWeaponId: () => this.baseControls?.aimingSuperweaponId ?? this.superweaponSystem?.getSlot(this.playerId)?.weaponId ?? null,
+            getAimWeaponId: () => (this.matchTask?.active?.kind === "superweapon"
+                ? this.matchTask.active.id.slice("superweapon:".length)
+                : this.superweaponSystem?.getSlot(this.playerId)?.weaponId ?? null),
             getPointerWorld: () => {
                 const st = this.cursorController?.state;
                 return st?.hasPointer && camera?.screenToWorld
@@ -2555,16 +2577,12 @@ export class GameScene {
                     this.resourceBar.closeDrawer();
                     return;
                 }
-                if (this.bigMap?.isOpen()) {
-                    this.closeBigMap();
-                    return;
-                }
                 const action = resolveEscapeAction({
                     settingsOpen: Boolean(this.settingsOverlay),
                     confirmOpen: Boolean(this.surrenderDialog) || (this.inGameMenu?.isOpen() && hasOpenDialog() && document.querySelectorAll(".ui-dialog-backdrop").length > 1),
                     menuOpen: Boolean(this.inGameMenu?.isOpen()),
-                    placing: this.baseControls?.tool === "place",
-                    activeTool: Boolean(this.baseControls?.tool || this.baseControls?.picked || this.selectionSystem?.isFormationDragging || this.selectionSystem?.onPointPicked),
+                    placing: Boolean(this.matchTask?.hasKind("building") || this.baseControls?.tool === "place"),
+                    activeTool: Boolean(this.matchTask?.active || this.baseControls?.tool || this.baseControls?.picked || this.selectionSystem?.isFormationDragging || this.selectionSystem?.onPointPicked),
                     bigMapOpen: Boolean(this.bigMap?.isOpen?.()),
                     hasSelection: Boolean(this.selectionSystem?.selectedEntities?.size > 0)
                 });
@@ -2575,11 +2593,13 @@ export class GameScene {
                 } else if (action === "close-menu") {
                     this.closeInGameMenu();
                 } else if (action === "cancel-placing" || action === "cancel-tool") {
-                    if (this.baseControls?.tool) this.baseControls.endTool();
+                    if (this.selectionSystem?.isFormationDragging) this.selectionSystem.cancelFormationDrag();
+                    else if (this.matchTask?.active) this.matchTask.stepBack();
+                    else if (this.baseControls?.tool) this.baseControls.endTool();
                     else if (this.baseControls?.picked) this.baseControls.pickLine(null);
                     else this.selectionSystem?.cancelActiveOperation();
                 } else if (action === "close-big-map") {
-                    this.bigMap?.close?.();
+                    this.closeBigMap();
                 } else if (action === "clear-selection") {
                     this.selectionSystem?.clearSelection();
                 } else if (action === "open-menu") {
@@ -2589,6 +2609,14 @@ export class GameScene {
             }
             if (this.inGameMenu?.isOpen() || this.settingsOverlay || hasOpenDialog()) {
                 return;
+            }
+            if (event.key === "Enter" && this.matchTask?.active?.showDone && !this.matchTask.active.doneDisabled) {
+                const tag = event.target?.tagName;
+                if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && tag !== "BUTTON") {
+                    this.matchTask.done();
+                    event.preventDefault?.();
+                    return;
+                }
             }
             if (this.services.debug && event.key?.toLowerCase() === "p" && !event.ctrlKey && !event.metaKey) {
                 // Toggle pathfinding debug visualisation (?debug=1 only)
@@ -2776,6 +2804,13 @@ export class GameScene {
             reducedMotion: loadSettings().accessibility.reducedMotion || prefersReducedMotion()
         });
         stage.addChildAt(this.fog.container, stage.getChildIndex(layers.ui));
+    }
+
+    /** Dry, open ground where a fence or a bench can stand. */
+    isFreeForSmallThings(tx, ty) {
+        const { tileMap } = this;
+        return [TERRAIN.GROUND, TERRAIN.EARTH, TERRAIN.ROAD].includes(tileMap?.getTerrain(tx, ty)) && !tileMap.getBuildingAt(tx, ty)
+            && tileMap.isPassable(tx, ty, "wheeled", { ignoreOccupancy: true });
     }
 
     isTileSeen(tx, ty) {
@@ -2986,6 +3021,7 @@ export class GameScene {
             this.showNotice("Select a builder, a mobile mine or an oil rig to unpack.");
             return;
         }
+        this.matchTask?.cancel({ reason: "order" });
         this.selectionSystem.issueCommandToSelected("deploy");
     }
 
@@ -3092,6 +3128,7 @@ export class GameScene {
             this.showNotice("Select a vehicle to refuel.");
             return;
         }
+        this.matchTask?.cancel({ reason: "order" });
         this.selectionSystem.issueCommandToSelected("refuel");
     }
 
@@ -3105,23 +3142,28 @@ export class GameScene {
         }
         const { x, y } = hunter.getComponent(TransformComponent);
         const quarry = this.economy.herds.nearestQuarry(this.playerId, x, y, Infinity, ({ farmId }) => farmId === null);
-        if (quarry) this.selectionSystem.orderHunt(quarry, true);
-        else this.showNotice("There are no wild animals left on this map.");
+        if (quarry) {
+            this.matchTask?.cancel({ reason: "order" });
+            this.selectionSystem.orderHunt(quarry, true);
+        } else this.showNotice("There are no wild animals left on this map.");
     }
 
     /** Let the player click where a plane drops fuel. */
     orderAirDrop() {
         if (!this.supply) return;
+        if (this.matchTask?.is("airDrop")) {
+            this.matchTask.cancel({ reason: "toggle" });
+            return;
+        }
         const { base, waitMs } = this.supply.airDropStatus(this.playerId);
         if (!base || waitMs > 0) {
             this.showNotice(this.airDropRefusal(base ? AIR_DROP_REASONS.NOT_READY : AIR_DROP_REASONS.NO_BASE));
             return;
         }
         this.baseControls?.endTool(); // the next click is for the plane
-        this.showNotice("Click where the plane should drop fuel. Right-click to cancel.");
         this.selectionSystem.pickPoint(({ x, y }) => {
             this.commandSystem.enqueue(COMMAND_TYPES.AIR_DROP, { x, y }, { tick: this.world.tick + 1 });
-        }, "target");
+        }, "target", { task: { id: "airDrop", ...TASKS_COPY.tasks.airDrop } });
     }
 
     airDropRefusal(reason) {
@@ -4132,17 +4174,25 @@ export class GameScene {
     armHelperMark() {
         if (!this.selectionSystem || !this.commandSystem || !this.world) return;
         if (this.match?.postDefeatRoles?.[this.playerId] !== "helping") return;
-        this._markArmed = true;
-        this.refreshPostDefeatUi();
+        if (this.matchTask?.is("mapMark")) {
+            this.matchTask.cancel({ reason: "toggle" });
+            return;
+        }
         this.selectionSystem.pickPoint((worldPos) => {
-            this._markArmed = false;
             this.commandSystem?.enqueue(
                 COMMAND_TYPES.SET_MAP_MARK,
                 { x: worldPos.x, y: worldPos.y, label: "Mark" },
                 { tick: this.world.tick + 1, playerId: this.playerId }
             );
             this.refreshPostDefeatUi();
+        }, null, {
+            task: {
+                id: "mapMark",
+                ...TASKS_COPY.tasks.mapMark,
+                onCancel: () => this.refreshPostDefeatUi()
+            }
         });
+        this.refreshPostDefeatUi();
     }
 
     refreshPostDefeatUi() {
@@ -4192,7 +4242,7 @@ export class GameScene {
             livingAllies,
             allyLabels,
             storesRemaining: remainingStoresTotal(this.match, this.playerId),
-            markArmed: this._markArmed
+            markArmed: Boolean(this.matchTask?.is("mapMark"))
         });
     }
 
@@ -5550,6 +5600,10 @@ export class GameScene {
             this.panelManager = null;
         }
         this.removeNotice();
+        this.taskBar?.destroy?.();
+        this.taskBar = null;
+        this.matchTask?.clearListeners?.();
+        this.matchTask = null;
         this.removeAcrossWaterHint();
         this.removeMissionFinishPrompt();
         this.acrossWaterHints = null;

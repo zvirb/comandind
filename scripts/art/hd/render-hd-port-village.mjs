@@ -80,7 +80,7 @@ window.renderBuilding = async (cfg) => {
     const teamSheet = document.createElement("canvas"); teamSheet.width = cols * ssW; teamSheet.height = rows * ssH;
     const cCtx = colorSheet.getContext("2d"), sCtx = shadowSheet.getContext("2d");
     for (let r = 0; r < rows; r++) {
-        pivot.rotation.y = (r / rows) * Math.PI * 2;
+        pivot.rotation.y = -(r / rows) * Math.PI * 2;
         for (let c = 0; c < cols; c++) {
             const slot = cfg.columns[c];
             built.applyState(slot.animation, slot.frame);
@@ -113,7 +113,7 @@ window.renderFerry = async (cfg) => {
     const teamSheet = document.createElement("canvas"); teamSheet.width = cols * ssW; teamSheet.height = rows * ssH;
     const cCtx = colorSheet.getContext("2d"), sCtx = shadowSheet.getContext("2d");
     for (let r = 0; r < rows; r++) {
-        pivot.rotation.y = (r / rows) * Math.PI * 2;
+        pivot.rotation.y = -(r / rows) * Math.PI * 2;
         for (let c = 0; c < cols; c++) {
             const slot = cfg.columns[c];
             built.applyPose(slot.animation, slot.frame, slot.totalFrames);

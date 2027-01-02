@@ -42,14 +42,15 @@ export function describeTeam(units, { world, match }) {
  * @param {(payload: object) => void} actions.order - gives a command about the team, or about the units
  * @param {() => void} actions.make
  * @param {() => void} actions.join
+ * @param {boolean} [actions.joining]
  * @param {KeyMap} actions.keyMap
  */
-export function teamNodes(info, { order, make, join, keyMap }) {
+export function teamNodes(info, { order, make, join, joining = false, keyMap }) {
     const control = (id, title, options) => Object.assign(button(options), { id, title });
     if (info.kind === "loose") {
         const nodes = [];
         if (info.canMake) nodes.push(control("team-make", keyMap.hint("They belong together until you split them up", "makeTeam"), { label: "Make team", onClick: make }));
-        if (info.canJoin) nodes.push(control("team-join", "Then click a member of the team", { label: "Join team", onClick: join }));
+        if (info.canJoin) nodes.push(control("team-join", "Then choose a member of the team", { label: "Join team", pressed: joining, onClick: join }));
         return [el("div", { class: "base-panel__row", id: "unit-team", role: "group", "aria-label": "Team" }, ...nodes)];
     }
     const { id, name, number, shape, fillUp, members, places, picked, aboard } = info;
