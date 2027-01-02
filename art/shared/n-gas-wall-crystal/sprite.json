@@ -1,0 +1,99 @@
+{
+  "size": [
+    64,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.55
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "front-n": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "front-ne": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "front-e": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "front-se": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "front-s": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "front-sw": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "front-w": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "front-nw": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "end-l": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "end-r": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "corner-ne": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "corner-se": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "corner-sw": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "corner-nw": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "curl-top": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "split-building": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "pour-pit": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "size": [
+    64,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.55
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "rocket-burst": {
+      "frames": 6,
+      "fps": 10,
+      "loop": false
+    },
+    "mortar-burst": {
+      "frames": 6,
+      "fps": 10,
+      "loop": false
+    },
+    "tank-hiss": {
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    "hazmat-spray": {
+      "frames": 6,
+      "fps": 10,
+      "loop": true
+    },
+    "crack-jet-wall": {
+      "frames": 6,
+      "fps": 10,
+      "loop": true
+    },
+    "crack-jet-tank": {
+      "frames": 6,
+      "fps": 10,
+      "loop": true
+    },
+    "crack-jet-pipe": {
+      "frames": 6,
+      "fps": 10,
+      "loop": true
+    },
+    "building-burst": {
+      "frames": 8,
+      "fps": 9,
+      "loop": false
+    },
+    "building-burst-chlorine": {
+      "frames": 8,
+      "fps": 9,
+      "loop": false
+    },
+    "building-burst-town": {
+      "frames": 8,
+      "fps": 9,
+      "loop": false
+    }
+  }
+}
