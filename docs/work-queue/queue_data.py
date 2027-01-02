@@ -12080,6 +12080,55 @@ DRAW_TIER = {f"G{f}-{kind}{i:02d}": entry["tier"] for kind, lists in (("V", UNIT
 DRAW_TIER.update({f"G{f}-{kind}{i:02d}": SHARED_TIER[entry[0]] for kind, lists in (("U", FACTION_UNITS), ("B", FACTION_BUILDINGS)) for f in "ABC"
                   for i, entry in enumerate(lists[f], 1) if entry and entry[0] in SHARED_TIER})
 DRAW_TIER.update(_TIER_2050)
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U58", "question": "When does a place count as seen?",
+    "chose": "One of the side with a weapon was within about 6 tiles of its first houses or trees in the last three minutes",
+    "instead_of": ["Anybody of the side had it in sight"],
+    "why": "From far away one sees the roofs, and not who is behind them.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U58", "question": "What do the vehicles do once the soldiers find somebody?",
+    "chose": "They come up to the edge and shoot from there, and a carrier that let its soldiers out stays behind",
+    "instead_of": ["They drive on at once", "The soldiers fall back to them first"],
+    "why": "In staged ambushes that lost about half as many tanks as either of the others.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U58", "question": "What does the engineer look for at a bridge?",
+    "chose": "Mines, and clears them on the way over",
+    "instead_of": ["Charges as well"],
+    "why": "Charges can only be set on buildings so far.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U58", "question": "Does a light car go ahead over a bridge when there are no soldiers?",
+    "chose": "No, all drive over more slowly with their guns to both sides",
+    "instead_of": ["It goes like into a town"],
+    "why": "It can't get away on a bridge, and teams that sent one lost more vehicles than without a check.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U58", "question": "How much slower do tanks without soldiers drive?",
+    "chose": "At 85% of their speed",
+    "instead_of": ["At 60%"],
+    "why": "At 60% they were longer under fire and lost more.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U58", "question": "How long may a check take?",
+    "chose": "Vehicles wait half a minute at most, and at a bridge as long again to get over it one by one",
+    "instead_of": ["Half a minute for both"],
+    "why": "Soldiers need that long over ten tiles of bridge, and then all tanks would go at once.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U58", "question": "Which towns count as friendly?",
+    "chose": "Those with a trust of 50 or more in the side",
+    "instead_of": ["Only those that joined it"],
+    "why": "50 is the most that words alone can reach in a town.",
+})
+
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
@@ -12095,7 +12144,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U58", "TW54"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["TW54", "U66"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -12115,6 +12164,7 @@ CLOSED = {
     "AB04": "the PR \"AB04: Smoke screens that nobody can aim through\"",
     "U62": "the PR \"U62: Teams cover their own retreat\"",
     "U59": "the PR \"U59: One hits a mine: all stop, back out, and engineers clear a lane\"",
+    "U58": "the PR \"U58: Soldiers check a town, wood or bridge before the tanks drive in\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",

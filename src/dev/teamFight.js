@@ -14,6 +14,7 @@ import { InfantrySuppressionSystem } from "../ecs/combat/InfantrySuppressionSyst
 import { ProjectileSystem } from "../ecs/combat/ProjectileSystem.js";
 import { resolveWarheads } from "../ecs/combat/damage.js";
 import { resolveWeapons } from "../ecs/combat/weapons.js";
+import { CheckFirst } from "../ecs/teams/CheckFirst.js";
 import { Leapfrog } from "../ecs/teams/Leapfrog.js";
 import { ShareTargets } from "../ecs/teams/ShareTargets.js";
 import { ShieldEachOther } from "../ecs/teams/ShieldEachOther.js";
@@ -54,8 +55,9 @@ export function realData() {
 /** A small battlefield. `acts` are the sides whose teams shield each other, `turns` those whose tanks turn
  * their thick side, `swaps` those who take turns at the front, `covers` those whose anti-aircraft guns
  * spread out, `shares` those who share their targets, `leaps` those who move by halves,
- * `retreats` those who cover their retreat, `mined` those who know what to do about mines. */
-export function field({ rows = null, width = 50, height = 30, seed = 1, acts = [A], turns = [], swaps = [], covers = [], shares = [], leaps = [], retreats = [], mined = [] } = {}) {
+ * `retreats` those who cover their retreat, `mined` those who know what to do about mines,
+ * `checks` those who check a place first. */
+export function field({ rows = null, width = 50, height = 30, seed = 1, acts = [A], turns = [], swaps = [], covers = [], shares = [], leaps = [], retreats = [], mined = [], checks = [] } = {}) {
     Entity.nextId = 1;
     const gameData = realData();
     const map = mapFrom(rows ?? Array.from({ length: height }, () => ".".repeat(width)));
@@ -75,9 +77,10 @@ export function field({ rows = null, width = 50, height = 30, seed = 1, acts = [
     const sharing = new ShareTargets(world, { eyes: shield, tileMap: map, combatRules: gameData.rules.combat, rules: gameData.rules.shareTargets });
     const leapfrog = new Leapfrog(world, { eyes: shield, tileMap: map, match, rules: gameData.rules.leapfrog });
     const retreat = new Retreat(world, { eyes: shield, leapfrog, tileMap: map, rules: gameData.rules.retreat });
+    const check = new CheckFirst(world, { eyes: shield, pathfinding, match, tileMap: map, rules: gameData.rules.check });
     const asked = [];
     const mines = new Mines(world, { pathfinding, match, tileMap: map, rules: gameData.rules.mines, onAsk: (ask) => asked.push(ask) });
-    for (const [behaviour, sides] of [[shield, acts], [thick, turns], [change, swaps], [umbrella, covers], [sharing, shares], [leapfrog, leaps], [retreat, retreats], [mines, mined]]) {
+    for (const [behaviour, sides] of [[shield, acts], [thick, turns], [change, swaps], [umbrella, covers], [sharing, shares], [leapfrog, leaps], [retreat, retreats], [mines, mined], [check, checks]]) {
         const { look } = behaviour;
         behaviour.look = (group) => (sides.includes(group.side) ? look.call(behaviour, group) : null);
         teamwork.register(behaviour);
@@ -102,7 +105,7 @@ export function field({ rows = null, width = 50, height = 30, seed = 1, acts = [
         run(1 / 15);
         for (const entity of units) entity.getComponent(UnitComponent).teamwork = level;
     };
-    return { world, map, match, commands, pathfinding, teamwork, shield, thick, change, umbrella, sharing, leapfrog, retreat, mines, asked, projectiles, unit, order, run, team };
+    return { world, map, match, commands, pathfinding, teamwork, shield, thick, change, umbrella, sharing, leapfrog, retreat, mines, check, asked, projectiles, unit, order, run, team };
 }
 
 export const at = (entity) => entity.getComponent(TransformComponent);
