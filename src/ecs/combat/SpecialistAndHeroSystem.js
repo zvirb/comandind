@@ -142,7 +142,7 @@ export class SpecialistAndHeroSystem extends System {
         if (!isSabotageableBuilding(target, saboteur, this.world)) {
             if (cmd.currentCommand !== "attack") {
                 movement?.stop();
-                cmd.clearCommands();
+                cmd.finishCommand();
             }
             return;
         }
@@ -170,7 +170,7 @@ export class SpecialistAndHeroSystem extends System {
         sabUnit.nextSatchelAtMs = simNow + this.rules.satchelCooldownMs;
         this.world?.stealthSystem?.notifyEntityFired?.(saboteur);
         movement?.stop();
-        cmd.clearCommands();
+        cmd.finishCommand();
         const combat = saboteur.getComponent?.(CombatComponent);
         if (combat) combat.target = null;
 
@@ -195,7 +195,7 @@ export class SpecialistAndHeroSystem extends System {
         });
         if (!check.ok) {
             movement?.stop();
-            cmd.clearCommands();
+            cmd.finishCommand();
             return;
         }
 
@@ -251,7 +251,7 @@ export class SpecialistAndHeroSystem extends System {
         }
 
         movement?.stop();
-        cmd.clearCommands();
+        cmd.finishCommand();
         mechanic.active = false;
         this.world?.removeEntity?.(mechanic);
         this.world?.refreshEntity?.(target);

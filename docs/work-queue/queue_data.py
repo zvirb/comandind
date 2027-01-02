@@ -11121,6 +11121,16 @@ J("B34", "Fault: no building goes up over a unit, and no unit is stuck inside on
       "Hidden enemy units don't give themselves away: the site is accepted, and the builder reports what it meets on arrival."],
   gate="Tests with a tank, a harvester, soldiers, a unit without fuel and an enemy on the site, for buildings, walls and unpacking, by a player and a computer player. A unit put inside a building by force is out within a second. An older save with one inside loads and frees it. In the matches of QA27 no unit is ever inside a building where it doesn't belong. Screenshot of units leaving a site.")
 
+# Found on 2 Jan 2027: row U05 was done, but nothing in a match carried the orders out.
+J("U68", "Fault: orders given with Shift are carried out one after the other", "Unit behaviour", "src/ecs/orders, src/core, src/ui", "M", ["U05"],
+  read=["src/ecs/orders/commandQueue.js", "src/core/CommandSystem.js", "src/ecs/PathfindingSystem.js"],
+  goal="Fault, seen in a real match on 2 Jan 2027. Places clicked with Shift are remembered, but every unit stays at the first one for good, and no line shows the way. U05 wrote the steps, and nothing calls them in a match.",
+  do=["A unit that is done with an order starts the next one. Moves, attacks, guarding, patrols, harvesting, capturing, mines and loading can wait in line.",
+      "A group keeps its shape at each place, and drives on without a stop.",
+      "An order without Shift, and Stop, take the place of all that wait. A target that is gone is left out.",
+      "While units are selected, a line shows the places still ahead: one for a group."],
+  gate="Tests for one unit, a group, attacks and mines; a saved match goes on with the same orders. GIF of a group with four places.")
+
 J("U66", "Groups wait outside a narrow pass before they jam", "Unit behaviour", "src/pathfinding, src/ecs", "M", ["U64"],
   read=["src/pathfinding/Knots.js", "src/pathfinding/Crowd.js", "src/pathfinding/__tests__/Knots.test.js"],
   goal="Since U64, groups of one side that block each other untangle, but only after they have jammed: one backs out of the pass again. That costs 60 to 90 seconds for 8 tanks a side, and up to 165 from some starting places between buildings.",
@@ -11227,6 +11237,7 @@ CLOSED = {
     "U50": "the PR \"U50: Two more orders for groups, convoy and scout\"",
     "U51": "the PR \"U51: Teamwork, who may act as a team and how well\"",
     "U53": "the PR \"U53: Teammates shield each other\"",
+    "U68": "the PR \"U68: Orders given with Shift are carried out one after the other\"",
     "U23": "the PR \"U23: Helicopters carry squads and lift vehicles\"",
     "C27": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
     "FU03": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
@@ -11697,4 +11708,25 @@ RUN_CHOICES.append({
     "chose": "Every gun can hit it there, and destroyed on the ground it takes its passengers with it",
     "instead_of": ["Only anti-aircraft guns can hit it, as in the air"],
     "why": "Landing in front of the enemy should be a risk.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U68", "question": "Does a unit stop at each place on its way?",
+    "chose": "No, it drives on once it is about a tile away",
+    "instead_of": ["It stops exactly on each place"],
+    "why": "A route through several places looks like one drive, and a group doesn't bunch up at each corner.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U68", "question": "What does an order with Shift do to a unit that guards, patrols or harvests?",
+    "chose": "It starts at once",
+    "instead_of": ["It waits behind an order that never ends"],
+    "why": "Those orders have no end, so the new one would never come.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U68", "question": "When do the members of a group go on from a place?",
+    "chose": "Each when it is there itself",
+    "instead_of": ["All wait for the last one"],
+    "why": "Nobody stands still on the way, and Shift + L (convoy) is there for a group that should stay together.",
 })

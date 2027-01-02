@@ -73,6 +73,7 @@ import { sightOf } from "../fog/RadarContacts.js";
 import { FLYING, STANDING_LAYER } from "../rendering/StandingLayerSystem.js";
 import { buildRailwayCenterline, resolvePowerWireStretches, smoothLinePath } from "../ecs/economy/lineGeometry.js";
 import { drawAirLink, drawLine, drawPickedLine, drawPowerLine } from "./kit/lineArt.js";
+import { linedUpWays } from "../ecs/orders/commandQueue.js";
 import { drawMoveMarker, drawNoPower, drawOrderPath, drawRallyFlag, drawRangeCircle, drawReach, markerProgress } from "./kit/worldOverlays.js";
 import {
     buildingMatchesParentRole,
@@ -2704,7 +2705,8 @@ export class BaseControls {
                 progress = null;
             }
         }
-        if (pairs.length === 0 && !this.rallyMarker) {
+        const ways = linedUpWays([...this.selectionSystem.selectedEntities], this.world);
+        if (pairs.length === 0 && ways.length === 0 && !this.rallyMarker) {
             if (this._rallyDrawn) {
                 this.rallyGraphics.clear();
                 this._rallyDrawn = false;
@@ -2714,6 +2716,7 @@ export class BaseControls {
         this.rallyGraphics.clear();
         this._rallyDrawn = true;
         const offset = reducedMotion ? 0 : ((now / 1000) * 18) % 8;
+        for (const { points, kind } of ways) drawOrderPath(this.rallyGraphics, points, { kind, offset });
         for (const [at, rally] of pairs) {
             drawOrderPath(this.rallyGraphics, [[at.x, at.y], [rally.x, rally.y]], { kind: "rally", offset });
             drawRallyFlag(this.rallyGraphics, rally.x, rally.y);
