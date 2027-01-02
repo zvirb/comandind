@@ -10,7 +10,8 @@ import { createMatchState } from "../../game/matchState.js";
 import { TileMap } from "../../map/TileMap.js";
 import { BuildingProgressSystem } from "../../ecs/building/BuildingProgressSystem.js";
 import { BUILD_MESSAGES, BaseBuildingSystem } from "../../ecs/building/BaseBuildingSystem.js";
-import { BuildingComponent, HealthComponent, UnitComponent } from "../../ecs/Component.js";
+import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../../ecs/Component.js";
+import { MobileMineComponent } from "../../ecs/economy/MobileMineSystem.js";
 import { FuelComponent } from "../../ecs/supply/fuel.js";
 import { EntityFactory } from "../../ecs/EntityFactory.js";
 import { PathfindingSystem } from "../../ecs/PathfindingSystem.js";
@@ -328,4 +329,55 @@ test("the card of a helipad says where helicopters come in, and what the buildin
     game.run(0.7);
     game.controls.select(shut);
     expect(text()).toContain("Tall buildings on all sides: helicopters can't come in any more.");
+});
+
+describe("the card of what is not the player's (UI42)", () => {
+    let seen;
+    beforeEach(() => {
+        seen = true;
+        const inReach = (entity, x, y) => {
+            const at = entity.getComponent(TransformComponent);
+            return entity.hasComponent(UnitComponent) && Math.hypot(at.x - x, at.y - y) < T / 2;
+        };
+        const isShown = (entity) => seen || entity.getComponent(UnitComponent)?.faction === "factionA";
+        game.controls.foundThings = {
+            entityAt: (x, y) => [...game.world.entities].find((entity) => inReach(entity, x, y) && isShown(entity)) ?? null,
+            isShown, isTileSeen: () => seen, isExplored: () => true, nameOfSide: () => "the Front"
+        };
+        game.controls.getDieselSeeps = () => [{ id: "seep-1", x: 50, y: 20 }];
+    });
+    const unit = (type, tx, ty, side) => game.base.entityFactory.createUnit(type, tx * T, ty * T, side);
+
+    test("a click opens it, and it closes when the thing goes out of sight or with Escape", () => {
+        const tank = unit("light-tank", 40, 10, "factionB");
+        game.mouse(40, 10);
+        expect(title()).toBe(unitDefs.get("light-tank").name);
+        expect(find("#thing-box").textContent).toBe("The Front, an enemy.");
+        expect([find("#base-panel").classList.contains("is-found"), find(".base-card__health").hidden, find("#build-list").hidden]).toEqual([true, false, true]);
+        seen = false;
+        game.run(0.7);
+        expect(title()).toBeNull();
+        seen = true;
+        game.mouse(40, 10);
+        game.key("Escape");
+        expect(title()).toBeNull();
+        expect(tank.active).toBe(true);
+    });
+
+    test("the button sends the nearest free vehicle, and choosing something of one's own takes the card's place", () => {
+        const barracks = game.put("barracks", 16, 10);
+        const [near] = [unit("oil-rig", 45, 30, "factionA"), unit("oil-rig", 5, 30, "factionA")];
+        game.mouse(50.5, 20.5);
+        expect(title()).toBe("Oil seep");
+        find("#thing-send-btn").click();
+        expect(game.enqueue.mock.calls.map(([type, payload]) => [type, payload.entityIds])).toEqual([[COMMAND_TYPES.MOVE, [near.id]], [COMMAND_TYPES.DEPLOY, [near.id]]]);
+        expect(game.onNotice).toHaveBeenLastCalledWith(`${unitDefs.get("oil-rig").name} is on its way.`);
+        game.run(0.2);
+        const mine = near.getComponent(MobileMineComponent);
+        expect(mine.unpacked).toBe(false);
+        game.selection.selectEntity(barracks);
+        game.run(0.1);
+        expect(title()).toBe(buildingDefs.get("barracks").name);
+        expect(find("#base-panel").classList.contains("is-found")).toBe(false);
+    });
 });
