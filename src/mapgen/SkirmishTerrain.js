@@ -293,6 +293,46 @@ const EDGE_FLAT = 6;
 /** Footprint of the widest ground vehicle, in tiles. */
 const LARGEST_VEHICLE = 3;
 
+// A short, tapered spur alongside a landing, never a freestanding wall.
+// Require a continuous low bank, a dry back and open water in front.
+// The usual plateau pass below then adds a ramp or removes the spur.
+function raiseHeadlands(terrain, heights, flat, beaches) {
+    const width = terrain[0].length;
+    const heads = [];
+    const directions = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    for (const b of beaches) {
+        const [dx, dy] = directions[b.facing];
+        const tx = abs(dy), ty = abs(dx);
+        const length = b.kind === "wide" ? 10 : 7;
+        for (const sign of [1, -1]) {
+            const offset = sign === 1 ? b.width + 9 : -length - 9;
+            const x = b.tx + tx * offset, y = b.ty + ty * offset;
+            const tiles = [];
+            let clear = true;
+            for (let t = -2; t < length + 2 && clear; t++) {
+                const u = x + tx * t, v = y + ty * t;
+                if (terrain[v + dy]?.[u + dx] !== "water-1") {
+                    clear = false;
+                    break;
+                }
+                for (let d = 0; d <= 7; d++) {
+                    const i = (v - dy * d) * width + u - dx * d;
+                    if (!RAISABLE.test(terrain[v - dy * d]?.[u - dx * d]) || flat[i] || heights[i] > (d < 4 ? 0 : 1)) {
+                        clear = false;
+                        break;
+                    }
+                    if (t >= 0 && t < length && d < 4 + min(2, t, length - 1 - t)) tiles.push(i);
+                }
+            }
+            if (!clear) continue;
+            heads.push(tiles);
+            for (const i of tiles) heights[i] = 1;
+            break;
+        }
+    }
+    return heads;
+}
+
 /**
  * Stepped, wedge-symmetric height field for a finished skirmish map (M70, Q89, Q90).
  *
@@ -307,7 +347,7 @@ const LARGEST_VEHICLE = 3;
  * `terrain` is the rows of tile ids; `keepFlat` is `[{ x, y, radius }]`.
  * Returns `{ terrainHeight: Int8Array, rampAxes: Uint8Array, ramps, flattened }`.
  */
-export function skirmishHeights({ width, height, playerCount, terrain, noise, startingPositions = [], keepFlat = [] }) {
+export function skirmishHeights({ width, height, playerCount, terrain, noise, startingPositions = [], keepFlat = [], beaches = [] }) {
     const n = width * height;
     const { mirrors } = WEDGES[playerCount] || WEDGES[2];
     const bounds = terrainHeightBoundsForMapSize(width, height);
@@ -331,7 +371,9 @@ export function skirmishHeights({ width, height, playerCount, terrain, noise, st
     }
     // Fold the masks over both mirror axes, so small clean-ups in the terrain
     // (bridge shoulders, lone water tiles) cannot make the heights lopsided
-    for (const mask of [fixed, blocked]) {
+    // The two banks can differ by a tile, so mirroring the sea mask
+    // can falsely block an entire strip of land on the opposite bank.
+    for (const mask of beaches.length ? [] : [fixed, blocked]) {
         for (let y = 0; y < height; y++) {
             for (let x = 0; x < width; x++) {
                 const i = y * width + x;
@@ -349,7 +391,7 @@ export function skirmishHeights({ width, height, playerCount, terrain, noise, st
     const nearFixed = chebyshevDistance(fixed, width, height, FLAT_MARGIN + 1);
     // Starts and features round to whole tiles a little differently on each
     // side; their mirror images keep the flat ground and the ramps symmetric
-    const mirrored = (p) => [p, { ...p, x: 2 * cx - p.x }, { ...p, y: 2 * cy - p.y }, { ...p, x: 2 * cx - p.x, y: 2 * cy - p.y }];
+    const mirrored = (p) => beaches.length ? [p] : [p, { ...p, x: 2 * cx - p.x }, { ...p, y: 2 * cy - p.y }, { ...p, x: 2 * cx - p.x, y: 2 * cy - p.y }];
     const flatSpots = [
         ...startingPositions.map((p) => ({ x: p.x, y: p.y, radius: min(START_FLAT, max(10, Math.floor(size * 0.18))) })),
         ...keepFlat
@@ -392,6 +434,7 @@ export function skirmishHeights({ width, height, playerCount, terrain, noise, st
     openHeightLevels(heights, width, height);
     closeLowGaps(heights, width, height, canRaise);
     limitHeightSteps(heights, width, height);
+    const heads = raiseHeadlands(terrain, heights, flat, beaches);
     const access = {
         width,
         height,
@@ -401,7 +444,8 @@ export function skirmishHeights({ width, height, playerCount, terrain, noise, st
         isBridge: (i) => bridge[i] === 1,
         anchors: startingPositions.flatMap(mirrored)
             .filter((p) => p.x >= 0 && p.y >= 0 && p.x < width && p.y < height),
-        classOf
+        // Across-water banks and their ramps need not mirror the land wedge.
+        classOf: beaches.length ? null : classOf
     };
     let ramps = 0;
     let flattened = 0;
@@ -410,7 +454,17 @@ export function skirmishHeights({ width, height, playerCount, terrain, noise, st
         ramps += done.ramps;
         flattened += done.flattened;
         // The largest vehicle must still reach all the low ground it reached on flat ground
-        if (keepWideGroundReachable({ ...access, vehicleWidth: LARGEST_VEHICLE }) === 0) break;
+        let changed = keepWideGroundReachable({ ...access, vehicleWidth: LARGEST_VEHICLE }) > 0;
+        // A detour for a wide vehicle may cut away the back of a spur.
+        // Lower the whole piece together and recalculate its access.
+        for (const tiles of heads) {
+            if (tiles.some(i => heights[i]) && tiles.some(i => !heights[i])) {
+                for (const i of tiles) heights[i] = 0;
+                changed = true;
+            }
+        }
+        if (!changed) break;
+        if (heads.length) rampAxes.fill(0);
         limitHeightSteps(heights, width, height);
         if (round === 11) {
             // Out of rounds: drop every plateau rather than leave one unreachable

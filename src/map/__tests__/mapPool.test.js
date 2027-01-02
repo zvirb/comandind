@@ -149,7 +149,7 @@ describe("mapPool (M11)", () => {
             expect(new Set(grid.dieselSeeps.map((s) => s.id)).size).toBe(grid.dieselSeeps.length);
             expect(grid.wildHerds.length).toBeGreaterThanOrEqual(playerCount);
             expect(new Set(grid.wildHerds.map((h) => h.id)).size).toBe(grid.wildHerds.length);
-            expect(grid.marineOilSeeps).toHaveLength(playerCount);
+            expect(grid.marineOilSeeps).toEqual([]);
             expect(grid.blossomTrees.length).toBeGreaterThanOrEqual(playerCount);
             expect(grid.bolideCraters.length).toBeGreaterThanOrEqual(1);
 

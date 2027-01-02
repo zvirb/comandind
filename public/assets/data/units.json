@@ -4098,7 +4098,7 @@
     "class": "vehicle",
     "tier": 3,
     "prerequisites": [
-      "factory"
+      "naval-yard"
     ],
     "cost": 2200,
     "costs": {
@@ -4146,7 +4146,7 @@
       "role": "Amphibious rig that unpacks on marine oil seeps (2.8x2)",
       "weakAgainst": "Gunboats and aircraft"
     },
-    "description": "Amphibious drilling barge that drives into coastal waters and unpacks permanently on marine oil seeps.",
+    "description": "A naval yard launches this amphibious drilling barge. It unpacks permanently on a marine oil seep.",
     "factionOverrides": {
       "factionB": {
         "name": "NALF Landing Craft Rig",

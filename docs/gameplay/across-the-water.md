@@ -33,13 +33,13 @@ Everything here is planned. Numbers are first guesses for the data files, to be 
 
 The open sea is as wide as a landing craft sails in **2 to 3 minutes**, about 120 tiles. The width follows from the speed in the data, so a change of speed doesn't spoil the maps.
 
-**Beaches.** A coast is mostly cliff, rock and marsh. Each home shore has four to six beaches of three kinds, so a defender can't guard them all, and an attacker has something to choose:
+**Beaches.** At least 60% of each home coast is open. Cliffs occur only at raised headlands. Landing craft can put troops ashore between the marked beaches too. On Two shores and Islands, choose a marked approach by the way inland.
 
 | Beach | Craft side by side | Way inland |
 |---|---|---|
-| Wide | 4 or more | Open, near the base: strongest guard |
-| Narrow | 2 | One road through a gap |
-| Hidden | 1 | Long way round, infantry and light vehicles |
+| Wide | 4 or more | Open to the base, with room for heavy vehicles |
+| Narrow | 2 | Three-tile road through trees |
+| Hidden | 1 | Go around a grove, best for infantry and light vehicles |
 
 **What lies where (`M68`).** Home has all that tier 1 needs and enough of the rest to reach tier 2. The rich ground lies on the islands or river islands in the middle: copper, oil and large crystal fields. Who sits at home is not starved, but falls behind.
 

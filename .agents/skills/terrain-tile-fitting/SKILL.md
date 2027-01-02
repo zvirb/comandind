@@ -100,6 +100,10 @@ Every tile piece has an explicit directional socket on all 4 sides and 4 corners
 3. Capture live match views with `game-check.mjs` — pass `--size WxH`, `--full-page`, `--overwrite`, `--name <file>` (never `--viewport`). Check BOTH an organic strip mine (`--seed 1 --climate desert --look 217,140`) and a diagonal cliff ridge (`--seed 1 --climate temperate --look 103,43`).
 4. Visually inspect every PNG (`1×` and `4×`) with `view_file` before running `publish-shots.mjs`.
 
+### Checking generated coastlines
+
+Run `node .agents/skills/terrain-tile-fitting/scripts/check-open-shores.mjs` from the repo root. It checks each home on five seeds per kind for open banks, raised headlands, space for coastal buildings and reachable offshore deposits. Arguments are the checkout to generate from, map size, seed count, player count and optional comma-separated kinds. For example, `node .agents/skills/terrain-tile-fitting/scripts/check-open-shores.mjs . 512 5 4 islands,two-shores,great-river`. Set `SHORE_DETAIL=1` to see individual starts and seeps. A pre-M92 checkout should fail.
+
 ## Common Mistakes
 - **`node-canvas` native binary missing after `npm ci`**: npm 12 blocks install scripts; restore with `npm install-scripts approve canvas && npm rebuild canvas && git checkout -- package.json`.
 - **Testing mismatched Wang masks side-by-side**: always assert `TR(L) === TL(R) && BR(L) === BL(R)` (horizontal) and `BL(T) === TL(B) && BR(T) === TR(B)` (vertical) before interpreting a border-diff failure.

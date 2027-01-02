@@ -35,6 +35,7 @@ describe("Catan hex-board resource layout on pre-generated maps", () => {
             const navLayer = new NavMap(tileMap).layer("tracked", 2);
             const playerCount = entry.maxPlayers;
             const starts = mapData.startingPositions;
+            expect(mapData.marineOilSeeps).toEqual([]);
 
             // 1. Starter deposits are never too close to any player HQ
             for (const sp of starts) {
@@ -43,7 +44,6 @@ describe("Catan hex-board resource layout on pre-generated maps", () => {
                 const concrete = mapData.stripMines.find((s) => s.ownerPlayerId === pid && s.resourceType === "concrete");
                 const diesel = mapData.dieselSeeps.find((s) => s.ownerPlayerId === pid);
                 const herd = mapData.wildHerds.find((h) => h.ownerPlayerId === pid);
-                const marine = mapData.marineOilSeeps.find((m) => m.ownerPlayerId === pid);
                 const nearCopper = mapData.stripMines
                     .filter((s) => s.resourceType === "copper")
                     .sort((a, b) => Math.hypot(a.centerX - sp.x, a.centerY - sp.y) - Math.hypot(b.centerX - sp.x, b.centerY - sp.y))[0];
@@ -52,7 +52,6 @@ describe("Catan hex-board resource layout on pre-generated maps", () => {
                 expect(concrete).toBeDefined();
                 expect(diesel).toBeDefined();
                 expect(herd).toBeDefined();
-                expect(marine).toBeDefined();
                 expect(nearCopper).toBeDefined();
 
                 expect(Math.hypot(steel.centerX - sp.x, steel.centerY - sp.y)).toBeGreaterThanOrEqual(CATAN_STARTER_MIN_DIST.steel);
@@ -60,7 +59,6 @@ describe("Catan hex-board resource layout on pre-generated maps", () => {
                 expect(Math.hypot(diesel.centerX - sp.x, diesel.centerY - sp.y)).toBeGreaterThanOrEqual(CATAN_STARTER_MIN_DIST.diesel);
                 expect(Math.hypot(herd.x + 0.5 - sp.x, herd.y + 0.5 - sp.y)).toBeGreaterThanOrEqual(CATAN_STARTER_MIN_DIST.food);
                 expect(Math.hypot(nearCopper.centerX - sp.x, nearCopper.centerY - sp.y)).toBeGreaterThanOrEqual(CATAN_STARTER_MIN_DIST.copper);
-                expect(Math.hypot(marine.centerX - sp.x, marine.centerY - sp.y)).toBeGreaterThanOrEqual(CATAN_STARTER_MIN_DIST.marine);
             }
 
             // Every crystal tile stays outside START_CRYSTAL_CLEAR_RADIUS from every HQ

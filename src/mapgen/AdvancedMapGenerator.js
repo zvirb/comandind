@@ -23,7 +23,8 @@ import MapValidator from './MapValidator.js';
 import { START_DISTANCE, expansionFields, skirmishHeights, skirmishTerrain } from './SkirmishTerrain.js';
 import { createRngFn, generateFreshSeed } from '../core/seededRandom.js';
 import { placeStripMineSites } from '../map/stripMines.js';
-import { placeMapFeatures } from '../map/mapFeatures.js';
+import { surveyHomeShores } from './shoreSurvey.js';
+import { placeMapFeatures, placeMarineOilSeeps } from '../map/mapFeatures.js';
 import { computeWaterDepth } from '../map/waterDepth.js';
 import { connectMapRoads } from '../map/roadNetwork.js';
 import { tileKind, baseTile, TILE_KINDS, isBuildable } from './TileIds.js';
@@ -299,7 +300,7 @@ class AdvancedMapGenerator {
             }
         }
         // Step 3c: Wetland & jungle winding river channel, fords, thick woods, and 3-wide builder routes (M37)
-        if (config.climate === 'wetland') {
+        if (config.climate === 'wetland' && waterMode === 'land' && !acrossWaterKind) {
             this.applyWetlandEffects(processedTerrain, config, startingPositions);
         }
         
@@ -307,7 +308,7 @@ class AdvancedMapGenerator {
         const resources = this.generateResources(config, processedTerrain, startingPositions);
         
         // Step 5: Add final touches
-        const finalizedMap = this.finalizeMap(processedTerrain, resources, config);
+        const finalizedMap = this.finalizeMap(processedTerrain, resources, config, startingPositions);
 
         // Step 5b: Place strip mine sites & concrete quarries (HM01)
         const stripMines = config.placeStripMines !== false
@@ -315,6 +316,7 @@ class AdvancedMapGenerator {
                 width: config.width,
                 height: config.height,
                 seed: config.seed,
+                preserveWater: Boolean(acrossWaterKind || waterMode !== 'land'),
                 resources
             })
             : [];
@@ -354,6 +356,7 @@ class AdvancedMapGenerator {
                 terrain: finalizedMap,
                 noise: { elevation: this.elevationNoise },
                 startingPositions,
+                beaches,
                 keepFlat: flatSpotsFor({ resources, stripMines, features })
             })
             : null;
@@ -372,6 +375,11 @@ class AdvancedMapGenerator {
             addSandbanks: true
         });
         
+        if ((acrossWaterKind || waterMode !== 'land') && config.placeMapFeatures !== false && config.placeMarineSeeps !== false) {
+            const shores = surveyHomeShores({ terrain: finalizedMap, startingPositions, resources, waterDepth, ...heightField });
+            features.marineOilSeeps = placeMarineOilSeeps(finalizedMap, startingPositions, shores);
+        }
+
         // Step 6: Create complete result
         const acrossWaterResources = acrossWaterKind
             ? planAcrossWaterResources(
@@ -703,9 +711,9 @@ class AdvancedMapGenerator {
     /**
      * Apply final touches and optimizations to map
      */
-    finalizeMap(terrain, resources, config) {
+    finalizeMap(terrain, resources, config, startingPositions) {
         // Ensure starting areas are clear and buildable
-        this.clearStartingAreas(terrain, config, resources);
+        this.clearStartingAreas(terrain, config, resources, startingPositions);
         
         // Apply final terrain smoothing
         if (!config.optimizeForPerformance) {
@@ -832,8 +840,7 @@ class AdvancedMapGenerator {
     /**
      * Clear starting areas to ensure they're buildable
      */
-    clearStartingAreas(terrain, config, resources = null) {
-        const positions = this.generateStartingPositions(config, terrain);
+    clearStartingAreas(terrain, config, resources = null, positions = this.generateStartingPositions(config, terrain)) {
         
         for (const pos of positions) {
             const radius = config.startingAreaSize;
@@ -844,6 +851,7 @@ class AdvancedMapGenerator {
                         const distance = Math.sqrt((x - pos.x) ** 2 + (y - pos.y) ** 2);
                         if (distance <= radius) {
                             const cur = terrain[y][x];
+                            if ((config.acrossWaterKind || config.waterMode !== 'land') && tileKind(cur) === 'water') continue;
                             if (distance <= 3.5 || !isBuildable(cur)) {
                                 terrain[y][x] = 'sand-1'; // Clear HQ pad and obstacles while keeping incoming roads
                             }

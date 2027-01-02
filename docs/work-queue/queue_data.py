@@ -13292,6 +13292,13 @@ RUN_CHOICES.append({
 })
 
 RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "M92", "question": "Which water counts for a harbour and offshore oil?",
+    "chose": "Count open banks on the main sea for naval construction. Give each side a deposit off a viable yard on that water, or omit offshore deposits for all sides. Land maps keep lakes and land oil. Only a naval yard launches the offshore rig.",
+    "instead_of": ["Dig a small oil pond for each start", "Allow a deposit on any water tile"],
+    "why": "Markus wants offshore rigs built at naval bases with enough room and a water route to the oil. An isolated pond offers neither.",
+})
+
+RUN_CHOICES.append({
     "date": "2027-01-02", "job": "M98", "question": "Lighting first, or ground and buildings first?",
     "chose": "Stray lines, water, night light, searchlights and shadows first, after the crystal rows; the drawings follow in the usual order",
     "instead_of": ["Ground and building drawings first"],

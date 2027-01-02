@@ -29,7 +29,10 @@ function fillRect(terrain, width, height, x0, y0, x1, y1, tile) {
 
 function riverCenterAt(y, width, height, seedPhase) {
     const amp = Math.max(2, Math.min(8, Math.floor(width * 0.04)));
-    return Math.floor(width / 2 + Math.sin((y / Math.max(1, height)) * Math.PI * 2 + seedPhase) * amp);
+    // Keep bends but give a quay a ship-length of straight bank at a time.
+    const reach = height >= 256 ? 32 : 1;
+    const mid = Math.floor(y / reach) * reach + Math.floor(reach / 2);
+    return Math.floor(width / 2 + Math.sin((mid / Math.max(1, height)) * Math.PI * 2 + seedPhase) * amp);
 }
 
 /**
@@ -44,7 +47,7 @@ export function buildGreatRiverMap(terrain, startingPositions, width, height, { 
     const seedPhase = rng() * Math.PI * 2;
 
     const riverWidth = width >= 256
-        ? Math.max(16, Math.min(30, Math.floor(width * 0.06)))
+        ? Math.max(26, Math.min(30, Math.floor(width * 0.06)))
         : Math.max(10, Math.min(16, Math.floor(width * 0.11)));
     const halfW = Math.floor(riverWidth / 2);
 
@@ -62,7 +65,7 @@ export function buildGreatRiverMap(terrain, startingPositions, width, height, { 
     // For 3+ sides, carve a west-east fork so every side sits on its own bank.
     const hasFork = n >= 3;
     const forkY = Math.floor(height / 2);
-    const forkHalfW = Math.max(4, Math.floor(riverWidth * 0.4));
+    const forkHalfW = Math.max(width >= 256 ? 12 : 4, Math.floor(riverWidth * 0.4));
     if (hasFork) {
         fillRect(terrain, width, height, 0, forkY - forkHalfW, width - 1, forkY + forkHalfW, TILES.WATER);
     }
@@ -73,7 +76,9 @@ export function buildGreatRiverMap(terrain, startingPositions, width, height, { 
     const bridges = [];
     const middleIslands = [];
     for (let b = 0; b < bridgeCount; b++) {
-        const by = Math.floor(((b + 0.5) / bridgeCount) * (height - 24) + 12);
+        const by = height >= 256 && b === 1
+            ? Math.floor(height * 0.59)
+            : Math.floor(((b + 0.5) / bridgeCount) * (height - 24) + 12);
         const cx = centers[by];
         const westBank = cx - halfW - 1;
         const eastBank = cx + halfW + 1;
@@ -95,7 +100,10 @@ export function buildGreatRiverMap(terrain, startingPositions, width, height, { 
     const narrowCount = height >= 256 ? 5 : 3;
     const narrows = [];
     for (let k = 0; k < narrowCount; k++) {
-        const ny = Math.max(6, Math.min(height - 7, Math.floor(((k + 1) / (narrowCount + 1)) * height)));
+        // Keep narrows clear of the bridge islands and the central docks.
+        const ny = height >= 256
+            ? Math.floor(height * [0.08, 0.28, 0.4, 0.69, 0.92][k])
+            : Math.floor(((k + 1) / (narrowCount + 1)) * height);
         const cx = centers[ny];
         // Narrow width <= 8 tiles (strictly 6 tiles wide so both pontoons and gunboats fit!).
         const nw = 6;

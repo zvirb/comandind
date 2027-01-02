@@ -11,8 +11,7 @@
  *   5. Diesel oil seep (3x3 level pad, ~18t, ownerPlayerId = pid)
  *   6. Wild herd / Food (2x2 grazing spot, ~15t, ownerPlayerId = pid)
  *
- * Phase B — Curated crystal vaults, bolide craters, Blossom Trees, and offshore
- *   Marine Oil Seeps (avoiding authored highways).
+ * Phase B — Curated crystal vaults, bolide craters and Blossom Trees.
  *
  * Phase C — Symmetric Catan expansion hex orbits across contested mid-map:
  *   Non-adjacent orbits cycling ["copper", "steel", "concrete", "diesel", "food"],
@@ -26,8 +25,7 @@ import {
     createBlossomTree,
     createDieselSeep,
     createWildHerd,
-    placeBolideCraters,
-    placeMarineOilSeeps
+    placeBolideCraters
 } from "./mapFeatures.js";
 import {
     STARTER_FIELD_STEP,
@@ -43,8 +41,7 @@ export const CATAN_STARTER_MIN_DIST = Object.freeze({
     steel: 17,
     concrete: 17,
     diesel: 18,
-    copper: 24,
-    marine: 24
+    copper: 24
 });
 
 /** No mid-map expansion deposit may sit closer than this to any player start. */
@@ -576,7 +573,7 @@ export function layoutCatanBoardResources(terrain2d, startingPositions = [], opt
     }
 
     // ------------------------------------------------------------------
-    // Phase B: Curated crystal vaults, bolide craters, Blossom Trees, marine oil seeps
+    // Phase B: Curated crystal vaults, bolide craters, Blossom Trees
     // ------------------------------------------------------------------
     for (const crystal of previewCrystals) {
         const cx = Math.round(crystal.x * width);
@@ -629,20 +626,8 @@ export function layoutCatanBoardResources(terrain2d, startingPositions = [], opt
         }));
     }
 
-    const marineOilSeeps = placeMarineOilSeeps(terrain2d, startingPositions, {
-        width,
-        height,
-        resources,
-        occupiedRects,
-        avoidRoads: true,
-        minStartDist: CATAN_STARTER_MIN_DIST.marine,
-        targetStartDist: 26
-    });
-    for (const seep of marineOilSeeps) {
-        const wb = seep.waterBody || { x: seep.x, y: seep.y, width: seep.width, height: seep.height };
-        occupiedRects.push(wb);
-        recordHexCell(seep.centerX, seep.centerY, "marine-oil", 0);
-    }
+    // Land layouts keep natural lakes and use onshore oil.
+    const marineOilSeeps = [];
 
     // ------------------------------------------------------------------
     // Phase C: Interlocking Catan expansion hex orbits across contested mid-map

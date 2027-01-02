@@ -1305,7 +1305,10 @@ export class BaseBuildingSystem extends System {
         const at = producer?.getComponent(TransformComponent);
         const building = producer?.getComponent(BuildingComponent);
         const isAir = def && movementClassOf(def) === "air";
-        const isNaval = def && movementClassOf(def) === "naval";
+        const isNaval = producerCapabilityForUnit(def) === "build-naval";
+        // The rig can drive amphibiously after launch, but never leaves a land factory.
+        if (def?.abilities?.offshoreDeploy && (!at || !this.tileMap || !building
+            || !hasBuildingCapability(building.buildingType, "build-naval", this.buildingDefs))) return null;
         if (at && building) {
             const width = Math.max(1, Math.round((building.footprintWidth || tileSize) / tileSize));
             const height = Math.max(1, Math.round((building.footprintHeight || tileSize) / tileSize));

@@ -94,13 +94,17 @@ export function carveCoastSea(terrain, startingPositions, width, height, rng = (
         Math.floor(minDim * (0.17 + (typeof rng === "function" ? rng() * 0.04 : 0.02)))
     );
 
-    // Clear existing inland water ponds near map center into a single clean sea.
+    // A walkable bank separates the sea from the incidental inland ponds.
+    const bank = Math.ceil(seaRadius * 0.82);
     for (let y = 2; y < height - 2; y++) {
         for (let x = 2; x < width - 2; x++) {
             const dist = Math.hypot(x - centerX, y - centerY);
             const wobble = Math.sin((x + centerX) * 0.17) * 0.9 + Math.cos((y + centerY) * 0.19) * 0.9;
-            if (dist <= seaRadius + wobble) {
+            const reach = Math.max(Math.abs(x - centerX), Math.abs(y - centerY));
+            if (dist <= seaRadius + wobble && reach <= bank) {
                 terrain[y][x] = TILES.WATER;
+            } else if (dist <= seaRadius + wobble + 5 && reach <= bank + 4 && !isBuildable(terrain[y][x])) {
+                terrain[y][x] = TILES.SAND;
             }
         }
     }
@@ -112,7 +116,7 @@ export function carveCoastSea(terrain, startingPositions, width, height, rng = (
         const shoreInset = Math.max(4, Math.min(10, Math.floor(distToCenter * 0.34)));
         const dx = centerX - pos.x;
         const dy = centerY - pos.y;
-        const halfChan = Math.max(Math.ceil(6 / 2), Math.ceil(MIN_STRAIGHT_SHORE_LEN / 2));
+        const halfChan = Math.max(MIN_STRAIGHT_SHORE_LEN / 2, Math.min(23, Math.floor(minDim / 12)));
         if (Math.abs(dx) >= Math.abs(dy)) {
             const stepX = dx >= 0 ? 1 : -1;
             const shoreX = Math.max(4, Math.min(width - 5, pos.x + stepX * shoreInset));
@@ -128,6 +132,24 @@ export function carveCoastSea(terrain, startingPositions, width, height, rng = (
         fillRect(terrain, width, height, minX, shoreY - stepY * 2, maxX, shoreY, TILES.SAND);
         return { pos, shoreY, stepY, minX, maxX, horiz: false };
     });
+
+    // Leave a three-tile approach on either bank. Do this for all inlets
+    // before cutting channels so overlapping docks cannot dam each other.
+    for (const d of docks) {
+        const edge = d.horiz ? d.shoreX : d.shoreY;
+        const centre = d.horiz ? centerX : centerY;
+        const step = d.horiz ? d.stepX : d.stepY;
+        const lo = d.horiz ? d.minY : d.minX;
+        const hi = d.horiz ? d.maxY : d.maxX;
+        for (let a = edge + step; (centre - a) * step > bank; a += step) {
+            for (let t = 1; t <= 3; t++) {
+                for (const b of [lo - t, hi + t]) {
+                    const x = d.horiz ? a : b, y = d.horiz ? b : a;
+                    if (inBounds(x, y, width, height) && !isBuildable(terrain[y][x])) terrain[y][x] = TILES.SAND;
+                }
+            }
+        }
+    }
 
     // Pass 2: carve every dock water basin & channel after all land pads are placed.
     for (const d of docks) {
@@ -198,7 +220,7 @@ export function carveIslandsSea(terrain, startingPositions, width, height, rng =
     const maxRadiusByGap = Math.max(5, Math.floor((minPair - minGap) / 2));
     const maxRadiusBySize = Math.floor(minDim * 0.24);
     const baseRadius = Math.max(6, Math.min(maxRadiusByGap, maxRadiusBySize));
-    const halfShore = Math.floor(MIN_STRAIGHT_SHORE_LEN / 2);
+    const halfShore = Math.max(MIN_STRAIGHT_SHORE_LEN / 2, Math.floor(baseRadius * 0.32));
 
     for (let i = 0; i < starts.length; i++) {
         const pos = starts[i];
@@ -215,7 +237,7 @@ export function carveIslandsSea(terrain, startingPositions, width, height, rng =
             for (let x = minX; x <= maxX; x++) {
                 const dist = Math.hypot(x - pos.x, y - pos.y);
                 const wobble = Math.sin((x + i * 7) * 0.35) * 0.45 + Math.cos((y + i * 11) * 0.35) * 0.45;
-                if (dist <= r + wobble) {
+                if (dist <= r + wobble && Math.max(Math.abs(x - pos.x), Math.abs(y - pos.y)) <= Math.ceil(r * 0.84)) {
                     terrain[y][x] = TILES.SAND;
                 }
             }
@@ -227,7 +249,7 @@ export function carveIslandsSea(terrain, startingPositions, width, height, rng =
         const dy = centerY - pos.y;
         if (Math.abs(dx) >= Math.abs(dy)) {
             const stepX = dx >= 0 ? 1 : -1;
-            const shoreX = Math.max(edgeMargin + 4, Math.min(width - edgeMargin - 5, pos.x + stepX * Math.min(4, Math.max(3, r - 2))));
+            const shoreX = Math.max(edgeMargin + 4, Math.min(width - edgeMargin - 5, pos.x + stepX * Math.min(16, Math.max(4, Math.floor(r * 0.5)))));
             const y0 = Math.max(edgeMargin, pos.y - halfShore);
             const y1 = Math.min(height - 1 - edgeMargin, pos.y + halfShore - 1);
             // Land pad behind shore.
@@ -237,7 +259,7 @@ export function carveIslandsSea(terrain, startingPositions, width, height, rng =
             fillRect(terrain, width, height, shoreX + stepX, y0, clearEnd, y1, TILES.WATER);
         } else {
             const stepY = dy >= 0 ? 1 : -1;
-            const shoreY = Math.max(edgeMargin + 4, Math.min(height - edgeMargin - 5, pos.y + stepY * Math.min(4, Math.max(3, r - 2))));
+            const shoreY = Math.max(edgeMargin + 4, Math.min(height - edgeMargin - 5, pos.y + stepY * Math.min(16, Math.max(4, Math.floor(r * 0.5)))));
             const x0 = Math.max(edgeMargin, pos.x - halfShore);
             const x1 = Math.min(width - 1 - edgeMargin, pos.x + halfShore - 1);
             fillRect(terrain, width, height, x0, Math.min(pos.y - stepY * 2, shoreY), x1, Math.max(pos.y - stepY * 2, shoreY), TILES.SAND);

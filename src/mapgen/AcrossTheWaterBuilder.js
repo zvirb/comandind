@@ -7,7 +7,7 @@
  * Pure deterministic module: zero DOM, PIXI, Math.random, or wall-clock calls.
  */
 
-import { TILES, isBuildable, isRock, isWater, tileKind } from "./TileIds.js";
+import { TILES, isBuildable, isRock, isTree, isWater, tileKind } from "./TileIds.js";
 import {
     CRUISER_CHANNEL_WIDTH,
     MIN_STRAIGHT_SHORE_LEN,
@@ -76,6 +76,28 @@ function carveWideCorridor(terrain, width, height, x0, y0, x1, y1, halfWidth = 2
     }
 }
 
+// Low shore continues past every marker. The difference between landing
+// sites is inland: a road through a grove, or a screen to go around.
+// Never wall off the beach itself, a neighbouring landing or a base pad.
+function shapeBeachExits(terrain, beaches, starts) {
+    for (const b of beaches) {
+        if (b.kind === "wide") continue;
+        const [dx, dy] = CARDINAL_DIRS[b.facing];
+        const x = b.tx + Math.abs(dy) * Math.floor(b.width / 2);
+        const y = b.ty + Math.abs(dx) * Math.floor(b.width / 2);
+        if (starts.some(s => Math.hypot(s.x - x, s.y - y) < 15)) continue;
+        if (beaches.some(other => b !== other && Math.hypot(other.tx - b.tx, other.ty - b.ty) < 15)) continue;
+        for (let t = -6; t <= 6; t++) {
+            for (let d = 4; d <= 7 - Math.floor(Math.abs(t) / 3); d++) {
+                const u = x - dx * d + dy * t, v = y - dy * d - dx * t;
+                if (terrain[v]?.[u] !== TILES.SAND) continue;
+                const gap = b.kind === "narrow" && Math.abs(t) <= 1;
+                terrain[v][u] = gap ? TILES.ROAD : TILES.TREE;
+            }
+        }
+    }
+}
+
 function isSameTeam(alliances, i, j) {
     if (!Array.isArray(alliances) || alliances.length <= Math.max(i, j)) return false;
     const a = alliances[i];
@@ -138,7 +160,7 @@ function placeMiddleIslands(terrain, width, height, count, radius, xCenter, ySpr
 
 /**
  * Build a `two-shores` map: two facing coasts separated by an open sea with
- * middle islands, rocky coastlines broken by 4–6 beaches per home shore, and
+ * middle islands, low banks with 4–6 marked beaches per home shore, and
  * straight deep-water dock stretches for every start.
  */
 export function buildTwoShoresMap(terrain, startingPositions, width, height, {
@@ -161,10 +183,6 @@ export function buildTwoShoresMap(terrain, startingPositions, width, height, {
     fillRect(terrain, width, height, 0, 0, width - 1, height - 1, TILES.WATER);
     fillRect(terrain, width, height, 0, 0, westShoreX, height - 1, TILES.SAND);
     fillRect(terrain, width, height, eastShoreX, 0, width - 1, height - 1, TILES.SAND);
-
-    // Line both coast edges with rocky cliffs (carved open at beaches & dock stretches below).
-    fillRect(terrain, width, height, westShoreX, 0, westShoreX, height - 1, TILES.ROCK);
-    fillRect(terrain, width, height, eastShoreX, 0, eastShoreX, height - 1, TILES.ROCK);
 
     // Middle islands large enough for a second base, strictly inside the open sea.
     const midCount = width >= 384 ? 3 : (seaWidth >= 32 ? 2 : 1);
@@ -223,7 +241,7 @@ export function buildTwoShoresMap(terrain, startingPositions, width, height, {
                 const kind = kinds[b];
                 const bw = Math.min(BEACH_WIDTHS[kind], Math.max(2, Math.floor(step) - 1));
                 const by = Math.max(3, Math.min(height - 4 - bw, Math.floor(yTop + b * step + (rng() * 0.5))));
-                // Open cliff strip to buildable sand beach.
+                // Keep the marked landing clear.
                 fillRect(terrain, width, height, shoreX, by, shoreX + inlandDir * 2, by + bw - 1, TILES.SAND);
                 // Ensure clear water directly outside the beach.
                 fillRect(terrain, width, height, shoreX - inlandDir, by, shoreX - inlandDir * 2, by + bw - 1, TILES.WATER);
@@ -260,6 +278,7 @@ export function buildTwoShoresMap(terrain, startingPositions, width, height, {
         for (const s of updatedStarts) startingPositions.push(s);
     }
 
+    shapeBeachExits(terrain, beaches, updatedStarts);
     return {
         terrain,
         startingPositions: updatedStarts,
@@ -278,7 +297,7 @@ export function buildOceanIslandsMap(terrain, startingPositions, width, height, 
     seed = 1,
     seaWidthTiles = null
 } = {}) {
-    void seed;
+    const rng = createRngFn((seed ?? 1) + 6602);
     const starts = Array.isArray(startingPositions) ? startingPositions : [];
     const n = Math.max(2, starts.length);
     const centerX = Math.floor(width / 2);
@@ -305,70 +324,38 @@ export function buildOceanIslandsMap(terrain, startingPositions, width, height, 
         const ix = Math.round(centerX + Math.cos(angle) * ringRadius);
         const iy = Math.round(centerY + Math.sin(angle) * ringRadius);
 
-        // Stamp square-rounded island plateau with rocky rim.
-        const x0 = Math.max(3, ix - islandR);
-        const x1 = Math.min(width - 4, ix + islandR);
-        const y0 = Math.max(3, iy - islandR);
-        const y1 = Math.min(height - 4, iy + islandR);
-        for (let y = y0; y <= y1; y++) {
-            for (let x = x0; x <= x1; x++) {
-                const d = Math.hypot(x - ix, y - iy);
-                if (d <= islandR - 0.5) {
-                    terrain[y][x] = d >= islandR - 1.5 ? TILES.ROCK : TILES.SAND;
-                }
-            }
-        }
-        // Clear HQ pad around island center.
-        fillRect(terrain, width, height, ix - 4, iy - 4, ix + 4, iy + 4, TILES.SAND);
-
-        // Carve 4 beaches at N/E/S/W of the island rim so every side has >= 4 landing spots.
-        const cardinals = [
-            { facing: 0, kind: "wide", bx: ix - 4, by: y0 + 1, horiz: true },
-            { facing: 1, kind: "narrow", bx: x1 - 1, by: iy - 2, horiz: false },
-            { facing: 2, kind: "wide", bx: ix - 4, by: y1 - 1, horiz: true },
-            { facing: 3, kind: "hidden", bx: x0 + 1, by: iy - 1, horiz: false }
-        ];
-        for (const c of cardinals) {
-            const bw = Math.min(BEACH_WIDTHS[c.kind], Math.max(2, islandR - 2));
-            if (c.horiz) {
-                const sx0 = Math.max(x0 + 1, Math.min(x1 - bw, c.bx));
-                fillRect(terrain, width, height, sx0, c.by - 1, sx0 + bw - 1, c.by + 1, TILES.SAND);
-                const outY = c.facing === 0 ? c.by - 2 : c.by + 2;
-                fillRect(terrain, width, height, sx0, outY, sx0 + bw - 1, outY, TILES.WATER);
-                const inX = sx0 + Math.floor(bw / 2);
-                const inY = c.facing === 0 ? c.by + 2 : c.by - 2;
-                carveWideCorridor(terrain, width, height, inX, inY, ix, iy, c.kind === "wide" ? 2 : 1);
-                beaches.push({ id: beachId++, sideIndex: i, kind: c.kind, width: bw, tx: sx0, ty: c.by, facing: c.facing, inlandX: inX, inlandY: inY });
-            } else {
-                const sy0 = Math.max(y0 + 1, Math.min(y1 - bw, c.by));
-                fillRect(terrain, width, height, c.bx - 1, sy0, c.bx + 1, sy0 + bw - 1, TILES.SAND);
-                const outX = c.facing === 3 ? c.bx - 2 : c.bx + 2;
-                fillRect(terrain, width, height, outX, sy0, outX, sy0 + bw - 1, TILES.WATER);
-                const inX = c.facing === 3 ? c.bx + 2 : c.bx - 2;
-                const inY = sy0 + Math.floor(bw / 2);
-                carveWideCorridor(terrain, width, height, inX, inY, ix, iy, 1);
-                beaches.push({ id: beachId++, sideIndex: i, kind: c.kind, width: bw, tx: c.bx, ty: sy0, facing: c.facing, inlandX: inX, inlandY: inY });
+        // Round the corners between long low banks. A broad inlet on the
+        // inward face keeps deep berths close even on the largest islands.
+        const bank = Math.max(7, Math.floor(islandR * 0.86));
+        const dock = Math.min(bank, 18);
+        const inlet = Math.max(4, Math.floor(bank * 0.38));
+        const dockFace = Math.abs(centerX - ix) >= Math.abs(centerY - iy)
+            ? (ix > centerX ? 3 : 1) : (iy > centerY ? 0 : 2);
+        const [fx, fy] = CARDINAL_DIRS[dockFace];
+        const radius = islandR - rng() * 0.8;
+        for (let v = -bank; v <= bank; v++) {
+            for (let u = -bank; u <= bank; u++) {
+                if (u * fx + v * fy > dock && Math.abs(u * fy - v * fx) < inlet) continue;
+                if (u * u + v * v <= radius * radius) terrain[iy + v][ix + u] = TILES.SAND;
             }
         }
 
-        // Flatten the side facing the central sea into a straight >= 8-tile dock shore.
-        const dx = centerX - ix;
-        const dy = centerY - iy;
-        const halfDock = Math.floor(MIN_STRAIGHT_SHORE_LEN / 2);
-        if (Math.abs(dx) >= Math.abs(dy)) {
-            const stepX = dx >= 0 ? 1 : -1;
-            const dockX = stepX > 0 ? Math.min(width - 6, ix + islandR - 2) : Math.max(5, ix - islandR + 2);
-            const dy0 = Math.max(4, iy - halfDock);
-            const dy1 = Math.min(height - 5, iy + halfDock - 1);
-            fillRect(terrain, width, height, dockX - stepX * 2, dy0, dockX, dy1, TILES.SAND);
-            fillRect(terrain, width, height, dockX + stepX, dy0, dockX + stepX * (CRUISER_CHANNEL_WIDTH + 2), dy1, TILES.WATER);
-        } else {
-            const stepY = dy >= 0 ? 1 : -1;
-            const dockY = stepY > 0 ? Math.min(height - 6, iy + islandR - 2) : Math.max(5, iy - islandR + 2);
-            const dx0 = Math.max(4, ix - halfDock);
-            const dx1 = Math.min(width - 5, ix + halfDock - 1);
-            fillRect(terrain, width, height, dx0, dockY - stepY * 2, dx1, dockY, TILES.SAND);
-            fillRect(terrain, width, height, dx0, dockY + stepY, dx1, dockY + stepY * (CRUISER_CHANNEL_WIDTH + 2), TILES.WATER);
+        // Anchor the markers on the actual last land tile, including the
+        // recessed harbour. Keep the wide approaches opposite one another.
+        for (let turn = 0; turn < 4; turn++) {
+            const facing = (dockFace + turn) % 4;
+            const [dx, dy] = CARDINAL_DIRS[facing];
+            const kind = ["wide", "narrow", "wide", "hidden"][turn];
+            const bw = Math.min(BEACH_WIDTHS[kind], 2 * (inlet - 1));
+            const reach = turn === 0 ? dock : bank;
+            const x = ix + dx * reach, y = iy + dy * reach;
+            const tx = x - Math.abs(dy) * Math.floor(bw / 2);
+            const ty = y - Math.abs(dx) * Math.floor(bw / 2);
+            const inlandX = x - 3 * dx, inlandY = y - 3 * dy;
+            fillRect(terrain, width, height, tx, ty,
+                tx + Math.abs(dy) * (bw - 1) - 2 * dx, ty + Math.abs(dx) * (bw - 1) - 2 * dy, TILES.SAND);
+            carveWideCorridor(terrain, width, height, inlandX, inlandY, ix, iy, kind === "wide" ? 2 : 1);
+            beaches.push({ id: beachId++, sideIndex: i, kind, width: bw, tx, ty, facing, inlandX, inlandY });
         }
 
         updatedStarts.push({
@@ -389,6 +376,7 @@ export function buildOceanIslandsMap(terrain, startingPositions, width, height, 
         for (const s of updatedStarts) startingPositions.push(s);
     }
 
+    shapeBeachExits(terrain, beaches, updatedStarts);
     return {
         terrain,
         startingPositions: updatedStarts,
@@ -415,7 +403,7 @@ function floodLandComponent(terrain, width, height, sx, sy) {
             const idx = ny * width + nx;
             if (seen[idx]) continue;
             const t = terrain[ny][nx];
-            if (isWater(t) || isRock(t)) continue;
+            if (isWater(t) || isRock(t) || isTree(t)) continue;
             seen[idx] = 1;
             queue.push(idx);
         }
@@ -431,7 +419,7 @@ function hasWideLandPath(terrain, width, height, x0, y0, x1, y1, clearSize = 3) 
         const row = terrain[y];
         for (let x = 0; x < width; x++) {
             const k = tileKind(row[x]);
-            const pass = k && k !== "water" && k !== "rock" ? 1 : 0;
+            const pass = k && k !== "water" && k !== "rock" && k !== "tree" ? 1 : 0;
             sum[(y + 1) * stride + (x + 1)] = pass + sum[y * stride + (x + 1)] + sum[(y + 1) * stride + x] - sum[y * stride + x];
         }
     }

@@ -104,8 +104,7 @@ export const MARINE_OIL_SEEP_DEFAULTS = Object.freeze({
     amount: 360,
     value: 1800,
     heliumMultiplier: 2,
-    regrows: false,
-    baySize: 11
+    regrows: false
 });
 
 export const BOLIDE_CRATER_DEFAULTS = Object.freeze({
@@ -267,7 +266,7 @@ export function createBlossomTree({ id, x, y, fieldIndex, tileSize = DEFAULT_TIL
 
 /**
  * Create a rich offshore Marine Oil Seep (~4x4 tiles, 2x helium bonus per Q68)
- * inside a navigable coastal bay or deep lake.
+ * in navigable water.
  */
 export function createMarineOilSeep({
     id,
@@ -376,213 +375,36 @@ export function queryFreeMarineOilSeepTile(seeps = [], tx, ty, isOccupied = null
 }
 
 /**
- * Carve symmetric navigable coastal bays/deep lakes and place one fair 4x4
- * Marine Oil Seep per player start without blocking >=3-wide land routes (HM08).
+ * Give each home a 4x4 seep in a surveyed approach off a buildable yard.
+ * The approach is eight tiles wide and fourteen tiles long. Keep two
+ * lanes clear down either side of the rig and leave the launch area free.
+ * Never dig a pond or give only some players offshore income.
  */
-export function placeMarineOilSeeps(terrain, startingPositions = [], options = {}) {
-    const height = options.height ?? terrain.length;
-    const width = options.width ?? (terrain[0]?.length || 0);
-    const resources = options.resources || [];
-    const occupiedRects = options.occupiedRects ? [...options.occupiedRects] : [];
-    const centerX = Math.floor(width / 2);
-    const centerY = Math.floor(height / 2);
-    const minDim = Math.min(width, height);
-    if (minDim < 20 || startingPositions.length === 0) return [];
-
-    // Odd bay size ensures exact vertical symmetry under y -> size - y
-    const compactBay = minDim < 96;
-    const baySize = compactBay
-        ? 7
-        : Math.min(MARINE_OIL_SEEP_DEFAULTS.baySize, Math.max(9, Math.floor(minDim * 0.14) | 1));
-    const half = Math.floor(baySize / 2);
-    const seepW = MARINE_OIL_SEEP_DEFAULTS.width;
-    const seepH = MARINE_OIL_SEEP_DEFAULTS.height;
-    const seepOffsetX = Math.floor((baySize - seepW) / 2);
-    const seepOffsetY = Math.floor((baySize - seepH) / 2);
-    const margin = 2;
-    const maxBx = Math.max(margin, width - baySize - margin);
-    const maxBy = Math.max(margin, height - baySize - margin);
-    const waterR2 = compactBay ? 2.4 * 2.4 : 4.3 * 4.3;
-    const shoreR2 = compactBay ? 3.4 * 3.4 : 5.4 * 5.4;
-    const startPad = minDim < 56 ? 3 : (minDim < 96 ? 5 : 7);
-    const startRects = startingPositions.map((p) => ({
-        x: p.x - startPad,
-        y: p.y - startPad,
-        width: startPad * 2 + 1,
-        height: startPad * 2 + 1
-    }));
-
-    const avoidRoads = Boolean(options.avoidRoads);
-    const minStartDist = Number.isFinite(options.minStartDist) && options.minStartDist > 0 ? options.minStartDist : 0;
-    const targetStartDist = Number.isFinite(options.targetStartDist) && options.targetStartDist > 0 ? options.targetStartDist : 22;
-    const overlapsRoadTile = (rect, pad = 0) => {
-        if (!avoidRoads || !Array.isArray(terrain) || terrain.length === 0) return false;
-        const y0 = Math.max(0, rect.y - pad);
-        const y1 = Math.min(height - 1, rect.y + rect.height - 1 + pad);
-        const x0 = Math.max(0, rect.x - pad);
-        const x1 = Math.min(width - 1, rect.x + rect.width - 1 + pad);
-        for (let ty = y0; ty <= y1; ty++) {
-            const row = terrain[ty];
-            if (!row) continue;
-            for (let tx = x0; tx <= x1; tx++) {
-                const t = row[tx];
-                if (typeof t === "string" && (t.startsWith("road-") || t.startsWith("bridge-"))) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    };
-
-    const isClear = (rect, pad = 1, rejectRoads = false) => {
-        if (rect.x < margin || rect.y < margin || rect.x + rect.width > width - margin || rect.y + rect.height > height - margin) {
-            return false;
-        }
-        if (startRects.some((r) => rectsOverlap(r, rect, 1))) return false;
-        if (occupiedRects.some((r) => rectsOverlap(r, rect, pad))) return false;
-        if (overlapsAnyResource(rect, resources, pad)) return false;
-        if (rejectRoads && overlapsRoadTile(rect, 1)) return false;
-        return true;
-    };
-
-    const marineOilSeeps = [];
-    const maxSearch = Math.max(width, height);
-    const roadPasses = avoidRoads ? [true, false] : [false];
-
-    for (const pos of startingPositions) {
-        const pid = pos.playerId ?? pos.id ?? 0;
-        const baseAngle = Math.atan2(pos.y - centerY, pos.x - centerX);
-        const startRadius = Math.hypot(pos.x - centerX, pos.y - centerY);
-        const bayRadius = Math.min(Math.floor(minDim / 2) - half - margin - 2, Math.round(startRadius) + targetStartDist);
-
-        const idealCx = centerX + symRound(Math.cos(baseAngle) * bayRadius);
-        const idealCy = centerY + symRound(Math.sin(baseAngle) * bayRadius);
-        const bx0 = clampInt(idealCx - half, margin, maxBx);
-        const by0 = clampInt(idealCy - half, margin, maxBy);
-
-        let bx = bx0;
-        let by = by0;
+export function placeMarineOilSeeps(terrain, startingPositions, shores) {
+    const seeps = [];
+    for (const [side, start] of startingPositions.entries()) {
+        const { sites } = shores[side];
+        const pid = start.playerId ?? start.id ?? side;
         let found = false;
-        for (const rejectRoads of roadPasses) {
-            for (const pad of [1, 0]) {
-                for (let r = 0; r <= maxSearch && !found; r++) {
-                    let best = null;
-                    let bestStartDistErr = Infinity;
-                    let bestCenterDist = Infinity;
-                    for (let oy = -r; oy <= r; oy++) {
-                        for (let ox = -r; ox <= r; ox++) {
-                            if (Math.abs(ox) !== r && Math.abs(oy) !== r) continue;
-                            const cx = clampInt(bx0 + ox, margin, maxBx);
-                            const cy = clampInt(by0 + oy, margin, maxBy);
-                            const distFromStart = Math.hypot(cx + half - pos.x, cy + half - pos.y);
-                            if (minStartDist > 0 && distFromStart < minStartDist) continue;
-                            const cand = { x: cx, y: cy, width: baySize, height: baySize };
-                            if (!isClear(cand, pad, rejectRoads)) continue;
-                            if (!avoidRoads) {
-                                best = { x: cx, y: cy };
-                                break;
-                            }
-                            const startDistErr = Math.abs(distFromStart - targetStartDist);
-                            const centerDist = Math.hypot(cx + half - centerX, cy + half - centerY);
-                            if (
-                                startDistErr < bestStartDistErr - 1e-6
-                                || (Math.abs(startDistErr - bestStartDistErr) <= 1e-6 && centerDist < bestCenterDist - 1e-6)
-                            ) {
-                                bestStartDistErr = startDistErr;
-                                bestCenterDist = centerDist;
-                                best = { x: cx, y: cy };
-                            }
-                        }
-                        if (best && !avoidRoads) break;
-                    }
-                    if (best) {
-                        bx = best.x;
-                        by = best.y;
-                        found = true;
-                    }
-                }
-                if (found) break;
-            }
-            if (found) break;
+        for (const { x, y, dx, dy } of sites.sort((a, b) => a.distance - b.distance)) {
+            const shoreLanding = { x: x + 3 * Math.abs(dy), y: y + 3 * Math.abs(dx) };
+            const area = {
+                x: x + 2 * Math.abs(dy) + (dx < 0 ? -13 : 10 * dx),
+                y: y + 2 * Math.abs(dx) + (dy < 0 ? -13 : 10 * dy),
+                width: MARINE_OIL_SEEP_DEFAULTS.width,
+                height: MARINE_OIL_SEEP_DEFAULTS.height
+            };
+            if (seeps.some(s => rectsOverlap(area, s, 2))) continue;
+            if (!isTileReachableByGround(terrain, start, shoreLanding)) continue;
+            seeps.push(createMarineOilSeep({
+                id: `marine-oil-p${pid}`, ...area, waterBody: area, shoreLanding, ownerPlayerId: pid
+            }));
+            found = true;
+            break;
         }
-        if (!found) continue;
-
-        const bayCx = bx + half;
-
-        // Carve symmetric oval navigable bay (water core surrounded by shore rim)
-        let shoreLanding = { x: bayCx, y: by };
-        let bestDist = Infinity;
-        for (let ly = 0; ly < baySize; ly++) {
-            for (let lx = 0; lx < baySize; lx++) {
-                const tx = bx + lx;
-                const ty = by + ly;
-                const dx = lx - half;
-                const dy = ly - half;
-                const d2 = dx * dx + dy * dy;
-                const inSeepCore = lx >= seepOffsetX && lx < seepOffsetX + seepW && ly >= seepOffsetY && ly < seepOffsetY + seepH;
-                if (inSeepCore || d2 <= waterR2) {
-                    terrain[ty][tx] = "water-1";
-                } else if (d2 <= shoreR2) {
-                    terrain[ty][tx] = "shore-1";
-                    const dStart = Math.hypot(tx - pos.x, ty - pos.y);
-                    if (dStart < bestDist) {
-                        bestDist = dStart;
-                        shoreLanding = { x: tx, y: ty };
-                    }
-                }
-            }
-        }
-
-        // Clear a 3x3 shore apron facing the player base so amphibious rigs deploy cleanly
-        const apronDirX = Math.sign(pos.x - shoreLanding.x);
-        const apronDirY = Math.sign(pos.y - shoreLanding.y);
-        for (let dy = -1; dy <= 1; dy++) {
-            for (let dx = -1; dx <= 1; dx++) {
-                const ax = shoreLanding.x + apronDirX + dx;
-                const ay = shoreLanding.y + apronDirY + dy;
-                if (ax < 0 || ax >= width || ay < 0 || ay >= height) continue;
-                const t = terrain[ay][ax];
-                if (t && (t.startsWith("rock-") || t.startsWith("tree-"))) {
-                    terrain[ay][ax] = "sand-1";
-                }
-            }
-        }
-
-        // Guarantee clear rock/tree-free straight approach path from shoreLanding to player start
-        const steps = Math.max(1, Math.ceil(Math.hypot(pos.x - shoreLanding.x, pos.y - shoreLanding.y)));
-        for (let s = 0; s <= steps; s++) {
-            const px = Math.round(shoreLanding.x + ((pos.x - shoreLanding.x) * s) / steps);
-            const py = Math.round(shoreLanding.y + ((pos.y - shoreLanding.y) * s) / steps);
-            for (let oy = -1; oy <= 1; oy++) {
-                for (let ox = -1; ox <= 1; ox++) {
-                    const ax = px + ox;
-                    const ay = py + oy;
-                    if (ax < 0 || ax >= width || ay < 0 || ay >= height) continue;
-                    const t = terrain[ay][ax];
-                    if (t && (t.startsWith("rock-") || t.startsWith("tree-"))) {
-                        terrain[ay][ax] = "sand-1";
-                    }
-                }
-            }
-        }
-
-        const waterBody = { x: bx, y: by, width: baySize, height: baySize };
-        const seep = createMarineOilSeep({
-            id: `marine-oil-p${pid}`,
-            x: bx + seepOffsetX,
-            y: by + seepOffsetY,
-            width: seepW,
-            height: seepH,
-            waterBody,
-            shoreLanding,
-            ownerPlayerId: pid,
-            discovered: true
-        });
-        marineOilSeeps.push(seep);
-        occupiedRects.push(waterBody);
+        if (!found) return [];
     }
-
-    return marineOilSeeps;
+    return seeps;
 }
 
 function clearRect(terrain, rect, tile = "sand-1") {
@@ -1209,18 +1031,10 @@ export function placeMapFeatures(terrain, startingPositions = [], options = {}) 
         }));
     }
 
-    // 4. Navigable offshore coastal bays & Marine Oil Seeps (HM08)
-    const marineOilSeeps = options.placeMarineSeeps !== false
-        ? placeMarineOilSeeps(terrain, startingPositions, {
-            width,
-            height,
-            resources,
-            occupiedRects,
-            avoidRoads
-        })
-        : [];
+    // Offshore deposits are added only after naval depth and berths are known.
+    const marineOilSeeps = [];
 
-    // 5. Extra neutral roaming wilderness herds across open ground
+    // 4. Extra neutral roaming wilderness herds across open ground
     const roamingHerds = options.placeWildernessHerds !== false
         ? placeWildernessHerds(terrain, startingPositions, {
             width,
@@ -1374,7 +1188,8 @@ export function isMarineSeepAmphibiouslyReachable(terrain, startPos, seep, pad =
     const sy = clampInt(landing.y, 0, height - 1);
     const tx = clampInt(seep.centerX, 0, width - 1);
     const ty = clampInt(seep.centerY, 0, height - 1);
-    if (!amphibious(sx, sy) || !amphibious(tx, ty)) return false;
+    // A yard stands on dry ground. The first step from its bank must enter water.
+    if (!amphibious(tx, ty)) return false;
 
     const minX = Math.max(0, Math.min(sx, tx) - pad);
     const maxX = Math.min(width - 1, Math.max(sx, tx) + pad);

@@ -1,5 +1,10 @@
 /** @jest-environment node */
 
+import { BaseDefenceResponder } from "../../../ai/tactics/BaseDefenceResponder.js";
+import { selectWeakPointTarget } from "../../../ai/tactics/AttackWavePlanner.js";
+import { createCompetitiveGenerator } from "../../../mapgen/index.js";
+import { mapDataToTileGrid } from "../../../rendering/terrainChunkMath.js";
+import { surveyHomeShores } from "../../../mapgen/shoreSurvey.js";
 import { World } from "../../World.js";
 import {
     CommandComponent,
@@ -147,4 +152,42 @@ describe("Landing craft (NV05)", () => {
         expect(rifle.destroyed).toBe(true);
         expect(tank.destroyed).toBe(true);
     });
+});
+
+test.each(["two-shores", "islands", "great-river"])("raid and intercept along unmarked %s banks", async acrossWaterKind => {
+    const data = await createCompetitiveGenerator(2, {
+        seed: 1, width: 384, height: 384, acrossWaterKind, enableValidation: false
+    }).generateMap();
+    const map = TileMap.fromTileGrid(mapDataToTileGrid(data, TILE));
+    const nav = new NavMap(map);
+    for (const [side, home] of surveyHomeShores(data).entries()) {
+        const sites = home.sites.filter(s => data.beaches.every(b => Math.hypot(b.tx - s.x, b.ty - s.y) > b.width + 1));
+        const first = sites[0];
+        expect(first).toBeDefined();
+        const second = sites.find(s => Math.hypot(first.x - s.x, first.y - s.y) >= 10);
+        expect(second).toBeDefined();
+        const targets = [first, second].map(({ x, y, dx, dy }, id) => ({
+            id, type: "pier", x: (x + 3 * Math.abs(dy) + 0.5) * TILE, y: (y + 3 * Math.abs(dx) + 0.5) * TILE
+        }));
+        const guard = { ...targets[0], id: 500, strength: 4 };
+        const { target } = selectWeakPointTarget(targets, { enemyDefenders: [guard], defenseRadius: 5 * TILE });
+        expect(target).toBe(targets[1]);
+
+        const world = new World();
+        const tx = Math.floor(target.x / TILE), ty = Math.floor(target.y / TILE);
+        const craft = makeUnit(world, "landing-craft", tx + second.dx, ty + second.dy);
+        const rifle = makeUnit(world, "rifle", tx, ty);
+        expect(boardPassenger(world, craft, rifle, { unitDefs: UNIT_DEFS }).ok).toBe(true);
+        expect(unloadPassengers(world, craft, { nav, tileSize: TILE }).ok).toBe(true);
+        const { x, y } = rifle.getComponent(TransformComponent);
+        const land = nav.layer("infantry", 1);
+        const start = data.startingPositions[side];
+        const component = land.componentOf(map.index(Math.floor(x / TILE), Math.floor(y / TILE)));
+        expect(component).toBeGreaterThanOrEqual(0);
+        expect(component).toBe(land.componentOf(map.index(start.x, start.y)));
+        const defence = new BaseDefenceResponder().update({
+            friendlyBuildings: targets, friendlyUnits: [guard], enemyUnits: [{ id: rifle.id, x, y }]
+        });
+        expect(defence.command.payload).toEqual({ entityIds: [guard.id], targetId: rifle.id });
+    }
 });
