@@ -6,7 +6,7 @@ Markus, 3 January 2027: "I want to be able to give the ai model control of a gro
 
 **The model is the commander, not the driver.** It reads what the player typed and what the side can see, and picks one of 24 commands, a place or a target, and how bold to be. The game carries the command out: routes, targets, pulling back, coming again. Every few seconds, and when something important happens, the model looks again and may change the plan.
 
-1. The player picks units and opens **AI command**. They click one of the 24 commands, or type what they want: "keep their trucks busy in the north, but don't lose the tanks".
+1. The player picks units and opens **AI command** (the wide button on the unit card, or `F6`). They click one of the 24 commands, or type what they want: "keep their trucks busy in the north, but don't lose the tanks".
 2. Typed words go to the chosen model with a short report of the situation. The answer is a command from the list, never free code. Without a model, the game looks for known words itself.
 3. The order goes through the same command system as a click. So saves, replays and matches online work, although two answers of a model are never the same.
 4. The group says what it is doing and why, in one line. Any order of the player's own takes those units back at once.
@@ -68,8 +68,21 @@ Three settings go with every command: **how bold** (careful, normal, all in: at 
 
 - A key stays on the player's computer. It never goes into a save, a replay, a problem report or a log, and only to the one service it belongs to.
 - The game counts answers in each match and stops at the player's limit (200 to begin with). It shows how many it used.
+- Nothing is sent anywhere until the player picks a service under Settings, AI models.
+- The page may now reach Ollama (this computer, or port 11434 at home) and the three online services. That list stands in the security rule (CSP) of `index.html` and `deployment/nginx/nginx.conf`; every other address stays blocked.
 - The model gets only what the side can see: no names, no files, nothing else from the computer.
 - An answer may only name units of that group, one of the 24 commands, and a place on the map. Anything else is thrown away, and the group carries on.
+
+### How well they understand
+
+`scripts/ai/bench-commander.mjs` sends ten wordings of each command, with slips and slang, and counts. The goal is 9 of 10 right, and half the answers within 3 seconds.
+
+| Who reads | Right | Half within |
+|---|---|---|
+| The game's own list of words, no model | 231 of 240 (96%); tuned on these same wordings, so new ones will do worse | at once |
+BENCHROW
+
+Still to do for row LC07: a run on a computer with a graphics card, a second Ollama model, and one online model.
 
 ## AI features of the original plan
 
@@ -77,8 +90,8 @@ The original plan (the SDLC of August 2025) had these. Checked against the game 
 
 | Feature then | Today | Row |
 |---|---|---|
-| Units get goals and decide themselves how | Partly: stances, patrols, escorts, scouting and teams do. The 24 commands are the missing part | LC01, LC02 |
-| Ollama helps with the base: what to build next | Old code that no match ever ran; the switch in Settings does nothing | LL01 to LL05 |
+| Units get goals and decide themselves how | In the game: the 24 commands, beside stances, patrols, escorts, scouting and teams | LC01 to LC06 |
+| Ollama helps with the base: what to build next | The connection and its settings are there (LL01) and the old code that no match ran is gone; the advice itself is not built | LL02 to LL05 |
 | A model plays a computer opponent | Not built | LL06 |
 | **Opponents that learn the player's strategies** | **Forgotten: no row had it** | LC10 |
 | **Maps of danger and influence that units plan with** | **Forgotten: no row had it** | LC11 |

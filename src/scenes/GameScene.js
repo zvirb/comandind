@@ -227,6 +227,7 @@ import {
 import { MatchAttention } from "./matchAttention.js";
 import { SCROLL_AXES, edgeScrollVelocity, resolveEscapeAction } from "./gameInput.js";
 import { CursorController, edgeScrollCursor, resolveMatchCursor } from "../ui/cursorResolver.js";
+import { GroupCommands } from "./groupCommands.js";
 import { MatchShortcuts } from "./matchShortcuts.js";
 import { KeyMap, readKeyboardLayout } from "../core/keyMap.js";
 import { openKeyList } from "../ui/KeyList.js";
@@ -356,6 +357,7 @@ export class GameScene {
         this.supply = null; // fuel, supply trucks and air drops, in matches with a map
         this.fuelRanges = null; // how far the selected aircraft can fly
         this.groupOrders = null; // the way of a convoy, the area of scouts and what they found
+        this.groupCommands = null; // commands that a group carries out by itself, in words or from the list
         this.guardOverlay = null;
         this.townPanel = null;
         this.supplyOverlay = null;
@@ -1048,6 +1050,7 @@ export class GameScene {
                 fuel: this.supply.aircraftFuel, selection: this.selectionSystem, playerId: this.playerId
             });
         }
+        this.groupCommands = new GroupCommands(this);
         this.groupOrders = new GroupOrderOverlay(application, {
             places: this.shortcuts.placeTool,
             world: this.world, match: this.match, selection: this.selectionSystem, playerId: this.playerId, unitDefs: gameData.units, buildingDefs: gameData.buildings
@@ -2684,6 +2687,10 @@ export class GameScene {
                 const busy = this.matchTask?.active || this.baseControls?.tool || this.bigMap?.isOpen();
                 if (this.hintCard?.isOpen() && !busy && !this.settingsOverlay && !this.inGameMenu?.isOpen() && !this.surrenderDialog && !hasOpenDialog()) {
                     this.hintCard.finish();
+                    return;
+                }
+                if (this.groupCommands?.panel?.visible && !busy && !this.settingsOverlay && !this.inGameMenu?.isOpen() && !this.surrenderDialog && !hasOpenDialog()) {
+                    this.groupCommands.panel.close();
                     return;
                 }
                 const action = resolveEscapeAction({
@@ -4809,6 +4816,7 @@ export class GameScene {
                 onEvent: (event) => this.base?.handleCommand(event),
                 onCommandExecuted: (cmd, res) => this.contacts?.recordOrderCommand?.(cmd, res)
             });
+            this.groupCommands?.onResults(results);
             for (const res of results) {
                 if (res.playerId === this.playerId && (res.refusedIds || res.riskyFuelIds)) this.tellFlightFuel(res);
                 if (res.playerId === this.playerId && (res.endedEndless || res.endless)) this.showNotice(endlessWords(res));
@@ -5210,6 +5218,7 @@ export class GameScene {
     updateResourceHud() {
         if (!this.resourceBar || !this.match) return;
         this.updateTownPanel();
+        this.groupCommands?.update();
         this.updateHints();
         const pool = getFactionResources(this.match, this.playerId);
         const nowMs = this.world?.simTimeMs ?? 0;
@@ -5751,6 +5760,8 @@ export class GameScene {
         this.supplyOverlay?.destroy();
         this.fuelRanges?.destroy();
         this.fuelRanges = null;
+        this.groupCommands?.destroy();
+        this.groupCommands = null;
         this.groupOrders?.destroy();
         this.groupOrders = null;
         this.guardOverlay = null;

@@ -3,6 +3,7 @@
  * found (U50, docs/gameplay/teams-and-parade.md). Everything comes from `match.convoys` and `match.scouting`.
  */
 
+import { sayOf } from "./groupTaskWords.js";
 import * as PIXI from "pixi.js";
 import { MovementComponent, TransformComponent } from "../ecs/Component.js";
 import { placesBefore, waysOf } from "../ecs/orders/places.js";
@@ -92,6 +93,12 @@ export class GroupOrderOverlay {
         return { convoys: [...convoys], parties: [...parties] };
     }
 
+    /** The commands that picked groups carry out by themselves (LC06). */
+    groupTasks() {
+        const tasks = new Set(this.ownPicked().map((entity) => this.world.groupTaskSystem?.taskOf(entity)).filter(Boolean));
+        return [...tasks];
+    }
+
     /** Enemies that scouts saw a while ago. Those in sight are drawn as they are. */
     finds() {
         return (this.match.scouting?.finds?.[this.playerId] ?? []).filter(({ id }) => {
@@ -117,6 +124,7 @@ export class GroupOrderOverlay {
             this.places.flags = flags;
             if (this.places.laying) this.drawLaying(this.places.laying, interpolation, zoom);
         }
+        for (const task of this.groupTasks()) this.drawTask(task, zoom);
         for (const party of parties) this.drawParty(party, interpolation, zoom);
         for (const find of this.finds()) this.drawFind(find, zoom);
         for (const text of this.texts.slice(this.used)) text.visible = false;
@@ -246,6 +254,21 @@ export class GroupOrderOverlay {
         const { x, y } = party.home;
         const r = 9 / zoom;
         g.poly([x - r, y + r, x - r, y - r * 0.2, x, y - r, x + r, y - r * 0.2, x + r, y + r]).fill({ color: token("color-void"), alpha: 0.7 }).stroke({ width: 2 / zoom, color: token(MOVE) });
+    }
+
+    /** What they do stands over the group, and a dashed line goes to the place or target that the player chose. */
+    drawTask(task, zoom) {
+        const units = task.ids.map((id) => this.world.getEntityById(id)).filter((entity) => entity?.active).map((entity) => entity.getComponent(TransformComponent));
+        if (units.length === 0) return;
+        const x = units.reduce((sum, unit) => sum + unit.x, 0) / units.length;
+        const y = units.reduce((sum, unit) => sum + unit.y, 0) / units.length;
+        const target = task.targetId ? this.world.getEntityById(task.targetId) : null;
+        const goal = target?.active && (this.world.canSeeEntity?.(this.playerId, target) ?? true) ? target.getComponent(TransformComponent) : task.place;
+        if (goal) {
+            this.lines(dashed(pairsOf([[x, y], [goal.x, goal.y]]), DASH[0] / zoom, DASH[1] / zoom), zoom, { alpha: 0.7 });
+            this.graphics.circle(goal.x, goal.y, 9 / zoom).stroke({ width: 2.5 / zoom, color: token(target ? ENEMY : MOVE) });
+        }
+        this.write(sayOf(task, (type) => this.nameOf(type)), x, Math.min(...units.map((unit) => unit.y)) - 46 / zoom, zoom);
     }
 
     drawFind({ type, x, y }, zoom) {

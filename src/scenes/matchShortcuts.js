@@ -85,6 +85,7 @@ export class MatchShortcuts {
             takeBack: () => this.takeBack(),
             convoy: () => this.orderConvoy(),
             scout: () => this.orderScout(),
+            aiCommand: () => this.scene.groupCommands?.toggle(),
             scatter: () => this.orderScatter(),
             unpack: () => scene.orderUnpack(),
             refuel: () => scene.orderRefuel(),

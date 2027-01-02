@@ -13,6 +13,7 @@ import { canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { ATTACK_KITS, FRONT_ROAD_VEHICLE_IDS, discountedKitCost } from "../ecs/economy/VehicleConversionSystem.js";
 import { getSoldierAmmoModes } from "../ecs/combat/soldierTactics.js";
 import { drivesItself } from "../ecs/orders/groupOrders.js";
+import { canTakeTask } from "../ecs/orders/GroupTaskSystem.js";
 import { canScout } from "../ecs/orders/ScoutSystem.js";
 import { sicknessOf } from "../ecs/selectionMath.js";
 import { formatUnitPanicStatus } from "../ecs/emotion/panic.js";
@@ -21,6 +22,7 @@ import { FuelComponent, REFUEL_COMMAND, isLowOnFuel } from "../ecs/supply/fuel.j
 
 /** Fixed order layout on the unit card (DS29 / UI03 / UI79). */
 export const UNIT_ORDER_SLOTS = Object.freeze([
+    Object.freeze({ id: "aiCommand", elementId: "order-ai-command-btn", label: "AI command", isWide: true, iconId: "radio", action: "aiCommand", title: "AI command: say what the group should do, or pick one of 24 commands that it carries out by itself" }),
     Object.freeze({ id: "attackMove", elementId: "order-attack-move-btn", label: "Attack", iconId: "attack", action: "attackMove", title: "Attack-move to a point" }),
     Object.freeze({ id: "stop", elementId: "order-stop-btn", label: "Stop", iconId: "stop", action: "stop", title: "Stop current orders" }),
     Object.freeze({ id: "guard", elementId: "order-guard-btn", label: "Guard", iconId: "guard", action: "guard", title: "Guard a spot or unit" }),
@@ -110,7 +112,7 @@ export function describeSelectedUnit(entity, { unitDefs = null, simTimeMs = 0 } 
 }
 
 /**
- * Evaluate the 12 fixed order slots for the current unit selection.
+ * Evaluate the 13 fixed order slots for the current unit selection.
  * Unsupported orders return `supported: false` so their grid slot stays empty.
  */
 export function evaluateUnitOrders(units = [], { supply = null, playerId = null, keyMap = null } = {}) {
@@ -151,6 +153,9 @@ export function evaluateUnitOrders(units = [], { supply = null, playerId = null,
             break;
         case "scout":
             supported = list.some(canScout);
+            break;
+        case "aiCommand":
+            supported = list.some(canTakeTask);
             break;
         case "land":
             supported = list.some(canLand);

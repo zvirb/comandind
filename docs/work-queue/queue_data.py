@@ -13327,7 +13327,7 @@ _HOLD_CLAUDE_STATS = {
 }
 _HOLD_AI_COMMANDS = {"reason": "Being built since 3 Jan 2027 in the Claude project thread \"Let AI models command unit groups\"", "until": None}
 HOLDS = {
-    **dict.fromkeys(["LL01", "LL02", "LC01", "LC02", "LC03", "LC04", "LC05", "LC06", "LC07"], _HOLD_AI_COMMANDS),
+    **dict.fromkeys(["LL02", "LL03", "LL04", "LL05", "LC07"], _HOLD_AI_COMMANDS),
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
     **dict.fromkeys(["UI88", "VO12"], _HOLD_REVIEW),
     **dict.fromkeys(["CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
@@ -13352,6 +13352,13 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "LC01": "the PR \"LC01 to LC06: AI command, 24 orders that a group carries out by itself\"",
+    "LC02": "the PR \"LC01 to LC06: AI command, 24 orders that a group carries out by itself\"",
+    "LC03": "the PR \"LC01 to LC06: AI command, 24 orders that a group carries out by itself\"",
+    "LC04": "the PR \"LC01 to LC06: AI command, 24 orders that a group carries out by itself\"",
+    "LC05": "the PR \"LC01 to LC06: AI command, 24 orders that a group carries out by itself\"",
+    "LC06": "the PR \"LC01 to LC06: AI command, 24 orders that a group carries out by itself\"",
+    "LL01": "the PR \"LC01 to LC06: AI command, 24 orders that a group carries out by itself\"",
     "U84": "the PR \"U84: Lay several places for one order\"",
     "CM20": "the PR \"CM20, CM21: The first two UN missions\"",
     "CM21": "the PR \"CM20, CM21: The first two UN missions\"",

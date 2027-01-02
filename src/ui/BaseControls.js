@@ -3031,7 +3031,7 @@ export class BaseControls {
             rosterNodes.push(el("div", { class: "unit-card__grid", role: "group", "aria-label": "Selected units" }, ...cells));
         }
 
-        const orderCells = orders.map((slot) => {
+        const orderCells = orders.filter(({ isWide, supported }) => supported || !isWide).map((slot) => {
             if (!slot.supported) {
                 return el("span", { class: "unit-card__slot-empty", "aria-hidden": "true", "data-empty-slot": slot.id });
             }
@@ -3045,6 +3045,7 @@ export class BaseControls {
             btn.id = slot.elementId;
             btn.title = slot.title;
             btn.classList.add("unit-card__order-btn");
+            if (slot.isWide) btn.classList.add("unit-card__order-btn--wide");
             btn.style.opacity = slot.opacity;
             return btn;
         });

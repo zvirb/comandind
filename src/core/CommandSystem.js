@@ -189,7 +189,7 @@ export const VALID_STANCES = STANCE_LIST;
 /** What a unit does after one of these is the player's choice: a carrier no longer calls its soldiers back (U48). */
 const NEW_ORDERS = new Set([COMMAND_TYPES.MOVE, COMMAND_TYPES.ATTACK, COMMAND_TYPES.STOP, COMMAND_TYPES.GUARD, COMMAND_TYPES.PATROL, COMMAND_TYPES.CONVOY, COMMAND_TYPES.SCOUT, COMMAND_TYPES.SCATTER, COMMAND_TYPES.LOAD_TRANSPORT, COMMAND_TYPES.UNLOAD_TRANSPORT, COMMAND_TYPES.LAND]);
 /** Orders with which the player takes units back from a group that acts by itself (LC01). */
-const ENDS_GROUP_TASK = new Set([...NEW_ORDERS, COMMAND_TYPES.HARVEST, COMMAND_TYPES.CAPTURE, COMMAND_TYPES.LAY_MINE, COMMAND_TYPES.CLEAR_MINE, COMMAND_TYPES.DEPLOY, COMMAND_TYPES.REFUEL]);
+export const ENDS_GROUP_TASK = new Set([...NEW_ORDERS, COMMAND_TYPES.HARVEST, COMMAND_TYPES.CAPTURE, COMMAND_TYPES.LAY_MINE, COMMAND_TYPES.CLEAR_MINE, COMMAND_TYPES.DEPLOY, COMMAND_TYPES.REFUEL]);
 /** Nothing can wait behind an order that never ends by itself (U84). */
 export const BEHIND_ENDLESS = "behind_endless";
 /** Orders that can wait behind others (see ecs/orders/OrderQueueSystem.js). */
