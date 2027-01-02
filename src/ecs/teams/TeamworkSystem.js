@@ -23,6 +23,7 @@
 
 import { CombatComponent, CommandComponent, MovementComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { System } from "../System.js";
+import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 import { sideOf } from "../combat/targeting.js";
 import { teamById } from "./teams.js";
 import { isStepping } from "./teamSteps.js";
@@ -242,6 +243,19 @@ export class TeamworkSystem extends System {
         if (!state) return;
         this.stopAll(state, null);
         state.move = null;
+    }
+
+    /** The same place again while they cover their retreat (U62): then everybody runs. */
+    isSameRetreat(entities, { x, y }) {
+        const groups = this.match.teamwork?.groups ?? {};
+        const going = entities.filter((entity) => {
+            const own = groupKeyOf(entity);
+            return own && groups[`${own.key}@${sideOf(entity)}`]?.rolls.retreat && Number.isFinite(entity.getComponent(CommandComponent)?.commandTarget?.x);
+        });
+        if (going.length === 0) return false;
+        // Each was sent to a place of its own, around the one that was clicked
+        const mean = (axis) => going.reduce((sum, entity) => sum + entity.getComponent(CommandComponent).commandTarget[axis], 0) / going.length;
+        return length(mean("x") - x, mean("y") - y) <= this.rules.sameTiles * (this.world.tileMap?.tileSize ?? DEFAULT_TILE_SIZE);
     }
 
     /** The map has grown: whoever is on a step for its team begins anew. */
