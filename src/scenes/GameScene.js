@@ -2536,6 +2536,7 @@ export class GameScene {
             };
             const onKey = (event) => {
                 if (typeof event.shiftKey === "boolean") {
+                    this.baseControls?.setWallToWall(event.shiftKey);
                     this.cursorController?.setShift(event.shiftKey);
                     this.cursorController?.update();
                 }

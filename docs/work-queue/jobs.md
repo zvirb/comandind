@@ -17886,7 +17886,7 @@ _Queue position 1007 · size S · area art/buildings, scripts/art/hd/buildings, 
 **Read first:** `docs/gameplay/story-panels.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/design-system/unit-art-spec.md`
 
 **Do:**
-1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates` once GV127 is merged, before that on its branch.
+1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates`.
 2. `n-1950-observer-saloon`: an ivory saloon with round wings and chrome, and an observer with an umbrella who gets out and watches. `n-1950-staff-car`: the same class of car in plain dark paint for officers, ministers and the Commissioner.
 3. `n-1950-night-lorry`: a covered lorry without number or badge, hooded headlamps, pale blue light through the gaps of the canvas. Loaded and empty; the glow goes when it is empty.
 4. 16 directions, parked, driving, doors open, lamps lit, damaged, wreck. They belong to the map and to missions, not to a side's build menu.
@@ -17905,7 +17905,7 @@ _Queue position 1008 · size M · area art/shared, scripts/art/hd_
 **Read first:** `docs/gameplay/story-panels.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/design-system/unit-art-spec.md`; `docs/design-system/building-art-spec.md`
 
 **Do:**
-1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates` once GV127 is merged, before that on its branch.
+1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates`.
 2. `n-1950-concrete-mixer` (towed, drum turning and still), `n-1950-wall-shoring` (slanted beams with wedges, for straight walls in 8 directions and for corners) and `n-1950-sandbag-pile` (low, half, full).
 3. The worker of GV118 in a rain cape: carries a beam in a pair, shovels, pushes a barrow, pours from a bucket, in 8 directions.
 4. Wet concrete as a darker patch over the crack that dries to the colour of the wall.
@@ -17924,7 +17924,7 @@ _Queue position 1009 · size M · area art/shared, scripts/art/hd_
 **Read first:** `docs/gameplay/story-panels.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/design-system/unit-art-spec.md`
 
 **Do:**
-1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates` once GV127 is merged, before that on its branch.
+1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates`.
 2. `n-1950-fishing-dhow` (2x1): one slanted sail, two men, nets and a lamp at the mast. Sail up, sail down and oars out, nets in the water, moored, damaged, sinking.
 3. `n-1950-tramp-freighter` (6x2): rust-streaked dark hull, one funnel, two masts with derricks, open hatch. Empty it floats high, loaded low, with blue light from the hatch. Sailing, moored, loading, damaged, sinking, wreck.
 4. 16 directions, wake, lamps by night. Lower and plainer than any warship. No real flag or shipping line.
@@ -17943,7 +17943,7 @@ _Queue position 1010 · size M · area art/shared, scripts/art/hd_
 **Read first:** `docs/gameplay/story-panels.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/gameplay/map-quality.md`; `docs/design-system/building-art-spec.md`
 
 **Do:**
-1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates` once GV127 is merged, before that on its branch.
+1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates`.
 2. Overlays that lie on any town building, in three stages: veins in cracks, small clusters at the foot of walls and at drains, and crystal through roof, door and window. At least six shapes for each, so that two houses never look the same.
 3. Crystal on a tap, a well, the wall fountain of CV45, cobbles, a cart and a tree. For panel 1.3: blue veins in wheat ears and in the horns of a goat and a cow.
 4. Irregular clusters that follow cracks and water, never a grid or a ring. Blue Cherenkovite, never green, with a soft light at night.
@@ -17962,7 +17962,7 @@ _Queue position 1011 · size M · area art/shared, scripts/art/hd_
 **Read first:** `docs/gameplay/story-panels.md`; `docs/gameplay/characters-and-civilians.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/design-system/unit-art-spec.md`
 
 **Do:**
-1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates` once GV127 is merged, before that on its branch.
+1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates`.
 2. Water carriers (4.5): a woman and a boy with clay jugs, a man with two cans on a yoke. Walk full and empty, fill, set down, wait in a queue.
 3. A family on the move (2.1): one carries the house door on the back, one a bundle, one leads two goats, a child a lamp. Walk, rest, look back. The still group `n-story-marsa-zarqa-evacuees` stays as it is.
 4. A herder with a staff who walks ahead of a small flock (4.5c). A press photographer with a flash frame and a reporter with a notebook, for the newspaper of 3.4.
@@ -17983,7 +17983,7 @@ _Queue position 1013 · size M · area art/shared, scripts/art/hd_
 **Read first:** `docs/gameplay/civilian-buildings.md`; `docs/gameplay/story-panels.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/design-system/building-art-spec.md`
 
 **Do:**
-1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates` once GV127 is merged, before that on its branch.
+1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates`.
 2. `n-1950-breakwater` as pieces that join: straight, bend, end with a small light, rough stone on the sea side. `n-1950-floodlight-mast` (1x1, lit and dark), `n-1950-loading-berth` (3x1, rails, bollards, a hand crane and covered crates).
 3. The light of the masts works with the night light of the game and goes out when the town has no power.
 4. Realistic, in the look of CV01, never like toys. Signs carry invented names: no real brand, logo or other company's design. Model all four sides, with a back door, side windows and drainpipes, so that it can be turned to its street (CV34).
@@ -18002,7 +18002,7 @@ _Queue position 1015 · size S · area art/buildings, scripts/art/hd/buildings_
 **Read first:** `docs/gameplay/civilian-buildings.md`; `docs/gameplay/story-panels.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/design-system/building-art-spec.md`
 
 **Do:**
-1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates` once GV127 is merged, before that on its branch.
+1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates`.
 2. `n-1950-conference-hall` (4x3): Cairo, arcades round a court, cars in front (1.4).
 3. `n-1950-commission-headquarters` (4x3): Geneva, ivory stone and tall windows, calm in front, with a goods door and a lit cellar at the back (1.5).
 4. `n-1950-assembly-hall` (4x4): the building of the United Nations, a tall slab beside a low hall with a dome, plain flag masts without real flags (3.4).
@@ -18023,7 +18023,7 @@ _Queue position 1016 · size L · area art/buildings, scripts/art/hd/buildings_
 **Read first:** `docs/gameplay/civilian-buildings.md`; `docs/gameplay/story-panels.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/design-system/building-art-spec.md`
 
 **Do:**
-1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates` once GV127 is merged, before that on its branch.
+1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates`.
 2. `n-1950-levant-house` (1x1, three variants), `n-1950-levant-tall-house` (2x2, balcony and outside stairs), `n-1950-levant-shop` (1x1, arch and bench), `n-1950-wall-fountain` (1x1, water, dry), a stepped lane, and olive and lemon trees in walled plots.
 3. Recipes for CV32, so that a village never shows the same house twice, and cobbles for the street.
 4. Realistic, in the look of CV01, never like toys. Signs carry invented names: no real brand, logo or other company's design. Model all four sides, with a back door, side windows and drainpipes, so that it can be turned to its street (CV34).
@@ -18042,7 +18042,7 @@ _Queue position 1017 · size M · area art/buildings, scripts/art/hd/buildings_
 **Read first:** `docs/gameplay/civilian-buildings.md`; `docs/gameplay/story-panels.md`; `docs/expansion-2050/storyboard-1950-first-war.md`; `docs/design-system/building-art-spec.md`
 
 **Do:**
-1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates` once GV127 is merged, before that on its branch.
+1. The painted panels are the model for shape, colour and mood. They are in `public/assets/story/storyboard-1/plates`.
 2. `n-1950-mansard-house` (2x2, five floors, three variants) and a corner house; a stone embankment as pieces that join, with steps to the water, a landing stage and a row of lamps.
 3. `n-1950-stone-arch-bridge` (two lanes wide, 2, 3 and 4 arches) in the same format as the bridges that the map already has, with lamps, whole and broken.
 4. Every lamp and window can go dark by itself, so that the darkness can move through the streets.

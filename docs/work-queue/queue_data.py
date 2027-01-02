@@ -12272,7 +12272,7 @@ J("MP13", "Computer players with levels in online matches", "Multiplayer", "game
 # The Crystal Battery Van and the Generator Trailer are in roster_1950.py.
 PANELS = "docs/gameplay/story-panels.md"
 PANEL_PICTURES = "public/assets/story/storyboard-1/plates"
-_PANEL_SAYS = f"The painted panels are the model for shape, colour and mood. They are in `{PANEL_PICTURES}` once GV127 is merged, before that on its branch."
+_PANEL_SAYS = f"The painted panels are the model for shape, colour and mood. They are in `{PANEL_PICTURES}`."
 _UNIT_GATE = "All of them in every direction and state in `?debug=roster` beside a main tank and a rifleman, by day and by night, next to the painted panel; 0 clipped cells; screenshots in the PR."
 GFX_IDS += ["GV143", "GV144", "GV145", "GV146", "GV147", "CV43", "CV44", "CV45", "CV46"]
 J("GV143", "Ivory saloon, staff cars and covered night lorries", "Graphics: shared", "art/shared, scripts/art/hd", "M", ["DS-OK", "F09"],
@@ -12506,6 +12506,41 @@ RUN_CHOICES.append({
     "why": "Leaders that waited in there stopped everybody behind them.",
 })
 
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "How firm is the street of two tiles for computer players?",
+    "chose": "Each missing tile counts as 12 tiles of distance, twice that in front of a factory",
+    "instead_of": ["Never closer, and no building where there is no room"],
+    "why": "The row also says that no base may stop growing for lack of room.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "When is a place refused altogether?",
+    "chose": "When it would close the last way out of a factory for the widest vehicles",
+    "instead_of": ["Never"],
+    "why": "The row wants the way out kept by every computer player, also the messy ones later on.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "Where are the back of a base and its exit?",
+    "chose": "The side away from the middle of the map and the side towards it",
+    "instead_of": ["The side of the last attack"],
+    "why": "The guns already use the middle of the map before anybody has attacked, and it doesn't move.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "Which key puts a building wall to wall?",
+    "chose": "Shift",
+    "instead_of": ["Ctrl", "Alt"],
+    "why": "Shift did nothing yet while placing, and Ctrl and Alt do things in the browser.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B19", "question": "When does the ghost move over by itself?",
+    "chose": "Only where the building could stand and would touch another one",
+    "instead_of": ["Also where the ground under the pointer is taken"],
+    "why": "A red ghost has to stay where the pointer is, or nobody sees what is in the way.",
+})
+
 
 # Rows not to offer yet: "E05": {"reason": "why, with PR links", "until": "E04"}. The hold ends by itself when the
 # `until` row is done; with "until": None it stays until someone removes the entry. Use it when a row was handed back
@@ -12520,8 +12555,22 @@ _HOLD_CLAUDE_THREAD = {
     "reason": "Being built since 1 Jan 2027 in the Claude project thread \"Build gameplay and engine queue rows\"",
     "until": None,
 }
+# Markus, 2 Jan 2027, on a card: Claude fills in only the numbers of these rows ("Yes, only the numbers"); the drawings stay with
+# the other agents. Each PR that finishes some moves them from here to CLOSED.
+_HOLD_CLAUDE_STATS = {
+    "reason": "Being built since 2 Jan 2027 in the Claude project thread \"Fill in missing unit and building numbers\"",
+    "until": None,
+}
 HOLDS = {
-    **dict.fromkeys(["GM35", "B19", "U37"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys([
+        "SB-W14", "SB-W15", "SB-W16", "SB-W17", "SB-W18", "SB-W23", "SB-W25", "SB-W26", "SB-W27", "SB-W28", "SB-W29",
+        "SB-W30", "SB-W31", "SB-W32", "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34",
+        "SC-U35", "SC-V01", "SC-V02", "SC-V03", "SC-V04", "SC-V05", "SC-V07", "SC-V08", "SC-V09", "SC-V10", "SC-V11",
+        "SC-V12", "SC-V14", "SC-V16", "SC-V17", "SC-V18", "SC-V19", "SC-V20", "SC-V21", "SC-V22", "SC-V23", "SC-V25",
+        "SC-V26", "SC-V27", "SC-W14", "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27",
+        "SC-W28", "SC-W29", "SC-W30", "SC-W31", "SN-U01",
+    ], _HOLD_CLAUDE_STATS),
+    **dict.fromkeys(["GM35", "U37", "M41"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -12543,6 +12592,7 @@ CLOSED = {
     "U59": "the PR \"U59: One hits a mine: all stop, back out, and engineers clear a lane\"",
     "U58": "the PR \"U58: Soldiers check a town, wood or bridge before the tanks drive in\"",
     "U66": "the PR \"U66: Groups keep to their right in a narrow pass, or wait outside it\"",
+    "B19": "the PR \"B19: Streets between the buildings of a base\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
@@ -13463,4 +13513,18 @@ RUN_CHOICES.append({
     "chose": "The game drawing, in the review rows that redraw it anyway (UR09, UR23, UR34)",
     "instead_of": ["Paint the panels again", "Leave the difference"],
     "why": "He says that the panels already look great.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "TW50", "question": "From where are the 6 tiles to crystal, pits and water measured?",
+    "chose": "From the town square (the town's centre), and towns stand at least 28 tiles apart so their streets never meet",
+    "instead_of": ["From every building of the town, 18 tiles from the centre"],
+    "why": "Measured from every building almost no place on a 128 or 192 tile map is left; the buildings themselves are checked one by one when the town is laid out (TW58).",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "TW50", "question": "How much land does a town need?",
+    "chose": "One town per 800 tiles a vehicle can reach, and an island without a start only from 500 tiles",
+    "instead_of": ["Always 5 to 11 towns by player count"],
+    "why": "An 80 tile islands map has no room for a town that is clear of the pits and the sea; the real skirmish maps (256 to 512) still get the full count.",
 })
