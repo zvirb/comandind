@@ -54,6 +54,15 @@ test("a large enemy building shows when its edge is in sight, a buried one never
     expect(contacts.shows(buried)).toBe(false);
 });
 
+test("who sees the whole map is not told of each enemy on it", () => {
+    contacts.seeWholeMap = () => true;
+    unit("factionA", 10, 10);
+    wait(1);
+    unit("factionB", 13, 10);
+    wait(1);
+    expect(onSpotted).not.toHaveBeenCalled();
+});
+
 test("a unit sees as far as it shoots", () => {
     const gun = unit("factionA", 10, 10);
     expect(sightOf(gun, T)).toBe(4);

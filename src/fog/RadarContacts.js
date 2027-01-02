@@ -302,7 +302,8 @@ export class RadarContacts {
             if (!this.visible.has(entity.id) || sideOf(entity) === null) continue;
             const isNew = !this.lastSeen.has(entity.id);
             this.lastSeen.set(entity.id, this.time);
-            if (isNew && !first && isOn) {
+            // Who sees the whole map anyway is not told of each enemy on it (QA45)
+            if (isNew && !first && isOn && !wholeMap) {
                 const shown = this.blipPosition(entity, entity.getComponent(TransformComponent));
                 const kind = this.earlyAirWarningIds.has(entity.id) ? "air" : "spotted";
                 this.report({ ...shown, kind }, PING_GROUP_TILES * tileSize);

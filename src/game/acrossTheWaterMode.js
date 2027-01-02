@@ -16,16 +16,19 @@ export const ACROSS_WATER_HINTS = Object.freeze([
     Object.freeze({
         id: "middle-islands",
         title: "Middle islands",
+        show: "Show the nearest",
         body: "Home feeds tier 1. Seize the middle islands for copper, oil and large crystal fields."
     }),
     Object.freeze({
         id: "first-landing",
         title: "First landing",
+        show: "Show landing craft",
         body: "Load units into your landing craft and order it to a beach on the far shore to unload."
     }),
     Object.freeze({
         id: "sea-supply",
         title: "Supply across the water",
+        show: "Show my landing",
         body: "Keep fuel, steel and reinforcements moving across the water so your beachhead does not stall."
     })
 ]);
@@ -113,6 +116,47 @@ export function createAcrossWaterHintTracker({ storage } = {}) {
             return { seen: [...state.seen], disabled: Boolean(state.disabled) };
         }
     };
+}
+
+/** Every tile of the land that `start` lies on, as 1 in an array with one entry for each tile of the map. */
+export function homeLand(tileMap, start) {
+    const { width, height } = tileMap;
+    const land = new Uint8Array(width * height);
+    const open = [];
+    const visit = (x, y) => {
+        if (x < 0 || y < 0 || x >= width || y >= height || land[y * width + x]) return;
+        const terrain = tileMap.getTerrain(x, y);
+        if (terrain === TERRAIN.WATER || terrain === TERRAIN.BRIDGE) return;
+        land[y * width + x] = 1;
+        open.push(y * width + x);
+    };
+    visit(Math.floor(start.x), Math.floor(start.y));
+    while (open.length > 0) {
+        const at = open.pop();
+        const [x, y] = [at % width, Math.floor(at / width)];
+        visit(x + 1, y);
+        visit(x - 1, y);
+        visit(x, y + 1);
+        visit(x, y - 1);
+    }
+    return land;
+}
+
+/** The tile of the nearest oil seep or crystals across the water, which is what the first hint speaks of. */
+export function nearestAcrossWater(tileMap, start, home, seeps = []) {
+    let best = null;
+    let least = Infinity;
+    const offer = (x, y) => {
+        if (home[y * tileMap.width + x]) return;
+        const away = Math.hypot(x - start.x, y - start.y);
+        if (away < least) [best, least] = [{ x, y }, away];
+    };
+    for (const { x, y } of seeps) offer(Math.floor(x), Math.floor(y));
+    if (best) return best;
+    for (let y = 0; y < tileMap.height; y++) {
+        for (let x = 0; x < tileMap.width; x++) if (tileMap.getTerrain(x, y) === TERRAIN.CRYSTAL) offer(x, y);
+    }
+    return best;
 }
 
 function isWaterTile(tileMap, tx, ty) {
