@@ -2,7 +2,8 @@
 /**
  * Plays dist-web/ (`npm run build:web`) the way a friend gets it: from a folder of a web server.
  *   node scripts/playtest/check-web-build.mjs [--out <folder for pictures>] [--browser <path>]
- * Refuses a few files the first time, as a busy web server does, and resizes the window while the game loads; opens the menu, starts a match, saves a problem report and reads it back.
+ * Refuses a few files the first time, as a busy web server does, and resizes the window while the game loads; opens the menu, starts a match, saves a problem report and reads it back,
+ * then starts the first campaign mission.
  * Exit code 1 when a file is missing, the game logs an error or a step fails.
  */
 import fs from "fs";
@@ -67,7 +68,8 @@ page.on("console", (message) => {
 const click = (name) => page.getByRole("button", { name, exact: true }).click({ timeout: 60000 });
 const picture = (name) => page.screenshot({ path: path.join(out, `${name}.png`) });
 try {
-    await page.goto(`http://127.0.0.1:${server.address().port}${FOLDER}?seed=1`);
+    const address = `http://127.0.0.1:${server.address().port}${FOLDER}?seed=1`;
+    await page.goto(address);
     await page.getByRole("button", { name: "Skirmish", exact: true }).waitFor({ timeout: 60000 });
     await picture("menu");
     await click("Skirmish");
@@ -89,6 +91,12 @@ try {
     const { version } = JSON.parse(fs.readFileSync(path.join(site, "version.json"), "utf8"));
     if (report.text !== TEXT || report.version !== version || report.scene !== "game") problems.push("the report does not hold what was written");
     for (const name of ["picture-1.jpg", "match.json"]) if (!report.files.some((f) => f.endsWith(name))) problems.push(`the report has no ${name}`);
+    await page.goto(address);
+    await click("Campaign");
+    await click("Start campaign");
+    await page.locator("#report-problem-btn").waitFor({ timeout: 120000 });
+    await page.waitForTimeout(3000);
+    await picture("campaign");
     console.log(JSON.stringify({ version, reportKB: Math.round(fs.statSync(file).size / 1024), pictures: out }));
 } catch (error) {
     problems.push(`failed: ${error.message.split("\n")[0]}`);
