@@ -81,12 +81,16 @@ export function placeTownThings({ town, seed = 1, isFree = () => true }) {
     const hasRoom = ([, x, y, facing]) => (facing === 0 ? [x] : [x - 0.1, x + 0.1]).some((side) => isFree(Math.floor(side), Math.floor(y)));
     const looks = new Map();
     const fenced = new Set(); // where a piece stands already, which the neighbour shares
-    for (const { home, row, left, right, front, pieces } of layGardens((town.layout?.buildings ?? []).filter(({ category }) => category === "homes"))) {
+    const gardens = layGardens((town.layout?.buildings ?? []).filter(({ category }) => category === "homes"));
+    // A fence with a hole in it looks broken, so a garden without room for all of it has none
+    const lastWithRoom = gardens.findLast(({ pieces }) => pieces.every(hasRoom));
+    for (const garden of gardens) {
+        const { row, left, right, front, pieces } = garden;
         if (!looks.has(row)) looks.set(row, random.nextInt(0, 2));
         const thing = random.pick(GARDEN_THINGS);
         const isLeft = random.chance(0.5);
-        if (random.chance(0.2)) continue; // not everybody has a fence
-        // A fence with a hole in it looks broken, so a garden without room for all of it has none
+        // Not everybody has a fence, but somebody in every town
+        if (random.chance(0.2) && (garden !== lastWithRoom || fenced.size > 0)) continue;
         if (pieces.every(hasRoom)) {
             for (const [type, x, y, facing] of pieces) {
                 const key = `${round(x)},${round(y)},${facing}`;

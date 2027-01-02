@@ -22,7 +22,7 @@ function tell(p) {
     }
     const base = Object.entries(built).map(([type, n]) => `${n} ${type}`).join(", ");
     const { concrete, steel, food, diesel, copper } = p.stock;
-    const raiders = p.units(null, "player2").map((unit) => Object.values(p.placeOf(unit)).map(Math.round).join());
+    const raiders = p.units(null, "player2").concat(p.units(null, "player3")).map((unit) => Object.values(p.placeOf(unit)).map(Math.round).join());
     note(`${p.seconds}s ${own} | raiders ${raiders.length} ${raiders.slice(0, 6).join(" ")} | stock ${concrete}/${steel}/${food}/${diesel}/${copper} | ${base} | ${open}`);
 }
 
@@ -43,7 +43,9 @@ export async function playThrough(mission, play, seconds = 1500) {
         });
         for (const { at, speaker, text } of player.said) note(`${at} ${speaker}: ${text.slice(0, 70)}`);
         note(`${mission.difficulty} ${player.seconds}s ${JSON.stringify(player.ended)}`);
-        return { won: Boolean(player.runtime.awaitingFinishChoice), lost: player.ended, seconds: player.seconds };
+        // With every optional goal met the match is over; otherwise the player may still play on
+        const won = Boolean(player.runtime.awaitingFinishChoice) || player.ended?.outcome === "won";
+        return { won, lost: won ? null : player.ended, seconds: player.seconds };
     } finally {
         player.leave();
     }

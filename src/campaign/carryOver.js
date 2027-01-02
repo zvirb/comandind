@@ -1492,6 +1492,14 @@ export function applyCampaignCarryOver({
         world.refreshEntity(entity);
     }
 
+    // Whoever was an ally in the last mission may be an enemy now: what they left behind takes their side of today
+    for (const player of match?.players ?? []) {
+        for (const entity of world.entities) {
+            const owner = entity.getComponent?.(BuildingComponent) ?? entity.getComponent?.(UnitComponent);
+            if (owner && (owner.playerId ?? owner.faction) === player.id) owner.team = player.team ?? null;
+        }
+    }
+
     // 7. Reset & hydrate match state (stockpile share/cap, completed tiers/upgrades, fresh queues).
     if (match) {
         const sides = sidesOfMatch(match);

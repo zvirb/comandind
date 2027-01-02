@@ -6096,7 +6096,6 @@ J("GV111", "Directional 1950s wall sections, corner posts, 3-tile gates and gun-
   goal="Draw the walls of all three 1950s sides so that they join up: straight pieces in all four directions, and corners, bends, T-pieces, crosses and ends that look different from the straight pieces, plus gates of 3 tiles. Markus, 2 Jan 2027: \"I want them to join up and I want corners to look different to straight bits\".",
   do=["The game picks the picture by itself from what stands beside a piece (`src/data/wallShapes.js`, 47 shapes). Each wall gets a new sheet with one row for each shape: `a-1950-blast-wall-joined`, `a-1950-dragons-teeth-joined`, `b-1950-rubble-barricade-joined` and `c-1950-perimeter-fence-joined`. Size, rows and animations stand in `WALL_SPECS_1950` (`scripts/art/buildingCatalog.js`). No change to game code is needed: a sheet shows in matches as soon as it is in `art/buildings`.",
       "One model per wall, `scripts/art/hd/buildings/<id>.mjs`, built as `The drawing contract` in `docs/gameplay/walls-and-gates.md` says: one arm for each of the eight directions that runs on past the edge of the tile, and a post that hides in straight pieces. The script cuts neighbours to fit, so outlines and shadows meet without a seam. Real 3D for every direction, never a turned or mirrored picture.",
-      "Match the painted story pictures as `The look to match` in `docs/gameplay/walls-and-gates.md` says (`art/story/storyboard-1/plates/panel-2-1.webp`, `panel-2-3.webp`, `panel-3-1.webp`, `panel-4-6.webp`), and show the story picture beside the drawing in the PR.",
       "Straight pieces are plain wall: no gate leaf, no barrier boom, no bollards, no post. Posts are a bolted concrete pier (UNCC), a pile of stone, timber and oil drums (NALF) and a chamfered granite pylon (GEC), only a little taller than the wall.",
       "Render with `node scripts/art/hd/render-hd-buildings.mjs <id>`, then look at all 47 shapes and a sample fort with `node scripts/art/hd/preview-wall.mjs <id without -joined> <out.png> [idle|damaged|critical|destroyed]`. Put that picture into the PR for every wall.",
       "Gates of 3 tiles: `a-1950-blast-gate` (two riveted steel leaves that slide), `b-1950-barricade-gate` (scrap iron and timber that swings) and `c-1950-perimeter-gate` (red and ivory barrier boom, dragon's teeth that sink into the road). Row 0 stands in a wall that runs east to west, row 1 in one that runs north to south. `idle` is shut, `opening` runs to fully open, and then the whole middle is free for a wide lorry. Their two ends meet the wall of that side.",
@@ -6449,6 +6448,7 @@ RA("RA07", "Player colour that keeps light, wear and detail", "M", ["F09"],
    ["In `render-hd-buildings.mjs`, light the mask like `render-hd-units.mjs` does (its white material keeps bumps and shadow) instead of using a plain white one, so seams and shade stay visible under the colour.",
     "Keep the coloured area under about 15% of what is visible: a stripe, a band, a flag, a door. The UN's construction crawler, the ore works and the blast wall are the worst now.",
     "In `autoTagLegacyTeamMeshes`, stop picking whole roof plates on older vehicles; choose narrow parts.",
+    "The Front's command trailer: the red lies under its net and shines through, so it looks like a mistake. Put it on the door and a flag (docs/gameplay/own-screenshot-review.md).",
     "Render the masks again for everything still in use. Models and base pictures don't change."],
    area="scripts/art/hd, art/buildings, art/units", read=("docs/design-system/building-art-spec.md", "docs/design-system/unit-art-spec.md"),
    gate="One base of each side in a match in blue, red and yellow, before and after; owner still clear at 50% zoom; the mask of every sprite covers 5% to 15% of its opaque pixels, checked by a test; screenshots in the PR.")
@@ -11225,6 +11225,13 @@ J("E13", "A hidden tab or a lost window doesn't spoil the match", "Engine", "src
       "Coming back: no held key, drag, selection box or placing ghost is left over, the pointer is where it is seen, and no jump of the clock."],
   gate="Browser test with a hidden page for one minute, both ways, with a key and a drag held at the moment of hiding. Tests for the worker's clock: as many steps in a minute hidden as in sight.")
 
+J("E16", "Every match has its own luck", "Engine", "src/scenes/GameScene.js", "S", [],
+  read=["src/scenes/GameScene.js", "src/game/neutralTowns.js"],
+  goal="Fault: towns, their people, their traffic, tired guards and ships all read a seed that nothing ever set, so they drew the same numbers in every match.",
+  do=["The match keeps the seed it was started with, and all of them read it there.",
+      "A saved match goes on with its own seed."],
+  gate="Test: two matches on one map with different seeds have different towns; the same seed gives the same ones.")
+
 J("U63", "Shot at from out of reach: units act, they don't stand and die", "Unit behaviour", "src/ecs", "M", ["U07"],
   read=[REVIEWS, "docs/gameplay/teams-and-parade.md", "src/ecs/System.js", "src/ecs/combat/targeting.js"],
   goal="Fault, measured on 28 Dec 2026: three idle main tanks (reach 5) with one enemy gun (reach 8) at 7.5 tiles. In two minutes they neither moved nor fired; two were dead and the gun was untouched. Units look for targets only within their own reach. A review of Command & Conquer 4 called the reach at which units react \"surprisingly restricted\".",
@@ -12071,7 +12078,8 @@ J("UI90", "Health bars and rings that are easy to read and stay slim", "Interfac
   do=["A dark outline of 1 px at about 70% round bar, ring and side mark, and a brighter filling. Sizes at 100% zoom stay.",
       "Below 100% zoom a bar never gets lower than 3 px on the screen, or shorter than 16 px; for groups of soldiers standing close only the weakest shows its bar.",
       "Selected units get a slightly brighter ring with the same outline. Friend and foe differ by shape as well as colour, as now.",
-      "Bars stay above smoke and fire, and out of the way of the next unit's."],
+      "Bars stay above smoke and fire, and out of the way of the next unit's.",
+      "The bar sits just above what is drawn, not above the length in the data: today a landing craft's bar floats about 125 px over it (docs/gameplay/own-screenshot-review.md)."],
   gate="Contrast of at least 3:1 against grass, sand, snow, smoke and night. Pictures at 50, 75 and 100% zoom, with no bar larger than before at 100%. The page of the design system is updated.")
 J("UI91", "The card with a hint looks like the rest and covers nothing", "Interface", "src/scenes/GameScene.js, src/ui", "S", ["DS-OK"],
   read=[NINE, "src/scenes/GameScene.js", "docs/design-system/hud-layout.md"],
@@ -12115,7 +12123,8 @@ J("UI95", "Alerts that take less room and count attacks, not hits", "Interface",
   do=["Count places and units, not hits: one fight is one alert, however long it lasts. A number appears only if more than one unit is hit: `3 harvesters under attack`.",
       "Width follows the text, at most 320 px. An alert shrinks to its icon after 4 seconds and goes when the fight is over. Losses and the base stay longer.",
       "A press jumps to the place, a second one to the next place. Close works for all of one kind.",
-      "Voice and sound follow the same count, so that they don't repeat either (Markus, 28 Dec 2026, on warnings)."],
+      "Voice and sound follow the same count, so that they don't repeat either (Markus, 28 Dec 2026, on warnings).",
+      "Shortages too: in eight matches up to four `Low on` boxes stood there nearly all the time and filled a phone from top to bottom (docs/gameplay/own-screenshot-review.md). Each shows once, then the mark on the good in the top bar is enough; a press there brings the box back."],
   gate="Test: 100 hits on one truck give one alert without a number; three trucks in two places give two. Pictures with one, three and eight things happening, on computer and phone.")
 J("QA45", "Test cheats that build what a player would get", "Quality", "src/dev/cheatCommands.js, docs", "S", [],
   read=[NINE, "src/dev/cheatCommands.js"],
@@ -12865,28 +12874,6 @@ J("TW63", "Water queues, families on the move and the press in towns", "Map", "s
       "Herders lead flocks between pasture and town by day. The press turns up after large battles and at a wall that breaks, takes pictures with a flash, and leaves; harming them costs trust in every town.",
       "The existing limits for people on the screen and on phones hold."],
   gate="Real match: a town loses its water and then ten houses, and the families arrive at the next one. Tests for the queue, the walk and the limits; frame time before and after. GIF.")
-J("GV162", "Garden fences: a corner and a gate for every kind of fence", "Graphics: shared", "scripts/art/hd, art/shared", "S", ["DS-OK", "F09"],
-  read=["docs/gameplay/small-things.md", "scripts/art/hd/small-things-catalog.mjs", "scripts/art/hd/small-things-models.mjs", "src/mapgen/smallThingPlaces.js"],
-  goal="Markus, 2 Jan 2027, after the walls: \"The same for fences or all types and shapes\" and \"And the gates as well need to integrate properly\". Gardens in towns have corner pieces and gates now, but only the picket, the wire mesh and the green wattle fence have drawings of their own for them. Every other fence borrows one of those.",
-  do=["For each straight fence without its own set, two sheets named after it: `<id>-corner` and `<id>-gate`, for `n-small-fence-wood-rail`, `-wood-board`, `-wood-winter`, `-wattle-desert`, `-wattle-winter`, `-wire-farm` and `-wire-winter`. The models take the variant and the climate already, so this is mostly lines in the catalog and a careful look. The game uses such a sheet as soon as it exists.",
-      "The post of a corner and both posts of a gate are clearly thicker and a little taller than the posts in between, for the old sets too: `n-small-fence-wood-corner`, `-wire-corner`, `-wattle-corner` and their gates.",
-      "Ends of a straight piece, a corner and a gate meet at the same height, rail on rail, with no gap and no doubled post. Snow lies on winter ones. 4 directions; whole, bent and flat, and open for gates."],
-  gate="A picture of one closed garden for each fence in each of its climates, whole, with one piece flat and with the gate open, without a gap; the same in a town in a match. 0 clipped cells.")
-J("GV163", "Fences of parks, paddocks, cemeteries, yards, estates and fairs that join like the walls", "Graphics: shared", "scripts/art/hd/buildings, art/buildings", "M", ["DS-OK", "F09"],
-  read=[WALLS, "src/data/wallShapes.js", PLOTS, "scripts/art/buildingCatalog.js"],
-  goal="Markus, 2 Jan 2027, after the walls: \"The same for fences or all types and shapes\". The cemetery wall, the yard wall, the park railings, the estate gate and the fair fence are each one finished little building, and the pieces of CV35 each stand on a green square of their own, so none of them can close a place of any size.",
-  do=["Nine fences drawn by the drawing contract of the walls, 47 shapes each, with no ground under them: `n-1950-fence-cemetery-joined`, `-brick-`, `-railings-`, `-estate-`, `-fair-`, `-post-rail-`, `-farm-wire-`, `-hedge-` and `-drystone-`. Sizes, rows and animations stand in `WALL_SPECS_1950` (`scripts/art/buildingCatalog.js`).",
-      "A gate for each, `n-1950-fence-<name>-gate`: 1 tile wide, 3 for the estate. Row 0 in a fence that runs east to west, row 1 north to south. Both ends meet the fence.",
-      "Match the painted story pictures as `The look to match` in `docs/gameplay/walls-and-gates.md` says (`art/story/storyboard-1/plates/panel-2-1.webp`, `panel-2-3.webp`, `panel-3-1.webp`, `panel-4-6.webp`), and show the story picture beside the drawing in the PR.",
-      "Colours and materials from the old drawings, which stay as they are. Broken ones are made of what the fence was: no red bricks from a hedge."],
-  gate="`preview-wall.mjs` pictures of all nine, whole and destroyed, without gap, seam or doubled shadow; 0 clipped cells; the gates in both directions; the texture budget holds.")
-J("TW64", "Parks, paddocks, cemeteries and estates with fences that close, in matches", "Map", "src/mapgen, src/scenes, src/rendering, public/assets/data", "M", ["TW27", "GV163", "B06"],
-  read=[PLOTS, WALLS, "src/mapgen/fencedPlots.js", "src/mapgen/townLayout.js", "src/data/wallShapes.js"],
-  goal="TW27 is done, but no match loads `fencedPlots.js`: a town gets one ready-made cemetery of two tiles at its edge and no paddock at all. Markus, 2 Jan 2027, after the walls: \"The same for fences or all types and shapes\" and \"And the gates as well need to integrate properly\".",
-  do=["Towns get paddocks, a park, a cemetery and fenced yards from the seed of the map, each closed by one kind of fence of GV163 with at least one gate towards the nearest street. Neighbours share the fence between them.",
-      "Each tile of fence picks its picture by `wallShapeIndex`, as the walls of a base do, and a gate turns with its line. A broken piece leaves the others joined.",
-      "Vehicles go through them by the rules of M44. Nothing stands on roads, ore, water or a player's start, and no unit or building is ever shut in."],
-  gate="On 12 seeds every fence closes and has a gate to a street; saved and loaded; no slower than 0.2 ms a step. Before and after pictures of one town in three climates.")
 J("M103", "Generated towns use the harbour, stone village and river city", "Map", "src/mapgen, public/assets/data", "M", ["CV09", "CV18", "CV43", "CV45", "CV46"],
   read=[PANELS, "docs/gameplay/civilian-buildings.md", "docs/gameplay/map-quality.md"],
   goal="Drawings that no map places are never seen. New maps get villages of pale stone, harbours with a breakwater, and cities with a river front.",
@@ -12903,6 +12890,86 @@ J("CM25", "The places, cars and ships of the panels in the missions", "Campaign"
       "Show the painted picture of the panel and the portraits of GV31 that exist. Never draw them again and never replace them with simpler pictures."],
   gate="For each mission the painted panel and a screenshot of the map side by side. All missions can still be won and lost (QA11 runner where it exists).")
 
+# Claude's own look at eight real matches, 2 Jan 2027 (Markus: "Please do your own screenshot analysis to find anything additional").
+# Point by point: docs/gameplay/own-screenshot-review.md. What was only an extra case for an older row stands there, not here.
+OWN_LOOK = "docs/gameplay/own-screenshot-review.md"
+J("FW06", "Fault: nothing shows through the fog, neither rings nor bars nor marks", "Fog of war", "src/rendering/BattleEffectsSystem.js, src/ecs/SelectionSystem.js, src/scenes/GameScene.js", "S", [],
+  read=[OWN_LOOK, "src/rendering/BattleEffectsSystem.js", "src/ecs/SelectionSystem.js", "src/scenes/GameScene.js"],
+  goal="Enemy soldiers in the dark can be followed by the green rings of their crystal sickness: in one match all four sick soldiers were hidden enemies, and each had its ring. Over black ground nobody has seen hang empty health bars with the player's blue mark. They belong to wild animals, and to those already shot.",
+  do=["Everything drawn over the map for a unit or a building asks the same question as its picture: may this player see it now? `drawMedicalAndSicknessOverlays` and `drawGenevaFieldOverlays` ask only whether it is on the screen.",
+      "Go through the other layers over the map: bars, ranks, order lines, silent batteries, computing trucks, doctors, field hospitals, sounds with a place.",
+      "`isInSight` says yes for everything that is neither unit nor building. Animals, props and wrecks count as seen only on ground in sight.",
+      "Nothing dead has a bar. A wild animal never carries a player's mark, and has a bar only when it is hurt or picked.",
+      "What the map shows after `reveal`, to watchers and to allies stays as it is."],
+  gate="Test: a list of all layers over the map, each with a hidden enemy, a wild animal outside sight and a dead one: nothing is drawn. It fails today for three of them. Pictures of the same spots before and after.")
+J("UI97", "Crystal sickness as a small sign beside the health bar, not a ring", "Interface", "src/rendering/BattleEffectsSystem.js, src/ecs/SelectionSystem.js, docs/design-system/selection-health.md", "S", ["FW06"],
+  read=[OWN_LOOK, "docs/design-system/selection-health.md", "src/rendering/BattleEffectsSystem.js"],
+  goal="Each sick soldier has a green ring that looks like a picked unit. A squad in a crystal field is a tangle of rings, and nobody can see who is picked.",
+  do=["A small sign stands beside the health bar: a drop in the crystal's colour that fills as the sickness grows. The soldier gets a faint tint. The ring goes.",
+      "At 50% zoom and less one sign stands for a squad.",
+      "The card of the soldier says what it is and where it heals: a doctor, a field hospital.",
+      "Silent batteries and field hospitals keep a ring only while they are picked or about to be placed."],
+  gate="Pictures of eight sick soldiers, three of them picked, at 50 and 100% zoom on grass, sand and snow: one sees at once which three. For colour-blind players the sign's shape is enough.")
+J("U87", "Soldiers go round crystal fields instead of through them", "Unit behaviour", "src/ecs/PathfindingSystem.js, src/ai/tactics", "M", [],
+  read=[OWN_LOOK, "src/ecs/economy/CrystalSicknessSystem.js", "src/ecs/PathfindingSystem.js", "src/ai/tactics/rallyPoint.js"],
+  goal="Whole armies of computer players are sick, since soldiers march straight through crystals and often stop in them. The meeting place keeps six tiles away from crystals (`rallyPoint.js`), but the way there doesn't know them.",
+  do=["For soldiers on foot, crystal ground costs about as much as a walk of 8 tiles round it, so they go round if they can and through if that is the only way. Vehicles drive as now.",
+      "Nobody stops in crystals by themselves: the places of a formation and the meeting place of a computer player's army lie outside.",
+      "An order of the player that ends in crystals is carried out."],
+  gate="Test: 12 soldiers ordered across a field with a way round arrive without sickness; with no way round they arrive. In five matches of 10 minutes sick soldiers fall to less than a third of today's count (write both down). The movement and lane trials pass, and a step takes no longer.")
+J("AI61", "Computer players bring power to their refinery", "AI opponent", "src/ai/economy, src/ai/logistics/LineNetworkController.js", "S", [],
+  read=[OWN_LOOK, "src/ai/logistics/LineNetworkController.js", "src/ai/economy/BaseEconomist.js"],
+  goal="In six of eight matches the computer player's crystal refinery stood without power to the end, with a third to half of its power to spare. It is placed by its crystals, out of reach, and nothing brings power there later. A dark refinery also trades at a worse rate.",
+  do=["When a building has no power although the base has some to spare, the computer player closes the gap next: a pylon or substation, or its next power plant within reach.",
+      "The order is refinery, then factories, then the rest. It builds no second refinery while the first is dark.",
+      "Full networks are avoided, as since PR 1113."],
+  gate="Ten headless matches of 12 minutes with all three sides: from minute 5 on no refinery is without power for more than 60 seconds while there is power to spare. Steel use and the balance tests stay within their limits.")
+J("UI98", "Warnings that say the real reason and the place", "Interface", "src/game/shortageWarnings.js, src/ecs/VehicleClearanceSystem.js, src/scenes/GameScene.js, public/locales", "S", [],
+  read=[OWN_LOOK, "src/game/shortageWarnings.js", "src/ecs/VehicleClearanceSystem.js"],
+  goal="`Low on power` came up with 110 of 200 in use: the building was only out of reach. `2 farms empty` stood beside two golden fields: they had no animals. `Vehicle blocked by a traffic jam at (196, 320)` names a place that nobody can find.",
+  do=["Three reasons for a building without power, each with its own words and help: too little made; out of reach (build a pylon or substation near it); network full.",
+      "Farms: say `no animals` and where the nearest herd is, or that the farm needs its next step.",
+      "No coordinates in any message. A press goes to the place, and the words name what is close: `near your refinery`.",
+      "Look through all notices and alerts for the same faults: a wrong reason, a number without meaning, a sentence without a capital. All languages."],
+  gate="Test for each reason with its text. A test finds no message with coordinates. Pictures of each, on computer and phone.")
+J("UI99", "The small map before a match shows the map one gets", "Interface", "src/ui/SkirmishSetupScreen.js, src/ui/skirmishSetupModel.js, src/mapgen", "M", [],
+  read=[OWN_LOOK, "src/ui/skirmishSetupModel.js", "src/ui/SkirmishSetupScreen.js"],
+  goal="For a random map the picture is made up: starts at the top left and bottom right, two blue dots and a violet one, the same for every seed. In the match the starts lie left and right, and water, towns and mines are elsewhere. Who picks start 1 there picks something else.",
+  do=["The picture comes from the real generator with the seed and settings on the screen, run beside the page so that nothing stops.",
+      "It shows land, water, rock, roads, crystals, mines, towns and the real starts. Reroll and every setting that changes the map draw it again; the old one stays, paler, until then.",
+      "A number on the picture is the start one gets.",
+      "The map is kept and used for the match, if nothing changes, so that loading gets shorter."],
+  gate="Test: for 10 seeds of each kind of map the starts in the picture are those in the match. The picture is there within 2 seconds on a common laptop, and the page answers meanwhile. Pictures of four kinds of map beside the radar of the same match.")
+J("UI100", "Hints that fit the map one plays", "Interface", "src/game/acrossTheWaterMode.js, public/locales", "S", [],
+  read=[OWN_LOOK, "src/game/acrossTheWaterMode.js", "docs/gameplay/across-the-water.md"],
+  goal="`Seize the middle islands for copper, oil and large crystal fields` also comes up on a great river and between two shores, where there are no such islands.",
+  do=["Each kind of water map has its own hints: islands, two shores, great river. A hint comes up only if what it names is on this map, and a press shows it on the radar.",
+      "On a phone the hint stands where neither BUILD nor the alerts are (UI91 does its look and its place)."],
+  gate="Test: for each kind of map no hint names something that isn't there, on 5 seeds. Pictures of all hints on computer and phone.")
+J("AI62", "Walls of computer players that close something off", "AI opponent", "src/ai/economy/BaseEconomist.js", "S", [],
+  read=[OWN_LOOK, "src/ai/economy/BaseEconomist.js", "docs/gameplay/base-defences.md"],
+  goal="The UN and Geneva put up walls in loose pairs against their own refinery and guns. They stop nobody and narrow the way for their own trucks.",
+  do=["Walls go in front of guns, on the side the enemy comes from, in rows of at least four pieces that join, with their ends at a building, rock or water.",
+      "A gap of two lanes stays where a road or a truck's way runs.",
+      "If no place makes sense, it builds no wall and spends the concrete elsewhere."],
+  gate="Ten headless matches with the UN and Geneva: no wall piece stands alone or against a refinery, trucks are stuck no longer than before, and the levels keep their order. Pictures of three bases.")
+J("M111", "Fault: bridges over dry ground, and along a pond instead of across", "Map", "src/mapgen, src/rendering", "S", [],
+  read=[OWN_LOOK, "docs/gameplay/map-quality.md"],
+  goal="On a wetland map a bridge of 3 by 4 tiles ends in a crystal field with no water under it, and crystals grow on its deck. On a temperate one a wooden deck lies lengthwise in a small pond right beside the road, and the road goes past it.",
+  do=["A bridge stands only where a road or railway meets water, from bank to bank, with land and the same road at both ends. Otherwise it isn't built.",
+      "Ponds that roads have to go round get no bridge, or the pond moves.",
+      "No crystals, trees or stones on a deck or on the two tiles before it.",
+      "The map check (M73) gets a rule for it."],
+  gate="Test on 10 seeds of each kind of map: each bridge has water below it and a road at both ends, and nothing grows on it. It fails today. Pictures of the two places before and after (wetland seed 12 with four players, temperate seed 51).")
+J("GV161", "Farm fields in winter: stubble and furrows under snow", "Graphics: shared", "art/shared, scripts/art, src/rendering/FarmLookSystem.js", "S", ["RA13"],
+  read=[OWN_LOOK, "docs/design-system/terrain-art-spec.md", "src/rendering/FarmLookSystem.js", "src/rendering/farmFieldArt.js"],
+  goal="In winter ripe golden wheat stands in sharp squares on the snow. The earth, fences and troughs have winter colours since RA13; the crop has none.",
+  do=["Winter pictures for each crop: short stubble in rows, furrows with snow in them, a few stooks with a white cap. Snow drifts in from the edge.",
+      "Farms make as much food as before; a full field shows by the stooks and the barn instead of golden wheat.",
+      "Deserts: the thin blue-green line round the field goes.",
+      "Goes together with EC87 (uneven edges), if that is free."],
+  gate="Pictures of four farms in winter and in the desert at 50 and 100% zoom, before and after, by day and at night.")
+
 # The first sixteen are the shortest way to a match that can be played to the end. Markus, 28 Dec 2026, on a card: "Yes, all sixteen first".
 FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "AI42", "AI41", "U07", "U63",  # a match can be won or lost
@@ -12916,6 +12983,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "M105", "M104", "M106", "UI95", "UI92", "UI96", "B51",  # faults in nine pictures of matches (2 Jan 2027)
          "M100", "B49", "M96", "M98", "M99", "GV138", "B33",  # a base at the coast by night: stray lines, water, light and shadow (2 Jan 2027)
          "UI81", "UI80", "UI79", "U84",  # orders that are hard to finish or cancel (2 Jan 2027); before them: no button for patrol, helicopters that can't land; his problem reports of the same day: superweapons without their own building
+         "FW06", "AI61", "UI98", "U87", "M111", "UI97", "UI99", "UI100", "AI62", "GV161",  # Claude's own look at eight real matches (2 Jan 2027)
          # the review of the whole game, 2 Jan 2027: "please fix all of the issues identified"
          "F25", "CM24", "E15", "GM47", "NV22", "U85", "EC84", "M102", "UI88", "VO12",  # finished work that no match used
          "CM17", "CM20", "CM18", "GV127", "GV160", "GV140", "CM19", "CM21", "CM22", "CM23",  # cutscenes and the first campaign
@@ -12925,7 +12993,7 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "P12", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
          "F24",
          "GB-V34", "GC-V32", "SB-V34", "SC-V32", "GV143", "GV144", "GV145", "GV146", "GV147", "CV43", "CV44", "CV45", "CV46",  # seen on the painted story panels (2 Jan 2027)
-         "EC85", "B50", "TW62", "EC86", "TW63", "M103", "CM25", "GV162", "GV163", "TW64"]
+         "EC85", "B50", "TW62", "EC86", "TW63", "M103", "CM25"]
 
 # 1950s drawings go by tier for all three sides, tier 1 first (Markus, 27 Dec 2026, on a card). Row id -> tier.
 SHARED_TIER = {"food-harvester": 1, "mine-truck": 1, "mobile-mine": 1, "supply-truck": 1, "gunboat": 1, "landing-craft": 1, "oil-rig": 2,
@@ -13267,7 +13335,6 @@ _HOLD_CLAUDE_THREAD = {
 }
 # The first part (a whole stretch of wall in one go, and the shapes) is on master; gates that open and turn come next.
 _HOLD_WALLS = {"reason": "Being built since 2 Jan 2027 in the Claude project thread \"Fix how walls look and build\"", "until": None}
-_HOLD_REVIEW = {"reason": "Built in the project thread of the review of 2 Jan 2027, which puts them into CLOSED"}
 _HOLD_REVIEW_THREADS = {"reason": "Built in a project thread of its own, which puts it into CLOSED"}
 # Markus, 2 Jan 2027, on a card: "Park them until 1.0 is out". The plans stay; nobody works on 2050 until the 1950s game is finished.
 _HOLD_2050 = {
@@ -13281,8 +13348,8 @@ _HOLD_CLAUDE_STATS = {
     "until": None,
 }
 HOLDS = {
+    **dict.fromkeys(["AI61", "AI62", "M111"], _HOLD_REVIEW_THREADS),
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
-    **dict.fromkeys(["UI88", "VO12"], _HOLD_REVIEW),
     **dict.fromkeys(["CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
     **dict.fromkeys([
         "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
@@ -13305,12 +13372,21 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "E16": "the PR \"E16: Every match has its own luck\"",
     "U84": "the PR \"U84: Lay several places for one order\"",
+    "FW06": "PR 1137",
+    "UI97": "PR 1137",
+    "U87": "PR 1137",
+    "UI98": "the PR \"UI98, UI99, UI100: Warnings that name the reason, a true small map before a match, hints for each water map\"",
+    "UI99": "the PR \"UI98, UI99, UI100: Warnings that name the reason, a true small map before a match, hints for each water map\"",
+    "UI100": "the PR \"UI98, UI99, UI100: Warnings that name the reason, a true small map before a match, hints for each water map\"",
     "CM20": "the PR \"CM20, CM21: The first two UN missions\"",
     "CM21": "the PR \"CM20, CM21: The first two UN missions\"",
     "U38": "the PR \"U38 and U83: Helicopters work by themselves, and land on order\"",
     "U83": "the PR \"U38 and U83: Helicopters work by themselves, and land on order\"",
     "GM47": "the PR \"GM47: Win by the towns and by the cure can be played\"",
+    "UI88": "the PR \"UI88, VO12: Plan a landing and supply it, and overhear people in towns\"",
+    "VO12": "the PR \"UI88, VO12: Plan a landing and supply it, and overhear people in towns\"",
     "M102": "the PR \"M102: Tanks flatten fences, stalls and lamp posts in a match\"",
     "F25": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
     "NV22": "the PR \"F25, NV22, U85, EC84, E15: Finished work that no match used, connected\"",
@@ -14337,6 +14413,20 @@ RUN_CHOICES.append({
 })
 
 RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI88", "question": "What does the first craft bring for a supply dump?",
+    "chose": "12 diesel, 6 food and 6 steel, at most half of what the base has of each, and only if the player leaves the tick on. Chosen for Markus by Claude",
+    "instead_of": ["A full load of 24 diesel", "Nothing until a sea route runs"],
+    "why": "It keeps a first wave going for a few minutes without emptying a base that has just begun.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI88", "question": "May a player land on coast that nobody has seen?",
+    "chose": "No, only explored coast lights up, with a hint to scout. Chosen for Markus by Claude",
+    "instead_of": ["The whole coast lights up"],
+    "why": "Otherwise choosing a beach would show the far shore through the fog.",
+})
+
+RUN_CHOICES.append({
     "date": "2027-01-02", "job": "M102", "question": "Which small things does a town get, as no map had any?",
     "chose": "Fenced gardens in front of most homes, lamps and signposts along the streets, stalls, benches and bins on the square. No low walls or monuments. Chosen for Markus by Claude",
     "instead_of": ["Only what the plots of TW27 will bring"],
@@ -14425,6 +14515,13 @@ RUN_CHOICES.append({
     "chose": "No row for what only the staging caused (the beige square, planes on top of each other, stand-in units), and sizes stay",
     "instead_of": ["A row for every point of the review", "Draw soldiers larger beside tanks"],
     "why": "No player meets those things in a match; QA45 stops them in later pictures. The sizes were chosen with care in the SZ rows.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "FW06", "question": "Which faults of Claude's own look at eight matches get a row?",
+    "chose": "Ten that no row covers. Further cases of known faults go into the older rows or stand on the page",
+    "instead_of": ["A row for every point", "Only the faults that change how a match plays"],
+    "why": "Many points were new sights of faults that other threads are mending already, and a second row would be built twice.",
 })
 
 RUN_CHOICES.append({
@@ -14547,6 +14644,13 @@ RUN_CHOICES.append({
 })
 
 RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U87", "question": "How long may a computer player take to beat a player who does nothing, now that its soldiers go round crystals?",
+    "chose": "13 minutes instead of 12 on the two maps of the test",
+    "instead_of": ["Soldiers go through crystals when it is quicker", "Keep 12 minutes and pick another map"],
+    "why": "One of the two maps took 739 seconds instead of 682: the army set off later, with more units. On ten maps the slowest win came after 739 seconds instead of 840, and a map that was never won is won now.",
+})
+
+RUN_CHOICES.append({
     "date": "2027-01-02", "job": "CM20", "question": "What does the player start mission 1 with?",
     "chose": "Extra riflemen, two mobile mines, and lorries with concrete and steel after the wall stands and after the first raid",
     "instead_of": ["Only the 40 concrete and 35 steel of the script"],
@@ -14635,34 +14739,6 @@ RUN_CHOICES.append({
     "chose": "One for each of the 47 ways its neighbours can stand, drawn in real 3D and cut where two pieces meet",
     "instead_of": ["Only the 4 straight directions, with a post on top of every join"],
     "why": "A post of its own on a join hides the seam but not the shadow, and corners would look like straight pieces with a lump.",
-})
-
-RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "B06", "question": "How does a gate look until it has a drawing of its own?",
-    "chose": "Three pieces of its own wall side by side with a striped bar across, which fade while the gate is open",
-    "instead_of": ["Keep one small picture in the middle of three tiles", "Wait for the drawings"],
-    "why": "A gate has to close the line today. As soon as a sheet with an `opening` row exists, the game uses that instead.",
-})
-
-RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "B06", "question": "Which way does a gate face, and who decides?",
-    "chose": "It turns with the wall it is placed in, so both ends always meet the line. The player can turn one that stands alone",
-    "instead_of": ["The player turns every gate by hand"],
-    "why": "A gate across the line of its wall is never what the player wants.",
-})
-
-RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "B06", "question": "Who may drive through a gate, and when does it shut?",
-    "chose": "The owner's side and its allies. It opens as they come near, shuts once nobody is in it, and the owner can lock it",
-    "instead_of": ["Open for everybody until it is locked", "Shut after a fixed time"],
-    "why": "A gate that an enemy can use is a hole in the wall, and one that shuts on a truck would trap it.",
-})
-
-RUN_CHOICES.append({
-    "date": "2027-01-02", "job": "GV163", "question": "Do the fences of parks and paddocks get drawings of their own kind, or those of the walls?",
-    "chose": "Those of the walls: 47 shapes for each fence, with no ground under it, picked by the same code",
-    "instead_of": ["Straight, corner and gate pieces on a square of grass, as CV35 drew them"],
-    "why": "Three pieces can't make a T, a slanted side or an end, and the green square shows on every other ground.",
 })
 
 RUN_CHOICES.append({

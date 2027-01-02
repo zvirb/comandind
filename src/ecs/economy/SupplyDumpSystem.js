@@ -32,6 +32,7 @@ import {
     BuildingComponent,
     Component,
     HealthComponent,
+    MovementComponent,
     TransformComponent,
     UnitComponent
 } from "../Component.js";
@@ -184,7 +185,8 @@ export function deploySupplyDump({
     cargo = {},
     deployedBy = "landing-craft",
     rules = null,
-    tileSize = tileMap?.tileSize ?? 48
+    tileSize = tileMap?.tileSize ?? 48,
+    makeBuilding = null
 } = {}) {
     const cfg = resolveSupplyDumpRules(rules);
     const hasCargo = STORED_IDS.some((id) => Number(cargo?.[id]) > 0);
@@ -196,20 +198,22 @@ export function deploySupplyDump({
         return { ok: false, reason: check.reason, entity: null, delivered: {}, overflow: {} };
     }
 
-    const entity = world.createEntity();
-    entity.addComponent(new TransformComponent(x, y));
-    const building = new BuildingComponent(SUPPLY_DUMP_BUILDING_ID, faction, 0, faction);
-    building.width = cfg.footprint;
-    building.height = cfg.footprint;
-    building.isDropoff = true;
-    entity.addComponent(building);
-    entity.addComponent(new HealthComponent(400, "wood"));
-    entity.addComponent(new SupplySourceComponent({
-        fromStockpile: true,
-        radius: cfg.refuelRadiusTiles,
-        fillSeconds: 10,
-        faction
-    }));
+    const entity = makeBuilding?.(SUPPLY_DUMP_BUILDING_ID, x, y, faction) ?? world.createEntity();
+    if (!entity.hasComponent(BuildingComponent)) {
+        entity.addComponent(new TransformComponent(x, y));
+        const building = new BuildingComponent(SUPPLY_DUMP_BUILDING_ID, faction, 0, faction);
+        building.width = cfg.footprint;
+        building.height = cfg.footprint;
+        building.isDropoff = true;
+        entity.addComponent(building);
+        entity.addComponent(new HealthComponent(400, "wood"));
+        entity.addComponent(new SupplySourceComponent({
+            fromStockpile: true,
+            radius: cfg.refuelRadiusTiles,
+            fillSeconds: 10,
+            faction
+        }));
+    }
     entity.addComponent(new SupplyDumpComponent({
         deployedBy,
         capacity: cfg.capacity
@@ -408,13 +412,14 @@ export function estimateDumpDieselMinutes(match, faction, dumpEntity, burnRatePe
  * destruction burn blasts, and diesel burn-rate tracking.
  */
 export class SupplyDumpSystem extends System {
-    constructor(world, { match = null, rules = null, tileSize = 48 } = {}) {
+    constructor(world, { match = null, rules = null, tileSize = 48, leavesRuins = false } = {}) {
         super(world);
         this.requiredComponents = [SupplyDumpComponent, BuildingComponent, TransformComponent];
         this.priority = 3.6;
         this.match = match;
         this.rules = resolveSupplyDumpRules(rules);
         this.tileSize = tileSize;
+        this.leavesRuins = leavesRuins; // others take a destroyed building off the map, with its fire and rubble
         this._lastDiesel = new Map();
         this._repairSteelCarry = new Map();
     }
@@ -440,6 +445,7 @@ export class SupplyDumpSystem extends System {
                     const goods = base && isStandaloneSupplyDumpBase(base) ? { ...base.goods } : {};
                     const burnDamage = computeDumpBurnDamage(goods, cfg);
                     applyBurnBlast(this.world, transform.x, transform.y, burnDamage, cfg.burnRadiusTiles, this.tileSize);
+                    if (this.leavesRuins) continue;
                     entity.active = false;
                     syncFactionBases(this.world, this.match, faction, this.tileSize, new Set([entity.id]));
                 }
@@ -468,7 +474,9 @@ export class SupplyDumpSystem extends System {
                 const otherHealth = other.getComponent(HealthComponent);
                 if (!unit || !otherTransform || !otherHealth || otherHealth.isDead) continue;
                 if ((unit.playerId ?? unit.faction) !== faction) continue;
-                const missing = otherHealth.maxHealth - otherHealth.currentHealth;
+                // Who is sick from the crystal can't be mended past that, and steel does a soldier no good
+                const missing = otherHealth.getEffectiveMaxHealth() - otherHealth.currentHealth;
+                if (other.getComponent(MovementComponent)?.movementClass === "infantry") continue;
                 if (missing <= 0) continue;
                 if (Math.hypot(otherTransform.x - transform.x, otherTransform.y - transform.y) > repairRadiusPx) continue;
 
