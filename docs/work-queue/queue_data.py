@@ -14849,7 +14849,7 @@ RUN_CHOICES.append({
 
 RUN_CHOICES.append({
     "date": "2027-01-02", "job": "M93", "question": "Hard beat Normal 8 to 4 on the new crystal fields, and the test asks for three to one. What now?",
-    "chose": "The test plays 24 matches instead of 12 and still asks for three to one. Hard wins 17 to 5",
-    "instead_of": ["Ask for less than three to one", "Make Hard faster"],
-    "why": "Since each seed has crystal of its own, matches differ more, so twelve decided by luck. Over 60 other matches Hard wins 39 to 16, without the change 40 to 12, and Hard 8% faster won 42 to 15.",
+    "chose": "The test plays 24 matches instead of 12, and Hard has to win as many as luck gives in fewer than 8 of 100 runs: the same certainty as three to one in twelve",
+    "instead_of": ["Keep three to one, whatever the number of matches", "Make Hard faster"],
+    "why": "Since each seed has crystal of its own, matches differ more. Over 60 other matches Hard wins 39 to 16, without the change 40 to 12, so three to one is decided by luck; the same 24 matches went 17 to 5 and, after other work was merged, 15 to 7. Hard 8% faster won 42 to 15. Hard also brings in less than Normal in the same matches, which a later AI row could look at.",
 })
