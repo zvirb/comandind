@@ -42,6 +42,7 @@ import { AnimalComponent } from "../ResourceComponents.js";
 import { AIR_STATES, AircraftComponent, FLIGHT_MODES } from "../air/AirUnits.js";
 import { roleOf } from "../../data/capabilities.js";
 import { NEUTRAL_FACTION } from "../../data/gameData.js";
+import { LinePostComponent } from "../economy/NetworkLines.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 import { applyExplosionGroundMark, applyFireGroundMark } from "../../map/shelledAndBurntGround.js";
 import { applyCrystalGasGroundMark, applySplinterPatchGroundMark } from "../../map/crystalGround.js";
@@ -369,7 +370,8 @@ export function computeSplinterDartAssignments({
     match = null,
     rules = null,
     tileSize = DEFAULT_TILE_SIZE,
-    isVisibleToSide = null
+    isVisibleToSide = null,
+    sees = null
 } = {}) {
     const cfg = mergeSuperweaponRules(rules).splinterMissile;
     const ts = positiveOr(tileSize, DEFAULT_TILE_SIZE);
@@ -403,7 +405,7 @@ export function computeSplinterDartAssignments({
         if (isAirTarget(entity)) continue;
         const b = entity.getComponent?.(BuildingComponent);
         const u = entity.getComponent?.(UnitComponent);
-        if (b?.buried) continue;
+        if (b?.buried || entity.getComponent?.(LinePostComponent)) continue; // no dart is wasted on a pole or a sleeper
         if (u) {
             if (u.embarkedInId !== null && u.embarkedInId !== undefined) continue;
             if (isInHangar(entity)) continue;
@@ -418,7 +420,7 @@ export function computeSplinterDartAssignments({
         const distSq = dx * dx + dy * dy;
         if (distSq > radiusSq) continue;
 
-        if (!canSideSeeTargetTile(sideId, entity, pos, { world, visibilityGrid, match, tileSize: ts, isVisibleToSide })) {
+        if (!sees?.includes(owner) && !canSideSeeTargetTile(sideId, entity, pos, { world, visibilityGrid, match, tileSize: ts, isVisibleToSide })) {
             continue;
         }
 
@@ -531,6 +533,9 @@ function getDefaultChargeSeconds(weaponId, buildingEntity, buildingDefs, rules) 
 /**
  * Deterministic ECS system driving all three 1950s superweapons (C10).
  */
+/** How long the light over Station One lasts. */
+const CORE_BREACH_MS = 9000;
+
 export class SuperweaponSystem extends System {
     constructor(world, {
         match = null,
@@ -748,7 +753,7 @@ export class SuperweaponSystem extends System {
      * Launch a ready superweapon for `sideId` targeting world coords `(x, y)`.
      * Returns `{ ok: boolean, strikeId?: number, reason?: string }`.
      */
-    fire(sideId, { weaponId = null, x = 0, y = 0, force = false } = {}) {
+    fire(sideId, { weaponId = null, x = 0, y = 0, force = false, from = null, sees = null } = {}) {
         if (!this.isAllowed) {
             return { ok: false, reason: "superweapons_disabled" };
         }
@@ -790,8 +795,8 @@ export class SuperweaponSystem extends System {
         const targetY = Math.max(0, Math.min(heightPx, y));
 
         const bPos = aliveBuilding?.getComponent?.(TransformComponent) ?? null;
-        const launchX = bPos?.x ?? Math.max(0, Math.min(widthPx, widthPx * 0.15));
-        const launchY = bPos?.y ?? Math.max(0, Math.min(heightPx, heightPx * 0.5));
+        const launchX = bPos?.x ?? from?.x ?? Math.max(0, Math.min(widthPx, widthPx * 0.15));
+        const launchY = bPos?.y ?? from?.y ?? Math.max(0, Math.min(heightPx, heightPx * 0.5));
 
         if (slot && !force) {
             slot.chargeMs = 0;
@@ -834,6 +839,7 @@ export class SuperweaponSystem extends System {
                 sideId,
                 faction,
                 weaponId: SUPERWEAPON_KINDS.SPLINTER_MISSILE,
+                ...(sees && { sees }), // the sides that a mission's missile finds without a spotter
                 buildingId: aliveBuilding?.id ?? null,
                 phase: "in-flight",
                 launchX,
@@ -1118,7 +1124,8 @@ export class SuperweaponSystem extends System {
             match: this.match,
             rules: this.rules,
             tileSize: ts,
-            isVisibleToSide: this.isVisibleToSide
+            isVisibleToSide: this.isVisibleToSide,
+            sees: strike.sees ?? null
         });
 
         const fallMs = Math.max(100, Math.round(cfg.dartFallSeconds * 1000));
@@ -1222,6 +1229,11 @@ export class SuperweaponSystem extends System {
             this.dartImpactLog.splice(0, this.dartImpactLog.length - MAX_DART_LOG);
         }
         this.onDartImpact?.(record);
+    }
+
+    /** The crystal core of Station One breaks (UN 4): a blue light that rises over the whole valley. */
+    showCoreBreach({ x, y }) {
+        this._pushRecentBlast("core-breach", x, y, 22 * this.tileSize, CORE_BREACH_MS);
     }
 
     _pushRecentBlast(kind, x, y, radiusPx, durationMs) {

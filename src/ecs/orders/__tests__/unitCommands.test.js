@@ -247,6 +247,7 @@ describe("U24 Core RTS unit commands", () => {
                 commandsDisabled: false,
                 selectedEntities: new Set([guard]),
                 pickPoint: (cb) => { pendingPick = cb; },
+                finishPick: () => {},
                 showCommandMarker: jest.fn(),
                 getEntityAtPosition: (x, y) => (Math.hypot(x - truck.getComponent(TransformComponent).x, y - truck.getComponent(TransformComponent).y) < 20 ? truck : null)
             },

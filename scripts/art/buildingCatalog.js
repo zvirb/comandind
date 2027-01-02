@@ -6,6 +6,7 @@
  */
 import { TILE, buildingFrame } from "../../src/theme/art.js";
 import { ROSTER_1950 } from "../../src/data/roster1950.js";
+import { WALL_SHAPES, joinedSpriteId } from "../../src/data/wallShapes.js";
 import { CAMEO_SPEC, FACTION_PREFIXES, getSheetLayout, spriteJsonForCameo } from "./unitCatalog.js";
 import { PARKS_AND_PLOTS_CATALOG_ENTRIES } from "./hd/civilian-parks-catalog.mjs";
 import { TOWN_GATHERING_CATALOG_ENTRIES } from "./hd/civilian-town-gathering-catalog.mjs";
@@ -644,8 +645,51 @@ export const BUILDING_ROLES = Object.freeze(Object.keys(BUILDING_SPECS));
 export const BUILDING_SPECS_1950 = Object.freeze(Object.fromEntries(Object.entries(ROSTER_1950).flatMap(([prefix, { buildings }]) =>
     Object.entries(buildings).map(([id, spec]) => [`${prefix}-1950-${id}`, Object.freeze(spec)]))));
 
+/** A wall's pictures stand still, and there are 47 rows of them, so each look has one. */
+export const JOINED_WALL_ANIMS = Object.freeze({
+    idle: Object.freeze({ frames: 1, fps: 1, loop: true }),
+    damaged: Object.freeze({ frames: 1, fps: 1, loop: true }),
+    critical: Object.freeze({ frames: 1, fps: 1, loop: true }),
+    destroyed: Object.freeze({ frames: 1, fps: 1, loop: true }),
+    build: Object.freeze({ frames: 4, fps: 5, loop: false })
+});
+
+/** `opening` runs from shut to fully open; played backwards it shuts. `idle` is shut. */
+export const GATE_ANIMS = Object.freeze({
+    idle: Object.freeze({ frames: 1, fps: 1, loop: true }),
+    opening: Object.freeze({ frames: 8, fps: 12, loop: false }),
+    damaged: Object.freeze({ frames: 1, fps: 1, loop: true }),
+    critical: Object.freeze({ frames: 1, fps: 1, loop: true }),
+    destroyed: Object.freeze({ frames: 1, fps: 1, loop: true }),
+    build: Object.freeze({ frames: 4, fps: 5, loop: false })
+});
+
+/** Row 0 is a gate in a wall that runs east to west, row 1 in one that runs north to south. */
+export const GATE_ROWS = Object.freeze(["E-W", "N-S"]);
+
+const joinedWall = (spriteId, name, headroomTiles) => [joinedSpriteId(spriteId), Object.freeze({
+    name, width: 1, height: 1, headroomTiles, facings: WALL_SHAPES.length, wallShapes: true, anims: JOINED_WALL_ANIMS,
+    frameTiles: 2 // links may reach over the edge of the tile, most of all diagonal ones
+})];
+const gate = (spriteId, name, headroomTiles) => [spriteId, Object.freeze({
+    name, width: 3, height: 1, headroomTiles, facings: GATE_ROWS.length, anims: GATE_ANIMS
+})];
+
+/** Walls that join up, one row for each of `WALL_SHAPES`, and the gates in them (GV111, RA08, docs/gameplay/walls-and-gates.md). */
+export const WALL_SPECS_1950 = Object.freeze(Object.fromEntries([
+    joinedWall("a-1950-blast-wall", "Concrete Blast Wall, joined", 0.8),
+    joinedWall("a-1950-wire-fence", "Barbed Wire, joined", 0.6),
+    joinedWall("a-1950-dragons-teeth", "Dragon's Teeth, joined", 0.6),
+    joinedWall("b-1950-rubble-barricade", "Rubble Barricade, joined", 0.8),
+    joinedWall("c-1950-perimeter-fence", "Reinforced Perimeter, joined", 0.8),
+    gate("a-1950-blast-gate", "Blast Gate", 1.4),
+    gate("a-1950-wire-gate", "Wire Gate", 1.0),
+    gate("b-1950-barricade-gate", "Barricade Gate", 1.2),
+    gate("c-1950-perimeter-gate", "Perimeter Gate", 1.4)
+]));
+
 /** Spec of a 2050 building role (`hq`), a 1950s faction building (`a-1950-command-post`), or a 1950s civilian building (`n-1950-desert-house-1`). */
-export const buildingSpec = (role) => BUILDING_SPECS[role] ?? BUILDING_SPECS_1950[role] ?? CIVILIAN_BUILDING_SPECS_1950[role];
+export const buildingSpec = (role) => BUILDING_SPECS[role] ?? BUILDING_SPECS_1950[role] ?? WALL_SPECS_1950[role] ?? CIVILIAN_BUILDING_SPECS_1950[role];
 
 const ROUND_OR_OPEN_CIVILIAN_RE = /(?:^|-)((?:desert-)?well|shaduf-well|cistern|water-tower|pigeon-tower|windmill|lighthouse|domed-tomb|roadside-shrine|park|sports-ground|swimming-pool|threshing-floor|utility-poles|cemetery-wall|culvert|camp-water-tank|ox-waterwheel|village-oven|petrol-drum-stand|scrapyard|landfill|recycling-yard|builders-yard|coal-merchant|camp-site|bicycle-shed)(?:$|-snow$)/;
 const LANDMARK_CIVILIAN_RE = /(?:^|-)(town-hall|city-hall|opera|cathedral|grand-mosque|university|university-lab|stadium|zoo|airport|main-station|train-station|cinema|theatre|hotel|town-hospital|hospital)(?:$|-snow$)/;
@@ -722,8 +766,8 @@ export function spriteJsonForBuilding(role, { headroomTiles } = {}) {
         };
     }
     const facings = spec.facings ?? 1;
-    const frameW = facings > 1 ? Math.max(spec.width, spec.height) : spec.width;
-    const frameH = facings > 1 ? Math.max(spec.width, spec.height) : spec.height;
+    const frameW = spec.frameTiles ?? (facings > 1 ? Math.max(spec.width, spec.height) : spec.width);
+    const frameH = spec.frameTiles ?? (facings > 1 ? Math.max(spec.width, spec.height) : spec.height);
     const frame = buildingFrame(frameW, frameH, headroomTiles ?? spec.headroomTiles);
     return {
         size: frame.size,
@@ -731,7 +775,7 @@ export function spriteJsonForBuilding(role, { headroomTiles } = {}) {
         facings,
         team: true,
         animations: Object.fromEntries(
-            Object.entries(BUILDING_ANIMS).map(([name, cfg]) => [name, { ...cfg }])
+            Object.entries(spec.anims ?? BUILDING_ANIMS).map(([name, cfg]) => [name, { ...cfg }])
         )
     };
 }

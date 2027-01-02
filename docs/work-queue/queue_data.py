@@ -6092,13 +6092,15 @@ J("GV110", "Modular workshop attack-kit layers and conversion animations for Fro
   gate="All 9 modified combinations and refit frames preview cleanly in `?debug=roster` at 16 facings with 0 clipped cells and clear silhouettes at 100% and 50% zoom; screenshots in PR.")
 J("GV111", "Directional 1950s wall sections, corner posts, 3-tile gates and gun-placement joins", "Graphics: shared",
   "scripts/art/hd/buildings, art/buildings, art/cameos", "M", ["DS-OK", "F09", "GA-W14", "GA-W33", "GB-W14", "GC-W12"],
-  read=[WALLS, "docs/gameplay/buildings-1950.md", "docs/design-system/building-art-spec.md", ".agents/skills/terrain-tile-fitting/SKILL.md"],
-  goal="Draw real 3D directional in-between wall sections (`E-W`, `N-S`, `NE-SW`, `NW-SE`), corner/junction posts, dedicated 3-tile vehicle gates and gun-placement abutment collars for the 1950s walls of all three factions (`B06`, `B36`).",
-  do=["Render pure in-between wall sections (removing the per-tile embedded gate leaves and lifting booms from middle spans) in all four straight 3D axes (`E-W`, `N-S`, `NE-SW`, `NW-SE`) under the fixed upper-left sun `(-10, 14, -8)` — never by 2D mirroring or rotating PNGs — with skirted diagonal miter overlap so 45° spans join corner-to-corner without step-gaps or ladder-rung bars: UNCC Concrete Blast Wall, UNCC Dragon's Teeth belt, NALF Rubble Barricade and GEC Reinforced Perimeter dragon-tooth & I-beam wall.",
-      "Render dedicated `1x1` corner and junction posts (end post, four 90° L-corners, 135° cardinal-to-diagonal bends, T-junctions and 4-way crosses): UNCC bolted concrete bastion pier, NALF stone-timber-and-drum barricade bastion, and GEC chamfered Alpine granite-and-ivory pylon.",
-      "Render dedicated `3x1` and `1x3` road gates clearing a 3-tile pass for trucks, tanks and `3x` builders (`idle` closed, `active` opening/open, `damaged`, `critical`, `destroyed`, `build`, team mask and DS10 cameo): UNCC twin-leaf riveted sliding steel blast gate and chain-link perimeter gate (`RA08`), NALF swung scrap-iron and timber checkpoint gate, and GEC hinged Swiss red-and-ivory barrier boom with retracting dragon-tooth road sill.",
-      "Render short directional abutment collars so wall spans meet `1x1` and `2x2` gun placements flush with their slab or earth berm without covering firing slits, turret rings or doors. Keep existing `a-1950-blast-wall`, `a-1950-dragons-teeth`, `b-1950-rubble-barricade` and `c-1950-perimeter-fence` files intact."],
-  gate="`?debug=roster` shows all directional spans, corners, junctions, gates and gun-placement collars with 0 clipped cells, consistent upper-left sun shadows and seamless joins; `npm run atlas` stays within texture budget; screenshots in PR.")
+  read=[WALLS, "src/data/wallShapes.js", "docs/gameplay/buildings-1950.md", "docs/design-system/building-art-spec.md"],
+  goal="Draw the walls of all three 1950s sides so that they join up: straight pieces in all four directions, and corners, bends, T-pieces, crosses and ends that look different from the straight pieces, plus gates of 3 tiles. Markus, 2 Jan 2027: \"I want them to join up and I want corners to look different to straight bits\".",
+  do=["The game picks the picture by itself from what stands beside a piece (`src/data/wallShapes.js`, 47 shapes). Each wall gets a new sheet with one row for each shape: `a-1950-blast-wall-joined`, `a-1950-dragons-teeth-joined`, `b-1950-rubble-barricade-joined` and `c-1950-perimeter-fence-joined`. Size, rows and animations stand in `WALL_SPECS_1950` (`scripts/art/buildingCatalog.js`). No change to game code is needed: a sheet shows in matches as soon as it is in `art/buildings`.",
+      "One model per wall, `scripts/art/hd/buildings/<id>.mjs`, built as `The drawing contract` in `docs/gameplay/walls-and-gates.md` says: one arm for each of the eight directions that runs on past the edge of the tile, and a post that hides in straight pieces. The script cuts neighbours to fit, so outlines and shadows meet without a seam. Real 3D for every direction, never a turned or mirrored picture.",
+      "Straight pieces are plain wall: no gate leaf, no barrier boom, no bollards, no post. Posts are a bolted concrete pier (UNCC), a pile of stone, timber and oil drums (NALF) and a chamfered granite pylon (GEC), only a little taller than the wall.",
+      "Render with `node scripts/art/hd/render-hd-buildings.mjs <id>`, then look at all 47 shapes and a sample fort with `node scripts/art/hd/preview-wall.mjs <id without -joined> <out.png> [idle|damaged|critical|destroyed]`. Put that picture into the PR for every wall.",
+      "Gates of 3 tiles: `a-1950-blast-gate` (two riveted steel leaves that slide), `b-1950-barricade-gate` (scrap iron and timber that swings) and `c-1950-perimeter-gate` (red and ivory barrier boom, dragon's teeth that sink into the road). Row 0 stands in a wall that runs east to west, row 1 in one that runs north to south. `idle` is shut, `opening` runs to fully open, and then the whole middle is free for a wide lorry. Their two ends meet the wall of that side.",
+      "Keep the old `a-1950-blast-wall`, `a-1950-dragons-teeth`, `b-1950-rubble-barricade` and `c-1950-perimeter-fence` files as they are."],
+  gate="`preview-wall.mjs` pictures of all four walls, in all four states, without a gap, seam or doubled shadow; the renderer reports 0 clipped cells; a closed fort in a match on grass, sand and snow; `npm run atlas` stays within the texture budget; screenshots in PR.")
 J("GV112", "Directional 2050 wall sections, corner posts, gates and gun-placement joins", "Graphics: shared",
   "scripts/art/hd/buildings, art/buildings, art/cameos", "M", ["GV111", "QA11", "GA-B12", "GA-B16", "GB-B12", "GC-B12", "GC-Y12"],
   read=[WALLS, "docs/expansion-2050/units-buildings-and-naval-2050.md", "docs/design-system/building-art-spec.md"],
@@ -6455,10 +6457,10 @@ RA("RA08", "Barbed Wire as a chain-link fence", "S", ["F09"],
    ["Redraw `a-1950-wire-fence`: a grey galvanised chain-link fence, a mesh of diamonds you can see through, stretched tight between thin round steel posts with a rail or tension wire at top and bottom. Three thin strands of barbed wire run along the top on short angled arms.",
     "Make the mesh a cut-out texture with see-through holes, coarse enough that the diamonds still read at game size and don't flicker when you zoom. Its shadow shows the mesh too.",
     "Take away the hoops, the thick slab and the striped bollards. The posts stand in small concrete feet on the bare ground. The owner's colour is a small sign on the mesh.",
-    "Keep the id, the 1x1 tile and the height of 0.6 tiles. Render all four straight 3D axes (`E-W`, `N-S`, `NE-SW`, `NW-SE`) under the fixed upper-left sun without 2D mirroring, plus corner, 135° bend, T, cross, end and single post pieces so neighbours join into one unbroken fence (`docs/gameplay/walls-and-gates.md`).",
+    "Draw it as the new sheet `a-1950-wire-fence-joined` with all 47 shapes, as `The drawing contract` in `docs/gameplay/walls-and-gates.md` says, 1x1 tile and 0.6 tiles high, so neighbours join into one unbroken fence. Look at it with `node scripts/art/hd/preview-wall.mjs a-1950-wire-fence <out.png>`. No change to game code is needed. Also draw its gate of 3 tiles, `a-1950-wire-gate`.",
     "Damaged: mesh torn and sagging, a post bent. Crushed by a tank: mesh and posts flat on the ground. Draw a new build menu picture.",
-    "Keep the old model file, renamed, as with the other redraws."],
-   area="scripts/art/hd/buildings, art/buildings/a-1950-wire-fence", read=("docs/gameplay/buildings-1950.md", "docs/design-system/building-art-spec.md"))
+    "Keep the old files of `a-1950-wire-fence` as they are."],
+   area="scripts/art/hd/buildings, art/buildings/a-1950-wire-fence-joined, art/buildings/a-1950-wire-gate", read=("docs/gameplay/buildings-1950.md", "docs/design-system/building-art-spec.md"))
 RA("RA09", "Chain-link mesh on the two 2050 walls", "S", ["RA08", "QA11"],
    "The 2050 sandbag wall carries the same wire hoops, and the Front's chain-link wall has thick bars instead of mesh.",
    ["Use the mesh of RA08 on both. `a-wall`: a low chain-link panel on the sandbags instead of the wire hoops. `b-wall`: real diamond mesh between its posts instead of the bars.",
@@ -12159,6 +12161,16 @@ J("UI96", "Panel buttons with signs in place of letters", "Interface", "src/ui/k
       "Look for other bare letters in the HUD that stand for an action and replace them. Letters that name a key stay and look like a key."],
   gate="Pictures pinned, not pinned, pointed at and on a phone, for the skins of three sides. A test finds no frame button whose content is a single letter.")
 
+# Markus, 2 Jan 2027: "please consider adding a technology tree menu"
+J("UI101", "A technology tree that leads to everything and back", "Interface", "src/ui, src/scenes/GameScene.js, src/core/keyMap.js", "M", ["UI02", "B10"],
+  read=["src/ecs/building/techTree.js", "src/ui/BaseControls.js", "docs/design-system/tech-tree.md"],
+  goal="Markus, 2 Jan 2027: \"please consider adding a technology tree menu, that shows how to get access to different units buildings and abilities, with links to each and to where they can be built.\" A locked tile only says what it needs next, and nothing in a match shows the whole way or where a unit is made.",
+  do=["One window for the player's own side with everything that can be built, trained, bought or used, in columns for the four tiers and rows for each kind. What the player has, what can be made now and what is locked differ by shape and sign, not by colour alone.",
+      "Picking a thing lights the whole way to it and numbers the steps that are missing. Beside it: cost, time, where it is made, what it makes and opens, each one a link, with a way back.",
+      "A button opens the build card at that tile, another goes to the building on the map. A locked tile on the build card opens the tree at that thing.",
+      "It opens with F6, from the strip of build buttons and from the match menu, and follows the match while it is open. Mouse, keys and fingers."],
+  gate="Tests: for all three sides every link leads somewhere, and doing the steps in order opens every single thing by the rules of the match. Pictures on a computer and on a phone both ways up.")
+
 # Markus, 2 Jan 2027: "can we also add weather report radios about wether upcoming?"
 J('AU44', 'Weather on local radio stations, before the weather comes', 'Audio', 'src/audio, src/ui, src/scenes, public/locales', 'M', ['M15', 'AU05'],
   read=['docs/gameplay/local-radio.md', 'docs/gameplay/weather.md', 'src/map/weather.js', 'src/audio/AnnouncerVoice.js', 'docs/design-system/audio-language.md'],
@@ -13230,6 +13242,8 @@ _HOLD_CLAUDE_THREAD = {
     "reason": "Being built since 1 Jan 2027 in the Claude project thread \"Build gameplay and engine queue rows\"",
     "until": None,
 }
+# The first part (a whole stretch of wall in one go, and the shapes) is on master; gates that open and turn come next.
+_HOLD_WALLS = {"reason": "Being built since 2 Jan 2027 in the Claude project thread \"Fix how walls look and build\"", "until": None}
 _HOLD_REVIEW = {"reason": "Built in the project thread of the review of 2 Jan 2027, which puts them into CLOSED"}
 _HOLD_REVIEW_THREADS = {"reason": "Built in a project thread of its own, which puts it into CLOSED"}
 # Markus, 2 Jan 2027, on a card: "Park them until 1.0 is out". The plans stay; nobody works on 2050 until the 1950s game is finished.
@@ -13254,7 +13268,8 @@ HOLDS = {
         "SC-W15", "SC-W16", "SC-W17", "SC-W22", "SC-W24", "SC-W25", "SC-W26", "SC-W27", "SC-W28", "SC-W29", "SC-W30",
         "SC-W31", "SN-U01",
     ], _HOLD_CLAUDE_STATS),
-    **dict.fromkeys(["AU27", "U84"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["AU27", "TW51", "EC91"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["B06", "B35"], _HOLD_WALLS),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -13267,6 +13282,7 @@ HOLDS = {
 
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
+    "U84": "the PR \"U84: Lay several places for one order\"",
     "CM20": "the PR \"CM20, CM21: The first two UN missions\"",
     "CM21": "the PR \"CM20, CM21: The first two UN missions\"",
     "U38": "the PR \"U38 and U83: Helicopters work by themselves, and land on order\"",
@@ -13396,6 +13412,7 @@ CLOSED = {
     **dict.fromkeys([
         "UI92", "UI95", "UI96", "UI93", "UI91", "UI94", "UI90", "B49", "QA45", "C34",
     ], "the PR \"UI92, UI95, UI96, UI93, UI91, UI94, UI90, B49, QA45, C34: Top bar, alerts and panels that say what they mean\""),
+    "UI101": "the PR \"UI101: A technology tree that leads to everything and back\"",
     "EC14": "Farms with herds that walk, breed and are hunted",
     "GV12": "PR \"GV12: Realistic explosions, fire and smoke, in many versions\"",
     "GV13": "PR \"GV13: Realistic gun flashes, shells and rockets\"",
@@ -14437,6 +14454,34 @@ RUN_CHOICES.append({
 })
 
 RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI101", "question": "Does the match stand still while the technology tree is open?",
+    "chose": "No, it goes on, as with the big map",
+    "instead_of": ["Pausing it"],
+    "why": "It works the same with other players, and the tree follows what is being built.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI101", "question": "Whose technology does the tree show?",
+    "chose": "Only the player's own side",
+    "instead_of": ["A switch between all three sides"],
+    "why": "It answers how to get something in this match. Comparing sides is for the encyclopaedia (UI89).",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI101", "question": "What does a click on a locked tile of the build card do?",
+    "chose": "It opens the tree at that thing",
+    "instead_of": ["Nothing, as before"],
+    "why": "The question at that moment is how to get it. The digit keys still skip locked tiles.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "UI101", "question": "Which key opens the technology tree?",
+    "chose": "F6, which was free",
+    "instead_of": ["A letter"],
+    "why": "Every letter has an order or a card already.",
+})
+
+RUN_CHOICES.append({
     "date": "2027-01-02", "job": "C34", "question": "Does every shot get a trail?",
     "chose": "Every shot of a vehicle and every third of a soldier; none for lobbed shells, bombs, torpedoes and flames",
     "instead_of": ["Every shot"],
@@ -14549,6 +14594,27 @@ RUN_CHOICES.append({
 })
 
 RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B35", "question": "What does the preview show when the pointer is not in line with the wall, or too far away?",
+    "chose": "It snaps to the nearest straight or slanted way and stops at the longest stretch, so a click always builds something",
+    "instead_of": ["Turn red and refuse the click"],
+    "why": "Hitting one of eight directions to the tile is fiddly, and a player who points far away wants the wall to go that way.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "B35", "question": "Does a player have to order every post of a wall?",
+    "chose": "No. The first piece comes from the build list. From there on every click builds the next stretch, and the base pays for it at once",
+    "instead_of": ["Order one post for every corner"],
+    "why": "Going back to the build list for each corner would break the line that the player is drawing.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "GV111", "question": "How many pictures does a wall need to join in every direction?",
+    "chose": "One for each of the 47 ways its neighbours can stand, drawn in real 3D and cut where two pieces meet",
+    "instead_of": ["Only the 4 straight directions, with a post on top of every join"],
+    "why": "A post of its own on a join hides the seam but not the shadow, and corners would look like straight pieces with a lump.",
+})
+
+RUN_CHOICES.append({
     "date": "2027-01-02", "job": "U38", "question": "How much does a helicopter bring, and what does a side without a hospital do with its wounded?",
     "chose": "Crates of 2 or 4, so a tenth to a sixth of what a train brings. Medics at the pad treat the wounded of a side without a hospital",
     "instead_of": ["Larger crates", "Fetching wounded only for sides with a hospital"],
@@ -14567,4 +14633,32 @@ RUN_CHOICES.append({
     "chose": "Shift+F, beside F for refuel. With less than 15% fuel it lands where it is, and a fuel truck can fill it there",
     "instead_of": ["A plain letter", "Flying on until it falls"],
     "why": "All plain letters are taken. A landed helicopter can be saved, a fallen one can't.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U84", "question": "What does guarding several places mean, when a guard never ends by itself?",
+    "chose": "They clear one place after the other like an attack-move, and stay at the last",
+    "instead_of": ["Going round between the places", "One group at each place"],
+    "why": "The row asks for one place after the other. Going round is what a patrol is for.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U84", "question": "When is a round closed, and what happens then?",
+    "chose": "With a place within 3 tiles of the first, as for a convoy. That click finishes the order",
+    "instead_of": ["Done is needed after it too"],
+    "why": "Nothing can come after a closed round, so waiting for one more click would only hold the units up.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U84", "question": "What happens to an order with Shift behind a patrol, a guard or harvesting?",
+    "chose": "It starts at once and ends them, as before, and the game says so. Behind one that waits in line nothing is added, and the game says that too",
+    "instead_of": ["It waits for ever", "It is refused both times"],
+    "why": "The first is how players send a resting guard off. The second would never start.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U84", "question": "How far does a patrol follow an enemy?",
+    "chose": "As far from its way as a guard from its post. Aggressive units follow without a limit",
+    "instead_of": ["As far as the enemy drives, as before"],
+    "why": "In a real match one scout led three tanks 40 tiles away from their patrol.",
 })

@@ -181,6 +181,7 @@ export function buildUn2(campaign, meta) {
         },
         spawns: [
             { kind: "building", type: "ore-works", owner: HAULAGE, ...WORKS, tag: "works" },
+            { ...own("builder", 168, 54), ifNoHeadquarters: true },
             own("crystal-burner", 181, 64, 2),
             own("field-engineer", 179, 62),
             own("containment-rifleman", 180, 67, 4),

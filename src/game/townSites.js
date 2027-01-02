@@ -13,6 +13,7 @@
  */
 
 import { TERRAIN, TILE_FLAGS } from "../map/TileMap.js";
+import { getWinTargetsForMatch } from "./winScaling.js";
 
 export const TOWN_SITE_RULES = Object.freeze({
     /** Town centre must be further than this from crystal, pits and craters (tiles, Chebyshev). */
@@ -463,4 +464,23 @@ export function findTownSites({ tileMap, starts = [], maxCount = 5, seed = 1, mi
     }
 
     return placed.slice(0, Math.max(target, 0)).map((c) => ({ x: c.x, y: c.y, harbour: c.harbour, score: c.score }));
+}
+
+/**
+ * Determine how many neutral towns belong on a map for `playerCount` players (GM05).
+ * Always returns 5..11 inclusive.
+ */
+export function townCountForPlayers(playerCount = 2) {
+    return getWinTargetsForMatch({ sideCount: Math.max(2, Math.trunc(Number(playerCount) || 2)) }).townsOnMap;
+}
+
+/** So many tiles from a start does a town keep away. */
+export function townClearance(starts, width, height) {
+    const avgStartDist = starts.reduce((sum, { x, y }) => sum + Math.hypot(x - width / 2, y - height / 2), 0) / starts.length;
+    return Math.max(10, Math.min(18, avgStartDist * 0.35));
+}
+
+/** The places of all towns in a match; the small map before it shows the same ones (UI99). */
+export function findMatchTownSites({ tileMap, starts, seed, width, height }) {
+    return findTownSites({ tileMap, starts, maxCount: townCountForPlayers(starts.length), seed, minStartClear: townClearance(starts, width, height) });
 }

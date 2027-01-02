@@ -26,6 +26,8 @@ import { AtlasSprite } from "./AtlasSprite.js";
 import { headingOfFacing } from "./atlasManifest.js";
 import { resolveAnimation } from "./atlasManifest.js";
 import { buildingPicture, damageEffects } from "./effectLooks.js";
+import { WALL_SHAPES } from "../data/wallShapes.js";
+import { wallGridOf, wallPieceOf } from "../ecs/building/wallLinks.js";
 import { isSmokelessStoryBuilding } from "../campaign/campaignSetpieces.js";
 import { SteppedValue } from "./steppedValue.js";
 import { cameraViewBounds, isPointInView } from "./vehicleMotion.js";
@@ -43,6 +45,8 @@ const RUBBLE_ART_WIDTH = 80;
 const PLACEHOLDER_ALPHA = 0.3;
 /** Share of the width that burning oil hurts in which flames are drawn. */
 const FIRE_SPREAD = 0.7;
+/** Match steps between two looks at how the walls join; one that is added or falls is seen at once. */
+const WALL_LOOK_TICKS = 8;
 const FLAG_BUILDINGS = new Set(["hq", "barracks", "airfield", "radar"]);
 
 function hasRoofFlag(buildingType) {
@@ -85,6 +89,9 @@ export class BuildingLookSystem extends System {
         this.rubble = new Map(); // entity to its picture
         this.rising = new Map(); // entity to { progress, sprite, next, before } while it goes up or down
         this.refiningUntil = new Map(); // refinery entityId -> simTimeMs when refining linger ends
+        this.wallShapes = new Map(); // entity id -> place in WALL_SHAPES, which is the facing of its picture
+        this.fallenWalls = new Map(); // "x,y" in px -> the shape that stood there last, for its rubble
+        this.nextWallLook = 0; // match step
         this.stepMs = 0;
         this.stats = { rendered: 0, culledOffScreen: 0 };
         this.container = new PIXI.Container();
@@ -97,7 +104,13 @@ export class BuildingLookSystem extends System {
             && (entity.hasComponent(RubbleComponent) || entity.hasComponent(OilFireComponent) || isBurnableUnit(entity) || (entity.hasComponent(BuildingComponent) && entity.hasComponent(SpriteComponent)));
     }
 
+    onEntityAdded(entity) {
+        if (entity.getComponent(BuildingComponent)) this.nextWallLook = 0;
+    }
+
     onEntityRemoved(entity) {
+        this.nextWallLook = 0;
+        this.wallShapes.delete(entity.id);
         this.clearSmoke(entity);
         this.clearFlag(entity);
         this.clearQuayStacks(entity);
@@ -241,6 +254,7 @@ export class BuildingLookSystem extends System {
         let rendered = 0;
         let culledOffScreen = 0;
         const sunlight = this.world?.dayNight?.lighting?.clock?.sunlight ?? 1;
+        if (this.buildingDefs && this.world.tick >= this.nextWallLook) this.joinWalls();
         for (const entity of this.entities) {
             const rubble = entity.getComponent(RubbleComponent);
             if (rubble) {
@@ -313,6 +327,33 @@ export class BuildingLookSystem extends System {
         this.stats.culledOffScreen = culledOffScreen;
     }
 
+    /** Turn every wall to the picture that joins what stands beside it. What the player doesn't know of is left out. */
+    joinWalls() {
+        this.nextWallLook = this.world.tick + WALL_LOOK_TICKS;
+        const grids = new Map(); // side -> WallGrid
+        for (const entity of this.entities) {
+            const spriteComponent = entity.getComponent(SpriteComponent);
+            const building = entity.getComponent(BuildingComponent);
+            const { sprite } = spriteComponent ?? {};
+            if (!building || sprite?.spriteDef?.facings !== WALL_SHAPES.length) continue;
+            const known = this.lookOf(entity);
+            if (!known || (known !== building && this.wallShapes.has(entity.id))) continue; // out of sight it stays as it was seen
+            const side = sideOf(entity);
+            if (!grids.has(side)) {
+                grids.set(side, wallGridOf([...this.entities].filter((other) => other.hasComponent(BuildingComponent) && this.lookOf(other)), {
+                    side, faction: building.faction, buildingDefs: this.buildingDefs, tileSize: this.tileSize
+                }));
+            }
+            const { x, y } = entity.getComponent(TransformComponent);
+            const { family } = wallPieceOf(building.buildingType, building.faction, this.buildingDefs) ?? {};
+            const shape = grids.get(side).shapeAt(family, Math.floor(x / this.tileSize), Math.floor(y / this.tileSize));
+            this.wallShapes.set(entity.id, shape);
+            this.fallenWalls.set(`${x},${y}`, shape);
+            sprite.setFacingIndex(shape);
+            spriteComponent.heading = headingOfFacing(shape, WALL_SHAPES.length);
+        }
+    }
+
     /** Out of sight it stands still as it was last seen, without smoke, flag or work. Nothing at all if nobody has seen it. */
     showRemembered(entity, known, interpolation) {
         this.clearSmoke(entity);
@@ -349,7 +390,7 @@ export class BuildingLookSystem extends System {
         }, stages || undefined);
         const isPlaceholder = stages === 0;
         if (building.constructing && isPlaceholder) {
-            spriteComponent.alpha = PLACEHOLDER_ALPHA + (1 - PLACEHOLDER_ALPHA) * constructionProgress;
+            spriteComponent.alpha = PLACEHOLDER_ALPHA + (1 - PLACEHOLDER_ALPHA) * Math.max(0, constructionProgress);
         } else if (sprite.shownStage === "build" && isPlaceholder) {
             spriteComponent.alpha = 1;
         }
@@ -575,7 +616,8 @@ export class BuildingLookSystem extends System {
 
     /** The building's own ruin, or the shared heap when it has none. */
     ruinOf({ buildingType, faction, playerId, footprintWidth }) {
-        const own = matchSpriteIds(faction, buildingType)
+        const def = wallPieceOf(buildingType, faction, this.buildingDefs) ? this.buildingDefs.get(buildingType) : null;
+        const own = matchSpriteIds(faction, buildingType, def)
             .find((id) => this.textures?.getSpriteConfig(id)?.animations.destroyed);
         if (own) {
             const ruin = this.textures.createAnimatedSprite(own, "destroyed", { teamColor: this.teamColor(playerId ?? faction) });
@@ -595,6 +637,8 @@ export class BuildingLookSystem extends System {
             const ruin = this.ruinOf(rubble);
             if (ruin) {
                 ruin.zIndex = RUBBLE_Z;
+                const at = entity.getComponent(TransformComponent);
+                ruin.setFacingIndex?.(this.fallenWalls.get(`${at.x},${at.y}`) ?? 0);
                 ruin.eventMode = "none";
                 this.application.addToLayer(ruin, "buildings");
             }
