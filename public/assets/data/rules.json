@@ -957,31 +957,20 @@
     }
   },
   "winScaling": [
-    {
-      "maxSides": 2,
-      "farShoresNeeded": 1,
-      "townsOnMap": 3,
-      "townsNeeded": 2,
-      "prizesOnMap": 3,
-      "prizesNeeded": 2
-    },
-    {
-      "maxSides": 4,
-      "farShoresNeeded": 2,
-      "townsOnMap": 5,
-      "townsNeeded": 3,
-      "prizesOnMap": 5,
-      "prizesNeeded": 3
-    },
-    {
-      "maxSides": 8,
-      "farShoresNeeded": 3,
-      "townsOnMap": 7,
-      "townsNeeded": 4,
-      "prizesOnMap": 7,
-      "prizesNeeded": 4
-    }
+    { "maxSides": 2, "farShoresNeeded": 1, "townsOnMap": 5, "townsNeeded": 3, "prizesOnMap": 5, "prizesNeeded": 3 },
+    { "maxSides": 4, "farShoresNeeded": 2, "townsOnMap": 7, "townsNeeded": 4, "prizesOnMap": 5, "prizesNeeded": 2 },
+    { "maxSides": 6, "farShoresNeeded": 3, "townsOnMap": 9, "townsNeeded": 4, "prizesOnMap": 7, "prizesNeeded": 2 },
+    { "maxSides": 8, "farShoresNeeded": 3, "townsOnMap": 11, "townsNeeded": 5, "prizesOnMap": 9, "prizesNeeded": 2 }
   ],
+  "winWays": {
+    "towns": { "holdMinutes": 20, "lead": 2, "joinTrust": 60, "leaveTrust": 40 },
+    "cure": {
+      "fields": 3, "fieldTiles": 16, "sampleSeconds": 10, "reachTiles": 2.5,
+      "labMinutes": 15, "labParts": 10, "labCosts": { "crystal": 120, "copper": 80 },
+      "trialTowns": 3, "trialMinutes": 5, "agreeTrust": 50, "attackTrust": 25, "healTimes": 2
+    },
+    "goodsTruck": { "food": 60, "reachTiles": 7, "medicineSeconds": 5 }
+  },
   "setEnd": {
     "normalMinutes": 120,
     "countMinutes": 10,

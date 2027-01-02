@@ -254,8 +254,8 @@ export function buildTownPanelViewModel(town, { viewerSide = "factionA", isGenev
 
     const metrics = {
         people: metric("people", "guard", "People", String(population), peopleStatus),
-        food: metric("food", "res-food", "Food", `${food}/${foodCap}`, foodStatus),
-        light: metric("light", "power", "Light", lit ? (power > 0 ? `Lit (${power})` : "Lit") : "Dark", lightStatus),
+        food: { ...metric("food", "res-food", "Food", `${food}/${foodCap}`, foodStatus), help: "Select a goods truck and right-click the town: it keeps bringing food from your nearest base." },
+        light: { ...metric("light", "power", "Light", lit ? (power > 0 ? `Lit (${power})` : "Lit") : "Dark", lightStatus), help: "A power line or a power plant near the town keeps it lit." },
         trust: metric("trust", "capture", "Trust", String(Math.round(trust)), trustStatus)
     };
 

@@ -42,7 +42,9 @@ const REASON_LABELS = Object.freeze({
     "mission-goals": "Objectives complete",
     "mission-failed": "Mission failed",
     "base-lost": "Base lost",
-    "set-end": "Most points at the end"
+    "set-end": "Most points at the end",
+    towns: "Won by the towns",
+    cure: "Won by the cure"
 });
 
 const FACTION_NAMES = Object.freeze({
