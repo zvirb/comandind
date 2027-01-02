@@ -41,6 +41,7 @@ import { CrystalBatterySystem } from "../ecs/supply/crystalBattery.js";
 import { applyVarietyBlockers } from "../rendering/terrainVariety.js";
 import { AlertManager, playAlertAudio } from "../ui/alertModel.js";
 import { AlertFeed } from "../ui/AlertFeed.js";
+import { MissionHud } from "../ui/MissionHud.js";
 import { ShortageTracker, playShortageAudio } from "../game/shortageWarnings.js";
 import { MatchEconomy, canTakeDeployOrder } from "../ecs/economy/MatchEconomy.js";
 import { BaseStockSystem } from "../ecs/economy/BaseStockSystem.js";
@@ -82,7 +83,7 @@ import { MatchStatsTracker } from "../game/matchStats.js";
 import { COMMAND_TYPES, CommandSystem } from "../core/CommandSystem.js";
 import { packInBackground } from "../core/packInBackground.js";
 import { captureFastCheckpoint, deserializeMatch, materializeCheckpoint } from "../core/SaveLoad.js";
-import { placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
+import { createTownRecord, placeNeutralTowns, stepNeutralTowns } from "../game/neutralTowns.js";
 import { initTownResidents, stepTownspeople } from "../game/townspeople.js";
 import { initTownReaction, stepTownReactions } from "../game/townReactions.js";
 import { createCivilianSide, stepCivilianSide } from "../game/civilianSide.js";
@@ -262,6 +263,16 @@ const FLIGHT_ORDERS = new Set(["move", "attack", "waypoint"]);
 const FLIGHT_MODES = new Set(["attack-move", "guard", "deploy"]);
 const ORE_HINT_MS = 10000;
 
+const GOAL_MARKS_MS = 200; // families walk, so their marks move
+
+/** An arrow that hangs over the place of a goal. */
+function drawGoalMark(g, { x, y, optional }, seconds) {
+    const tip = y - 14 + Math.sin(seconds * 3) * 5;
+    g.poly([x, tip, x - 15, tip - 20, x - 6, tip - 20, x - 6, tip - 38, x + 6, tip - 38, x + 6, tip - 20, x + 15, tip - 20])
+        .fill({ color: optional ? 0xfef3c7 : 0xfbbf24, alpha: 0.95 })
+        .stroke({ width: 2, color: 0x0b0d10, alpha: 0.9 });
+}
+
 /**
  * The match itself. enter() builds the ECS world, its systems and the game
  * controls; exit() tears all of it down so the next match starts clean.
@@ -419,7 +430,7 @@ export class GameScene {
         const rawPlayers = migratedSave ? migratedSave.players : norm.players;
         this.matchPlayers = campaignDifficulty
             ? rawPlayers.map((p) => (
-                p && p.isHuman === false
+                p && p.isHuman === false && p.type !== "script"
                     ? { ...p, type: campaignDifficulty, aiDifficulty: campaignDifficulty }
                     : p
             ))
@@ -445,8 +456,9 @@ export class GameScene {
             online: Boolean(params.online)
         });
         if (campaignDifficulty && !saved && !carryData && this.match.resources?.[this.playerId]) {
-            const scaledPlayerStart = resolveStartingResourcesForDifficulty({
-                baseStartingResources: params.startingResources ?? gameData.rules.startingResources,
+            const missionStart = params.mission?.map?.startingResources;
+            const scaledPlayerStart = missionStart && params.mission.resolvedDifficulty ? missionStart : resolveStartingResourcesForDifficulty({
+                baseStartingResources: missionStart ?? params.startingResources ?? gameData.rules.startingResources,
                 mission: params.mission || null,
                 difficulty: campaignDifficulty,
                 rules: gameData.rules
@@ -511,7 +523,7 @@ export class GameScene {
                 applyVarietyBlockers(this.tileMap, {
                     biome: this.mapBiome,
                     seed: tileGrid.seed ?? 0,
-                    keepClear: this.mapData?.startingPositions || [],
+                    keepClear: [...(this.mapData?.startingPositions || []), ...(this.mapData?.keepClear || [])],
                     towns: this.mapData?.towns || [],
                     stripMines: tileGrid.stripMines || [],
                     dieselSeeps: tileGrid.dieselSeeps || [],
@@ -1054,7 +1066,16 @@ export class GameScene {
             const height = this.tileMap?.height || this.mapData?.height || 128;
             const seed = this.matchSeed ?? this.mapData?.seed ?? 1;
             const climate = this.tileMap?.biome || this.mapData?.biome || "temperate";
-            const towns = placeNeutralTowns({
+            const missionTowns = params.mission?.towns;
+            const towns = missionTowns ? missionTowns.map(({ id, name, tx, ty }, i) => createTownRecord({
+                id: id || `town-${i + 1}`,
+                name,
+                x: tx,
+                y: ty,
+                climate,
+                mapW: width,
+                mapH: height
+            })) : placeNeutralTowns({
                 width,
                 height,
                 startPositions: this.mapData?.startingPositions || [],
@@ -1062,7 +1083,8 @@ export class GameScene {
                 climate,
                 tileMap: this.tileMap
             });
-            const layouts = layoutMatchTowns({ towns, climate, seed, width, height });
+            const coastalTownIds = towns.filter((_, i) => missionTowns?.[i]?.coastal).map(({ id }) => id);
+            const layouts = layoutMatchTowns({ towns, climate, seed, width, height, coastalTownIds });
             towns.forEach((t, i) => {
                 t.layout = layouts[i];
                 t.seed = seed;
@@ -1081,7 +1103,7 @@ export class GameScene {
                 initTownReaction(t);
             });
             this.match.neutralTowns = towns;
-            const ruralAssets = placeRuralCivilianAssets({
+            const ruralAssets = missionTowns ? [] : placeRuralCivilianAssets({
                 tileMap: this.tileMap,
                 towns,
                 startPositions: this.mapData?.startingPositions || [],
@@ -1153,6 +1175,7 @@ export class GameScene {
                         tileMap: this.tileMap,
                         entityFactory: this.entityFactory,
                         defaultOwner: this.playerId,
+                        playerSide: this.playerId,
                         rules: gameData?.rules
                     });
                 }
@@ -1171,7 +1194,7 @@ export class GameScene {
                 rules: gameData?.rules,
                 difficulty: campaignDifficulty,
                 requireFinishChoice: Boolean(this.mission.confirmBeforeFinish),
-                onMessage: (msg) => this.showNotice?.(`${msg.speaker ? `${msg.speaker}: ` : ""}${msg.text}`, 8000),
+                onMessage: (msg) => this.missionHud?.say(msg),
                 onIntercept: (msg) => {
                     const kind = msg.channel === "printer"
                         ? "ring-load-warning"
@@ -1187,6 +1210,7 @@ export class GameScene {
                 onAutosave: (info) => { this.triggerAutosave?.(`goal:${info.goalId}`); },
                 onFinishPrompt: () => this.renderMissionFinishPrompt?.()
             });
+            this.world.missionRuntime = this.missionRuntime; // part of the state hash
             if (this.match?.diplomacy && this.world) {
                 this.world.diplomacy = this.match.diplomacy;
             }
@@ -1353,6 +1377,7 @@ export class GameScene {
                     this.refreshAlertFeed();
                 }
             });
+            if (this.missionRuntime) this.openMissionHud();
             if (params.skirmishMode === "across-the-water" && !params.christmas && !isSpriteTest()) {
                 this.acrossWaterHints = createAcrossWaterHintTracker();
                 this.showNextAcrossWaterHint();
@@ -1790,8 +1815,23 @@ export class GameScene {
                 { id: "player2", faction: FACTION_IDS.find((f) => f !== this.playerFaction) || FACTION_IDS[1] }
             ];
         const spawned = [];
+        const missionMap = this.params?.mission?.map;
+        for (const [kind, specs] of [["building", missionMap?.startingBuildings], ["unit", missionMap?.startingUnits]]) {
+            const start = starts[this.localPlayer?.startIndex ?? 0] ?? starts[0];
+            spawned.push(...spawnMissionEntities((specs || []).map((spec) => ({ ...spec, kind })), {
+                world: this.world,
+                tileMap: this.tileMap,
+                entityFactory: this.entityFactory,
+                defaultOwner: this.playerId,
+                playerSide: this.playerId,
+                fallbackTile: { tx: start.x, ty: start.y },
+                rules: this.services.gameData?.rules
+            }));
+        }
         for (let i = 0; i < Math.min(starts.length, playerEntries.length); i++) {
             const player = playerEntries[i];
+            if (player?.type === "script") continue; // the mission brings its own troops
+            if (missionMap?.startingUnits && player?.id === this.playerId) continue;
             const faction = player?.faction || FACTION_IDS[i % FACTION_IDS.length];
             const sideId = player?.id || faction;
             const startIdx = Number.isInteger(player?.startIndex) && player.startIndex >= 0 && player.startIndex < starts.length
@@ -3029,6 +3069,31 @@ export class GameScene {
         return live;
     }
 
+    openMissionHud() {
+        this.missionHud = new MissionHud({
+            title: this.mission?.title || "Mission goals",
+            faction: this.playerFaction,
+            onShowGoal: (goalId) => this.jumpToAlert(this.missionMarks().find((mark) => mark.goalId === goalId))
+        });
+        this.refreshMissionHud(0);
+    }
+
+    refreshMissionHud(seconds) {
+        this.missionHud.setGoals(this.missionRuntime.getGoals(), new Set(this.missionMarks().map(({ goalId }) => goalId)));
+        this.missionHud.update(seconds);
+    }
+
+    /** Where the open goals of the mission are, in the form of map marks. */
+    missionMarks() {
+        if (!this.missionRuntime || this.missionRuntime.awaitingFinishChoice) return [];
+        const look = Math.floor((this.world?.simTimeMs ?? 0) / GOAL_MARKS_MS);
+        if (this.goalMarks?.look !== look || this.goalMarks.of !== this.missionRuntime) {
+            const marks = this.missionRuntime.getGoalMarks().map((mark) => ({ ...mark, createdAtSimMs: 0, isGoal: true }));
+            this.goalMarks = { look, of: this.missionRuntime, marks };
+        }
+        return this.goalMarks.marks;
+    }
+
     jumpToAlert(pt, alert = null) {
         if (Number.isFinite(pt?.x) && Number.isFinite(pt?.y)) {
             this.shortcuts?.goTo(pt);
@@ -3981,7 +4046,7 @@ export class GameScene {
     }
 
     renderMapMarks() {
-        const visible = this.getVisibleMapMarks();
+        const visible = [...this.getVisibleMapMarks(), ...this.missionMarks()];
         if (this.minimap?.setMarks) this.minimap.setMarks(visible);
         if (visible.length === 0) {
             if (this.mapMarksGraphic) this.mapMarksGraphic.clear();
@@ -3997,6 +4062,10 @@ export class GameScene {
         g.clear();
         const nowMs = this.world?.simTimeMs ?? 0;
         for (const mark of visible) {
+            if (mark.isGoal) {
+                drawGoalMark(g, mark, nowMs / 1000);
+                continue;
+            }
             const age = Math.max(0, (nowMs - mark.createdAtSimMs) / 1000);
             const radius = 16 + Math.sin(age * 6) * 4;
             g.circle(mark.x, mark.y, radius).stroke({ width: 2.5, color: 0xfbbf24, alpha: 0.95 });
@@ -4241,6 +4310,7 @@ export class GameScene {
         this.stepShortageWarnings();
         this.updateResourceHud();
         this.refreshAlertFeed();
+        if (this.missionHud) this.refreshMissionHud(this.match.paused ? 0 : deltaTime);
         this.tellWhereToDig();
         if (this.baseControls) this.baseControls.update();
         if (stepCameraInUpdate) this.cursorController?.update();
@@ -5055,6 +5125,8 @@ export class GameScene {
         this.removeNotice();
         this.removeAcrossWaterHint();
         this.removeMissionFinishPrompt();
+        this.missionHud?.destroy();
+        this.missionHud = null;
         this.acrossWaterHints = null;
         this.alertFeed?.destroy();
         this.alertFeed = null;

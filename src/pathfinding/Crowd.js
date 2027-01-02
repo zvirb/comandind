@@ -20,6 +20,7 @@
  */
 import { hasTurn, roundOfTurns } from "../ecs/takingTurns.js";
 import { CommandComponent, MovementComponent, TransformComponent, UnitComponent, VelocityComponent } from "../ecs/Component.js";
+import { NEUTRAL_FACTION } from "../data/gameData.js";
 import { HarvesterComponent } from "../ecs/ResourceComponents.js";
 import { teamKeyOf } from "../ecs/combat/targeting.js";
 import { canCrushInfantry } from "../ecs/combat/infantryCrush.js";
@@ -464,6 +465,7 @@ export class Crowd {
             const distance = Math.sqrt(dx * dx + dy * dy);
             if (distance >= room - 0.5) continue;
             if (body.moving && this.canDriveOver(body, other)) continue;
+            if ((body.moving || other.moving) && slipsPast(body, other)) continue;
             const [ex, ey] = distance > EPS ? [dx / distance, dy / distance] : this.spread(body, other);
             x += ex * (room - distance);
             y += ey * (room - distance);
@@ -498,7 +500,7 @@ export class Crowd {
             const now = squareTo(other.x, other.y, body.x, body.y);
             const then = squareTo(other.x, other.y, x, y);
             if (now >= room * room && then >= room * room) continue;
-            if (this.canDriveOver(body, other)) continue;
+            if (this.canDriveOver(body, other) || slipsPast(body, other)) continue;
             if (now < (room - 0.5) * (room - 0.5)) overlapNow += room - Math.sqrt(now);
             if (then >= room * room) continue;
             const depth = room - Math.sqrt(then);
@@ -1110,6 +1112,12 @@ function routeLeft({ path, pathIndex }, x, y) {
 }
 
 /** Square of the distance between two points. */
+/** Townspeople on foot squeeze past soldiers, who may well stand in the only gap there is. */
+function slipsPast(a, b) {
+    return a.movement.movementClass === "infantry" && b.movement.movementClass === "infantry"
+        && (a.faction === NEUTRAL_FACTION) !== (b.faction === NEUTRAL_FACTION);
+}
+
 function squareTo(ax, ay, bx, by) {
     return (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 }

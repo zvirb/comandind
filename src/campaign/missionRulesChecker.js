@@ -178,6 +178,7 @@ export function checkMissionRules(missionInput, options = {}) {
             || (goal.type === "gather" && isNonEmptyText(goal.resource))
             || isNonEmptyText(goal.targetTag)
             || ((goal.type === "convoy-escort" || goal.type === "convoy-ambush") && isNonEmptyText(goal.convoyId))
+            || (goal.type === "evacuate" && mission.evacuees?.length > 0)
             || (goal.type === "power-ring-finale" && Boolean(mission.powerRingFinale || goal.perspective))
         );
         if (!hasPlace) {

@@ -1,6 +1,7 @@
 /**
  * Campaign mission runtime: evaluates goals (`destroy`, `hold`, `capture`,
- * `gather`, `bring`) and events (`timer`, `enter-area`, `goal-done`), plus
+ * `gather`, `bring`, `evacuate`, `seal`, `keep-out`) and events (`timer`,
+ * `enter-area`, `goal-done`, `evacuees`), plus
  * orchestrates loading a carried-over mission on a growing map (CM03).
  *
  * Pure deterministic module: no DOM, PIXI, wall-clock timers, or Math.random().
@@ -8,11 +9,13 @@
 
 import {
     BuildingComponent,
+    CombatComponent,
     CommandComponent,
     HealthComponent,
     TransformComponent,
     UnitComponent
 } from "../ecs/Component.js";
+import { FuelComponent } from "../ecs/supply/fuel.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 import { generateCampaignGround, growMap } from "../map/growMap.js";
 import { addCredits, addFactionResource, getFactionResources } from "../game/matchState.js";
@@ -24,6 +27,16 @@ import {
     loadMissionFile,
     spawnEntitySpec
 } from "./missionFile.js";
+import {
+    armedEnemiesOf,
+    createEvacueeGroups,
+    membersOf,
+    releaseEvacuees,
+    shiftEvacuees,
+    stepEvacuees
+} from "./evacuees.js";
+import { breakThroughWalls, orderUnitTo } from "./missionOrders.js";
+import { measureGap } from "./sealedGap.js";
 import {
     UN_BAND_PAINT_VARIANT,
     applyMissionDiplomacyRules,
@@ -44,6 +57,13 @@ import {
     stepPowerRingFinale,
     stripPaintVariantFromSide
 } from "./campaignSetpieces.js";
+
+/** Families look around and walls are measured this often, not in every step. */
+const LOOK_SECONDS = 0.25;
+const RAIDER_SECONDS = 1;
+const RAID_THERE_TILES = 6;
+/** So few targets of a "destroy" goal are marked on the map. */
+const STRAGGLERS = 3;
 
 function isEntityAlive(entity) {
     if (!entity || !entity.active || entity.destroyed) return false;
@@ -148,7 +168,8 @@ export class MissionRuntime {
         onEvent = null,
         onAutosave = null,
         onFinishPrompt = null,
-        onVisualChange = null
+        onVisualChange = null,
+        onLeaveMap = null
     } = {}) {
         const cloned = JSON.parse(JSON.stringify(mission));
         const resolvedSide = playerSide ?? cloned.faction;
@@ -171,6 +192,8 @@ export class MissionRuntime {
         this.onAutosave = typeof onAutosave === "function" ? onAutosave : null;
         this.onFinishPrompt = typeof onFinishPrompt === "function" ? onFinishPrompt : null;
         this.onVisualChange = typeof onVisualChange === "function" ? onVisualChange : null;
+
+        this.onLeaveMap = typeof onLeaveMap === "function" ? onLeaveMap : null;
 
         this.status = "active";
         this.endReason = null;
@@ -204,6 +227,13 @@ export class MissionRuntime {
             ? createPowerRingFinaleState(this.mission.powerRingFinale)
             : null;
 
+        this.evacuees = createEvacueeGroups(this.mission.evacuees);
+        this.evacueeSeconds = 0;
+        this.scriptedSides = new Set((this.mission.players || []).filter(({ type }) => type === "script").map(({ id }) => id));
+        /** Where each raider last got on, by entity id. */
+        this.raiderStalls = new Map();
+        this.raiderSeconds = 0;
+
         const tileSize = this.tileSize;
         const entities = Array.from(world?.entities || []).filter(isEntityAlive);
 
@@ -215,6 +245,9 @@ export class MissionRuntime {
                 failed: false,
                 hidden: Boolean(goal.hidden),
                 holdSeconds: 0,
+                entered: 0,
+                gap: null,
+                gapSeconds: 0,
                 initialResource: goal.type === "gather"
                     ? resourceAmountOf(match, this.playerSide, goal.resource)
                     : 0,
@@ -235,6 +268,14 @@ export class MissionRuntime {
         if (!dx && !dy) return;
         for (const goal of this.mission.goals || []) {
             if (goal.area) goal.area = cloneArea(goal.area, dx, dy);
+            if (goal.opening) goal.opening = cloneArea(goal.opening, dx, dy);
+        }
+        shiftEvacuees(this.evacuees, { dx, dy });
+        for (const spec of this.mission.evacuees || []) {
+            for (const key of ["start", "gate", "reliefCamp"]) {
+                spec[key].tx += dx;
+                spec[key].ty += dy;
+            }
         }
         if (this.convoyTracker) {
             shiftConvoys(this.convoyTracker, { dx, dy }, this.tileSize);
@@ -245,6 +286,9 @@ export class MissionRuntime {
                 if (action.area) action.area = cloneArea(action.area, dx, dy);
                 if (action.target) {
                     action.target = { tx: action.target.tx + dx, ty: action.target.ty + dy };
+                }
+                if (Array.isArray(action.via)) {
+                    action.via = action.via.map(({ tx, ty }) => ({ tx: tx + dx, ty: ty + dy }));
                 }
                 if (Array.isArray(action.spawns)) {
                     for (const sp of action.spawns) {
@@ -265,13 +309,78 @@ export class MissionRuntime {
             id: s.goal.id,
             type: s.goal.type,
             title: s.goal.title,
+            what: s.goal.what ?? "",
+            where: s.goal.where ?? "",
+            why: s.goal.why ?? "",
+            hint: s.goal.hint ?? "",
             optional: Boolean(s.goal.optional),
             hidden: s.hidden,
             done: s.done,
             failed: s.failed,
+            progress: this._progressOf(s),
             holdSeconds: s.holdSeconds,
             durationSeconds: s.goal.durationSeconds ?? 0
         }));
+    }
+
+    _groupsOf(goal) {
+        const ids = goal.groupIds ?? (goal.groupId ? [goal.groupId] : this.evacuees.map(({ id }) => id));
+        return this.evacuees.filter(({ id }) => ids.includes(id));
+    }
+
+    /** How far an open goal is, in a few words for the goal list. */
+    _progressOf(state) {
+        const { goal } = state;
+        if (state.done || state.failed) return "";
+        if (goal.type === "evacuate") {
+            const groups = this._groupsOf(goal);
+            return `${groups.filter(({ status }) => status === "arrived").length} of ${groups.length} families safe`;
+        }
+        if (goal.type === "seal") {
+            return state.gap ? `${state.gap.closed} of ${state.gap.total} closed` : "";
+        }
+        if (goal.type === "keep-out") {
+            return state.entered > 0 ? `${state.entered} got in, ${(goal.maxEntered ?? 0) + 1} is too many` : "";
+        }
+        if (goal.type === "hold") {
+            return `${Math.floor(state.holdSeconds)} of ${goal.durationSeconds} s`;
+        }
+        if (goal.type === "destroy" && Number.isInteger(state.remaining)) {
+            return `${state.remaining} left`;
+        }
+        return "";
+    }
+
+    /** Where the open goals are on the map, in world pixels: `{ goalId, title, optional, x, y }`. */
+    getGoalMarks() {
+        const ts = this.tileSize;
+        const marks = [];
+        const entities = Array.from(this.world?.entities || []).filter(isEntityAlive);
+        for (const state of this.goalStates.values()) {
+            const { goal } = state;
+            if (state.done || state.failed || state.hidden || goal.type === "keep-out") continue;
+            const add = (x, y) => marks.push({ goalId: goal.id, title: goal.title, optional: Boolean(goal.optional), x, y });
+            if (goal.type === "evacuate") {
+                for (const group of this._groupsOf(goal)) {
+                    const at = group.status === "walking" && membersOf(group, entities)[0]?.getComponent(TransformComponent);
+                    if (at) add(at.x, at.y);
+                }
+            } else if (goal.area) {
+                add((goal.area.x + goal.area.width / 2) * ts, (goal.area.y + goal.area.height / 2) * ts);
+            } else if (goal.type === "destroy") {
+                // Nobody should have to search the whole map for the last two
+                const left = entities.filter((entity) => matchesGoalTarget(entity, goal, ts));
+                if (left.length > STRAGGLERS) continue;
+                for (const entity of left) {
+                    const at = entity.getComponent(TransformComponent);
+                    if (at) add(at.x, at.y);
+                }
+            } else if (goal.targetTag) {
+                const at = entities.find((entity) => entityTag(entity) === goal.targetTag)?.getComponent(TransformComponent);
+                if (at) add(at.x, at.y);
+            }
+        }
+        return marks;
     }
 
     _evaluateGoal(state, entities, deltaSeconds) {
@@ -279,6 +388,7 @@ export class MissionRuntime {
         const ts = this.tileSize;
         if (goal.type === "destroy") {
             const remaining = entities.filter((e) => matchesGoalTarget(e, goal, ts)).length;
+            state.remaining = remaining;
             if (goal.count) {
                 return (state.initialTargetCount - remaining) >= goal.count;
             }
@@ -345,6 +455,40 @@ export class MissionRuntime {
             }).length;
             return matched >= (goal.count ?? 1);
         }
+        if (goal.type === "evacuate") {
+            const groups = this._groupsOf(goal);
+            const lost = groups.reduce((sum, group) => sum + group.lost, 0);
+            if (groups.some(({ status }) => status === "failed") || lost > (goal.maxLost ?? Infinity)) {
+                state.failed = true;
+                state.failReason = "evacuees-lost";
+                return false;
+            }
+            return groups.length > 0 && groups.every(({ status }) => status === "arrived");
+        }
+        if (goal.type === "seal") {
+            state.gapSeconds -= deltaSeconds;
+            if (state.gapSeconds <= 0 || !state.gap) {
+                state.gapSeconds = LOOK_SECONDS;
+                state.gap = measureGap({ tileMap: this.tileMap, world: this.world, area: goal.area, opening: goal.opening });
+            }
+            return state.gap.sealed;
+        }
+        if (goal.type === "keep-out") {
+            for (const entity of entities) {
+                if (!entity.getComponent?.(UnitComponent) || !entityInArea(entity, goal.area, ts)) continue;
+                if (goal.targetTag ? entityTag(entity) !== goal.targetTag : entityOwner(entity) !== goal.targetSide) continue;
+                state.entered++;
+                const taken = goal.takesTag && entities.find((other) => isEntityAlive(other) && entityTag(other) === goal.takesTag);
+                if (taken) this._takeOffMap(taken);
+                this._takeOffMap(entity);
+            }
+            if (state.entered > (goal.maxEntered ?? 0)) {
+                state.failed = true;
+                state.failReason = "got-in";
+                return false;
+            }
+            return (goal.until || []).length > 0 && goal.until.every((id) => this.goalStates.get(id)?.done);
+        }
         if (goal.type === "convoy-escort" || goal.type === "convoy-ambush") {
             const res = evaluateConvoyGoal(this.convoyTracker, goal);
             if (res.failed) {
@@ -377,6 +521,84 @@ export class MissionRuntime {
         return false;
     }
 
+    /** Gone without a shot: into a tent, or out to sea. */
+    _takeOffMap(entity) {
+        if (entity.getComponent?.(BuildingComponent)) this.tileMap?.clearBuildingOccupancy?.(entity.id);
+        if (this.onLeaveMap) this.onLeaveMap(entity);
+        else if (this.world?.removeEntity) this.world.removeEntity(entity); // at the end of the step: others still read it
+        else entity.destroy?.();
+        entity.active = false;
+    }
+
+    /** A side without a computer player has nobody to tell its men to break a wall. */
+    _stepRaiders(entities, deltaSeconds) {
+        if (this.scriptedSides.size === 0) return;
+        this.raiderSeconds += deltaSeconds;
+        if (this.raiderSeconds < RAIDER_SECONDS) return;
+        const raiders = entities.filter((entity) => this.scriptedSides.has(entityOwner(entity)) && entity.getComponent?.(CommandComponent));
+        for (const raider of raiders) {
+            const fuel = raider.getComponent(FuelComponent);
+            if (fuel) fuel.amount = fuel.capacity; // they bring cans: nobody on their side has a fuel point
+        }
+        this._remindRaiders(raiders);
+        breakThroughWalls(this.raiderStalls, raiders, entities, { deltaSeconds: this.raiderSeconds, tileSize: this.tileSize });
+        this.raiderSeconds = 0;
+    }
+
+    /** A fright or a lost target can end an order early: whoever has none goes on to where the raid was sent. */
+    _remindRaiders(raiders) {
+        const ts = this.tileSize;
+        for (const raider of raiders) {
+            const orders = raider.getComponent(CommandComponent);
+            if (orders.currentCommand || orders.commandQueue.length > 0 || raider.getComponent(CombatComponent)?.target?.active) continue;
+            const order = this._raidOrderOf(entityTag(raider));
+            const at = raider.getComponent(TransformComponent);
+            if (!order || !at) continue;
+            const place = { x: (order.target.tx + 0.5) * ts, y: (order.target.ty + 0.5) * ts };
+            if (Math.hypot(place.x - at.x, place.y - at.y) > RAID_THERE_TILES * ts) orderUnitTo(raider, "attack", place);
+        }
+    }
+
+    /** The last attack order that events gave to this tag. */
+    _raidOrderOf(tag) {
+        if (!tag) return null;
+        return (this.mission.events || [])
+            .filter(({ id }) => this.firedEvents.has(id))
+            .flatMap(({ actions }) => actions || [])
+            .filter((action) => action.type === "attack-move" && action.target && action.tag === tag)
+            .at(-1) ?? null;
+    }
+
+    _stepEvacuees(entities, deltaSeconds) {
+        if (this.evacuees.length === 0) return;
+        this.evacueeSeconds += deltaSeconds;
+        if (this.evacueeSeconds < LOOK_SECONDS) return;
+        const dt = this.evacueeSeconds;
+        this.evacueeSeconds = 0;
+        const happened = stepEvacuees(this.evacuees, {
+            entities,
+            armed: armedEnemiesOf(this.playerSide, entities, this.world),
+            tileMap: this.tileMap,
+            tileSize: this.tileSize,
+            dt,
+            spawn: (spec) => spawnMissionEntities([spec], {
+                world: this.world,
+                tileMap: this.tileMap,
+                entityFactory: this.entityFactory,
+                rules: this.rules
+            }),
+            remove: (entity) => this._takeOffMap(entity)
+        });
+        for (const { type, group } of happened) {
+            for (const ev of this.mission.events || []) {
+                const { trigger } = ev;
+                if (trigger?.type === "evacuees" && trigger.stage === type && (trigger.groupId ?? group.id) === group.id) {
+                    this._scheduleOrFireEvent(ev);
+                }
+            }
+        }
+    }
+
     _executeAction(action, event) {
         const ts = this.tileSize;
         if (action.type === "message") {
@@ -395,6 +617,7 @@ export class MissionRuntime {
                 tileMap: this.tileMap,
                 entityFactory: this.entityFactory,
                 defaultOwner: action.side ?? this.playerSide,
+                playerSide: this.playerSide,
                 rules: this.rules
             });
         } else if (action.type === "reveal-area" && action.area && this.visibilityGrid) {
@@ -422,19 +645,15 @@ export class MissionRuntime {
                 else addFactionResource(this.match, side, res, amt);
             }
         } else if (action.type === "attack-move" && action.target) {
-            const gx = (action.target.tx + 0.5) * ts;
-            const gy = (action.target.ty + 0.5) * ts;
+            const places = [...(action.via || []), action.target].map(({ tx, ty }) => ({ x: (tx + 0.5) * ts, y: (ty + 0.5) * ts }));
             for (const entity of Array.from(this.world?.entities || [])) {
-                if (!isEntityAlive(entity)) continue;
+                if (!isEntityAlive(entity) || !entity.getComponent?.(UnitComponent)) continue;
                 if (action.tag && entityTag(entity) !== action.tag) continue;
                 if (action.side && entityOwner(entity) !== action.side) continue;
-                const cmd = entity.getComponent?.(CommandComponent);
-                if (cmd?.enqueueCommand) {
-                    cmd.enqueueCommand("attack-move", { x: gx, y: gy });
-                } else if (cmd) {
-                    cmd.commandQueue = [{ type: "attack-move", target: { x: gx, y: gy } }];
-                }
+                places.forEach((place, i) => orderUnitTo(entity, "attack", place, { queued: i > 0 }));
             }
+        } else if (action.type === "release-evacuees") {
+            releaseEvacuees(this.evacuees.find(({ id }) => id === action.groupId));
         } else if (action.type === "intercept") {
             this._emitIntercept({
                 eventId: event.id,
@@ -552,15 +771,29 @@ export class MissionRuntime {
                         failReason: st.failReason ?? null,
                         hidden: st.hidden,
                         holdSeconds: st.holdSeconds,
+                        entered: st.entered,
                         initialResource: st.initialResource,
                         initialTargetCount: st.initialTargetCount
                     }
                 ])
             ),
             intercepts: this.intercepts.map((i) => ({ ...i })),
+            evacuees: this.evacuees.map((group) => ({ ...group })),
+            evacueeSeconds: this.evacueeSeconds,
+            raiderStalls: [...this.raiderStalls].map(([id, stall]) => [id, { ...stall }]),
+            raiderSeconds: this.raiderSeconds,
             convoys: serializeConvoys(this.convoyTracker),
             powerRingFinale: serializePowerRingFinale(this.powerRingFinale)
         };
+    }
+
+    /** Everything a mission remembers, for the state hash of the match. */
+    hash() {
+        return JSON.stringify(this.toJSON(), (key, value) => {
+            if (typeof value === "number") return Math.round(value * 1000);
+            if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+            return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))); // a loaded match has its keys in another order
+        });
     }
 
     /** Restore deterministic MissionRuntime state from SaveLoad persistence. */
@@ -595,12 +828,21 @@ export class MissionRuntime {
                 target.failReason = gState.failReason ?? null;
                 target.hidden = Boolean(gState.hidden);
                 target.holdSeconds = Number(gState.holdSeconds) || 0;
+                target.entered = Number(gState.entered) || 0;
                 if (Number.isFinite(Number(gState.initialResource))) target.initialResource = Number(gState.initialResource);
                 if (Number.isFinite(Number(gState.initialTargetCount))) target.initialTargetCount = Number(gState.initialTargetCount);
             }
         }
         if (Array.isArray(savedRt.intercepts)) {
             this.intercepts = savedRt.intercepts.map((i) => ({ ...i }));
+        }
+        if (Array.isArray(savedRt.evacuees)) {
+            this.evacuees = JSON.parse(JSON.stringify(savedRt.evacuees));
+            this.evacueeSeconds = Number(savedRt.evacueeSeconds) || 0;
+        }
+        if (Array.isArray(savedRt.raiderStalls)) {
+            this.raiderStalls = new Map(savedRt.raiderStalls.map(([id, stall]) => [id, { ...stall }]));
+            this.raiderSeconds = Number(savedRt.raiderSeconds) || 0;
         }
         if (savedRt.convoys) {
             if (!this.convoyTracker) this.convoyTracker = createConvoyTracker([]);
@@ -625,8 +867,9 @@ export class MissionRuntime {
         const warnMsg = {
             eventId: `${ev.id}:warning`,
             channel: "command",
-            speaker: "Warning",
+            speaker: ev.warningSpeaker ?? "Warning",
             text: ev.warningMessage,
+            warning: (ev.actions || []).some(({ type }) => type === "attack-move"),
             timeSeconds: this.elapsedSeconds
         };
         this.messages.push(warnMsg);
@@ -635,6 +878,7 @@ export class MissionRuntime {
 
     _scheduleOrFireEvent(ev) {
         if (ev.once !== false && this.firedEvents.has(ev.id)) return false;
+        if (ev.unlessGoalDone && this.goalStates.get(ev.unlessGoalDone)?.done) return false;
         if (ev.delayAfterWarning && Number(ev.warningSeconds) > 0) {
             if (this.pendingDelayedEvents.has(ev.id)) return false;
             this._emitEventWarning(ev);
@@ -752,6 +996,8 @@ export class MissionRuntime {
         if (this.status !== "active") {
             return { status: this.status, reason: this.endReason, goals: this.getGoals() };
         }
+        this._stepRaiders(entities, dt);
+        this._stepEvacuees(entities, dt);
         if (this.convoyTracker) {
             stepConvoys(this.convoyTracker, {
                 world: this.world,

@@ -15,7 +15,6 @@
 import {
     BuildingComponent,
     CombatComponent,
-    CommandComponent,
     HealthComponent,
     MovementComponent,
     TransformComponent,
@@ -27,6 +26,7 @@ import { areSidesAllied, areSidesEnemies, sideOf } from "../ecs/combat/targeting
 import { addCredits, addFactionResource } from "../game/matchState.js";
 import { getDiplomacyRelation, normalizeMatchPlayers, setDiplomacyRelation } from "../game/players.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
+import { orderUnitTo } from "./missionOrders.js";
 
 /** Paint variant worn by Geneva tanks operating under the UN flag (Panels 2.4, 3.2). */
 export const UN_BAND_PAINT_VARIANT = "un-band";
@@ -169,6 +169,34 @@ export const STORY_SETPIECE_BUILDINGS = Object.freeze({
     })
 });
 
+/** Things of ordinary people that a mission puts on its map: they belong to nobody and nobody builds them. */
+export const STORY_PROPS = Object.freeze(Object.fromEntries([
+    ["n-1950-fishing-boats", "Fishing boats", 2, 1, 200],
+    ["n-1950-family-tent-1", "Family tent", 1, 1, 80],
+    ["n-1950-family-tent-2", "Family tent", 1, 1, 80],
+    ["n-1950-family-tent-3", "Family tent", 1, 1, 80],
+    ["n-1950-camp-kitchen", "Camp kitchen", 2, 2, 160],
+    ["n-1950-camp-water-tank", "Water tank", 1, 1, 120]
+].map(([id, name, width, height, health]) => [id, Object.freeze({
+    id,
+    name,
+    width,
+    height,
+    health,
+    tier: 1,
+    prerequisites: Object.freeze([]),
+    cost: 0,
+    costs: Object.freeze({}),
+    armour: "wood",
+    power: 0,
+    powerRequired: 0,
+    sight: 0,
+    factions: Object.freeze([]),
+    spriteId: id,
+    neverSmokes: true,
+    storySetpiece: true
+})])));
+
 /** Story set-piece units backed by packed GT12 sprites (`public/assets/atlases/manifest.json`). */
 export const STORY_SETPIECE_UNITS = Object.freeze({
     "sealed-crystal-furnace-lowloader": Object.freeze({
@@ -211,7 +239,7 @@ export const STORY_SETPIECE_UNITS = Object.freeze({
 
 /** Look up fallback stats for a story set-piece building when absent from `buildings.json`. */
 export function getStorySetpieceBuildingInfo(id) {
-    return (typeof id === "string" && STORY_SETPIECE_BUILDINGS[id]) || null;
+    return (typeof id === "string" && (STORY_SETPIECE_BUILDINGS[id] || STORY_PROPS[id])) || null;
 }
 
 /** Look up fallback stats for a story set-piece unit when absent from `units.json`. */
@@ -450,13 +478,7 @@ function hasLiveMovementSystem(world) {
 function issueTruckMove(entity, wp, tileSize) {
     const gx = (wp.tx + 0.5) * tileSize;
     const gy = (wp.ty + 0.5) * tileSize;
-    const cmd = entity.getComponent?.(CommandComponent);
-    if (cmd?.enqueueCommand) {
-        cmd.commandQueue = [];
-        cmd.enqueueCommand("move", { x: gx, y: gy });
-    } else if (cmd) {
-        cmd.commandQueue = [{ type: "move", target: { x: gx, y: gy } }];
-    }
+    orderUnitTo(entity, "move", { x: gx, y: gy });
 }
 
 /**
