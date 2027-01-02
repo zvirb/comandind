@@ -289,6 +289,22 @@ function normalizeStandingRecords(carryOver = null, standingBuildings = null, ti
     return null;
 }
 
+const NO_BASE = "leaves the player with no HQ and no builder (or set allowNoBase: true)";
+
+/**
+ * A mission can be won with the last headquarters in ruins and no builder left. Then the next one brings a builder, so
+ * that the campaign goes on.
+ * @returns {object} the mission, or a copy of it with the builder
+ */
+export function withBuilderIfNoBase(mission, options = {}) {
+    if (!checkMissionSurvivability(mission, options).some(({ message }) => message === NO_BASE)) return mission;
+    const { baseDamage } = mission;
+    return {
+        ...mission,
+        baseDamage: { ...baseDamage, replacements: [...(baseDamage?.replacements ?? []), { kind: "unit", type: "builder" }] }
+    };
+}
+
 /**
  * Verify CM03 Do #3: unless `allowNoBase: true`, a mission must never leave
  * the player without a way to build or replace a destroyed HQ or last refinery.
@@ -341,11 +357,10 @@ export function checkMissionSurvivability(mission, {
                 message: "destroys the player's last refinery without providing a replacement refinery or builder (or set allowNoBase: true)"
             });
         }
-        if (survivingHqs.length === 0 && !grants.givesHq && standingBuilders === 0 && !grants.givesBuilder) {
-            errors.push({
-                path: "baseDamage",
-                message: "leaves the player with no HQ and no builder (or set allowNoBase: true)"
-            });
+        const carried = (carryOver?.payload ?? carryOver)?.veterans ?? [];
+        const builders = standingBuilders + carried.filter((v) => isBuilderType(v.unitType, unitDefs, v.faction)).length;
+        if (survivingHqs.length === 0 && !grants.givesHq && builders === 0 && !grants.givesBuilder) {
+            errors.push({ path: "baseDamage", message: NO_BASE });
         }
         return errors;
     }

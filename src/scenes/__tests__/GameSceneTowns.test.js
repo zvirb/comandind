@@ -1,0 +1,121 @@
+/** Geneva's power contracts and the panel of a town, in the real match (EC84). */
+
+import fs from "fs";
+import * as PIXI from "pixi.js";
+import { Camera } from "../../core/Camera.js";
+import { deserializeMatch, serializeMatch } from "../../core/SaveLoad.js";
+import { World } from "../../ecs/index.js";
+import { getFactionResources } from "../../game/matchState.js";
+import { createCompetitiveGenerator } from "../../mapgen/index.js";
+import { GameDataLoader } from "../../rendering/GameDataLoader.js";
+import { GameScene } from "../GameScene.js";
+
+const T = 48;
+let gameData;
+let mapData;
+let scene;
+
+beforeAll(async () => {
+    const pixels = document.createElement("canvas").getContext("2d").createImageData(1, 1);
+    global.ImageData ??= pixels.constructor;
+    const readData = async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(`public${url}`, "utf8")) });
+    gameData = await new GameDataLoader({ fetchFn: readData }).loadGameData();
+    gameData.getPlaceholderTexture = () => PIXI.Texture.EMPTY;
+    mapData = await createCompetitiveGenerator(2, { seed: 7 }).generateMap({ seed: 7 });
+}, 30000);
+
+beforeEach(() => {
+    const stage = new PIXI.Container();
+    scene = new GameScene({}, {
+        application: {
+            stage, view: document.createElement("canvas"), renderer: { render: jest.fn() },
+            layers: { terrain: new PIXI.Container(), effects: new PIXI.Container() }, addToLayer: jest.fn()
+        },
+        camera: new Camera(stage, 800, 600),
+        inputHandler: { on: jest.fn(), off: jest.fn(), isAlive: () => true, getMousePosition: () => ({ x: 0, y: 0 }) },
+        gameData,
+        textureAtlasManager: null
+    });
+    scene.enter({ mapData, seed: 7, players: [{ faction: "factionC" }, { faction: "factionA" }], playerFaction: "factionC" });
+});
+
+afterEach(() => {
+    if (scene?.world) scene.exit();
+});
+
+const run = (seconds) => {
+    for (let i = 0; i < seconds * 15; i++) scene.update(1 / 15);
+};
+/** A clean power plant beside the town's middle, for one side. */
+const plantAt = (town, faction) => scene.entityFactory.createBuilding("power-adv", town.x * T, town.y * T, faction);
+const sides = () => [scene.playerId, scene.matchPlayers.find((p) => p.faction === "factionA").id];
+const panel = () => document.getElementById("town-panel");
+const contractText = () => panel().querySelector(".town-panel__contract")?.textContent;
+
+test("Geneva lights a town for free, sends the bill, switches it off, and another side wins it", () => {
+    const town = scene.match.neutralTowns[0];
+    const [geneva, un] = sides();
+    const pool = getFactionResources(scene.match, geneva);
+    const plant = plantAt(town, "factionC");
+    run(2);
+    expect(town.powerContract).toMatchObject({ providerSide: geneva, delivering: true, billingActive: false });
+    expect(town.powerContract.freeRemainingSec).toBeGreaterThan(177);
+    expect(town.trust[geneva]).toBeGreaterThan(0);
+
+    // A click on a house opens the panel of its town
+    const house = scene.world.getEntityById(town.buildingIds[0]);
+    scene.selectionSystem.clearSelection();
+    scene.selectionSystem.selectEntity(house);
+    run(1);
+    expect(panel().hidden).toBe(false);
+    expect(panel().getAttribute("data-town-id")).toBe(town.id);
+    expect(contractText()).toMatch(/Light free for 2m 5\ds/);
+
+    town.powerContract.freeRemainingSec = 1;
+    const { paidFood, paidCopper } = town.powerContract;
+    const food = pool.food;
+    run(45);
+    expect(contractText()).toContain("Billing: 3 food, 2 copper/min");
+    expect(town.powerContract.paidFood).toBe(paidFood + 2);
+    expect(town.powerContract.paidCopper).toBe(paidCopper + 1);
+    expect(pool.food).toBeGreaterThan(food);
+
+    // The switch is an order, so that every computer in a match does the same
+    const before = (town.trust[geneva] = 60);
+    [...panel().querySelectorAll(".town-panel__contract button")].find((b) => b.textContent.includes("Switch off")).click();
+    run(1);
+    expect(town.powerContract).toMatchObject({ switchedOff: true, switchedOffBy: geneva, billingActive: false });
+    expect(town.lit).toBe(false);
+    expect(town.trust[geneva]).toBeLessThan(before - 15);
+    expect(contractText()).toContain("Switched off by Geneva");
+
+    const saved = serializeMatch({ world: scene.world, match: scene.match, tileMap: scene.tileMap });
+    const { match: copy } = deserializeMatch(saved, { world: new World() });
+    expect(copy.neutralTowns[0].powerContract).toEqual(town.powerContract);
+
+    const rival = town.trust[un] ?? 0;
+    plantAt({ x: town.x + 3, y: town.y }, "factionA");
+    run(3);
+    expect(town).toMatchObject({ lit: true, poweredBy: un });
+    expect(town.trust[un]).toBeGreaterThan(rival);
+    expect(plant.active).toBe(true);
+
+    // Nothing selected any more: the panel goes away
+    scene.selectionSystem.clearSelection();
+    run(1);
+    expect(panel().hidden).toBe(true);
+}, 60000);
+
+test("only the side whose contract it is can switch, and dirty power is no contract", () => {
+    const town = scene.match.neutralTowns[0];
+    const [geneva, un] = sides();
+    plantAt(town, "factionC");
+    run(1);
+    const order = (playerId) => {
+        scene.commandSystem.enqueue("town_request_action", { townId: town.id, action: "set_power", enabled: false }, { tick: scene.world.tick + 1, playerId });
+        run(1);
+        return town.powerContract.switchedOff;
+    };
+    expect(order(un)).toBe(false);
+    expect(order(geneva)).toBe(true);
+}, 60000);

@@ -11,6 +11,17 @@ import { button, el } from "./kit/controls.js";
 import { openDialog } from "./kit/dialog.js";
 import { keepPlace, restorePlace } from "./kit/keepPlace.js";
 
+/** What the dialog says in each mode. "replay" lists recordings to watch (E15). */
+const WORDS = {
+    save: { id: "save-game-dialog", title: "Save game", list: "Saved games", none: "No saved games yet.", gone: "Saved game deleted." },
+    load: { id: "load-game-dialog", title: "Load game", list: "Saved games", none: "No saved games yet.", gone: "Saved game deleted.", open: "Load" },
+    replay: {
+        id: "replay-dialog", title: "Replays", list: "Replays", gone: "Replay deleted.", open: "Watch",
+        none: "No replays yet. Every match you play records itself, and the last five stay here."
+    }
+};
+const OUTCOMES = { won: "Won", lost: "Lost" };
+
 const STYLE_ID = "save-load-dialog-styles";
 
 const SAVE_LOAD_CSS = `
@@ -137,6 +148,7 @@ function injectStyles(doc) {
 
 function buildMetaLine(meta) {
     const parts = [];
+    if (OUTCOMES[meta.outcome]) parts.push(OUTCOMES[meta.outcome]);
     if (meta.mapName || meta.biome) parts.push(meta.mapName || meta.biome);
     parts.push(formatPlayTime(meta.playTimeMs));
     const dateText = formatSaveDate(meta.savedAt);
@@ -157,7 +169,7 @@ export class SaveLoadDialog {
         trigger = null,
         doc = document
     } = {}) {
-        this.mode = mode === "save" ? "save" : "load";
+        this.mode = WORDS[mode] ? mode : "load";
         this.defaultName = defaultName;
         this.listSlots = listSlots;
         this.onSaveNew = onSaveNew;
@@ -207,7 +219,7 @@ export class SaveLoadDialog {
     renderSlots(metas) {
         this.listEl.replaceChildren();
         if (!metas.length) {
-            this.listEl.appendChild(el("p", { class: "save-slot-empty" }, "No saved games yet."));
+            this.listEl.appendChild(el("p", { class: "save-slot-empty" }, WORDS[this.mode].none));
             return;
         }
         metas.forEach((meta, idx) => {
@@ -227,15 +239,16 @@ export class SaveLoadDialog {
                     "div",
                     { class: "save-slot-title" },
                     el("span", { class: "save-slot-name" }, meta.name || meta.mapName || "Skirmish"),
-                    isAutosave ? el("span", { class: "save-slot-badge" }, "Autosave") : null
+                    isAutosave ? el("span", { class: "save-slot-badge" }, "Autosave") : null,
+                    meta.isKept ? el("span", { class: "save-slot-badge" }, "Saved") : null
                 ),
                 el("div", { class: "save-slot-meta" }, buildMetaLine(meta))
             );
 
             const actions = [];
-            if (this.mode === "load") {
+            if (this.mode !== "save") {
                 const loadBtn = button({
-                    label: "Load",
+                    label: WORDS[this.mode].open,
                     kind: idx === 0 ? "primary" : "secondary",
                     onClick: () => this.runAction(async () => {
                         await this.onLoadSlot?.(meta.id);
@@ -263,7 +276,7 @@ export class SaveLoadDialog {
                     kind: "danger",
                     onClick: () => this.runAction(async () => {
                         await this.onDeleteSlot(meta.id);
-                        this.setStatus("Saved game deleted.", false);
+                        this.setStatus(WORDS[this.mode].gone, false);
                         await this.refresh();
                         // The next one took its place in the list
                         const rest = this.listEl?.querySelectorAll("[data-action=\"delete\"]") ?? [];
@@ -314,7 +327,7 @@ export class SaveLoadDialog {
         if (this.isOpen()) return this;
         this.disposed = false;
         this.statusEl = el("div", { id: "save-dialog-status", class: "ui-dialog__status", role: "status", "aria-live": "polite" });
-        this.listEl = el("div", { class: "save-slot-list", role: "list", "aria-label": "Saved games" });
+        this.listEl = el("div", { class: "save-slot-list", role: "list", "aria-label": WORDS[this.mode].list });
 
         let saveForm = null;
         if (this.mode === "save") {
@@ -350,8 +363,8 @@ export class SaveLoadDialog {
 
         const body = el("div", { class: "save-load-body" }, saveForm, this.listEl, this.statusEl);
         this.dialog = openDialog({
-            id: this.mode === "save" ? "save-game-dialog" : "load-game-dialog",
-            title: this.mode === "save" ? "Save game" : "Load game",
+            id: WORDS[this.mode].id,
+            title: WORDS[this.mode].title,
             panelClass: "save-load-dialog",
             placeId: `saves/${this.mode}`,
             body,
