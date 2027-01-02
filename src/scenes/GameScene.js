@@ -705,7 +705,7 @@ export class GameScene {
         });
         this.world.addSystem(this.shipWreckSystem);
         this.world.shipWreckSystem = this.shipWreckSystem;
-        this.airUnitSystem = new AirUnitSystem(this.world, { unitDefs: gameData.units });
+        this.airUnitSystem = new AirUnitSystem(this.world, { unitDefs: gameData.units, buildingDefs: gameData.buildings });
         this.world.addSystem(this.airUnitSystem);
         this.superweaponSystem = new SuperweaponSystem(this.world, {
             match: this.match,
@@ -3016,6 +3016,15 @@ export class GameScene {
             if (faction === this.playerId) {
                 const name = this.services.gameData?.units?.get(event.unitType)?.name ?? "An aircraft";
                 this.showNotice(`${name} turns back for fuel.`);
+            }
+            return;
+        }
+        if (type === "runway:short" || type === "runway:overrun") {
+            if (faction === this.playerId) {
+                const name = this.services.gameData?.units?.get(event.unitType)?.name ?? "An aircraft";
+                this.showNotice(type === "runway:short"
+                    ? `${name} can't take off: the runway is too short, has a hole or is mud.`
+                    : `${name} ran off the end of a short runway.`);
             }
             return;
         }
