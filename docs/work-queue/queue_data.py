@@ -11853,7 +11853,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U57", "U60", "U62"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U57", "U62"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11868,6 +11868,7 @@ HOLDS = {
 CLOSED = {
     "EC46": "the PR \"EC46: Dig deeper, a mine grows into a large operation\"",
     "U56": "the PR \"U56: Anti-aircraft guns spread out over the whole team\"",
+    "U60": "the PR \"U60: Teams share out their targets\"",
     "U55": "the PR \"U55: Take turns at the front: damaged tanks drop back, healthy ones step up\"",
     "U54": "the PR \"U54: Tanks turn their thick side to the enemy, and back away\"",
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
@@ -12550,4 +12551,39 @@ RUN_CHOICES.append({
     "chose": "No, it only keeps distances, so it runs beside the others until aircraft come",
     "instead_of": ["Only one behaviour at a time, as in the plan"],
     "why": "Otherwise no team with an anti-aircraft gun would ever shield each other on the way.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U60", "question": "Which enemy does a team shoot at first?",
+    "chose": "The one whose end costs the enemy most for the damage that it still takes: danger times price over the health left",
+    "instead_of": ["The most dangerous one", "The nearest one, as before"],
+    "why": "By danger alone the whole team shot at cheap soldiers with rockets, and equal teams won no more often.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U60", "question": "When does a gun shoot at something that it is not best against?",
+    "chose": "When it does at least half of what it would do to its best target, or when nothing else needs shots",
+    "instead_of": ["At three tenths or more, as first built", "Never"],
+    "why": "At three tenths teams of tanks and rocket soldiers won 29 of 40 equal fights, at half 40 of 40.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U60", "question": "What counts as the great danger that everybody shoots at?",
+    "chose": "An enemy with more than 60% of all the danger to the team",
+    "instead_of": ["Only heavy tanks and siege guns"],
+    "why": "It follows from what the enemy does to this team, so new units need no list.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U60", "question": "Do computer players count shells in the air as well?",
+    "chose": "Not yet: they share out by the same rules, with the health that they see",
+    "instead_of": ["Hand the shells over to their controller as well"],
+    "why": "Their controller works on a snapshot of what the computer player may know, without shells.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U60", "question": "In which staged fights must wasted damage fall by a third?",
+    "chose": "Where ten tanks meet many small enemies, and for shots at somebody whom the shells in the air destroy in all fights",
+    "instead_of": ["All damage beyond what was needed in every kind of fight"],
+    "why": "Between equal teams most of it is the rest of the last shot, which nobody can save: over all four kinds together it fell by 18%.",
 })
