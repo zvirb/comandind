@@ -16,7 +16,7 @@ import { soldierTargetDamageMultiplier } from "../combat/soldierTactics.js";
 import { areSidesEnemies, canWeaponHitGround, hitOn, sideOf } from "../combat/targeting.js";
 import { TRAJECTORIES, weaponTrajectory } from "../combat/weapons.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
-import { endStep, keepStepping, stepTo } from "./teamSteps.js";
+import { endStep, keepStepping, spreadOut, stepTo } from "./teamSteps.js";
 
 /** Distances in tiles. `rules.json` has the same numbers under `shield`. */
 export const SHIELD_DEFAULTS = Object.freeze({
@@ -119,34 +119,33 @@ export class ShieldEachOther {
         if (this.armed.tick !== tick) {
             const list = [];
             for (const entity of this.world.entities) {
-                if (!entity.active || !entity.hasComponent(CombatComponent) || !entity.hasComponent(TransformComponent) || sideOf(entity) === null) continue;
+                let side;
+                if (!entity.active || !entity.hasComponent(CombatComponent) || !entity.hasComponent(TransformComponent) || (side = sideOf(entity)) === null) continue;
                 const building = entity.getComponent(BuildingComponent);
                 if (building && (building.constructing || building.powered === false || building.holdFire || building.crewEmpty)) continue;
-                list.push(entity);
+                const { x, y } = at(entity);
+                list.push({ enemy: entity, side, x, y, range: entity.getComponent(CombatComponent).range });
             }
             this.armed = { tick, list };
         }
         return this.armed.list;
     }
 
-    /** Enemies in sight that reach the team soon, the nearest first. */
-    enemiesNear(group, members) {
+    /** Enemies in sight that reach the team soon, or that it reaches from `reach` pixels, the nearest first. */
+    enemiesNear(group, members, { reach = 0, most = MOST_ENEMIES } = {}) {
         const near = [];
         const sides = new Map();
         const centre = middle(members.map(at));
         const wide = Math.max(...members.map((entity) => length(at(entity).x - centre.x, at(entity).y - centre.y)));
-        for (const enemy of this.armedNow()) {
-            const side = sideOf(enemy);
+        for (const { enemy, side, x, y, range } of this.armedNow()) {
             if (!sides.has(side)) sides.set(side, areSidesEnemies(side, group.side, this.world));
             if (!sides.get(side)) continue;
-            const { x, y } = at(enemy);
-            const { range } = enemy.getComponent(CombatComponent);
             const far = length(x - centre.x, y - centre.y) - wide;
-            if (far > range + this.rules.noticeTiles * this.tileSize) continue;
+            if (far > Math.max(range + this.rules.noticeTiles * this.tileSize, reach)) continue;
             if (this.world.canSeeEntity && !this.world.canSeeEntity(group.side, enemy)) continue;
             near.push({ enemy, far });
         }
-        return near.sort((a, b) => a.far - b.far || a.enemy.id - b.enemy.id).slice(0, MOST_ENEMIES).map(({ enemy }) => enemy);
+        return near.sort((a, b) => a.far - b.far || a.enemy.id - b.enemy.id).slice(0, most).map(({ enemy }) => enemy);
     }
 
     look(group) {
@@ -346,21 +345,7 @@ export class ShieldEachOther {
 
     /** Apart from each other, so that one shell doesn't hit them all. */
     spread(members, homes) {
-        const least = this.rules.spreadTiles * this.tileSize;
-        const spots = members.map((entity) => ({ x: at(entity).x, y: at(entity).y }));
-        for (let round = 0; round < 6; round++) {
-            for (let i = 0; i < spots.length; i++) {
-                for (let j = i + 1; j < spots.length; j++) {
-                    let [dx, dy] = [spots[j].x - spots[i].x, spots[j].y - spots[i].y];
-                    let far = length(dx, dy);
-                    if (far >= least) continue;
-                    if (far < 1) [dx, dy, far] = [1, (i + j) % 2 ? 1 : -1, Math.SQRT2];
-                    const push = (least - Math.min(far, least)) / 2 / far;
-                    spots[i] = { x: spots[i].x - dx * push, y: spots[i].y - dy * push };
-                    spots[j] = { x: spots[j].x + dx * push, y: spots[j].y + dy * push };
-                }
-            }
-        }
+        const spots = spreadOut(members.map(at), this.rules.spreadTiles * this.tileSize);
         return new Map(members.map((entity, i) => [entity, this.within(homes[entity.id], spots[i])]));
     }
 

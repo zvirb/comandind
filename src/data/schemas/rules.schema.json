@@ -4002,6 +4002,104 @@
         }
       }
     },
+    "shareTargets": {
+      "type": "object",
+      "description": "How a team shares its targets out (U60).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "keepSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "enoughShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "greatShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "poorShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "umbrella": {
+      "type": "object",
+      "description": "Anti-aircraft guns of a team spread out over all of it (U56).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "seenTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "heardTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "leastCoverTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "usualReachTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mostGunTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "mostCloseTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spreadTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "changeSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "quietSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "valuableShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "secondShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "attackerShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "passSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slowShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
     "takeTurns": {
       "type": "object",
       "description": "Damaged ones of a team drop back and healthy ones step up (U55).",

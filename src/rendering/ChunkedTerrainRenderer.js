@@ -26,7 +26,7 @@ import {
     selectChunksToEvict,
     tileHash
 } from "./terrainChunkMath.js";
-import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, tileRandom, treesOn } from "./terrainVariety.js";
+import { VARIETY_REACH, detailsOn, edgeVersion, patchPixels, plainVersion, rocksOn, ruinsOn, tileRandom, treesOn } from "./terrainVariety.js";
 import { multiplyTint } from "../game/dayNight.js";
 import { TerrainSurfacePool } from "./TerrainSurfacePool.js";
 import { drawGroundDebugChunk } from "../dev/groundDebug.js";
@@ -787,6 +787,12 @@ export class ChunkedTerrainRenderer {
             : null;
         const detailOpts = rockAt ? { seed, rockAt } : { seed };
         const hasSporeSprite = Boolean(this.tileAtlas?.hasSprite?.(SPORE_TREE_SPRITE_PREFIX, this.biome));
+        const hasRocksSprite = Boolean(this.tileAtlas?.hasSprite?.("n-rocks", this.biome));
+        const hasRuinsSprite = Boolean(this.tileAtlas?.hasSprite?.("n-ruins", this.biome));
+        const blockedAt = this.heights?.flags
+            ? (x, y) => x >= 0 && y >= 0 && x < width && y < height && (this.heights.flags[y * width + x] & TILE_FLAGS.IMPASSABLE) !== 0
+            : () => false;
+        const propOpts = { seed, blockedAt };
         const plants = [];
         for (let ty = rect.y0 - VARIETY_REACH; ty < rect.y0 + rect.height + VARIETY_REACH; ty++) {
             if (ty % 4 === 0) yield;
@@ -797,6 +803,16 @@ export class ChunkedTerrainRenderer {
                 if (!(isWood && this.treesStand)) {
                     for (const plant of isWood ? treesOn(tx, ty, this.biome, seed) : detailsOn(tx, ty, this.biome, terrainAt, detailOpts)) {
                         plants.push({ ...plant, sprite: isWood ? "n-trees" : "n-ground" });
+                    }
+                }
+                if (!isWood && (hasRocksSprite || hasRuinsSprite)) {
+                    const placed = [
+                        ...(hasRocksSprite ? rocksOn(tx, ty, this.biome, terrainAt, propOpts) : []),
+                        ...(hasRuinsSprite ? ruinsOn(tx, ty, this.biome, terrainAt, propOpts) : [])
+                    ];
+                    for (const feat of placed) {
+                        if (feat.blocking && this.treesStand) continue;
+                        plants.push({ ...feat, groundFlat: !feat.blocking });
                     }
                 }
                 if (hasSporeSprite && !this.treesStand && this._hasSporeTreeAt(tx, ty)) {
@@ -816,8 +832,8 @@ export class ChunkedTerrainRenderer {
         // What lies on the ground is below all trees
         const treeSkew = windTreeSkewX(this.wind);
         plants.sort((a, b) => {
-            const aGround = a.sprite === "n-ground" ? -1 : 1;
-            const bGround = b.sprite === "n-ground" ? -1 : 1;
+            const aGround = (a.sprite === "n-ground" || a.groundFlat) ? -1 : 1;
+            const bGround = (b.sprite === "n-ground" || b.groundFlat) ? -1 : 1;
             return aGround === bGround ? a.y - b.y : aGround - bGround;
         });
         return plants.flatMap(({ sprite, animation, pick, x, y, scale, tint }) => {
@@ -880,6 +896,24 @@ export class ChunkedTerrainRenderer {
             for (const { animation, pick, x, y, scale, tint } of treesOn(tx, ty, this.biome, seed)) {
                 const art = this.tileAtlas.getPlant("n-trees", this.biome, animation, pick);
                 if (art) out.push({ ...art, x: x * tileSize, y: y * tileSize, scale, skew, tint: multiplyTint(tint, this.tint) });
+            }
+        } else if (this.heights?.flags && (this.heights.flags[ty * width + tx] & TILE_FLAGS.IMPASSABLE) !== 0) {
+            const hasRocks = this.tileAtlas.hasSprite?.("n-rocks", this.biome);
+            const hasRuins = this.tileAtlas.hasSprite?.("n-ruins", this.biome);
+            if (hasRocks || hasRuins) {
+                const { height } = this.grid;
+                const seed = this.grid.seed ?? 0;
+                const terrainAt = (x, y) => (x < 0 || y < 0 || x >= width || y >= height ? TERRAIN.CLIFF : tiles[y * width + x]);
+                const propOpts = { seed, allowBlocking: true, blockedAt: (x, y) => x >= 0 && y >= 0 && x < width && y < height && (this.heights.flags[y * width + x] & TILE_FLAGS.IMPASSABLE) !== 0 };
+                const list = [
+                    ...(hasRocks ? rocksOn(tx, ty, this.biome, terrainAt, propOpts) : []),
+                    ...(hasRuins ? ruinsOn(tx, ty, this.biome, terrainAt, propOpts) : [])
+                ];
+                for (const feat of list) {
+                    if (!feat.blocking) continue;
+                    const art = this.tileAtlas.getPlant(feat.sprite, this.biome, feat.animation, feat.pick);
+                    if (art) out.push({ ...art, x: feat.x * tileSize, y: feat.y * tileSize, scale: feat.scale, skew: 0, tint: multiplyTint(feat.tint, this.tint) });
+                }
             }
         }
         if (this._hasSporeTreeAt(tx, ty) && this.tileAtlas.hasSprite?.(SPORE_TREE_SPRITE_PREFIX, this.biome)) {

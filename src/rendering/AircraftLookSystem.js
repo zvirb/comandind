@@ -1,13 +1,14 @@
 /**
  * Shows aircraft high above the ground: their picture is moved up, and a shadow
  * of the same picture lies on the ground below. They climb when they leave their
- * airfield and sink when they are back on it. It only reads the match.
+ * airfield and sink when they are back on it, climb ahead of plateaus and
+ * mountains and sink back once past them (U67). It only reads the match.
  */
 
 import * as PIXI from "pixi.js";
-import { MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { BuildingComponent, MovementComponent, SpriteComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { System } from "../ecs/System.js";
-import { airLiftOf, flightKindOf, isOnAirfield, setLift, shadowOffset, stepLift, wantedLift } from "../ecs/air/flightHeight.js";
+import { airLiftOf, flightKindOf, headingOf, isOnAirfield, maxTerrainLiftAhead, nextLift, setLift, shadowPlace, wantedLift } from "../ecs/air/flightHeight.js";
 import { liftJobHeight } from "../ecs/air/fieldLanding.js";
 import { TransportComponent, isSlungLoad } from "../ecs/transport/UnitTransportSystem.js";
 import { FLYING, STANDING_LAYER } from "./StandingLayerSystem.js";
@@ -64,9 +65,11 @@ export class AircraftLookSystem extends System {
         const alpha = SHADOW_ALPHA * (NIGHT_SHARE + (1 - NIGHT_SHARE) * this.getSunlight());
         for (const entity of this.entities) {
             if (!entity.active || entity.destroyed) continue;
-            const wanted = liftJobHeight(entity) ?? wantedLift(flightKindOf(entity.getComponent(UnitComponent)), isOnAirfield(entity, this.world));
+            const { wanted, flying, under } = this.heightFor(entity);
             const isNew = this.shadows.get(entity) === null;
-            const lift = isNew ? wanted : stepLift(airLiftOf(entity), wanted, seconds);
+            const movement = entity.getComponent(MovementComponent);
+            const speed = movement?.isMoving ? movement.speed : 0;
+            const lift = isNew ? wanted : nextLift(airLiftOf(entity), wanted, seconds, { groundUnder: under, flying, speed });
             setLift(entity, lift);
             const { sprite, visible } = entity.getComponent(SpriteComponent);
             if (!sprite || sprite.destroyed) continue;
@@ -76,17 +79,39 @@ export class AircraftLookSystem extends System {
             if ((this.loads.get(entity)?.look ?? null) !== load) this.changeLoad(entity, load);
             if (!shadow.visible) continue;
             const { x, y } = entity.getComponent(TransformComponent).getInterpolated(interpolation);
-            const offset = shadowOffset(lift);
+            const place = shadowPlace(this.world?.tileMap, x, y, lift);
             shadow.texture = sprite.texture;
             shadow.anchor.copyFrom(sprite.anchor);
-            // The shadow lies on the ground under it, high on a plateau or down in a pit (M69)
-            shadow.position.set(x + offset.x, y + offset.y - groundLiftAt(this.world?.tileMap, x, y));
+            // The shadow lies on the ground where it falls, high on a plateau or down in a pit (M69, U67)
+            shadow.position.set(place.x, place.y);
             shadow.scale.set(sprite.scale.x * SHADOW_SCALE, sprite.scale.y * SHADOW_SCALE);
             shadow.rotation = sprite.rotation;
             shadow.alpha = alpha * sprite.alpha;
             sprite.y = y - lift;
             if (load) this.showLoad(entity, x, y, lift);
         }
+    }
+
+    /**
+     * The height from level 0 an aircraft is on its way to: a helicopter's job
+     * height over the ground it lands on (U23), the plateau of its airfield plus
+     * its moored height, or clear of the highest ground under and ahead of it.
+     */
+    heightFor(entity) {
+        const tileMap = this.world?.tileMap;
+        const { x, y } = entity.getComponent(TransformComponent);
+        const under = groundLiftAt(tileMap, x, y);
+        const job = liftJobHeight(entity);
+        if (job !== null) return { wanted: under + job, flying: false, under };
+        const kind = flightKindOf(entity.getComponent(UnitComponent));
+        if (isOnAirfield(entity, this.world)) {
+            const field = this.world.getEntityById?.(entity.getComponent(UnitComponent).parkedAirfieldId);
+            const middle = field?.getComponent(BuildingComponent) ? field.getComponent(TransformComponent) : null;
+            const fieldGround = middle ? groundLiftAt(tileMap, middle.x, middle.y) : under;
+            return { wanted: wantedLift(kind, true, { under: fieldGround }), flying: false, under };
+        }
+        const ahead = maxTerrainLiftAhead(tileMap, x, y, headingOf(entity));
+        return { wanted: wantedLift(kind, false, { under, ahead }), flying: true, under };
     }
 
     /** The SpriteComponent of the vehicle on its hook, or null. */

@@ -1,0 +1,19 @@
+{
+  "size": [
+    96,
+    64
+  ],
+  "anchor": [
+    0.5,
+    0.68
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "calm": {
+      "frames": 6,
+      "fps": 3,
+      "loop": true
+    }
+  }
+}
