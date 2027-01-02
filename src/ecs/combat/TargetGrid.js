@@ -1,6 +1,6 @@
 import { BuildingComponent, HealthComponent, TransformComponent, UnitComponent } from "../Component.js";
 import { AnimalComponent } from "../ResourceComponents.js";
-import { distanceToEdge, sideOf, teamKeyOf } from "./targeting.js";
+import { distanceToEdge, isInHangar, sideOf, teamKeyOf } from "./targeting.js";
 import { getPoolsForEntitiesSet } from "../worldPools.js";
 
 const CELL = 256; // pixels; a little over five tiles
@@ -30,6 +30,7 @@ export class TargetGrid {
             const side = sideOf(entity);
             if (!transform) continue;
             // Crystals and other resources have health too, but are not targets
+            if (isInHangar(entity)) continue;
             const building = entity.getComponent(BuildingComponent);
             if (side === null && !building && !entity.hasComponent(UnitComponent) && !entity.hasComponent(AnimalComponent)) continue;
             const { x, y } = transform;

@@ -1,0 +1,89 @@
+{
+  "buttons": {
+    "done": "Done",
+    "buildHere": "Build here",
+    "undo": "Undo",
+    "cancel": "Cancel"
+  },
+  "tasks": {
+    "attackMove": {
+      "name": "Attack-move",
+      "mouse": "Left click where to go. Right click: cancel.",
+      "touch": "Tap where to go."
+    },
+    "guard": {
+      "name": "Guard",
+      "mouse": "Left click a place to guard or a friendly unit to escort. Right click: cancel.",
+      "touch": "Tap a place to guard or a friendly unit to escort."
+    },
+    "patrol": {
+      "name": "Patrol",
+      "mouse": "Left click where to patrol. Right click: cancel.",
+      "touch": "Tap where to patrol."
+    },
+    "convoy": {
+      "name": "Convoy",
+      "mouse": "Left click where the convoy drives. Shift + left click adds places. Right click: cancel.",
+      "touch": "Tap where the convoy drives."
+    },
+    "scout": {
+      "name": "Scout",
+      "mouse": "Left click or drag the ground to scout. Right click: cancel.",
+      "touch": "Tap the ground to scout."
+    },
+    "joinTeam": {
+      "name": "Join team",
+      "mouse": "Left click a member of the team to join. Right click: cancel.",
+      "touch": "Tap a member of the team to join."
+    },
+    "airDrop": {
+      "name": "Air drop",
+      "mouse": "Left click where the plane drops fuel. Right click: cancel.",
+      "touch": "Tap where the plane drops fuel."
+    },
+    "unload": {
+      "name": "Unload",
+      "mouse": "Left click where to land and unload. Right click: cancel.",
+      "touch": "Tap where to land and unload."
+    },
+    "rally": {
+      "name": "Rally point",
+      "mouse": "Left click where new units gather, or the building to clear. Right click: cancel.",
+      "touch": "Tap where new units gather, or the building to clear."
+    },
+    "bombard": {
+      "name": "Shell spot",
+      "mouse": "Left click the spot to shell. Right click: cancel.",
+      "touch": "Tap the spot to shell."
+    },
+    "superweapon": {
+      "name": "{weapon}",
+      "mouse": "Left click the target. Right click: cancel.",
+      "touch": "Tap the target."
+    },
+    "mapMark": {
+      "name": "Mark map",
+      "mouse": "Left click the spot to mark for allies. Right click: cancel.",
+      "touch": "Tap the spot to mark for allies."
+    },
+    "placing": {
+      "name": "Place {item}",
+      "mouse": "Left click where to build. Right click: cancel.",
+      "touch": "Drag to a clear spot, then tap Build here.",
+      "rotateMouse": "Left click where to build. R turns it. Right click: cancel.",
+      "rotateTouch": "Drag to a clear spot, then tap Build here."
+    },
+    "line": {
+      "firstMouse": "Left click the first {ends}. Right click: cancel.",
+      "firstTouch": "Tap the first {ends}.",
+      "secondMouse": "Left click the second {end}. Right click: back.",
+      "secondTouch": "Tap the second {end}.",
+      "manualMouse": "Left click each {pieces} spot, then the second {end} ({count} set). Right click: back.",
+      "manualTouch": "Tap each {pieces} spot, then the second {end} ({count} set).",
+      "readyMouse": "Drag the line to adjust, or press Done. Right click: back.",
+      "readyTouch": "Drag the line to adjust, or tap Build here.",
+      "blockedMouse": "{reason} Right click: back.",
+      "blockedTouch": "{reason}"
+    }
+  }
+}

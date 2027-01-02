@@ -1,7 +1,8 @@
 import { FACTION_IDS, RESOURCE_IDS, producerCapabilityForUnit } from "../data/gameData.js";
 import { COMMAND_TYPES } from "../core/CommandSystem.js";
+import { toFixed } from "../core/fixedPoint.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
-import { BuildingComponent, CombatComponent, CommandComponent, HealthComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
+import { BuildingComponent, CombatComponent, CommandComponent, HealthComponent, MovementComponent, TransformComponent, UnitComponent } from "../ecs/Component.js";
 import { FarmComponent } from "../ecs/ResourceComponents.js";
 import { isUnitProducerBuilding } from "../ecs/building/rallyPoints.js";
 import { recomputeBuildingPartGroups } from "../ecs/building/BuildingParts.js";
@@ -1407,6 +1408,119 @@ export const COMMANDS = {
                 });
             }
             return `Harbour mouth sculpted at (${cx},${cy}); ${role} sinking (${style}) across channel.`;
+        }
+    },
+    shipdirections: {
+        usage: "shipdirections [role] [a|b|c]",
+        help: "Sculpt a 48x48 deep-water arena and spawn 8 ships sailing outward in N, NE, E, SE, S, SW, W, NW (GV128)",
+        run(scene, [role = "frigate", faction = "a"]) {
+            const side = parseFaction(faction, scene.match);
+            const map = scene.tileMap;
+            if (!map) throw new CheatError("No active tile map.");
+            const tileSize = map.tileSize || 48;
+            const cx = Math.max(28, Math.floor(map.width / 2) - 20);
+            const cy = Math.max(28, Math.floor(map.height / 2) - 20);
+            const halfSpan = 24;
+            const minX = Math.max(0, cx - halfSpan);
+            const maxX = Math.min(map.width - 1, cx + halfSpan);
+            const minY = Math.max(0, cy - halfSpan);
+            const maxY = Math.min(map.height - 1, cy + halfSpan);
+            const grid = scene.terrainRenderer?.grid;
+
+            for (let y = minY; y <= maxY; y++) {
+                for (let x = minX; x <= maxX; x++) {
+                    map.setTerrain(x, y, TERRAIN.WATER);
+                    map.setWaterDepth?.(x, y, WATER_DEPTH.DEEP);
+                    if (grid?.tiles) {
+                        const idx = y * grid.width + x;
+                        grid.tiles[idx] = TERRAIN.WATER;
+                        if (grid.waterDepth) grid.waterDepth[idx] = WATER_DEPTH.DEEP;
+                    }
+                }
+            }
+            if (scene.terrainRenderer) {
+                scene.terrainRenderer.autotileGrid = null;
+                scene.terrainRenderer.redrawAll?.(grid ?? scene.terrainRenderer.grid);
+                scene.terrainRenderer.invalidateAll?.();
+            }
+            scene.pathfindingSystem?.nav?.refresh(minX, minY, maxX, maxY);
+
+            // Clear any units inside the sculpted arena so repeated calls never overlap.
+            const wx = (cx + 0.5) * tileSize;
+            const wy = (cy + 0.5) * tileSize;
+            const arenaMinPxX = minX * tileSize;
+            const arenaMaxPxX = (maxX + 1) * tileSize;
+            const arenaMinPxY = minY * tileSize;
+            const arenaMaxPxY = (maxY + 1) * tileSize;
+            const toRemove = [];
+            for (const entity of scene.world.entities || []) {
+                if (!entity?.hasComponent?.(UnitComponent)) continue;
+                const t = entity.getComponent(TransformComponent);
+                if (!t) continue;
+                if (t.x >= arenaMinPxX && t.x <= arenaMaxPxX && t.y >= arenaMinPxY && t.y <= arenaMaxPxY) {
+                    toRemove.push(entity);
+                }
+            }
+            for (const entity of toRemove) scene.world.removeEntity(entity);
+
+            const isLarge = ["cruiser", "aircraft-carrier", "container-ship"].includes(role);
+            const ringTiles = isLarge ? 7.5 : 5.5;
+            const headings = [
+                -Math.PI / 2,
+                -Math.PI / 4,
+                0,
+                Math.PI / 4,
+                Math.PI / 2,
+                (3 * Math.PI) / 4,
+                Math.PI,
+                (-3 * Math.PI) / 4
+            ];
+            let spawned = 0;
+            for (const theta of headings) {
+                const cosT = Math.cos(theta);
+                const sinT = Math.sin(theta);
+                const sx = wx + cosT * ringTiles * tileSize;
+                const sy = wy + sinT * ringTiles * tileSize;
+                const ship = scene.entityFactory.createUnit(role, sx, sy, side);
+                if (!ship) throw new CheatError(`Could not spawn ship "${role}"`);
+                const tr = ship.getComponent(TransformComponent);
+                if (tr) tr.rotation = theta;
+                const combat = ship.getComponent(CombatComponent);
+                if (combat) {
+                    combat.turretRotation = theta;
+                    if (Array.isArray(combat.turrets)) {
+                        for (const t of combat.turrets) {
+                            t.fRotation = toFixed(theta + (t.restAngleRad || 0));
+                        }
+                    }
+                }
+                const mv = ship.getComponent(MovementComponent);
+                if (mv) {
+                    mv.hullX = cosT;
+                    mv.hullY = sinT;
+                    mv.hullRotation = tr ? tr.fRotation : null;
+                    mv.setTarget(sx + cosT * 14 * tileSize, sy + sinT * 14 * tileSize);
+                    mv.pathPlanned = true;
+                }
+                spawned++;
+            }
+
+            scene.skirmishAI = null;
+            if (scene.match) scene.match.revealMap = true;
+            scene.loadSeaArt?.();
+            const cam = scene.services?.camera;
+            if (cam) {
+                if (typeof cam.zoom === "function") cam.zoom(isLarge ? 0.54 : 0.68);
+                if (typeof cam.centerOn === "function") cam.centerOn(wx, wy);
+                if (typeof cam.setPosition === "function") cam.setPosition(cam.targetX ?? cam.x, cam.targetY ?? cam.y);
+                scene.terrainRenderer?.updateViewport?.({
+                    x: cam.x,
+                    y: cam.y,
+                    width: cam.screenWidth / (cam.scale || 1),
+                    height: cam.screenHeight / (cam.scale || 1)
+                });
+            }
+            return `Spawned ${spawned} ${role} (${side}) sailing in 8 directions around (${cx},${cy}).`;
         }
     },
     quaydemo: {

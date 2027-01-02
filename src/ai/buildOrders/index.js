@@ -4,6 +4,7 @@ export {
     DEFAULT_BUILD_ORDERS,
     normalizeBuildOrders,
     selectBuildOrder,
+    withEarlyFarm,
     hasReachedTechTier,
     arePrerequisitesMet,
     BuildOrderExecutor,

@@ -6,7 +6,8 @@
  * - Profiles differ monotonically in reaction time, efficiency, aggression, and
  *   Brutal-only cheat bonuses.
  * - Win-rate ladder test across deterministic side-swapped headless matches
- *   verifies Normal > Easy, Brutal > Hard, and Brutal > Easy (Hard > Normal: see AI53).
+ *   verifies Normal > Easy, Brutal > Hard, and Brutal > Easy.
+ * - Hard > Normal plays twelve matches, since four of them passed or failed by luck (AI53).
  */
 
 import { createMatchState, getFactionResources } from "../../../game/matchState.js";
@@ -28,9 +29,9 @@ function buildPairJobs(lowerDiff, higherDiff, seeds) {
             maxGameMinutes: 14,
             difficulties: { factionA: lowerDiff, factionB: higherDiff }
         });
-        // Side B (swapped factions to cancel any seed/opening asymmetry)
+        // Side B (the same map with the sides swapped, so neither the map nor the faction favours a level)
         jobs.push({
-            seed: seed + 100,
+            seed,
             maxGameMinutes: 14,
             difficulties: { factionA: higherDiff, factionB: lowerDiff }
         });
@@ -92,7 +93,6 @@ describe("AI difficulty profiles (AI07 / Q25)", () => {
     test("win-rate ladder: Normal > Easy, Brutal > Hard, Brutal > Easy", async () => {
         const specs = [
             ["easy", "normal", [37]],
-            ["normal", "hard", [23, 37]],
             ["hard", "brutal", [37]],
             ["easy", "brutal", [41]]
         ];
@@ -106,16 +106,19 @@ describe("AI difficulty profiles (AI07 / Q25)", () => {
 
         const results = await runHeadlessMatchesParallel(jobs);
         const easyVsNormal = tallyPair(results.slice(slices[0].start, slices[0].end));
-        const hardVsBrutal = tallyPair(results.slice(slices[2].start, slices[2].end));
-        const easyVsBrutal = tallyPair(results.slice(slices[3].start, slices[3].end));
+        const hardVsBrutal = tallyPair(results.slice(slices[1].start, slices[1].end));
+        const easyVsBrutal = tallyPair(results.slice(slices[2].start, slices[2].end));
 
         expect(easyVsNormal.higherWins).toBeGreaterThan(easyVsNormal.lowerWins);
-        // Paused until AI53, which puts it back (Markus, 29 Dec 2026): Hard loses to Normal more often than it wins,
-        // and with four matches of this pair the check passed or failed by luck.
-        // const normalVsHard = tallyPair(results.slice(slices[1].start, slices[1].end));
-        // expect(normalVsHard.higherWins).toBeGreaterThan(normalVsHard.lowerWins);
         expect(hardVsBrutal.higherWins).toBeGreaterThan(hardVsBrutal.lowerWins);
         expect(easyVsBrutal.total).toBeGreaterThan(0);
         expect(easyVsBrutal.higherWins).toBe(easyVsBrutal.total);
     }, 360000);
+
+    // Two equal levels would share the wins: one of them takes three of every four in fewer than one run of ten
+    test("win-rate ladder: Hard > Normal, by at least three to one over twelve matches", async () => {
+        const normalVsHard = tallyPair(await runHeadlessMatchesParallel(buildPairJobs("normal", "hard", [23, 37, 41, 53, 61, 79])));
+        expect(normalVsHard.total).toBeGreaterThanOrEqual(6);
+        expect(normalVsHard.higherWins).toBeGreaterThanOrEqual(normalVsHard.lowerWins * 3);
+    }, 480000);
 });
