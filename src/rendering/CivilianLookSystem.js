@@ -114,6 +114,7 @@ export class CivilianLookSystem extends System {
         this.peoplePool = new Map(); // residentId -> { sprite, spriteId, prevX, prevY, heading }
         this.vehiclePool = new Map(); // vehicleId -> { sprite, spriteId }
         this.identityCache = new Map(); // residentId -> identity
+        this.shownPeople = []; // who is in the picture: { id, town, x, y, identity }, in tiles
         this.stats = { peopleRendered: 0, vehiclesRendered: 0 };
     }
 
@@ -196,6 +197,7 @@ export class CivilianLookSystem extends System {
 
         const match = this.getMatch?.() ?? this.world?.match;
         const activePeople = new Set();
+        this.shownPeople = [];
         const activeVehicles = new Set();
 
         if (!match) {
@@ -279,6 +281,7 @@ export class CivilianLookSystem extends System {
                     }
                 }
                 activePeople.add(p.id);
+                this.shownPeople.push({ id: p.id, town, x: Number(p.x) || 0, y: Number(p.y) || 0, identity });
             }
         }
 

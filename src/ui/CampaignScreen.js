@@ -366,6 +366,106 @@ const CAMPAIGN_CSS = `
         grid-template-columns: 1fr;
     }
 }
+html[data-layout="phone"] .campaign-overlay {
+    display: block;
+    overflow: hidden !important;
+    padding:
+        max(6px, var(--safe-top, 0px))
+        max(8px, var(--safe-right, 0px))
+        max(6px, var(--safe-bottom, 0px))
+        max(8px, var(--safe-left, 0px));
+}
+html[data-layout="phone"] .campaign-panel {
+    width: 100%;
+    max-width: calc(100vw - 16px - var(--safe-left, 0px) - var(--safe-right, 0px));
+    min-width: 0;
+    height: 100%;
+    max-height: 100%;
+    padding: 8px 12px;
+    gap: 6px;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+html[data-layout="phone"] .campaign-header__meta,
+html[data-layout="phone"] .campaign-tab__side,
+html[data-layout="phone"] .campaign-badge,
+html[data-layout="phone"] .campaign-mission__sub,
+html[data-layout="phone"] .campaign-map-meta__note,
+html[data-layout="phone"] .campaign-brief-card__meta,
+html[data-layout="phone"] .campaign-brief-card__foot,
+html[data-layout="phone"] .campaign-difficulty-card__note,
+html[data-layout="phone"] .campaign-lock-note {
+    font-size: 13px;
+}
+html[data-layout="phone"] .campaign-tabs {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    touch-action: pan-x;
+    gap: 6px;
+}
+html[data-layout="phone"] .campaign-tab {
+    flex: 1 0 10rem;
+    min-height: 48px;
+}
+html[data-layout="phone"] .campaign-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    max-width: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    touch-action: pan-y;
+    grid-template-columns: 1fr !important;
+}
+html[data-layout="phone"] .campaign-col,
+html[data-layout="phone"] .campaign-missions,
+html[data-layout="phone"] .campaign-map-card,
+html[data-layout="phone"] .campaign-brief-card,
+html[data-layout="phone"] .campaign-difficulty-card {
+    min-width: 0;
+    max-width: 100%;
+}
+html[data-layout="phone"] .campaign-mission {
+    min-height: 48px;
+    min-width: 0;
+    max-width: 100%;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+}
+html[data-layout="phone"] .campaign-mission__tags {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+}
+html[data-layout="phone"] .campaign-difficulty-card__row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+}
+html[data-layout="phone"] .campaign-difficulty-card__control,
+html[data-layout="phone"] .campaign-difficulty-card__control .ui-dropdown {
+    width: 100%;
+    min-width: 0;
+}
+html[data-layout="phone"] .campaign-map-card {
+    flex-direction: column;
+    align-items: flex-start;
+}
+html[data-layout="phone"] .campaign-footer {
+    flex: 0 0 auto;
+    min-width: 0;
+    max-width: 100%;
+    gap: 8px;
+}
+html[data-layout="phone"] .campaign-footer__right {
+    min-width: 0;
+}
 `;
 
 function injectStyles(doc) {

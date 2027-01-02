@@ -294,7 +294,8 @@ export class StandingLayerSystem extends System {
                     }
                 }
             }
-            const marineSeeps = terrain.grid.marineOilSeeps || [];
+            // Moving water draws the oil itself, so that waves run over it (M110); still water gets the picture
+            const marineSeeps = terrain.waterSurface?.mesh && terrain.waterAnimated ? [] : terrain.grid.marineOilSeeps || [];
             if (marineSeeps.length > 0 && atlas.hasSharedSprite?.("marine-oil-hazard")) {
                 const count = atlas.sharedFrameCount?.("marine-oil-hazard", "marine-seep") || 0;
                 const fps = atlas.getSharedSpriteMeta?.("marine-oil-hazard")?.animations?.["marine-seep"]?.fps || 3;
