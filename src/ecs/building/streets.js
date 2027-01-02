@@ -126,6 +126,14 @@ export function closedWaysOut(nav, footprint, buildingType, neighbours, building
     return closed;
 }
 
+/** The same for a stretch of wall, which may close a way out that none of its pieces closes alone (B06). */
+export function waysOutClosedBy(nav, pieces, neighbours, buildingDefs) {
+    if (!nav || pieces.length === 0) return [];
+    return neighbours.filter((other) => sendsOutVehicles(other.buildingType, buildingDefs)
+        && pieces.some((piece) => laneBetween(piece, other) <= CLOSES_WITHIN_TILES)
+        && !wayOutOf(nav, other, pieces) && wayOutOf(nav, other));
+}
+
 /** Where the player's ghost goes: the nearest good place with a lane round it, or the place itself. */
 export function snapToLane(footprint, buildingType, neighbours, buildingDefs, isGood) {
     if (mayTouch(buildingType, buildingDefs)) return footprint;
