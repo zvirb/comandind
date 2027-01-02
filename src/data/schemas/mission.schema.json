@@ -409,7 +409,11 @@
           "facing": { "type": "integer", "minimum": 0, "maximum": 3 },
           "paintVariant": { "enum": ["un-band"] },
           "neverSmokes": { "type": "boolean" },
-          "setpieceAnimation": { "type": "string", "minLength": 1 }
+          "setpieceAnimation": { "type": "string", "minLength": 1 },
+          "ifNoHeadquarters": {
+            "description": "Only for an owner that has neither a headquarters nor a builder left, such as after a costly win.",
+            "type": "boolean"
+          }
         }
       }
     },
@@ -470,6 +474,7 @@
           "targetType": { "type": "string", "minLength": 1 },
           "targetSide": { "type": "string", "minLength": 1 },
           "count": { "type": "integer", "minimum": 1 },
+          "failsWhenTooFew": { "type": "boolean" },
           "area": {
             "type": "object",
             "additionalProperties": false,
@@ -642,6 +647,9 @@
                     "release-evacuees",
                     "start-convoy",
                     "grow-crystal",
+                    "hand-over",
+                    "truce",
+                    "leave-map",
                     "win",
                     "lose"
                   ]

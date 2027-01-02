@@ -22,7 +22,7 @@ function tell(p) {
     }
     const base = Object.entries(built).map(([type, n]) => `${n} ${type}`).join(", ");
     const { concrete, steel, food, diesel, copper } = p.stock;
-    const raiders = p.units(null, "player2").map((unit) => Object.values(p.placeOf(unit)).map(Math.round).join());
+    const raiders = p.units(null, "player2").concat(p.units(null, "player3")).map((unit) => Object.values(p.placeOf(unit)).map(Math.round).join());
     note(`${p.seconds}s ${own} | raiders ${raiders.length} ${raiders.slice(0, 6).join(" ")} | stock ${concrete}/${steel}/${food}/${diesel}/${copper} | ${base} | ${open}`);
 }
 

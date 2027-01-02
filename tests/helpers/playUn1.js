@@ -65,6 +65,6 @@ export function playSteadily({ careful = false } = {}) {
             const isSouth = p.goal("wadi").hidden === false && posted.size % 2 === 0;
             p.send("attack", [unit], 59, isSouth ? 107 : 61 + (posted.size % 5));
         }
-        if (p.seconds % 4 === 0) p.chase(men(p).filter((unit) => unit !== visitor), ({ tx }) => tx > 40);
+        if (p.seconds % 4 === 0) p.chase(men(p).filter((unit) => unit !== visitor), { accept: ({ tx }) => tx > 40 });
     };
 }

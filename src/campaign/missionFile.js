@@ -562,8 +562,10 @@ export function spawnEntitySpec(spec, {
     const created = [];
 
     for (let i = 0; i < count; i++) {
-        const col = count > 1 ? (i % 4) : 0;
-        const row = count > 1 ? Math.floor(i / 4) : 0;
+        // Side by side with room between them: wide vehicles that start on top of each other never get going
+        const room = created[0]?.getComponent?.(MovementComponent)?.navWidth || 1;
+        const col = count > 1 ? (i % 4) * room : 0;
+        const row = count > 1 ? Math.floor(i / 4) * room : 0;
         const spawnTx = tileMap ? Math.min(tileMap.width - 1, Math.max(0, tx + col)) : tx + col;
         const spawnTy = tileMap ? Math.min(tileMap.height - 1, Math.max(0, ty + row)) : ty + row;
         const wx = (spawnTx + 0.5) * tileSize;
