@@ -215,7 +215,7 @@ test("goes on without a step it can't pay for within a minute", () => {
     expect(economist.openingStep(takeCensus(world, economist.baseSystem, FACTION), poor, SKIP_AFTER_MS)).toEqual({ wait: false });
 });
 
-test("saves up and trades for a building of the opening that it still can't pay after four minutes", () => {
+test("saves up and trades for a building of the opening that it still can't pay after ten minutes", () => {
     addBuilding("hq");
     addMine("mining");
     addUnit("mine-truck", new MetalTruckComponent());

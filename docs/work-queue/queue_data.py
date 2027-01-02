@@ -13820,7 +13820,14 @@ RUN_CHOICES.append({
     "date": "2027-01-02", "job": "AI53", "question": "What gives Hard its lead over Normal?",
     "chose": "A farm right after the refinery in the opening of Hard and Brutal. Normal and Easy build theirs later, as before",
     "instead_of": ["Extra goods for Hard", "Let Normal play worse", "A third mine from the start", "No scout before five units stand"],
-    "why": "Food was gone after two minutes, so Hard could train nobody. With the farm it won 17 to 1 of 24 matches. A third mine made it 3 to 8, and holding the scout back changed nothing that could be told from luck.",
+    "why": "Food was gone after two minutes, so Hard could train nobody. With the farm it won 17 to 1 of 24 matches, and 12 to 4 with the change below. A third mine made it 3 to 8, and holding the scout back changed nothing that could be told from luck.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI53", "question": "What does a computer player do when its land never gives enough concrete for the vehicle factory?",
+    "chose": "It goes on training soldiers, and after ten minutes it saves up and trades for the factory. Its early farm stands further out, so the factory finds lit ground",
+    "instead_of": ["Trade at once", "Trade after four minutes", "Never trade for it"],
+    "why": "Without the trade its economy stood still for two hours on some maps. Saving up after four minutes cost Hard the match too often: 6 wins to 7 of 16.",
 })
 
 RUN_CHOICES.append({
