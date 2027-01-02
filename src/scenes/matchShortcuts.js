@@ -11,6 +11,7 @@ import { isHunter } from "../ecs/economy/HerdSystem.js";
 import { isMcvEntity } from "../ecs/deploy/McvDeploySystem.js";
 import { FoodHarvesterComponent } from "../ecs/economy/FoodHarvesterSystem.js";
 import { columnUnits } from "../ecs/orders/ConvoySystem.js";
+import { canLand } from "../ecs/air/fieldLanding.js";
 import { canScout } from "../ecs/orders/ScoutSystem.js";
 import { canJoinTeam, freeTeamNumber, teamMates, teamOfUnit, teamWithNumber } from "../ecs/teams/teams.js";
 import { MetalTruckComponent } from "../ecs/economy/MetalTruckSystem.js";
@@ -81,6 +82,7 @@ export class MatchShortcuts {
             scatter: () => this.orderScatter(),
             unpack: () => scene.orderUnpack(),
             refuel: () => scene.orderRefuel(),
+            land: () => this.orderLand(),
             hunt: () => scene.orderHunt(),
             airDrop: () => scene.orderAirDrop(),
             baseLights: () => this.cycleBaseLights(),
@@ -395,6 +397,20 @@ export class MatchShortcuts {
             this.send(COMMAND_TYPES.SCOUT, { entityIds, x, y, ...(endX === undefined ? {} : { endX, endY }) });
             this.selection.showCommandMarker(endX === undefined ? x : (x + endX) / 2, endY === undefined ? y : (y + endY) / 2, "move");
         }, "scout", { isArea: true, task: { id: "scout", ...TASKS_COPY.tasks.scout } });
+    }
+
+    orderLand() {
+        if (this.matchTask?.is("land")) {
+            this.matchTask.cancel({ reason: "toggle" });
+            return;
+        }
+        const entityIds = this.ids(canLand, "Pick helicopters first. Planes need a runway.");
+        if (!entityIds) return;
+        this.scene.baseControls?.endTool();
+        this.selection.pickPoint(({ x, y }, { shiftKey = false } = {}) => {
+            this.send(COMMAND_TYPES.LAND, { entityIds, x, y, queued: shiftKey });
+            this.selection.showCommandMarker(x, y, "move");
+        }, "deploy", { task: { id: "land", ...TASKS_COPY.tasks.land } });
     }
 
     orderAttackMove() {

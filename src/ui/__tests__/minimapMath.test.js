@@ -4,7 +4,9 @@
  */
 
 import { TERRAIN } from "../../map/TileMap.js";
+import { COLOR_VISION_PALETTES, NEUTRAL_COLOR, contrast, getTeamColors } from "../../theme/colors.js";
 import {
+    RADAR_GROUND,
     computeCameraBox,
     computeMinimapFit,
     getUnitMinimapColor,
@@ -56,6 +58,34 @@ describe("minimapMath (M07)", () => {
 
         expect(getUnitMinimapColor("factionA")).not.toBe(getUnitMinimapColor("factionB"));
         expect(getUnitMinimapColor("factionB")).not.toBe(getUnitMinimapColor("factionC"));
+    });
+
+    test("every side's mark has a contrast of 3:1 on every ground of every climate, in all palettes (UI93)", () => {
+        const weak = [];
+        for (const mode of Object.keys(COLOR_VISION_PALETTES)) {
+            for (const { minimap } of [...getTeamColors(mode), NEUTRAL_COLOR]) {
+                for (const [climate, ground] of Object.entries(RADAR_GROUND)) {
+                    for (const [terrain, color] of Object.entries(ground)) {
+                        const ratio = contrast(minimap, `#${color.toString(16).padStart(6, "0")}`);
+                        if (ratio < 3) weak.push(`${mode} ${minimap} on ${climate} ${terrain}: ${ratio.toFixed(2)}`);
+                    }
+                }
+            }
+        }
+        expect(weak).toEqual([]);
+    });
+
+    test("land, water, woods and roads differ on every climate, and ground runs softly from tile to tile (UI93)", () => {
+        for (const ground of Object.values(RADAR_GROUND)) {
+            const kinds = [TERRAIN.WATER, TERRAIN.GROUND, TERRAIN.TREES, TERRAIN.CLIFF, TERRAIN.ROAD].map((terrain) => ground[terrain]);
+            expect(new Set(kinds).size).toBe(kinds.length);
+        }
+        const grid = { width: 2, height: 1, biome: "temperate", tiles: new Uint8Array([TERRAIN.WATER, TERRAIN.GROUND]) };
+        const rgba = rasterizeTerrainToRGBA(grid, 8, 1);
+        const reds = Array.from({ length: 8 }, (_, px) => rgba[px * 4]);
+        expect(reds[0]).toBe(0x14);
+        expect(reds[7]).toBe(RADAR_GROUND.temperate[TERRAIN.GROUND] >> 16);
+        for (let px = 1; px < 8; px++) expect(reds[px] - reds[px - 1]).toBeLessThan(10);
     });
 
     test("rasterizes a 1024x1024 tile map quickly with crystals and strip mines visible", () => {

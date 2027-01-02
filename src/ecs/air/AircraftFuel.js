@@ -25,7 +25,7 @@ import { AIR_STATES, AircraftComponent, HelipadComponent, getRunwayLength } from
 import { PLACE_KINDS, airfieldPlaces, claimPlace, taxi } from "./airfieldPlaces.js";
 import { resolveCarrierDeckSpec } from "./CarrierSystem.js";
 import { canSideLandAtAirport } from "./civilianAirports.js";
-import { isLandedInField } from "./fieldLanding.js";
+import { LAND_COMMAND, isLandedInField } from "./fieldLanding.js";
 import { FALL_CAUSES } from "./FallingAircraft.js";
 import { CIRCLE_TILES, PATTERN_TILES, RUNWAY_ANSWERS, RunwayTraffic, runwaySecondsFor } from "./runwayTraffic.js";
 
@@ -364,7 +364,10 @@ export class AircraftFuel {
             return;
         }
 
-        if (isLandedInField(entity)) return; // engines idle while soldiers get in or out (U23)
+        if (isLandedInField(entity)) { // engines idle while soldiers get in or out (U23), and it may wait for a fuel truck (U83)
+            this.supply.refuel(entity, fuel, deltaTime);
+            return;
+        }
         this.burn(entity, fuel, ac, moved, deltaTime);
         if (fuel.amount <= 0) {
             if (this.world.fallingAircraft) {
@@ -384,7 +387,7 @@ export class AircraftFuel {
             if (isCheck && !ac) this.comesDownHere(entity, flight);
             if (isCheck && !ac && this.isIdleOverHome(entity, flight)) {
                 entity.getComponent(CommandComponent).issueCommand(REFUEL_COMMAND); // it comes down like all the others
-            } else if (flight.siteId !== null && fuel.amount <= flight.bingo) this.turnHome(entity, fuel, ac);
+            } else if (flight.siteId !== null && fuel.amount <= flight.bingo && entity.getComponent(CommandComponent)?.currentCommand !== LAND_COMMAND) this.turnHome(entity, fuel, ac);
         } else if (!ac && (isCheck || flight.goalId !== null)) {
             this.flyHome(entity, fuel);
         }
@@ -796,6 +799,15 @@ export class AircraftFuel {
         const unit = entity.getComponent(UnitComponent);
         unit.airPlace = null;
         unit.parkedAirfieldId = flight.home = site.id;
+    }
+
+    /** Over an airfield or helipad of its side that has no place for it (U83). */
+    isOverFullField(entity) {
+        const { x, y } = entity.getComponent(TransformComponent);
+        const side = sideOf(entity);
+        const field = [...this.world.entities].find((place) => isStanding(place) && place.hasComponent(BuildingComponent) && sideOf(place) === side
+            && (buildingMatchesParentRole(place, AIRFIELD_ROLES, this.buildingDefs) || isLonePad(this.world, place, this.buildingDefs)) && this.isOver(entity, place, x, y));
+        return Boolean(field) && !this.takesUnit(field, entity, side);
     }
 
     /** It was sent to its own airfield and has nothing more to do. */
