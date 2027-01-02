@@ -89,7 +89,7 @@ Q("Q36", "Which platforms?", ["Desktop browsers only", "Desktop plus tablet touc
 Q("Q37", "Where does music come from?", ["Commissioned original tracks", "Royalty-free licensed tracks", "AI-generated with a clear licence", "Procedural / adaptive"], 1)
 Q("Q38", "Unit voice acknowledgements?", ["Recorded voice lines", "Text-to-speech generated lines", "No voices, sound effects only"], 1)
 Q("Q39", "How is the game released?", ["Free and open source", "Free, closed source", "Paid"], 0)
-Q("Q40", "Where is it hosted for players?", ["GitHub Pages", "itch.io", "Own domain"], 1)
+Q("Q40", "Where is it hosted for players?", ["GitHub Pages", "itch.io", "Own domain", "A zip to download and install, on Markus's Google Drive"], 1)
 Q("Q41", "Fog of war style?", ["Black shroud for unexplored plus grey fog for out of sight", "Grey fog only (map layout visible)"], 0)
 Q("Q42", "Can I force-push the repo to purge EA files from history?", ["Yes, go ahead", "No, leave history as is", "Make a fresh repo instead"], 0, deps=["F02"])
 Q("Q43", "Unit movement extras?", ["Waypoints (shift-queue) only", "Formations only", "Both"], 2)
@@ -4637,10 +4637,10 @@ CM("CM04", "Campaign screens and saved progress", "S", ["CM03", "UI06", "UI11"],
    ["Show three campaigns of 4 missions: The Red Ring (UN), Our Ground (Front) and The Clean-Up (Geneva). Finishing one unlocks the next, and each keeps its own save on a map that doubles before each new mission. Losing restarts the current mission from its saved start.", "Follow the screen flows in DS21."],
    "Tests for saving and continuing; screenshots of each screen.")
 J("CM08", "War Chronicle briefing player and in-game Lore Codex", "Campaign",
-  "src/campaign, src/ui", "M", ["CM04", "GV10", "AU09"],
+  "src/campaign, src/ui", "M", ["CM04", "GV10", "AU09", "CM17"],
   goal="In-game illustrated War Chronicle player for the 5-Act, 28-panel Storyboard I campaign sequence and persistent Lore & Intelligence Codex accessible from the Main Menu and Campaign screen.",
   read=["docs/expansion-2050/storyboard-1950-first-war.md", "docs/expansion-2050/campaign-scripts-1950-first-war.md", "docs/design-system/screen-flows.md", "docs/design-system/accessibility.md"],
-  do=["Build a keyboard-accessible (`DS21`/`DS22`) Chronicle & Briefing Player rendering `GV10` panels, animated theater-map vectors, synchronized `AU09` voiceover/foley and crisp subtitles (with Next/Previous panel, Pause, Skip and `DS22` Reduced Motion static mode).",
+  do=["Use the cutscene player of `CM17` and give it a keyboard-accessible (`DS21`/`DS22`) Chronicle & Briefing view rendering `GV10` panels, animated theater-map vectors, synchronized `AU09` voiceover/foley and crisp subtitles (with Next/Previous panel, Pause, Skip and `DS22` Reduced Motion static mode).",
       "Show each campaign only the panels its side could know, by the panel table in the storyboard's section 'How the campaigns follow the story'. The UN and the Front see their own part of 4.8 and 5.2, then 5.3 and their own front page of 5.4. Geneva's ending shows 5.2 to 5.5 whole, with all three front pages and the Basel tin. Then unlock faction belief sheets, Inside Geneva / Marsa Zarqa dossiers, the cross-era Master Chronology (1947-2050) timeline, the 6 Interwar Century (1958-2026) radio/press dispatches from `campaign-scripts-1950-first-war.md` (Ash Hearings, Lisbon Truce Article 19, Rheinsprung 14 coat custom, Northern Grid Pact, Basel Acoustic Walkout, Winter Nationalisations firmware trap), the four motif/character threads (Compass, White Coat & Empty Chair, Basel Tin / `1956-B` / `2050-B`, Marsa Zarqa) and the complete three-side 1956 record (after all three campaigns) in a Main Menu **Chronicle & Codex** screen."],
   gate="Unit and UI tests cover panel navigation, skip, subtitle sync, Reduced Motion and codex unlock persistence; screenshots at 1280x720 (100% and 125% scale).")
 J("CM09", "Three-faction campaign set-pieces: Geneva's power towers, cooling stations and convoy missions", "Campaign",
@@ -4680,7 +4680,7 @@ J("CM12", "Campaign character roster, on-map named presences and Codex People do
       "Place each mission's 3–5 local and command characters on-map at their landmark building, tent, ridge, quay or vehicle with pinned `TW13`/`GV31` appearance presets, hover nameplate, click inspection card (`name/title`, `role`, `current concern`, contextual bark), protected/escort status and `CM11` portrait-badge binding.",
       "Persist unlocked character dossiers inside **Chronicle & Codex -> People of the War** with per-campaign knowledge filtering (`CM08`)."],
   gate="Schema and UI tests verify all 34 records, unnamed Storyboard I canon flags, zero red-cross tags, on-map placement/inspection cards, escort triggers and Codex unlock persistence; screenshots in Marsa Zarqa and the truce tent.")
-for cid, fk, fname, side, part, cdeps in (("CM05", "A", "UN Containment Command", "walls, heavy armour and doctors, to protect everyone whether they asked or not", "The Red Ring: Marsa Zarqa Perimeter, The Concrete Belt, Broken Flag, Hour Four", ["CM04", "CM08", "CM09", "CM10", "CM11", "CM12", "CM13", "AI07", "M17", "EC28", "EC29", "EC30", "AB20"]),
+for cid, fk, fname, side, part, cdeps in (("CM05", "A", "UN Containment Command", "walls, heavy armour and doctors, to protect everyone whether they asked or not", "The Red Ring: Marsa Zarqa Perimeter, The Concrete Belt, Broken Flag, Hour Four", ["CM04", "CM08", "CM09", "CM10", "CM11", "CM12", "CM13", "AI07", "M17", "EC28", "EC30", "AB20", "CM20", "CM21", "CM22", "CM23"]),
                                     ("CM06", "B", "Non-Aligned Liberation Front", "raids and stealth, by people of many faiths who want their land back", "Our Ground: Outside the Gate, Dust and Smoke, Long Lens, The Alpine Switch", ["CM05", "AB21"]),
                                     ("CM07", "C", "Geneva Energetics Commission", "few, exact machines with early computers, batteries and clean fuel, a cautious face in public and a greedy one in private", "The Clean-Up: Four Months Left, Blue Bands, Zurich and the Crater, Twelve Towers", ["CM06", "NW14", "AB13", "AB19", "AB22", "EC24"])):
     CM(cid, f"Faction {fk} campaign: 4 missions", "L", cdeps,
@@ -4691,7 +4691,7 @@ for cid, fk, fname, side, part, cdeps in (("CM05", "A", "UN Containment Command"
         "The base stays between missions; at least one mission opens with part of it destroyed or badly damaged.",
         "Build every mission with a way by land. Where docs/gameplay/across-the-water.md names a sea crossing, lay the ground so that the strip between the old and the new part can become sea; CM16 does that later.",
         "Every mission keeps docs/gameplay/mission-rules.md and passes checkMissionRules (CM14)."]
-       + (["This is the first campaign: fix what it shows to be wrong in CM01 to CM04 here."] if fk == "A" else []),
+       + (["The four missions are built one at a time in CM20 to CM23. This job joins them: briefings (CM11), people (CM12), the base carried through all four, and balance from the first to the last.", "This is the first campaign: fix what it shows to be wrong in CM01 to CM04 here. Crystal that cracks walls comes with EC29 and is added to the missions there; no mission waits for it."] if fk == "A" else []),
        "All 4 missions won in a browser play-through, carrying the base from one to the next; 60 FPS on the last and largest map with a full base; screenshots at the start of each mission.", ["Q60"],
        read=["docs/gameplay/mission-rules.md", "docs/expansion-2050/storyboard-1950-first-war.md", "docs/expansion-2050/campaign-scripts-1950-first-war.md", PEOPLE])
 
@@ -5101,7 +5101,7 @@ MP("MP09", "Player identity", "S", ["MP03"], "Per Q35.", "Test.", ["Q35"])
 MP("MP10", "Server deployment", "M", ["MP04"], "Package self-hosted Node/Colyseus server (`Dockerfile` / `docker-compose.yml` + `/healthz`) and add a player-configurable `wss://` (and local `ws://localhost`) server URL in Multiplayer/Settings (`Q81`); no paid cloud host required.", "CI/headless E2E spins up the containerized server locally, connects two clients via configured server URL and passes health + match smoke test.", ["Q33", "Q81"])
 MP("MP11", "Save an online match and resume it another day", "L", ["MP03", "MP06", "E06"], "Any player can ask to save and stop; when the others agree, all save the same tick. Every player's computer keeps the save, and the same lobby code picks the match up again with each player back on their own side. Before it goes on, the lobby compares the saves by state hash and names the player whose copy differs, who then gets the right one from the others. Players who can't come may be voted out as in MP06.", "Two headless clients save, restart, resume and end with the same hash as an uninterrupted match; test for a save that differs and for a missing player.", ["Q34", "Q35", "Q72", "Q78"])
 J("MP12", "SDLC multiplayer ops: server command authority, rate limiting, fault injection and 50-room load gate", "Multiplayer",
-  "game-server, tests/net", "M", ["MP04", "MP06", "MP11"], decisions=["Q32", "Q33"],
+  "game-server, tests/net", "M", ["MP04", "MP06", "MP11", "QA12"], decisions=["Q32", "Q33"],
   goal="Certify the self-hosted Colyseus lockstep server against malicious packets, player spoofing, tick-stall griefing, bad connections and 50-concurrent-room load.",
   read=["game-server/index.js", "src/core/CommandSystem.js"],
   do=["Enforce server-side session binding (`playerId` cannot be spoofed by another socket), strict `validateCommand` schema rejection, per-client command/chat/lobby-join rate limits, payload size caps and lockstep turn-timeout/vote escalation so one hung socket cannot freeze a room forever.",
@@ -5234,7 +5234,7 @@ J("QA11", "SDLC content certification: automated playthrough of Tutorial and all
       "Verify every objective win/fail branch across the story arc (`CM10` Marsa Zarqa evacuations, squad-only starts outside the gate, compass-aided night photography of cold furnaces, film-roll courier to Cairo, `CM09` UN-band wipe-off, `C10`/`AB22` Splinter Missile supply-line cleanup, `EC24` free-light-to-first-bill switchboard, the UN's railway guns and both Front cooling stations held until 04:01:05, and Geneva's `RING LOAD ABOVE LIMIT` override, all three winning into the `04:01:05` zero-hour catastrophe), `CM03` base-damage fail-safes, `3-tile` builder passability across every `growMap` seam, and all 28 `CM08` Act I-V panel IDs across the three perspectives, including 4.5b and 4.5c. Follow docs/work-queue/certification.md for the visibility and event-order tests."],
   gate="Automated runner completes Tutorial + all 12 campaign missions with 0 soft-locks or console errors; per-mission timing & carry-over summary table in PR.")
 J("QA12", "SDLC security, CSP hardening, untrusted file sanitisation and SBOM supply-chain gate", "Quality",
-  "tests/security, index.html, src", "M", ["F16", "E10", "MP03", "LL01"], decisions=["Q39", "Q82", "Q83"],
+  "tests/security, index.html, src", "M", ["F16", "E10", "LL01"], decisions=["Q39", "Q82", "Q83"],
   goal="Harden the browser client, untrusted file parsers and open-source dependency chain against XSS, prototype pollution, unsafe CSP directives and vulnerable or incompatible packages.",
   read=["index.html", "package.json", "src/core/SaveLoad.js", "src/map/mapFormat.js"],
   do=["Enforce a strict production Content-Security-Policy (no `unsafe-eval`, locked `script-src` and `object-src 'none'`, explicit `connect-src` allowing only the player-configured Colyseus server (`Q81`) and optional local/configured Ollama origin (`Q31`), with zero crash-reporting, analytics or telemetry endpoints per `Q82`).",
@@ -5251,7 +5251,7 @@ J("QA13", "SDLC narrative, canon & two-era certification gate: no-pod/no-coil li
   gate="`npm run test:canon`, two-era role-size sprite check, 47-panel Chronicle media/subtitle validation and all 4 2050 scenario playthroughs (including both ERF endings and NCZM/GOS profile inheritance) pass in CI with 0 violations or console errors.")
 
 J("QA15", "SDLC hardcoded-data audit & single-source-of-truth config gate (plus Custom Rules JSON import)", "Quality",
-  "public/assets/data, src/data, src/ecs/air, src/ai, src/ui, tests/data", "M", ["F08", "F20", "E10", "UI08", "EX01", "QA12"],
+  "public/assets/data, src/data, src/ecs/air, src/ai, src/ui, tests/data", "M", ["F08", "F20", "E10", "UI08", "QA12"],
   goal="Make `public/assets/data/*.json` (and `EX20`'s `*-2050.json`) the single source of truth for game rules, stats, build orders, win conditions and era faction names — removing JS rule mirrors, dead legacy fields and hardcoded endpoints — plus an optional schema-validated Custom Rules JSON import in Skirmish Setup without building an inner-platform CRUD editor.",
   read=["public/assets/data/rules.json", "public/assets/data/factions.json", "src/data/schemaValidator.js", "src/ecs/air/AirUnits.js", "src/ai/buildOrders/buildOrders.js", "src/ui/skirmishSetupModel.js"],
   do=["Move `AIRCRAFT_SPECS` out of `src/ecs/air/AirUnits.js`, `DEFAULT_BUILD_ORDERS`/`DEFAULT_TECH_TIERS`/`DEFAULT_TIER2_TARGET_MS` out of `src/ai/buildOrders/buildOrders.js`, and `START_CREDIT_OPTIONS`/`DEFAULT_STARTING_CREDITS`/`WIN_CONDITIONS`/`FALLBACK_FACTION_NAMES` out of `src/ui/skirmishSetupModel.js` into `public/assets/data/*.json` (`units.json`/`units-2050.json`, `buildOrders.json`, `rules.json`, `factions.json`); delete dead legacy `\"startingCredits\": 5000` from `rules.json` (superseded by `startingResources` recipes per `EC01`).",
@@ -5286,7 +5286,7 @@ J("QA18", "Recover a campaign at the moment an objective changes", "Quality",
       "Expose the runner to QA14 without requiring expansion data in the classic run."],
   gate="Uninterrupted and restored runs agree at the same tick, each reward and unlock occurs once, both negative controls are detected and all three viewpoints pass.")
 
-J("R01", "Production build and hosting", "Release", "deployment", "S", ["F06"], decisions=["Q40", "Q85"], goal="The game on GitHub Pages. A new version goes there only when Markus says so, through an entry in RELEASES.md (docs/playtesting.md).", gate="GitHub Actions workflow builds, plays and publishes the game; live URL.")
+J("R01", "Production build and hosting", "Release", "deployment", "S", ["F06"], decisions=["Q40", "Q85"], goal="The game as a zip to download and install, on Markus's Google Drive (Q40). A new version is made only when Markus says so, through an entry in RELEASES.md (docs/playtesting.md).", gate="GitHub Actions workflow builds, plays and publishes the game; live URL.")
 J("R02", "Versioning and changelog", "Release", "repo", "S", ["F06"], goal="Semver tags and a changelog from PR titles.", gate="First tag.")
 J("R03", "Licence and attribution", "Release", "repo", "S", ["F02"], decisions=["Q39", "Q83"], goal="MIT LICENSE file (Q83) and third-party open-source notices.", gate="MIT LICENSE present at repo root and third-party notices verified.")
 J("R04", "Landing page", "Release", "site", "S", ["R01", "DS26"], goal="Landing page with screenshots, play button, controls.", gate="Live.")
@@ -5327,7 +5327,7 @@ J("R09", "SDLC documentation & community launch kit: generated faction encyclope
   gate="Docs generator runs cleanly in build, CI test verifies encyclopedia numbers match `public/assets/data/*.json`, and links check passes with 0 broken links.")
 J("R10", "SDLC Gold Master gate: Release Candidate (v1.0-rc) end-to-end certification and go-live checklist", "Release",
   "scripts/release, docs", "M",
-  ["R05", "R06", "R07", "R08", "R09", "QA03", "QA04", "QA05", "QA06", "QA07", "QA08", "QA09", "QA10", "QA11", "QA12", "QA15", "QA16", "QA17", "QA18", "QA26", "NV11", "P04", "P05", "P07"],
+  ["R05", "R06", "R07", "R09", "QA03", "QA04", "QA05", "QA06", "QA07", "QA08", "QA09", "QA10", "QA11", "QA12", "QA15", "QA16", "QA18", "QA26", "CM18", "QA43", "NV11", "P04", "P05", "P07"],
   decisions=["Q84", "Q85"],
   goal="Final automated Gold Master certification gate tying every build, determinism, balance, 4-hour soak, UI/a11y, 12-mission campaign, security, config-audit, duplicate-concept, cross-browser, playtest-export kit and multiplayer ops gate into one repeatable v1.0.0 release sign-off.",
   read=["docs/VISION.md", "docs/work-queue/house-rules.md", "docs/expansion-2050/storyboard-1950-first-war.md"],
@@ -8092,7 +8092,7 @@ ANSWERS = {
     "Q37": "Procedural / adaptive",
     "Q38": "Text-to-speech generated lines",
     "Q39": "Free and open source",
-    "Q40": "GitHub Pages",
+    "Q40": "A zip to download and install, on Markus's Google Drive",  # Markus, 2 Jan 2027; GitHub Pages before
     "Q41": "Black shroud for unexplored plus grey fog for out of sight",
     "Q42": "No, leave history as is",
     "Q43": "Both",
@@ -9354,7 +9354,7 @@ RUN_CHOICES = [
     {
         "date": "2026-12-27", "job": "CM08", "question": "How are the two 16-panel storyboards delivered in the game?",
         "chose": "An interactive in-game War Chronicle briefing player with animated theater maps, offline TTS/foley (AU09) and a persistent Lore Codex (CM08, GV10, EX13)",
-        "instead_of": ["External MP4 video files", "Docs-only markdown"],
+        "instead_of": ["External MP4 video files (Markus chose videos as well for bigger computers on 2 Jan 2027, see CM17)", "Docs-only markdown"],
         "why": "Keeps bundle size compact, crisp at all UI scales and deterministic with Reduced Motion support.",
     },
     {
@@ -12287,6 +12287,183 @@ J("MP13", "Computer players with levels in online matches", "Multiplayer", "game
       "They stay in saved matches (MP11) and go on when a person drops out."],
   gate="Two headless clients play together against an Easy and a Brutal computer player for 15 minutes with the same state hash throughout, and once more after reconnecting. Screenshot of the lobby.")
 
+# ---- What the review of the whole queue and game found. Markus, 2 Jan 2027: "please fix all of the issues identified"
+REVIEW_JAN = []
+def RV(id, *a, **k):
+    REVIEW_JAN.append(id)
+    J(id, *a, **k)
+_STORY = ["docs/expansion-2050/storyboard-1950-first-war.md", "docs/expansion-2050/campaign-scripts-1950-first-war.md"]
+RV("CM17", "Cutscene player: videos on bigger computers, pictures with scrolling text on phones", "Campaign",
+  "src/campaign, src/ui", "M", ["CM04", "GV10", "AU09", "UI60"],
+  goal="Markus, 2 Jan 2027: \"Pictures with scrolling text and voiceover for small screens and phones, videos for computers with bigger screens and more availble memory\". One player shows every scene in the form that suits the device.",
+  read=_STORY + ["docs/design-system/accessibility.md", "docs/design-system/screen-flows.md", "src/audio"],
+  do=["One list of scenes in the data. Each has a picture (GV10 and GV127), its text, its voice and sound (AU09), and a video if one exists. Text, voice and order are the same in both forms, so nobody misses part of the story.",
+      "Picture form: a slow move over the picture, layers that shift a little against each other, text that scrolls up in time with the voice, music under it. It works upright and sideways on a phone.",
+      "Video form: full screen with captions. Used when the layout of UI60 is a computer, the window is at least 1280 x 720, and the browser reports 8 GB of memory or doesn't say. Phones, tablets and computers below that get pictures and never download a video.",
+      "No video made yet, a video that fails or hasn't started after 3 seconds: the picture form plays instead, without an error. So the story is complete before the first video is.",
+      "Setting `Cutscenes: Automatic, Videos, Pictures`. Skip, pause, back and next by key, mouse and finger; captions can be switched off; reduced motion holds the picture still and turns the text page by page.",
+      "Memory is given back when the scene ends."],
+  gate="Tests: which form for a phone, a tablet, a small and a big computer, and for each setting; fallback for a missing and a slow video; skip at any moment; captions keep time with the voice. Browser test that a phone screen asks for no video file. Pictures of both forms at 1280 x 720 and on a phone.")
+RV("CM18", "An opening, a scene before and after every mission, and the endings", "Campaign",
+  "src/campaign, src/ui", "M", ["CM17"],
+  goal="Markus, 2 Jan 2027: scenes \"to show the player what is happeneing and to build suspense and interest\". Today a mission starts and ends without any.",
+  read=_STORY + ["src/campaign/campaignCatalog.js", "docs/gameplay/mission-rules.md"],
+  do=["An opening from act 1 when a player starts the first campaign, and a shorter one for each of the other two sides.",
+      "Before each of the 12 missions the scenes that lead to it, and after it one for a win and one for a loss. Use the table of panels per side in the storyboard: no side sees what it can't know.",
+      "The ending of each campaign by panels 5.1 to 5.5, as the storyboard shares them out.",
+      "Each scene ends on an open question or a threat that the mission then answers, in at most 45 seconds. Seen once, it can be skipped with one key, and the main menu can play it again."],
+  gate="A test that all 12 missions have their scenes and no side sees a panel of another. A play-through in the browser from the opening to the second mission.")
+RV("CM19", "Camera flights over the real map when something big happens", "Campaign",
+  "src/campaign, src/scenes, src/core", "M", ["CM03", "CM04"],
+  goal="The best moments happen on the map itself: the column that arrives, the dome that opens, the base that is hit. The camera shows them, as the classics did.",
+  read=["docs/gameplay/mission-rules.md", "src/core/Camera.js", "docs/design-system/motion.md"],
+  do=["A mission event can move the camera along points, zoom, hold on a unit or building, show a name or a caption, and give the view back where it was. Black bars at top and bottom tell the player that it is a scene.",
+      "In the campaign the match waits meanwhile. In a skirmish there is at most a short look at a superweapon, which can be switched off, and the match goes on.",
+      "Skippable at once, no movement with reduced motion (it cuts), and the same match state with and without the flight."],
+  gate="Tests: the state hash is the same with the flight, skipped and with reduced motion; the view comes back. Video of one flight in a mission.")
+RV("GV140", "Cutscene videos: shot list, and three test clips", "Graphics: shared",
+  "art/story, docs/art", "M", ["GV127"],
+  goal="Videos for bigger computers (CM17). Dozens of clips must look as if one hand made them, and like the painted pictures and the game's own vehicles, so the way to make them is tested on three first.",
+  read=_STORY + ["public/assets/title-crater.webp", "docs/design-system/mood-board.md"],
+  do=["A shot list for all 28 scenes: what is seen, how the camera moves, length (8 to 20 seconds), which picture it starts from, and which ones matter most: opening, start of the three-way war, the disaster, the endings.",
+      "Three test clips in the two ways that need no new money: the painted picture moved in layers, and the game's own 3D models in Blender. If a video tool Markus already uses would do better, say which and what it costs, and ask before anything is paid.",
+      "No mark of a tool in any picture or clip. The two films behind the main menu carry a small star in the bottom right corner: make them again in a version that has none, rather than painting over it."],
+  gate="The three clips side by side with the menu picture and a match picture in the PR; the shot list in docs/art; size of each clip.")
+RV("GV141", "Cutscene videos for the first war", "Graphics: shared",
+  "art/story, public/assets/story", "L", ["GV140", "CM17"],
+  goal="Every scene of the first war as a video for bigger computers, in the way that GV140 chose.",
+  read=_STORY,
+  do=["Most important first: opening, start of the three-way war, the disaster, the endings. Then the scenes before missions, in the order of play. Each goes in as soon as it is done, since CM17 shows the picture where a video is missing.",
+      "Full HD, as MP4 and WebM, without sound or words in the picture: voice, music and captions come from CM17.",
+      "The same people, vehicles and buildings as in the pictures. 1950s only, no real flags, emblems or people."],
+  gate="All clips play in Chrome, Firefox, Edge and Safari; no clip above 15 MB and all together at most 300 MB; a phone build holds none of them. One frame of each clip in the PR.")
+_MISSIONS = (("CM20", "Marsa Zarqa Perimeter", "UN 1", ["CM04", "CM09", "CM10", "CM13", "CM24", "AI07"]), ("CM21", "The Concrete Belt", "UN 2", ["CM20", "EC28", "EC30"]),
+             ("CM22", "Broken Flag", "UN 3", ["CM21"]), ("CM23", "Hour Four", "UN 4", ["CM22", "AB20", "M17"]))
+for _id, _name, _n, _deps in _MISSIONS:
+    RV(_id, f"UN mission {_n[-1]}: {_name}", "Campaign", "src/campaign, public/assets/data", "M", _deps,
+      goal=f"Mission {_n[-1]} of the UN's campaign as its script tells it. Today all 12 missions are the same small starter: destroy a forward post that two scouts guard. One job per mission, so that the first can be played while the others are built.",
+      read=["docs/gameplay/mission-rules.md"] + _STORY + ["src/campaign/campaignCatalog.js", "src/campaign/missionMechanics.js"],
+      do=[f"Build {_n} from its section in campaign-scripts-1950-first-war.md: map, start, goals, events, radio, what is carried over, win and loss.",
+          "At least two turns that the player doesn't expect, such as an ambush, help that arrives, or a goal that changes, each announced by a person of the story.",
+          "It waits for no voices, portraits or cracking walls: where one isn't there yet, text and the walls of today do.",
+          "It can be won on Easy by somebody who has only played the tutorial, and lost on Hard."],
+      gate="Won and lost in a real browser play-through from start to end without cheats; checkMissionRules passes; saved and loaded in the middle; pictures of the start, the turn and the end.")
+RV("CM24", "Special mission goals work in a real mission", "Campaign",
+  "src/scenes, src/campaign", "M", ["CM10"],
+  goal="CM10 built missions without a base, people to lead to safety, photographs by night, a film to carry and truces, with tests. Nothing in the game loads `src/campaign/missionMechanics.js`, so no mission can use them.",
+  read=["src/campaign/missionMechanics.js", "src/campaign/campaignCatalog.js", "src/scenes/GameScene.js"],
+  do=["The mission file names them, the match steps them, and the goal list and the map show them. They are saved, loaded and part of the state hash."],
+  gate="A test through the real GameScene for each of the five that fails without the connection; a picture of each in a mission.")
+RV("GM47", "Win by the towns and by the cure can be played", "Game modes",
+  "src/scenes, src/game, src/ui", "M", ["GM06", "GM34", "GM27", "TW61"],
+  goal="GM06, GM34 and GM27 are done and tested, but no match loads `winTheTowns.js`, `winByTheCure.js` or `winScaling.js`, and setup doesn't offer them.",
+  read=["docs/gameplay/ways-to-win.md", "src/game/winConditions.js", "src/game/winTheTowns.js", "src/game/winByTheCure.js", "src/game/winScaling.js"],
+  do=["The match steps both with the real towns, trust, supply, laboratory, doctors and deliveries. Numbers for 2 to 8 sides come from winScaling everywhere.",
+      "Setup offers both where the map has enough towns, and says why not where it hasn't. UI46 lays them out later.",
+      "The player sees how far each side is, and hears it when a side gets close. Saved, loaded and part of the state hash."],
+  gate="Through the real GameScene: a match won by each way, one where a lost town runs the clock back, save and load halfway. Pictures of setup and of a running clock.")
+RV("E15", "Every match records a replay", "Engine", "src/core, src/scenes, src/ui", "S", ["E07"],
+  goal="E07's recorder is done, but no match starts it, so there is nothing for the replay screen (UI22) to show.",
+  read=["src/core/ReplaySystem.js", "src/core/SaveSystem.js", "src/scenes/GameScene.js"],
+  do=["Record seed, setup and orders of every skirmish and mission, and keep the last five on the computer. `Save replay` on the results screen.",
+      "Play one from the main menu at 1x to 8x with the fog of the player who recorded it. The rest of the screen is UI22."],
+  gate="Through the real GameScene: ten minutes recorded and played again end with the same state hash; recording adds less than 0.1 ms a step and 2 MB an hour.")
+RV("NV22", "Ships use up fuel in a match", "Economy", "src/scenes, src/ecs/supply", "S", ["NV18"],
+  goal="NV18's rules for ships' tanks are done, but nothing loads `navalFuel.js`, so ships sail for ever.",
+  read=["src/ecs/supply/navalFuel.js", "docs/gameplay/ships-and-docks.md", "docs/gameplay/fuel-and-supply.md"],
+  do=["Step it beside the fuel of vehicles: using up, filling at yard, pier and towed harbour, going home when low, drifting when empty, towing. The fuel bar and the warnings of vehicles show it."],
+  gate="Through the real GameScene: a warship empties, drifts, is towed and filled; computer players' ships don't strand in 20 minutes on a coast map.")
+RV("U85", "Guards really get tired at night", "Unit behaviour", "src/scenes, src/ecs", "S", ["U20"],
+  goal="U20 is done and tested, but nothing loads `guardFatigue.js`.",
+  read=["src/ecs/guardFatigue.js", "docs/gameplay/unit-emotions.md", "src/ecs/combat"],
+  do=["Step it for guards and crews with the real day and night. Sight, hidden units and the first shot ask it; rest at the base or in a friendly town lowers it; the selection panel and the watch circle show it. Saved, loaded and hashed."],
+  gate="Through the real GameScene: a recruit who stands guard all night sees less far and shoots later than a veteran, and is fresh after a rest. Cost per step with 300 units in the PR.")
+RV("EC84", "Geneva's power contracts run in a match", "Economy", "src/scenes, src/ecs/economy, src/ui", "S", ["EC24", "TW61"],
+  goal="EC24 is done and tested, but nothing loads `powerContracts.js`: Geneva can't light a town, send the bill or switch it off.",
+  read=["src/ecs/economy/powerContracts.js", "docs/gameplay/power-and-transport.md", "docs/design-system/click-for-options.md"],
+  do=["Step it with the real towns and the real clean power. A click on the town shows light, free time left, bill and the switch. Trust follows."],
+  gate="Through the real GameScene: free time, bill, switched off, won over by another side; picture of the town's card.")
+RV("M102", "Tanks flatten fences, stalls and lamp posts in a match", "Map", "src/scenes, src/map, src/rendering", "M", ["M44"],
+  goal="M44's rules are done, but nothing loads `smallThings.js`, so vehicles drive through fences as if they weren't there.",
+  read=["src/map/smallThings.js", "docs/gameplay/small-things.md", "src/rendering/StandingLayerSystem.js"],
+  do=["The generator's fences, posts, stalls and benches become its things. Vehicles and shells bend and flatten them by weight, with the drawings and sounds there are; towns mend them; what lies under fog stays as last seen. Town trust follows."],
+  gate="Through the real GameScene: tank, jeep and soldier at a fence; saved and loaded; no slower than 0.2 ms a step with 2,000 things. Pictures before and after.")
+RV("UI88", "Landing plan and sea supply cards open in a match", "Interface", "src/scenes, src/ui", "S", ["UI67"],
+  goal="UI67's `landingPlanCard.js` and `seaSupplyHud.js` are done, but nothing opens them.",
+  read=["src/ui/landingPlanCard.js", "src/ui/seaSupplyHud.js", "docs/gameplay/across-the-water.md"],
+  do=["`Land here` on a beach opens the plan and its waves carry it out. A dump or base over the water shows its supplies and warns. Sea routes show on the radar and the big map."],
+  gate="Through the real GameScene on a Two shores map: plan a landing, carry it out, run low, be warned. Pictures.")
+RV("VO12", "Townspeople say what they think, in a match", "Audio", "src/scenes, src/game, src/ui", "S", ["VO01", "VO03", "TW61"],
+  goal="Opinions (VO01) and overheard talk (VO03) are done, but nothing loads `opinions.js` or `townOverhear.js`.",
+  read=["src/game/opinions.js", "src/game/townOverhear.js", "docs/gameplay/what-people-say.md"],
+  do=["Feed opinions from the real match. At close zoom one talk at a time near the middle of the view, with a caption; a click names the speaker and the one thing the town needs. The setting `talk` works. Voices follow with VO06; text comes first."],
+  gate="Through the real GameScene: a hungry and a happy town say different things, and both true; with talk off the state hash is the same. Picture.")
+RV("F25", "A check lists finished code that the game never loads", "Foundation", "scripts/audit, .github/workflows, docs/work-queue", "S", ["F01"],
+  goal="On 2 Jan 2027, 168 of 656 source files, about 34,000 lines without tools and tests, were never reached from `src/index.js`, though their rows were done. It was 83 of 507 on 28 Dec 2026.",
+  read=["src/index.js", "docs/work-queue/house-rules.md"],
+  do=["A script follows all imports from the game, its workers and its scripts. A list in the repo names what is unreached today. CI fails when a new file is unreached, and when a listed file is reached or gone but still listed, so that the list only gets shorter.",
+      "House rule: a job that adds something to the game is done when the real match or menu loads it, and its gate goes through the real scene."],
+  gate="Tests: a new unreached file fails, one on the list passes, a listed file that is now reached must leave the list. Runs in CI in under 10 seconds.")
+RV("P13", "Full-quality pictures in memory only when a match needs them", "Performance", "src/rendering, src/dev/performanceBudget.js", "M", ["P02"],
+  goal="Markus, 2 Jan 2027, about smaller pictures: \"i want this to end up being a AAA quality game, and this goes against that\". A match used 1,260 MB of graphics memory on 1 Jan (1,678 MB with a sea) against a limit of 512 MB. Save by not loading what isn't seen, never by worse pictures on a computer that can show them.",
+  read=["src/rendering/TextureAtlasManager.js", "src/dev/performanceBudget.js", "scripts/atlas/cli.js"],
+  do=["Pages of ships, tier 4, other climates and other sides load when the first of them is about to be seen or built, ahead of time and without a stutter, and leave again when they aren't used for a while.",
+      "Sort drawings that are used together onto the same page.",
+      "Write a limit per graphics level (P04) in place of the one number: what Ultra may use on a card with 8 GB, and what Very low may use on a phone."],
+  gate="Table before and after for land and sea matches at 1, 20 and 60 minutes; every picture identical to before at 400%; no pause above 50 ms when a page loads.")
+RV("P14", "No more long pauses when many units look for a way", "Performance", "src/pathfinding, src/ecs", "M", ["P03"],
+  goal="In `npm run bench:battle` on 2 Jan 2027, 300 units took 11.45 ms a step on average, 19.41 at p95 and 80.48 at worst, against a goal of 8. Combat (3.6 ms) and finding ways (3.2 ms) cost most, and the worst steps are a stutter that a player sees.",
+  read=["scripts/bench", "src/pathfinding", "src/ecs/CombatSystem.js"],
+  do=["Find what the worst steps do. Share searches within a group, and give a step a fixed number of search steps, never a time limit, so that the match stays the same on every computer.",
+      "Then the same for choosing targets."],
+  gate="bench:battle with 300 units: no step above 25 ms and an average of 9 ms or less on the same computer that measured 11.45. Lane trials, state hash tests and matches between computer players as before.")
+RV("QA43", "One whole match in a real browser, from the menu to the result", "Quality", "tests/e2e, .github/workflows", "M", ["QA01"],
+  goal="Nothing plays the real game to its end. Headless matches have simpler rules, and the check before publishing plays a few seconds.",
+  read=["tests/e2e", ".agents/skills/game-check/SKILL.md"],
+  do=["Two computer players play the real GameScene at high speed to a victory, once for each pair of sides, with a save and load in the middle. Afterwards the first mission of each campaign.",
+      "Runs on master after merges, at most once a day, and never holds a pull request back. A failure names the last change that passed."],
+  gate="It finds a fault put in on purpose. Running time and what it found in the PR.")
+RV("GM48", "Choose how long a match should last: quick, normal or long", "Game modes", "src/ui, src/game, public/assets/data", "M", ["ST-ALL", "B18"],
+  goal="A normal match should last two hours or more (Q72), but 18 headless matches on 2 Jan 2027 took 6 to 18 minutes, and not everyone has two hours.",
+  read=["src/ui/skirmishSetupModel.js", "public/assets/data/rules.json", "docs/gameplay/ways-to-win.md"],
+  do=["One choice in setup: quick about 20 minutes, normal two hours or more as Q72 says, long three hours and up. It sets build times, research and starting goods from one table in rules.json. Computer players plan with the same numbers.",
+      "Normal stays what QA06 tunes. The campaign is always normal."],
+  gate="10 headless matches per length, with the median inside its range; setup remembers it; old saves load as they were.")
+RV("UI89", "Look up any unit or building in the game", "Interface", "src/ui", "M", ["UI08", "UI71"],
+  goal="Each side has about 30 units and as many buildings, and nothing in the game explains them outside the build menu.",
+  read=["docs/design-system/screen-flows.md", "public/assets/data/units.json", "public/assets/data/buildings.json"],
+  do=["From the main menu, the pause menu and a right click on a build tile: picture, role in one sentence, cost, what it is good and bad against, what it needs first, and what only it can do. Everything comes from the data, so that it is never out of date.",
+      "Search by name, and filters for side, kind and tier. It opens where the player was and closes back to there."],
+  gate="A test that every unit and building a match offers has a page with a role; mouse, keys and finger; pictures at 1280 x 720 and on a phone.")
+RV("U86", "One thing that only it can do, for every unit", "Unit behaviour", "docs/gameplay, src/ecs, public/assets/data", "M", ["ST-ALL"],
+  goal="Each side has enough units, but many differ only in their numbers. Reviews of similar games name sides that feel alike as the third biggest complaint (docs/gameplay/lessons-from-reviews.md).",
+  read=["docs/gameplay/units-1950.md", "src/ecs/combat/specialistsAndHeroes.js", "docs/gameplay/lessons-from-reviews.md"],
+  do=["List for each 1950s unit what only it can do in a real match today, tried in a match and not read from `units.json`, where many abilities are only a label.",
+      "Where there is nothing, first use what open rows already bring (AB rows, U25, C11). For the rest, one small, believable ability each, with its button and its weakness.",
+      "Take labels out of the data that do nothing."],
+  gate="The list in docs/gameplay; a test through the real scene for every new ability; a test that no ability in the data is without effect.")
+RV("AI60", "Computer players pull back, gather and come again", "AI opponent", "src/ai", "M", ["AI05", "AI53"],
+  goal="An opponent that feeds its units into a lost fight one by one is easy to beat and dull to watch.",
+  read=["src/ai/SkirmishMatchAI.js", "src/ai/difficulty/AIDifficulty.js", "docs/gameplay/teams-and-parade.md"],
+  do=["A group that is losing goes back to a safe place together (U62), is repaired and filled up, and attacks again only when it is strong enough, somewhere else if the way is well defended. Easy does this late, Brutal early."],
+  gate="200 headless matches: each level beats the one below in at least 60%. Fewer units lost one at a time than before.")
+RV("C33", "Big weapons feel big: shake, glow and hot air", "Combat", "src/rendering, src/core", "S", ["C17", "P04"],
+  goal="A superweapon or a battleship's gun goes off like any other shot.",
+  read=["docs/design-system/effects.md", "docs/design-system/gameplay-feel.md", "docs/design-system/accessibility.md"],
+  do=["A small shake that depends on size and distance, a glow that lights the ground for a moment, hot air over fires and rocket engines, and a dip in the music. Follows the graphics level; no shake with reduced motion; no flashes that break the rules of DS22. Never part of the match state."],
+  gate="Video of a railway gun, a missile and a nuclear strike, near and far; the same with reduced motion; no more than 1 ms a frame.")
+RV("GV142", "A mood of light for each climate and time of day", "Graphics: shared", "src/rendering, docs/design-system", "M", ["M16", "P04"],
+  goal="Desert at noon, a winter dawn and wet grass under cloud look much alike apart from the ground. Night, lamps and shadows have rows of their own; this is the colour of the whole picture.",
+  read=["docs/design-system/mood-board.md", "docs/design-system/colour-tokens.md"],
+  do=["A colour setting for each of the four climates at dawn, noon, dusk and night, that changes slowly, with a little haze far from the middle of the view. Weather shifts it.",
+      "Sides, health bars, orders and resources keep their colours, and the menus aren't touched. Off at Very low."],
+  gate="Sixteen pictures of one base side by side; colours of the eight players still told apart, also when colour-blind; at most 1 ms a frame.")
+RV("QA44", "Our match picture beside three big strategy games", "Quality", "docs/design-system", "S", ["QA26"],
+  goal="Markus, 2 Jan 2027: \"i want this to end up being a AAA quality game\". Nobody has written down what is still missing beside games that are.",
+  read=["docs/gameplay/lessons-from-reviews.md", "docs/design-system/mood-board.md"],
+  do=["Same kinds of scene, such as base, battle, night, menu and results, beside three big strategy games of the last ten years: light, movement, sound, menus, and what happens when one clicks. Describe and link their pictures, don't copy them.",
+      "The ten differences a player notices first, each with the row that closes it, or a new one."],
+  gate="One page in docs/design-system with the ten, in order.")
 # What the painted story panels show and the game did not have yet. Markus, 2 Jan 2027: "you need to analyze all of the panels that anti-gravity has
 # generated and identify any additional units, buildings, or even [...] Civilian buildings and units". The list: docs/gameplay/story-panels.md.
 # The Crystal Battery Van and the Generator Trailer are in roster_1950.py.
@@ -12427,6 +12604,11 @@ FIRST = ["QA27", "U64", "B34", "U45",  # nothing gets stuck
          "M93", "M94", "GV132", "EC83", "GV133", "M95",  # crystals that look copied and pasted, and their cores (2 Jan 2027)
          "M100", "B49", "M96", "M98", "M99", "GV138", "B33",  # a base at the coast by night: stray lines, water, light and shadow (2 Jan 2027)
          "UI81", "UI80", "UI79", "U84",  # orders that are hard to finish or cancel (2 Jan 2027); before them: no button for patrol, helicopters that can't land; his problem reports of the same day: superweapons without their own building
+         # the review of the whole game, 2 Jan 2027: "please fix all of the issues identified"
+         "F25", "CM24", "E15", "GM47", "NV22", "U85", "EC84", "M102", "UI88", "VO12",  # finished work that no match used
+         "CM17", "CM20", "CM18", "GV127", "GV140", "CM19", "CM21", "CM22", "CM23",  # cutscenes and the first campaign
+         "AI53", "QA01", "P14", "P05", "P13", "QA43",  # fair levels, speed and checks
+         "AU10", "AU04", "B06", "M13", "U25", "AB01", "EC32", "C18", "UI71",  # thin areas
          "GM02", "GM28", "AI34", "EC59", "EC69", "EC70", "EC77", "UR103", "M59", "UI54", "UI56", "B31", "B32", "B38", "RA13", "GA-B23", "GB-B23", "GC-B23", "GA-B22", "GB-B22", "GC-B22", "EC23", "M55", "M51", "M72", "M69", "U67", "U44", "B39", "M70", "M56", "AU28", "U46", "EC51", "GV68", "GV69", "M54", "M52", "M53", "EC46", "M50", "AU27", "GM19", "EC39", "AI30",
          "B15", "B16", "C06", "C15", "C22", "U34", "U36", "C25", "C26", "B18", "B19", "B20", "U22", "U37", "B21", "U23", "B22", "U38", "P10", "P12", "M41", "M29", "M30", "P08", "CM02", "P09", "E11", "RA04", "RA03", "RA10", "FW02", "M40", "GA-U22", "GA-U23", "UI28", "UI29", "UI34", "F23", "EC40", "F20",
          "F24",
@@ -12680,6 +12862,13 @@ _HOLD_CLAUDE_THREAD = {
     "reason": "Being built since 1 Jan 2027 in the Claude project thread \"Build gameplay and engine queue rows\"",
     "until": None,
 }
+_HOLD_REVIEW = {"reason": "Built in the project thread of the review of 2 Jan 2027, which puts them into CLOSED"}
+_HOLD_REVIEW_THREADS = {"reason": "Built in a project thread of its own, which puts it into CLOSED"}
+# Markus, 2 Jan 2027, on a card: "Park them until 1.0 is out". The plans stay; nobody works on 2050 until the 1950s game is finished.
+_HOLD_2050 = {
+    "reason": "Markus, 2 Jan 2027: the 2050 war is parked until version 1.0 is out",
+    "until": "R10",
+}
 # Markus, 2 Jan 2027, on a card: Claude fills in only the numbers of these rows ("Yes, only the numbers"); the drawings stay with
 # the other agents. Each PR that finishes some moves them from here to CLOSED.
 _HOLD_CLAUDE_STATS = {
@@ -12687,6 +12876,9 @@ _HOLD_CLAUDE_STATS = {
     "until": None,
 }
 HOLDS = {
+    **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
+    **dict.fromkeys(["F25", "E15", "GM47", "NV22", "U85", "EC84", "M102", "UI88", "VO12"], _HOLD_REVIEW),
+    **dict.fromkeys(["CM17", "CM18", "CM20", "CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
     **dict.fromkeys([
         "SB-W14", "SB-W15", "SB-W16", "SB-W17", "SB-W18", "SB-W23", "SB-W25", "SB-W26", "SB-W27", "SB-W28", "SB-W29",
         "SB-W30", "SB-W31", "SB-W32", "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34",
@@ -13605,6 +13797,55 @@ RUN_CHOICES.append({
     "chose": "Through every sign that it crosses, and on while more mines show ahead, 24 tiles at most",
     "instead_of": ["As long as one sign"],
     "why": "In deep fields the team came out of the lane onto the next mine.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": 'CM17', "question": 'How are the cutscenes shown?',
+    "chose": 'Markus: pictures with scrolling text and voice on small screens and phones, videos on computers with bigger screens and more memory. Claude set the line at 1280 x 720 and 8 GB, and lets the picture play wherever a video is missing',
+    "instead_of": ['Videos everywhere', 'Pictures everywhere'],
+    "why": 'Markus wrote it in the review thread. With the picture as a fallback the story can be told before the videos are made.',
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": 'EX01', "question": 'When is the 2050 war built?',
+    "chose": 'Markus, on a card: parked until version 1.0 is out',
+    "instead_of": ['A small taste in 1.0', 'Keep the rows in the queue'],
+    "why": '476 of 1,242 open rows were for 2050 and none was finished. QA15 no longer waits for EX01, since that would have held version 1.0 back.',
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": 'CM05', "question": "What do the UN's missions wait for?",
+    "chose": 'Not for crystal that cracks walls (EC29). One row per mission, CM20 to CM23. Chosen for Markus by Claude after "please fix all of the issues identified"',
+    "instead_of": ['Wait for EC29, which waits for the new walls', 'All 12 missions side by side'],
+    "why": 'All 12 missions were the same small starter, and a side effect held up the whole campaign.',
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": 'R10', "question": 'Does version 1.0 need online play?',
+    "chose": 'No: R08 and QA17 leave its list and stay in the queue. Chosen for Markus by Claude',
+    "instead_of": ['Full online play in 1.0'],
+    "why": '2 of 16 online rows are done, a server costs money, and Markus put multiplayer last on 23 Dec 2026.',
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": 'F25', "question": 'When is a row done?',
+    "chose": 'When the real match or menu loads it, with a check in CI. Chosen for Markus by Claude',
+    "instead_of": ['When its own tests pass'],
+    "why": 'More than 45 rows were done whose code no match ever ran.',
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": 'GM48', "question": 'How long should a match last?',
+    "chose": 'The player chooses: quick, normal (two hours or more, Q72) or long. Chosen for Markus by Claude',
+    "instead_of": ['Long matches only', 'Short matches only'],
+    "why": 'Test matches take ten minutes, Q72 says two hours, and both kinds of player exist.',
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": 'P13', "question": 'Do pictures get smaller to fit in memory?',
+    "chose": 'No: full quality on computers that can show it, and only what a match needs is loaded. Phones and weak computers have the graphics levels. Chosen for Markus by Claude',
+    "instead_of": ['Smaller pictures for all', 'No phones'],
+    "why": 'Markus: "i want this to end up being a AAA quality game, and this goes against that".',
 })
 
 RUN_CHOICES.append({
