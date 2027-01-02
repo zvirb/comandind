@@ -1,10 +1,6 @@
 # Work queue
 
-<<<<<<< HEAD
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2406 rows.
-=======
-Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2405 rows.
->>>>>>> origin/master
+Everything needed to take the game from today's repo (7 Dec 2026 review) to a finished, released game: 2407 rows.
 
 | File | What it is |
 |---|---|
