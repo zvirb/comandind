@@ -98,6 +98,10 @@
     object-fit: cover;
 }
 
+.sb-layer--plate {
+    image-rendering: auto;
+}
+
 .sb-layer--overlay {
     pointer-events: none;
 }
