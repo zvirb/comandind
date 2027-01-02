@@ -16,6 +16,7 @@ import { TextureAtlasManager } from './rendering/TextureAtlasManager.js';
 import { UIUpdateManager } from './core/UIUpdateManager.js';
 import { SceneManager, SCENES, DEFAULT_TRANSITIONS } from './core/SceneManager.js';
 import { MainMenuScene, CampaignScene, MapEditorScene, SkirmishSetupScene, LoadingScene, ResultsScene } from './scenes/menuScenes.js';
+import { CutsceneScene } from './scenes/CutsceneScene.js';
 import { GameScene } from './scenes/GameScene.js';
 import { GameAudio } from "./audio/GameAudio.js";
 import { CrashRecoveryController } from "./core/crashRecovery.js";
@@ -202,6 +203,7 @@ class CommandAndIndependentThought {
         manager
             .register(SCENES.MENU, (m) => new MainMenuScene(m, services))
             .register(SCENES.CAMPAIGN, (m) => new CampaignScene(m, services))
+            .register(SCENES.CUTSCENE, (m) => new CutsceneScene(m, services))
             .register(SCENES.SETUP, (m) => new SkirmishSetupScene(m, services))
             .register(SCENES.EDITOR, (m) => new MapEditorScene(m, services))
             .register(SCENES.LOADING, (m) => new LoadingScene(m, services))

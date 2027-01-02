@@ -128,7 +128,7 @@ export class ChronicleAudio {
                 this.manifest = doc;
                 this.clipById.clear();
                 for (const entry of doc.lines || []) {
-                    if (CHRONICLE_VOICE_IDS.has(entry?.id)) {
+                    if (CHRONICLE_VOICE_IDS.has(entry?.id) || entry?.id?.startsWith("cs-")) {
                         this.clipById.set(entry.id, entry);
                     }
                 }
@@ -263,6 +263,40 @@ export class ChronicleAudio {
         this._startSubtitleLoop(durationSec);
         this._emitState();
         return includeFoley && entry.foleyIds?.length > 0;
+    }
+
+    /** Load one clip and say how long it is, or null where there is none (story scenes, CM17). */
+    async clipSeconds(voiceId) {
+        await this.ensureManifest();
+        return (await this.loadVoiceBuffer(voiceId))?.duration ?? null;
+    }
+
+    /** Play a loaded clip on its own, from a moment inside it. */
+    playClip(voiceId, offsetSec = 0) {
+        this.stopVoice();
+        const buffer = this.voiceBuffers.get(voiceId);
+        if (this.destroyed || !buffer || !this.voiceGain || offsetSec >= buffer.duration) return false;
+        const source = this.context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(this.voiceGain);
+        const active = { source };
+        this.activeVoice = active;
+        source.onended = () => {
+            if (this.activeVoice !== active) return;
+            this.activeVoice = null;
+            this._syncDucking(false);
+        };
+        source.start(0, offsetSec);
+        this._syncDucking(true);
+        return true;
+    }
+
+    /** Give the memory of everything that was loaded back. It loads again when it is played again. */
+    releaseBuffers() {
+        this.stopVoice();
+        this.stopFoley();
+        this.voiceBuffers.clear();
+        this.foleyBuffers.clear();
     }
 
     _updateSubtitle(elapsedSec) {
