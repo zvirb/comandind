@@ -1,0 +1,240 @@
+{
+  "job": "GV127",
+  "storyboard": "storyboard-1",
+  "title": "The First Cherenkovite War — Painted Plates (1947-1956)",
+  "tool": "Antigravity built-in image-generator (zero additional cost)",
+  "styleReference": "public/assets/title-crater.webp",
+  "styleSpec": "16:9 cinematic oil-matte painting matching title-crater.webp: grounded 1950s real-world materials, atmospheric haze and depth, volumetric light, realistic weathered faces, cyan-blue Cherenkovite (#4CB8FF/#C4E8FF/#38BDF8/#67E8F9), zero baked text/flags/red-cross/green-crystal/walkers.",
+  "export": {
+    "aspectRatio": "16:9",
+    "format": "webp",
+    "quality": 92,
+    "method": 6
+  },
+  "panels": [
+    {
+      "id": "1.1",
+      "slug": "panel-1-1",
+      "sourceFile": "panel_1_1_blue_streaks_marsa_zarqa_v2_1798874917298.jpg",
+      "plate": "plates/panel-1-1.webp",
+      "motifs": ["compass"],
+      "brief": "Night rooftops of Marsa Zarqa on the Cyrenaica coast; blue-white bolides streak over flat mud-brick roofs, one minaret, and oil-lit fishing boats while a fisherman kneels beside a child staring at a spinning brass compass."
+    },
+    {
+      "id": "1.2",
+      "slug": "panel-1-2",
+      "sourceFile": "panel_1_2_floating_magnet_v2_1798874920139.jpg",
+      "plate": "plates/panel-1-2.webp",
+      "motifs": ["white-coat"],
+      "brief": "1947 Geneva university chemistry lab under overcast window light; a steel horseshoe magnet levitates above glowing cyan Cherenkovite in a lead tray, crystal dust sprouts on the windowsill, and the older chief chemist drapes his white coat over his young assistant's burned sleeve."
+    },
+    {
+      "id": "1.3",
+      "slug": "panel-1-3",
+      "sourceFile": "panel_1_3_blue_sickness_1798874968928.jpg",
+      "plate": "plates/panel-1-3.webp",
+      "motifs": ["empty-chair", "theater-map"],
+      "brief": "Split oil painting: left side inside a dusty Cyrenaica UN canvas medical tent where a doctor examines wheat and horn turned blue-clear beside sick farmers; right side a wood-paneled council room with a wall world map and one empty chair."
+    },
+    {
+      "id": "1.4",
+      "slug": "panel-1-4",
+      "sourceFile": "panel_1_4_cairo_walkout_1798874997888.jpg",
+      "plate": "plates/panel-1-4.webp",
+      "motifs": ["empty-chair"],
+      "brief": "1949 Cairo conference hall bathed in angled dust-beam sunlight; imam, Coptic priest, Hindu teacher, and Druze elder walk out leaving empty chairs behind while the Geneva commissioner stands over his charter."
+    },
+    {
+      "id": "1.5",
+      "slug": "panel-1-5",
+      "sourceFile": "panel_1_5_two_faces_of_geneva_1798875038308.jpg",
+      "plate": "plates/panel-1-5.webp",
+      "motifs": [],
+      "brief": "Split-level cutaway of Geneva Commission HQ: warm wood-paneled assembly above with the commissioner at a lectern under a blank banner; stark basement lab below with engineers fighting a flickering valve computer, a smoking cyan-lit battery van, and spilling chart paper."
+    },
+    {
+      "id": "2.1",
+      "slug": "panel-2-1",
+      "sourceFile": "panel_2_1_concrete_belt_1798874686893.jpg",
+      "plate": "plates/panel-2-1.webp",
+      "motifs": ["tea-glass", "theater-map"],
+      "brief": "Daylight Cyrenaica exclusion line matching title-crater palette; stepped concrete wall, pillboxes, watchtowers, twin artillery behind the parapet, glowing blue crater plume through open steel gates, villagers carrying a door with goats, and a fisherman handing a glass of tea to a UN commander."
+    },
+    {
+      "id": "2.2",
+      "slug": "panel-2-2",
+      "sourceFile": "harvester_raid_dusk_1798875141539.jpg",
+      "plate": "plates/panel-2-2.webp",
+      "motifs": [],
+      "brief": "Dusk desert haul road in a rocky wadi; four low-slung wedge ambush scout cars burst through white dust and smoke to flank a broad-shouldered tracked 1950s UNCC harvester scooping glowing cyan-blue Cherenkovite chunks."
+    },
+    {
+      "id": "2.3",
+      "slug": "panel-2-3",
+      "sourceFile": "panel_2_3_first_crack_1798875093898.jpg",
+      "plate": "plates/panel-2-3.webp",
+      "motifs": [],
+      "brief": "Rainy season at Wall Sector Four; towering cyan Blueglass splits a nine-month-old concrete barrier from within while rain-soaked engineers patch with a cement mixer and a slate-coated Geneva observer with an umbrella takes notes beside an ivory 1950s sedan."
+    },
+    {
+      "id": "2.4",
+      "slug": "panel-2-4",
+      "sourceFile": "panel_2_4_cleanup_agreement_v2_1798875194018.jpg",
+      "plate": "plates/panel-2-4.webp",
+      "motifs": ["empty-chair", "tea-glass"],
+      "brief": "Rain-streaked UN field tent opening onto the concrete wall gate; UN commander and Geneva official sign an agreement across a wooden table holding a tea glass full of pens beside a fourth empty chair while ivory tanks roll in behind a sentry."
+    },
+    {
+      "id": "3.1",
+      "slug": "panel-3-1",
+      "sourceFile": "panel_3_1_outside_our_own_gate_1798875255488.jpg",
+      "plate": "plates/panel-3-1.webp",
+      "motifs": ["compass"],
+      "brief": "Twilight outside the towering concrete wall with faint blue crater glow rising behind it; the fisherman kneels with a child pointing his brass compass back through the concrete while an imam and priest share a single camp lamp beside canvas tents."
+    },
+    {
+      "id": "3.2",
+      "slug": "panel-3-2",
+      "sourceFile": "panel_3_2_blue_bands_white_tanks_1798875276174.jpg",
+      "plate": "plates/panel-3-2.webp",
+      "motifs": [],
+      "brief": "Dusty desert canyon below the exclusion wall; desert ambush jeeps skid away as sleek ivory 1950s tanks wearing pale-blue turret bands fire long-range cannon flashes across the wadi ahead of an unnumbered covered truck."
+    },
+    {
+      "id": "3.3",
+      "slug": "panel-3-3",
+      "sourceFile": "panel_3_3_night_trucks_v2_1798875330076.jpg",
+      "plate": "plates/panel-3-3.webp",
+      "motifs": ["compass"],
+      "brief": "Cold night surveillance over a coastal industrial quay; cold smokeless chimneys under stark floodlights as canvas-covered trucks glowing faintly cyan roll toward a waiting freighter, framed past a gloved foreground hand holding a brass compass and telephoto lens."
+    },
+    {
+      "id": "3.4",
+      "slug": "panel-3-4",
+      "sourceFile": "panel_3_4_front_page_1798875335536.jpg",
+      "plate": "plates/panel-3-4.webp",
+      "motifs": ["empty-chair"],
+      "brief": "Split composition: left side a vintage rotary newsroom printing press with a pressman holding up a blank broadsheet; right side a crowded sunlit diplomatic chamber where delegates erupt around Geneva's conspicuously empty chair."
+    },
+    {
+      "id": "4.1",
+      "slug": "panel-4-1",
+      "sourceFile": "panel_4_1_thrown_out_clean_1798875459203.jpg",
+      "plate": "plates/panel-4-1.webp",
+      "motifs": [],
+      "brief": "Crater rim overlook above glowing blue fissures; crewmen scrub pale-blue UN bands off ivory oscillating-turret tanks as neighboring ivory tanks fire down into a UN column below, igniting an orange propellant cook-off."
+    },
+    {
+      "id": "4.2",
+      "slug": "panel-4-2",
+      "sourceFile": "panel_4_2_one_day_of_peace_1798874695163.jpg",
+      "plate": "plates/panel-4-2.webp",
+      "motifs": ["three-chairs-occupied", "theater-map", "compass"],
+      "brief": "Inside a sunlit white canvas truce tent with parked tanks in the desert haze outside; all three wooden chairs occupied by the UN commander, veiled desert elder, and Geneva diplomat leaning over a glowing blue-marked theater map with a tea glass and brass compass."
+    },
+    {
+      "id": "4.3",
+      "slug": "panel-4-3",
+      "sourceFile": "panel_4_3_good_customers_1798875416625.jpg",
+      "plate": "plates/panel-4-3.webp",
+      "motifs": [],
+      "brief": "Symmetrical split interior of the Grand Hotel Zurich: twin paneled suites on left and right where UN and desert buyers sign over identical glowing cyan fuel crates while in the red-carpeted center corridor a Geneva salesman swaps his lapel pin under the young chemist's gaze."
+    },
+    {
+      "id": "4.4",
+      "slug": "panel-4-4",
+      "sourceFile": "panel_4_4_intercepted_manifest_v2_1798875581240.jpg",
+      "plate": "plates/panel-4-4.webp",
+      "motifs": [],
+      "brief": "Moody bunker intelligence desk under a warm brass lamp; heavy steel teletype spilling pin-fed manifest paper with abstract columns double-circled in red grease pencil beside a brass mug, rubber stamp, and small glowing blue Cherenkovite sample."
+    },
+    {
+      "id": "4.5",
+      "slug": "panel-4-5",
+      "sourceFile": "panel_4_5_exact_weapon_v3_1798875625771.jpg",
+      "plate": "plates/panel-4-5.webp",
+      "motifs": [],
+      "brief": "Split oil plate: left side an open snow-covered Alpine silo shaft as a precision splinter missile blooms into dozens of steel dart arcs; right side a stone village street three days later choked with glowing cyan crystal erupting out of a brass water tap beside a woman holding a jug."
+    },
+    {
+      "id": "4.5b",
+      "slug": "panel-4-5b",
+      "sourceFile": "panel_4_5b_whose_wind_v2_1798875746562.jpg",
+      "plate": "plates/panel-4-5b.webp",
+      "motifs": [],
+      "brief": "Dusk desert quarry beside a mud-brick village; a hand-winched patchwork rocket gantry sits ready as cyan mist drifts back over a laundry line in front of a priest and village woman looking out across the basin."
+    },
+    {
+      "id": "4.5c",
+      "slug": "panel-4-5c",
+      "sourceFile": "panel_4_5c_one_days_warning_v2_1798875790595.jpg",
+      "plate": "plates/panel-4-5c.webp",
+      "motifs": ["tea-glass"],
+      "brief": "View from a concrete bunker ledge holding a commander's vibrating amber tea glass: a silver four-propeller bomber arcs past fluttering leaflets and departing herders with sheep while a towering mushroom dust plume erupts across the distant salt flat."
+    },
+    {
+      "id": "4.6",
+      "slug": "panel-4-6",
+      "sourceFile": "panel_4_6_valais_power_towers_final_1798875890955.jpg",
+      "plate": "plates/panel-4-6.webp",
+      "motifs": ["empty-chair", "theater-map"],
+      "brief": "Snowy Valais Alpine pass at blue hour; tapered concrete-and-steel power towers march toward domed Station One, foreground cutaway revealing glowing cyan turbine rings beside a chained dark coal plant and an empty swivel chair inside a glass watch booth."
+    },
+    {
+      "id": "4.7",
+      "slug": "panel-4-7",
+      "sourceFile": "panel_4_7_the_first_bill_1798875855934.jpg",
+      "plate": "plates/panel-4-7.webp",
+      "motifs": [],
+      "brief": "High-windowed marble switching hall overlooking a European city at dusk; a clerk pulls heavy copper knife switches beside a child's crayon lightbulb drawing pinned to the board while entire blocks across the river go dark."
+    },
+    {
+      "id": "4.8",
+      "slug": "panel-4-8",
+      "sourceFile": "panel_4_8_ultimatum_three_channels_v3_1798874803670.jpg",
+      "plate": "plates/panel-4-8.webp",
+      "motifs": ["empty-chair", "tea-glass", "compass"],
+      "brief": "Three-way night triptych: left, UN bunker commander with overturned tea glass, brass compass, and glowing amber bulbs; center, 18-year-old saboteur in Alpine snow beside power towers above a warm vacuum-tube radio trailer; right, empty leather chair before a warning printer overlooking glowing Alpine lines."
+    },
+    {
+      "id": "5.1",
+      "slug": "panel-5-1",
+      "sourceFile": "panel_5_1_the_night_europe_lit_up_v3_1798876008222.jpg",
+      "plate": "plates/panel-5-1.webp",
+      "motifs": [],
+      "brief": "Split gallery-and-valley night panorama: left, the young chemist in white coat stares at relentless ticker tape spilling from a warning printer; right, twelve massive Alpine towers blaze bright cyan-white across snowy mountain valleys."
+    },
+    {
+      "id": "5.2",
+      "slug": "panel-5-2",
+      "sourceFile": "panel_5_2_alpine_climax_1798875954446.jpg",
+      "plate": "plates/panel-5-2.webp",
+      "motifs": ["compass"],
+      "brief": "Alpine climax at 04:01 UTC: kneeling in deep snow beside a brass compass, the young saboteur depresses a wooden detonator plunger blowing twin cooling stations in orange fireballs while Station One's steel dome splits open under two incoming shells diving into a blinding cyan core beam."
+    },
+    {
+      "id": "5.3",
+      "slug": "panel-5-3",
+      "sourceFile": "panel_5_3_shattered_core_1798876006514.jpg",
+      "plate": "plates/panel-5-3.webp",
+      "motifs": [],
+      "brief": "Silent high-altitude view above the dark curve of Europe and the Mediterranean; a colossal luminous cyan-white anvil column punches silently from the Alps into sweeping stratospheric jet-stream ribbons."
+    },
+    {
+      "id": "5.4",
+      "slug": "panel-5-4",
+      "sourceFile": "panel_5_4_three_front_pages_1798876195923.jpg",
+      "plate": "plates/panel-5-4.webp",
+      "motifs": ["white-coat"],
+      "brief": "Split night interior: left, the older Geneva chairman locks the rolled warning tape inside a heavy brass wall vault above three blank broadsheets under a green banker's lamp; right, in a vaulted Basel brick cellar the young chemist hides a metal tin behind a loose brick beside a white coat draped over a wooden chair."
+    },
+    {
+      "id": "5.5",
+      "slug": "panel-5-5",
+      "sourceFile": "panel_5_5_jet_stream_1798876150639.jpg",
+      "plate": "plates/panel-5-5.webp",
+      "motifs": ["white-coat", "theater-map"],
+      "brief": "High-orbital daylight-to-dusk projection of Europe, the Mediterranean, and North Africa with glowing cyan jet-stream spore ribbons spreading across southern latitudes, plus a circular corner inset of the Basel brick wall hiding the tin behind a draped white coat."
+    }
+  ]
+}

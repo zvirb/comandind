@@ -339,7 +339,7 @@ test("a computer player puts its barracks where its power reaches, and in the da
     game.run(0.5);
     const evaluate = game.base.evaluate.bind(game.base);
     const hq = at(game.base.yardsOf("factionA")[0]);
-    const near = { tx: Math.round(hq.x / T) - 6, ty: Math.round(hq.y / T) };
+    const near = { tx: Math.round(hq.x / T) - 7, ty: Math.round(hq.y / T) }; // both leave a street to the headquarters
     const far = { tx: Math.round(hq.x / T) + 8, ty: Math.round(hq.y / T) };
     let allowed = [near, far];
     game.base.evaluate = (side, type, tx, ty, ...rest) => (allowed.some((spot) => spot.tx === tx && spot.ty === ty)
