@@ -192,6 +192,11 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
             const { bingo, siteId, goalId, isRisky, isDown, isDiverted } = fu.flight;
             mixStr(`FF:${toFixed(fu.amount)},${toFixed(fu.capacity)},${toFixed(bingo)},${siteId ?? 0},${goalId ?? 0},${isRisky ? 1 : 0}${isDown ? 1 : 0}${isDiverted ? 1 : 0}|`);
         }
+        const un = entity.getComponent?.("UnitComponent");
+        if (un && (un.teamId || un.fillsTeamId)) mixStr(`TM:${un.teamId ?? 0},${un.fillsTeamId ?? 0}|`);
+        if (un?.teamwork > 0) mixStr(`TW:${un.teamwork}|`);
+        if (un?.teamStep) mixStr(`TS:${toFixed(un.teamStep.x)},${toFixed(un.teamStep.y)},${Math.trunc(un.teamStep.untilMs)}|`);
+        if (un?.shieldedBy) mixStr(`SB:${un.shieldedBy.join(",")}|`);
         const fa = entity.getComponent?.("FallingAircraftComponent");
         if (fa) {
             mixStr(`FA:${fa.unitType},${fa.cause},${toFixed(fa.x1)},${toFixed(fa.y1)},${Math.trunc(fa.startMs)},${Math.trunc(fa.fallMs)},${Math.trunc(fa.damage)}|`);
@@ -289,6 +294,12 @@ export function hashSimState(world, tick = world?.tick ?? 0) {
     }
     if (world?.wind) {
         mixStr(`W:${world.wind.directionIndex},${world.wind.strengthIndex};`);
+    }
+    if (world?.teamSystem?.hasActiveState()) {
+        mixStr(`TE:${world.teamSystem.hash()};`);
+    }
+    for (const [tag, system] of [["CV", world?.convoySystem], ["SC", world?.scoutSystem], ["TW", world?.teamworkSystem]]) {
+        if (system?.hasActiveState()) mixStr(`${tag}:${system.hash()};`);
     }
     if (world?.chemicalResidueSystem?.hasActiveState?.()) {
         mixStr(`CR:${world.chemicalResidueSystem.hash()};`);

@@ -24,6 +24,7 @@ import {
     UnitComponent
 } from "../Component.js";
 import { isUnitPanicking } from "../emotion/panic.js";
+import { isStepping } from "../teams/teamSteps.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
 import { NavMap } from "../../pathfinding/NavMap.js";
 import { getWorldObstacleLookup, traceDirectFireObstacle } from "./lineOfFire.js";
@@ -687,6 +688,7 @@ export function notifyOutOfReachHit({
     simTimeMs = world?.simTimeMs ?? 0
 } = {}) {
     if (!world || !hasActiveAISystem(world) || !isAliveUnit(target)) return false;
+    if (isStepping(target)) return false; // its team has found it a place against this enemy (U53)
     const targetSide = sideOf(target);
     if (!targetSide || !attackerSide || !areSidesEnemies(attackerSide, targetSide, world)) return false;
 
@@ -747,7 +749,7 @@ export function notifyOutOfReachHit({
     const reactors = [];
     for (const entity of world.entities || []) {
         if (!isAliveUnit(entity)) continue;
-        if (sideOf(entity) !== targetSide) continue;
+        if (sideOf(entity) !== targetSide || isStepping(entity)) continue;
         if (entity === target) {
             reactors.push(entity);
             continue;

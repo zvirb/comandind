@@ -12,6 +12,7 @@ import { BuildingComponent, MovementComponent, SpriteComponent, TransformCompone
 import { AnimalComponent } from "../ecs/ResourceComponents.js";
 import { TrainCarComponent, TrainComponent } from "../ecs/economy/TransportSystem.js";
 import { System } from "../ecs/System.js";
+import { sporeTreeFrameState } from "./sporeTreeRendering.js";
 
 /** The layer of all that stands. Flat buildings, rubble, fields and tracks lie in "buildings" below it. */
 export const STANDING_LAYER = "units";
@@ -73,6 +74,7 @@ export class StandingLayerSystem extends System {
         Object.assign(this, { application, camera, terrainRenderer, tileSize, teamColor, isSeen });
         this.sortedTick = null;
         this.trees = new Map(); // tile index -> sprites
+        this.sporeSprites = new Map(); // active spore tree sprite -> animation metadata
         this.spareTrees = [];
         this.treeView = "";
         this.crystals = new Map(); // tile index -> { sprite, glow, glowBaseAlpha }
@@ -103,6 +105,7 @@ export class StandingLayerSystem extends System {
         this.showTrees(view);
         this.showCrystals(view);
         this.showSeeps(view);
+        this.animateSporeTrees();
         const isDue = this.sortedTick === null || Math.abs(this.world.tick - this.sortedTick) >= SORT_STEPS;
         if (isDue) {
             this.sortedTick = this.world.tick;
@@ -144,7 +147,10 @@ export class StandingLayerSystem extends System {
         for (const [tile, sprites] of this.trees) {
             const [tx, ty] = [tile % width, Math.floor(tile / width)];
             if (isSame && tx >= x0 && tx <= x1 && ty >= y0 && ty <= y1) continue;
-            for (const sprite of sprites) sprite.visible = false;
+            for (const sprite of sprites) {
+                sprite.visible = false;
+                this.sporeSprites.delete(sprite);
+            }
             this.spareTrees.push(...sprites);
             this.trees.delete(tile);
         }
@@ -157,7 +163,7 @@ export class StandingLayerSystem extends System {
         }
     }
 
-    placeTree({ texture, anchor, x, y, scale, skew = 0, tint }) {
+    placeTree({ texture, anchor, x, y, scale, skew = 0, tint, sporeTree = null }) {
         let sprite = this.spareTrees.pop();
         if (!sprite) {
             sprite = new PIXI.Sprite({ eventMode: "none" });
@@ -171,6 +177,8 @@ export class StandingLayerSystem extends System {
         sprite.tint = tint;
         sprite.zIndex = Math.round(y);
         sprite.visible = true;
+        if (sporeTree) this.sporeSprites.set(sprite, sporeTree);
+        else this.sporeSprites.delete(sprite);
         const [left, top, right, bottom] = pictureOf(sprite);
         const [dx, dy] = [(right - left) * TREE_EDGE, (bottom - top) * TREE_EDGE];
         sprite.crown = [left + dx, top + dy, right - dx, bottom - dy];
@@ -326,6 +334,25 @@ export class StandingLayerSystem extends System {
         return sprite;
     }
 
+    /** Advance idle vein pulse & periodic venting dust on visible spore trees. */
+    animateSporeTrees(timeMs = typeof performance !== "undefined" ? performance.now() : ((this.world?.tick ?? 0) * 1000) / 60) {
+        if (this.sporeSprites.size === 0) return;
+        for (const [sprite, spore] of this.sporeSprites) {
+            if (!sprite.visible || sprite.destroyed) continue;
+            const { state, frame } = sporeTreeFrameState({
+                tx: spore.tx,
+                ty: spore.ty,
+                timeMs,
+                idleFrames: spore.idleFrames.length,
+                idleFps: spore.idleFps,
+                ventFrames: spore.ventFrames.length,
+                ventFps: spore.ventFps
+            });
+            const list = state === "vent" && spore.ventFrames.length > 0 ? spore.ventFrames : spore.idleFrames;
+            const nextTex = list[frame % list.length];
+            if (nextTex && sprite.texture !== nextTex) sprite.texture = nextTex;
+        }
+    }
     /** The units on the screen that something stands in front of. */
     findHidden({ left, top, right, bottom }) {
         const buildings = [];
@@ -413,6 +440,7 @@ export class StandingLayerSystem extends System {
     destroy() {
         for (const sprite of [...this.spareTrees, ...[...this.trees.values()].flat()]) sprite.destroy();
         this.trees.clear();
+        this.sporeSprites.clear();
         this.spareTrees.length = 0;
         for (const rec of this.crystals.values()) {
             rec.sprite.destroy();

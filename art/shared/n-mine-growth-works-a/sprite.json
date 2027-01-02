@@ -1,0 +1,54 @@
+{
+  "size": [
+    144,
+    144
+  ],
+  "anchor": [
+    0.5,
+    0.5
+  ],
+  "facings": 1,
+  "team": false,
+  "animations": {
+    "shovel-2": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "drill-rig": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "crusher-conveyor": {
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "pump-raft": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "pump-raft-broken": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "winding-tower": {
+      "frames": 6,
+      "fps": 6,
+      "loop": true
+    },
+    "winding-tower-broken": {
+      "frames": 2,
+      "fps": 2,
+      "loop": true
+    },
+    "quarry-face-2": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    }
+  }
+}

@@ -3801,6 +3801,193 @@
         }
       }
     },
+    "convoy": {
+      "type": "object",
+      "description": "Columns of trucks and guards (U50).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "gapTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "airGapTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "airSeenSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "lateTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "waitTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "breakdownSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "contactSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "underFireSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "loopTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "teamwork": {
+      "type": "object",
+      "description": "How units act as a team (U51).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "levels": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "name", "chance", "reactSeconds"],
+            "properties": {
+              "from": { "type": "integer", "minimum": 0, "maximum": 1000 },
+              "name": { "type": "string", "minLength": 1 },
+              "chance": { "type": "number", "minimum": 0, "maximum": 1 },
+              "reactSeconds": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "missSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slowerShare": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fightPoints": {
+          "type": "number",
+          "minimum": 0
+        },
+        "orderPoints": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hitSeconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "shield": {
+      "type": "object",
+      "description": "Teams that shield each other (U53).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "mostStepTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "changeSeconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "noticeTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "frontShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "behindShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "gapTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spreadTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "slowShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "coverShare": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "coverTiles": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fightSeconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "scouting": {
+      "type": "object",
+      "description": "Units that look at all the ground of an area in pairs (U50).",
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string"
+        },
+        "radiusTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "keepAwayTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "awaySeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "stuckSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "waitForMateTiles": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "waitForMateSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "findsSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
     "escort": {
       "type": "object",
       "description": "Guards around a moving unit, and how it waits for them (U47).",

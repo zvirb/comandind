@@ -56,6 +56,8 @@ import {
     restoreUnitLoyaltyState
 } from "../ecs/emotion/emotionDefaults.js";
 import { getEntityVeterancyRank, veterancyTierLabel } from "../ecs/combat/veterancy.js";
+import { enterTeam, teamById, teamOfUnit, teamsOf } from "../ecs/teams/teams.js";
+import { TEAMWORK_MOST } from "../ecs/teams/teamwork.js";
 import { guardPost } from "../ecs/combat/stances.js";
 import { findAirfieldSpot, findFreeGround, findUnitExit } from "../ecs/building/unitExit.js";
 import { bodyRadius } from "../pathfinding/Crowd.js";
@@ -580,6 +582,8 @@ export function captureCampaignCarryOver({
                     colorIndex: Number.isInteger(unit.colorIndex) ? unit.colorIndex : null,
                     playerControlled: unit.playerControlled !== false
                 },
+                teamId: teamOfUnit(match, entity)?.id ?? null,
+                teamwork: unit.teamwork ?? 0,
                 rank,
                 xpMilli: Math.max(0, Math.trunc(Number(unit.xpMilli) || 0)),
                 experience: Math.max(0, Math.trunc(Number(unit.experience) || 0)),
@@ -681,6 +685,7 @@ export function captureCampaignCarryOver({
         buildings,
         mines,
         veterans,
+        ...carriedTeams(match, resolvedPlayerSide, veterans),
         animals,
         ground: {
             tileMap: tileMap && typeof tileMap.toJSON === "function" ? tileMap.toJSON() : null,
@@ -1084,6 +1089,12 @@ function collectGroundTaken(world, tileSize) {
     return taken;
 }
 
+/** The teams of the veterans who go on to the next mission (U49). */
+function carriedTeams(match, side, veterans) {
+    const teams = (match?.teams?.list ?? []).filter(({ id, side: owner }) => owner === side && veterans.some(({ teamId }) => teamId === id));
+    return teams.length > 0 ? { teams: cloneSafeJson(teams) } : {};
+}
+
 function createVeteranEntity(vet, anchorX, anchorY, { world, entityFactory, resolvedPlayerSide }) {
     const owner = vet.owner || {};
     const side = owner.playerId ?? resolvedPlayerSide;
@@ -1394,6 +1405,11 @@ export function applyCampaignCarryOver({
     const placementNav = nav ?? (tileMap ? new NavMap(tileMap) : null);
     let placedIndex = 0;
 
+    if (match && Array.isArray(data.teams) && data.teams.length > 0) {
+        // Who didn't come along is missing from the first moment on, so that a team can fill up again
+        const list = data.teams.map((team) => ({ ...cloneSafeJson(team), side: resolvedPlayerSide, gaps: {} }));
+        match.teams = { nextId: Math.max(teamsOf(match).nextId, ...list.map(({ id }) => id + 1)), list };
+    }
     for (const vet of data.veterans || []) {
         if ((vet.rank ?? 0) < 1) continue;
         const entity = createVeteranEntity(vet, anchor.centerX, anchor.centerY, {
@@ -1461,6 +1477,10 @@ export function applyCampaignCarryOver({
                 entity.addComponent(guardPost(spot.x, spot.y, tileSize));
             }
         }
+
+        const team = teamById(match, vet.teamId);
+        if (team) enterTeam(match, team, entity, false);
+        entity.getComponent(UnitComponent).teamwork = Math.min(TEAMWORK_MOST, Math.max(0, Math.trunc(Number(vet.teamwork) || 0)));
 
         const fuel = entity.getComponent(FuelComponent);
         if (fuel) {

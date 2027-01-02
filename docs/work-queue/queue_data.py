@@ -11209,7 +11209,7 @@ _HOLD_CLAUDE_THREAD = {
     "until": None,
 }
 HOLDS = {
-    **dict.fromkeys(["U49"], _HOLD_CLAUDE_THREAD),
+    **dict.fromkeys(["U23"], _HOLD_CLAUDE_THREAD),
     "AI42": _HOLD_UNTIL_ROSTER,
     "B18": _HOLD_UNTIL_ROSTER,
     "QA06": _HOLD_UNTIL_ROSTER,
@@ -11223,6 +11223,10 @@ HOLDS = {
 # Rows finished without a job PR of their own: "DS-OK": "Markus signed off on <date>, <where>".
 CLOSED = {
     "FU04": "the PR \"FU04: Selected aircraft show how far they can fly\"",
+    "U49": "the PR \"U49: Teams that stay together, fill up and have a name\"",
+    "U50": "the PR \"U50: Two more orders for groups, convoy and scout\"",
+    "U51": "the PR \"U51: Teamwork, who may act as a team and how well\"",
+    "U53": "the PR \"U53: Teammates shield each other\"",
     "C27": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
     "FU03": "the PR \"C27, FU03: Aircraft shot down or out of fuel fall, and hurt what they land on\"",
     "FU02": "the PR \"FU02: Aircraft burn fuel and turn back while they can still land\"",
@@ -11538,4 +11542,130 @@ RUN_CHOICES.append({
     "chose": "The normal cursor, with a label that says how many stay",
     "instead_of": ["The blocked cursor"],
     "why": "The others do take the order.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U49", "question": "Who may join a team besides units with guns?",
+    "chose": "Units that go along with fighters, such as medics, once two with guns are in it",
+    "instead_of": ["Only units with guns"],
+    "why": "A group without its medic would fall apart on the first order. Trucks, harvesters and builders stay out.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U49", "question": "When does a new unit that fills up count as a member?",
+    "chose": "As soon as its way is known to be safe and it sets off",
+    "instead_of": ["When it arrives"],
+    "why": "The player sees it on the card, and it goes along when the team gets an order meanwhile.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U49", "question": "What if Ctrl and a number is pressed that a team has?",
+    "chose": "The number goes to the group, and the team stays without one",
+    "instead_of": ["The team keeps it and the group is refused"],
+    "why": "Ctrl and a number has always worked for groups of anything.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U49", "question": "Does driving to the rally point count as an order of its own?",
+    "chose": "No",
+    "instead_of": ["Yes"],
+    "why": "Otherwise a factory with a rally point could never fill up a team.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U49", "question": "In what shape does a new team move?",
+    "chose": "Auto: as a group without a team does",
+    "instead_of": ["Box"],
+    "why": "Making a team changes nothing that the player did not ask for.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U50", "question": "How does the player close a loop?",
+    "chose": "A Shift-click within 3 tiles of the start or the first place",
+    "instead_of": ["A switch on the card"],
+    "why": "One click on the map, where the way is drawn anyway.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U50", "question": "Does a guard stay with every vehicle that breaks down?",
+    "chose": "Only with one that can't defend itself, and only when another guard is left for the column",
+    "instead_of": ["Always"],
+    "why": "Otherwise one bad engine could take the last guard from ten trucks.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U50", "question": "What does the column do under fire?",
+    "chose": "It drives on, nobody waits, and the guards behind the first one cover it for 15 seconds at most",
+    "instead_of": ["It stops and fights"],
+    "why": "Trucks are safest away from the guns, and a guard that never comes back is no guard.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U50", "question": "How much ground is scouted on a single click?",
+    "chose": "A circle of 16 tiles round it",
+    "instead_of": ["Only the place itself"],
+    "why": "One click is enough for most of it, and a drag sets any other area.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U50", "question": "What do scouts do with ground that a known gun covers?",
+    "chose": "They leave it out and mark the gun on the map",
+    "instead_of": ["They wait until it is gone"],
+    "why": "The row asks them to avoid a fight, and a gun in a tower never goes away.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U51", "question": "With whom does a unit act that is in a team and has an order together with others?",
+    "chose": "With its team",
+    "instead_of": ["With everybody who has the same order"],
+    "why": "A team belongs together until the player says otherwise, and its teamwork and switches are its own.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U51", "question": "How much do fights and orders add to teamwork?",
+    "chose": "About every 10 seconds 3 for a fight together and 1 for an order together",
+    "instead_of": ["As much as a parade"],
+    "why": "The row says a little, and ten minutes of parade are to take a team to the top.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U51", "question": "What happens when a behaviour would slow a move by more than a quarter?",
+    "chose": "It ends for this move, except for getting out of a minefield",
+    "instead_of": ["It ends always"],
+    "why": "Driving on through mines would cost more than the time.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U51", "question": "Do units that merely get into panic lose teamwork?",
+    "chose": "No, they only don't act with the others while it lasts",
+    "instead_of": ["They lose half"],
+    "why": "Half is for leaving a team, and panic has costs of its own.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U53", "question": "Who gets half the damage behind a vehicle?",
+    "chose": "Members of a team that shields each other at that moment, from flat shots",
+    "instead_of": ["Everybody who happens to stand behind a vehicle"],
+    "why": "Otherwise every crowd behind a tank would be half safe, and the teamwork would be worth nothing.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U53", "question": "Who goes behind when the enemy has tanks?",
+    "chose": "Only engineers, trucks, anti-aircraft and long-range guns. Everybody else fights on",
+    "instead_of": ["Whoever loses most from one shot"],
+    "why": "In staged fights soldiers sent in front of or behind the tanks cost more than they saved.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U53", "question": "Do soldiers who reach further than the enemy hide too?",
+    "chose": "No, they stay and keep shooting",
+    "instead_of": ["They hide like the others"],
+    "why": "Against flamethrowers hiding cost more units than it saved.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "U53", "question": "Do convoys and scouts take part?",
+    "chose": "No, they keep the place that their order gives them",
+    "instead_of": ["They shield each other as well"],
+    "why": "The player's order comes first, and both orders are about places.",
 })

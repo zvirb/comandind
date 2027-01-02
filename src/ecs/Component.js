@@ -375,6 +375,13 @@ export class UnitComponent extends Component {
         this.hatches = false; // C26: a tank whose armour stops bullets
         this.hatchesClosedUntilMs = 0; // C26: bullets make the crew close them for a while
         this.holdSignUntilMs = 0; // overhead Hold sign expiry (U63)
+        this.teamId = null; // U49: the team it belongs to (ecs/teams/teams.js)
+        this.newSinceMs = null; // U49: came out of a factory at this time and has had no order of its own yet
+        this.fillsTeamId = null; // U49: the team that it is driving to, to take a free place
+        this.teamStep = null; // U53: a few steps for its team, { x, y, untilMs } (ecs/teams/teamSteps.js)
+        this.shieldedBy = null; // U53: ids of comrades whose vehicles stop flat shots for it, while its team does that
+        this.teamwork = 0; // U51: how well it is used to acting with others, 0 to 1000 (ecs/teams/teamwork.js)
+        this.fillAgainMs = 0; // U49: when it looks for a safe way there again
         this.embarkedInId = null; // transport entity id while carried (U09)
         this.inCrystalHazard = false; // EC09: standing on live Cherenkovite (blocks healing)
         this.crystalLastTileX = null; // EC09: previous integer tile X for traversal damage
@@ -488,6 +495,7 @@ export class MovementComponent extends Component {
         this.pathPlanned = false;
         this.planRank = 0;
         // Escorts (U47): px a second it may drive at most, and the guard that it waits for
+        this.teamCap = null; // U53: a slower pace for its team, in px a second
         this.escortCap = null;
         this.escortWaitsFor = null;
         this.slowsForGuards = true;

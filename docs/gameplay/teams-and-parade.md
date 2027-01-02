@@ -31,6 +31,8 @@ A numbered group (`Ctrl` + `1` to `9`) is a quick way to select, and may hold an
 
 A unit is in one team at a time. A tenth team and later ones have no number, and are found on the map and in the list.
 
+In the game since `U49`: all of the table. Trucks, harvesters and builders are left out of a team, while units without guns that go along with fighters, such as medics, may join. A unit that fills up goes only when nobody gave it an order yet and when its side knows of no enemy gun that covers its way; otherwise it waits and tries again. `Ctrl` + a number takes that number from the team and gives it to a group. The list of all teams and the marks on the map come with `UI57`.
+
 ## 2. Orders that work without a team (`U50`)
 
 At least two units that got the same order together act as a team for as long as it lasts.
@@ -41,6 +43,13 @@ At least two units that got the same order together act as a team for as long as
 | Escort | Guard something that moves, some of them in front | `U24`, `U47` |
 | Convoy | Trucks and guards drive in a column to a place, at the pace of the slowest | `U50` |
 | Scout | Spread out in pairs, look at unknown ground, report, avoid a fight | `U50` |
+
+In the game since `U50`, for everything that drives, walks or swims by itself, also a single unit:
+
+- **Convoy** (`Shift` + `L`, then click). Clicks with `Shift` held add places, and so does `Shift` with a right-click later on. A place at the start makes a loop, which runs until somebody stops it. Guns drive in front, at the end and between the trucks. The first vehicle finds the way and the others follow its track, 2 tiles apart, or 4 by day for a minute after an enemy aircraft was seen. One that breaks down is passed; a guard stays with a truck that broke down if another guard is left. Under fire the column drives on while the guards behind the first one cover it, 15 seconds at most. Harvesters and supply trucks leave their work for it and take it up again at the end.
+- **Scout** (`Shift` + `J`, then click or drag an area). A click means 16 tiles round it. They go in pairs of about the same speed, to ground that nobody of their side has seen first and then to what was seen longest ago. They shoot only at who shot at them, keep two tiles out of reach of guns that they see, and leave out what such a gun covers. What they find stays on the map for two minutes. At the end they meet where they began. Aircraft, builders, trucks and harvesters can't scout.
+
+Both end with any new order, and only for the units that get it. Distances and times are in `rules.json` under `convoy` and `scouting`.
 
 A plain move or attack by units that aren't a team changes nothing: each acts for itself, as today.
 
@@ -59,6 +68,8 @@ Where it comes from: ten minutes of parade take a team from Fresh to As one, the
 
 These are first guesses in `rules.json`, to be tuned in `QA21`.
 
+In the game since `U51` (`src/ecs/teams/teamwork.js`, `TeamworkSystem.js`): who acts as a team, how well, and the common rules of section 4. Between two levels the chance and the time change in a straight line. About every 10 seconds a fight together adds 3 and an order together adds 1, so ten minutes of driving add 60. Whoever is in panic, in a carrier or in a building doesn't count while that lasts. A team comes before an order: its members act with their team, also when others drive in the same convoy. Each of the ten behaviours registers itself with `world.teamworkSystem.register()` and gets its turn from there.
+
 ## 4. The ten behaviours
 
 | Row | Behaviour | When | What they do |
@@ -74,10 +85,12 @@ These are first guesses in `rules.json`, to be tuned in `QA21`.
 | `U61` | Move after firing | Artillery has fired | It shifts before the answer comes |
 | `U62` | Cover a retreat | Ordered back while in a fight | Slow and wounded first, the rest hold and lay smoke |
 
+In the game since `U53` (`src/ecs/teams/ShieldEachOther.js`, numbers under `shield` in `rules.json`): members look at the enemy in sight that costs them most. Against soldiers' weapons whoever loses least goes in front; against tanks everybody fights who can, and only engineers, trucks, anti-aircraft and long-range guns go behind. Against mortars and other shells in an arc they stand two tiles apart instead. Nobody goes further than three tiles from where they stood, places change once in ten seconds at most, and on the way somewhere those behind only slow down. While a team does this, a flat shot does half its damage to whoever has a vehicle of the team in front of them. An order to attack somebody, a convoy and scouting come first.
+
 Rules for all ten:
 
 1. **The player's order always wins.** They choose how to carry it out, never where to go or whom to attack. `Hold position` keeps everybody where they stand, and only turning and sharing targets go on.
-2. **Never slower than it is worth.** A move takes at most a quarter longer than without teamwork. The team's card has `Careful` (standard) and `Fast`, and `Fast` leaves out leapfrog and checking first.
+2. **Never slower than it is worth.** A move takes at most a quarter longer than without teamwork, except to get out of a minefield. The team's card has `Careful` (standard) and `Fast`, and `Fast` leaves out leapfrog and checking first.
 3. **One at a time.** When two apply, the first in this order wins: mines, retreat, umbrella, shield, turns at the front, check first, leapfrog. Thick side, sharing targets and moving after firing go along with any of them.
 4. **Only what they know.** They react to what their own side sees or was just hit by, never to what is hidden.
 5. **A switch for each** in the settings and on the team's card, all on at the start.

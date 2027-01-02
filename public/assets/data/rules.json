@@ -1250,6 +1250,56 @@
     "leashTiles": 8,
     "underFireSeconds": 4
   },
+  "convoy": {
+    "_note": "Columns of trucks and guards (U50, src/ecs/orders/ConvoySystem.js). Distances in tiles. gapTiles lie between two vehicles, airGapTiles by day for airSeenSeconds after an enemy aircraft was seen. The first one slows down for one that is lateTiles behind its place and stops at waitTiles; who stands still for breakdownSeconds stays behind. A place within loopTiles of the start closes a loop.",
+    "gapTiles": 2,
+    "airGapTiles": 4,
+    "airSeenSeconds": 60,
+    "lateTiles": 2.5,
+    "waitTiles": 6,
+    "breakdownSeconds": 12,
+    "contactSeconds": 15,
+    "underFireSeconds": 5,
+    "loopTiles": 3
+  },
+  "scouting": {
+    "_note": "Units that look at all the ground of an area in pairs (U50, src/ecs/orders/ScoutSystem.js). Distances in tiles. One click means radiusTiles round it. They stay keepAwayTiles out of reach of guns that they see, and go on elsewhere after awaySeconds. findsSeconds is how long the enemies that they found stay on the map of their side.",
+    "radiusTiles": 16,
+    "keepAwayTiles": 2,
+    "awaySeconds": 6,
+    "stuckSeconds": 20,
+    "waitForMateTiles": 6,
+    "waitForMateSeconds": 8,
+    "findsSeconds": 120
+  },
+  "teamwork": {
+    "_note": "How units act as a team (U51, src/ecs/teams/TeamworkSystem.js). Teamwork goes from 0 to 1000. Between two levels chance and reactSeconds change in a straight line. A situation that misses isn't tried again for missSeconds. A move takes at most slowerShare longer. fightPoints and orderPoints come about every 10 seconds of a fight or an order together. hitSeconds is how long they know who shot at them without seeing it. First guesses, to be tuned in QA21.",
+    "levels": [
+      { "from": 0, "name": "Fresh", "chance": 0.4, "reactSeconds": 2.5 },
+      { "from": 300, "name": "Drilled", "chance": 0.6, "reactSeconds": 1.8 },
+      { "from": 600, "name": "Practised", "chance": 0.8, "reactSeconds": 1.1 },
+      { "from": 1000, "name": "As one", "chance": 0.95, "reactSeconds": 0.5 }
+    ],
+    "missSeconds": 20,
+    "slowerShare": 0.25,
+    "fightPoints": 3,
+    "orderPoints": 1,
+    "hitSeconds": 5
+  },
+  "shield": {
+    "_note": "Teams that shield each other (U53, src/ecs/teams/ShieldEachOther.js). Distances in tiles. Nobody steps further than mostStepTiles from where they stood, and places change once in changeSeconds at most. Whoever loses at most frontShare of what the worst off member loses to a shot can stand in front, from behindShare on they belong behind. coverShare of a flat shot arrives behind a vehicle that is at most coverTiles away. slowShare is the pace of those who let the others go ahead. Against shells in an arc they keep spreadTiles apart.",
+    "mostStepTiles": 3,
+    "changeSeconds": 10,
+    "noticeTiles": 3,
+    "frontShare": 0.5,
+    "behindShare": 0.55,
+    "gapTiles": 0.5,
+    "spreadTiles": 2,
+    "slowShare": 0.5,
+    "coverShare": 0.5,
+    "coverTiles": 3.5,
+    "fightSeconds": 3
+  },
   "convoyRaiding": {
     "defaultCrateDropShare": 0.7,
     "harvesterDropShareByFaction": {

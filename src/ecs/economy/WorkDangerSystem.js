@@ -14,6 +14,7 @@ import {
 } from "../Component.js";
 import { System } from "../System.js";
 import { areSidesEnemies, distanceToEdge, halfSize, hitOn, sideOf } from "../combat/targeting.js";
+import { isInGroupOrder } from "../orders/groupOrders.js";
 import { canChaseInStance, stanceChaseLimitPx, stanceOf } from "../combat/stances.js";
 import { isUnitPanicking } from "../emotion/panic.js";
 import { DEFAULT_TILE_SIZE } from "../../map/TileMap.js";
@@ -139,7 +140,7 @@ export class WorkDangerSystem extends System {
             if (entity.hasComponent(CombatComponent)) armed.push(entity);
             else if (this.isWorker(entity)) workers.push(entity);
         }
-        if (tick % WATCH_STEPS === 0) this.rememberGuns(new Set(workers.map(sideOf)), armed, now);
+        if (tick % WATCH_STEPS === 0) this.rememberGuns(new Set([...workers.map(sideOf), ...(this.world.teamSystem?.watchingSides() ?? [])]), armed, now);
         for (const entity of workers.sort((a, b) => a.id - b.id)) {
             if (!entity.hasComponent(FlightComponent)) entity.addComponent(new FlightComponent());
             this.look(entity, entity.getComponent(FlightComponent), armed, now, (tick + entity.id * LOOK_STEPS) % WATCH_STEPS === 0);
@@ -184,8 +185,10 @@ export class WorkDangerSystem extends System {
     /** The guns that the way of a work vehicle goes round (PathfindingSystem), unless it starts or ends in their reach. */
     zonesFor(entity, goal) {
         const flight = entity.getComponent(FlightComponent);
-        if (!flight) return [];
-        if (flight.direct && flight.direct.x === goal.x && flight.direct.y === goal.y) return [];
+        if (isInGroupOrder(entity, "scout")) return this.world.scoutSystem?.zonesFor(entity, goal) ?? [];
+        // New units on the way to their team go round known guns too (U49)
+        if (!flight && !entity.getComponent(UnitComponent)?.fillsTeamId) return [];
+        if (flight?.direct && flight.direct.x === goal.x && flight.direct.y === goal.y) return [];
         const now = this.world.simTimeMs ?? 0;
         const here = at(entity);
         return (this.match.knownGuns?.[sideOf(entity)] ?? []).filter((gun) => (gun.until === null || now < gun.until)
@@ -259,6 +262,7 @@ export class WorkDangerSystem extends System {
         const orders = entity.getComponent(CommandComponent);
         const command = orders?.currentCommand;
         if (!command || OWN_COMMANDS.has(command)) return false;
+        if (isInGroupOrder(entity)) return true; // with its convoy, also while that waits (U50)
         if (command === "harvest") {
             const target = JSON.stringify(orders.commandTarget ?? null);
             if (flight.obeyed === target) return false;

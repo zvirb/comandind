@@ -49,7 +49,12 @@ import { TransportSystem } from "../ecs/economy/TransportSystem.js";
 import { BattleViews } from "../ui/BattleViews.js";
 import { RadarContacts } from "../fog/RadarContacts.js";
 import { FogCover, FogMap } from "../fog/FogCover.js";
+import { ConvoySystem } from "../ecs/orders/ConvoySystem.js";
 import { EscortSystem } from "../ecs/orders/EscortSystem.js";
+import { SCOUT_REASONS, ScoutSystem } from "../ecs/orders/ScoutSystem.js";
+import { TeamSystem } from "../ecs/teams/TeamSystem.js";
+import { TeamworkSystem } from "../ecs/teams/TeamworkSystem.js";
+import { ShieldEachOther } from "../ecs/teams/ShieldEachOther.js";
 import { CarrierDismountSystem } from "../ecs/transport/CarrierDismountSystem.js";
 import { GoneBuildings } from "../fog/GoneBuildings.js";
 import { VisibilityGrid } from "../fog/VisibilityGrid.js";
@@ -220,6 +225,7 @@ import { AIR_DROP_REASONS, FuelComponent, SupplySystem } from "../ecs/supply/ind
 import { MatchSounds } from "../audio/MatchSounds.js";
 import { SeepOverlay, seamsForSelection, seepsForSelection } from "../ui/SeepOverlay.js";
 import { FuelRangeOverlay } from "../ui/FuelRangeOverlay.js";
+import { GroupOrderOverlay } from "../ui/GroupOrderOverlay.js";
 import { SupplyOverlay } from "../ui/SupplyOverlay.js";
 import { ChristmasMode } from "../christmas/ChristmasMode.js";
 import { SkirmishMatchAI } from "../ai/SkirmishMatchAI.js";
@@ -278,6 +284,7 @@ export class GameScene {
         this.pollutionSystem = null; // match-wide smog & corrosion (EC11)
         this.supply = null; // fuel, supply trucks and air drops, in matches with a map
         this.fuelRanges = null; // how far the selected aircraft can fly
+        this.groupOrders = null; // the way of a convoy, the area of scouts and what they found
         this.supplyOverlay = null;
         this.airDropButton = null;
         this.tradeButton = null;
@@ -572,6 +579,11 @@ export class GameScene {
         })));
         this.world.addSystem(new CarrierDismountSystem(this.world, { tileMap: this.tileMap, unitDefs: gameData.units }));
         this.world.addSystem(new EscortSystem(this.world, { tileMap: this.tileMap, rules: gameData.rules.escort }));
+        this.world.addSystem(new TeamSystem(this.world, { match: this.match, pathfinding: this.pathfindingSystem, tileMap: this.tileMap }));
+        this.world.addSystem(new TeamworkSystem(this.world, { match: this.match, rules: gameData.rules.teamwork })
+            .register(new ShieldEachOther(this.world, { tileMap: this.tileMap, pathfinding: this.pathfindingSystem, rules: gameData.rules.shield })));
+        this.world.addSystem(new ConvoySystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.convoy }));
+        this.world.addSystem(new ScoutSystem(this.world, { match: this.match, tileMap: this.tileMap, rules: gameData.rules.scouting }));
         this.world.addSystem(this.pathfindingSystem);
         this.world.addSystem(new UnitMovementSystem(this.world));
         this.selectionSystem = new SelectionSystem(
@@ -838,6 +850,9 @@ export class GameScene {
                 fuel: this.supply.aircraftFuel, selection: this.selectionSystem, playerId: this.playerId
             });
         }
+        this.groupOrders = new GroupOrderOverlay(application, {
+            world: this.world, match: this.match, selection: this.selectionSystem, playerId: this.playerId, unitDefs: gameData.units, buildingDefs: gameData.buildings
+        });
         // Sprites go into the Application's layers for correct z-order
         this.world.addSystem(new RenderingSystem(this.world, application, (entity) => this.isOnBattlefield(entity)));
         this.battleViews = new BattleViews(this);
@@ -1172,6 +1187,8 @@ export class GameScene {
                 onOrder: (orderId) => {
                     if (orderId === "unpack") this.orderUnpack();
                     else if (orderId === "refuel") this.orderRefuel();
+                    else if (orderId === "makeTeam") this.shortcuts.makeTeam();
+                    else if (orderId === "joinTeam") this.shortcuts.pickTeamToJoin();
                     else if (orderId === "hunt") this.orderHunt();
                     else if (orderId === "airDrop") this.orderAirDrop();
                     else this.shortcuts?.run({ id: orderId });
@@ -4166,6 +4183,10 @@ export class GameScene {
             });
             for (const res of results) {
                 if (res.playerId === this.playerId && (res.refusedIds || res.riskyFuelIds)) this.tellFlightFuel(res);
+                if (!res.ok && res.playerId === this.playerId && res.type === COMMAND_TYPES.SCOUT) {
+                    if (res.reason === SCOUT_REASONS.IN_SIGHT) this.showNotice("You can see all of that already.");
+                    else if (res.reason === SCOUT_REASONS.NO_WAY) this.showNotice("These units can't get there.");
+                }
                 if (!res.ok && res.playerId === this.playerId && res.reason === "insufficient_resources") {
                     if (res.type === COMMAND_TYPES.TRADE_RESOURCES) {
                         this.showNotice(`Need ${res.details.required} ${res.details.giveType} to trade (${res.details.ratio}:1).`);
@@ -4334,6 +4355,7 @@ export class GameScene {
         this.battleViews?.render();
         this.supplyOverlay?.render(stepInterpolation(this.match, interpolation));
         this.fuelRanges?.render(stepInterpolation(this.match, interpolation), this.services.camera?.scale || 1);
+        this.groupOrders?.render(stepInterpolation(this.match, interpolation), this.services.camera?.scale || 1);
         this.seepOverlay?.render(this.world.simTimeMs);
         this.weatherLook?.render({
             weather: this.weather?.weather, wind: this.windSystem?.wind, simTimeMs: this.world.simTimeMs, deltaSeconds: renderDtSec
@@ -4764,6 +4786,8 @@ export class GameScene {
         this.supplyOverlay?.destroy();
         this.fuelRanges?.destroy();
         this.fuelRanges = null;
+        this.groupOrders?.destroy();
+        this.groupOrders = null;
         this.supplyOverlay = null;
         this.fog?.destroy();
         this.fog = null;
