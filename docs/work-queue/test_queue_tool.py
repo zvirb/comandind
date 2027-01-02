@@ -255,6 +255,16 @@ class LiveQueue(unittest.TestCase):
             if r["kind"] == "job" and r["id"] not in ("F02", "F17"):
                 self.assertIsNone(old.search(r["title"] + r["prompt"]), f"{r['id']} uses an old faction name or a mutant")
 
+    def test_version_1_waits_for_no_job_of_the_parked_2050_war(self):
+        """Markus, 2 Jan 2027: the 2050 rows are parked until version 1.0 (R10) is out. One of them in its chain would hold both for ever."""
+        rs, chain, todo = qt.load_rows(), set(), ["R10"]
+        while todo:
+            for d in rs[todo.pop()]["dependsOn"]:
+                if d not in chain:
+                    chain.add(d)
+                    todo.append(d)
+        self.assertEqual([i for i in sorted(chain) if rs[i]["group"] == "2050 expansion"], [])
+
     def test_queue_never_jams(self):
         """Finish whatever is offered, over and over: every row must be reached."""
         rs, prs = qt.load_rows(), []
