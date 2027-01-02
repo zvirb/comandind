@@ -682,6 +682,11 @@ export class SelectionSystem extends System {
                 ?? townAt(this.match, worldPos.x / this.tileSize, worldPos.y / this.tileSize)
             : null;
         if (town) return { kind: "supply_town", target: null, townId: town.id };
+        const residue = this.world?.chemicalResidueSystem;
+        if (!target && residue?.hasCrystalAt(worldPos.x, worldPos.y)) {
+            const burnerIds = [...this.selectedEntities].filter((entity) => residue.burnsCrystal(entity)).map((entity) => entity.id);
+            if (burnerIds.length > 0) return { kind: "burn", target: null, burnerIds };
+        }
         if (typeof canHarvestAt === "function" && canHarvestAt(worldPos, target)) {
             return { kind: "harvest", target };
         }
@@ -756,6 +761,15 @@ export class SelectionSystem extends System {
         if (order.kind === "load_transport") {
             this.issueCommandToSelected("load_transport", { entityIds: order.passengerIds, targetId: order.target.id }, event.shiftKey);
             this.showCommandMarker(worldPos.x, worldPos.y, "move");
+            return;
+        }
+        if (order.kind === "burn" && this.commandSystem) {
+            this.commandSystem.enqueue(
+                COMMAND_TYPES.HARVEST,
+                { entityIds: order.burnerIds, x: worldPos.x, y: worldPos.y, queued: Boolean(event.shiftKey) },
+                { tick: (this.world?.tick ?? 0) + 1 }
+            );
+            this.showCommandMarker(worldPos.x, worldPos.y, "attack");
             return;
         }
         if (order?.kind === "attack") {

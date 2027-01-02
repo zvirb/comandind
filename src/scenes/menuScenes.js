@@ -20,6 +20,7 @@ import {
     setCampaignDifficulty
 } from "../campaign/campaignStore.js";
 import { deserializeCampaignCarryOver } from "../campaign/carryOver.js";
+import { buildStartingMap } from "../campaign/missions/index.js";
 import { FIRST_CAMPAIGN_MAP_SIZE } from "../map/growMap.js";
 import {
     FALLBACK_ACROSS_WATER_MAP_SIZES,
@@ -525,6 +526,7 @@ export class LoadingScene extends ScreenScene {
             factions: matchFactions(this.params),
             defs: [...gameData.getAvailableUnits(), ...gameData.getAvailableBuildings()],
             climate: matchClimate(params),
+            mission: params.mission,
             sea
         }));
     }
@@ -568,6 +570,7 @@ export class LoadingScene extends ScreenScene {
                 if (!nextParams.playerFaction && savedParams.playerFaction) nextParams.playerFaction = savedParams.playerFaction;
                 if (!nextParams.players && savedParams.players) nextParams.players = savedParams.players;
                 if (!nextParams.mapName && savedParams.mapName) nextParams.mapName = savedParams.mapName;
+                if (!nextParams.mission && savedParams.mission) nextParams.mission = savedParams.mission;
                 if (!nextParams.skirmishMode && savedParams.skirmishMode) nextParams.skirmishMode = savedParams.skirmishMode;
                 if (!nextParams.acrossWaterKind && savedParams.acrossWaterKind) nextParams.acrossWaterKind = savedParams.acrossWaterKind;
                 if (!nextParams.campaign && savedParams.campaign) nextParams.campaign = savedParams.campaign;
@@ -583,8 +586,15 @@ export class LoadingScene extends ScreenScene {
             }
             progress.map = 1;
         } else if (!nextParams.christmas && !nextParams.mapData && !nextParams.carryOver) {
-            nextParams.mapIsMade = true; // so a replay can make it again
-            if (nextParams.mapId && nextParams.mapId !== RANDOM_MAP_ID) {
+            const missionMap = nextParams.mission ? buildStartingMap(nextParams.mission) : null;
+            nextParams.mapIsMade = !missionMap; // so a replay can make it again
+            if (missionMap) {
+                nextParams.mapData = missionMap;
+                nextParams.biome = missionMap.biome;
+                nextParams.seed = missionMap.metadata.seed;
+                progress.map = 1;
+                report("Map loaded");
+            } else if (nextParams.mapId && nextParams.mapId !== RANDOM_MAP_ID) {
                 try {
                     nextParams.mapData = loadHandmadeMapData(nextParams.mapId);
                     nextParams.biome = nextParams.mapData.biome;
@@ -666,7 +676,8 @@ export class LoadingScene extends ScreenScene {
 
         // The player may have left in the meantime. The climate of a hand-made map is only known now.
         const sea = mapHasSea(nextParams);
-        if (sea || matchClimate(nextParams) !== matchClimate(this.params)) {
+        const savedMission = Boolean(nextParams.mission && !this.params.mission); // a save brings its own props and people
+        if (sea || savedMission || matchClimate(nextParams) !== matchClimate(this.params)) {
             progress.extraArt = 0;
             report("Loading naval & climate art...");
             try {

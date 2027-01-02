@@ -13352,6 +13352,7 @@ CLOSED = {
     "M28": "the PR \"AI18, M28: The computer player attacks, and units go behind buildings and trees\"",
     "U27": "the PR \"U27: Vehicles turn, speed up and brake\"",
     "AI53": "the PR \"AI53: The Hard computer player beats Normal\"",
+    "AI60": "the PR \"AI60: Computer players pull back, gather and come again\"",
     "UI02": "the PR \"UI02: Click a building to build from it, and build only in your own base\"",
     "M12": "Built in the project thread \"Stop terrain and trees looking repeated\", from a claude/ branch",
 }
@@ -14333,4 +14334,25 @@ RUN_CHOICES.append({
     "chose": "No row for what only the staging caused (the beige square, planes on top of each other, stand-in units), and sizes stay",
     "instead_of": ["A row for every point of the review", "Draw soldiers larger beside tanks"],
     "why": "No player meets those things in a match; QA45 stops them in later pictures. The sizes were chosen with care in the SZ rows.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI60", "question": "When does a computer player break off a losing attack?",
+    "chose": "Easy below a fifth of the enemy's strength, Normal below half, Hard below two thirds and Brutal below four fifths. Lost units count too: Easy after losing 85%, Normal 50%, Hard 40%, Brutal 35%",
+    "instead_of": ["The same for every level", "Only the number of lost units"],
+    "why": "The row asks for Easy late and Brutal early. Normal keeps what it had.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI60", "question": "How does an army remember that it was beaten?",
+    "chose": "For four minutes it knows how strong the enemy was there, a little less each second. It goes there, or past there, only with 1.3 times that strength, or else for something elsewhere",
+    "instead_of": ["Avoid the place for the whole match", "Wait for a fixed number of units"],
+    "why": "An enemy that has moved on must not keep an army at home for ever.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "AI60", "question": "Where does a wounded unit go?",
+    "chose": "Behind its comrades, where two or more are near, and it stays there. Alone it goes behind the headquarters. Between attacks hurt vehicles go to the repair bay, four at a time",
+    "instead_of": ["Always home across the map", "Outnumbered defenders gather first too"],
+    "why": "Most units that fell alone were wounded ones on their way home. Gathering the defenders first saved nobody in 16 matches.",
 })
