@@ -1,7 +1,10 @@
 import { edgeScrollVelocity } from "./gameInput.js";
 
-/** Track the pointer across DOM panels, independently of held movement keys. */
-export function cameraScroll(camera, canvas, win = window) {
+/**
+ * Track the pointer across DOM panels, independently of held movement keys.
+ * While `isStill()`, such as behind an open menu, the edges don't move the map.
+ */
+export function cameraScroll(camera, canvas, win = window, isStill = () => false) {
     const keys = { x: 0, y: 0 };
     let edge = { x: 0, y: 0 };
     function apply() {
@@ -16,7 +19,7 @@ export function cameraScroll(camera, canvas, win = window) {
         }
     }
     function move(event) {
-        edge = edgeScrollVelocity(event.clientX, event.clientY, win.innerWidth, win.innerHeight,
+        edge = isStill() ? { x: 0, y: 0 } : edgeScrollVelocity(event.clientX, event.clientY, win.innerWidth, win.innerHeight,
             camera.getEffectiveEdgeSpeed(), event.target === canvas ? camera.edgeScrollMarginPx : 2);
         apply();
     }

@@ -14,6 +14,7 @@ import {
     getPeopleAskForRecommendations,
     undoLastOrder
 } from "./mayorBuildCardModel.js";
+import { keepPlace } from "./kit/keepPlace.js";
 
 function stopProp(event) {
     event.stopPropagation();
@@ -111,6 +112,10 @@ export class MayorBuildCard {
     }
 
     render() {
+        return keepPlace(this.root, () => this.draw());
+    }
+
+    draw() {
         const view = buildMayorCatalogView({
             branch: this.branch,
             region: this.region,

@@ -37,6 +37,7 @@ export function openKeyList({ keyMap, onChangeKeys = null, onClose = null, doc =
         title: "Keys",
         body: el("div", { class: "key-list__groups" }, ...groups),
         panelClass: "key-list",
+        placeId: "key-list",
         actions: [
             ...(onChangeKeys ? [{ id: "key-list-change", label: "Change keys", onClick: (_, dialog) => { dialog.close("change"); onChangeKeys(); } }] : []),
             { id: "key-list-close", label: "Close", kind: "primary", onClick: (_, dialog) => dialog.close() }

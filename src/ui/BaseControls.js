@@ -87,6 +87,7 @@ import {
     isPartDefinition,
     planLinearPartDrag
 } from "../ecs/building/BuildingParts.js";
+import { keepFocus } from "./kit/keepPlace.js";
 
 const YELLOW = 0xffd83d;
 /** A substation that no power plant feeds: it reaches, but there is nothing to hand on. */
@@ -138,6 +139,10 @@ export class BaseControls {
         this.page = "buildings"; // of the headquarters
         this.lastUsed = {}; // capability -> id of the building whose card was open last
         this.lastCard = null;
+        this.openedCard = null;
+        this.cardScrolls = new Map(); // kind of card -> how far down the player had scrolled
+        this.cardTop = 0;
+        this.cardReturns = false;
         this.chosenId = null; // which of several selected buildings of one kind takes the orders
         this.placingFrom = null; // the headquarters that built what is being placed
         this.rangeOn = false;
@@ -610,9 +615,11 @@ export class BaseControls {
         if (key === this.listKey) return;
         this.listKey = key;
         this.updateTierBox(entity, isYard, researched, research, nextResearch);
-        const opened = `${entity?.id}/${kind?.id}`;
-        if (opened !== this.openedCard) this.body.scrollTop = 0;
-        this.openedCard = opened;
+        const opened = kind?.id ?? entity?.id;
+        if (opened !== this.openedCard) {
+            this.leaveCard();
+            this.openedCard = opened;
+        }
         this.building = null;
         this.producerNotes = [];
         this.drawnCameos = [];
@@ -771,6 +778,17 @@ export class BaseControls {
             ))
         );
         this.showProgress();
+    }
+
+    /** Look how far down the card is, before anything changes its height. */
+    noteScroll() {
+        if (!this.panel.hidden && !this.list.hidden) this.cardTop = this.body.scrollTop;
+    }
+
+    /** Remember how far down the open card is. showCard goes back there. */
+    leaveCard() {
+        if (!this.panel.hidden && !this.list.hidden) this.cardScrolls.set(this.openedCard, this.cardTop);
+        this.cardReturns = true;
     }
 
     /** Format research duration in seconds (e.g. `720` -> `12m`, `90` -> `1m 30s`). */
@@ -2661,7 +2679,12 @@ export class BaseControls {
         this.panel.classList.toggle("is-line", Boolean(line || hasUnits || unit));
         this.panel.classList.toggle("is-unit", Boolean((hasUnits || unit) && !line));
         this.tierBox.hidden = !building || (!isYard && !isTechBuilding);
-        this.list.hidden = Boolean(line || hasUnits || unit);
+        const hidesList = Boolean(line || hasUnits || unit);
+        if (hidesList && !this.list.hidden) {
+            this.noteScroll();
+            this.leaveCard();
+        }
+        this.list.hidden = hidesList;
         const allowedLines = !line && !unit ? this.lineKindsForSelection(building, units) : [];
         for (const [kind, node] of Object.entries(this.lineButtons)) {
             node.hidden = allowedLines.length > 0 && !allowedLines.includes(kind);
@@ -2679,6 +2702,10 @@ export class BaseControls {
             this.health.dataset.state = percent > 60 ? "ok" : percent > 30 ? "warn" : "low";
             this.health.title = `Health ${percent}%`;
             this.health.setAttribute("aria-label", `Health ${percent}%`);
+        }
+        if (this.cardReturns && !this.panel.hidden && !hidesList) {
+            this.cardReturns = false;
+            this.body.scrollTop = this.cardScrolls.get(this.openedCard) ?? 0;
         }
     }
 
@@ -2792,6 +2819,11 @@ export class BaseControls {
     }
 
     refresh() {
+        keepFocus(this.dock, () => this.redraw());
+    }
+
+    redraw() {
+        this.noteScroll();
         this.placeDock();
         this.updateLineButtons();
         this.updateUnitCard();
@@ -2820,8 +2852,11 @@ export class BaseControls {
         } else if (++this.frames % REFRESH_FRAMES === 0) {
             this.refresh();
         } else if (queueKey !== this.shownQueue) {
-            this.updateList();
-            this.updateStrip();
+            keepFocus(this.dock, () => {
+                this.noteScroll();
+                this.updateList();
+                this.updateStrip();
+            });
         }
         this.shownQueue = queueKey;
     }

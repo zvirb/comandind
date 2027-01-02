@@ -59,6 +59,7 @@ import {
     normalizeSkirmishMode,
     validateSkirmishSetup
 } from "./skirmishSetupModel.js";
+import { keepPlace, placeOf, restorePlace, savePlace } from "./kit/keepPlace.js";
 
 const STYLE_ID = "skirmish-setup-styles";
 const PREVIEW_MAX_W = 260;
@@ -685,7 +686,8 @@ export class SkirmishSetupScreen {
         this.biomeWrap = null;
         this.waterLabelEl = null;
         this.waterWrap = null;
-        this.selectedSlotIndex = 0;
+        const lastSlot = this.setup.slots[placeOf("skirmish")?.slot];
+        this.selectedSlotIndex = lastSlot && lastSlot.type !== "open" ? lastSlot.index : 0;
         this.lastConcreteFaction = "factionA";
 
         this.handleKeyDown = (event) => {
@@ -1116,6 +1118,10 @@ export class SkirmishSetupScreen {
     }
 
     renderPlayerRows() {
+        keepPlace(this.root, () => this.drawPlayerRows());
+    }
+
+    drawPlayerRows() {
         this.playerRowsBody.replaceChildren();
         const factionOptions = getFactionOptions(this.factions);
 
@@ -1288,7 +1294,7 @@ export class SkirmishSetupScreen {
     }
 
     notifyChange() {
-        this.refreshDynamic();
+        keepPlace(this.root, () => this.refreshDynamic());
         this.onChange(this.setup);
     }
 
@@ -1299,10 +1305,16 @@ export class SkirmishSetupScreen {
             initialFocus: this.startBtn && !this.startBtn.disabled ? this.startBtn : this.root,
             onClose: () => this.onBack()
         });
+        restorePlace("skirmish", this.root);
+    }
+
+    savePlace() {
+        if (this.root && !this.root.hidden) savePlace("skirmish", this.root, { slot: this.selectedSlotIndex });
     }
 
     hide() {
         if (!this.root) return;
+        this.savePlace();
         this.root.hidden = true;
         this.releaseDialog?.();
         this.releaseDialog = null;
@@ -1316,6 +1328,7 @@ export class SkirmishSetupScreen {
     }
 
     destroy() {
+        this.savePlace();
         this.releaseDialog?.();
         this.releaseDialog = null;
         if (this.root && this.root.parentNode) {

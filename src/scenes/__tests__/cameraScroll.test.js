@@ -24,3 +24,16 @@ test("menus stop edge drift without cancelling held keys, blur and teardown clea
     canvas.remove();
     panel.remove();
 });
+
+test("behind an open menu the edges don't move the map", () => {
+    const camera = { x: 42, targetX: 42, velocity: { x: 0, y: 0 }, getEffectiveEdgeSpeed: () => 5, edgeScrollMarginPx: 16 };
+    let menuOpen = true;
+    const input = cameraScroll(camera, null, window, () => menuOpen);
+    const toEdge = () => document.body.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: 0, clientY: 100 }));
+    toEdge();
+    expect(camera.velocity.x).toBe(0);
+    menuOpen = false;
+    toEdge();
+    expect(camera.velocity.x).toBe(-5);
+    input.destroy();
+});

@@ -215,6 +215,13 @@ describe("BigMapOverlay & Minimap navigation vs Expand button (UI27 / UI68)", ()
         expect(bigMap.show()).toBe(false);
         radarUp = true;
         expect(bigMap.show()).toBe(true);
+
+        // Closed and opened again it shows the same part of the map
+        bigMap.view = { zoom: 3, panX: 20, panY: 10 };
+        bigMap.close();
+        bigMap.show();
+        expect(bigMap.view.zoom).toBe(3);
+        bigMap.view = { zoom: 1, panX: 0, panY: 0 };
         bigMap.canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: bigMap.canvasW, height: bigMap.canvasH });
 
         // Right-click orders units and leaves map open
