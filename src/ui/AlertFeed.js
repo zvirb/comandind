@@ -135,6 +135,15 @@ export class AlertFeed {
         this.root.append(this.hintButton);
     }
 
+    /** Start below the top bar where that reaches over the alerts, as on a phone. */
+    keepBelow(bar) {
+        const reaches = bar && bar.y < 44 && bar.x < 328;
+        const top = reaches ? Math.max(44, Math.round(bar.y + bar.height) + 4) : 44;
+        if (top === this.top || !this.root) return;
+        this.top = top;
+        this.root.style.top = `${top}px`;
+    }
+
     /** The rects of the alerts on the screen, for what must not lie on them. */
     openRects() {
         return [...(this.root?.children ?? [])].map((node) => node.getBoundingClientRect());

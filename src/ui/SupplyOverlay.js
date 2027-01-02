@@ -7,10 +7,10 @@
 import * as PIXI from "pixi.js";
 import { SelectableComponent, TransformComponent } from "../ecs/Component.js";
 import { AIR_STATES, AircraftComponent } from "../ecs/air/AirUnits.js";
-import { liftOf, shadowOffset } from "../ecs/air/flightHeight.js";
+import { shadowOffset } from "../ecs/air/flightHeight.js";
 import { sideOf } from "../ecs/combat/targeting.js";
 import { MobileMineComponent } from "../ecs/economy/MobileMineSystem.js";
-import { getSelectionShapeSpec } from "../ecs/selectionMath.js";
+import { barLiftOf, getSelectionShapeSpec } from "../ecs/selectionMath.js";
 import { FuelComponent, LOW_FUEL, SupplySourceComponent, isLowOnFuel } from "../ecs/supply/fuel.js";
 import { PIXI_COLORS } from "../theme/pixi.js";
 import { barBox } from "../ecs/healthBars.js";
@@ -100,12 +100,12 @@ export class SupplyOverlay {
             const fuel = entity.getComponent(FuelComponent);
             if (!fuel || entity.getComponent(MobileMineComponent)?.unpacked) continue;
             const { hp } = getSelectionShapeSpec(entity);
-            const barY = y - liftOf(entity) + hp.offsetY;
+            const barY = y - barLiftOf(entity) + hp.offsetY;
             const isLow = isLowOnFuel(fuel);
             if (selected) {
                 // As wide as the health bar above them, and 2 px high on the screen at every zoom (UI90)
                 const { width, edge } = barBox(hp, this.selection.shownZoom);
-                const top = y + (entity.getComponent(SelectableComponent).healthBar?.shownBelow ?? -liftOf(entity)) + hp.offsetY + hp.height;
+                const top = y + (entity.getComponent(SelectableComponent).healthBar?.shownBelow ?? -barLiftOf(entity)) + hp.offsetY + hp.height;
                 drawBar(g, x, top + edge, width, 2 * edge, fuel.level(), isLow ? "status-power-low" : fuelToken(fuel.level()), edge);
                 if (source) drawBar(g, x, top + 4 * edge, width, 2 * edge, source.stock / source.capacity, "signal-move", edge);
             }

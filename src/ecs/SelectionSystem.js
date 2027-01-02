@@ -30,6 +30,8 @@ import {
     computeDragBox,
     getEntityTypeKey,
     getHealthBarColor,
+    barDropOf,
+    barLiftOf,
     getSelectionShapeSpec,
     hitTestBox,
     hitTestPoint,
@@ -201,9 +203,12 @@ export class SelectionSystem extends System {
             selectable.healthBar = healthBar;
             this.selectionGraphics.addChild(healthBar);
             this.trackedHealthBars.add(entity);
+            selectable.barDrop = barDropOf(entity);
         }
         const bar = selectable.healthBar;
-        bar.shownBelow = -liftOf(entity) - (bar.makesWay ?? 0);
+        // It follows the picture as the vehicle turns, without a jump
+        selectable.barDrop += Math.max(-2, Math.min(2, barDropOf(entity) - selectable.barDrop));
+        bar.shownBelow = -barLiftOf(entity) - (bar.makesWay ?? 0);
         bar.position.set(transform.x, transform.y + bar.shownBelow);
         bar.alpha = barAlpha(pct);
         bar.visible = true;
@@ -256,7 +261,7 @@ export class SelectionSystem extends System {
     _makeRoomForBars(shown) {
         const up = roomForBars(shown.map(({ entity, transform, spec }) => {
             const { width, height, y } = barBox(spec.hp, this.shownZoom);
-            return { id: entity.id, x: transform.x, y: transform.y - liftOf(entity) + y, width, height };
+            return { id: entity.id, x: transform.x, y: transform.y - barLiftOf(entity) + y, width, height };
         }));
         for (const { entity, transform } of shown) {
             const bar = entity.getComponent(SelectableComponent)?.healthBar;
@@ -264,7 +269,7 @@ export class SelectionSystem extends System {
             const now = bar.makesWay ?? 0;
             const aim = up.get(entity.id) ?? 0;
             bar.makesWay = now + Math.max(-1, Math.min(1, aim - now));
-            bar.shownBelow = -liftOf(entity) - bar.makesWay;
+            bar.shownBelow = -barLiftOf(entity) - bar.makesWay;
             bar.position.set(transform.x, transform.y + bar.shownBelow);
         }
     }
@@ -356,7 +361,7 @@ export class SelectionSystem extends System {
             this.selectionGraphics.addChild(sign);
         }
         const offsetY = (spec?.hp?.offsetY ?? -18) - 8;
-        sign.shownBelow = offsetY - liftOf(entity);
+        sign.shownBelow = offsetY - barLiftOf(entity);
         sign.position.set(transform.x, transform.y + sign.shownBelow);
         sign.visible = true;
     }

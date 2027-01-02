@@ -3308,6 +3308,8 @@ export class GameScene {
             keepKeys.add(ep.key);
             this.alertManager.upsertShortage({
                 key: ep.key,
+                resource: ep.resource,
+                hasMark: this.resourceBar?.marksShortage(ep.resource) ?? false,
                 title: ep.title,
                 detail: ep.detail,
                 help: ep.help,
@@ -3425,6 +3427,7 @@ export class GameScene {
 
     refreshAlertFeed() {
         if (!this.alertFeed || !this.alertManager) return;
+        this.alertFeed.keepBelow(this.panelManager?._visibleRects()["resource-bar"]);
         this.alertFeed.render(this.alertManager.getVisible());
     }
 
@@ -3600,17 +3603,55 @@ export class GameScene {
         const centre = camera.screenToWorld(camera.screenWidth / 2, camera.screenHeight / 2);
         const baseX = centre.x + (Number(offsetTiles?.x) || 0) * tileSize;
         const baseY = centre.y + (Number(offsetTiles?.y) || 0) * tileSize;
-        const spacing = 2 * tileSize;
+        // Wide vehicles and aircraft need more room, so that none stands on another
+        const def = this.services.gameData.getUnitInfo?.(unitId);
+        const wide = Math.max(navWidthOf(def ?? {}), def?.size?.length ?? 0);
+        const spacing = Math.max(2, Math.ceil(wide) + 1) * tileSize;
         const columns = Math.ceil(Math.sqrt(count));
         const rows = Math.ceil(count / columns);
         const units = [];
         for (let i = 0; i < count; i++) {
             const x = baseX + ((i % columns) - (columns - 1) / 2) * spacing;
             const y = baseY + (Math.floor(i / columns) - (rows - 1) / 2) * spacing;
-            const unit = this.entityFactory.createPlayerUnit(unitId, x, y, faction);
+            const place = this.placeToStand(def, x, y, spacing, units);
+            const unit = this.entityFactory.createPlayerUnit(unitId, place.x, place.y, faction);
             if (unit) units.push(unit);
         }
         return units;
+    }
+
+    /** The point nearest to `x, y` where a unit of this kind can stand: a ship in the water, a tank on land, clear of `others`. */
+    placeToStand(def, x, y, spacing, others) {
+        const map = this.tileMap;
+        const movement = movementClassOf(def ?? {});
+        if (!map || !def || movement === "air" || def.class === "air") return { x, y };
+        const size = map.tileSize;
+        const half = Math.floor(navWidthOf(def) / 2);
+        const isGood = (tx, ty) => {
+            for (let dy = -half; dy <= half; dy++) {
+                for (let dx = -half; dx <= half; dx++) {
+                    if (!map.inBounds(tx + dx, ty + dy) || !map.isPassable(tx + dx, ty + dy, movement)) return false;
+                }
+            }
+            return true;
+        };
+        const [cx, cy] = [Math.floor(x / size), Math.floor(y / size)];
+        if (isGood(cx, cy)) return { x, y };
+        const taken = others.map((unit) => unit.getComponent(TransformComponent));
+        let best = { x, y };
+        let nearest = Infinity;
+        for (let r = 1; r < Math.min(nearest + 1, 60); r++) {
+            for (let dy = -r; dy <= r; dy++) {
+                for (let dx = -r; dx <= r; dx += Math.abs(dy) === r ? 1 : 2 * r) {
+                    const far = Math.hypot(dx, dy);
+                    if (far >= nearest || !isGood(cx + dx, cy + dy)) continue;
+                    const at = { x: (cx + dx + 0.5) * size, y: (cy + dy + 0.5) * size };
+                    if (taken.some((other) => Math.hypot(other.x - at.x, other.y - at.y) < spacing)) continue;
+                    [best, nearest] = [at, far];
+                }
+            }
+        }
+        return best;
     }
 
     /** Place grown wild or farm animals in a cluster at the centre of the view. */
@@ -4915,6 +4956,7 @@ export class GameScene {
                 this.manager.change(SCENES.EDITOR).catch((err) => log.error("Return to editor failed:", err));
             },
             onNeedPower: () => this.baseControls?.openKind("base"),
+            onShortage: (resource) => this.alertManager?.showShortage(resource),
             onUnpack: () => this.orderUnpack(),
             onRefuel: () => this.orderRefuel(),
             onHunt: () => this.orderHunt(),
@@ -5010,6 +5052,7 @@ export class GameScene {
         const shortageResources = this.shortageMode === "off"
             ? new Set()
             : (this.shortageTracker?.getActiveShortageResources(this.match, this.playerId) ?? new Set());
+        for (const resource of this.alertManager?.shortResources() ?? []) shortageResources.add(resource);
         const yardItems = this.base?.yardOf?.(this.playerId)?.queue?.items || [];
         for (const entry of yardItems) {
             if (!entry.pausedMessage || /power/i.test(entry.pausedMessage)) continue;

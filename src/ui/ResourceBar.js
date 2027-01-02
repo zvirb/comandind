@@ -84,6 +84,7 @@ export class ResourceBar {
         onReport = null,
         onBackToEditor = null,
         onNeedPower = null,
+        onShortage = null,
         onUnpack = null,
         onRefuel = null,
         onHunt = null,
@@ -109,6 +110,7 @@ export class ResourceBar {
         this.onReport = onReport;
         this.onBackToEditor = onBackToEditor;
         this.onNeedPower = onNeedPower;
+        this.onShortage = onShortage;
         this.onUnpack = onUnpack;
         this.onRefuel = onRefuel;
         this.onHunt = onHunt;
@@ -162,7 +164,9 @@ export class ResourceBar {
                     "aria-expanded": "false",
                     "aria-controls": "resource-drawer",
                     hidden: true,
-                    onclick: () => this.toggleDrawer(id)
+                    onclick: () => {
+                        if (this.toggleDrawer(id) && this.chips[id].btn.dataset.shortage) this.onShortage?.(id);
+                    }
                 },
                 ico,
                 localEl,
@@ -233,7 +237,12 @@ export class ResourceBar {
         this._wireExplain(this.noPowerBtn, "power:none");
         this.powerBar = el(
             "div",
-            { id: "power-bar", class: "resource-bar__power", role: "group", "aria-label": "Power grids" },
+            {
+                id: "power-bar", class: "resource-bar__power", role: "group", "aria-label": "Power grids",
+                onclick: () => {
+                    if (this.powerBar.classList.contains("is-shortage")) this.onShortage?.("power");
+                }
+            },
             powerIcon,
             this.noPowerBtn,
             el("div", { class: "resource-bar__power-stack" }, this.powerMeters.local.row, this.powerMeters.global.row)
@@ -639,6 +648,11 @@ export class ResourceBar {
 
     isDrawerOpen() {
         return this.drawerOpen;
+    }
+
+    /** Does a mark here show that this is short? */
+    marksShortage(resource) {
+        return resource === "power" || Object.hasOwn(this.chips, resource);
     }
 
     toggleDrawer(resourceId = null) {

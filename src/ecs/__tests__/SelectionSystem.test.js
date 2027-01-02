@@ -271,6 +271,23 @@ describe("rings and bars stay out of the way", () => {
         sys.destroy();
     });
 
+    test("the bar of a ship lies just above its picture, and follows as it turns (UI90)", () => {
+        const { world, sys } = setup();
+        const ship = spawnUnit(world, 400, 400);
+        ship.getComponent(SelectableComponent).setSize(240, 144);
+        sys.selectEntity(ship);
+        const { offsetY } = getSelectionShapeSpec(ship).hp;
+        const top = () => ship.getComponent(SelectableComponent).healthBar.shownBelow + offsetY;
+        // Across the screen it is as high as it is wide; upright the bar clears its bow
+        expect(top()).toBe(-72 - 3 - 7);
+        ship.getComponent(TransformComponent).rotation = Math.PI / 2;
+        sys.update(16);
+        expect(top()).toBe(-72 - 3 - 7 - 2);
+        for (let i = 0; i < 40; i++) sys.update(16);
+        expect(top()).toBe(-120 - 3 - 7);
+        sys.destroy();
+    });
+
     test("a building's brackets stay on top of the building", () => {
         const { world, sys } = setup();
         const hq = spawnBuilding(world, 200, 200);

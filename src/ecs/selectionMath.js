@@ -10,6 +10,7 @@ import {
     BuildingComponent,
     HealthComponent,
     SelectableComponent,
+    SpriteComponent,
     TransformComponent,
     UnitComponent
 } from "./Component.js";
@@ -70,6 +71,32 @@ export function isOwnSelectable(entity, playerFaction = null) {
 
 /** Thin and see-through: the ring marks the unit, the unit stays the thing you look at. */
 const RING_LINE = Object.freeze({ strokeWidth: 1.25, alpha: RING_ALPHA, haloAlpha: RING_HALO_ALPHA });
+
+/** Room between the picture and the lower edge of the bar over it, in px of the map. */
+const BAR_GAP = 7;
+
+/**
+ * How far the bar of a long vehicle or ship comes down from the place in `getSelectionShapeSpec`, which clears one
+ * that stands upright: it lies just above what is drawn (UI90). 0 for everything else.
+ */
+export function barDropOf(entity) {
+    const selectable = entity?.getComponent(SelectableComponent);
+    if (!(selectable?.length > 0) || entity.getComponent(BuildingComponent)) return 0;
+    const sprite = entity.getComponent(SpriteComponent)?.sprite;
+    const { trim, height } = sprite?.texture ?? {};
+    const { rotation = 0, scaleY = 1 } = entity.getComponent(TransformComponent) ?? {};
+    // The top of the picture as it is drawn now, or of a box of that length and width with that heading
+    const top = trim && sprite.anchor
+        ? (sprite.anchor.y * height - trim.y) * Math.abs(sprite.scale?.y ?? scaleY)
+        : (Math.abs(Math.sin(rotation)) * selectable.length + Math.abs(Math.cos(rotation)) * selectable.width) / 2;
+    const { height: barHeight, offsetY } = getSelectionShapeSpec(entity).hp;
+    return Math.max(0, Math.round(-offsetY - barHeight - BAR_GAP - top));
+}
+
+/** How far up from an entity's place its bar and signs hang: its height in the air, less what the bar came down. */
+export function barLiftOf(entity) {
+    return liftOf(entity) - (entity.getComponent(SelectableComponent)?.barDrop ?? 0);
+}
 
 /**
  * DS11 selection ring/bracket and health bar geometry for an entity.

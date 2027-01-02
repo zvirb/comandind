@@ -157,7 +157,7 @@ async function main() {
         const setup = await page.evaluate(() => {
             const scene = window.game.sceneManager.current;
             const cheats = window.game.cheatConsole;
-            for (const line of ["build hq a 100 -3,-2", "spawn main-tank 3 a 2,1"]) {
+            for (const line of ["build hq a 100 -3,-2 force", "spawn main-tank 3 a 2,1"]) {
                 cheats.input.value = line;
                 cheats.submit();
             }

@@ -268,6 +268,8 @@ const DEFAULT_MAX_VISIBLE = 4;
 const DEFAULT_MAX_HISTORY = 12;
 const DEFAULT_INFO_GAP_MS = 1500;
 const DEFAULT_UNDER_ATTACK_QUIET_MS = 6000;
+/** A shortage that comes back sooner than this is the same one: only its mark in the top bar shows it. */
+const SAME_SHORTAGE_MS = 180000;
 
 function hasCoords(x, y) {
     return Number.isFinite(x) && Number.isFinite(y);
@@ -297,6 +299,7 @@ export class AlertManager {
         this.lastSoundByKey = new Map();
         this.lastInfoSoundAt = -Infinity;
         this.lastCombatAt = -Infinity;
+        this.shortageSeenAt = new Map(); // by key, for those with a mark in the top bar
     }
 
     push({
@@ -438,7 +441,8 @@ export class AlertManager {
     }
 
     _isShown(entry, now) {
-        return !entry.isDismissed && entry.expiresAt > now;
+        // A shortage with a mark in the top bar needs its box only once; after that the mark is enough
+        return !entry.isDismissed && entry.expiresAt > now && !(entry.hasMark && now >= entry.openUntil);
     }
 
     _enforceCap(now = this.now()) {
@@ -447,7 +451,8 @@ export class AlertManager {
             if (shown.length <= this.maxVisible) return;
             // Evict lowest-priority (highest numeric value), oldest first
             const worst = shown.reduceRight((out, entry) => (!out || entry.priority > out.priority ? entry : out), null);
-            this.active.splice(this.active.indexOf(worst), 1);
+            if (worst.hasMark) worst.openUntil = now;
+            else this.active.splice(this.active.indexOf(worst), 1);
         }
     }
 
@@ -456,8 +461,11 @@ export class AlertManager {
         this.active = this.active.filter((entry) => entry.expiresAt > now || now - entry.lastAt < entry.forgetAfterMs);
     }
 
+    /** A shortage that lasts. `hasMark` says that the top bar marks `resource`, so that its box comes up only once (UI95). */
     upsertShortage({
         key,
+        resource = null,
+        hasMark = false,
         title,
         detail = "",
         help = "",
@@ -471,6 +479,8 @@ export class AlertManager {
     }) {
         if (!key) return null;
         const withCoords = hasCoords(x, y);
+        const seenAt = this.shortageSeenAt.get(key) ?? -Infinity;
+        if (hasMark) this.shortageSeenAt.set(key, now);
         const existing = this.active.find((entry) => entry.kind === "shortage" && entry.dedupeKey === key);
         if (existing) {
             existing.title = title;
@@ -507,7 +517,9 @@ export class AlertManager {
             expiresAt: Infinity,
             forgetAfterMs: 0,
             openMs: LONG_OPEN_MS,
-            openUntil: now + LONG_OPEN_MS,
+            openUntil: hasMark && now - seenAt < SAME_SHORTAGE_MS ? now : now + LONG_OPEN_MS,
+            resource,
+            hasMark,
             isDismissed: false,
             soundId: null,
             voiceId: null,
@@ -518,6 +530,19 @@ export class AlertManager {
         if (this.history.length > this.maxHistory) this.history.length = this.maxHistory;
         this._enforceCap(now);
         return { ...alert };
+    }
+
+    /** What the top bar marks: everything that is short now. */
+    shortResources() {
+        return new Set(this.active.filter((entry) => entry.hasMark).map((entry) => entry.resource));
+    }
+
+    /** A press on a mark in the top bar: its boxes come back, also those that were closed. */
+    showShortage(resource, now = this.now()) {
+        const boxes = this.active.filter((entry) => entry.hasMark && entry.resource === resource);
+        for (const entry of boxes) Object.assign(entry, { isDismissed: false, openUntil: now + entry.openMs });
+        this._enforceCap(now);
+        return boxes.length > 0;
     }
 
     removeByKey(key) {
@@ -571,6 +596,7 @@ export class AlertManager {
         this.lastSoundByKey.clear();
         this.lastInfoSoundAt = -Infinity;
         this.lastCombatAt = -Infinity;
+        this.shortageSeenAt.clear();
     }
 }
 

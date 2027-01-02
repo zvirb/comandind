@@ -739,6 +739,7 @@ export class SelectableComponent extends Component {
         this.selectableRadius = 16; // Click detection radius
         this.length = 0; // pixels a large vehicle covers as drawn, 0 = an ordinary unit
         this.width = 0;
+        this.barDrop = 0; // px the bar of a long vehicle hangs lower, to lie just above its picture
     }
 
     setSize(length, width) {
