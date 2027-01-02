@@ -69,6 +69,27 @@ flowchart TD
 
 A new order from the player is followed at once. Units on hold go back to their post afterwards, and factories send nobody into a knot. Units that arrive meanwhile join the ones that pass, or wait outside. Enemies don't make way for each other.
 
+### What `U66` added: sorting it out before they jam
+
+Once a second `src/pathfinding/Narrows.js` looks 45 tiles along the routes of all marching groups. Where two friendly groups would meet head-on between walls at most 4 tiles apart:
+
+1. **Room for two lanes** (twice as wide as the widest unit): each group keeps to its right, and doesn't overtake on the other side.
+2. **Room for one:** the group that gets there later takes another way, if that is quicker than waiting.
+3. **No other way:** it waits beside the way out until the first is through.
+
+`Knots.js` still unties whatever jams in spite of this. Two groups that swap sides, six starting places each, seconds until all are through, average and longest:
+
+| Place | Tanks a side | Before | With `U66` |
+| --- | ---: | ---: | ---: |
+| Lane 2 tiles wide | 8 | 71, 83 | 42, 56 |
+| Lane 3 tiles wide | 8 | 69, 89 | 30, 34 |
+| Lane 4 tiles wide | 8 | 53, 59 | 27, 30 |
+| Between the buildings of a base | 8 | 101, 121 | 57, 68 |
+| Lane 1 tile wide, no way round | 8 | 111, 165 | 87, 108 |
+| Lane 2 tiles wide | 12 | 79, 85 | 67, 90 |
+
+The five matches above, run on 2 January 2027: `28` stuck events (`2` `>= 30 s`, `439` unit-s lost) before, `15` (`0` `>= 30 s`, `219` unit-s lost) with it.
+
 ## ASCII traffic maps
 
 These show commit `aa20e162`, before `U64`. Run the check for current ones.
