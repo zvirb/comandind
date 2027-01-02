@@ -21,6 +21,8 @@ const UNIT_FOOT = 8;
 export const FLYING = 1e7;
 /** Trees reach this many tiles out of their own tile. */
 const TREE_REACH = 3;
+/** Crystals reach at most 2 tiles out of their own tile. */
+const CRYSTAL_REACH = 2;
 /** The outer part of a tree's picture is thin: this much of each side hides nothing. */
 const TREE_EDGE = 0.2;
 /** Sorting makes the graphics card's list new, so it is done every second step: a unit moves about 7 px meanwhile. */
@@ -73,10 +75,21 @@ export class StandingLayerSystem extends System {
         this.trees = new Map(); // tile index -> sprites
         this.spareTrees = [];
         this.treeView = "";
+        this.crystals = new Map(); // tile index -> { sprite, glow, glowBaseAlpha }
+        this.spareCrystals = [];
+        this.spareGlows = [];
+        this.crystalView = "";
+        this.crystalContent = "";
+        this.crystalGlows = new PIXI.Container({ label: "crystal-glows", eventMode: "none" });
+        this.seepLayer = new PIXI.Container({ label: "oil-seeps", eventMode: "none" });
+        this.seepSprites = [];
+        this.usedSeeps = 0;
         this.shapes = new PIXI.Container({ label: "hidden-units", eventMode: "none" });
         this.usedShapes = 0;
         this.hidden = [];
         this.hiddenView = null;
+        application.addToLayer(this.seepLayer, "buildings");
+        application.addToLayer(this.crystalGlows, "buildings");
         application.addToLayer(this.shapes, "effects");
     }
 
@@ -88,6 +101,8 @@ export class StandingLayerSystem extends System {
         const height = camera.screenHeight / camera.scale;
         const view = { left: camera.x, top: camera.y, right: camera.x + width, bottom: camera.y + height };
         this.showTrees(view);
+        this.showCrystals(view);
+        this.showSeeps(view);
         const isDue = this.sortedTick === null || Math.abs(this.world.tick - this.sortedTick) >= SORT_STEPS;
         if (isDue) {
             this.sortedTick = this.world.tick;
@@ -159,6 +174,155 @@ export class StandingLayerSystem extends System {
         const [left, top, right, bottom] = pictureOf(sprite);
         const [dx, dy] = [(right - left) * TREE_EDGE, (bottom - top) * TREE_EDGE];
         sprite.crown = [left + dx, top + dy, right - dx, bottom - dy];
+        return sprite;
+    }
+
+    /** Only crystals on screen get a standing sprite in the M28 layer and a soft ground glow below units (RA03). */
+    showCrystals({ left, top, right, bottom }) {
+        const { terrainRenderer: terrain, tileSize } = this;
+        if (!terrain?.crystalsStand || !terrain.grid || typeof terrain.crystalOnTile !== "function") return;
+        const { width, height } = terrain.grid;
+        const x0 = Math.max(0, Math.floor(left / tileSize) - CRYSTAL_REACH);
+        const y0 = Math.max(0, Math.floor(top / tileSize) - CRYSTAL_REACH);
+        const x1 = Math.min(width - 1, Math.floor(right / tileSize) + CRYSTAL_REACH);
+        const y1 = Math.min(height - 1, Math.floor(bottom / tileSize) + CRYSTAL_REACH);
+        const content = `${terrain.crystalVersion ?? 0},${terrain.tint}`;
+        const view = `${x0},${y0},${x1},${y1},${content}`;
+        if (view !== this.crystalView) {
+            const isSame = this.crystalContent === content;
+            this.crystalView = view;
+            this.crystalContent = content;
+            for (const [tile, rec] of this.crystals) {
+                const tx = tile % width;
+                const ty = Math.floor(tile / width);
+                if (isSame && tx >= x0 && tx <= x1 && ty >= y0 && ty <= y1) continue;
+                rec.sprite.visible = false;
+                this.spareCrystals.push(rec.sprite);
+                if (rec.glow) {
+                    rec.glow.visible = false;
+                    this.spareGlows.push(rec.glow);
+                }
+                this.crystals.delete(tile);
+            }
+            for (let ty = y0; ty <= y1; ty++) {
+                for (let tx = x0; tx <= x1; tx++) {
+                    const key = ty * width + tx;
+                    if (this.crystals.has(key)) continue;
+                    const desc = terrain.crystalOnTile(tx, ty);
+                    if (desc) this.crystals.set(key, this.placeCrystal(desc));
+                }
+            }
+        }
+        // Update GV09 night ground-glow intensity without rebuilding sprites
+        const darkness = Math.max(0, Math.min(1, terrain.nightDarkness ?? 0));
+        const boost = 1 + darkness * 2.1;
+        for (const rec of this.crystals.values()) {
+            if (rec.glow) rec.glow.alpha = Math.min(0.58, rec.glowBaseAlpha * boost);
+        }
+    }
+
+    placeCrystal({ texture, anchor, x, y, scale, rotation = 0, tint, glowTexture = null, glowColor = 0x22d3ee, glowSize = 48, glowBaseAlpha = 0.16 }) {
+        let sprite = this.spareCrystals.pop();
+        if (!sprite) {
+            sprite = new PIXI.Sprite({ eventMode: "none" });
+            this.application.addToLayer(sprite, STANDING_LAYER);
+        }
+        sprite.texture = texture;
+        sprite.anchor.set(...anchor);
+        sprite.scale.set(scale);
+        sprite.rotation = rotation;
+        sprite.position.set(x, y);
+        sprite.tint = tint;
+        sprite.zIndex = Math.round(y);
+        sprite.visible = true;
+
+        let glow = null;
+        if (glowTexture) {
+            glow = this.spareGlows.pop();
+            if (!glow) {
+                glow = new PIXI.Sprite({ eventMode: "none" });
+                glow.blendMode = "add";
+                this.crystalGlows.addChild(glow);
+            }
+            glow.texture = glowTexture;
+            glow.anchor.set(0.5, 0.5);
+            glow.position.set(x, y + 2);
+            glow.width = glowSize;
+            glow.height = glowSize * 0.72;
+            glow.tint = glowColor;
+            glow.alpha = glowBaseAlpha;
+            glow.visible = true;
+        }
+        return { sprite, glow, glowBaseAlpha };
+    }
+
+    /** Slowly animate bubbling land & offshore marine diesel seeps without redrawing terrain chunks (RA03). */
+    showSeeps({ left, top, right, bottom }) {
+        const { terrainRenderer: terrain, tileSize } = this;
+        const atlas = terrain?.tileAtlas;
+        this.usedSeeps = 0;
+        if (terrain?.crystalsStand && terrain.grid && atlas) {
+            const simSec = (this.world?.simTimeMs ?? 0) / 1000;
+            const tint = terrain.tint ?? 0xffffff;
+            const landSeeps = terrain.grid.dieselSeeps || [];
+            if (landSeeps.length > 0 && atlas.hasSharedSprite?.("tiberium-field")) {
+                const count = atlas.sharedFrameCount?.("tiberium-field", "diesel-seep") || 0;
+                const fps = atlas.getSharedSpriteMeta?.("tiberium-field")?.animations?.["diesel-seep"]?.fps || 4;
+                if (count > 0) {
+                    const frame = Math.floor(simSec * fps) % count;
+                    const tex = atlas.getSharedSpriteTexture("tiberium-field", "diesel-seep", frame);
+                    if (tex) {
+                        for (const seep of landSeeps) {
+                            const sx = seep.seepTile ? seep.seepTile.x : seep.x;
+                            const sy = seep.seepTile ? seep.seepTile.y : seep.y;
+                            const cx = (sx + 0.5) * tileSize;
+                            const cy = (sy + 0.5) * tileSize;
+                            if (cx + tileSize * 1.5 < left || cx - tileSize * 1.5 > right || cy + tileSize * 1.5 < top || cy - tileSize * 1.5 > bottom) continue;
+                            const size = tileSize * 1.38;
+                            this.nextSeepSprite(tex, cx, cy, size, size, tint);
+                        }
+                    }
+                }
+            }
+            const marineSeeps = terrain.grid.marineOilSeeps || [];
+            if (marineSeeps.length > 0 && atlas.hasSharedSprite?.("marine-oil-hazard")) {
+                const count = atlas.sharedFrameCount?.("marine-oil-hazard", "marine-seep") || 0;
+                const fps = atlas.getSharedSpriteMeta?.("marine-oil-hazard")?.animations?.["marine-seep"]?.fps || 3;
+                if (count > 0) {
+                    const frame = Math.floor(simSec * fps) % count;
+                    const tex = atlas.getSharedSpriteTexture("marine-oil-hazard", "marine-seep", frame);
+                    if (tex) {
+                        for (const seep of marineSeeps) {
+                            const w = (seep.width || 4) * tileSize;
+                            const h = (seep.height || 4) * tileSize;
+                            const cx = seep.x * tileSize + w * 0.5;
+                            const cy = seep.y * tileSize + h * 0.5;
+                            if (cx + w < left || cx - w > right || cy + h < top || cy - h > bottom) continue;
+                            this.nextSeepSprite(tex, cx, cy, w * 1.15, h * 1.1, tint);
+                        }
+                    }
+                }
+            }
+        }
+        for (let i = this.usedSeeps; i < this.seepSprites.length; i++) {
+            this.seepSprites[i].visible = false;
+        }
+    }
+
+    nextSeepSprite(texture, x, y, width, height, tint) {
+        let sprite = this.seepSprites[this.usedSeeps];
+        if (!sprite) {
+            sprite = new PIXI.Sprite({ eventMode: "none" });
+            sprite.anchor.set(0.5, 0.5);
+            this.seepSprites.push(this.seepLayer.addChild(sprite));
+        }
+        this.usedSeeps++;
+        sprite.texture = texture;
+        sprite.position.set(x, y);
+        sprite.width = width;
+        sprite.height = height;
+        sprite.tint = tint;
+        sprite.visible = true;
         return sprite;
     }
 
@@ -250,6 +414,17 @@ export class StandingLayerSystem extends System {
         for (const sprite of [...this.spareTrees, ...[...this.trees.values()].flat()]) sprite.destroy();
         this.trees.clear();
         this.spareTrees.length = 0;
+        for (const rec of this.crystals.values()) {
+            rec.sprite.destroy();
+            rec.glow?.destroy();
+        }
+        for (const sprite of [...this.spareCrystals, ...this.spareGlows]) sprite.destroy();
+        this.crystals.clear();
+        this.spareCrystals.length = 0;
+        this.spareGlows.length = 0;
+        this.seepSprites.length = 0;
+        this.crystalGlows.destroy({ children: true });
+        this.seepLayer.destroy({ children: true });
         this.shapes.destroy({ children: true });
         super.destroy();
     }

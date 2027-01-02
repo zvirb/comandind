@@ -805,6 +805,7 @@ export class GameScene {
                 }
             });
             this.base.onFarmUpgraded = (farm) => this.economy.herds.stock(farm);
+            this.terrainRenderer?.setCrystalStageLookup?.((tx, ty) => this.economy?.getCrystalStage(tx, ty) ?? null);
             if (!saved && !carryData) this.economy.populate(this.mapData.resources, this.mapBiome);
             if (!params.campaign && !params.tutorial && !params.christmas && !params.online && !isSpriteTest()) {
                 this.world.addSystem(new WildlifeSystem(this.world, this.match, this.tileMap, saved ? null : {
