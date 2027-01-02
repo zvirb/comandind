@@ -328,6 +328,19 @@ export function buildUn3(campaign, meta) {
                 actions: force(GENEVA, "aid-post-raid", { tx: 376, ty: 244 }, [["precision-tank", 2], ["automatic-guard", 2]], AID_POST)
             },
             {
+                // Nobody waits for ever: the column falls if help stays away
+                id: "aid-post-falls",
+                trigger: { type: "timer", atSeconds: 1320 },
+                ...WARN,
+                warningSeconds: 120,
+                warningSpeaker: "Dr. Lindqvist",
+                warningMessage: "More of them on the rim, and this time it's everybody. We can't stop that many. Two minutes, Commander, then there's no one left to fetch.",
+                actions: force(GENEVA, "aid-post-storm", { tx: 376, ty: 240 }, [["precision-tank", 8], ["casemate-destroyer", 4], ["automatic-guard", 5]], AID_POST).concat(
+                    // and the hollow behind it, where the trucks would hide
+                    force(GENEVA, "aid-post-storm-south", { tx: 378, ty: 262 }, [["precision-tank", 6], ["automatic-guard", 5]], { tx: AID_POST.tx + 4, ty: AID_POST.ty + 16 })
+                )
+            },
+            {
                 id: "column-reached",
                 trigger: { type: "goal-done", goalId: "reach" },
                 actions: [

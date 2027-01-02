@@ -26,7 +26,7 @@ export function playSteadily({ careful = false } = {}) {
         ["pillbox", 60, 61],
         ...(careful ? [["pillbox", 60, 66]] : [])
     ];
-    const spare = [[60, 109], [60, 59], [60, 106], [60, 68], [57, 106], [57, 109], [57, 59], [57, 67]];
+    const spare = [[60, 109], [60, 59], [60, 106], [60, 68], [57, 106], [57, 109], [57, 59], [57, 67], [60, 61], [60, 66], [60, 64]];
     const done = new Set();
     const posted = new Set();
     let visitor = null;
@@ -48,7 +48,10 @@ export function playSteadily({ careful = false } = {}) {
             once("gate walls", () => plan.unshift(...[62, 63, 64].map((ty) => ["blast-wall", WALL_X, ty]), ["pillbox", 60, 64]));
         }
         if (careful && plan.length === 0 && p.seconds > 120 && p.seconds % 10 === 0) plan.push(...brokenPieces(p));
-        if (careful && plan.length === 0 && spare.length > 0 && p.stock.concrete > 40 && p.stock.steel > 40) plan.push(["pillbox", ...spare.shift()]);
+        if (careful && plan.length === 0 && p.stock.concrete > 40 && p.stock.steel > 40) {
+            const gap = spare.find((spot) => !p.hasOn("pillbox", ...spot)); // also where one has fallen
+            if (gap) plan.push(["pillbox", ...gap]);
+        }
         if (p.seconds % 2 === 0 && plan.length > 0) {
             const [type, tx, ty] = plan[0];
             if (p.build(type, tx, ty)) plan.shift();
