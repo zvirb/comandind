@@ -124,6 +124,8 @@ const DOUBLE_CLICK_MS = 400;
 /** So long after the key of a card, digits pick a tile on it instead of a group of units. */
 const TILE_KEYS_MS = 3000;
 const TILE_KEYS = 9;
+/** So long the tile that the technology tree led to is marked. */
+const POINT_MS = 4000;
 /** Between the map, the strip and the card, in pixels. */
 const DOCK_GAP = 6;
 
@@ -137,6 +139,11 @@ export function compass(from, to) {
 }
 
 /** "UNCC Tank Works" -> "tank works": inside a sentence, without the side in front. */
+
+const isOwnUnit = (entity, type, side) => {
+    const unit = entity.active ? entity.getComponent(UnitComponent) : null;
+    return unit?.unitType === type && (unit.playerId ?? unit.faction) === side && !entity.getComponent(HealthComponent)?.isDead;
+};
 
 /** One half of the power bar, from a power grid (see computeFactionPowerGrid) or null in the dark. */
 export function powerReading(grid) {
@@ -158,8 +165,8 @@ const PAD_WORK_WORDS = Object.freeze({
 });
 
 export class BaseControls {
-    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, dayNight = null, commandSystem, selectionSystem, matchTask = null, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], foundThings = null, onStance = () => {}, isRadarShown = () => false, isKnown = () => true, keyMap = new KeyMap() }) {
-        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, dayNight, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOpenBigMap, onOrder, onSendMine, getStripMines, getDieselSeeps, foundThings, onStance, isRadarShown, isKnown, keyMap });
+    constructor({ application, camera, world, tileMap, base, power, progress = null, repairs = null, herds = null, transport, supply = null, dayNight = null, commandSystem, selectionSystem, matchTask = null, faction, playerId = faction, textures = null, teamColor = "#3b82f6", panelManager = null, gameData = null, onNotice = () => {}, onFocus = () => {}, onTrade = null, onOpenBigMap = null, onOpenTechTree = null, onOrder = null, onSendMine = null, getStripMines = () => [], getDieselSeeps = () => [], foundThings = null, onStance = () => {}, isRadarShown = () => false, isKnown = () => true, keyMap = new KeyMap() }) {
+        Object.assign(this, { application, camera, world, tileMap, base, power, progress, repairs, herds, transport, supply, dayNight, commandSystem, selectionSystem, faction, playerId: playerId ?? faction, teamColor, panelManager, gameData, onNotice, onFocus, onTrade, onOpenBigMap, onOpenTechTree, onOrder, onSendMine, getStripMines, getDieselSeeps, foundThings, onStance, isRadarShown, isKnown, keyMap });
         this.matchTask = matchTask ?? selectionSystem?.matchTask ?? new MatchTaskController();
         if (selectionSystem && !selectionSystem.matchTask) selectionSystem.matchTask = this.matchTask;
         this._inDestroy = false;
@@ -175,6 +182,7 @@ export class BaseControls {
         this.cardScrolls = new Map(); // kind of card -> how far down the player had scrolled
         this.cardTop = 0;
         this.cardReturns = false;
+        this.pointedId = null; // the tile that the technology tree led to
         this.chosenId = null; // which of several selected buildings of one kind takes the orders
         this.placingFrom = null; // the headquarters that built what is being placed
         this.rangeOn = false;
@@ -318,7 +326,8 @@ export class BaseControls {
             onOpen: (id) => this.openKind(id),
             onStart: () => this.showBuilder(),
             onArmy: () => this.selectArmyScreenFirst(),
-            onBox: () => this.toggleBoxSelect()
+            onBox: () => this.toggleBoxSelect(),
+            onTree: this.onOpenTechTree ? () => this.onOpenTechTree() : null
         });
         this.touchBoxArmed = false;
         if (this.panelManager) {
@@ -482,6 +491,44 @@ export class BaseControls {
         this.select(shown < 0 ? this.usedLast(kind, makers) : samePage ? makers[(shown + 1) % makers.length] : entity);
     }
 
+    /** Open the card that makes a building, unit or upgrade, or the card of the tier research (no id), and point at its tile. */
+    showItem(itemId = null) {
+        const { buildingDefs, unitDefs } = this.base;
+        const [building, unit] = [buildingDefs.get(itemId), unitDefs.get(itemId)];
+        const kind = this.kinds.find(({ page, capability }) => (unit
+            ? capability === producerCapabilityForUnit(unit)
+            : page === (building ? pageOf(building, buildingDefs) : "buildings")));
+        const makers = kind ? this.makersOf(kind) : [];
+        if (makers.length === 0) {
+            if (kind) this.onNotice(this.missingText(kind));
+            return;
+        }
+        if (this.panelManager?.getPanelState("build")?.closed) this.panelManager.openPanel("build");
+        this.endTool();
+        if (kind.page) this.page = kind.page;
+        this.pointedId = itemId;
+        clearTimeout(this.pointTimer);
+        this.pointTimer = setTimeout(() => {
+            this.pointedId = null;
+            this.refresh();
+        }, POINT_MS);
+        this.select(this.usedLast(kind, makers));
+        this.list.querySelector(".is-pointed")?.scrollIntoView?.({ block: "center" });
+    }
+
+    /** Select the player's nearest building or unit of a type and look at it. */
+    goToOwn(type) {
+        const own = this.world.getEntitiesWith(TransformComponent).filter((entity) => (this.isOwnBuilding(entity)
+            ? entity.getComponent(BuildingComponent).buildingType === type && !entity.getComponent(BuildingComponent).constructing
+            : isOwnUnit(entity, type, this.playerId)));
+        const nearest = own.length > 0 ? this.nearest(own) : null;
+        if (!nearest) return;
+        const { x, y } = nearest.getComponent(TransformComponent);
+        this.endTool();
+        this.select(nearest);
+        this.camera.centerOn(x, y);
+    }
+
     /** Let the digits pick a tile for a moment, and show them on the tiles. */
     useTileKeys(on) {
         clearTimeout(this.tileKeyTimer);
@@ -603,6 +650,7 @@ export class BaseControls {
         const armyActive = fighters.length > 0 && fighters.every((unit) => current.has(unit));
         this.strip.setArmyState({ count: fighters.length, active: armyActive });
         this.strip.setBoxArmed(this.touchBoxArmed);
+        this.strip.setTreeText(this.keyMap.hint("Technology tree", "techTree"));
         this.strip.show(this.kinds.map((kind) => {
             const { id, label, action, page } = kind;
             const makers = this.makersOf(kind);
@@ -730,7 +778,7 @@ export class BaseControls {
             entity?.id, entity?.getComponent(BuildingComponent).constructing, entity?.getComponent(BuildingComponent).powered, group.map(({ id }) => id), kind?.id, options, upgrades, toggleUpgrades.map(({ id, enabled }) => [id, enabled]), line.map(({ id, itemId }) => [id, itemId]), queue.length, current?.pausedMessage,
             makers.map((maker, i) => [maker.id, makerLines[i].map(({ id, pausedMessage }) => [id, pausedMessage]), isYard || this.base.producerPowerStatus(maker).online]),
             basesOf(this.base.match, this.playerId).map(({ id }) => id), mine, this.ghost.buildingType, this.placingFrom,
-            researched, research?.id ?? null, research?.hqId ?? null, research?.pausedMessage ?? null, nextResearch,
+            this.pointedId, researched, research?.id ?? null, research?.hqId ?? null, research?.pausedMessage ?? null, nextResearch,
             RESOURCE_IDS.map((rid) => [Math.floor(tileStock[rid] ?? 0), otherStock[rid] ?? 0])
         ]);
         if (key === this.listKey) return;
@@ -798,9 +846,17 @@ export class BaseControls {
                 node.disabled = true;
                 node.classList.add("is-locked");
             }
-            if (!unlocked && !isReady) {
+            const leadsToTree = !unlocked && !isReady && Boolean(this.onOpenTechTree) && (missing.length > 0 || Boolean(missingTier));
+            if (leadsToTree) {
+                node.classList.add("leads-to-tree");
+                node.addEventListener("click", () => {
+                    this.buildTooltip?.hideSoon();
+                    this.onOpenTechTree(category === "upgrade" ? `ability:${id}` : id);
+                });
+            } else if (!unlocked && !isReady) {
                 node.disabled = true;
             }
+            node.classList.toggle("is-pointed", this.pointedId === id);
             node.setAttribute("aria-pressed", isReady && this.ghost.buildingType === id ? "true" : "false");
             const desc = this.itemTooltip(id);
             const header = canCancel
@@ -821,7 +877,7 @@ export class BaseControls {
                 needs: !unlocked && !isReady ? missingLabel(missing) : "",
                 statusNote: isActive && current.pausedMessage
                     ? `${current.pausedMessage}. Right-click or press × to cancel`
-                    : (canCancel ? "Right-click or press × to cancel" : elsewhere ? "At another headquarters" : "")
+                    : (canCancel ? "Right-click or press × to cancel" : elsewhere ? "At another headquarters" : leadsToTree ? "Click to see how to get it" : "")
             });
             node.removeAttribute("title");
             node.title = "";
@@ -1069,6 +1125,7 @@ export class BaseControls {
     }
 
     repaintCameos() {
+        this.onPicturesLoaded?.();
         for (const { canvas, cameoId, w, h } of [...(this.lineThumbEntries || []), ...(this.drawnCameos || [])]) {
             const ctx = canvas.getContext?.("2d");
             if (ctx) this.cameos.draw(ctx, w, h, cameoId, this.teamColor);
@@ -2626,7 +2683,10 @@ export class BaseControls {
         if (!hit) return false;
         const kind = this.kinds.find(({ action }) => action === hit.id);
         const act = {
-            pickTile: () => this.list.querySelectorAll(".ui-cameo")[hit.index]?.click(),
+            pickTile: () => {
+                const tile = this.list.querySelectorAll(".ui-cameo")[hit.index];
+                if (tile?.getAttribute("aria-disabled") !== "true") tile?.click(); // a locked one opens the technology tree by click only
+            },
             confirmLine: () => this.confirmLine(),
             pinCard: () => this.togglePin(),
             powerRange: () => this.toggleRange(),
@@ -2916,7 +2976,7 @@ export class BaseControls {
         const key = JSON.stringify([
             activeTaskId,
             hasWaiting,
-            infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.fuelNote, i.rank, i.feeling]),
+            infos.map((i) => [i.id, i.unitType, i.hpPct, i.fuelPct, i.fuelNote, i.rank, i.feeling, i.sickNote]),
             orders.map((o) => [o.id, o.supported, o.label, o.opacity, o.disabled]),
             stance,
             escort,
@@ -2953,6 +3013,7 @@ export class BaseControls {
                 ));
             }
             if (info.fuelNote) stats.push(el("p", { class: "unit-card__fuel-note", role: "status" }, `⚠ ${info.fuelNote}`));
+            if (info.sickNote) stats.push(el("p", { class: "unit-card__fuel-note", role: "status" }, info.sickNote));
             if (info.rank > 0) {
                 stats.push(el(
                     "div",
@@ -2982,7 +3043,7 @@ export class BaseControls {
                     {
                         type: "button",
                         class: "unit-card__cell",
-                        title: `${info.name}${rankLabel} — ${info.hpPct}% HP${info.fuelNote ? `, ${info.fuelNote.toLowerCase()}` : ""} (click to select, Shift+click to remove)`,
+                        title: `${info.name}${rankLabel} — ${info.hpPct}% HP${info.fuelNote ? `, ${info.fuelNote.toLowerCase()}` : ""}${info.sickNote ? ", crystal sickness" : ""} (click to select, Shift+click to remove)`,
                         "aria-label": `${info.name}${rankLabel}, ${info.hpPct}% health`,
                         onclick: (event) => {
                             if (event.shiftKey) {
@@ -3528,6 +3589,7 @@ export class BaseControls {
     }
 
     destroy() {
+        clearTimeout(this.pointTimer);
         this._inDestroy = true;
         this._unsubTask?.();
         this._unsubTask = null;

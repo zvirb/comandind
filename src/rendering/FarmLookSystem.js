@@ -520,7 +520,12 @@ export class FarmLookSystem extends System {
                 const next = tile + dx + dy * width;
                 if (inside.has(next)) continue;
                 const [a, b] = [{ x: (tx + x1) * t, y: (ty + y1) * t }, { x: (tx + x2) * t, y: (ty + y2) * t }];
-                for (const post of [a, b]) posts.set(`${post.x},${post.y}`, post);
+                for (const { x, y } of [a, b]) {
+                    const key = `${x},${y}`;
+                    const post = posts.get(key) ?? { x, y, runs: new Set() };
+                    post.runs.add(dx === 0 ? "ew" : "ns");
+                    posts.set(key, post);
+                }
                 if (gate?.inside === tile && gate.outside === next) gateSeg = [a, b];
                 else rails.push([a, b]);
             }
@@ -561,10 +566,18 @@ export class FarmLookSystem extends System {
             fences.stroke({ width: 1.5, color: p.fenceRailLow });
         }
 
-        // Bevel-capped timber posts sorted back-to-front
+        // Bevel-capped timber posts sorted back-to-front. Where the fence turns a corner and beside the gate they are stout
         const postH = tier >= 3 ? 17 : 14;
-        for (const { x, y } of [...posts.values()].sort((a, b) => a.y - b.y)) {
+        const isGatePost = ({ x, y }) => Boolean(gateSeg?.some((end) => end.x === x && end.y === y));
+        for (const post of [...posts.values()].sort((a, b) => a.y - b.y)) {
+            const { x, y } = post;
             shadows.moveTo(x, y).lineTo(x + 6, y + 3);
+            if (post.runs.size > 1 || isGatePost(post)) {
+                postsG.rect(x - 4, y - postH - 3, 8, postH + 5).fill(p.fencePost);
+                postsG.rect(x - 4.5, y - postH - 4, 9, 3).fill(p.fencePostTop);
+                postsG.rect(x + 1.8, y - postH - 1, 2.2, postH + 3).fill(p.fenceRailLow);
+                continue;
+            }
             postsG.rect(x - 2.6, y - postH, 5.2, postH + 2).fill(p.fencePost);
             postsG.rect(x - 2.6, y - postH, 5.2, 2.2).fill(p.fencePostTop);
             postsG.rect(x + 1.1, y - postH + 2.2, 1.5, postH - 0.2).fill(p.fenceRailLow);
@@ -577,7 +590,7 @@ export class FarmLookSystem extends System {
         const lanternAnchor = gateSeg ? gateSeg[0] : (posts.values().next().value ?? null);
         if (lanternAnchor) {
             const lx = lanternAnchor.x;
-            const ly = lanternAnchor.y - postH - 5;
+            const ly = lanternAnchor.y - postH - 8;
             postsG.rect(lx - 1.5, ly + 1, 3, 5).fill(0x282b2e);
             postsG.roundRect(lx - 2.8, ly - 3, 5.6, 5.2, 1.2).fill(0x3a3530);
             lanternBulb = new PIXI.Graphics();

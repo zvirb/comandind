@@ -6,7 +6,8 @@
 import * as PIXI from "pixi.js";
 import { System } from "../ecs/System.js";
 import { entityTintAt } from "../game/dayNight.js";
-import { getSmallThingDef } from "../map/smallThings.js";
+import { PANEL } from "../mapgen/smallThingPlaces.js";
+import { getSmallThingDef, isFencePiece } from "../map/smallThings.js";
 import { STANDING_LAYER } from "./StandingLayerSystem.js";
 import { cameraViewBounds } from "./vehicleMotion.js";
 
@@ -19,6 +20,9 @@ const SPRAY_MS = 60_000;
 const FRAME_MS = { spray: 110, whole: 650 };
 /** Pictures between two looks at whether the player sees a changed place again. */
 const SEEN_FRAMES = 20;
+
+/** How long a piece of fence is in its drawing, in px: `SMALL_THINGS_SPAN` times the scale it is drawn in. */
+const DRAWN_PANEL = 2.9 * 11.5;
 
 const climateKey = (raw) => {
     if (raw === "desert" || raw === "australia" || raw === "western-australia") return "desert";
@@ -87,7 +91,7 @@ export class SmallThingsLookSystem extends System {
         return sprite;
     }
 
-    put(id, animation, frame, facing, x, y, layer) {
+    put(id, animation, frame, facing, x, y, layer, size = 1) {
         const facings = this.textures?.getSpriteConfig(id)?.facings ?? 1;
         const texture = this.textures?.getFrameTexture(id, animation, frame, facing % facings);
         if (!texture) return null; // the art is not loaded
@@ -95,7 +99,7 @@ export class SmallThingsLookSystem extends System {
         const sprite = this.sprite(layer);
         sprite.texture = texture;
         sprite.anchor.set(anchor[0], anchor[1]);
-        sprite.scale.set(displayScale);
+        sprite.scale.set(displayScale * size);
         sprite.position.set(x * this.tileSize, y * this.tileSize);
         sprite.zIndex = Math.round(y * this.tileSize);
         sprite.tint = this.tint;
@@ -109,13 +113,16 @@ export class SmallThingsLookSystem extends System {
         if (change?.to === "gone") return;
         const ids = getSmallThingDef(type)?.sprites[climate];
         if (!ids) return;
-        const id = ids[look % ids.length];
+        const fences = getSmallThingDef("fence").sprites[climate];
+        const own = `${fences[look % fences.length]}-${type === "gate" ? "gate" : "corner"}`; // drawn for just this fence
+        const isOwn = (type === "gate" || type === "fence-corner") && this.textures?.getSpriteConfig(own);
+        const id = isOwn ? own : ids[look % ids.length];
         let animation = change?.to ?? "whole";
         const animations = this.textures?.getSpriteConfig(id)?.animations;
         if (change && animations?.spray && this.world.simTimeMs - change.atMs < SPRAY_MS) animation = "spray";
         const count = animations?.[animation]?.frames[0].length ?? 1;
         const layer = animation === "flat" ? FLAT_LAYER : STANDING_LAYER;
-        const sprite = this.put(id, animation, 0, change?.facing ?? facing, x, y, layer);
+        const sprite = this.put(id, animation, 0, change?.facing ?? facing, x, y, layer, isFencePiece(type) ? PANEL * this.tileSize / DRAWN_PANEL : 1);
         if (sprite && count > 1 && !this.reducedMotion) this.moving.push({ sprite, id, animation, facing: change?.facing ?? facing, count, offset: place });
         if (animation === "spray") this.untilMs = Math.min(this.untilMs, change.atMs + SPRAY_MS);
     }
