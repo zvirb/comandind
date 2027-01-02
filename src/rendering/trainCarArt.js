@@ -1,7 +1,7 @@
 /**
  * Resolves articulated train car sprites and applies runtime half-plane split
  * masking on legacy combined `a-train` / `b-train` / `c-train` atlas sheets
- * until dedicated split 32-facing engine/carriage sprites (UR103/GV52/GV90) land.
+ * when a dedicated 32-facing engine or carriage is unavailable.
  *
  * Leaves `art/units/a-train`, `b-train`, and `c-train` untouched on disk.
  */

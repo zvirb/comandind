@@ -4,7 +4,7 @@
  * Loads the packed atlas manifest (`/assets/atlases/manifest.json`) and shows
  * every packed unit beside its siblings with:
  *   - Overview mode: 100% sprite, 50% sprite, and DS10 cameo side-by-side
- *   - 16-Facing turntable mode: all 16 clockwise facings (Q52)
+ *   - Turntable mode: all clockwise facings (Q52)
  *   - Silhouette mode: solid-black fill at 100% and 50% (DS01 Pillar 1 check)
  *   - Set (`&set=1950` or `&set=2050`): the 1950s units, the 2050 ones, or each pair side by side
  *   - Live DS03 team-colour mask tinting (Players 1-8)
@@ -167,6 +167,7 @@ export async function openRosterViewer() {
     /** Drawn sprite ids of the chosen set: the 1950s units that share this role's frame size, then the 2050 unit of the role. */
     const idsOf = (prefix, role) => [
         ...Object.entries(ROSTER_1950[prefix].units).filter(([, { like }]) => like === role).map(([id]) => ["1950", `${prefix}-1950-${id}`]),
+        ...(role === "train" ? [["1950", prefix + "-train-engine"], ["1950", prefix + "-train-wagon"]] : []),
         [WORKING_ROLES.has(role) ? "both" : "2050", `${prefix}-${role}`]
     ]
         .filter(([set, id]) => (state.set === "both" || set === "both" || state.set === set) && manifest.sprites[id]?.group === "units")
@@ -221,7 +222,7 @@ export async function openRosterViewer() {
         );
         const viewItems = [
             ["overview", "Overview"],
-            ["facings", "16 Facings"],
+            ["facings", "All Facings"],
             ["silhouette", "Silhouette"],
             ...(hasBuildings ? [["buildings", "Buildings"]] : []),
             ...(hasAnimals ? [["animals", "Animals"]] : []),
@@ -236,7 +237,7 @@ export async function openRosterViewer() {
             ? animalAnims
             : isNeutralFaction
                 ? [["idle", "Idle"], ["move", "Move"], ["flee", "Flee"], ["death", "Death"]]
-                : [["idle", "Idle"], ["move", "Move"], ["fire", "Fire"], ["death", "Death"]];
+                : [["idle", "Idle"], ["move", "Move"], ["fire", "Fire"], ["loaded", "Loaded"], ["armoured", "Armoured"], ["death", "Death"]];
         if (isAnimals && !animalAnims.some(([k]) => k === state.anim)) {
             state.anim = "graze";
         }
@@ -889,23 +890,35 @@ export async function openRosterViewer() {
         if (state.view === "facings") {
             const list = document.createElement("div");
             list.className = "rv-facings-grid";
+            const filter = params.get("role");
             for (const [role, id, sprite] of sprites) {
-                const row = document.createElement("div");
-                row.className = "rv-facing-row";
-                const lbl = document.createElement("div");
-                lbl.className = "rv-facing-label";
-                lbl.textContent = `${id} (${sprite.facings}f)`;
-                row.appendChild(lbl);
-                for (let facing = 0; facing < sprite.facings; facing++) {
-                    const c = document.createElement("canvas");
-                    const scale = Math.min(1, 56 / Math.max(sprite.size[0], sprite.size[1]));
-                    c.width = Math.round(sprite.size[0] * scale);
-                    c.height = Math.round(sprite.size[1] * scale);
-                    drawUnitWithTurret(c.getContext("2d"), id, sprite, state.anim, facing, 0, tintHex, { scale });
-                    row.appendChild(c);
+                if (filter && filter !== role) continue;
+                // The packer trims to non-transparent pixels. Test every facing and animation
+                // at full resolution, independent of the scaled thumbnails below.
+                const [width, height] = sprite.size;
+                const clipped = Object.values(sprite.animations).flatMap((anim) => anim.frames.flat())
+                    .filter((index) => {
+                        const [, , , w, h, x, y] = manifest.frames[index];
+                        return x === 0 || y === 0 || x + w === width || y + h === height;
+                    }).length;
+                for (let start = 0; start < sprite.facings; start += 16) {
+                    const row = document.createElement("div");
+                    row.className = "rv-facing-row";
+                    const lbl = document.createElement("div");
+                    lbl.className = "rv-facing-label";
+                    const end = Math.min(sprite.facings, start + 16);
+                    lbl.textContent = id + " (" + start + "–" + (end - 1) + ") · " + clipped + " clipped cells";
+                    row.appendChild(lbl);
+                    for (let facing = start; facing < end; facing++) {
+                        const c = document.createElement("canvas");
+                        const scale = Math.min(1, 56 / Math.max(width, height));
+                        c.width = Math.round(width * scale);
+                        c.height = Math.round(height * scale);
+                        drawUnitWithTurret(c.getContext("2d"), id, sprite, state.anim, facing, 0, tintHex, { scale });
+                        row.appendChild(c);
+                    }
+                    list.appendChild(row);
                 }
-                list.appendChild(row);
-                void role;
             }
             root.appendChild(list);
             return;
