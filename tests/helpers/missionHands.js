@@ -91,6 +91,19 @@ export class MissionHands {
         });
     }
 
+    /** Everybody near a raid goes there, and stays there when it is over. */
+    chase(fighters, accept = () => true) {
+        const raiders = this.units(null, "player2").map((unit) => this.placeOf(unit)).filter(accept);
+        for (const fighter of fighters) {
+            const at = this.placeOf(fighter);
+            const near = raiders
+                .map((place) => ({ ...place, away: Math.hypot(place.tx - at.tx, place.ty - at.ty) }))
+                .filter(({ away }) => away < 22)
+                .sort((a, b) => a.away - b.away)[0];
+            if (near && near.away > 4) this.send("attack", [fighter], Math.round(near.tx), Math.round(near.ty));
+        }
+    }
+
     deploy(entity) {
         this.order(COMMAND_TYPES.DEPLOY, { entityIds: [entity.id], deployed: true });
     }

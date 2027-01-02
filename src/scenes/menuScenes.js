@@ -20,7 +20,7 @@ import {
     setCampaignDifficulty
 } from "../campaign/campaignStore.js";
 import { deserializeCampaignCarryOver } from "../campaign/carryOver.js";
-import { buildMissionMap } from "../campaign/missions/index.js";
+import { buildStartingMap } from "../campaign/missions/index.js";
 import { FIRST_CAMPAIGN_MAP_SIZE } from "../map/growMap.js";
 import {
     FALLBACK_ACROSS_WATER_MAP_SIZES,
@@ -583,7 +583,7 @@ export class LoadingScene extends ScreenScene {
             }
             progress.map = 1;
         } else if (!nextParams.christmas && !nextParams.mapData && !nextParams.carryOver) {
-            const missionMap = nextParams.mission ? buildMissionMap(nextParams.mission) : null;
+            const missionMap = nextParams.mission ? buildStartingMap(nextParams.mission) : null;
             nextParams.mapIsMade = !missionMap; // so a replay can make it again
             if (missionMap) {
                 nextParams.mapData = missionMap;

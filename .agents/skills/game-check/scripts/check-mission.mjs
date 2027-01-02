@@ -2,7 +2,7 @@
 // Plays a campaign mission from start to end in a real headless browser with the
 // orders of its player in tests/helpers, and takes pictures on the way.
 // It runs Vite's own server, so that the player and the game share one set of modules.
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +14,8 @@ const HELP = `Usage: node .agents/skills/game-check/scripts/check-mission.mjs --
   --mission 1..4               default 1
   --difficulty easy|normal|hard|brutal
   --player <module>            plays it, default /tests/helpers/play<Campaign><n>.js: playSteadily()
+  --keep-base <file>           when it is won, write down what comes along into the next mission
+  --base <file>                start with what such a file holds
   --idle                       nobody plays: shows how the mission is lost
   --shots 5,300,600            seconds of play at which to take a picture; the end is always taken
   --look 62,63 [--zoom 0.5]    tile in the middle of every picture, else the player's own view;
@@ -26,7 +28,7 @@ const HELP = `Usage: node .agents/skills/game-check/scripts/check-mission.mjs --
 const { values: o } = parseArgs({
     options: {
         out: { type: "string" }, campaign: { type: "string", default: "un" }, mission: { type: "string", default: "1" },
-        difficulty: { type: "string", default: "easy" }, player: { type: "string" }, idle: { type: "boolean" },
+        difficulty: { type: "string", default: "easy" }, player: { type: "string" }, base: { type: "string" }, "keep-base": { type: "string" }, idle: { type: "boolean" },
         shots: { type: "string", default: "5" }, look: { type: "string" }, zoom: { type: "string" }, reload: { type: "string" },
         max: { type: "string", default: "1500" }, size: { type: "string", default: "1280x720" }, touch: { type: "boolean" }, reveal: { type: "boolean" },
         help: { type: "boolean" }
@@ -129,11 +131,11 @@ async function shot(page, name) {
 let result = null;
 try {
     let page = await open();
-    await page.evaluate(({ campaignId, missionNumber, difficulty }) => import("/src/campaign/campaignStore.js").then(({ buildCampaignLaunchParams }) => {
+    await page.evaluate(({ campaignId, missionNumber, difficulty, carryOver }) => import("/src/campaign/campaignStore.js").then(({ buildCampaignLaunchParams }) => {
         const { game } = window;
         const rules = game.gameData?.rules ?? game.services?.gameData?.rules;
-        return game.sceneManager.change("loading", buildCampaignLaunchParams({ campaignId, missionNumber, difficulty, rules }));
-    }), { campaignId: o.campaign, missionNumber: Number(o.mission), difficulty: o.difficulty });
+        return game.sceneManager.change("loading", buildCampaignLaunchParams({ campaignId, missionNumber, difficulty, carryOver, rules }));
+    }), { campaignId: o.campaign, missionNumber: Number(o.mission), difficulty: o.difficulty, carryOver: o.base ? readFileSync(o.base, "utf8") : null });
     await waitForScene(page, "game");
     await takeOver(page, Boolean(o.idle));
     const name = `${o.campaign}${o.mission}-${o.difficulty}${o.idle ? "-idle" : ""}`;
@@ -166,6 +168,10 @@ try {
         }
     }
     await shot(page, `${name}-end`);
+    if (o["keep-base"] && result.over?.outcome === "won") {
+        writeFileSync(o["keep-base"], await page.evaluate(() => import("/src/campaign/carryOver.js")
+            .then(({ serializeCampaignCarryOver }) => serializeCampaignCarryOver(window.hands.scene.captureCarryOver()))));
+    }
 } catch (error) {
     errors.push(error.message);
 }

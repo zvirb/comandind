@@ -13,19 +13,7 @@ function brokenPieces(p) {
     return rows.filter((ty) => !p.hasOn("blast-wall", WALL_X, ty)).map((ty) => ["blast-wall", WALL_X, ty]);
 }
 
-/** Everybody near a raid goes there, and stays there when it is over. */
-function goWhereTheyAre(p, visitor) {
-    const raiders = p.units(null, "player2").map((unit) => p.placeOf(unit)).filter(({ tx, ty }) => tx > 40);
-    const men = [...p.units(rifle), ...p.units("patrol-car")].filter((unit) => unit !== visitor);
-    for (const man of men) {
-        const at = p.placeOf(man);
-        const near = raiders
-            .map((place) => ({ ...place, away: Math.hypot(place.tx - at.tx, place.ty - at.ty) }))
-            .filter(({ away }) => away < 22)
-            .sort((a, b) => a.away - b.away)[0];
-        if (near && near.away > 4) p.send("attack", [man], Math.round(near.tx), Math.round(near.ty));
-    }
-}
+const men = (p) => [...p.units(rifle), ...p.units("patrol-car")];
 
 /** Somebody who did the tutorial: one building after the other, a handful of riflemen at each gap, no economy. `careful`
  * saves for walls and pillboxes, and only calls the last family when both roads are ready. */
@@ -77,6 +65,6 @@ export function playSteadily({ careful = false } = {}) {
             const isSouth = p.goal("wadi").hidden === false && posted.size % 2 === 0;
             p.send("attack", [unit], 59, isSouth ? 107 : 61 + (posted.size % 5));
         }
-        if (p.seconds % 4 === 0) goWhereTheyAre(p, visitor);
+        if (p.seconds % 4 === 0) p.chase(men(p).filter((unit) => unit !== visitor), ({ tx }) => tx > 40);
     };
 }

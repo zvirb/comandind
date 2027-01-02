@@ -137,6 +137,7 @@ import {
     withBuilderIfNoBase
 } from "../campaign/missionFile.js";
 import { MissionRuntime, spawnMissionEntities } from "../campaign/missionRuntime.js";
+import { buildMissionMap } from "../campaign/missions/index.js";
 import {
     getCampaignDefeatAid,
     loadCampaignMissionStart,
@@ -229,6 +230,7 @@ import { confirmDialog, hasOpenDialog } from "../ui/kit/dialog.js";
 import { configureGroundLift } from "../map/groundLift.js";
 import { FACTION_IDS, NEUTRAL_FACTION, movementClassOf, navWidthOf, startingLoadoutForFaction } from "../data/gameData.js";
 import {
+    addFactionResource,
     createMatchState,
     getStartingUnitSpecs,
     getFactionResources,
@@ -1199,6 +1201,11 @@ export class GameScene {
                 })
                 : loadedMission;
             if (!saved) {
+                this.openMissionTier(this.mission.map?.startingTier);
+                if (carryData) {
+                    // On top of what the last mission left: the lorries that came in the meantime
+                    for (const [resource, amount] of Object.entries(this.mission.map?.startingResources || {})) addFactionResource(this.match, this.playerId, resource, amount);
+                }
                 this.missionLosses = applyMissionBaseDamage({
                     world: this.world,
                     tileMap: this.tileMap,
@@ -1213,6 +1220,7 @@ export class GameScene {
                 if (this.mission.grow && this.tileMap) {
                     const nextGround = this.mission.grow.ground
                         ?? this.mission.grow.mapFile
+                        ?? buildMissionMap(this.mission)
                         ?? generateCampaignGround({
                             width: this.tileMap.width * 2,
                             height: this.tileMap.height * 2,
@@ -2110,6 +2118,14 @@ export class GameScene {
             if (!town.buildingIds.includes(entity.id)) town.buildingIds.push(entity.id);
         }
         return entity;
+    }
+
+    /** The story hands out what belongs to this tier: nobody has to research it. */
+    openMissionTier(tier = 1) {
+        if (!(tier > 1)) return;
+        const tiers = this.match.researchedTiers ??= {};
+        const known = tiers[this.playerId] ?? [1];
+        tiers[this.playerId] = [...new Set([...known, ...Array.from({ length: tier }, (_, i) => i + 1)])].sort((a, b) => a - b);
     }
 
     /**

@@ -7,10 +7,15 @@
 
 import { buildStarterMissionFile, getCampaignById, getCampaignMission } from "../campaignCatalog.js";
 import { buildUn1, paintUn1Map } from "./un1.js";
+import { buildUn2, paintUn2Map } from "./un2.js";
 
-/** By mission id: `build` makes the mission file, `map` paints the ground that it starts on. */
+/**
+ * By mission id: `build` makes the mission file and `map` paints its ground. Where the map grows,
+ * `before` paints the land of the mission before it, for somebody who brings no base along.
+ */
 const MISSIONS = {
-    "un-1": { build: buildUn1, map: paintUn1Map }
+    "un-1": { build: buildUn1, map: paintUn1Map },
+    "un-2": { build: buildUn2, map: paintUn2Map, before: paintUn1Map }
 };
 
 export function buildMissionFile(campaignId, missionNumber) {
@@ -20,7 +25,13 @@ export function buildMissionFile(campaignId, missionNumber) {
     return own ? own.build(campaign, meta) : buildStarterMissionFile(campaignId, missionNumber);
 }
 
-/** The ground of a mission in the form that a match starts on, or null where the game makes one up. */
+/** The whole ground of a mission in the form that a match takes, or null where the game makes one up. */
 export function buildMissionMap(mission) {
     return MISSIONS[mission?.id]?.map() ?? null;
+}
+
+/** The ground that a match without a carried-over base starts on; it grows from there. */
+export function buildStartingMap(mission) {
+    const own = MISSIONS[mission?.id];
+    return (own?.before ?? own?.map)?.() ?? null;
 }

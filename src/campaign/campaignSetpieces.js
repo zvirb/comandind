@@ -15,6 +15,7 @@
 import {
     BuildingComponent,
     CombatComponent,
+    CommandComponent,
     HealthComponent,
     MovementComponent,
     TransformComponent,
@@ -407,6 +408,8 @@ export function createConvoyTracker(convoysSpec = []) {
             paintVariant: spec.paintVariant || null,
             tag: spec.tag ? String(spec.tag) : null,
             despawnOnArrival: spec.despawnOnArrival !== false,
+            arrivalResources: spec.arrivalResources ? { ...spec.arrivalResources } : null,
+            waitsForEvent: Boolean(spec.waitsForEvent), // drives off when the action "start-convoy" says so
             spawnedCount: 0,
             arrived: 0,
             destroyed: 0,
@@ -451,6 +454,15 @@ export function restoreConvoys(tracker, saved) {
     tracker.nextCrateId = Math.max(1, Math.trunc(Number(saved.nextCrateId) || 1));
 }
 
+/** An event sends a waiting convoy on its way. */
+export function startConvoy(tracker, convoyId, elapsedSeconds) {
+    const convoy = tracker?.convoys.find(({ id }) => id === convoyId);
+    if (!convoy?.waitsForEvent) return false;
+    convoy.waitsForEvent = false;
+    convoy.spawnAtSeconds += elapsedSeconds;
+    return true;
+}
+
 /** External hook for EC28 salvage pickups to credit a convoy's raided crate total. */
 export function recordConvoyCrateRaided(tracker, convoyId, count = 1) {
     if (!tracker || !convoyId) return 0;
@@ -485,6 +497,9 @@ function issueTruckMove(entity, wp, tileSize) {
  * Step all active convoys: spawn scheduled haulage trucks, guide them along
  * their tile waypoints, detect arrivals and deaths, drop salvage crates, and
  * handle hostile pickups.
+ *
+ * @returns {{convoyId: string, stage: "over" | "lost"}[]} what happened in this step: a convoy whose
+ *     last truck is in or gone, or its first truck lost
  */
 export function stepConvoys(tracker, {
     world,
@@ -494,16 +509,20 @@ export function stepConvoys(tracker, {
     rules = null,
     elapsedSeconds = 0,
     deltaSeconds = 0,
-    spawnFn = null
+    spawnFn = null,
+    removeFn = null,
+    playerSide = null
 } = {}) {
-    if (!tracker || !world || typeof spawnFn !== "function") return;
+    const happened = [];
+    if (!tracker || !world || typeof spawnFn !== "function") return happened;
     const tileSize = tileMap?.tileSize ?? entityFactory?.gameData?.getTileSize?.() ?? DEFAULT_TILE_SIZE;
     const useDirectMove = !hasLiveMovementSystem(world);
     const livingEntities = Array.from(world.entities || []).filter(isEntityAlive);
 
     for (const convoy of tracker.convoys || []) {
         // 1. Spawn scheduled trucks whose launch time has elapsed.
-        while (convoy.spawnedCount < convoy.total) {
+        const wasOver = isConvoyOver(convoy);
+        while (!convoy.waitsForEvent && convoy.spawnedCount < convoy.total) {
             const idx = convoy.spawnedCount;
             const dueAt = convoy.spawnAtSeconds + idx * convoy.intervalSeconds;
             if (elapsedSeconds < dueAt) break;
@@ -558,6 +577,7 @@ export function stepConvoys(tracker, {
             if (!isEntityAlive(entity)) {
                 rec.status = "destroyed";
                 convoy.destroyed++;
+                if (convoy.destroyed === 1) happened.push({ convoyId: convoy.id, stage: "lost" });
                 if (convoy.cratesPerTruck > 0) {
                     convoy.cratesDropped += convoy.cratesPerTruck;
                     tracker.crates.push({
@@ -575,6 +595,13 @@ export function stepConvoys(tracker, {
             }
             const tr = entity.getComponent?.(TransformComponent);
             if (!tr) continue;
+            // Whoever lost its order on the way, such as in a jam, gets it again
+            const orders = entity.getComponent?.(CommandComponent);
+            rec.idleSeconds = orders && !orders.currentCommand ? (rec.idleSeconds ?? 0) + deltaSeconds : 0;
+            if (rec.idleSeconds > 2 && convoy.waypoints.length > 0) {
+                rec.idleSeconds = 0;
+                issueTruckMove(entity, convoy.waypoints[Math.min(rec.waypointIndex, convoy.waypoints.length - 1)], tileSize);
+            }
             rec.lastX = tr.x;
             rec.lastY = tr.y;
 
@@ -606,13 +633,20 @@ export function stepConvoys(tracker, {
                 } else {
                     rec.status = "arrived";
                     convoy.arrived++;
+                    if (match && playerSide) {
+                        for (const [resource, amount] of Object.entries(convoy.arrivalResources || {})) addFactionResource(match, playerSide, resource, amount);
+                    }
                     if (convoy.despawnOnArrival) {
-                        entity.active = false;
-                        entity.destroy?.();
+                        if (removeFn) removeFn(entity);
+                        else {
+                            entity.active = false;
+                            entity.destroy?.();
+                        }
                     }
                 }
             }
         }
+        if (!wasOver && isConvoyOver(convoy)) happened.push({ convoyId: convoy.id, stage: "over" });
     }
 
     // 3. Detect hostile unit raids picking up dropped convoy crates.
@@ -639,12 +673,24 @@ export function stepConvoys(tracker, {
             }
         }
     }
+    return happened;
+}
+
+/** Every truck of it is in or gone. */
+const isConvoyOver = (convoy) => convoy.arrived + convoy.destroyed >= convoy.total;
+
+/** What a goal asks about: one convoy, or several counted as one. */
+export function convoyOfGoal(tracker, { convoyId, convoyIds }) {
+    const convoys = (tracker?.convoys || []).filter(({ id }) => (convoyIds ? convoyIds.includes(id) : id === convoyId));
+    if (convoys.length < 2) return convoys[0] ?? null;
+    const sum = (key) => convoys.reduce((all, convoy) => all + convoy[key], 0);
+    return { total: sum("total"), arrived: sum("arrived"), destroyed: sum("destroyed"), raidedCrates: sum("raidedCrates"), trucks: convoys.flatMap(({ trucks }) => trucks) };
 }
 
 /** Evaluate a `convoy-escort` or `convoy-ambush` goal against current tracker state. */
 export function evaluateConvoyGoal(tracker, goal) {
     if (!tracker || !goal) return { done: false, failed: false, reason: null };
-    const convoy = tracker.convoys.find((c) => c.id === goal.convoyId);
+    const convoy = convoyOfGoal(tracker, goal);
     if (!convoy) return { done: false, failed: false, reason: null };
 
     if (goal.type === "convoy-escort") {

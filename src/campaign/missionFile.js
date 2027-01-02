@@ -448,8 +448,8 @@ export function validateMissionFile(missionInput, options = {}) {
             errors.push({ path: `${basePath}.area`, message: "bring goal requires area" });
         } else if (goal.type === "convoy-escort" || goal.type === "convoy-ambush") {
             const convoyIds = new Set((mission.convoys || []).map((c) => c?.id).filter(Boolean));
-            if (!goal.convoyId || !convoyIds.has(goal.convoyId)) {
-                errors.push({ path: `${basePath}.convoyId`, message: `references unknown convoy id "${goal.convoyId}"` });
+            for (const id of goal.convoyIds ?? [goal.convoyId]) {
+                if (!id || !convoyIds.has(id)) errors.push({ path: `${basePath}.convoyId`, message: `references unknown convoy id "${id}"` });
             }
             if (goal.type === "convoy-escort" && !(Number(goal.minArrived) >= 1)) {
                 errors.push({ path: `${basePath}.minArrived`, message: "convoy-escort goal requires minArrived >= 1" });
@@ -464,8 +464,8 @@ export function validateMissionFile(missionInput, options = {}) {
             for (const id of asked.filter((groupId) => !groupIds.has(groupId))) {
                 errors.push({ path: basePath, message: `references unknown evacuee group "${id}"` });
             }
-        } else if (goal.type === "seal" && !goal.area) {
-            errors.push({ path: `${basePath}.area`, message: "seal goal requires area" });
+        } else if ((goal.type === "seal" || goal.type === "clear-crystal") && !goal.area) {
+            errors.push({ path: `${basePath}.area`, message: `${goal.type} goal requires area` });
         } else if (goal.type === "keep-out") {
             if (!goal.area) errors.push({ path: `${basePath}.area`, message: "keep-out goal requires area" });
             if (!goal.targetTag && !goal.targetSide) {

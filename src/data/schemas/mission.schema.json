@@ -171,7 +171,9 @@
           "crateResource": { "type": "string", "minLength": 1 },
           "paintVariant": { "enum": ["un-band"] },
           "tag": { "type": "string", "minLength": 1 },
-          "despawnOnArrival": { "type": "boolean" }
+          "despawnOnArrival": { "type": "boolean" },
+          "waitsForEvent": { "type": "boolean" },
+          "arrivalResources": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 } }
         }
       }
     },
@@ -272,6 +274,7 @@
             }
           }
         },
+        "startingTier": { "type": "integer", "minimum": 1, "maximum": 4 },
         "startingResources": {
           "type": "object",
           "additionalProperties": { "type": "number", "minimum": 0 }
@@ -447,7 +450,8 @@
               "power-ring-finale",
               "evacuate",
               "seal",
-              "keep-out"
+              "keep-out",
+              "clear-crystal"
             ]
           },
           "title": { "type": "string", "minLength": 1 },
@@ -487,6 +491,7 @@
           "mustStandType": { "type": "string", "minLength": 1 },
           "mustStandCount": { "type": "integer", "minimum": 1 },
           "convoyId": { "type": "string", "minLength": 1 },
+          "convoyIds": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
           "minArrived": { "type": "integer", "minimum": 1 },
           "maxLost": { "type": "integer", "minimum": 0 },
           "minDestroyed": { "type": "integer", "minimum": 0 },
@@ -590,9 +595,10 @@
             "additionalProperties": false,
             "required": ["type"],
             "properties": {
-              "type": { "enum": ["timer", "enter-area", "goal-done", "evacuees"] },
+              "type": { "enum": ["timer", "enter-area", "goal-done", "evacuees", "convoy"] },
+              "convoyId": { "type": "string", "minLength": 1 },
               "groupId": { "type": "string", "minLength": 1 },
-              "stage": { "enum": ["gate", "arrived", "failed", "lost", "hiding", "shut-out"] },
+              "stage": { "enum": ["gate", "arrived", "failed", "lost", "hiding", "shut-out", "over"] },
               "atSeconds": { "type": "number", "minimum": 0 },
               "area": {
                 "type": "object",
@@ -634,6 +640,8 @@
                     "detonate-cooling-charges",
                     "fire-railway-gun",
                     "release-evacuees",
+                    "start-convoy",
+                    "grow-crystal",
                     "win",
                     "lose"
                   ]
@@ -686,6 +694,16 @@
                 "side": { "type": "string", "minLength": 1 },
                 "goalId": { "type": "string", "minLength": 1 },
                 "groupId": { "type": "string", "minLength": 1 },
+                "convoyId": { "type": "string", "minLength": 1 },
+                "tiles": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["tx", "ty"],
+                    "properties": { "tx": { "type": "integer", "minimum": 0 }, "ty": { "type": "integer", "minimum": 0 } }
+                  }
+                },
                 "via": {
                   "type": "array",
                   "items": {

@@ -1,7 +1,7 @@
 /**
  * Campaign mission runtime: evaluates goals (`destroy`, `hold`, `capture`,
- * `gather`, `bring`, `evacuate`, `seal`, `keep-out`) and events (`timer`,
- * `enter-area`, `goal-done`, `evacuees`), plus
+ * `gather`, `bring`, `evacuate`, `seal`, `keep-out`, `clear-crystal`, convoys) and
+ * events (`timer`, `enter-area`, `goal-done`, `evacuees`, `convoy`), plus
  * orchestrates loading a carried-over mission on a growing map (CM03).
  *
  * Pure deterministic module: no DOM, PIXI, wall-clock timers, or Math.random().
@@ -15,6 +15,8 @@ import {
     TransformComponent,
     UnitComponent
 } from "../ecs/Component.js";
+import { ResourceNodeComponent } from "../ecs/ResourceComponents.js";
+import { areSidesEnemies } from "../ecs/combat/targeting.js";
 import { FuelComponent } from "../ecs/supply/fuel.js";
 import { DEFAULT_TILE_SIZE } from "../map/TileMap.js";
 import { generateCampaignGround, growMap } from "../map/growMap.js";
@@ -35,11 +37,12 @@ import {
     shiftEvacuees,
     stepEvacuees
 } from "./evacuees.js";
-import { breakThroughWalls, orderUnitTo } from "./missionOrders.js";
+import { breakThroughWalls, nearestEnemyBuilding, orderUnitTo } from "./missionOrders.js";
 import { measureGap } from "./sealedGap.js";
 import {
     UN_BAND_PAINT_VARIANT,
     applyMissionDiplomacyRules,
+    convoyOfGoal,
     createConvoyTracker,
     createPowerRingFinaleState,
     detonateCoolingCharges,
@@ -53,6 +56,7 @@ import {
     serializeConvoys,
     serializePowerRingFinale,
     shiftConvoys,
+    startConvoy,
     stepConvoys,
     stepPowerRingFinale,
     stripPaintVariantFromSide
@@ -62,6 +66,8 @@ import {
 const LOOK_SECONDS = 0.25;
 const RAIDER_SECONDS = 1;
 const RAID_THERE_TILES = 6;
+/** How far from there raiders look for a building to break. */
+const RAID_LOOK_TILES = 50;
 /** So few targets of a "destroy" goal are marked on the map. */
 const STRAGGLERS = 3;
 
@@ -287,6 +293,9 @@ export class MissionRuntime {
                 if (action.target) {
                     action.target = { tx: action.target.tx + dx, ty: action.target.ty + dy };
                 }
+                if (Array.isArray(action.tiles)) {
+                    action.tiles = action.tiles.map(({ tx, ty }) => ({ tx: tx + dx, ty: ty + dy }));
+                }
                 if (Array.isArray(action.via)) {
                     action.via = action.via.map(({ tx, ty }) => ({ tx: tx + dx, ty: ty + dy }));
                 }
@@ -345,8 +354,12 @@ export class MissionRuntime {
         if (goal.type === "hold") {
             return `${Math.floor(state.holdSeconds)} of ${goal.durationSeconds} s`;
         }
-        if (goal.type === "destroy" && Number.isInteger(state.remaining)) {
+        if ((goal.type === "destroy" || goal.type === "clear-crystal") && Number.isInteger(state.remaining)) {
             return `${state.remaining} left`;
+        }
+        if (goal.type === "convoy-escort") {
+            const convoy = convoyOfGoal(this.convoyTracker, goal);
+            return convoy ? `${convoy.arrived} of ${goal.minArrived} in${convoy.destroyed > 0 ? `, ${convoy.destroyed} lost` : ""}` : "";
         }
         return "";
     }
@@ -364,6 +377,10 @@ export class MissionRuntime {
                 for (const group of this._groupsOf(goal)) {
                     const at = group.status === "walking" && membersOf(group, entities)[0]?.getComponent(TransformComponent);
                     if (at) add(at.x, at.y);
+                }
+            } else if (goal.type === "convoy-escort") {
+                for (const truck of convoyOfGoal(this.convoyTracker, goal)?.trucks ?? []) {
+                    if (truck.status === "moving") add(truck.lastX, truck.lastY);
                 }
             } else if (goal.area) {
                 add((goal.area.x + goal.area.width / 2) * ts, (goal.area.y + goal.area.height / 2) * ts);
@@ -405,14 +422,22 @@ export class MissionRuntime {
             const needed = goal.count ?? (candidates.length > 0 ? candidates.length : 1);
             return owned >= needed;
         }
+        if (goal.type === "clear-crystal") {
+            state.remaining = entities.filter((e) => {
+                const node = e.getComponent?.(ResourceNodeComponent);
+                return node?.resourceType === "crystal" && !node.depleted && node.currentAmount > 0 && entityInArea(e, goal.area, ts);
+            }).length;
+            return state.remaining === 0;
+        }
         if (goal.type === "hold") {
+            if (this._hasLostWhatMustStand(state, entities)) return false;
             const playerIn = entities.filter(
                 (e) => entityOwner(e) === this.playerSide && matchesGoalTarget(e, { ...goal, targetSide: null }, ts)
             ).length > 0;
             const enemyIn = entities.some(
                 (e) => {
                     const o = entityOwner(e);
-                    if (!o || o === this.playerSide || o === "neutral" || o === "civilian") return false;
+                    if (!o || o === this.playerSide || o === "neutral" || o === "civilian" || !areSidesEnemies(this.playerSide, o, this.world)) return false;
                     if (goal.area) return entityInArea(e, goal.area, ts);
                     return matchesGoalTarget(e, { ...goal, targetSide: null }, ts);
                 }
@@ -433,18 +458,7 @@ export class MissionRuntime {
             return progress >= (goal.amount || 1);
         }
         if (goal.type === "bring") {
-            if (goal.mustStandTag || goal.mustStandType) {
-                const standing = entities.filter((e) => {
-                    if (goal.mustStandTag && entityTag(e) !== goal.mustStandTag) return false;
-                    if (goal.mustStandType && entityType(e) !== goal.mustStandType) return false;
-                    return true;
-                }).length;
-                if (standing < (goal.mustStandCount ?? 1)) {
-                    state.failed = true;
-                    state.failReason = "must-stand-destroyed";
-                    return false;
-                }
-            }
+            if (this._hasLostWhatMustStand(state, entities)) return false;
             const matched = entities.filter((e) => {
                 if (!e.getComponent?.(UnitComponent)) return false;
                 const wantedSide = goal.targetSide ?? this.playerSide;
@@ -521,6 +535,17 @@ export class MissionRuntime {
         return false;
     }
 
+    /** Fails a goal whose `mustStand…` things are gone. */
+    _hasLostWhatMustStand(state, entities) {
+        const { mustStandTag, mustStandType, mustStandCount = 1 } = state.goal;
+        if (!mustStandTag && !mustStandType) return false;
+        const standing = entities.filter((e) => (!mustStandTag || entityTag(e) === mustStandTag) && (!mustStandType || entityType(e) === mustStandType)).length;
+        if (standing >= mustStandCount) return false;
+        state.failed = true;
+        state.failReason = "must-stand-destroyed";
+        return true;
+    }
+
     /** Gone without a shot: into a tent, or out to sea. */
     _takeOffMap(entity) {
         if (entity.getComponent?.(BuildingComponent)) this.tileMap?.clearBuildingOccupancy?.(entity.id);
@@ -540,13 +565,13 @@ export class MissionRuntime {
             const fuel = raider.getComponent(FuelComponent);
             if (fuel) fuel.amount = fuel.capacity; // they bring cans: nobody on their side has a fuel point
         }
-        this._remindRaiders(raiders);
+        this._remindRaiders(raiders, entities);
         breakThroughWalls(this.raiderStalls, raiders, entities, { deltaSeconds: this.raiderSeconds, tileSize: this.tileSize });
         this.raiderSeconds = 0;
     }
 
-    /** A fright or a lost target can end an order early: whoever has none goes on to where the raid was sent. */
-    _remindRaiders(raiders) {
+    /** A fright or a lost target can end an order early: whoever has none goes on to where the raid was sent, and breaks what stands there. */
+    _remindRaiders(raiders, entities) {
         const ts = this.tileSize;
         for (const raider of raiders) {
             const orders = raider.getComponent(CommandComponent);
@@ -556,6 +581,10 @@ export class MissionRuntime {
             if (!order || !at) continue;
             const place = { x: (order.target.tx + 0.5) * ts, y: (order.target.ty + 0.5) * ts };
             if (Math.hypot(place.x - at.x, place.y - at.y) > RAID_THERE_TILES * ts) orderUnitTo(raider, "attack", place);
+            else {
+                const building = nearestEnemyBuilding(raider, at, entities, RAID_LOOK_TILES * ts);
+                if (building) orders.issueCommand("attack", { targetId: building.id });
+            }
         }
     }
 
@@ -651,6 +680,15 @@ export class MissionRuntime {
                 if (action.tag && entityTag(entity) !== action.tag) continue;
                 if (action.side && entityOwner(entity) !== action.side) continue;
                 places.forEach((place, i) => orderUnitTo(entity, "attack", place, { queued: i > 0 }));
+            }
+        } else if (action.type === "start-convoy") {
+            startConvoy(this.convoyTracker, action.convoyId, this.elapsedSeconds);
+        } else if (action.type === "grow-crystal") {
+            const residue = this.world?.systems?.find((system) => system.spawnRegrowingCrystal);
+            for (const { tx, ty } of action.tiles || []) {
+                if (!residue?.canBloomOrganicAt(tx, ty) || this.tileMap?.getBuildingAt?.(tx, ty) > 0) continue;
+                const node = residue.spawnRegrowingCrystal(tx, ty)?.getComponent(ResourceNodeComponent);
+                if (node) node.ephemeralResidue = true; // burnt off it is gone, and the ground can be built on
             }
         } else if (action.type === "release-evacuees") {
             releaseEvacuees(this.evacuees.find(({ id }) => id === action.groupId));
@@ -999,7 +1037,7 @@ export class MissionRuntime {
         this._stepRaiders(entities, dt);
         this._stepEvacuees(entities, dt);
         if (this.convoyTracker) {
-            stepConvoys(this.convoyTracker, {
+            const happened = stepConvoys(this.convoyTracker, {
                 world: this.world,
                 match: this.match,
                 tileMap: this.tileMap,
@@ -1007,8 +1045,16 @@ export class MissionRuntime {
                 rules: this.rules,
                 elapsedSeconds: this.elapsedSeconds,
                 deltaSeconds: dt,
-                spawnFn: spawnEntitySpec
+                spawnFn: spawnEntitySpec,
+                removeFn: (entity) => this._takeOffMap(entity),
+                playerSide: this.playerSide
             });
+            for (const { convoyId, stage } of happened) {
+                for (const ev of this.mission.events || []) {
+                    const { trigger } = ev;
+                    if (trigger?.type === "convoy" && trigger.stage === stage && (trigger.convoyId ?? convoyId) === convoyId) this._scheduleOrFireEvent(ev);
+                }
+            }
         }
         if (this.powerRingFinale) {
             stepPowerRingFinale(this.powerRingFinale, {

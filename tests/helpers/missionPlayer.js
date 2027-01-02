@@ -9,7 +9,7 @@ import { Camera } from "../../src/core/Camera.js";
 import { GameDataLoader } from "../../src/rendering/GameDataLoader.js";
 import { GameScene } from "../../src/scenes/GameScene.js";
 import { buildCampaignLaunchParams } from "../../src/campaign/campaignStore.js";
-import { buildMissionMap } from "../../src/campaign/missions/index.js";
+import { buildStartingMap } from "../../src/campaign/missions/index.js";
 import { MissionHands } from "./missionHands.js";
 
 const readData = async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(`public${url}`, "utf8")) });
@@ -41,7 +41,7 @@ export class MissionPlayer extends MissionHands {
     static async start({ campaignId, missionNumber, difficulty = "normal", carryOver = null }) {
         await loadMissionData();
         const params = buildCampaignLaunchParams({ campaignId, missionNumber, difficulty, carryOver, rules: gameData.rules });
-        const mapData = carryOver ? null : buildMissionMap(params.mission);
+        const mapData = carryOver ? null : buildStartingMap(params.mission);
         const scene = createScene();
         scene.enter({ ...params, mapData, ...(mapData && { biome: mapData.biome, seed: mapData.metadata.seed }) });
         return new MissionPlayer(scene);

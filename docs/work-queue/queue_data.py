@@ -13117,7 +13117,7 @@ _HOLD_CLAUDE_STATS = {
 HOLDS = {
     **{r["id"]: _HOLD_2050 for r in ROWS if r["group"] == "2050 expansion"},
     **dict.fromkeys(["M102", "UI88", "VO12"], _HOLD_REVIEW),
-    **dict.fromkeys(["CM21", "CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
+    **dict.fromkeys(["CM22", "CM23", "CM24", "AI53", "AI60", "P13", "P14"], _HOLD_REVIEW_THREADS),
     **dict.fromkeys([
         "SC-U21", "SC-U22", "SC-U23", "SC-U24", "SC-U28", "SC-U31", "SC-U32", "SC-U34", "SC-U35", "SC-V01", "SC-V02",
         "SC-V03", "SC-V04", "SC-V05", "SC-V07", "SC-V08", "SC-V09", "SC-V10", "SC-V11", "SC-V12", "SC-V14", "SC-V16",
@@ -13158,6 +13158,7 @@ CLOSED = {
     "U62": "the PR \"U62: Teams cover their own retreat\"",
     "U59": "the PR \"U59: One hits a mine: all stop, back out, and engineers clear a lane\"",
     "CM20": "the PR \"CM20: Marsa Zarqa Perimeter, the first UN mission\"",
+    "CM21": "the PR \"CM21: The Concrete Belt, the second UN mission\"",
     "U58": "the PR \"U58: Soldiers check a town, wood or bridge before the tanks drive in\"",
     "U66": "the PR \"U66: Groups keep to their right in a narrow pass, or wait outside it\"",
     "B19": "the PR \"B19: Streets between the buildings of a base\"",
@@ -14224,4 +14225,46 @@ RUN_CHOICES.append({
     "chose": "No row for what only the staging caused (the beige square, planes on top of each other, stand-in units), and sizes stay",
     "instead_of": ["A row for every point of the review", "Draw soldiers larger beside tanks"],
     "why": "No player meets those things in a match; QA45 stops them in later pictures. The sizes were chosen with care in the SZ rows.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM21", "question": "How many of the six harvesters must get through?",
+    "chose": "Four. Losing three loses the mission; all six is an extra goal",
+    "instead_of": ["Every one of them", "One convoy only"],
+    "why": "On Easy a beginner brings in four to six. An idle player loses on Normal and Hard because of it.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM21", "question": "How are crystals burnt off the wall?",
+    "chose": "A right-click on crystals with a Crystal Burner sends it there, and it goes on until none is left near",
+    "instead_of": ["A button of its own in the unit's panel"],
+    "why": "The same click already sends harvesters, and no unit could be told to burn a spot before.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM21", "question": "The script asks for crystal diesel and for sick soldiers. They wait for EC30. Does the mission wait too?",
+    "chose": "No. Both are left out until EC30 is built",
+    "instead_of": ["Wait for EC30", "A stand-in for this mission only"],
+    "why": "The row says that missions wait for nothing that is missing.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM21", "question": "Who drives the harvesters and Geneva's column?",
+    "chose": "Two sides of their own on the player's team, led by the mission's script",
+    "instead_of": ["Units of the player's own"],
+    "why": "The player escorts them and can't order them about, as in the story.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM21", "question": "What do raiders do who can't get any nearer?",
+    "chose": "After 45 seconds without getting nearer they attack the nearest building of the other side",
+    "instead_of": ["Stand and wait"],
+    "why": "A closed wall left six of them standing at the coast for good, and the mission could not end.",
+})
+
+RUN_CHOICES.append({
+    "date": "2027-01-02", "job": "CM21", "question": "Do the tests play mission 2 on Hard every time?",
+    "chose": "No. Easy is played to the end on every pull request, and the parts one at a time. Hard is played by hand with UN2_LEVELS and UN2_CAREFUL",
+    "instead_of": ["All levels on every pull request"],
+    "why": "Each play-through takes one to two minutes, and a small change anywhere in the match can tip a close one.",
 })
