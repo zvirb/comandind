@@ -45,6 +45,12 @@ Walls of a base, wire and dragon's teeth keep their own rules (B06). Gravestones
 
 Trees have their own rows: shots (M24), clearing (M18), hedges that a player plants (WL05).
 
+## In a match (`M102`)
+
+Every town gets them from the seed of the map: a fenced garden in front of most homes, lamps and signposts along the streets, and stalls, benches, bins and a hydrant around the square (`src/mapgen/smallThingPlaces.js`). Cars and trucks weigh 5, tanks 10 and heavy ones 20 against the numbers in `public/assets/data/small-things.json`. Shells and bombs break what is in their blast; bullets and soldiers break nothing. Goods trucks that feed a town are forgiven.
+
+Townspeople mend things within half a day to two days of 14 minutes, unless a vehicle stands there or somebody has built on it. What broke out of sight looks whole until you come back. Low walls, telegraph poles and tents have rules and drawings, but no town has them yet.
+
 ## Rules
 
 - The look comes from one list in the data. A new thing needs a line there and no code.
